@@ -1,0 +1,24 @@
+{
+ "tool_version": "1.0.0",
+ "parent": "StatExplore-1.5.1-Acceptance-Kit.zip",
+ "derivative": "StatExplore-1.5.1-Acceptance-Kit.public-2.zip",
+ "parent_sha256": "4e284caccc92f2c49210e48c59a0f1bf3426225f28d9bffc9b2257fd456c20e6",
+ "derivative_sha256": "94e8d67480362c0703bec43e2042f9335eede05481b5bcfb13f72140aa6d952d",
+ "problems": [],
+ "positive_control_parent_hit_members": 2,
+ "derivative_hit_members": 0,
+ "derivative_counts": {
+  "archives": 1,
+  "zip_containers": 2,
+  "leaf_members": 26,
+  "decoded_streams": 0,
+  "opaque_compressed_candidates": 0,
+  "bytes_scanned": 15435598
+ },
+ "parent_manifest_failures": 0,
+ "derivative_manifest_failures": 0,
+ "new_manifest_failures": [],
+ "withheld": 2,
+ "redacted": 0,
+ "verdict": "VERIFIED"
+}

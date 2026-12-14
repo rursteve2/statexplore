@@ -1,0 +1,4 @@
+container,member,action,parent_sha256,parent_size,derivative_sha256,derivative_size,occurrences,detail
+StatExplore-1.5.0-Acceptance-Kit.zip,StatExplore-1.5.0-Acceptance-Kit/fixtures/StatExplore_Test50_Reproducibility.sxp,WITHHELD,2a1733cb0f1f60773a9856707b2fb93e496f1be53b39094acb1362251aa99ad4,106496,-,-,1,binary / non-UTF-8
+StatExplore-1.5.0-Acceptance-Kit.zip,StatExplore-1.5.0-Acceptance-Kit/fixtures/StatExplore_Test52D_Persistence.sxp,WITHHELD,2d7e6b80d26b135aaf4f66bd0f8a07747d86c702f9f81f1146c5dff73b743f89,548864,-,-,1,binary / non-UTF-8
+StatExplore-1.5.0-Acceptance-Kit.zip,StatExplore-1.5.0-Acceptance-Kit/fixtures_SHA256SUMS.txt,REISSUED_MANIFEST,5d4658339c39e6b30fbcf91e8656f0599889f53cef50e509dd54248d918e3497,1010,28adad1411dca0dbaa088633a04b07aa3090eb1a52fbd869a5a8580507734e06,803,0,lines of changed members re-hashed; lines of withheld members removed

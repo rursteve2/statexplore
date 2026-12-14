@@ -1,0 +1,16 @@
+{
+ "tool": "tools/v160_closeout/privacy_derivative.py",
+ "version": "1.0.0",
+ "parent": "StatExplore-1.5.0-Acceptance-Kit.zip",
+ "parent_sha256": "786fbb7f80ee0796c1c6ed3444916ffc580856a2014bcbd78fa9400baa6050fb",
+ "derivative": "StatExplore-1.5.0-Acceptance-Kit.public-2.zip",
+ "derivative_sha256": "06b83c3f61613347129738a4010185a89dced40417f642b9552a0bddb4f535ed",
+ "derivative_size": 6854896,
+ "counts": {
+  "WITHHELD": 2,
+  "REDACTED": 0,
+  "REISSUED_MANIFEST": 1,
+  "REBUILT_NESTED_ZIP": 0
+ },
+ "notes": []
+}

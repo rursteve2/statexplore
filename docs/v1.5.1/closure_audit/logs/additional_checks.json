@@ -1,0 +1,469 @@
+{
+  "AUD-014": {
+    "holm": {
+      "actual": [
+        0.5132278616178639,
+        0.25924883295094847,
+        0.22626271669894538
+      ],
+      "reference": [
+        0.5132278616178639,
+        0.25924883295094847,
+        0.22626271669894538
+      ],
+      "pass": true
+    },
+    "bonferroni": {
+      "actual": [
+        1.0,
+        0.3888732494264227,
+        0.22626271669894538
+      ],
+      "reference": [
+        1.0,
+        0.3888732494264227,
+        0.22626271669894538
+      ],
+      "pass": true
+    },
+    "none": {
+      "actual": [
+        0.5132278616178639,
+        0.12962441647547424,
+        0.07542090556631513
+      ],
+      "reference": [
+        0.5132278616178639,
+        0.12962441647547424,
+        0.07542090556631513
+      ],
+      "pass": true
+    }
+  },
+  "AUD-021": {
+    "metadata_columns": {
+      "imputation": ".sx_imp_2",
+      "row_id": ".sx_id_2"
+    },
+    "actual": {
+      ".sx_imp_2": [
+        1,
+        1,
+        2,
+        2
+      ],
+      ".sx_id_2": [
+        0,
+        1,
+        0,
+        1
+      ],
+      ".imp": [
+        11.0,
+        22.0,
+        11.0,
+        22.0
+      ],
+      ".id": [
+        12.0,
+        23.0,
+        12.0,
+        23.0
+      ],
+      ".sx_imp": [
+        13.0,
+        24.0,
+        13.0,
+        24.0
+      ],
+      ".sx_id": [
+        14.0,
+        25.0,
+        14.0,
+        25.0
+      ],
+      "row_id": [
+        15.0,
+        26.0,
+        15.0,
+        26.0
+      ],
+      "y": [
+        1.0,
+        2.0,
+        1.0,
+        3.0
+      ]
+    },
+    "pass": true
+  },
+  "AUD-015": {
+    "arms": [
+      48,
+      96
+    ],
+    "recruited": [
+      60,
+      120
+    ],
+    "clusters": [
+      9,
+      18
+    ],
+    "total_recruited": 180,
+    "total_clusters": 27,
+    "status": "generated source inspected and expressions evaluated, native R not rerun"
+  },
+  "recorded_native_and_source_tests_for_015_020_023": [
+    {
+      "name": "test_SX150_AUD_020_user_row_id_native_set_is_built_sealed_saved_reopened_and_exported",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_020_cancelled_set_with_reserved_names_stays_incomplete_after_save_and_reopen",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_020_reserved_internal_and_unicode_names_round_trip_exactly",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_020_v150_format3_project_opens_without_downgrade_and_keeps_its_archive",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_020_positive_control_older_projects_open_unchanged_without_dropped_data",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_021_long_export_never_overwrites_user_imp_and_accepts_user_id",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_021_metadata_names_are_collision_free_for_every_combination",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_021_native_individual_and_long_exports_preserve_every_user_value",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_021_educational_code_pools_the_collision_free_long_export_in_fresh_r",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_022_project_open_never_advertises_replay_for_a_damaged_set[member_checksum]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_022_project_open_never_advertises_replay_for_a_damaged_set[flipped_byte]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_022_project_open_never_advertises_replay_for_a_damaged_set[trust_root]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_022_project_open_never_advertises_replay_for_a_damaged_set[not_an_archive]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_022_positive_control_intact_copy_is_verified_and_available",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_022_in_memory_table_with_invalid_bytes_is_not_available",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[crc-manifest.json-v150_schema1]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[crc-manifest.json-native_schema2]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[crc-original.parquet-v150_schema1]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[crc-original.parquet-native_schema2]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[crc-imp_0001.bin-v150_schema1]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[crc-imp_0001.bin-native_schema2]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[flipped_byte-manifest.json-v150_schema1]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[flipped_byte-manifest.json-native_schema2]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[flipped_byte-chains.json-v150_schema1]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[flipped_byte-chains.json-native_schema2]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[truncated_member-original.parquet-v150_schema1]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[truncated_member-original.parquet-native_schema2]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[truncated_member-manifest.json-v150_schema1]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[truncated_member-manifest.json-native_schema2]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[unsupported_method-states.bin-v150_schema1]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[unsupported_method-states.bin-native_schema2]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[encrypted_flag-where.json-v150_schema1]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[encrypted_flag-where.json-native_schema2]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[truncated_archive-manifest.json-v150_schema1]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state[truncated_archive-manifest.json-native_schema2]",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_023_auditor_stored_member_crc_case_is_a_typed_refusal",
+      "module": "tests.test_v151_store",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_022_gui_damaged_set_history_kept_replay_unavailable_and_actions_refused[member_checksum]",
+      "module": "tests.test_v151_store_gui",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_022_gui_damaged_set_history_kept_replay_unavailable_and_actions_refused[flipped_byte]",
+      "module": "tests.test_v151_store_gui",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_022_gui_positive_control_intact_copy_is_available",
+      "module": "tests.test_v151_store_gui",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_020_021_gui_full_flow_with_reserved_user_names",
+      "module": "tests.test_v151_store_gui",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[audit_two_t_ratio2_att_cluster]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[audit_anova_k3_att_cluster]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[one_t_plain]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[one_t_one_sided_negative_att]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[one_t_attrition_boundary_0.3_n21]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[one_t_tiny_effect]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[paired_t_att_cluster]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[two_t_equal_att_only]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[two_t_equal_cluster_only]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[two_t_ratio_half_combined]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[two_t_ratio_1.1_n2_boundary]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[two_t_ratio_1.5_one_sided]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[two_t_tiny_effect_ratio3]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[anova_k4_att_only]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[anova_k5_cluster_only]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[anova_k3_attrition_boundary]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[one_prop_above_att]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[one_prop_below_one_sided]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[two_prop_ratio2_combined]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[two_prop_ratio_1.1_icc_boundary]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[correlation_negative_att]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[correlation_one_sided_cluster]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[regression_overall_att]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[regression_incremental_cluster]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[chi_square_att_cluster]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R[icc_boundary_m2_icc0.1_n100]",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_audit_counterexamples_exact_values",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_status_downgrades_when_R_arithmetic_cannot_be_exact",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_scope_note_and_bounded_plot",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    },
+    {
+      "name": "test_SX150_AUD_015_fixture_expectations",
+      "module": "tests.test_v151_teach_design",
+      "status": "pass"
+    }
+  ]
+}

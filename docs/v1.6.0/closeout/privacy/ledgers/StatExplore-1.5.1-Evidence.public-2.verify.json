@@ -1,0 +1,24 @@
+{
+ "tool_version": "1.0.0",
+ "parent": "StatExplore-1.5.1-Evidence.zip",
+ "derivative": "StatExplore-1.5.1-Evidence.public-2.zip",
+ "parent_sha256": "758a5a762a7f184f3067a3c4a56d2ada1bb6058f98cc5bd85a523b945f517a3f",
+ "derivative_sha256": "3e79ba34c50316409c2fe5e2e536f05c51006688a50b21bb61d7c3b4708db012",
+ "problems": [],
+ "positive_control_parent_hit_members": 11,
+ "derivative_hit_members": 0,
+ "derivative_counts": {
+  "archives": 1,
+  "zip_containers": 67,
+  "leaf_members": 28281,
+  "decoded_streams": 792,
+  "opaque_compressed_candidates": 8,
+  "bytes_scanned": 865786879
+ },
+ "parent_manifest_failures": 74,
+ "derivative_manifest_failures": 74,
+ "new_manifest_failures": [],
+ "withheld": 8,
+ "redacted": 3,
+ "verdict": "VERIFIED"
+}

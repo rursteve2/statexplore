@@ -1,0 +1,340 @@
+{
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scipy": "1.17.0"
+  },
+  "SX150-AUD-015": {
+    "two_t": {
+      "application": {
+        "min_n": 48,
+        "power_at_min": 0.8021395496677513,
+        "previous_n": 47,
+        "power_previous": 0.7937386745856174,
+        "counts": {
+          "n1": 48,
+          "n2": 96,
+          "total_analyzable": 144,
+          "recruited": 180
+        },
+        "cluster": {
+          "cluster_size": 10,
+          "icc": 0.05,
+          "design_effect": 1.45,
+          "clusters": 27,
+          "clusters_per_arm": [
+            9,
+            18
+          ],
+          "participants": 270,
+          "effective_n": 186.20689655172416,
+          "note": "Design-effect approximation for equal cluster sizes, whole clusters per arm; not a mixed-model power analysis."
+        }
+      },
+      "code": "# Your analysis in R: sample size for Two independent groups (t test, pooled)\n# Prospective planning from your stated assumptions; no data are used (never post hoc power).\n# Status EXACT_EQUIVALENT: the same power model and rounding rule as StatExplore's calculation.\n# Reproduces the minimal n, its power, and the per-arm recruitment and cluster plan (and the power and plan at a\n# planned n). The minimum detectable effect and the displayed curve values are in the Full reproducibility code.\n# Runs in ordinary R / RStudio. Nothing here installs packages or uses the network.\n\n# ---- Setup ----\n# Base R only (package stats): no extra packages are needed.\n\n# ---- Calculation ----\nalpha <- 0.05; target <- 0.8; effect <- 0.5   # Cohen's d\nratio <- 2   # n2 / n1\nn2_of <- function(n) 2 * n   # n2 = ratio x n1\npower_at <- function(n) { n2 <- n2_of(n); df <- n + n2 - 2; ncp <- effect * sqrt(n * n2 / (n + n2))\n  q <- qt(alpha / 2, df, lower.tail = FALSE)\n  pt(q, df, ncp = abs(ncp), lower.tail = FALSE) + pt(-q, df, ncp = abs(ncp)) }   # noncentral t (power.t.test has no unequal allocation)\n# Rounding rule: the smallest whole n (analysable) whose power reaches the target\nn <- 4; while (power_at(n) < target) n <- n + 1\nc(n = n, power = power_at(n))\n# ---- Recruitment plan, per arm (rounded up separately in every arm) ----\narms_at <- function(n) c(group1 = n, group2 = n2_of(n))   # analysable per arm\nrecruit <- function(x) ceiling(x * 5 / 4)   # = ceiling(x / (1 - 0.2)) in whole numbers (0.2 = 1/5)\nm <- 10; icc <- 0.05; de <- 1 + (m - 1) * icc   # design effect (equal clusters)\nclusters <- function(x) ceiling(x * 29 / 200)   # = ceiling(x * de / m) in whole numbers (de = 29/20) -- of the recruited arm\nplan_at <- function(n) { a <- arms_at(n); r <- recruit(a); cl <- clusters(r)\n  p <- rbind(analysable = a, recruited = r, clusters = cl, participants = cl * m); cbind(p, total = rowSums(p)) }\nplan_at(n)   # per arm and in total\n\n# ---- Plot ----\nns <- unique(round(seq(4, 2 * n, length.out = 200)))   # up to 200 sizes from the smallest valid n to 2 n\nplot(ns, sapply(ns, power_at), type = \"l\", xlab = \"n\", ylab = \"power\"); abline(h = target, lty = 2)\n",
+      "status": "EXACT_EQUIVALENT",
+      "independent_recruit_per_arm": [
+        60,
+        120
+      ],
+      "independent_clusters_per_arm": [
+        9,
+        18
+      ],
+      "generated_recruit_expression": 60,
+      "generated_cluster_expression": 7
+    },
+    "anova": {
+      "application": {
+        "min_n": 159,
+        "power_at_min": 0.8048872853010698,
+        "previous_n": 156,
+        "power_previous": 0.7967328616673737,
+        "counts": {
+          "n1": 159,
+          "n2": 0,
+          "total_analyzable": 159,
+          "recruited": 201
+        },
+        "cluster": {
+          "cluster_size": 10,
+          "icc": 0.05,
+          "design_effect": 1.45,
+          "clusters": 30,
+          "clusters_per_arm": [
+            10,
+            10,
+            10
+          ],
+          "participants": 300,
+          "effective_n": 206.89655172413794,
+          "note": "Design-effect approximation for equal cluster sizes, whole clusters per arm; not a mixed-model power analysis."
+        }
+      },
+      "code": "# Your analysis in R: sample size for One-way ANOVA (balanced)\n# Prospective planning from your stated assumptions; no data are used (never post hoc power).\n# Status EXACT_EQUIVALENT: the same power model and rounding rule as StatExplore's calculation.\n# Reproduces the minimal n, its power, and the per-arm recruitment and cluster plan (and the power and plan at a\n# planned n). The minimum detectable effect and the displayed curve values are in the Full reproducibility code.\n# Runs in ordinary R / RStudio. Nothing here installs packages or uses the network.\n\n# ---- Setup ----\n# Base R only (package stats): no extra packages are needed.\n\n# ---- Calculation ----\nalpha <- 0.05; target <- 0.8; effect <- 0.25   # Cohen's f\nk <- 3   # groups (balanced)\npower_at <- function(n) power.anova.test(groups = k, n = n / k, between.var = effect^2 * k / (k - 1),\n  within.var = 1, sig.level = alpha)$power   # Cohen's f: between.var / within.var = f^2 k / (k - 1)\npower.anova.test(groups = k, between.var = effect^2 * k / (k - 1), within.var = 1, sig.level = alpha,\n  power = target)   # continuous n per group\n# Rounding rule: the smallest whole n (analysable) whose power reaches the target\nn <- 6; while (power_at(n) < target) n <- n + 3\nc(n = n, power = power_at(n))\n# ---- Recruitment plan, per arm (rounded up separately in every arm) ----\narms_at <- function(n) setNames(rep(n / k, k), paste0(\"group\", 1:k))   # analysable per arm\nrecruit <- function(x) ceiling(x * 5 / 4)   # = ceiling(x / (1 - 0.2)) in whole numbers (0.2 = 1/5)\nm <- 10; icc <- 0.05; de <- 1 + (m - 1) * icc   # design effect (equal clusters)\nclusters <- function(x) ceiling(x * 29 / 200)   # = ceiling(x * de / m) in whole numbers (de = 29/20) -- of the recruited arm\nplan_at <- function(n) { a <- arms_at(n); r <- recruit(a); cl <- clusters(r)\n  p <- rbind(analysable = a, recruited = r, clusters = cl, participants = cl * m); cbind(p, total = rowSums(p)) }\nplan_at(n)   # per arm and in total\n\n# ---- Plot ----\nns <- unique(round(seq(6, 2 * n, length.out = 200) / 3) * 3)   # up to 200 sizes from the smallest valid n to 2 n\nplot(ns, sapply(ns, power_at), type = \"l\", xlab = \"n\", ylab = \"power\"); abline(h = target, lty = 2)\n",
+      "status": "EXACT_EQUIVALENT",
+      "independent_recruit_per_arm": [
+        67,
+        67,
+        67
+      ],
+      "independent_clusters_per_arm": [
+        10,
+        10,
+        10
+      ],
+      "generated_recruit_expression": 199,
+      "generated_cluster_expression": 24
+    }
+  },
+  "SX150-AUD-016": [
+    {
+      "alpha": 0.05,
+      "expected_ci_level": 0.9,
+      "one_sample": {
+        "difference": 0.4021460955999618,
+        "ci_low": -0.0005034555216257286,
+        "ci_high": 0.8047956467215494,
+        "ci_level": 0.9
+      },
+      "notes": [
+        "Two independent normal groups with equal SD; pooled t; TOST rejects when the 100(1 - 2 alpha)% interval lies within (-margin, margin). The ordinary comparison is the usual two-sided pooled t test at a FIXED 0.05 (the common mistaken practice), whatever the TOST alpha. Noninferiority (a single one-sided test against one margin) is not simulated here; it is taught in the noninferiority lesson and the Research Design page.",
+        "Equivalence is a conclusion about a prespecified margin, never about a nonsignificant test.",
+        "A non-significant ordinary test happens often when n is small even if the difference is outside the margin; only TOST (here the 90% interval, 1 - 2 alpha with alpha = 0.05, inside the margins) supports equivalence. The ordinary test uses a fixed two-sided 0.05."
+      ]
+    },
+    {
+      "alpha": 0.1,
+      "expected_ci_level": 0.8,
+      "one_sample": {
+        "difference": 0.4021460955999618,
+        "ci_low": 0.08988420889456389,
+        "ci_high": 0.7144079823053597,
+        "ci_level": 0.8
+      },
+      "notes": [
+        "Two independent normal groups with equal SD; pooled t; TOST rejects when the 100(1 - 2 alpha)% interval lies within (-margin, margin). The ordinary comparison is the usual two-sided pooled t test at a FIXED 0.05 (the common mistaken practice), whatever the TOST alpha. Noninferiority (a single one-sided test against one margin) is not simulated here; it is taught in the noninferiority lesson and the Research Design page.",
+        "Equivalence is a conclusion about a prespecified margin, never about a nonsignificant test.",
+        "A non-significant ordinary test happens often when n is small even if the difference is outside the margin; only TOST (here the 80% interval, 1 - 2 alpha with alpha = 0.1, inside the margins) supports equivalence. The ordinary test uses a fixed two-sided 0.05."
+      ]
+    },
+    {
+      "alpha": 0.2,
+      "expected_ci_level": 0.6,
+      "one_sample": {
+        "difference": 0.4021460955999618,
+        "ci_low": 0.1979099808568605,
+        "ci_high": 0.606382210343063,
+        "ci_level": 0.6
+      },
+      "notes": [
+        "Two independent normal groups with equal SD; pooled t; TOST rejects when the 100(1 - 2 alpha)% interval lies within (-margin, margin). The ordinary comparison is the usual two-sided pooled t test at a FIXED 0.05 (the common mistaken practice), whatever the TOST alpha. Noninferiority (a single one-sided test against one margin) is not simulated here; it is taught in the noninferiority lesson and the Research Design page.",
+        "Equivalence is a conclusion about a prespecified margin, never about a nonsignificant test.",
+        "A non-significant ordinary test happens often when n is small even if the difference is outside the margin; only TOST (here the 60% interval, 1 - 2 alpha with alpha = 0.2, inside the margins) supports equivalence. The ordinary test uses a fixed two-sided 0.05."
+      ]
+    }
+  ],
+  "SX150-AUD-017": {
+    "expected_complete_case_bias": 0.0,
+    "empirical": {
+      "fraction_missing": {
+        "estimate": 0.30365000000000003,
+        "mc_se": 0.002149474050428927
+      },
+      "bias_complete_case": {
+        "estimate": 0.006905462119119807,
+        "mc_se": 0.005878687330675044
+      },
+      "coverage_complete_case": {
+        "estimate": 0.98,
+        "mc_se": 0.009899494936611668,
+        "lo": 0.9495863909101037,
+        "hi": 0.9945244341204436,
+        "count": 196,
+        "reps": 200
+      },
+      "width_complete_case": {
+        "estimate": 0.3356817009986664,
+        "mc_se": 0.0015473131702363866
+      },
+      "bias_MI": {
+        "estimate": 0.0059815088920619035,
+        "mc_se": 0.006645239784586475
+      },
+      "coverage_MI": {
+        "estimate": 0.965,
+        "mc_se": 0.012995191418367032,
+        "lo": 0.9292190016490228,
+        "hi": 0.9858144741015807,
+        "count": 193,
+        "reps": 200
+      },
+      "width_MI": {
+        "estimate": 0.3939245936634484,
+        "mc_se": 0.006252744330291461
+      }
+    },
+    "notes": [
+      "(X, Y) bivariate normal, mean 0, SD 1; X complete; Y missing by the chosen mechanism. MI: proper Bayesian normal linear regression imputation of Y given X (the 'norm' method; exact posterior draws, no iterations needed for one incomplete variable) and Rubin's rules.",
+      "The true mean of Y (0) is known only because this is a simulation. Observed data cannot tell MAR from MNAR; delta is an assumption explored, not an estimate.",
+      "MAR with rho = 0 (X carries no information about Y): in this setting missingness is unrelated to Y, so the complete-case mean is NOT expected to be biased (expected bias 0), and neither is MI. MAR does not by itself imply complete-case bias.",
+      "Simulated biases carry Monte Carlo error: compare each with its Monte Carlo SE (a bias within about 2 MCSE of 0 is consistent with no bias at this number of replications).",
+      "A delta shift is a sensitivity assumption: the data cannot say which delta is right."
+    ],
+    "parameters": {
+      "n": 200,
+      "rho": 0.0,
+      "mechanism": "MAR",
+      "strength": 1.5,
+      "frac": 0.3,
+      "m": 5,
+      "delta": 0.0,
+      "reps": 200
+    }
+  },
+  "SX150-AUD-018": {
+    "clinical": "effect: p < 1e-300 (log10 p = -400.00)",
+    "general": "effect: p < 1e-300 (log10 p = -400.00)",
+    "apa7": "effect: p < .001"
+  },
+  "SX150-AUD-019": {
+    "p": 1.4e-10,
+    "floor": 1.49e-10,
+    "actual": "< 1.49e-10",
+    "expected": "bound >= actual p, e.g. < 1.49e-10"
+  },
+  "SX150-AUD-020": {
+    "accepted_names": [
+      "row_id",
+      "y"
+    ],
+    "plan_variables": [
+      "row_id",
+      "y"
+    ],
+    "exception": "ImportError",
+    "message": "Missing optional dependency 'pyarrow'. pyarrow is required for parquet support. Use pip or conda to install pyarrow."
+  },
+  "SX150-AUD-021": {
+    "original": {
+      ".imp": [
+        11.0,
+        22.0
+      ],
+      "y": [
+        1.0,
+        "nan"
+      ]
+    },
+    "long_export": {
+      ".sx_imp": [
+        1,
+        1,
+        2,
+        2
+      ],
+      ".id": [
+        0,
+        1,
+        0,
+        1
+      ],
+      ".imp": [
+        11.0,
+        22.0,
+        11.0,
+        22.0
+      ],
+      "y": [
+        1.0,
+        2.0,
+        1.0,
+        3.0
+      ]
+    },
+    "individual_export": {
+      ".id": [
+        0,
+        1
+      ],
+      ".imp": [
+        11.0,
+        22.0
+      ],
+      "y": [
+        1.0,
+        2.0
+      ]
+    },
+    "dot_id_export": {
+      "set_id": "synthetic",
+      "manifest_sha256": "9ea2cc58015e7347621f2a49283b48dcd04b00e7812900e967b68d26be32687d",
+      "kind": "long",
+      "files": {
+        "id.csv": "325722eea69bc56ce479a32c6adc98d9958745432cfae4ace4bae3f7c502b605"
+      },
+      "include_original": false,
+      "note": "",
+      "at": "2026-12-14T18:27:21",
+      "warning": "row-level data exported with explicit consent; stacked rows are not independent",
+      "metadata_columns": {
+        "imputation": ".imp",
+        "row_id": ".sx_id"
+      },
+      "metadata_note": "Your data already have a column named '.id', so the export's '.id' metadata column is named '.sx_id'. Your columns are exported unchanged under their own names."
+    }
+  },
+  "SX150-AUD-022": {
+    "replay_status_before_verification": {
+      "available": false,
+      "verified": false,
+      "capability_id": "mi.store.integrity",
+      "reason": "The imputation set archive failed its integrity check (checksum, inventory or manifest mismatch); no data are read from it. (not a readable archive (File is not a zip file))",
+      "manifest_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "recorded_status": "complete"
+    },
+    "get": {
+      "exception": "MIRefusal",
+      "message": "[mi.store.integrity] The imputation set archive failed its integrity check (checksum, inventory or manifest mismatch); no data are read from it. (not a readable archive (File is not a zip file))"
+    }
+  },
+  "SX150-AUD-023": {
+    "exception": "MIRefusal",
+    "message": "[mi.store.integrity] The imputation set archive failed its integrity check (checksum, inventory or manifest mismatch); no data are read from it. (damaged archive (BadZipFile: Bad CRC-32 for file 'manifest.json'))"
+  },
+  "controls": {
+    "lessons": 126,
+    "rendered": 504,
+    "report_style_calls": 378,
+    "errors": [],
+    "normal_export": {
+      ".imp": [
+        1,
+        1,
+        2,
+        2
+      ],
+      ".id": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "x": [
+        11.0,
+        22.0,
+        11.0,
+        22.0
+      ],
+      "y": [
+        1.0,
+        2.0,
+        1.0,
+        3.0
+      ]
+    },
+    "sim11_same_seed_replay": true
+  }
+}

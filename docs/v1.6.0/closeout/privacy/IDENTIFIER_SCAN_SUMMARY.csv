@@ -1,0 +1,22 @@
+release,archive,archive_sha256,leaf_members,zip_containers,opaque_compressed_candidates,members_with_identifier
+v1.4.0,StatExplore-1.4.0-ATA-Pilot-Kit.zip,789ee55c5e39d8fae68a230276c32964433d0e993c92323f0aad32e92dce4741,394,2,0,0
+v1.4.0,StatExplore-1.4.0-Acceptance-Kit.zip,6d118e1a2ea1f9fe914450b53cb30f8dea3669866e57108025b79e9e328bbaad,26,2,0,2
+v1.4.0,StatExplore-1.4.0-Evidence.zip,be8bf1379f62e037da664a846e632d03de176e0158d81963855a4d7fce59f134,21941,21,0,6
+v1.4.0,StatExplore-1.4.0-portable.zip,1d997e3ead6de2cf15abac692f68740e858b806912b4c5da93de550e04e43766,10747,7,4,0
+v1.4.0,statexplore-1.4.0-source.zip,220f07021c057c9d421db5f212f0347b90c805eea1a042e6fd570ce070df7463,7529,14,0,7
+v1.5.0,StatExplore-1.5.0-ATA-Pilot-Kit.zip,03f85b94e5e650502b594ff9627d424f23c33f5332ce9b3143b48f602251343f,435,2,0,0
+v1.5.0,StatExplore-1.5.0-Acceptance-Kit.zip,786fbb7f80ee0796c1c6ed3444916ffc580856a2014bcbd78fa9400baa6050fb,26,2,0,2
+v1.5.0,StatExplore-1.5.0-Evidence.zip,1bef183b32758d367ddaf04aad920fe2228dab4ec88f4c725b1477a82e7fa42e,30419,78,0,12
+v1.5.0,StatExplore-1.5.0-Qualification-Runner.zip,2fc19b5944a99129a860e85778f4d9dced168eae199b656993d283345f78885e,1229,31,0,6
+v1.5.0,StatExplore-1.5.0-portable.zip,3066a0692bee77067ae8ff0476993a8812543c0917a7c454bed4665962288458,10918,7,4,0
+v1.5.0,StatExplore_Permanent_Fixtures_v0.17.0.public-1.zip,6889fd9714066d6acdd410b10568f94ed8305f70dfe5e259615d0343f2f5108f,1814,35,0,0
+v1.5.0,statexplore-1.5.0-source.zip,6c8387bf9cdd3baa4e0f5f58d9c3546f52d9a26bf124d9a2eb32136fc03d5c6e,8073,14,0,7
+v1.5.1,StatExplore-1.5.0-Evidence.public-2.zip,01f93ea81da278147570eedb38c1794c7044a7546e4e53ac181effafeb0447c7,30430,78,0,13
+v1.5.1,StatExplore-1.5.1-ATA-Pilot-Kit.zip,b356a68476dd7bb5b804115d0bbf2b81aa48f6d65d8b0ae307769a6f0e3d8766,436,2,0,0
+v1.5.1,StatExplore-1.5.1-Acceptance-Kit.zip,4e284caccc92f2c49210e48c59a0f1bf3426225f28d9bffc9b2257fd456c20e6,26,2,0,2
+v1.5.1,StatExplore-1.5.1-Evidence.zip,758a5a762a7f184f3067a3c4a56d2ada1bb6058f98cc5bd85a523b945f517a3f,28287,67,8,11
+v1.5.1,StatExplore-1.5.1-Qualification-Runner.zip,9a83d3fec89065abe0e2a4b400782e4b03126432a03707c2dc669353cf452a1a,1238,31,0,6
+v1.5.1,StatExplore-1.5.1-portable.zip,589c0f8cb8c8cb74c8a3abf753acd2e8a57a699066643cff9bc1c2b723881b0f,10918,7,4,0
+v1.5.1,statexplore-1.5.1-source.zip,efcbcbd2e38052d2916f4d99feab83769403fa4739b1a3748d6f714b395538cf,8158,14,0,7
+repo HEAD (control),StatExplore_Test50_Reproducibility.sxp,2a1733cb0f1f60773a9856707b2fb93e496f1be53b39094acb1362251aa99ad4,1,0,0,1
+repo HEAD (control),test_v134.py,9165c1aeae845df9c97956b8b6aa32c22b2f82aae26e8c2669dc893796c8bfac,1,0,0,1

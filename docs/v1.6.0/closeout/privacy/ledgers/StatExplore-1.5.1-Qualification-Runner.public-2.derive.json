@@ -1,0 +1,21 @@
+{
+ "tool": "tools/v160_closeout/privacy_derivative.py",
+ "version": "1.0.0",
+ "parent": "StatExplore-1.5.1-Qualification-Runner.zip",
+ "parent_sha256": "9a83d3fec89065abe0e2a4b400782e4b03126432a03707c2dc669353cf452a1a",
+ "derivative": "StatExplore-1.5.1-Qualification-Runner.public-2.zip",
+ "derivative_sha256": "3954f55e384641722ae489254f4b794f4492aad7a3921a1b1825810eb4d8304c",
+ "derivative_size": 4180291,
+ "counts": {
+  "WITHHELD": 0,
+  "REDACTED": 6,
+  "REISSUED_MANIFEST": 2,
+  "REBUILT_NESTED_ZIP": 2
+ },
+ "notes": [
+  "StatExplore-1.5.1-Qualification-Runner.zip!StatExplore-1.5.1-Qualification-Runner/historical_docs/F140/RUNNER_SHA256SUMS_0.9.2-F140.3.txt: still quotes the parent SHA-256 of StatExplore-1.5.1-Qualification-Runner/a6/capture5.zip (changed; secondary reference)",
+  "StatExplore-1.5.1-Qualification-Runner.zip!StatExplore-1.5.1-Qualification-Runner/historical_docs/F140/SHA256SUMS_0.9.2-F140.3.txt: still quotes the parent SHA-256 of StatExplore-1.5.1-Qualification-Runner/a6/capture5.zip (changed; secondary reference)",
+  "StatExplore-1.5.1-Qualification-Runner.zip!StatExplore-1.5.1-Qualification-Runner/historical_docs/F150/RUNNER_SHA256SUMS_1.0.0-F150.2.txt: still quotes the parent SHA-256 of StatExplore-1.5.1-Qualification-Runner/a6/capture5.zip (changed; secondary reference)",
+  "StatExplore-1.5.1-Qualification-Runner.zip!StatExplore-1.5.1-Qualification-Runner/historical_docs/F150/SHA256SUMS_1.0.0-F150.2.txt: still quotes the parent SHA-256 of StatExplore-1.5.1-Qualification-Runner/a6/capture5.zip (changed; secondary reference)"
+ ]
+}

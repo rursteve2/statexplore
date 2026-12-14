@@ -122,8 +122,8 @@ QUAL = {
            "1914 / 1914; network monitor 0 connections",
            "69eafbd7e6ddbb585f6c1f2cb2c0e80fd8ebde31e12f101e2a68f53e91b52b2c"),
     "PERF": ("DEFERRED_OWNER_APPROVED: OWN-151-01 (owner answers given in the working session of 2026-12-13/14 (recorded in tasks/todo.md)); no matched v1.4.0 -> v1.5.0 -> v1.5.1 "
-             "run, no new-workload calibration / timing; not a PASS", "not run"),
-    "OFFLINE": ("DEFERRED_OWNER_APPROVED: OWN-151-02 (owner answers given in the working session of 2026-12-13/14 (recorded in tasks/todo.md)); no firewall-block round; not a PASS",
+             "run, no new-workload calibration / timing; not a PASS; the deferral does not carry: mandatory in v1.6 (OWN-151-06)", "not run"),
+    "OFFLINE": ("DEFERRED_OWNER_APPROVED: OWN-151-02 (owner answers given in the working session of 2026-12-13/14 (recorded in tasks/todo.md)); no firewall-block round; not a PASS; the deferral does not carry: mandatory in v1.6 (OWN-151-06)",
                 "not run"),
     "EVID_PUBLIC2": ("REVIEW_REQUIRED: StatExplore-1.5.0-Evidence.public-2.zip built (not published) and strictly "
                      "verified: 0 malformed XML / JSON, 0 undeclared manifest mismatches (1 declared adverse control), "
@@ -155,9 +155,12 @@ QUAL = {
                   "branches (findings closure, diff, records, test evidence, pooling fix, display fix) whose source "
                   "findings are corrected in 2d8f5fd", "c2b2c69e705bcea25df5015c6a3eaab039463c26119f5904adddbdeb72237c4d"),
     "OWNER_DECISION": ("REVIEW_REQUIRED: publication approved by the owner on 2026-12-14 after reviewing the GitHub "
-                       "DRAFT release (OWN-151-04, OWN-151-05; v1.5.1 is the Latest release); owner ratification of "
-                       "INT-151-01 .. INT-151-12, SX151-EVID-A02, SX151-PRIV-OBS-01 and the known limitations is still "
-                       "pending (publication does not by itself ratify them); never a PASS", "-"),
+                       "DRAFT release (OWN-151-04, OWN-151-05; v1.5.1 is the Latest release); owner ratification "
+                       "given on 2026-12-14 (OWN-151-06): INT-151-01, -03 .. -06, -09, -10 accepted, INT-151-02 "
+                       "accepted with validation documentation, INT-151-07 / -08 and SX151-EVID-A02 conditionally "
+                       "accepted (conditions outstanding), INT-151-11 NOT ratified as-is (privacy derivative "
+                       "outstanding); INT-151-12, SX151-PRIV-OBS-01 and SX151-KL-01 / -02 not covered (pending); "
+                       "never a PASS", "4621fb7569375540fd7b830a0250f31ac896e6488c31ececb2ad2e0a87fa01b8"),
 }
 STAGE_TEXT = {
     "BUILD": "frozen candidate build and provenance", "FULL_SUITE": "full source suite of record on the build tree",
@@ -819,7 +822,10 @@ D(id="SX151-EVID-A02", kind="OBSERVATION", area="Release packaging: tools/saniti
   "of the build commit carries tool 1.0.0",
   tests=p(EV, "test_SX151_EVID_A02_"), oracle="hashlib per manifest line; negative control (a new missing entry "
   "still refuses)", red=SCR.format("fix") + "evid_a02_red_tool_1.0.0.txt", green=SCR.format("fix") +
-  "evid_a02_green_tool_1.0.1.txt", status="CLOSED", stages=("EVID_PACKAGE", "AI_REVIEW"), notes=N.format("EVID"))
+  "evid_a02_green_tool_1.0.1.txt", status="CLOSED", stages=("EVID_PACKAGE", "AI_REVIEW"), notes=N.format("EVID"),
+  decisions="OWN-151-06", residual="owner conditional acceptance (OWN-151-06, 2026-12-14): conditions (tool identity "
+  "published, public derivatives independently verified, build source distinguished from post-build tooling) "
+  "outstanding / partial: decision_register_v1.5.1.csv row SX151-EVID-A02")
 
 # ---- G5 part A review findings (fresh-context reviewer on c26acd8; fixed in 86f4f34) -------------------------------
 FIXR = SCR.format("fix") + "red_c26acd8_test_v151_fix.txt (191 failed / 121 passed); red_241076d_test_v151_fix.txt " \
@@ -959,7 +965,9 @@ D(id="SX151-EVID-R04", kind="REVIEW_FINDING", area="Evidence sanitizer (tools/sa
   "of the derivative", red="evidence/work/docsfix/redgreen/red_R04_R05_F1_F5_on_60403c0_tool.txt (15 of 16 new tests "
   "fail on the previous tool)", green="evidence/work/docsfix/redgreen/green_evid_sanitizer.txt (27 passed); "
   "verify_public2_final_tool.txt", positive_controls="the archive without the leak verifies (in-test control); "
-  "public-2 still verifies", stages=("EVID_PACKAGE",), status=CC, decisions="INT-151-11",
+  "public-2 still verifies", stages=("EVID_PACKAGE",), status=CC, decisions="INT-151-11; OWN-151-06",
+  residual="INT-151-11 not ratified as-is (OWN-151-06): the allow-listed third-party folder must leave the public "
+  "derivatives (new versioned derivatives / withheld members; docs/v1.6.0/closeout/)",
   notes=N.format("EVID") + " (review follow-ups)")
 D(id="SX151-EVID-F1", kind="REVIEW_FINDING", area="Evidence sanitizer: ZIP metadata",
   summary="ZIP archive comments, member comments and directory-entry names were copied unredacted and never scanned "
@@ -1234,7 +1242,9 @@ QO(6, "Owner deferral source",
    "OWN-151-01 / OWN-151-02 cite the owner answers recorded in tasks/todo.md; the handoff folder holds no primary "
    "owner statement and its developer message still asks for performance and offline runs.",
    "owner answers given in the working session of 2026-12-13/14 (recorded in tasks/todo.md); the owner confirms "
-   "them with the ratifications (publication, OWN-151-05, does not by itself confirm them)", "recorded; owner ratification with the returned candidate")
+   "them with the ratifications (publication, OWN-151-05, does not by itself confirm them)", "recorded; the owner "
+   "directive of 2026-12-14 (OWN-151-06) refers to both as deferrals that are not passes and do not carry; no "
+   "separate primary statement of the 2026-12-13 answers exists")
 QO(7, "Matched-power environment identity (Q1 / Q2 stage matched_power)",
    "Q2-POWER-ENV: the matched-power environment-identity check compares with the historical anchor (Python 3.14 / "
    "Windows 11); this machine is Python 3.11.1 / Windows 10. All 10 matched designs are identical. Same as v1.4.0 "
@@ -1424,6 +1434,71 @@ REQS = {
 
 # ---- decisions ----------------------------------------------------------------------------------------------------
 TODO = "tasks/todo.md (section v1.5.1)"
+RATIFICATION_DATE = "2026-12-14"
+RATIFICATION_SOURCE = ("owner directive StatExplore_v1.5.1_Owner_Ratification_and_Closeout.md (2026-12-14, SHA-256 "
+                       "4621fb7569375540fd7b830a0250f31ac896e6488c31ececb2ad2e0a87fa01b8) with "
+                       "StatExplore_v1.5.1_Independent_Closure_Audit.zip (SHA-256 "
+                       "f24984085be2a3941dd1347cac424e80cdbe907c5ed93178abd04678db931a3a; preserved in "
+                       "docs/v1.5.1/closure_audit/)")
+CLOSEOUT = "docs/v1.6.0/closeout/CLOSEOUT_RECORD_v1.5.1.md"
+CF = "docs/v1.6.0/closeout/CARRY_FORWARD.md"
+# owner dispositions of 2026-12-14 (OWN-151-06): id -> (disposition, owner conditions / reason, outstanding status).
+# The `status` column of the integrator defaults keeps the proposal state recorded at publication (historical; pinned by
+# tests/test_v151_docs.py); the ratification is recorded in these columns, never as an unconditional PASS.
+OWNER_RATIFICATION = {
+    "INT-151-01": ("ACCEPTED", "Schema 2 for new sets avoids collision; retain explicit backward-replay restriction, "
+                   "backups and historical schema-1 read/re-save tests.",
+                   "standing obligation: the mi.store.schema refusal, backups and schema-1 read / re-save tests stay "
+                   "regression controls in v1.6 (G3); nothing else outstanding"),
+    "INT-151-02": ("ACCEPTED_WITH_VALIDATION_DOCUMENTATION", "Correlation-scale symmetry tolerance 64 eps "
+                   "max(1,kappa), capped 1e-6. Preserve independent asymmetric and valid covariance controls; do not "
+                   "generalize to wider inferential tolerances.",
+                   "OUTSTANDING: consolidated validation note (developer evidence exists in WS_MCAR_NOTES.md, "
+                   "AUD-004: 0 / 688 valid route matrices refused, asymmetry controls refused); carried forward " + CF),
+    "INT-151-03": ("ACCEPTED", "Ordinary tipping criterion visibly labelled, margin-specific decisions shown "
+                   "separately; do not conflate TOST/NI with ordinary significance.",
+                   "standing obligation (regression control in v1.6); nothing else outstanding"),
+    "INT-151-04": ("ACCEPTED", "Exact decimal recruitment rounding fixes whole-number boundaries. Record changed "
+                   "planning numbers.",
+                   "PARTIAL: the change is disclosed (release notes, WS_TEACH_NOTES.md A01); an explicit list of "
+                   "changed planning numbers is carried forward " + CF),
+    "INT-151-05": ("ACCEPTED", "Five severity changes reflect observed reachability/impact; all fixes remain "
+                   "required.", "none: all five findings are corrected in 2d8f5fd (CORRECTED_PENDING_VERIFICATION)"),
+    "INT-151-06": ("ACCEPTED", "Ship corrected public-2 derivative beside v1.5.1; leave old published assets "
+                   "immutable.", "done: public-2 is a v1.5.1 asset; v1.5.0 assets and SHA256SUMS unchanged (G0 "
+                   "baseline verification 2026-12-14); public-2 itself carries the third-party identifier "
+                   "(INT-151-11): superseded for privacy by the public-3 derivative, not replaced"),
+    "INT-151-07": ("CONDITIONALLY_ACCEPTED", "Keep historical export profile for compatibility only; future reports "
+                   "must not display false zero p, wrong inequality or misleading threshold rounding. Plan versioned "
+                   "correction and exact exports.",
+                   "OUTSTANDING: versioned correction and exact exports planned as v1.6.0 X01 (" + CF + ")"),
+    "INT-151-08": ("CONDITIONALLY_ACCEPTED", "Preserve stored historical interpretations; use read-time notice where "
+                   "misleading and ensure new interpretations do not imply p=0. Plan versioned correction.",
+                   "OUTSTANDING: read-time notice and versioned correction planned as v1.6.0 X01 (" + CF + ")"),
+    "INT-151-09": ("ACCEPTED", "Refuse imputed group membership on declared two-group pooled margin routes until "
+                   "validated estimand exists.", "standing obligation (refusal kept); nothing else outstanding"),
+    "INT-151-10": ("ACCEPTED", "Replace erroneous EXACT label assertion with new tests; retain old tests against "
+                   "pinned historical version.", "done (SUPERSEDED_TESTS.md, HISTORICAL_TEST_BINDING.md)"),
+    "INT-151-11": ("NOT_RATIFIED_AS_IS", "Third-party user-folder identifier in public fixture should be removed from "
+                   "a new derivative or affected members withheld. Prior public availability does not justify "
+                   "retaining personal identifiers. Keep original private evidence, ledger exclusions and avoid "
+                   "repacking immutable versioned archives silently.",
+                   "PARTIAL: new separately versioned derivatives built and independently verified, not yet published "
+                   "(docs/v1.6.0/closeout/privacy/); the tracked repository fixtures, the source ZIPs and git history "
+                   "still carry the identifier (owner decision needed, " + CLOSEOUT + ")"),
+    "INT-151-12": ("NOT_COVERED_BY_DIRECTIVE", "-", "PROPOSED_PENDING_OWNER_RATIFICATION (the 2026-12-14 directive "
+                   "does not name it)"),
+}
+OWNER_RATIFICATION_EXTRA = [   # defect-register items ratified by the directive (decision register rows of their own)
+    ("SX151-EVID-A02", "Evidence packaging deviation (sanitizer 1.0.1 after the build commit)",
+     "CONDITIONALLY_ACCEPTED", "Preserve 1.0.1 sanitizer version/ledger, excluded synthetic sample hashes, private "
+     "originals; publish corrected source/tool identity and independently verify public derivatives; distinguish build "
+     "source from post-build evidence tooling. This audit checked outer/final round manifests, not every private "
+     "member.",
+     "PARTIAL: tool identity and the distinction build source / post-build tooling recorded in " + CLOSEOUT + "; "
+     "every-depth manifest re-verification of the public derivatives in the closeout privacy verification; private "
+     "originals not re-audited member by member (verification limit)"),
+]
 OWNER_DECISIONS = [   # id, date, topic, decision, alternatives / impact, requirement ids, defect ids, evidence
     ("OWN-151-01", "2026-12-13", "Matched performance (G4)",
      "The matched performance comparison v1.4.0 -> v1.5.0 -> v1.5.1 and the new-workload calibration are deferred "
@@ -1452,6 +1527,22 @@ OWNER_DECISIONS = [   # id, date, topic, decision, alternatives / impact, requir
      "SX151-PRIV-OBS-01 or the known limitations; they stay pending owner ratification.", "Q08", "",
      "owner instruction in the working session of 2026-12-14 (recorded in tasks/todo.md); "
      "https://github.com/rursteve2/statexplore/releases/tag/v1.5.1"),
+    ("OWN-151-06", "2026-12-14", "Ratification and closeout of v1.5.1 (after publication)",
+     "The owner accepts the recommendations of the independent closure audit with their conditions (per-item "
+     "dispositions in the owner_disposition / owner_conditions columns): INT-151-01, -03, -04, -05, -06, -09, -10 "
+     "accepted; INT-151-02 accepted with validation documentation; INT-151-07, INT-151-08 and SX151-EVID-A02 "
+     "conditionally accepted (conditions outstanding, never an unconditional PASS); INT-151-11 NOT ratified as-is "
+     "(the third-party user-folder identifier must leave the public fixture derivatives: new separately versioned "
+     "derivatives or withheld members with an exact ledger; old released bytes unchanged). v1.5.1 is the operational "
+     "baseline for v1.6; no v1.5.2 rebuild. PMM guidance (V150-PF17-01), the MI GUI custom-contrast gap "
+     "(V150-MIGUI-02) and the other disclosed P4 items stay explicit backlog, not corrected. OWN-151-01 / OWN-151-02 "
+     "stay DEFERRED_OWNER_APPROVED for v1.5.1 (not passed); neither deferral carries: matched performance and an actual "
+     "offline qualification are mandatory for v1.6. Not covered by the directive (still pending): INT-151-12, "
+     "SX151-PRIV-OBS-01, SX151-KL-01, SX151-KL-02.",
+     "Directive scope: decisions only; it does not claim the follow-up actions are done (their status: "
+     "outstanding_status column and docs/v1.6.0/closeout/CLOSEOUT_RECORD_v1.5.1.md). No independent human "
+     "certification implied.", "Q06; Q07; Q08", "SX151-EVID-A02; V150-PF17-01; V150-MIGUI-02",
+     RATIFICATION_SOURCE),
 ]
 INTEGRATOR_DEFAULTS = [   # id, topic, decision, alternatives / impact, requirement ids, defect ids, evidence
     ("INT-151-01", "MI set archive schema",
@@ -1549,8 +1640,9 @@ GATES = [   # gate, scope, developer-side evidence so far, stages, decisions
      "N1 - N7 fixed in 86f4f34 and carried into 2d8f5fd; six independent reviews of 2026-12-14 (fixed in 2d8f5fd); G5 "
      "part B on the qualification of 2d8f5fd: GO-with-conditions", ("AI_REVIEW_A", "AI_REVIEW"), ""),
     ("G6", "Final acceptance record and owner publication decision", "Final_Acceptance_Record_v1.5.1.md (candidate "
-     "returned for owner review as a DRAFT release, then published as Latest by owner decision; ratifications pending)",
-     ("EVID_PACKAGE", "AI_REVIEW", "OWNER_DECISION"), "OWN-151-04; OWN-151-05"),
+     "returned for owner review as a DRAFT release, then published as Latest by owner decision; ratified with conditions "
+     "on 2026-12-14, INT-151-11 not ratified as-is, conditions outstanding)",
+     ("EVID_PACKAGE", "AI_REVIEW", "OWNER_DECISION"), "OWN-151-04; OWN-151-05; OWN-151-06"),
 ]
 
 # ---- test reference checking -------------------------------------------------------------------------------------
@@ -1798,23 +1890,39 @@ def count_summary(rows: list[dict]) -> dict:
 
 # ---- builders: decisions --------------------------------------------------------------------------------------------
 DECISION_FIELDS = ["decision_id", "date", "kind", "topic", "decision", "alternatives_and_impact", "requirement_ids",
-                   "defect_ids", "evidence", "status"]
+                   "defect_ids", "evidence", "status", "owner_disposition", "owner_disposition_date",
+                   "owner_conditions", "outstanding_status"]
 
 
 def build_decisions() -> list[dict]:
     rows = []
+    blank = {"owner_disposition": "", "owner_disposition_date": "", "owner_conditions": "", "outstanding_status": ""}
     for (i, d, topic, dec, alt, reqs, dfs, ev) in OWNER_DECISIONS:
         rows.append({"decision_id": i, "date": d, "kind": "OWNER_DECISION", "topic": topic, "decision": dec,
                      "alternatives_and_impact": alt, "requirement_ids": reqs, "defect_ids": dfs, "evidence": ev,
-                     "status": "APPROVED"})
+                     "status": "APPROVED", **blank,
+                     **({"owner_disposition": "OWNER_DECISION", "owner_disposition_date": d,
+                         "outstanding_status": "closeout actions 1 - 7: see " + CLOSEOUT} if i == "OWN-151-06" else {})})
     for (i, topic, dec, alt, reqs, dfs, ev) in INTEGRATOR_DEFAULTS:
+        disp, cond, outst = OWNER_RATIFICATION[i]
+        dated = disp != "NOT_COVERED_BY_DIRECTIVE"
         rows.append({"decision_id": i, "date": DATE, "kind": "INTEGRATOR_DEFAULT", "topic": topic, "decision": dec,
-                     "alternatives_and_impact": alt, "requirement_ids": reqs, "defect_ids": dfs, "evidence": ev,
-                     "status": "PROPOSED_PENDING_OWNER_RATIFICATION"})
+                     "alternatives_and_impact": alt, "requirement_ids": reqs, "defect_ids": dfs,
+                     "evidence": ev + ("; ratification: OWN-151-06" if dated else ""),
+                     "status": "PROPOSED_PENDING_OWNER_RATIFICATION", "owner_disposition": disp,
+                     "owner_disposition_date": RATIFICATION_DATE if dated else "", "owner_conditions": cond,
+                     "outstanding_status": outst})
+    for (i, topic, disp, cond, outst) in OWNER_RATIFICATION_EXTRA:
+        rows.append({"decision_id": i, "date": RATIFICATION_DATE, "kind": "OWNER_RATIFICATION (defect register item)",
+                     "topic": topic, "decision": "owner disposition of the defect-register item " + i,
+                     "alternatives_and_impact": "-", "requirement_ids": "Q08", "defect_ids": i,
+                     "evidence": "OWN-151-06; " + RATIFICATION_SOURCE, "status": disp,
+                     "owner_disposition": disp, "owner_disposition_date": RATIFICATION_DATE,
+                     "owner_conditions": cond, "outstanding_status": outst})
     old = {r["decision_id"]: r for r in read(V150 / "decision_register_v1.5.0.csv")}
     for i in CARRY_DECISIONS:
         o = old[i]
-        rows.append({**o, "kind": f"CARRIED_V150 ({o['kind']})",
+        rows.append({**blank, **o, "kind": f"CARRIED_V150 ({o['kind']})",
                      "evidence": "docs/v1.5.0/decision_register_v1.5.0.csv; " + o["evidence"]})
     return rows
 

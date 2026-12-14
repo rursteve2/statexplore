@@ -1,0 +1,25 @@
+id,finding,independent_scope,evidence
+SX150-AUD-001,MCAR origin/scale,source pass,offset statistic agrees within 7.2e-15
+SX150-AUD-002,MCAR singular refusal,source pass,typed singular covariance refusal
+SX150-AUD-003,Rubin tiny variance,source pass,"df infinite, p=1; no crash"
+SX150-AUD-004,Covariance symmetry,source pass,asymmetric at both scales
+SX150-AUD-005,Text levels,source pass,proportions and declared missing level correct
+SX150-AUD-006,D1 domain,source pass,nonestimable reiter_domain
+SX150-AUD-007,One-sided inference,source pass,three p values and one-sided bounds match scipy
+SX150-AUD-008,Imputed group,source pass,both pooled t designs refused
+SX150-AUD-009,Missing fit estimates,source pass,nonestimable nonfinite
+SX150-AUD-010,D2 overflow,source pass,ok chi-square limit
+SX150-AUD-011,Sensitivity mismatch,source pass,refuses different confidence level
+SX150-AUD-012,Back transform,source pass,matches math.exp
+SX150-AUD-013,Margin table,source pass,equivalence / noninferiority table exists and decision recorded
+SX150-AUD-014,Posthoc adjustment,source pass,Tukey refused; Holm/Bonferroni/none match independent algebra
+SX150-AUD-015,Educational R recruitment,partial,per-arm generated code and rational arithmetic correct; native R not executed
+SX150-AUD-016,SIM11 level,source pass,90/80/60% matched alpha
+SX150-AUD-017,SIM10 MAR bias,source pass,rho=0 note conditional
+SX150-AUD-018,p formatting,source pass,no equality before inequality
+SX150-AUD-019,p floor,source pass,exact 1.49e-10 bound
+SX150-AUD-020,row_id storage,partial,collision bypassed; pyarrow missing at write
+SX150-AUD-021,Export metadata collision,source pass,user data preserved even for secondary reserved names
+SX150-AUD-022,Corrupt replay status,source pass,unavailable with typed integrity reason
+SX150-AUD-023,Corrupt CRC,source pass,MIRefusal integrity
+SX150-EVD-001,Evidence packaging,targeted evidence pass,outer manifest and final Q1/Q2 manifests/XML verified; not recursive private or full privacy audit

@@ -1,0 +1,45 @@
+...........FF........................................................... [  8%]
+........................................................................ [ 16%]
+........................................................................ [ 24%]
+........................................................................ [ 32%]
+........................................................................ [ 40%]
+........................................................................ [ 48%]
+........................................................................ [ 56%]
+........................................................................ [ 64%]
+........................................................................ [ 72%]
+...............................................sssssss.....s..s......... [ 80%]
+...ssss.s.....F.....E................................................... [ 88%]
+..............F............ssssssssssssssssssssssssss...........ssss.... [ 96%]
+...............................                                          [100%]
+==================================== ERRORS ====================================
+_________ ERROR at setup of test_SX150_AUD_016_gui_shows_dynamic_level _________
+file /tmp/sxclosure/source/statexplore-1.5.1/tests/test_v151_teach_sim.py, line 91
+  def test_SX150_AUD_016_gui_shows_dynamic_level(qtbot, tmp_path):
+E       fixture 'qtbot' not found
+>       available fixtures: _class_scoped_runner, _function_scoped_runner, _isolated_profile, _isolated_recovery_dir, _module_scoped_runner, _package_scoped_runner, _session_faker, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, cov, csv_semicolon_cp1252, ddspan, ddtracer, doctest_namespace, event_loop_policy, faker, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, hrs_path, include_metadata_in_junit_xml, json_metadata, metadata, monkeypatch, no_cover, patch_all, pytestconfig, r_session, r_worker, record_property, record_testsuite_property, record_xml_attribute, recwarn, sav_labelled, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory, xlsx_two_sheets
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/tmp/sxclosure/source/statexplore-1.5.1/tests/test_v151_teach_sim.py:91
+=================================== FAILURES ===================================
+E   ModuleNotFoundError: No module named 'PySide6'
+/tmp/sxclosure/source/statexplore-1.5.1/src/statexplore/gui/pages/missing_data.py:30: ModuleNotFoundError: No module named 'PySide6'
+E   statexplore.mi.capabilities.MIRefusal: [mi.engine.r_unavailable] R or the pinned mice package is not available. (R was not found. Install R for Windows (https://cloud.r-project.org) or set the Rscript path in Settings.)
+/tmp/sxclosure/source/statexplore-1.5.1/src/statexplore/mi/engine.py:373: statexplore.mi.capabilities.MIRefusal: [mi.engine.r_unavailable] R or the pinned mice package is not available. (R was not found. Install R for Windows (https://cloud.r-project.org) or set the Rscript path in Settings.)
+E   Failed: R is required for the native R reference
+/tmp/sxclosure/source/statexplore-1.5.1/tests/test_v151_teach_sim.py:27: Failed: R is required for the native R reference
+E   ModuleNotFoundError: No module named 'PySide6'
+/tmp/sxclosure/source/statexplore-1.5.1/src/statexplore/gui/result_view.py:13: ModuleNotFoundError: No module named 'PySide6'
+=============================== warnings summary ===============================
+../../../../opt/pyvenv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428
+  /opt/pyvenv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_v151_mcar_category.py::test_SX150_AUD_005_gui_declared_codes_and_rules_keep_text_codes_as_typed - ModuleNotFoundError: No module named 'PySide6'
+FAILED tests/test_v151_mcar_category.py::test_SX150_AUD_005_native_mice_round_trip_keeps_01_and_1_distinct - statexplore.mi.capabilities.MIRefusal: [mi.engine.r_unavailable] R or the pinned mice package is not available. (R was not found. Install R for Windows (https://cloud.r-project.org) or set the Rscript path in Settings.)
+FAILED tests/test_v151_teach_sim.py::test_SX150_AUD_016_sim11_interval_level_matches_native_R_for_every_alpha - Failed: R is required for the native R reference
+FAILED tests/test_v151_teach_report.py::test_V150_REV_05_result_table_uses_row_alpha - ModuleNotFoundError: No module named 'PySide6'
+ERROR tests/test_v151_teach_sim.py::test_SX150_AUD_016_gui_shows_dynamic_level
+4 failed, 846 passed, 44 skipped, 1 warning, 1 error in 21.35s

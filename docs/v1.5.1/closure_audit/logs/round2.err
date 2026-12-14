@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/tmp/sxclosure/audit/rounds/StatExplore_v1.5.0_Independent_Audit_Round2/reproduce.py", line 79, in <module>
+    ap=R.prepare(agd,asp,[agd.raw.copy(),agd.raw.copy()]); avp=P.pool_vector([[2.,1.,2.],[2.1,1.1,2.1]],[np.eye(3).tolist()]*2,6,['(Intercept)','v0021','v0022'])
+  File "/tmp/sxclosure/source/statexplore-1.5.1/src/statexplore/mi/routes.py", line 734, in prepare
+    raise RouteRefusal("refused", "posthoc_adjust", METRIC_REFUSALS["mi.option.posthoc_tukey"]
+                       + f" (selected: {opts.get('adjust')!r})", "mi.option.posthoc_tukey")
+statexplore.mi.routes.RouteRefusal: Tukey (studentized-range) post-hoc comparisons need a pooled range distribution that has no verified MI rule and are refused for pooled ANOVA (MI-R09); the pooled pairwise marginal-mean contrasts are offered with Holm or Bonferroni adjustment (over the pooled p values of each factor) or unadjusted. (selected: 'tukey')
