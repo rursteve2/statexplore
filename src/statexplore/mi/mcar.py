@@ -113,12 +113,26 @@ def _patterns(M: np.ndarray) -> list[tuple[str, np.ndarray, np.ndarray]]:
     return out
 
 
+def _pow2(A: np.ndarray) -> np.ndarray:
+    """Per column a power of two 2^(e - 1) with max |A| = f 2^e, f in [0.5, 1) (1 for an all-zero / nonfinite column):
+    dividing by it is exact and brings the column into [-2, 2)."""
+    m = np.nanmax(np.abs(A), axis=0)
+    ok = np.isfinite(m) & (m > 0)
+    return np.ldexp(1.0, np.frexp(np.where(ok, m, 1.0))[1] - 1)
+
+
 def _standardize(X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(Z, center, scale): each column centred at its observed mean and divided by its observed (divide-by-n) SD.
-    A column with constant observed values (SD 0) or a nonfinite moment is refused: its covariance is singular."""
-    center = np.nanmean(X, axis=0)
+    A column with constant observed values (SD 0) or a nonfinite moment is refused: its covariance is singular.
+    G5-N3: the mean and the SD are computed on the column divided by a power of two of its magnitude, so the sum and
+    the squares neither overflow nor underflow for data beyond about 1e+-154; scaling by a power of two is exact, so
+    the result is bit-identical to the plain formulas wherever those do not over- / underflow."""
+    s1 = _pow2(X)
+    center = s1 * np.nanmean(X / s1, axis=0)
     dev = X - center
-    scale = np.sqrt(np.nanmean(dev * dev, axis=0))
+    s2 = _pow2(dev)
+    dz = dev / s2
+    scale = s2 * np.sqrt(np.nanmean(dz * dz, axis=0))
     bad = ~(np.isfinite(center) & np.isfinite(scale) & (scale > 0))
     if bad.any():
         raise MIRefusal("mi.mcar.singular_covariance",
@@ -138,8 +152,9 @@ def em_mvn(X: np.ndarray, tol: float = D.EM_TOL, max_iter: int = D.EM_MAX_ITER) 
     except np.linalg.LinAlgError as e:
         raise MIRefusal("mi.mcar.singular_covariance", f"linear algebra failure in the EM ({e})") from None
     est.center, est.scale, est.mu_std, est.sigma_std = center, scale, est.mu, est.sigma
-    est.mu = center + scale * est.mu_std
-    est.sigma = est.sigma_std * np.outer(scale, scale)
+    with np.errstate(over="ignore", under="ignore"):    # beyond the double range: withheld by the caller (G5-N3)
+        est.mu = center + scale * est.mu_std
+        est.sigma = est.sigma_std * np.outer(scale, scale)
     return est
 
 
@@ -277,7 +292,10 @@ def _run(view: FrozenView, names: list[str], res: MCARResult) -> None:
     res.n_all_missing_excluded = int((~usable).sum())
     res.n_patterns = len(stat["patterns"])
     res.patterns = stat["patterns"]
-    res.mu = em.mu.tolist()
-    res.sigma = em.sigma.tolist()
+    # mu / Sigma in the original units: withheld (None) when an entry is beyond the double range (G5-N3: data around
+    # 1e+-200 have variances near 1e+-400, which overflow or underflow); the statistic (standardized scale) is exact
+    res.mu = em.mu.tolist() if np.all(np.isfinite(em.mu)) else None
+    res.sigma = em.sigma.tolist() if (np.all(np.isfinite(em.sigma))
+                                      and np.all(np.diag(em.sigma) >= np.finfo(float).tiny)) else None
     res.em_iterations = em.iterations
     res.em_converged = True
