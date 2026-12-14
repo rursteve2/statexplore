@@ -377,3 +377,21 @@
   cases failed in the configured qualification run, after the candidate had been built. A change to how the R worker
   evaluates requests is a contract-level change: run the ATA source pilot (all 39 cases) on the candidate tree before
   merging, and prefer designs that keep observable post-request state (reset at the NEXT request's start).
+
+## v1.5.1 corrective (2026-12-14)
+- Run the independent fresh-context reviews (findings closure, diff, records, test evidence) BEFORE the qualification
+  chain is far along: on 86f4f34 they found 2 P3 source defects and numerical edge cases after the build, suite and
+  kit had passed, which cost a refreeze and a second 2.5 h chain. Review the fixes of the reviews too (the pooling-fix
+  and display-fix reviews found new edge cases in the new code).
+- A fix in a numeric routine needs its own adversarial grid against an independent oracle (R log.p, Decimal series,
+  exact sums), including the switch point between code paths: the first deep-tail fix silently returned wrong values
+  where the old code had raised.
+- When the docs tests live inside the build commit, preset IDENTITY.src_digest to the build tree's digest before the
+  build commit, or the suite of record fails on its own records test; the commit hash itself is set in the records
+  commit after it.
+- Evidence sanitizer: historical manifest copies list paths relative to another root; a pre-existing "missing entry"
+  stays pre-existing after the manifest is re-issued. Synthetic privacy samples (test logs, review probes) cannot be
+  redacted format-neutrally: keep them in a private-only supplement listed with SHA-256.
+- Records cite evidence paths: before staging, check every cited `evidence/...` path is a member of the evidence ZIP
+  (the first v1.5.1 package missed the workstream red / green folders the registers cite).
+- Do not state where a later tool lives "at the release tag" when the tag is on the build commit: say which commit.

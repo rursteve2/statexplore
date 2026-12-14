@@ -1224,27 +1224,30 @@ Input: `E:\Downloads\StatExplore_v1.5.1_Developer_and_AI_Agent_Message.md` + `..
 (unpacked, SHA256SUMS OK, in E:\sx_v151_work\in). 23 source findings SX150-AUD-001..023 + SX150-EVD-001.
 Owner answers 2026-12-13: GitHub DRAFT release only (v1.5.0 stays Latest; owner decides publication); offline firewall
 test DEFERRED (owner-approved); matched performance DEFERRED (owner-approved).
+Owner answer 2026-12-14 (OWN-151-03): D1 Reiter small-sample df refused whenever c2 <= 0 (G5 part A N1).
 
 Integration branch dev/v151 (E:\sx_v151_integ) from main 6cb4473; baseline pin E:\sx_v151_base (241076d, read-only).
 Helpers E:\sx_v151_work (t_/py_/g_<ws>, BRIEF_COMMON.md).
 
 ## Phase 1 — workstreams (branches v151/<ws>, worktrees E:\sx_v151_<ws>)
-- [ ] mcar: AUD-001, 002, 003, 004, 005, 006, 010 (+ adjacent pooling numerics)
-- [ ] routes: AUD-007, 008, 009, 011, 012, 013, 014 (+ sensitivity lock binding, PMM guidance V150-PF17-01)
-- [ ] teach: AUD-015, 016, 017, 018, 019 (+ V150-REV-05/06/09 dispositions, SIM11 scope label)
-- [ ] store: AUD-020, 021, 022, 023 (+ native MI storage lifecycle, old projects, Parquet/Qt tests)
-- [ ] evid: EVD-001 (format-aware sanitizer, public-2 derivative of v1.5.0 evidence, ledger, placeholders)
+- [x] mcar: AUD-001, 002, 003, 004, 005, 006, 010 (+ adjacent pooling numerics)
+- [x] routes: AUD-007, 008, 009, 011, 012, 013, 014 (+ sensitivity lock binding, PMM guidance V150-PF17-01)
+- [x] teach: AUD-015, 016, 017, 018, 019 (+ V150-REV-05/06/09 dispositions, SIM11 scope label)
+- [x] store: AUD-020, 021, 022, 023 (+ native MI storage lifecycle, old projects, Parquet/Qt tests)
+- [x] evid: EVD-001 (format-aware sanitizer, public-2 derivative of v1.5.0 evidence, ledger, placeholders)
 ## Phase 2 — integration
 - [x] merge branches, resolve conflicts, version 1.5.1, kit contract SX-ACC-1.5.1-1 (+ corrective checks), ATA additions
 - [x] full suite of record on pinned clean extract (ATA env set): full1 on 4a095b2 = 6691 tests, 0 failed, 251 declared skips
-- [ ] V150-MIGUI-02 / V150-TEACH-OBS-01 / F140-QUAL-01 dispositions
+- [x] V150-MIGUI-02 / V150-TEACH-OBS-01 / F140-QUAL-01 dispositions (open P4 disclosed; F140-QUAL-01 monitored)
 ## Phase 3 — freeze + qualification
-- [ ] frozen build, self-test, provenance; kit real display; ATA configured + pilots; FQ runner rebind; Q1, Q2
-- [ ] performance + offline: owner-approved deferrals (record, not pass)
-- [ ] fresh-context AI review (corrections + evidence) → dispositions
+- [x] frozen build, self-test, provenance; kit real display; ATA configured + pilots; FQ runner rebind; Q1, Q2 (on 2d8f5fd)
+- [x] performance + offline: owner-approved deferrals (record, not pass)
+- [x] fresh-context AI review (corrections + evidence) → dispositions (G5 part A, six reviews 2026-12-14, G5 part B)
 ## Phase 4 — records + delivery
-- [ ] docs/v1.5.1: defect register, traceability, red/green, release notes, gate/decision/test/run registers, acceptance record
-- [ ] consolidated correction/evidence ZIP + SHA256SUMS; README; push dev/v151; GitHub DRAFT release v1.5.1
+- [x] docs/v1.5.1: defect register, traceability, red/green, release notes, gate/decision/test/run registers, acceptance record
+- [x] consolidated correction/evidence ZIP + SHA256SUMS; README
+- [ ] push dev/v151; GitHub DRAFT release v1.5.1 (tag on 2d8f5fd, qualified bytes)
+- [ ] owner: review of the DRAFT release; ratify INT-151-01 .. 11, SX151-EVID-A02, known limitations; publication decision
 
 ## Integration log (v1.5.1)
 - 8b78206: five workstreams merged (store, routes, evid, mcar, teach)
@@ -1254,3 +1257,22 @@ Helpers E:\sx_v151_work (t_/py_/g_<ws>, BRIEF_COMMON.md).
   36b2d42 README; 4a095b2 ATA adapter 0.10.1 (candidate 1.5.1, contract 1.9.0 unchanged, 0.10.0 legacy + 3 v1.5.0 pilots)
 - open: fresh 0.10.1 ATA pilots + rebuilt ATA pilot kit and env file before the configured qualification run;
   README "(candidate, not published)" wording vs FAUD-08 state-neutral README rule - decide before freeze
+- c26acd8 superseded by G5 part A (N1 - N7, fixed in 86f4f34); 86f4f34 qualified up to the ATA pilots (full2 7003 / 0
+  failed, kit 408 / 408) and superseded by the six independent reviews of 2026-12-14 (pooling deep tail / df overflow,
+  MI display levels / margin p / v1.5.0 one-sided notice, sanitizer hardening); refreeze 2d8f5fd (src cb880f61…)
+- 2d8f5fd qualified: build OK; full2 7515 / 7264 / 251 declared skips / 0 failed; kit rd 408 / 408, N1 9 / 9; ATA
+  configured 429 + 15, pilots 41 + 2 / 32 GUI / 55 anchors; F151 bound + sealed; Q1 0a369053 (42 stages, 0 FAIL /
+  BLOCKED); Q2 69eafbd7 (28 stages, 0 FAIL / BLOCKED); G5 part B GO-with-conditions
+- packaging: sanitizer 1.0.1 (66eb2c7 historical manifest entries, fb886bf matmul '@'), synthetic samples private-only
+  (SX151-EVID-A02); evidence mirror extended to every workstream red / green folder cited by the records
+
+### Review (v1.5.1)
+- Result: one corrective candidate 2d8f5fd for the 24 audit findings; 37 unique new root causes (P2 9, P3 22, P4 6),
+  every finding red on 241076d and green on the candidate against an independent oracle; no new package, worker.R /
+  packages.lock.json / ATA contracts unchanged; v1.5.0 bytes unchanged (public-2 derivative ships with v1.5.1).
+- Qualification: every stage of the exact candidate ran except PERF / OFFLINE (DEFERRED_OWNER_APPROVED, OWN-151-01 /
+  -02). Gates G0 - G3, G5 REVIEW_REQUIRED (developer-side, not independent certification), G4 DEFERRED (part), G6
+  owner. Release form: GitHub DRAFT (OWN-151-04); v1.5.0 stays Latest.
+- Open for the owner: INT-151-01 .. INT-151-11, SX151-EVID-A02, known limitations; open P4 observations disclosed.
+- Two refreezes were needed (c26acd8 -> 86f4f34 -> 2d8f5fd), both from fresh-context reviews done before qualification
+  finished; the second cost one qualification chain (about 2.5 h) but closed 2 P3 source defects and several edge cases.
