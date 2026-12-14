@@ -1977,9 +1977,6 @@ SPECS.extend(_categorical_specs())
 from .rank import specs as _rank_specs  # noqa: E402  (W1.03: C28-C37 rank and distribution tests)
 
 SPECS.extend(_rank_specs())
-from .reliability import specs as _reliability_specs  # noqa: E402  (v1.6.0 R01-R08 reliability routes)
-
-SPECS.extend(_reliability_specs())
 from .complexity import install as _install_limits  # noqa: E402  (M §10 configurable limits)
 
 _install_limits(SPECS)
