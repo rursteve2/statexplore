@@ -18,6 +18,7 @@ from typing import Any
 
 from ..core import numfmt
 from ..core.identity import canonical, digest
+from .pooling import REASONS as _POOL_REASONS
 from .routes import RESULT_SCHEMA
 
 READABLE = (RESULT_SCHEMA,)
@@ -225,6 +226,11 @@ def display(record: dict[str, Any]) -> dict[str, Any]:
     out.update(_extra_tables(record))
     out["refusals"] = [f"{m['capability_id']}: {m['reason']}" for m in record.get("metric_refusals") or []]
     out["notes"] = list(record.get("notes") or [])
+    # v1.5.1 (G5-N1): a withheld joint / term test states its reason in words (the table shows only the status)
+    for x in tests:
+        if x.get("status", "ok") != "ok" and x.get("reason"):
+            out["notes"].append(f"{x.get('name') or x.get('term')}: {x['status']} ({x['reason']}): "
+                                f"{x.get('message') or _POOL_REASONS.get(x['reason'], x['reason'])}")
     if isinstance(record.get("margin_test"), dict) and terms:
         out["notes"].append("The p value and CI in the pooled-estimates table are the ordinary test of a difference of "
                             "0; the equivalence / noninferiority conclusion is the margin test table (component tests "
