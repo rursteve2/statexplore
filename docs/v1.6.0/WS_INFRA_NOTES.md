@@ -5,6 +5,11 @@ Branch `v16/infra` from `dev/v160` e475285. Requirement ids: X04 (library wiring
 ## Ready for others (public APIs)
 
 - `statexplore.rbridge.locate.r_library_extra()` — path of the approved-additions library (X04).
+- Registration hooks: one module per workstream, `src/statexplore/extensions/ws_<name>.py` — see
+  `docs/v1.6.0/EXTENDING.md` (ANALYSIS_SPECS, CAPABILITIES, NEW_KEYS, PREDICTION_KEYS, TYPED_KINDS, VIZ_ADAPTERS,
+  SIM_IDS, TEACHING_ROUTES, EDU_CODE_ROUTES, REFUSALS, UI_REFUSALS, GUI_PAGES).
+- Typed refusals: `statexplore.core.refusals.Refused(id, detail)`, `Flag(id, detail)`, `lookup(id)`.
+- Typed schema 0.12: `statexplore.core.typed_result.TypedKind(adapter, metadata)`, `SCHEMA_012`.
 
 ## X04 — extra R library wiring (OWN-160-05)
 
@@ -50,3 +55,36 @@ Existing tests run: `test_console_packages.py` 8 passed, `test_alpha3_audit22.py
    `test_v090.py`, `test_x16.py`, `test_x18.py`, `test_x144.py`, `test_v0100.py` and the 1.5.x adapter tests.
 6. The ATA source pilot sets `R_LIBS=rl` explicitly (`controller/adapter.py` L414): for a 1.6.0 source pilot the
    candidate tree's `r/library_v160` must be reachable (the worker now prepends it to any R_LIBS it inherits).
+
+## Registration hooks and typed schema 0.12
+
+**Contract pinned.** WS_BIND_NOTES §6 lists the shared hotspots. Every one except `MixedSpec` (a dataclass, owned by
+E) now has an extension point. Decision: per-workstream modules `extensions/ws_<name>.py`, discovered by
+`pkgutil`, merged in module-name order, every contributed key must be new (fail closed, `ExtensionError`).
+
+**Typed schema decision (deviation from a literal "bump to 0.12").** Only the NEW kinds write
+`sx-typed-result/0.12`; inherited kinds keep the unchanged 0.11 layout and label. Reasons: (1) their layout did not
+change, and the accepted rule (`test_alpha3_audit16/18`) is "a schema bump only for a layout change"; (2) relabelling
+all records 0.12 would make v1.5.1 refuse records it can read correctly; (3) existing tests/fixtures pin 0.11 as current
+(`test_b3_c23.py` L243, layout fingerprints) and may not be edited. Older-app-refuses-newer holds for every 0.12 record
+(v1.5.1 `READABLE_SCHEMAS` lacks it — test reads the baseline source from git). 0.12 is appended LAST to
+`READABLE_SCHEMAS` because existing tests pin `READABLE_SCHEMAS[0] == TYPED_SCHEMA`.
+
+**Implementation.** `extensions/__init__.py` (discovery, `extend_dict/extend_list`, `PageEntry`, `sections()`),
+`extensions/ws_infra.py` (D01–D04 refusal ids), `core/refusals.py`; consumers: `analysis/builders.py` (SPECS),
+`core/registry.py` (NEW_KEYS, PREDICTION_KEYS, `_typed_table()` for CAPABILITIES, UI_REFUSALS, `refusal_id`
+fallback), `core/typed_result.py` (`TypedKind`, `ext_kinds()`, `_typed_record_012`, `_verify_012`, `_facts(metadata)`),
+`viz/payload.py` (`_adapters()`), `teaching_library/schema.py` (SIM_IDS), `teaching_library/routes.py`
+(`all_routes`), `export/edu_code_routes/__init__.py` (`_routes`), `gui/main_window.py` (SECTIONS, PANEL_PAGES, pages).
+
+**Tests** `tests/test_v160_infra_hooks.py` (9 passed): discovery; dict/list merge + collision refusals (inherited and
+cross-module); import-time hooks refuse callables; unknown hook attribute refused; GUI section insertion/anchors;
+all 20 roster D-ids resolvable via `registry.refusal_id`; ws modules import-light (fresh interpreter); 0.12 kind
+writes 0.12, verifies, metadata wording tolerated, edited facts refused, wrong-schema pairings refused; inherited keep
+0.11; v1.5.1 cannot read 0.12.
+Existing tests run (all pass): test_w1_registry 10, test_w1_01_contracts 53 (+6 skipped, parametrised "mu exists only
+for the one-sample test", same on baseline), test_alpha3_audit16 6, test_alpha3_audit18 10, test_b3_c23 30,
+test_v150_carry_a08 12, test_v150_fix_a08 4, test_v150_teach_library 832, test_v150_teach_sim 94, test_a6_gui 22,
+test_v150_rcode_static 114, test_v150_rcode_routes 84 (+1 skipped), test_v151_routes 37, test_a4_viz 27, test_a6_viz 18.
+
+**Merge risk.** One-line insertions in the shared files listed above; they are the last edits anyone needs there.

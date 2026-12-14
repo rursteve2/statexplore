@@ -97,7 +97,14 @@ def _routes() -> dict[str, Route]:
         Route("alpha", ("C52",), EXACT, M.alpha, "C52"),
     ]
     R += MX.ROUTES(Route) + S.ROUTES(Route) + D.ROUTES(Route) + E.ROUTES(Route)
-    return {r.key: r for r in R}
+    from statexplore import extensions as ext   # v1.6.0: + extension code routes (hook EDU_CODE_ROUTES)
+
+    out = {r.key: r for r in R}
+    for r in ext.extension_routes(Route):
+        if r.key in out:
+            raise ext.ExtensionError(f"EDU_CODE_ROUTES: route {r.key!r} collides with an existing route")
+        out[r.key] = r
+    return out
 
 
 _CACHE: dict[str, Route] = {}
