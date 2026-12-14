@@ -53,7 +53,12 @@ practical R code you can run in RStudio, adaptive number display and the correct
   is saved as format 3, which 1.4 refuses to open rather than silently dropping the sets. Projects of 1.4 and earlier
   open unchanged.
 - **Testing:** acceptance kit `SX-ACC-1.5.0-1` (396 checks = the 345 of 1.4.0 unchanged + 51 new), testing adapter
-  0.10.0, Permanent Fixtures v0.17.0. The results of the final qualification are in the release notes.
+  0.10.0, Permanent Fixtures v0.17.0.
+- **Qualification of these exact bytes (build `241076d`):** full source suite 6,159 tests, 0 failed; acceptance kit
+  396 / 396 on the real display; configured ATA 421 / 421; Q1 and Q2 GO (fresh-context AI review; developer-side, not an
+  independent certification). Not claimed: matched performance and the disconnected (firewall-block) run were deferred
+  by the owner (OWN-150-09, OWN-150-12); the pmm imputation limitation found by the 500-replicate study is disclosed in
+  the release notes (V150-PF17-01).
 
 **New in 1.4.0 final corrections.** Corrects the four findings of the beta.3 HOLD; it adds no new features.
 

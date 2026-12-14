@@ -143,7 +143,9 @@ def test_Q08_docs_pass_needs_every_stage_and_every_cited_test(g, tmp_path, monke
     refs = ["tests/test_v150_mi_mcar.py::test_M03_little_matches_native_norm_em_reference"]
     junit, summ = g.import_junit([str(_junit(tmp_path, [(refs[0], "passed", "")]))])
     assert summ[0]["passed"] == 1 and refs[0] in junit
-    # negative: stages pending -> NOT_RUN even when the tests passed
+    # negative: stages pending -> NOT_RUN even when the tests passed (pending set explicitly: the registers may be filled)
+    monkeypatch.setitem(g.QUAL, "Q1", g.PENDING)
+    monkeypatch.setitem(g.QUAL, "Q2", g.PENDING)
     assert g.qual_status(("Q1", "Q2"), refs, junit) == "NOT_RUN"
     monkeypatch.setitem(g.QUAL, "Q1", "E:\\evidence\\q1.zip sha256 0")
     assert g.qual_status(("Q1", "Q2"), refs, junit) == "NOT_RUN"
@@ -159,6 +161,7 @@ def test_Q08_docs_pass_needs_every_stage_and_every_cited_test(g, tmp_path, monke
     sk, _ = g.import_junit([str(_junit(tmp_path, [(refs[0], "skipped", "no R")], "g3.xml"))])
     assert g.qual_status(("Q1", "Q2"), refs, sk) == "REVIEW_REQUIRED"
     # a gate stays NOT_RUN while any of its stages is pending
+    monkeypatch.setitem(g.QUAL, "PERF", g.PENDING)
     gates = {r["gate"]: r for r in g.build_gates()}
     assert gates["G4"]["raw_status"] == "NOT_RUN" and "PENDING:PERF" in gates["G4"]["qualification_pending"]
 

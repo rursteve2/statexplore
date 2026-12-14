@@ -22,15 +22,15 @@ and a separate fresh-context AI review agent; it is not independent human certif
 
 | Item | Value |
 |---|---|
-| Build commit | @@PENDING:build_commit |
-| `_build.json` | `"version": "1.5.0"`, `"candidate": null`, `"clean": true`, `"src_digest"` @@PENDING:src_digest |
-| `StatExplore.exe` SHA-256 | @@PENDING:exe_sha256 |
-| Runtime | R 4.6.2 (bundled; runtime inventory pin @@PENDING:runtime_inventory_pin), Python 3.11.1 (frozen) |
+| Build commit | `241076d25c36bd223b39f2f4e69f76267b7ecfb0` (tag `v1.5.0`) |
+| `_build.json` | `"version": "1.5.0"`, `"candidate": null`, `"clean": true`, `"src_digest"` `ac6b466d08d6543df29f604a00820e9133c504a1d710f1098d56045b190f5711` (367 files) |
+| `StatExplore.exe` SHA-256 | `d3bce7c56e43140ca3731b7a15e64ff13d9242583e8c1601b97535fd17c0a50b` |
+| Runtime | R 4.6.2 (bundled; runtime inventory pin `CANDIDATE_INVENTORY_1.5.0`, 8866 files, 158 packages, `51e78a3991b27e45f711e49cedd2cbd8b0794368a0e8a398c3650521a9006e66`), Python 3.11.1 (frozen) |
 | Acceptance kit contract | `SX-ACC-1.5.0-1`: 396 mandatory checks and 12 measurements = `SX-ACC-1.4.0-1` unchanged (345) + C15 7 + P15 5 + R15 4 + T15 4 + M15 11 + G15 11 + N1 9 |
 | ATA adapter / contract | adapter 0.10.0, `ATA-CONTRACT-1.9.0` (= 1.8.0 byte-identical + ATA-216 … ATA-219) |
 | Permanent Fixtures | v0.17.0 (v0.16.0 carried byte-identical + PF086 … PF104, append-only) |
-| Qualification runner | `1.0.0-F150.1` (revision of `1.0.0-F150.0`, which was derived from the v1.4.0 bound runner `0.9.2-F140.3`). F150.1 adds the owner's performance deferral (OWN-150-09). |
-| Provenance | `tools/sx_provenance.py`: @@PENDING:provenance_result |
+| Qualification runner | `1.0.0-F150.2`, derived from the v1.4.0 bound runner `0.9.2-F140.3`. F150.1 added the owner's performance deferral (OWN-150-09). F150.2 added the offline deferral (OWN-150-12) and accepts the cmd.exe line ending of the ATA settings file. |
+| Provenance | `tools/sx_provenance.py`: OVERALL PASS (source archive commit and src_digest equal the build) |
 
 ### 1.1 Assets
 
@@ -38,12 +38,12 @@ and a separate fresh-context AI review agent; it is not independent human certif
 
 | Asset | SHA-256 |
 |---|---|
-| `StatExplore-1.5.0-portable.zip` (the qualified artifact; the only program download) | @@PENDING:sha256_portable |
-| `statexplore-1.5.0-source.zip` (source of the build commit) | @@PENDING:sha256_source |
-| `StatExplore-1.5.0-Acceptance-Kit.zip` (`SX-ACC-1.5.0-1`) | @@PENDING:sha256_acceptance_kit |
-| `StatExplore-1.5.0-ATA-Pilot-Kit.zip` (adapter 0.10.0) | @@PENDING:sha256_ata_pilot_kit |
-| Permanent Fixtures v0.17.0, public archive (`StatExplore_Permanent_Fixtures_v0.17.0` sanitized public derivative, decision OWN-150-08; file name @@PENDING:pf_public_archive_name) | @@PENDING:sha256_pf_public_archive |
-| Final qualification runner `1.0.0-F150.1` (file name @@PENDING:runner_asset_name) | @@PENDING:sha256_runner |
+| `StatExplore-1.5.0-portable.zip` (the qualified artifact; the only program download) | `3066a0692bee77067ae8ff0476993a8812543c0917a7c454bed4665962288458` |
+| `statexplore-1.5.0-source.zip` (source of the build commit) | `6c8387bf9cdd3baa4e0f5f58d9c3546f52d9a26bf124d9a2eb32136fc03d5c6e` |
+| `StatExplore-1.5.0-Acceptance-Kit.zip` (`SX-ACC-1.5.0-1`) | `786fbb7f80ee0796c1c6ed3444916ffc580856a2014bcbd78fa9400baa6050fb` |
+| `StatExplore-1.5.0-ATA-Pilot-Kit.zip` (adapter 0.10.0) | `03f85b94e5e650502b594ff9627d424f23c33f5332ce9b3143b48f602251343f` |
+| Permanent Fixtures v0.17.0, public archive (`StatExplore_Permanent_Fixtures_v0.17.0` sanitized public derivative, decision OWN-150-08; file name `StatExplore_Permanent_Fixtures_v0.17.0.public-1.zip`) | `6889fd9714066d6acdd410b10568f94ed8305f70dfe5e259615d0343f2f5108f` |
+| Final qualification runner `1.0.0-F150.2` (file name `StatExplore-1.5.0-Qualification-Runner.zip`) | `2fc19b5944a99129a860e85778f4d9dced168eae199b656993d283345f78885e` |
 | `StatExplore-1.5.0-Evidence.zip` (consolidated qualification evidence, sanitized) | in `SHA256SUMS.txt` of the release (the archive contains these notes, so its hash cannot appear in them) |
 | `SHA256SUMS.txt` | the file itself |
 
@@ -206,17 +206,17 @@ ratification). Decisions in force from earlier releases: INH-150-01
 
 | Item | Result |
 |---|---|
-| Source suite of record (pinned roster, build tree) | @@PENDING:suite_counts |
-| Frozen acceptance kit `SX-ACC-1.5.0-1` on the real display (396 checks, 0 in-process widget dialogs) | @@PENDING:kit_result |
-| N1 native dialogs (9 checks, real display) | @@PENDING:n1_result |
-| Configured ATA run (adapter 0.10.0) and frozen pilot | @@PENDING:ata_result |
-| Q1 (broad) | @@PENDING:q1_result |
-| Q2 (complementary) | @@PENDING:q2_result |
+| Source suite of record (pinned roster, build tree) | 6159 tests, 0 failed, 247 declared runtime skips (ATA candidate environment set), on the build tree; the same suites also passed inside Q1 (suite_g1..8, v150_*) |
+| Frozen acceptance kit `SX-ACC-1.5.0-1` on the real display (396 checks, 0 in-process widget dialogs) | 396 / 396 PASS on the frozen build inside Q1 (real display, 16 native dialogs, 0 in-process widget dialogs, 12 measurements). Two earlier real-display runs stalled on dialog automation, which was fixed as V150-KIT-RD-01 / -02 |
+| N1 native dialogs (9 checks, real display) | 9 / 9 PASS (Q1 native_dialogs) |
+| Configured ATA run (adapter 0.10.0) and frozen pilot | Configured run: ACCOUNTED (qualification mode), 421 / 421, 15 subtests, RECONCILED. Frozen pilot: 41 CONTRACT_PASS + 2 REFUSAL_PASS, 32 GUI_PASS, anchors 55 / 55. An earlier configured run was REJECTED on 5 stale adapter tests (V150-ATA-CFG-01) |
+| Q1 (broad) | GO (fresh-context reviewer). `SX_F150_Q1_20261213_181743_7a06b326.zip`: 35 stages, 27 PASS_WITHIN_SCOPE and 8 REVIEW_REQUIRED, all dispositioned. The REVIEW_REQUIRED stages are the Q2-POWER-ENV environment identity (all 10 power designs reproduce), declared skips, and R warnings in PF091 / PF092 (outputs reproduce). A predecessor Q1 on fead1af failed two v1.5 test suites because of a test-harness library path (V150-Q1-01, fixed); it is kept in the evidence |
+| Q2 (complementary) | GO (fresh-context reviewer). `SX_F150_Q2_20261213_192959_2906b10d.zip`: 26 stages, 20 PASS_WITHIN_SCOPE, 6 REVIEW_REQUIRED, all dispositioned: path_long (the app correctly refuses an over-long export path), Q2-POWER-ENV, declared skips, and R warnings in PF091 / PF092. The Q1 archive was pinned and unchanged; no stage was retried |
 | Matched performance v1.4.0 vs v1.5.0 | DEFERRED_OWNER_APPROVED (OWN-150-09). There was no matched run and no new-workload calibration or timing, so this is not a pass. The acceptance kit's own measurements (cases 60, 61, A3, B1) are the only timing evidence. |
 | Offline (firewall block) | DEFERRED_OWNER_APPROVED (OWN-150-12). The firewall-block round was not run; Q1 and Q2 network-monitor evidence only (the network was monitored, not disconnected). Not a pass. |
-| Permanent Fixtures v0.17.0 runner | @@PENDING:pf_runner_result |
+| Permanent Fixtures v0.17.0 runner | PF086–PF104: 12 PASS, 2 REVIEW (R warnings only, outputs reproduce), 6 NOT_RUN as declared; public derivative verified against the private archive |
 | V15-PF17 (PF102) 500-replicate calibration run | 2000 results, 0 failed. All 4 predeclared-criteria MI cells (DGP 1-2) were evaluated: both means met the bands, and both pmm slope cells did not (a known pmm limitation; a `norm` diagnostic rerun meets every band). For DGP 3 the design states expectations only, not bands, and both were met: the misspecified model visibly attenuates the interaction, and the passive term reduces that attenuation, though residual attenuation remains (coverage 0.856). Passed with an owner-approved deviation (OWN-150-10). |
-| Fresh-context AI review (G5) | @@PENDING:ai_review_result |
+| Fresh-context AI review (G5) | GO for this build. The review was carried out by a fresh-context AI reviewer, developer-side and not independent. Part A found no statistical defect: it recomputed PF06 / PF07 / PF08 / PF102 independently. Its findings were either closed or recorded as P4 (V150-REV-05 / -06 / -09); Q1 and the final review were GO. The reports are in the evidence ZIP (`review/`) |
 
 Developer-side workstream runs before the freeze (not candidate-bound, not qualification): mi 100 passed; pool 288
 passed; teach 94 (simulations) + 174 (examples) + GUI 30 passed; rcode 213 passed; prec 172 passed; carry A07 8, A08
@@ -228,8 +228,8 @@ maps every requirement and defect to its exact test node ids and, once imported,
 
 1. Download the assets of the release `v1.5.0` and `SHA256SUMS.txt`; check them: `sha256sum -c SHA256SUMS.txt`
    (or PowerShell `Get-FileHash -Algorithm SHA256 <file>` and compare). The portable must equal
-   @@PENDING:sha256_portable.
-2. The tag `v1.5.0` resolves to the build commit @@PENDING:build_commit; `statexplore-1.5.0-source.zip` is the source
+   `3066a0692bee77067ae8ff0476993a8812543c0917a7c454bed4665962288458`.
+2. The tag `v1.5.0` resolves to the build commit `241076d25c36bd223b39f2f4e69f76267b7ecfb0` (tag `v1.5.0`); `statexplore-1.5.0-source.zip` is the source
    of that commit: `python tools/sx_provenance.py` compares its digest with `_build.json` `src_digest`.
 3. Unzip the portable, start `StatExplore\StatExplore.exe`: the window title is `StatExplore 1.5.0`, the status bar
    reads `R ready: R version 4.6.2`, `_internal\statexplore\_build.json` has `"candidate": null`.

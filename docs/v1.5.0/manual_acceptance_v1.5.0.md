@@ -62,7 +62,7 @@ with the v1.5 runtime inventory pin bound at build time. Reconciliation must rea
 ### 1.3 Permanent fixtures and the qualification runner
 
 Permanent Fixtures **v0.17.0** (append-only successor of v0.16.0; new family for the V15 cases) verified by its manifest
-and its unified runner; the bound qualification runner **1.0.0-F150.1** stages (Q1 / Q2 / matched performance against
+and its unified runner; the bound qualification runner **1.0.0-F150.2** stages (Q1 / Q2 / matched performance against
 the published v1.4.0 portable). These are operated by the runner, not by this plan.
 
 ## 2. Real-display operator steps (handoff 11 §6)

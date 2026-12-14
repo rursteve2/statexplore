@@ -69,18 +69,18 @@ CANDIDATE_COMMIT = PENDING          # 40-hex build commit of the frozen private 
 PORTABLE_SHA256 = PENDING           # StatExplore-1.5.0-portable.zip
 TEST_ROSTER_SHA256 = PENDING        # pinned source roster (collect-only list) of the candidate
 QUAL = {   # stage -> evidence location + SHA-256 (PENDING until the stage has run on the exact candidate)
-    "BUILD": PENDING,           # frozen candidate build, _build.json, provenance (G0)
-    "FULL_SUITE": PENDING,      # full cumulative source suite of record (pinned roster; inherited + new tests)
-    "Q1": PENDING,              # broad comprehensive qualification (handoff 11 section 3)
-    "Q2": PENDING,              # complementary / adversarial qualification (section 4)
-    "KIT_FROZEN": PENDING,      # SX-ACC-1.5.0-1 on the frozen candidate (396 checks)
-    "REAL_DISPLAY": PENDING,    # kit -RealDisplay + N1 native dialogs + operator steps (section 6; owner decision OWN-150-06)
-    "ATA_CONFIGURED": PENDING,  # adapter 0.10.0 / ATA-CONTRACT-1.9.0 configured run
-    "ATA_PILOT": PENDING,       # frozen ATA pilot against the portable candidate
-    "PERF": PENDING,            # matched performance v1.4.0 vs v1.5.0 (section 5): DEFERRED_OWNER_APPROVED (OWN-150-09), filled at the final pass
-    "OFFLINE": PENDING,         # firewall-block offline run (section 6; OWN-150-01 / OWN-150-07)
-    "PF17_500": PENDING,        # V15-PF17 (PF102) 500-replicate run: done (docs/v1.5.0/pf17/PF17_RESULTS.md), filled at the final pass
-    "AI_REVIEW": PENDING,       # fresh-context AI review agent (G5)
+    "BUILD": ('PASS: frozen build 241076d (_build.json 1.5.0, candidate null, clean; exe d3bce7c5…; src_digest ac6b466d… 367 files); provenance OVERALL PASS; runtime inventory 51e78a39… (8866 files, 158 packages)', "3066a0692bee77067ae8ff0476993a8812543c0917a7c454bed4665962288458"),
+    "FULL_SUITE": ('PASS: full9 on the build tree with the ATA candidate environment: 6159 tests, 0 failed, 247 declared runtime skips (evidence suite_of_record/; also run inside Q1 suite_g1..8 + v150_*)', "eca45b2ac9ee735322814e333df10fb51f176f60c61b18968739569eedf32031"),
+    "Q1": ('GO (G5 reviewer, fq Q1_review_241076d.md): SX_F150_Q1_20261213_181743_7a06b326.zip; 35 stages, 27 PASS_WITHIN_SCOPE, 8 REVIEW_REQUIRED all dispositioned (Q2-POWER-ENV environment identity; declared skips; pf017 R warnings); predecessor Q1 on fead1af failed (V150-Q1-01)', "6aa0a13f65eb6411d95c8142153a3ab7bd4ff28bd58fc2d268d790ca5a56b27b"),
+    "Q2": ('GO (G5 final review): SX_F150_Q2_20261213_192959_2906b10d.zip; 26 stages, 20 PASS_WITHIN_SCOPE, 6 REVIEW_REQUIRED all dispositioned (path_long refusal, Q2-POWER-ENV, declared skips g1 / g4 / g6, pf017 R warnings); Q1 archive pinned and unchanged; no retry', "eda2d9ab88b8a8ab3dd211396b773ad5c6e719ae758fdb7c82c4a2f377abfd07"),
+    "KIT_FROZEN": ('PASS: 396 / 396 on the frozen 241076d portable inside Q1 (frozen_acceptance, real display, 16 native dialogs, 0 widget dialogs); supplementary standalone run on fead1af (identical exe) 396 / 396', "6aa0a13f65eb6411d95c8142153a3ab7bd4ff28bd58fc2d268d790ca5a56b27b"),
+    "REAL_DISPLAY": ('PASS: Q1 frozen_acceptance with -RealDisplay + native_dialogs N1 9 / 9 (OWN-150-06); two earlier real-display runs stalled and led to V150-KIT-RD-01 / -02', "6aa0a13f65eb6411d95c8142153a3ab7bd4ff28bd58fc2d268d790ca5a56b27b"),
+    "ATA_CONFIGURED": ('PASS: ACCOUNTED (QUALIFICATION RUN), qualifying, 421 / 421 testcases, 15 subtests, RECONCILED (also inside Q1 ata_configured 421 / 421); earlier REJECTED run on 01b0cc5 -> V150-ATA-CFG-01', "4c4c37c145c69450657618658e7b322ecae0326a3929299f16c23c60be2943fe"),
+    "ATA_PILOT": ('PASS: frozen QA pilot ATA_Pilot_20261213_140409_8fbc0cae.zip: 41 CONTRACT_PASS + 2 REFUSAL_PASS, 32 GUI_PASS, anchors 55 / 55; source and killed-worker pilots as expected', "8931e665d4cfc508387afddc4ef9fade2b390bc6a6469934f73205a63a2a2949"),
+    "PERF": ('DEFERRED_OWNER_APPROVED: OWN-150-09; no matched run vs v1.4.0, no new-workload calibration / timing; runner 1.0.0-F150.2 refuses PERF / PERFCAL; not a PASS', "not run"),
+    "OFFLINE": ('DEFERRED_OWNER_APPROVED: OWN-150-12; no firewall-block round; Q1 / Q2 network monitor (monitored, not disconnected: 0 application connections); not a PASS', "not run"),
+    "PF17_500": ('PASS_WITH_EXPLICIT_APPROVED_DEVIATION: 2000 results, 0 failed; DGP 1-2 means met, pmm slope cells outside the bands; DGP 3 expectations met with residual attenuation (V150-PF17-01, OWN-150-10); docs/v1.5.0/pf17/PF17_RESULTS.md', "54a8761d34662ba527342e008423029abdf16958e7fa44986892f8b7018ca972"),
+    "AI_REVIEW": ('GO: fresh-context AI reviewer (developer-side, not independent): part A GO with findings (no statistical defect; F1 / F2 / F7 closed, F5 / F6 / F9 P4), Q1 GO, final verdict GO for 241076d as v1.5.0; review/G5_final.md', "7f82b636c6631950e3f984986938069bb3fb8e0c1a5f8aa5b8a3d6795e71ffdd"),
     "PUBLICATION": PENDING,     # tag, public assets, downloaded-hash verification (section 8)
 }
 STAGE_TEXT = {
@@ -95,7 +95,7 @@ STATUS_VOCAB = ("PASS", "PASS_WITH_EXPLICIT_APPROVED_DEVIATION", "NOT_RUN", "FAI
                 "DEFERRED_OWNER_APPROVED", "NOT_APPLICABLE")
 DEV_VOCAB = ("implemented+tested", "refused-with-reason", "known open", "coverage gap", "needs owner decision",
              "decided", "not started")
-REVIEWER = "PENDING:AI_REVIEW (no independent human reviewer; fresh-context AI review agent working for the developer)"
+REVIEWER = "accepted by the fresh-context AI reviewer (G5 final GO; developer-side, not an independent human reviewer)"
 SCR = "E:\\sx_v150_work\\{}\\"   # private scratch folders of the workstreams (raw red / green outputs; not published)
 N = "docs/v1.5.0/WS_{}_NOTES.md"
 
@@ -367,8 +367,9 @@ REQ = {   # id -> dev_status, implementation_path, tests, evidence, stages, deci
             + t(RS, "test_R05_tested_package_versions_match_the_pinned_library")
             + t(RA, "test_R05_missing_package_gives_install_instructions_not_a_fallback"),
             "docs/v1.5.0/WS_KIT_NOTES.md section 2; docs/v1.5.0/KIT_FQ150_NOTES.md (offline stage)",
-            ("BUILD", "Q1", "OFFLINE"), "OWN-150-01; OWN-150-07; INH-150-01",
-            "actual offline launch / run / export PENDING:OFFLINE"),
+            ("BUILD", "Q1", "OFFLINE"), "OWN-150-12; INH-150-01",
+            "actual disconnected launch / run / export DEFERRED_OWNER_APPROVED (OWN-150-12); Q1 / Q2 network monitor: 0 "
+            "application connections"),
     "A05": ("implemented+tested", "mi/store.py (atomic save, trust root), core/project.py (format 3), export/edu_data.py "
             "and export/bundle.py (staged, consent), mi/engine.py (data-folder placeholder)",
             t(MI_STORE, "test_M06_pf16_atomic_write_failure_keeps_previous_file",
@@ -388,8 +389,9 @@ REQ = {   # id -> dev_status, implementation_path, tests, evidence, stages, deci
             + t(TS, "test_T05_sim_cancel_returns_nothing")
             + t(RA, "test_R06_V15_PF15_no_consent_large_export_and_cancellation") + t(FIX_STATE),
             N.format("MI") + " section 3 (predeclared limits); " + N.format("FIX") + " item 4 (no R start after close)",
-            Q12 + ("PERF",), "INT-150-15",
-            "MI / teaching performance budgets are placeholders to calibrate before candidate timing (KIT_FQ150_NOTES.md)"),
+            Q12 + ("PERF",), "OWN-150-09; INT-150-15",
+            "resource limits and cancellation implemented and tested; the MI / teaching performance budgets stay uncalibrated "
+            "because the timing round is DEFERRED_OWNER_APPROVED (OWN-150-09)"),
     "A07": ("implemented+tested", "analysis/model_terms.py design_map; core/effects.py TERM_EFFECTS; "
             "core/typed_adapters.py; core/typed_result.py verify_stored (read-time notice); analysis/interpret.py; "
             "analysis/reporting.py", t(A07),
@@ -536,8 +538,8 @@ REQ = {   # id -> dev_status, implementation_path, tests, evidence, stages, deci
             t(RG, "test_R06_*") + t(TG, "test_R06_code_tab_copy_save_no_run_button")
             + t(RA, "test_R06_V15_PF15_no_consent_large_export_and_cancellation"),
             "kit R15.no_execution_control", Q12 + ("KIT_FROZEN", "REAL_DISPLAY"), "", ""),
-    "Q01": ("not started", "fresh-context AI review agent (separate workspace) after Q1 / Q2", [DOCS_T],
-            "none yet", ("AI_REVIEW",), "OD18", "no independent human certification is claimed"),
+    "Q01": ("implemented+tested", "fresh-context AI review agent (separate role and workspace): part A, Q1 review, final "
+            "verdict GO", [DOCS_T], "review/G5_partA_report.md; G5_partB_prep.md; Q1_review_241076d.md; G5_final.md (Evidence ZIP)", ("AI_REVIEW",), "OD18", "no independent human certification is claimed"),
     "Q02": ("implemented+tested", "this register set: every scope id mapped; deviations carry decision ids "
             "(decision_register_v1.5.0.csv)", [DOCS_T], "decision_register_v1.5.0.csv",
             ("AI_REVIEW",), "OD26; OWN-150-04", "every refusal of a conditional route is reasoned; no mandatory reduction "
@@ -548,16 +550,21 @@ REQ = {   # id -> dev_status, implementation_path, tests, evidence, stages, deci
             "docs/v1.5.0/WS_KIT_NOTES.md; KIT_ATA_NOTES.md; KIT_PF017_NOTES.md; HISTORICAL_TEST_BINDING.md; full "
             "cumulative source suite PENDING (integrator run)", ("FULL_SUITE",) + Q12 + ("KIT_FROZEN", "ATA_CONFIGURED", "ATA_PILOT"),
             "INT-150-12; INT-150-13", ""),
-    "Q04": ("not started", "qualification runner 1.0.0-F150.0 (prepared, UNBOUND, self-tests 16/16 + 82/82)", [],
+    "Q04": ("implemented+tested", "qualification runner 1.0.0-F150.2 bound and sealed to the build (self-tests 16/16, "
+            "176/176, 77/77; verify --final VERIFY OK)", [],
             "docs/v1.5.0/KIT_FQ150_NOTES.md", ("BUILD", "Q1"), "", ""),
-    "Q05": ("not started", "qualification runner 1.0.0-F150.0 Q2 roster (26 stages)", [],
+    "Q05": ("implemented+tested", "qualification runner 1.0.0-F150.2 Q2 roster (26 stages, Q1 archive pinned)", [],
             "docs/v1.5.0/KIT_FQ150_NOTES.md", ("Q2",), "", ""),
-    "Q06": ("not started", "PERF round (corrected v1.4 harness, 1 warm-up + 10 interleaved pairs, thresholds unchanged) "
-            "+ 11 new MI / teaching workloads", [], "docs/v1.5.0/KIT_FQ150_NOTES.md", ("PERF",), "OWN-150-02; INT-150-15",
-            "Q2-POWER-ENV (matched_power environment anchor) is expected to fail again; needs a fresh deviation disposition"),
+    "Q06": ("decided", "PERF round prepared (corrected v1.4 harness, 1 warm-up + 10 interleaved pairs; 11 new MI / teaching "
+            "workloads) but deferred by the owner; runner 1.0.0-F150.2 refuses PERF / PERFCAL", [], "docs/v1.5.0/KIT_FQ150_NOTES.md",
+            ("PERF",), "OWN-150-09; INT-150-15",
+            "DEFERRED_OWNER_APPROVED, not PASS; Q2-POWER-ENV (matched_power environment anchor, Q1 / Q2) dispositioned as "
+            "an environment-identity deviation by the G5 reviewer (all 10 designs reproduce their pins)"),
     "Q07": ("not started", "real-display kit + N1 + operator steps (manual_acceptance_v1.5.0.md); OFFLINE firewall stage",
             t(A10, "test_A10_real_display_native_dialogs_accept_and_cancel"), "docs/v1.5.0/manual_acceptance_v1.5.0.md",
-            ("REAL_DISPLAY", "OFFLINE"), "OWN-150-01; OWN-150-06; OWN-150-07; INH-150-01", ""),
+            ("REAL_DISPLAY", "OFFLINE"), "OWN-150-06; OWN-150-12; INH-150-01",
+            "real-display kit and N1 automated inside Q1 / Q2 (no physical session); OFFLINE firewall stage "
+            "DEFERRED_OWNER_APPROVED (OWN-150-12), network monitor only"),
     "Q08": ("not started", "Final_Acceptance_Record_v1.5.0.md, Final_Release_Acceptance_Checklist_v1.5.0.md, "
             "RELEASE_NOTES_v1.5.0.md", [DOCS_T], "none yet", ("AI_REVIEW", "PUBLICATION"),
             "OD18; OD26; OWN-150-08", "delegated authorization, not an owner signature"),
@@ -962,16 +969,18 @@ GATES = [   # gate, scope (handoff 11 section 7), developer-side evidence so far
      "partial masquerade", "workstream regression runs; historical binding (HISTORICAL_TEST_BINDING.md); full cumulative "
      "source suite run by the integrator", ("Q1", "Q2", "KIT_FROZEN"), "INT-150-12; INT-150-13"),
     ("G4", "Portable Windows, performance, resource / cancel, offline evidence and explicitly deferred physical / install "
-     "scope", "runner prepared (KIT_FQ150_NOTES.md); budgets are placeholders", ("PERF", "OFFLINE", "REAL_DISPLAY"),
-     "OWN-150-01; OWN-150-02; OWN-150-07; INH-150-01"),
+     "scope", "runner 1.0.0-F150.2: PERF and OFFLINE refused under the owner dispositions (DEFERRED_OWNER_APPROVED, not "
+     "PASS); real-display kit and N1 inside Q1; acceptance-kit measurements (cases 60, 61, A3, B1) are the only timing "
+     "evidence", ("PERF", "OFFLINE", "REAL_DISPLAY"),
+     "OWN-150-09; OWN-150-12; OWN-150-06; INH-150-01"),
     ("G5", "Fresh-context technical source and raw evidence review, traceability complete, no unapproved exception or fake "
      "independence", "registers generated by docs/v1.5.0/make_registers.py", ("AI_REVIEW",), "INH-150-02"),
     ("G6", "Conditional delegated acceptance and publication authority, actual native / physical evidence, final record and "
-     "all mandatory decisions", "Final_Acceptance_Record_v1.5.0.md skeleton (no owner signature)",
+     "all mandatory decisions", "Final_Acceptance_Record_v1.5.0.md (delegated authorization; no owner signature)",
      ("REAL_DISPLAY", "AI_REVIEW", "PUBLICATION"), "OD18; OD26"),
     ("ATA-G0", "Accepted baseline and versioned adapter / runtime / fixtures / contract identities",
-     "adapter 0.10.0, ATA-CONTRACT-1.9.0 (1.8.0 byte-identical + ATA-216..219); runtime inventory pin PROVISIONAL "
-     "(INVENTORY_BOUND_150 = False)", ("BUILD", "ATA_CONFIGURED"), ""),
+     "adapter 0.10.0, ATA-CONTRACT-1.9.0 (1.8.0 byte-identical + ATA-216..219); runtime inventory pin BOUND "
+     "(INVENTORY_BOUND_150 = True, CANDIDATE_INVENTORY_1.5.0 51e78a39..., reproduced by the real build)", ("BUILD", "ATA_CONFIGURED"), ""),
     ("ATA-G1", "Actual reference case contracts, mapping, sample / estimand / oracle and verified gap dispositions",
      "ATA-216..219 references from V15-PF06 / PF07 / PF15 / V15-PREC01", ("ATA_CONFIGURED",), ""),
     ("ATA-G2", "Controller / worker / extraction / comparison unit + adverse evidence, genuine failures and no mock "
@@ -1138,11 +1147,18 @@ def outcome(refs: list[str], junit: dict | None) -> tuple[str, bool]:
     return txt, bool(c["passed"]) and not (c["failed"] or c["error"] or c["skipped"] or c["xfailed"] or missing)
 
 
+def _deferred(stage: str) -> bool:
+    q = QUAL.get(stage)
+    return isinstance(q, tuple) and str(q[0]).startswith("DEFERRED_OWNER_APPROVED")
+
+
 def qual_status(stages, refs, junit) -> str:
     """PASS only with real evidence for every stage and every cited test passed in the supplied JUnit; NOT_RUN while a
     stage is PENDING; FAIL when a cited test failed; REVIEW_REQUIRED otherwise (skips, missing results, no JUnit)."""
     if any(QUAL[s] == PENDING for s in stages):
         return "NOT_RUN"
+    if any(_deferred(s) for s in stages):   # an owner-approved deferral is never promoted to PASS
+        return "DEFERRED_OWNER_APPROVED"
     txt, ok = outcome(refs, junit)
     if ok:
         return "PASS"
@@ -1318,15 +1334,53 @@ RUN_FIELDS = ("run_id", "tree_or_commit", "started", "finished", "operator", "ev
 RUN_STAGES = ["FULL_SUITE", "KIT_FROZEN", "ATA_CONFIGURED", "ATA_PILOT", "Q1", "Q2", "PERF", "OFFLINE", "REAL_DISPLAY",
               "PF17_500", "AI_REVIEW"]
 RUNS = {s: dict.fromkeys(RUN_FIELDS, PENDING) for s in RUN_STAGES}   # the integrator fills these from the evidence
+_R = lambda rid, tree, st, fi, ev, sha, raw, op="developer operator agent (non-interactive, --operator-agent where applicable)": dict(zip(RUN_FIELDS, (rid, tree, st, fi, op, ev, sha, raw)))
+RUNS.update({   # filled by the integrator from the evidence (Evidence ZIP paths)
+    "FULL_SUITE": _R("full9", "241076d", "2026-12-13 13:58", "2026-12-13 15:08", "suite_of_record/full9_g1..8.xml",
+                     "eca45b2ac9ee735322814e333df10fb51f176f60c61b18968739569eedf32031",
+                     "6159 tests, 0 failed, 247 declared skips (ATA candidate environment set)"),
+    "KIT_FROZEN": _R("Q1 frozen_acceptance", "241076d", "2026-12-13 16:02", "2026-12-13 18:17",
+                     "qualification/SX_F150_Q1_20261213_181743_7a06b326.zip", "6aa0a13f65eb6411d95c8142153a3ab7bd4ff28bd58fc2d268d790ca5a56b27b",
+                     "396 / 396, 12 measurements, 16 native dialogs, 0 widget dialogs"),
+    "ATA_CONFIGURED": _R("out_q", "241076d", "2026-12-13 15:09", "2026-12-13 16:00", "ata_configured/recon.json",
+                         "4c4c37c145c69450657618658e7b322ecae0326a3929299f16c23c60be2943fe",
+                         "ACCOUNTED (QUALIFICATION RUN), 421 / 421, 15 subtests, RECONCILED"),
+    "ATA_PILOT": _R("ATA_Pilot_20261213_140409_8fbc0cae", "241076d", "2026-12-13 14:04", "2026-12-13 14:10",
+                    "ata_pilots/frozen/ATA_Pilot_20261213_140409_8fbc0cae.zip",
+                    "8931e665d4cfc508387afddc4ef9fade2b390bc6a6469934f73205a63a2a2949",
+                    "41 CONTRACT_PASS + 2 REFUSAL_PASS, 32 GUI_PASS, anchors 55 / 55"),
+    "Q1": _R("7a06b326", "241076d", "2026-12-13 16:02", "2026-12-13 18:17",
+             "qualification/SX_F150_Q1_20261213_181743_7a06b326.zip", "6aa0a13f65eb6411d95c8142153a3ab7bd4ff28bd58fc2d268d790ca5a56b27b",
+             "35 stages: 27 PASS_WITHIN_SCOPE, 8 REVIEW_REQUIRED (dispositioned, reviewer GO); predecessor 271a0a6c on fead1af "
+             "failed v150_rcode / v150_migui (V150-Q1-01; its interrupted suite_g8 attempt logged one F in "
+             "tests/test_v134_gui.py::test_resume_after_real_restart_two_processes during WinError 1455 commit exhaustion, "
+             "environment-induced: passes alone, whole-group retry 449 / 449, passes in this Q1)"),
+    "PERF": _R("not run", "241076d", "-", "-", "-", "-", "DEFERRED_OWNER_APPROVED (OWN-150-09)", op="-"),
+    "OFFLINE": _R("not run", "241076d", "-", "-", "network/netmon_Q1.csv, netmon_Q2.csv (monitor only)", "-",
+                  "DEFERRED_OWNER_APPROVED (OWN-150-12); monitor: 0 application connections", op="-"),
+    "REAL_DISPLAY": _R("Q1 frozen_acceptance + native_dialogs", "241076d", "2026-12-13 16:02", "2026-12-13 18:17",
+                       "qualification/SX_F150_Q1_20261213_181743_7a06b326.zip",
+                       "6aa0a13f65eb6411d95c8142153a3ab7bd4ff28bd58fc2d268d790ca5a56b27b",
+                       "kit -RealDisplay 396 / 396; N1 9 / 9; earlier stalled runs rd1 / rd2 kept (V150-KIT-RD-01 / -02)"),
+    "Q2": _R("2906b10d", "241076d", "2026-12-13 18:20", "2026-12-13 19:29",
+             "qualification/SX_F150_Q2_20261213_192959_2906b10d.zip", "eda2d9ab88b8a8ab3dd211396b773ad5c6e719ae758fdb7c82c4a2f377abfd07",
+             "26 stages: 20 PASS_WITHIN_SCOPE, 6 REVIEW_REQUIRED (dispositioned, reviewer GO); Q1 pinned unchanged"),
+    "AI_REVIEW": _R("G5", "241076d", "2026-12-12 23:35", "2026-12-13 19:45", "review/G5_partA_report.md; review/G5_final.md",
+                    "7f82b636c6631950e3f984986938069bb3fb8e0c1a5f8aa5b8a3d6795e71ffdd",
+                    "GO (developer-side fresh-context AI reviewer; not independent)", op="fresh-context AI review agent"),
+    "PF17_500": _R("pf17", "integration tree (src = candidate src_digest ac6b466d)", "2026-12-12 20:40", "2026-12-12 21:45",
+                   "pf102/raw/pf17.jsonl", "54a8761d34662ba527342e008423029abdf16958e7fa44986892f8b7018ca972",
+                   "2000 results, 0 failed; PASS_WITH_EXPLICIT_APPROVED_DEVIATION (OWN-150-10)"),
+})
 RUN_SCOPE = {
     "FULL_SUITE": "full cumulative source suite of record on the build tree (pinned collect-only roster; JUnit per group)",
     "KIT_FROZEN": "SX-ACC-1.5.0-1 (396 checks) on the frozen portable, real display (-RealDisplay), 0 widget dialogs",
     "ATA_CONFIGURED": "configured ATA suite, adapter 0.10.0 / ATA-CONTRACT-1.9.0, qualification mode",
     "ATA_PILOT": "frozen ATA pilot against the portable candidate (39 inherited + ATA-216..219)",
-    "Q1": "runner 1.0.0-F150.0 Q1 (35 stages)", "Q2": "runner 1.0.0-F150.0 Q2 (26 stages), Q1 archive pinned",
+    "Q1": "runner 1.0.0-F150.2 Q1 (35 stages)", "Q2": "runner 1.0.0-F150.2 Q2 (26 stages), Q1 archive pinned",
     "PERF": "matched performance v1.4.0 vs v1.5.0 (owner idle window), 1 warm-up + 10 interleaved pairs",
     "OFFLINE": "offline run with the temporary firewall block (exe, Rscript, Rterm, R.exe)",
-    "REAL_DISPLAY": "N1 native dialogs + operator steps of manual_acceptance_v1.5.0.md section 2",
+    "REAL_DISPLAY": "real-display kit and N1 native dialogs, automated by the UI Automation driver (OWN-150-06); no physical session",
     "PF17_500": "V15-PF17 (PF102) 500-replicate MI calibration run",
     "AI_REVIEW": "fresh-context AI review agent (G5): source, contracts, raw evidence",
 }
@@ -1479,7 +1533,8 @@ def build_gates() -> list[dict]:
                      "test_roster_hash": TEST_ROSTER_SHA256,
                      "evidence": J(f"{s}: {QUAL[s]}" for s in stages) if all(QUAL[s] != PENDING for s in stages)
                      else pending(stages),
-                     "raw_status": "NOT_RUN" if any(QUAL[s] == PENDING for s in stages) else "REVIEW_REQUIRED",
+                     "raw_status": "NOT_RUN" if any(QUAL[s] == PENDING for s in stages) else
+                     ("DEFERRED_OWNER_APPROVED (part)" if any(_deferred(s) for s in stages) else "REVIEW_REQUIRED"),
                      "approved_deviation_id": dec, "reviewer_disposition": REVIEWER, "scope": scope,
                      "developer_side_evidence": dev, "qualification_pending": pending(stages)})
     return rows
