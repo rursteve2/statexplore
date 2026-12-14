@@ -68,7 +68,7 @@ text files (7 occurrences); Q2: computer name in 10 JUnit files. Nothing else.
 - Strict verifier: every XML/JSON/JSONL/CSV member parses (a `.csv` whose content is JSON — ATA case inputs — is checked
   as JSON), every manifest line verifies, CRCs, privacy scan = `packaging/build.py` `identity_patterns` + `_scan`
   (escaped / UTF-16 / zip / gzip / zlib streams) + bare user name + e-mails (text members) + `Users/<name>` outside an
-  allow list (system folders, synthetic `Probeuser` / `me`, the public Test50 `vivi_` fixture, placeholders) + identities
+  allow list (system folders, synthetic `Probeuser` / `me`, placeholders; the public Test50 fixture's folder through the private identity file, INT-151-11) + identities
   inside parsed XML/JSON strings (entity-escaped). Positive control (identities planted raw / escaped / UTF-16 / in a zip /
   in a zlib stream / XML entity) must all be detected or the verification fails. A problem present byte-identically in
   the original is only accepted when declared (`--expect`); privacy hits can never be declared.
@@ -99,7 +99,7 @@ Verification of public-2:
   **0 parse errors**; 34 manifests / 33,379 lines, **0 undeclared mismatches** (1 declared pre-existing: the adverse
   control); **0 privacy hits**; positive control: all forms detected; exit 0 (`redgreen\green_strict_verify_public-2.*`).
 - Legacy release scan `privscan.py` over public-2: 70 pattern matches, all allow-listed names (`Probeuser`/`probeuser`
-  32, `me` 11, `vivi_` 12, `REDACTED-USER` 15), 0 identity values; on the original Q1 it reports 48 matches including
+  32, `me` 11, the public Test50 fixture's folder 12, `REDACTED-USER` 15), 0 identity values; on the original Q1 it reports 48 matches including
   the identity (positive control).
 - `compare` with the private originals (developer-side; needs the originals): Q1 4,783 ledger rows, Q2 12,848 rows, every
   original and public member hash matches the ledger, every redacted structured member re-checked, JUnit totals equal;
@@ -156,3 +156,20 @@ own JUnit count + plain substring identity scan + the probe's manifest rule, at 
   name anywhere it stands alone (none found outside paths in v1.5.0 evidence); a name glued to letters is refused, not
   rewritten. The Qualification-Runner asset was not re-packaged (only R6 documented).
 - Files touched outside my area: none (new files only; `packaging/build.py` is imported read-only).
+
+## Review follow-ups (2026-12-14, records review R-04 / R-05, diff review F1 / F5)
+
+`tools/sanitize_evidence_v151.py` (outside `src/statexplore`: the src digest and the portable are unchanged):
+- R-04: redaction and strict verification cover 8.3 short paths (the account's own `STEM~n` is redacted; any other
+  account's short folder fails closed), `home/<name>` folders (WSL / Linux, incl. `\\wsl.localhost\...\home\...`),
+  non-ASCII account folders, Windows account SIDs (redacted to REDACTED-SID) and `OneDrive - <organisation>` folders
+  (organisation redacted to REDACTED-ORG), at every nested depth; the positive control plants each form.
+- R-05 / INT-151-11: the public Test50 fixture's folder name is no longer in tracked source; extra allowed folders are
+  read from the private identity file (key `allowed_folders`). Packaging needs that key in the private file.
+- F1: ZIP archive comments, member comments and directory-entry names are redacted and scanned by `verify`.
+- F5: manifest lines with Windows separators resolve to their member and are re-issued; a line of a redacted member
+  that cannot be re-issued refuses the run (`SX-EVID-MANIFEST-NOT-REISSUED`).
+- Tests: `tests/test_v151_evid_sanitizer.py::test_SX151_EVID_*` (16): 15 red on the previous tool (60403c0), the
+  `/`-separator positive control green on both; all 27 tests of the file green
+  (`evidence/work/docsfix/redgreen/`). public-2 still verifies with the new tool (0 privacy hits, the one declared
+  adverse-control mismatch; `evidence/work/docsfix/redgreen/verify_public2_final_tool.txt`).
