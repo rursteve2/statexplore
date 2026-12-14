@@ -130,3 +130,9 @@ def CAPABILITIES():
     from statexplore.analysis.reliability import capabilities
 
     return capabilities()
+
+
+def EDU_CODE_ROUTES(Route):
+    from statexplore.export.edu_code_routes.reliability import routes
+
+    return routes(Route)
