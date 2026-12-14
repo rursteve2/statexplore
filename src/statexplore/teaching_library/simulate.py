@@ -24,6 +24,8 @@ from typing import Any, Callable
 import numpy as np
 from scipy import stats
 
+from ..core import numfmt
+
 MAX_DRAWS = 6_000_000          # total random numbers per run (bounded work)
 MAX_REPS = 20_000
 CHUNK = 250                    # replications between cancel checks
@@ -934,7 +936,7 @@ def sim10_notes(mech: str, rho: float, strength: float, delta: float) -> list[st
                        "NOT expected to be biased (expected bias 0), and neither is MI. MAR does not by itself imply "
                        "complete-case bias.")
         else:
-            out.append(f"MAR on X with rho = {rho:g} and strength = {strength:g}: missingness is related to Y through "
+            out.append(f"MAR on X with rho = {numfmt.fmt_param(rho)} and strength = {numfmt.fmt_param(strength)}: missingness is related to Y through "
                        "X, so the complete-case mean is expected to be biased in this setting (see the analytic "
                        "expected bias); MI with the correct imputation model (Y given X) is approximately unbiased.")
     else:
@@ -942,7 +944,7 @@ def sim10_notes(mech: str, rho: float, strength: float, delta: float) -> list[st
             out.append("MNAR selected with dependence strength 0: missingness does not depend on Y, so this run is "
                        "effectively MCAR and neither method is expected to be biased.")
         else:
-            out.append(f"MNAR (missingness depends on Y, strength = {strength:g}): in this setting both the "
+            out.append(f"MNAR (missingness depends on Y, strength = {numfmt.fmt_param(strength)}): in this setting both the "
                        "complete-case mean and MI under the MAR assumption are expected to be biased; the bias grows "
                        "with the strength of the dependence" + (" (with rho = 0, X cannot help and MI's bias is about "
                                                                   "the complete-case bias)" if rho == 0 else
@@ -950,7 +952,7 @@ def sim10_notes(mech: str, rho: float, strength: float, delta: float) -> list[st
     out.append("Simulated biases carry Monte Carlo error: compare each with its Monte Carlo SE (a bias within about "
                "2 MCSE of 0 is consistent with no bias at this number of replications).")
     out.append("A delta shift is a sensitivity assumption: the data cannot say which delta is right"
-               + (f" (here delta = {delta:g} is added to every imputed value)." if delta else "."))
+               + (f" (here delta = {numfmt.fmt_param(delta)} is added to every imputed value)." if delta else "."))
     return out
 
 
@@ -1022,7 +1024,7 @@ def _sim10(p, rng, ctl) -> SimResult:
 
 def level_text(level: float) -> str:
     """A confidence level as a percentage for labels (0.9 -> '90%', 0.998 -> '99.8%'); exact for the allowed alphas."""
-    return f"{round(100 * level, 10):g}%"
+    return numfmt.fmt_level(level)
 
 
 def _sim11(p, rng, ctl) -> SimResult:
@@ -1059,7 +1061,7 @@ def _sim11(p, rng, ctl) -> SimResult:
         r.reference["TOST_size_bound"] = {"value": alpha, "kind": "upper bound when the true difference is at or "
                                                                     "outside the margin"}
     r.notes.append("A non-significant ordinary test happens often when n is small even if the difference is outside "
-                   f"the margin; only TOST (here the {lvl} interval, 1 - 2 alpha with alpha = {alpha:g}, inside the "
+                   f"the margin; only TOST (here the {lvl} interval, 1 - 2 alpha with alpha = {numfmt.fmt_param(alpha)}, inside the "
                    "margins) supports equivalence. The ordinary test uses a fixed two-sided 0.05.")
     r.payload = _payload("Equivalence declared vs non-significant", "decision",
                          [{"kind": "bars", "labels": ["TOST equivalence", "ordinary test p > .05"],

@@ -459,6 +459,44 @@ def _floor_text(f: float) -> str:
     return f"{m}e{int(e)}"
 
 
+def fmt_level(level: float) -> str:
+    """A confidence / bound level as an exact percentage for labels and headers: 0.95 -> '95%', 0.975 -> '97.5%',
+    0.995 -> '99.5%', 0.998 -> '99.8%' (12 significant digits remove binary noise such as 97.49999999999999; v1.5.1
+    SX151-FIX2-F4: never rounded to a whole percent, which headed a 97.5% bound '98%')."""
+    return f"{100.0 * float(level):.12g}%"
+
+
+def fmt_param(x) -> str:
+    """A user-entered parameter (reference value, margin, p0, rho ...) quoted in a note: integers as typed, floats at
+    15 significant digits (the decimal the user entered, without binary noise such as 0.30000000000000004);
+    unbounded / missing values as in fmt_num (v1.5.1 SX151-FIX2-F6)."""
+    x = _plain(x)
+    if isinstance(x, bool):
+        return str(x)
+    if isinstance(x, int):
+        return str(x)
+    sp = _special(x)
+    if sp is not None:
+        return sp
+    return f"{float(x):.15g}"
+
+
+def bracket(lower_text: str, upper_text: str, lo=None, hi=None) -> str:
+    """Interval text with the mathematically correct brackets: an unbounded end is open, '(−∞, 0.95]' and
+    '[0.12, ∞)', a finite end closed (v1.5.1 SX151-FIX2-F3)."""
+    def inf(x, sign: int) -> bool:
+        x = _plain(x)
+        if isinstance(x, str):
+            return x == ("Inf" if sign > 0 else "-Inf")
+        try:
+            v = float(x)
+        except (TypeError, ValueError):
+            return False
+        return math.isinf(v) and (v > 0) == (sign > 0)
+
+    return f"{'(' if inf(lo, -1) else '['}{lower_text}, {upper_text}{')' if inf(hi, 1) else ']'}"
+
+
 def p_phrase(p, *, log10_p: float | None = None, policy: Policy | None = None, refs: Iterable[float] = ()) -> str:
     """'p = 0.0123', or 'p < 1e-300 (log10 p = -412.35)' for a bound (SX150-AUD-018: an inequality is never written
     after '=', e.g. not 'p = < 1e-300'). Same text as fmt_p after the relation."""

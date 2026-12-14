@@ -879,7 +879,9 @@ class MissingDataPage(QWidget):
         self.plan_view.clear()
         self._render_overview()
         self._fill_view_lists()
-        self.status.setText(f"View frozen: {view.n_rows} rows, {len(view.names)} variables (view {view.view_hash[:12]}).")
+        warn = M.code_type_warnings(ds, spec)      # SX151-FIX2-AF6: a code that cannot match is shown, never silent
+        self.status.setText(f"View frozen: {view.n_rows} rows, {len(view.names)} variables (view {view.view_hash[:12]})."
+                            + "".join(f" Warning: {w}" for w in warn))
         self._sync()
 
     def _render_overview(self) -> None:

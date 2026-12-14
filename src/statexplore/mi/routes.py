@@ -31,11 +31,15 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
+from ..core import numfmt
 from . import pooling as P
 from .route_capabilities import METRIC_REFUSALS, ROUTE_IDS, ROUTE_REFUSAL_IDS
 
 RESULT_SCHEMA = "sx-mi-pooled-result/1.0"
-ROUTES_VERSION = "v1.5.0-pool-1"
+# v1.5.1 (SX151-FIX2-F7): a new routes version so a stored pooled number is attributable to the rules that produced it
+# (one-sided alternatives, the Reiter-domain refusal, Bonferroni / none adjustments, the df overflow limits); records
+# carrying v1.5.0-pool-1 are StatExplore 1.5.0 records (read-time notices: records.historical_notices)
+ROUTES_VERSION = "v1.5.1-pool-2"
 
 
 # ===================================================================================================== registry
@@ -1156,7 +1160,7 @@ def alternative_of(spec: MIAnalysisSpec) -> str:
 
 
 def interval_label(alternative: str, level: float) -> str:
-    pct = f"{100 * level:g}%"
+    pct = numfmt.fmt_level(level)
     if alternative == "greater":
         return f"one-sided {pct} lower confidence bound [L, Inf) (alternative 'greater')"
     if alternative == "less":
@@ -1167,11 +1171,11 @@ def interval_label(alternative: str, level: float) -> str:
 def _alternative_note(spec: MIAnalysisSpec, alt: str) -> str:
     key = spec.production_key
     sign = ">" if alt == "greater" else "<"
-    target = {"t_one_sample": f"mean {sign} {spec.options.get('mu', 0.0) or 0.0!r}",
+    target = {"t_one_sample": f"mean {sign} {numfmt.fmt_param(spec.options.get('mu', 0.0) or 0.0)}",
               "t_independent": f"difference of the group means (first level minus second) {sign} 0",
               "t_welch": f"difference of the group means (first level minus second) {sign} 0",
               "t_paired": f"mean of the within-pair differences (first minus second) {sign} 0",
-              "prop_one": f"proportion {sign} p0 = {spec.options.get('p0', 0.5)!r} (logit(p) {sign} logit(p0))"}[key]
+              "prop_one": f"proportion {sign} p0 = {numfmt.fmt_param(spec.options.get('p0', 0.5))} (logit(p) {sign} logit(p0))"}[key]
     return (f"Alternative hypothesis as selected: {alt} (H1: {target}). The pooled p value is one-sided (t reference "
             "with the pooled Barnard-Rubin df) and the interval is the matching " + interval_label(alt, spec.level)
             + ", the convention of the production test (R t.test / prop.test conf.int).")
@@ -1209,7 +1213,7 @@ def _exp(x: float) -> tuple[Any, bool]:
 def _overflow_note(fields: Sequence[str], scale: str) -> dict[str, Any]:
     return {"overflow": list(fields),
             "overflow_note": f"{', '.join(fields)} exceed(s) the largest double-precision number (about 1.8e308; "
-                             f"exp of a value above {_EXP_MAX!r}) and is shown as Inf; the value on the {scale} scale "
+                             f"exp of a value above {numfmt.fmt_param(_EXP_MAX)}) and is shown as Inf; the value on the {scale} scale "
                              "is exact and kept in the record. An 'Inf' bound of an unbounded interval is not an "
                              "overflow."}
 
@@ -1268,7 +1272,11 @@ def term_tests(ds: Any, key: str, groups: Any, vp: P.VectorPool) -> list[dict[st
 
 def _assemble_d2(base: dict[str, Any], fits: list[dict[str, Any]]) -> dict[str, Any]:
     """r x c independence: D2 of the per-imputation Pearson chi-square statistics (common k required)."""
-    ks = {int(f.get("stat_df")) for f in fits}
+    try:
+        ks = {int(f.get("stat_df")) for f in fits}
+    except (TypeError, ValueError, OverflowError):   # NA / missing df from a fit: typed, never a crash
+        base.update(status="invalid", reason="nonfinite", message=P.REASONS["nonfinite"])
+        return base
     dims = {tuple(_as_list(f.get("dims"))) for f in fits}
     if len(ks) != 1 or len(dims) != 1:
         base.update(status="refused", reason="incompatible_terms", message="The completed datasets do not have the "
@@ -1357,12 +1365,27 @@ def holm(ps: Sequence[float]) -> list[float]:
 REL_TOL = 1e-9    # precision-aware decision boundary relative to alpha (as analysis.margin)
 
 
+def _margin_opt(spec: MIAnalysisSpec, key: str) -> Any:
+    """A margin-route option as the production analysis applies it (v1.5.1 SX151-FIX2-AF2): the stated value, else
+    the production Option default that prepare()'s validation gave the R fit (lower / upper / margin 0.0, alpha 0.05,
+    direction 'unstated'), so the pooled margin test never reads a different value than the per-imputation fits nor
+    raises a KeyError for an omitted option."""
+    v = spec.options.get(key)
+    if v is not None:
+        return v
+    from ..analysis.builders import SPECS
+
+    spec_obj = next((x for x in SPECS if x.key == spec.production_key), None)
+    opt = next((o for o in (spec_obj.options if spec_obj else []) if o.key == key), None)
+    return None if opt is None else opt.default
+
+
 def margin_test(spec: MIAnalysisSpec, s: P.ScalarPool) -> dict[str, Any]:
     """TOST / noninferiority computed from the POOLED estimate, total variance and Barnard-Rubin df (component tests
     of the pooled effect; never a mean of per-imputation p values)."""
     if not s.ok:
         return {"status": s.status, "reason": s.reason}
-    alpha = float(spec.options.get("alpha", 0.05))
+    alpha = float(_margin_opt(spec, "alpha"))
 
     def decide(lp: float) -> str:
         p = math.exp(lp)
@@ -1373,7 +1396,7 @@ def margin_test(spec: MIAnalysisSpec, s: P.ScalarPool) -> dict[str, Any]:
     crit = P.t_quantile(1.0 - alpha, s.df)
     ci = (s.qbar - crit * s.se, s.qbar + crit * s.se)
     if spec.production_key == "equivalence_tost":
-        lo, hi = float(spec.options["lower"]), float(spec.options["upper"])
+        lo, hi = float(_margin_opt(spec, "lower")), float(_margin_opt(spec, "upper"))
         lpl = P.log_p_t((s.qbar - lo) / s.se, s.df, "greater")
         lpu = P.log_p_t((s.qbar - hi) / s.se, s.df, "less")
         dl, du = decide(lpl), decide(lpu)
@@ -1384,8 +1407,12 @@ def margin_test(spec: MIAnalysisSpec, s: P.ScalarPool) -> dict[str, Any]:
                 "ci_high": P._inf(ci[1]), "lower_test": dl, "upper_test": du, "equivalent": eq,
                 "decision": "equivalence demonstrated (both one-sided pooled tests reject)" if eq else
                 "equivalence not demonstrated"}
-    margin = float(spec.options["margin"])
-    higher = spec.options.get("direction", "higher_better") == "higher_better"
+    margin = float(_margin_opt(spec, "margin"))
+    direction = _margin_opt(spec, "direction")
+    if direction not in ("higher_better", "lower_better"):
+        return {"status": "invalid", "reason": "direction",
+                "message": "State which direction is better before running a noninferiority test (no default)."}
+    higher = direction == "higher_better"
     lp = P.log_p_t((s.qbar - margin) / s.se, s.df, "greater" if higher else "less")
     d = decide(lp)
     bound = ci[0] if higher else ci[1]
