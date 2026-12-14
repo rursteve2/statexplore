@@ -1200,8 +1200,8 @@ D(id="SX151-PRIV-OBS-01", kind="OBSERVATION", area="Source: tools/sanitize_evide
   "elsewhere", reproduction="release/probe privacy gate over the seven assets (owner-token members of the source ZIP)",
   reachability="source ZIP only", root_cause="test example chosen from a real-looking name",
   root_cause_id="RC-EVID-PACKAGING", counted_as="OBSERVATION", fix="owner decision: accept (the name is public in "
-  "LICENSE) or replace the example with a neutral name at the next refreeze; not changed now (the source ZIP is a "
-  "qualified asset)", tests=[], oracle="", red="", green="", status="DISCLOSED_PENDING_OWNER_REVIEW",
+  "LICENSE) or replace the example with a neutral name at the next refreeze; the qualified source ZIP of 2d8f5fd is not "
+  "changed; on dev/v151 the example is already neutral (commit after the records commits)", tests=[], oracle="", red="", green="", status="DISCLOSED_PENDING_OWNER_REVIEW",
   stages=("EVID_PACKAGE",), notes="release notes section 2.4")
 
 

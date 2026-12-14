@@ -157,7 +157,7 @@ class Identity:
 
 
 def short_stem(user: str) -> str:
-    """The 8.3 short-name stem Windows derives from a long account folder name: 'STEPHE~' for 'Stephenson'."""
+    """The 8.3 short-name stem Windows derives from a long account folder name: 'JOHNSO~' for 'Johnsonville'."""
     return re.sub(r"[ .]", "", user)[:6].upper() + "~"
 
 
