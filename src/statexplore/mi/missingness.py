@@ -33,6 +33,7 @@ import pandas as pd
 
 from ..core.identity import canonical, content_id, digest, view_id
 from ..core.variables import CATEGORICAL, Measure, Role, Storage
+from ..core import numfmt
 from ..core.numfmt import fmt_num
 from . import defaults as D
 from .capabilities import MIRefusal
@@ -589,6 +590,32 @@ def group_comparisons(view: FrozenView, indicators: Iterable[str] | None = None,
     df.attrs["n_comparisons"] = len(ps)
     df.attrs["caveat"] = COMPARISON_CAVEAT
     return df
+
+
+def code_type_warnings(ds: Any, spec: MissingSpec) -> list[str]:
+    """Declared-missing / structural codes whose storage type cannot match the variable (a number declared for a
+    text variable, or text for a numeric one; v1.5.1 SX151-FIX2-AF6). Under storage-typed identity (SX150-AUD-005)
+    such a code matches no cell; this does not change that (no coercion), it only makes the no-op visible to the
+    user instead of silent. Variables not in `ds` are left to freeze_view's typed refusal."""
+    out = []
+    for kind, pairs in (("declared missing", spec.declared_codes), ("structural", spec.structural_codes)):
+        for name, codes in pairs:
+            if name not in getattr(ds, "variables", ()):
+                continue
+            numeric = pd.api.types.is_numeric_dtype(ds.column(name))
+            for code in codes:
+                out.extend(_code_type_warning(name, kind, code, numeric))
+    return out
+
+
+def _code_type_warning(name: str, kind: str, code: Any, numeric: bool) -> list[str]:
+    if numeric and isinstance(code, str):
+        return [f"{name}: the {kind} code {code!r} is text but {name} is numeric, so it matches no value (codes are "
+                "compared by storage type; enter it as a number)."]
+    if not numeric and not isinstance(code, str):
+        return [f"{name}: the {kind} code {numfmt.fmt_param(code)} is a number but {name} is stored as text, so it "
+                "matches no value (codes are compared by storage type; enter it as text)."]
+    return []
 
 
 def level_key(c: Any) -> tuple[str, Any]:

@@ -110,7 +110,9 @@ def for_design(report: dict[str, Any]) -> Script:
         arms_r = "setNames(rep(n / k, k), paste0(\"group\", 1:k))"
         arms_of = lambda v: [v // int(sp["k"])] * int(sp["k"])  # noqa: E731
     else:
-        arms_r = "c(" + {"paired_t": "pairs", "one_t": "participants", "one_prop": "participants"}.get(d, "total") + " = n)"
+        # SX151-FIX2-AF8: one-arm designs name their single column (never "total", which the plan's own row-sum
+        # column already uses: v1.5.0 printed "total total" for correlation / regression / chi-square)
+        arms_r = "c(" + {"paired_t": "pairs"}.get(d, "participants") + " = n)"
         arms_of = lambda v: [v]  # noqa: E731
     L += ["# ---- Recruitment plan, per arm (rounded up separately in every arm) ----",
           f"arms_at <- function(n) {arms_r}   # analysable per arm"]

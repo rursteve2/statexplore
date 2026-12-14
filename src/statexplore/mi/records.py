@@ -84,13 +84,13 @@ def _num(x: Any) -> Any:
 
 def _ci(est: Any, lo: Any, hi: Any) -> tuple[str, str]:
     iv = numfmt.fmt_interval(_num(est), _num(lo), _num(hi))
-    return iv.estimate, f"[{iv.lower}, {iv.upper}]"
+    return iv.estimate, numfmt.bracket(iv.lower, iv.upper, _num(lo), _num(hi))
 
 
-def _p(x: dict[str, Any], p: str = "p", lp: str = "log_p") -> str:
+def _p(x: dict[str, Any], p: str = "p", lp: str = "log_p", refs: tuple[float, ...] = ()) -> str:
     if x.get(p) is None:
         return numfmt.NONESTIMABLE
-    return numfmt.fmt_p(x[p], log10_p=None if x.get(lp) is None else x[lp] / math.log(10))
+    return numfmt.fmt_p(x[p], log10_p=None if x.get(lp) is None else x[lp] / math.log(10), refs=refs)
 
 
 def _scalar_row(label: list[str], x: dict[str, Any]) -> list[str]:
@@ -107,7 +107,7 @@ def _extra_tables(record: dict[str, Any]) -> dict[str, Any]:
     MI-R17 predictions on the standard display path (screen tables, stored AnalysisResult tables, exports). Values are
     the stored ones, only formatted; records without these fields display exactly as before."""
     out: dict[str, Any] = {}
-    lvl = int(round(100 * record.get("level", 0.95)))
+    lvl = numfmt.fmt_level(record.get("level", 0.95))
     mt = record.get("margin_test")
     if isinstance(mt, dict):
         if mt.get("status") != "ok":
@@ -115,34 +115,36 @@ def _extra_tables(record: dict[str, Any]) -> dict[str, Any]:
                                   "rows": [[str(record.get("production_key")), str(mt.get("status", "")),
                                             str(mt.get("reason", ""))]]}
         elif mt.get("test") == "TOST":
-            cl = int(round(100 * mt["ci_level"]))
+            cl = numfmt.fmt_level(mt["ci_level"])
+            a_ref = (float(mt["alpha"]),)     # SX151-FIX2-F2: a p is never shown at / across the user's alpha
             q = next((t.get("qbar") for t in record.get("terms") or [] if t.get("qbar") is not None), mt["ci_low"])
             _, ci = _ci(q, mt["ci_low"], mt["ci_high"])
             out["margin_test"] = {
                 "columns": ["test", "lower margin", "upper margin", "alpha", "p (lower: diff > lower margin)",
-                            "p (upper: diff < upper margin)", "p (TOST)", f"{cl}% CI (1 - 2 alpha)", "decision"],
+                            "p (upper: diff < upper margin)", "p (TOST)", f"{cl} CI (1 - 2 alpha)", "decision"],
                 "rows": [["TOST (pooled)", numfmt.fmt_num(mt["lower_margin"]), numfmt.fmt_num(mt["upper_margin"]),
-                          numfmt.fmt_num(mt["alpha"], kind="probability"), _p(mt, "p_lower", "log_p_lower"),
-                          _p(mt, "p_upper", "log_p_upper"),
-                          numfmt.fmt_p(mt["p_tost"], log10_p=max(mt["log_p_lower"], mt["log_p_upper"]) / math.log(10)),
+                          numfmt.fmt_num(mt["alpha"], kind="probability"), _p(mt, "p_lower", "log_p_lower", a_ref),
+                          _p(mt, "p_upper", "log_p_upper", a_ref),
+                          numfmt.fmt_p(mt["p_tost"], log10_p=max(mt["log_p_lower"], mt["log_p_upper"]) / math.log(10),
+                                       refs=a_ref),
                           ci, str(mt.get("decision", ""))]]}
         else:
-            bl = int(round(100 * mt["bound_level"]))
+            bl = numfmt.fmt_level(mt["bound_level"])
             hb = mt.get("direction") == "higher_better"
             out["margin_test"] = {
                 "columns": ["test", "margin", "direction", "alpha", "p (one-sided)",
-                            f"{bl}% one-sided {'lower' if hb else 'upper'} bound", "decision"],
+                            f"{bl} one-sided {'lower' if hb else 'upper'} bound", "decision"],
                 "rows": [["noninferiority (pooled)", numfmt.fmt_num(mt["margin"]),
                           "higher is better (H1: diff > margin)" if hb else "lower is better (H1: diff < margin)",
-                          numfmt.fmt_num(mt["alpha"], kind="probability"), _p(mt),
+                          numfmt.fmt_num(mt["alpha"], kind="probability"), _p(mt, refs=(float(mt["alpha"]),)),
                           numfmt.fmt_num(_num(mt["decision_bound"])), str(mt.get("decision", ""))]]}
     cons = record.get("contrasts") or []
     if cons:
-        cols = ["contrast", "estimate", "SE", f"{lvl}% CI", "df", "p", "status"]
+        cols = ["contrast", "estimate", "SE", f"{lvl} CI", "df", "p", "status"]
         out["contrasts"] = {"columns": cols, "rows": [_scalar_row([str(c.get("name", ""))], c) for c in cons]}
     emm = record.get("marginal_means") or []
     if emm:
-        out["marginal_means"] = {"columns": ["factor", "category", "estimate", "SE", f"{lvl}% CI", "df", "p", "status"],
+        out["marginal_means"] = {"columns": ["factor", "category", "estimate", "SE", f"{lvl} CI", "df", "p", "status"],
                                  "rows": [_scalar_row([str(f["factor"]), str(m.get("category", ""))], m)
                                           for f in emm for m in f.get("means", [])]}
         rows = []
@@ -154,13 +156,14 @@ def _extra_tables(record: dict[str, Any]) -> dict[str, Any]:
                     "not adjusted" if adj == "none" else numfmt.NONESTIMABLE)
                 rows.append(_scalar_row([str(f["factor"]), str(x.get("contrast", ""))], x)[:-1]
                             + [pa, str(f.get("adjustment", "")), str(x.get("status", ""))])
-        out["pairwise"] = {"columns": ["factor", "contrast", "estimate", "SE", f"{lvl}% CI", "df", "p (unadjusted)",
+        out["pairwise"] = {"columns": ["factor", "contrast", "estimate", "SE", f"{lvl} CI", "df", "p (unadjusted)",
                                        "p (adjusted)", "adjustment", "status"], "rows": rows}
     preds = record.get("predictions") or []
     if isinstance(preds, list) and preds:
         rows = []
         for x in preds:
-            vals = ", ".join(f"{k} = {v}" for k, v in (x.get("values") or {}).items())
+            vals = ", ".join(f"{k} = {v if isinstance(v, str) else numfmt.fmt_param(v)}"
+                             for k, v in (x.get("values") or {}).items())
             if x.get("status") != "ok":
                 rows.append([vals, numfmt.NONESTIMABLE, "", "", "", str(x.get("status", ""))])
                 continue
@@ -169,8 +172,8 @@ def _extra_tables(record: dict[str, Any]) -> dict[str, Any]:
             r = x.get("response") or {}
             re_, rci = _ci(r.get("estimate"), r.get("ci_low"), r.get("ci_high"))
             rows.append([vals, le, lci, re_, rci, "ok" + (" (overflow: see note)" if r.get("overflow") else "")])
-        out["predictions"] = {"columns": ["grid row", "link estimate", f"link {lvl}% CI", "response estimate",
-                                          f"response {lvl}% CI", "status"], "rows": rows}
+        out["predictions"] = {"columns": ["grid row", "link estimate", f"link {lvl} CI", "response estimate",
+                                          f"response {lvl} CI", "status"], "rows": rows}
     return out
 
 
@@ -188,18 +191,20 @@ def display(record: dict[str, Any]) -> dict[str, Any]:
                 continue
             iv = numfmt.fmt_interval(_num(t["qbar"]), _num(t["ci_low"]), _num(t["ci_high"]))
             lp10 = t["log_p"] / math.log(10) if t.get("log_p") is not None else None
-            row = [t["term"], iv.estimate, numfmt.fmt_num(t["se"], kind="se"), f"[{iv.lower}, {iv.upper}]",
+            row = [t["term"], iv.estimate, numfmt.fmt_num(t["se"], kind="se"),
+                   numfmt.bracket(iv.lower, iv.upper, _num(t["ci_low"]), _num(t["ci_high"])),
                    numfmt.fmt_num(_num(t["df"]), kind="df"), numfmt.fmt_num(t["fmi"], kind="probability"),
                    numfmt.fmt_p(t["p"], log10_p=lp10), iv.warning or ""]
             if t.get("ratio"):
                 r = t["ratio"]
                 ri = numfmt.fmt_interval(_num(r["estimate"]), _num(r["ci_low"]), _num(r["ci_high"]))
-                row.append(f"{r['name']} {ri.estimate} [{ri.lower}, {ri.upper}]")
+                row.append(f"{r['name']} {ri.estimate} "
+                           + numfmt.bracket(ri.lower, ri.upper, _num(r["ci_low"]), _num(r["ci_high"])))
             rows.append(row)
-        lvl = int(round(100 * record.get("level", 0.95)))
+        lvl = numfmt.fmt_level(record.get("level", 0.95))
         alt = record.get("alternative") or "two.sided"
-        ci_col, p_col = (f"{lvl}% CI", "p") if alt == "two.sided" else (
-            f"{lvl}% one-sided CI ({alt})", f"p (one-sided, {alt})")
+        ci_col, p_col = (f"{lvl} CI", "p") if alt == "two.sided" else (
+            f"{lvl} one-sided CI ({alt})", f"p (one-sided, {alt})")
         out["pooled"] = {"columns": ["term", "estimate", "SE", ci_col, "df", "FMI", p_col, "display note"]
                          + (["ratio"] if record.get("ratio_name") else []), "rows": rows}
         out["variance"] = {"columns": ["term", "within (ubar)", "between (b)", "total (t)", "riv", "lambda", "FMI"],
@@ -240,8 +245,30 @@ def display(record: dict[str, Any]) -> dict[str, Any]:
     if over:
         out["notes"].append(f"Back-transformed value(s) of {', '.join(over)} exceed the double-precision range and are "
                             "shown as Inf; the link-scale values are exact (pooled table estimate / CI).")
+    out["notes"].extend(historical_notices(record))
     ident = record.get("identity") or {}
     out["provenance"] = (f"route {record.get('route_id')} ({record.get('capability_id')}); imputation set "
                          f"{ident.get('set_id') or '?'} / plan {ident.get('plan_id') or '?'}; "
-                         f"{record.get('pooling_version')}; complete-data df: {record.get('df_convention', '')}")
+                         f"{record.get('pooling_version')}; routes {record.get('routes_version') or '?'}; "
+                         f"complete-data df: {record.get('df_convention', '')}")
     return out
+
+
+V150_ROUTES_VERSION = "v1.5.0-pool-1"   # the routes version every StatExplore 1.5.0 pooled record carries
+
+
+def historical_notices(record: dict[str, Any]) -> list[str]:
+    """Read-time notices for a pooled record stored by StatExplore 1.5.0 (routes version v1.5.0-pool-1; v1.5.1
+    SX151-FIX2-F7). The stored values are never edited or re-derived; the notice says how to read them. v1.5.0 did not
+    apply a selected one-sided alternative (SX150-AUD-007): its record has no record-level `alternative`, while the
+    spec it stores names one, and its p value and interval are the two-sided ones."""
+    if record.get("routes_version") != V150_ROUTES_VERSION or record.get("alternative"):
+        return []
+    opts = (record.get("spec") or {}).get("options") or {}
+    alt = str(opts.get("alternative") or "two.sided")
+    if alt not in ("greater", "less"):
+        return []
+    return [f"Read-time notice (StatExplore 1.5.1, SX150-AUD-007): this pooled result was stored by StatExplore 1.5.0, "
+            f"which did not apply the selected one-sided alternative ('{alt}'). The p value and interval shown are the "
+            "stored TWO-SIDED ones, not the one-sided test that was selected; the stored values are unchanged. Run the "
+            "analysis again on the same imputation set in StatExplore 1.5.1 for the one-sided result."]
