@@ -53,6 +53,30 @@ def _model_call(analysis: dict[str, Any], nm: Names) -> str:
     raise PlanError(f"no concise MI analysis route for model {kind!r}")
 
 
+def _test_lines(analysis: dict[str, Any], pooled: str) -> list[str]:
+    """v1.5.1 (SX150-AUD-007): the pooled t test of the SELECTED alternative / test value (summary(pool) tests 0 two-
+    sided): t = (estimate - mu) / SE on the pooled Barnard-Rubin df, its one-sided tail and the matching one-sided
+    bound (the convention of t.test(alternative =)). Empty for the default two-sided test of 0."""
+    alt = analysis.get("alternative", "two.sided")
+    mu = float(analysis.get("mu", 0.0) or 0.0)
+    if alt == "two.sided" and mu == 0.0:
+        return []
+    row = 2 if analysis.get("model") in ("t_independent", "t_welch") else 1
+    conf = r_number(analysis.get("conf", 0.95))
+    out = [f"est <- summary({pooled}, conf.int = TRUE)[{row}, ]   # the pooled estimate of the test",
+           f"t_stat <- (est$estimate - {r_number(mu)}) / est$std.error   # null value mu = {r_number(mu)}"]
+    if alt == "greater":
+        out += ["p_value <- pt(t_stat, df = est$df, lower.tail = FALSE)   # one-sided p (alternative 'greater')",
+                f"lower_bound <- est$estimate - qt({conf}, df = est$df) * est$std.error   # one-sided bound [L, Inf)"]
+    elif alt == "less":
+        out += ["p_value <- pt(t_stat, df = est$df)   # one-sided p (alternative 'less')",
+                f"upper_bound <- est$estimate + qt({conf}, df = est$df) * est$std.error   # one-sided bound (-Inf, U]"]
+    else:
+        out += ["p_value <- 2 * pt(-abs(t_stat), df = est$df)   # two-sided p against mu"]
+    out.append("c(t = t_stat, df = est$df, p = p_value)")
+    return out
+
+
 def _pool_call(analysis: dict[str, Any], fit: str) -> str:
     """mice::pool with the complete-data df of the app's route: Inf (normal reference) for the glm routes."""
     return f"mice::pool({fit}, dfcom = Inf)" if analysis.get("dfcom") == "Inf" else f"mice::pool({fit})"
@@ -162,7 +186,8 @@ def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, 
           f"pooled <- {_pool_call(analysis, 'fit')}",
           f"summary(pooled, conf.int = TRUE, conf.level = {r_number(analysis.get('conf', 0.95))})"
           "   # Rubin's rules (Barnard-Rubin df)",
-          "pooled$pooled[, c(\"term\", \"m\", \"riv\", \"lambda\", \"fmi\")]   # between-imputation share, FMI")
+          "pooled$pooled[, c(\"term\", \"m\", \"riv\", \"lambda\", \"fmi\")]   # between-imputation share, FMI",
+          *_test_lines(analysis, "pooled"))
     if app is not None:
         s.add("Pool StatExplore's own imputations",
               "# The m completed data sets made by StatExplore (same rows, same plan, the app's own draws):",
@@ -170,7 +195,8 @@ def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, 
               f"fit_app <- with(imp_app, {_model_call(analysis, nm)})",
               f"pooled_app <- {_pool_call(analysis, 'fit_app')}",
               f"summary(pooled_app, conf.int = TRUE, conf.level = {r_number(analysis.get('conf', 0.95))})"
-              "   # equals the app's pooled estimates, SEs and df")
+              "   # equals the app's pooled estimates, SEs and df",
+              *_test_lines(analysis, "pooled_app"))
         s.explain("mice::as.mids(long)", "Turns the exported long file (original rows .imp = 0 plus the m completed "
                   "data sets) back into a mids object, so the same pooled analysis is fitted to StatExplore's own "
                   "imputations.")
