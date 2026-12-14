@@ -1314,3 +1314,4 @@ ping owner for idle perf window; 2–3 agents at a time. Workstreams A–K in wo
 - [ ] freeze + build; real-display kit; Q1; Q2; offline (firewall, owner admin prompt); matched perf (owner idle window)
 - [ ] fresh-context AI review (G5) — GO/HOLD
 - [ ] registers, release notes, acceptance record, README; publish v1.6.0 Latest (OWN-160-01)
+- [ ] (records/docs ws) OWN-151-07 into docs/v1.5.1 make_registers.py; OWN-160-14 sanitized replacement fixtures + identifier-scan gate; attach 8 INT-151-11 derivatives to v1.6.0 release (OWN-160-13)
