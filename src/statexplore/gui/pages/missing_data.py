@@ -125,27 +125,39 @@ def parse_expr(text: str, names: list[str]):
     return conv(tree.body)
 
 
-def _value(text: str) -> Any:
+def _value(text: str, as_text: bool = False) -> Any:
+    """A typed code: a number, or text (quotes stripped). `as_text` (the variable is stored as text) keeps the token
+    as typed, so "01" stays the category "01" and is never read as the number 1 (v1.5.1, SX150-AUD-005)."""
     t = text.strip()
+    if not as_text:
+        try:
+            return float(t)
+        except ValueError:
+            pass
+    return t.strip("'\"")
+
+
+def _is_text(ds: Any, name: str) -> bool:
     try:
-        return float(t)
-    except ValueError:
-        return t.strip("'\"")
+        return ds is not None and name in ds.variables and ds.var(name).storage.value == "string"
+    except Exception:       # noqa: BLE001 - an unknown name is refused later by freeze_view
+        return False
 
 
-def parse_codes(text: str) -> dict[str, list[Any]]:
-    """'y = 999, -1; x = 88' -> {"y": [999.0, -1.0], "x": [88.0]}."""
+def parse_codes(text: str, ds: Any = None) -> dict[str, list[Any]]:
+    """'y = 999, -1; x = 88' -> {"y": [999.0, -1.0], "x": [88.0]}; codes of a text variable of `ds` stay text."""
     out: dict[str, list[Any]] = {}
     for part in [p for p in text.split(";") if p.strip()]:
         if "=" not in part:
             raise ValueError(f"{part.strip()!r}: write variable = code, code")
         k, v = part.split("=", 1)
-        out[k.strip()] = [_value(x) for x in v.split(",") if x.strip()]
+        out[k.strip()] = [_value(x, _is_text(ds, k.strip())) for x in v.split(",") if x.strip()]
     return out
 
 
-def parse_rules(text: str):
-    """'preg: sex == 1; ...' -> [StructuralRule('preg', 'sex', '==', 1.0)] (FilterSpec operators)."""
+def parse_rules(text: str, ds: Any = None):
+    """'preg: sex == 1; ...' -> [StructuralRule('preg', 'sex', '==', 1.0)] (FilterSpec operators); the value stays
+    text when the condition variable of `ds` is stored as text."""
     from ...mi.missingness import StructuralRule
 
     out = []
@@ -157,7 +169,7 @@ def parse_rules(text: str):
         if len(toks) == 2 and toks[1] in ("is_missing", "not_missing"):
             out.append(StructuralRule(var.strip(), toks[0], toks[1], None))
         elif len(toks) >= 3:
-            out.append(StructuralRule(var.strip(), toks[0], toks[1], _value(" ".join(toks[2:]))))
+            out.append(StructuralRule(var.strip(), toks[0], toks[1], _value(" ".join(toks[2:]), _is_text(ds, toks[0]))))
         else:
             raise ValueError(f"{part.strip()!r}: write variable: condition_variable op value")
     return out
@@ -850,8 +862,8 @@ class MissingDataPage(QWidget):
             return
         names = self.var_select.selected()
         try:
-            spec = M.MissingSpec.make(declared=parse_codes(self.declared_edit.text()),
-                                      rules=parse_rules(self.rules_edit.text()))
+            spec = M.MissingSpec.make(declared=parse_codes(self.declared_edit.text(), ds),
+                                      rules=parse_rules(self.rules_edit.text(), ds))
             view = M.freeze_view(ds, names, spec)
         except MIRefusal as e:
             self.freeze_note.refuse(e.capability_id, f"{e.reason} {e.detail}".strip(), key="freeze_error")

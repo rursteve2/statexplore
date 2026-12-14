@@ -29,7 +29,7 @@ from ..core.variables import Measure
 from ..core.numfmt import fmt_num
 from . import defaults as D
 from .capabilities import MIRefusal, capability
-from .missingness import CellState, FrozenView
+from .missingness import CellState, FrozenView, same_level
 
 PLAN_SCHEMA = "sx-mi-plan/1"
 MICE_VERSION = "3.20.0"
@@ -395,13 +395,7 @@ def _obs_values(view: FrozenView, name: str) -> np.ndarray:
     return col[_observed(view, name)]
 
 
-def _eq(a: Any, b: Any) -> bool:
-    if a == b:
-        return True
-    try:
-        return float(a) == float(b)
-    except (TypeError, ValueError):
-        return False
+_eq = same_level          # storage-typed category identity ("01" != "1"; SX150-AUD-005), one authority
 
 
 def assess(plan: ImputationPlan, view: FrozenView, limits: D.ResourceLimits | None = None) -> list[Flag]:
