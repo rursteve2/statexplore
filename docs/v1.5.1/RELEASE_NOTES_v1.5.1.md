@@ -1,0 +1,222 @@
+# StatExplore 1.5.1: release notes (corrective candidate, returned for owner review)
+
+> Links are relative to `docs/v1.5.1/`. Values come from the evidence of the corrective candidate; a value that does not
+> exist yet is marked `@@PENDING:<name>` and is never reported as a pass.
+
+**Status: corrective candidate, returned for owner review.** These notes describe one corrective package built from
+the owner's *v1.5.0 post-release independent audit: consolidated corrective handoff* (24 tracked findings: 23 source /
+API / report / export findings `SX150-AUD-001` … `SX150-AUD-023` and one public evidence-packaging finding
+`SX150-EVD-001`). The candidate is **returned to the owner for review**. It is published only as a **GitHub DRAFT
+release** (owner decision OWN-151-04); v1.5.0 stays the Latest release and the owner decides publication. No new
+publication authorization exists. The qualification is developer-side: an operator agent runs it and a separate
+fresh-context AI reviewer reviews it. This is **not independent human certification**.
+
+- **Baseline:** public v1.5.0 (build `241076d`, portable `3066a069…`), unchanged; its tag and its assets stay as
+  published. The corrected public copy of the v1.5.0 evidence (public-2) ships only with the v1.5.1 evidence
+  (INT-151-06); the v1.5.0 release and its `SHA256SUMS.txt` are not altered.
+- **No new features and no new R packages.** The R worker (`worker.R`), `r/packages.lock.json` and the accepted ATA
+  contracts are unchanged. The version metadata reads `1.5.1` with no candidate label.
+
+## 1. Candidate identity
+
+| Item | Value |
+|---|---|
+| Build commit | `86f4f3462f866fcf92d5ae3e453fa66cf156a491` (branch `dev/v151`; the earlier build of `c26acd8` was superseded by the G5 review fixes) |
+| `src_digest` (tools/sx_provenance.py rule) | `3070a76f423ed829fe64218cf9c7d95a7e190db1bcee79ff864fe75ca351b6ac` (368 files), recomputed from the tree by `tests/test_v151_docs.py` |
+| `_build.json` | `"version": "1.5.1"`, `"candidate": null`, `"clean": true`; frozen build @@PENDING:build |
+| `StatExplore.exe` SHA-256 | @@PENDING:exe_sha256 |
+| Runtime | R 4.6.2 (bundled), mice 3.20.0, Python 3.11.1 (frozen); runtime inventory @@PENDING:runtime_inventory_sha256 |
+| Acceptance kit contract | `SX-ACC-1.5.1-1`: 408 mandatory checks and 12 measurements = the 396 checks of `SX-ACC-1.5.0-1` unchanged + case X151 (12 corrective checks) |
+| ATA adapter / contract | adapter 0.10.1 (candidate version 1.5.1; 0.10.0 archives replay with `--legacy`), `ATA-CONTRACT-1.9.0` unchanged |
+| Permanent Fixtures | v0.17.0 unchanged; corrective fixtures append-only in `tests/fixtures/v151/` |
+| Qualification runner | F151 runner rebound to the candidate; binding @@PENDING:runner_binding_sha256 |
+| Source roster | @@PENDING:test_roster_sha256 |
+
+### 1.1 Assets (DRAFT release)
+
+| Asset | SHA-256 |
+|---|---|
+| `StatExplore-1.5.1-portable.zip` | @@PENDING:portable_sha256 |
+| `statexplore-1.5.1-source.zip` | @@PENDING:source_zip_sha256 |
+| `StatExplore-1.5.1-Acceptance-Kit.zip` (`SX-ACC-1.5.1-1`) | @@PENDING:acceptance_kit_sha256 |
+| `StatExplore-1.5.1-ATA-Pilot-Kit.zip` (adapter 0.10.1) | @@PENDING:ata_kit_sha256 |
+| `StatExplore-1.5.1-Evidence.zip` (consolidated correction / evidence package, includes `StatExplore-1.5.0-Evidence.public-2.zip` `01f93ea81da278147570eedb38c1794c7044a7546e4e53ac181effafeb0447c7`) | in `SHA256SUMS.txt` (@@PENDING:evid_package) |
+| `SHA256SUMS.txt` | the file itself |
+
+## 2. What changed (per finding)
+
+Every finding was reproduced on the released v1.5.0 source first, fixed at its root cause, and has a test that fails
+on v1.5.0 and passes on the candidate against an independent reference (native R, exact arithmetic or SciPy), with
+positive controls that keep valid results unchanged. Severity is the actual severity after reproduction (the audit's
+proposed severity is in [defect_register_v1.5.1.csv](defect_register_v1.5.1.csv)).
+
+### 2.1 Missing data and multiple imputation
+
+- **SX150-AUD-001 (P2): Little's MCAR test no longer depends on the origin or units of the data.** A large offset
+  (for example a time stamp) gave an inaccurate statistic, a 100,000-iteration freeze or a false "singular" refusal.
+  The EM now runs on standardized variables (as the native reference does); the statistic is unchanged for ordinary
+  data. A review follow-up (G5-N3) also covers data scaled beyond about 1e±154.
+- **SX150-AUD-002 (P3): constant or degenerate columns** give the typed refusal `mi.mcar.singular_covariance` (or
+  another typed refusal) instead of an error dialog.
+- **SX150-AUD-005 (P2): text categories such as "01" and "1" stay distinct** in observed-vs-missing comparisons, level
+  lists, plan warnings and the missing-code / structural-rule fields. The R round trip was already correct.
+- **SX150-AUD-003 (P3), SX150-AUD-010 (P3): pooling at the limits of the number range.** Tiny between-imputation
+  variance and near-zero D2 ratios no longer crash; the limit (normal / chi-square reference) is used and stated.
+  Adjacent overflow cases of the same causes were fixed too (SX151-POOL-A01 … A03): **a complete-data df as large as
+  1e200 … 1e300 used to give a status-ok record with df and p = NaN; it now gives the exact value.**
+- **SX150-AUD-004 (P3): covariance symmetry check** is judged on the correlation scale, so it no longer depends on
+  units. This also stops false "asymmetric" refusals of valid robust-SE and multinomial covariances (102 of 688
+  native R matrices in v1.5.0; SX151-COV-A01). The tolerance is in INT-151-02.
+- **SX150-AUD-006 (P3) with G5-N1: D1 small-sample df.** The Reiter df is now used only inside its derivation domain
+  (c2 > 0). Outside it the joint / term test is refused with `reiter_domain` and the reason is shown (OWN-151-03).
+- **SX150-AUD-007 (P2): one-sided pooled tests.** The selected alternative (less / greater) now sets the p value and
+  the one-sided bound of pooled t-tests, prop_one and the complete-case comparator; labels say "one-sided". Two-sided
+  results are unchanged.
+- **SX150-AUD-008 (P2): imputed t-test groups are refused** (`mi.option.group_imputed`), as the route contract
+  requires; this also applies to the Welch design of equivalence / noninferiority (INT-151-09).
+- **SX150-AUD-009 (P3): non-estimable imputations** (R NA / null estimates, variances or df) give a typed
+  `nonestimable` result naming the affected imputations instead of a TypeError.
+- **SX150-AUD-011 (P3): sensitivity comparisons** require an identical analysis specification, and a locked delta grid
+  is bound to its base result, set and term.
+- **SX150-AUD-012 (P4): back-transformed values** use the true double-precision limit; an overflow is labelled.
+- **SX150-AUD-013 (P2) with G5-N2: equivalence / noninferiority results on the standard tables.** The pooled TOST / NI
+  test (margins, component p values, interval, decision) and pooled contrasts, marginal means and predictions are on
+  the result view, stored tables and exports. Delta grids on TOST / NI routes show each scenario's **margin decision**
+  and whether it differs from the reference delta (INT-151-03).
+- **SX150-AUD-014 (P2): MI ANOVA post-hoc adjustment.** Holm, Bonferroni and none are applied as selected; Tukey is
+  refused (`mi.option.posthoc_tukey`) and no longer offered; any other value is an invalid option (G5-N4).
+
+### 2.2 Imputation sets (storage and export)
+
+- **SX150-AUD-020 (P2): a variable named `row_id`** no longer breaks building a set: new sets use archive schema
+  `sx-mi-set/2` (INT-151-01).
+- **SX150-AUD-021 (P2): exports never overwrite user columns `.imp` / `.id`**; the metadata columns get collision-free
+  names (`.sx_imp` / `.sx_id`), named in the export record. The educational MI script uses the same names
+  (SX151-STORE-ADJ-01). Default exports are byte-identical to v1.5.0.
+- **SX150-AUD-022 (P3): a damaged set is never shown as replayable**; replay availability is verified first, and
+  Inspect / Export are refused with the reason (SX151-STORE-ADJ-02).
+- **SX150-AUD-023 (P3): damaged archives** (CRC, truncation, unsupported compression, encryption) give the typed
+  refusal `mi.store.integrity`; nothing partial is kept (G5-N7).
+
+### 2.3 Teaching, research design and educational R code
+
+- **SX150-AUD-015 (P2): educational research-design code** prints the app's full per-arm plan (analysable,
+  recruited, clusters, participants) for every arm; when R's arithmetic cannot be exact the status says so.
+- **SX151-TEACH-A01 (P3): exact rounding at whole-number boundaries.** Recruitment, n2 and cluster counts are
+  computed from the entered decimals exactly (21 / (1 − 0.3) = 30, not 31). See §3.
+- **SX150-AUD-016 (P3): SIM11** states the interval level that matches the chosen alpha (1 − 2α); alpha 0.5 is
+  refused; the title names its scope (TOST).
+- **SX150-AUD-017 (P3): SIM10** bias notes depend on the mechanism and the setting (no bias claim where none is
+  expected); the lesson on missing-data mechanisms was corrected the same way (SX151-TEACH-C04).
+- **SX150-AUD-018 (P3) with G5-N5: p text** is never written as "p = < …"; APA style uses the APA convention for
+  adjusted p too; lesson X14 states what R returns (SX151-TEACH-C01).
+- **SX150-AUD-019 (P4, API only): a custom p floor** is stated exactly, never rounded into a false bound.
+- **SX151-TEACH-A02 (P3): APA p** is never rounded onto or across a conventional level (`p = .0499996`, not `.050`).
+- **Lesson and exercise corrections:** SX151-TEACH-C02 (exercise premise), SX151-TEACH-C03 (impossible interval
+  pair), SX151-TEACH-C05 (bound side for both directions), SX151-TEACH-C06 (PMM interaction guidance, V150-PF17-01).
+- **Carried P4 items fixed:** V150-REV-05 (p near a user alpha is not displayed as alpha in result tables and margin
+  report text), V150-REV-06 (plan-only MI educational code is never labelled exact), V150-REV-09 (pooled MI reports
+  restate m, methods and pooling).
+
+### 2.4 Evidence
+
+- **SX150-EVD-001 (P3): public v1.5.0 evidence.** The released Evidence ZIP is privacy-clean but not
+  machine-verifiable (52 malformed XML files and 64 manifest-line mismatches over the whole asset; the audit probe
+  counted 27 / 39 in Q1 + Q2, SX151-EVID-A01). A format-aware sanitizer and strict verifier
+  (`tools/sanitize_evidence_v151.py`) built the corrected derivative `StatExplore-1.5.0-Evidence.public-2.zip`
+  (0 malformed, 0 undeclared mismatches, ledger to the private originals). The published v1.5.0 bytes are unchanged;
+  read-time corrections of the v1.5.0 records are in [READ_TIME_NOTES_v1.5.0_records.md](READ_TIME_NOTES_v1.5.0_records.md).
+  The recovered v1.5.0 source inventory is 6159 tests, 247 skipped, 5912 passed, 0 failures or errors (a recount of
+  recorded results, not a fresh run).
+
+## 3. Disclosures: compatibility and changed numbers
+
+- **MI sets saved by 1.5.1 cannot be replayed by 1.5.0.** v1.5.0 refuses a schema-2 set with the typed refusal
+  `mi.store.schema` and keeps its bytes when it saves the project, so nothing is lost; 1.5.1 reads and re-saves
+  v1.5.0 (schema 1) sets byte-identically (INT-151-01).
+- **Research-design sample sizes change at exact whole-number boundaries** (one fewer recruited participant, cluster
+  or n2 where the old floating-point rounding added one). Values off the boundaries are unchanged; design reports are
+  recomputed from their specification, so nothing stored changes (INT-151-04).
+- **D1 joint / term tests with a finite complete-data df are refused outside the Reiter domain** (`reiter_domain`,
+  OWN-151-03). This includes **r = 0 with a complete-data df ≤ 5**, which v1.5.0 (and mitml) answered. The pooled
+  estimates of the route are unaffected; the withheld test states its reason.
+- **NaN df fix:** a huge complete-data df (about 1e200 – 1e300) no longer gives df / p = NaN on a status-ok record.
+- **TOST / NI delta grids** have two additive columns, "margin decision" and "margin decision differs from reference
+  delta"; records without margin decisions display exactly as in v1.5.0. Tipping itself keeps the labelled ordinary
+  rule (INT-151-03).
+- **One-sided pooled results** carry `alternative` and one-sided labels; two-sided records are unchanged.
+- **SIM11 result keys** changed from `ci90_*` to `ci_*` with `ci_level` (simulations are not stored in projects).
+- **Covariance symmetry tolerance** changed to the correlation-scale rule (INT-151-02).
+- **Word / PDF exports** keep the byte-frozen v1.4 p profile (INT-151-07); inherited stored interpretation texts keep
+  `p = x.xxx` (INT-151-08).
+- **Deferred, not passed:** matched performance (OWN-151-01) and the offline firewall-block run (OWN-151-02) are
+  DEFERRED_OWNER_APPROVED again. **v1.8 deferrals unchanged** (installer, upgrade / rollback / uninstall, physical
+  display scaling, accessibility, clean-machine qualification; INH-150-01), never reported as a pass.
+
+## 4. Known limitations and carried items (not new defects)
+
+| Id | Disposition |
+|---|---|
+| V150-PF17-01 | PMM calibration limitation (tails, interactions) kept as a known limitation (OWN-150-10); guidance now shown with every pmm recommendation and in lesson MI03; default unchanged |
+| V150-MIGUI-02 | open P4, unchanged: custom contrasts / joint tests are not editable in the GUI (the API exists) |
+| V150-TEACH-OBS-01 | open P4, unchanged: code-comment observations only |
+| F140-QUAL-01 | P4 monitoring (OWN-150-05): every frozen A7 run of the kit / Q1 / Q2 is monitored |
+| SX151-KL-01 | a v1.5.0 frozen view with a collapsed text level set keeps its stored descriptor (history is immutable); re-freezing gives the correct levels |
+| SX151-KL-02 | the project table's status column is outside the trust root; availability comes from the verified manifest |
+| SX151-POOL-OBS-01 | D2's ratio from huge, nearly equal statistics is ill-conditioned exactly as in native mice (open P4 observation) |
+| F140-AUD-P4-3, F140-AUD-P4-4, F140-AUD-P4-6, BETA3-RB-05, M-01 | carried P4, owner-accepted, unchanged |
+
+## 5. Decisions
+
+| Id | Date | Decision | Status |
+|---|---|---|---|
+| OWN-151-01 | 2026-12-13 | Matched performance deferred again (DEFERRED_OWNER_APPROVED, not PASS) | APPROVED |
+| OWN-151-02 | 2026-12-13 | Offline firewall-block run deferred again (DEFERRED_OWNER_APPROVED, not PASS) | APPROVED |
+| OWN-151-03 | 2026-12-14 | D1 Reiter df refused whenever c2 ≤ 0 (incl. r = 0, complete-data df ≤ 5) | APPROVED |
+| OWN-151-04 | 2026-12-13 | GitHub DRAFT release only; v1.5.0 stays Latest; the owner decides publication | APPROVED |
+
+Integrator defaults pending owner ratification (PROPOSED_PENDING_OWNER_RATIFICATION): INT-151-01 archive schema 2
+always; INT-151-02 correlation-scale symmetry tolerance; INT-151-03 labelled tipping + margin decision columns;
+INT-151-04 exact boundary rounding (numbers change); INT-151-05 severity downgrades (SX150-AUD-002, -009, -012, -016,
+-019); INT-151-06 public-2 shipped with v1.5.1 only; INT-151-07 Word / PDF profile left as is; INT-151-08 inherited
+interpretation texts unchanged; INT-151-09 imputed-group restriction on MI-R11; INT-151-10 superseded V150-REV-06
+tests. Carried v1.5.0 decisions in force are listed in [decision_register_v1.5.1.csv](decision_register_v1.5.1.csv).
+
+## 6. Test summary
+
+| Item | Result |
+|---|---|
+| Red on v1.5.0 / green on the corrected tree (developer-side, per workstream) | mcar 90 F → 289 passed; routes 38 F → 39; teach 116 F → 140; store 38 F / E → 40; evid probe 27 / 39 (strict 52 / 64) → 0 / 0, sanitizer 11; G5 fixes 194 F on 241076d / 191 F on c26acd8 → 312 passed; kit case X151 12 / 12 FAIL on 241076d → 12 / 12 PASS. Raw outputs in the evidence package (Run register). |
+| Full source suite (developer-side, before the G5 fixes, tree 4a095b2) | 6691 tests, 0 failed, 251 declared skips (247 inherited + 2 historical-binding + 2 superseded) |
+| Full suite of record on the build tree | @@PENDING:full_suite |
+| Frozen kit `SX-ACC-1.5.1-1` on the real display (408 checks, 0 widget dialogs) | @@PENDING:kit_frozen / @@PENDING:real_display |
+| ATA configured run and frozen pilot (adapter 0.10.1) | @@PENDING:ata_configured / @@PENDING:ata_pilot |
+| Q1 / Q2 | @@PENDING:q1 / @@PENDING:q2 |
+| Matched performance | DEFERRED_OWNER_APPROVED (OWN-151-01), not a pass |
+| Offline (firewall block) | DEFERRED_OWNER_APPROVED (OWN-151-02), not a pass |
+| Fresh-context AI review (G5) | part A on `c26acd8`: GO-with-fixes (no new P0–P2; N1 / N2 P3 and N3–N7 P4 fixed in `86f4f34`); final review of the exact candidate @@PENDING:ai_review. Developer-side reviewer, not independent human certification. |
+
+Every finding's exact test node ids, oracle and red / green evidence: [Test_Register_v1.5.1.csv](Test_Register_v1.5.1.csv).
+
+## 7. Verification
+
+1. Check every downloaded asset against `SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt`).
+2. The draft release's commit is the build commit `86f4f3462f866fcf92d5ae3e453fa66cf156a491`; `python
+   tools/sx_provenance.py` compares the source ZIP's digest with `_build.json` `src_digest`.
+3. Start `StatExplore\StatExplore.exe`: window title `StatExplore 1.5.1`, status bar `R ready: R version 4.6.2`,
+   `_build.json` `"candidate": null`.
+4. Optional: `Run_Acceptance.cmd "<path>\StatExplore.exe" -RealDisplay`, expected 408 / 408 PASS and "0 Qt widget
+   dialog interaction(s)"; see [manual_acceptance_v1.5.1.md](manual_acceptance_v1.5.1.md).
+
+## 8. Records
+
+| Record | Where |
+|---|---|
+| Registers | [defect_register_v1.5.1.csv](defect_register_v1.5.1.csv), [decision_register_v1.5.1.csv](decision_register_v1.5.1.csv), [capability_register_v1.5.1.csv](capability_register_v1.5.1.csv), [requirements_traceability_v1.5.1.csv](requirements_traceability_v1.5.1.csv), [Test_Register_v1.5.1.csv](Test_Register_v1.5.1.csv), [Gate_Register_v1.5.1.csv](Gate_Register_v1.5.1.csv), [Run_Register_v1.5.1.csv](Run_Register_v1.5.1.csv) |
+| Generator | [make_registers.py](make_registers.py) (`python docs/v1.5.1/make_registers.py` with the application's Python; `--junit` imports the suite of record); integrity test `tests/test_v151_docs.py` |
+| Acceptance | [Final_Acceptance_Record_v1.5.1.md](Final_Acceptance_Record_v1.5.1.md), [Final_Release_Acceptance_Checklist_v1.5.1.md](Final_Release_Acceptance_Checklist_v1.5.1.md), [manual_acceptance_v1.5.1.md](manual_acceptance_v1.5.1.md) |
+| Workstream notes | [WS_MCAR_NOTES.md](WS_MCAR_NOTES.md), [WS_ROUTES_NOTES.md](WS_ROUTES_NOTES.md), [WS_STORE_NOTES.md](WS_STORE_NOTES.md), [WS_TEACH_NOTES.md](WS_TEACH_NOTES.md), [WS_EVID_NOTES.md](WS_EVID_NOTES.md), [WS_FIX_NOTES.md](WS_FIX_NOTES.md), [KIT_X151_ORACLE.md](KIT_X151_ORACLE.md) |
+| History | [HISTORICAL_TEST_BINDING.md](HISTORICAL_TEST_BINDING.md), [SUPERSEDED_TESTS.md](SUPERSEDED_TESTS.md), [READ_TIME_NOTES_v1.5.0_records.md](READ_TIME_NOTES_v1.5.0_records.md); the v1.5.0 records in `docs/v1.5.0/` are unchanged |
+
+Report problems through GitHub Issues with the window title, the `_build.json` version and the steps; never attach
+personal or patient data.
