@@ -240,3 +240,73 @@ are inherited from v1.5.0 (red on 241076d and on 86f4f34); none changes a method
   teach_sim, v151_routes: 891 passed), `pool2_existing_b.txt` (v150 pool predictions/records/refusals/routes/
   sensitivity, v151_superseded: 104 passed), `pool2_existing_c.txt` (migui pf15, v151_store, migui gui: 51 passed,
   1 skipped = documented V150-REV-06 binding), `pool2_existing_d.txt` (v150/v151 kit, pf017: 26 passed).
+
+## Fable diff-review fixes
+
+Source findings of the independent diff review (`fable_diff`, F-ids) and the findings-closure audit (`fable_audit`,
+AF-ids) on candidate 86f4f34. Tests: `tests/test_v151_fix2.py` (36 cases). Fixture `tests/fixtures/v151/fix2_hist_alt/`
+(a genuine record sealed by the v1.5.0 source).
+
+### SX151-FIX2-F4 (P3) — confidence-level labels rounded to a whole percent
+- **Observed (86f4f34):** noninferiority alpha 0.025 headed "98% one-sided lower bound" (true 97.5%); alpha 0.005
+  "100%"; TOST alpha 0.0125 "98% CI (1 - 2 alpha)"; pooled two-sided level 0.975 "98% CI" (inherited from v1.5.0);
+  the route note for the same result said 97.5%.
+- **Root cause:** `int(round(100 * level))` in `mi/records.py` (`_extra_tables`, `display`). Siblings checked:
+  `routes.interval_label` (`:g`, exact for these levels), `simulate.level_text` (exact) — both now delegate to the
+  single authority.
+- **Fix:** `core.numfmt.fmt_level` (12 significant digits of 100 x level: '97.5%', '99.5%', '95%'); used by
+  `records`, `routes.interval_label`, `simulate.level_text`. Inherited levels (95%, 90%, 99%) display unchanged.
+
+### SX151-FIX2-F2 (P4) — margin-test p rounded onto the user's alpha
+- `records._extra_tables` formats the margin-test p values with `refs=(alpha,)` (V150-REV-05 policy): p = 0.02499996
+  and 0.02500004 at alpha 0.025 no longer both read "0.0250".
+
+### SX151-FIX2-F7 (P3) — v1.5.0 one-sided pooled records shown two-sided without notice; no attributable version
+- **Fix:** `records.historical_notices` adds a read-time notice to a record with routes version `v1.5.0-pool-1`, a
+  one-sided alternative in its stored spec and no record-level `alternative` (stored values never edited; digest
+  verified). `routes.ROUTES_VERSION` = `v1.5.1-pool-2` (new records attributable to the v1.5.1 rules); the provenance
+  line now names the routes version. `pooling.POOLING_VERSION` stays `sx-mi-pooling/1.0`: it is frozen by the
+  accepted ATA contract (ATA-216.version EXACT "sx-mi-pooling/1.0"), so the routes version carries the change.
+  Record shape unchanged (the field existed); the reader accepts both versions.
+- **Oracle:** the v1.5.0 sealed record (two-sided p 0.1776833325334735) and the symmetry of the t reference (one-sided
+  p of the same fits = half of it).
+
+### SX151-FIX2-F6 (P4) — numbers in new notes formatted outside numfmt
+- `core.numfmt.fmt_param` (user parameters at 15 significant digits) for `routes._alternative_note` (mu, p0), the
+  overflow note limit, SIM10 notes (rho, strength, delta), the SIM11 note (alpha) and prediction-grid cells. Left as is:
+  `teaching_library/render.apa_p` (APA-7 style p text with no leading zero, a deliberate style that numfmt does not
+  provide; it already uses `numfmt.P_REFS` for the side-of-level rule) and inherited v1.5.0 notes in `simulate.py`.
+
+### SX151-FIX2-AF2 (P4, API) — omitted margin option raised KeyError
+- `routes._margin_opt`: the pooled margin test reads the stated value, else the production Option default that
+  `prepare()`'s validation gave the R fits (lower / upper / margin 0.0, alpha 0.05); an unstated noninferiority
+  direction is a typed `invalid / direction` result instead of a silent 'higher is better'.
+
+### SX151-FIX2-AF3 (P4) — one-sided interval brackets
+- `core.numfmt.bracket`: an unbounded end is open ("(−∞, 0.9496]", "[0.12, ∞)"). The minus glyph of infinity ("−∞")
+  is NOT changed: it is frozen by the accepted ATA contract (ATA-219.specials EXACT minus_inf "−∞").
+
+### SX151-FIX2-AF8 (P4) — one-arm plan table "total total"
+- Generated educational design code names the single arm "participants" (pairs for paired t) for every one-arm design;
+  verified in fresh R for correlation, regression and chi-square.
+
+### SX151-FIX2-AF6 (P4) — declared code of the wrong storage type silently ignored
+- `mi.missingness.code_type_warnings(ds, spec)` lists declared / structural codes that cannot match (text code on a
+  numeric variable, number on a text variable); the Missing data page shows them after Freeze. Semantics unchanged
+  (storage-typed identity, no coercion; the frozen view and its hash are unchanged).
+
+### Evidence
+- Red on candidate 86f4f34: `fix/redgreen/fix2_red_cand_86f4f34.txt` — 24 failed / 12 passed (the 12 passes are the
+  positive controls: levels / alphas that round exactly, the one-sample design label, SIM10 note).
+  AF6's red is an AttributeError (new function); its semantic half is a positive control.
+- Green: `fix/redgreen/fix2_green_fix.txt` — 36 passed.
+- Existing suites for every changed module (`fix/redgreen/fix2_existing_*.txt`): a pool records/refusals/routes/
+  predictions/sensitivity, v151_routes, v151_teach_sim 181 passed; b precision policy/v14 profile/GUI, teaching
+  sim/library/GUI, v151 teach design/report 1150 passed; c MI missingness/MCAR/plan/predeclared/store, v151 MCAR
+  category/MCAR/store 151 passed; d MI GUI (gui, pf15, plan, sens, store), v151 routes GUI, teach MI, superseded
+  30 passed + 1 documented skip (V150-REV-06); e rcode adverse/GUI/routes/static, v150/v151 kit cases, v151_fix,
+  v151_pool2 876 passed + 1 documented skip; f a5 teach, a6 report, b2 stat, carry a08, explorer, MI engine/MNAR/
+  diagnostics 167 passed; g MI MC, longitudinal, v150/v151 docs, v150/v151 kit, fix2, ATA test_x19 99 passed,
+  8 skipped (ATA_CANDIDATE_PORTABLE_DIR not set), 1 failed: `test_v151_docs.py::
+  test_V151_docs_src_digest_is_the_candidate_build` (expected: the records pin the 86f4f34 src digest; it changes
+  with every refreeze and is set by the integrator in `make_registers.py` IDENTITY).
