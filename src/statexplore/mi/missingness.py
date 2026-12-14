@@ -593,28 +593,53 @@ def group_comparisons(view: FrozenView, indicators: Iterable[str] | None = None,
 
 
 def code_type_warnings(ds: Any, spec: MissingSpec) -> list[str]:
-    """Declared-missing / structural codes whose storage type cannot match the variable (a number declared for a
-    text variable, or text for a numeric one; v1.5.1 SX151-FIX2-AF6). Under storage-typed identity (SX150-AUD-005)
-    such a code matches no cell; this does not change that (no coercion), it only makes the no-op visible to the
-    user instead of silent. Variables not in `ds` are left to freeze_view's typed refusal."""
+    """Declared-missing / structural codes whose storage type cannot match the variable under the matcher `_same`
+    (v1.5.1 SX151-FIX2-AF6 / SX151-MI-C6): a text code on a numeric variable, a number on a text variable, and any code
+    on a date/time variable or on a categorical variable whose categories are numbers. Under storage-typed identity
+    (SX150-AUD-005) such a code matches no cell; this does not change that (no coercion), it only makes the no-op
+    visible instead of silent. Variables not in `ds` are left to freeze_view's typed refusal."""
     out = []
     for kind, pairs in (("declared missing", spec.declared_codes), ("structural", spec.structural_codes)):
         for name, codes in pairs:
             if name not in getattr(ds, "variables", ()):
                 continue
-            numeric = pd.api.types.is_numeric_dtype(ds.column(name))
+            storage = _code_storage(ds.column(name))
             for code in codes:
-                out.extend(_code_type_warning(name, kind, code, numeric))
+                out.extend(_code_type_warning(name, kind, code, storage))
     return out
 
 
-def _code_type_warning(name: str, kind: str, code: Any, numeric: bool) -> list[str]:
-    if numeric and isinstance(code, str):
-        return [f"{name}: the {kind} code {code!r} is text but {name} is numeric, so it matches no value (codes are "
+def _code_storage(col: pd.Series) -> str:
+    """The storage class `_same` matches codes by: numeric dtypes compare number codes; every other dtype compares
+    text codes with the cell values exactly (so date/time cells and non-text categories never match a code)."""
+    if pd.api.types.is_numeric_dtype(col):
+        return "numeric"
+    if pd.api.types.is_datetime64_any_dtype(col):
+        return "datetime"
+    if isinstance(col.dtype, pd.CategoricalDtype):
+        cats = list(col.cat.categories)
+        if cats and not any(isinstance(c, str) for c in cats):
+            return "numeric_categories"
+        return "text_categories" if cats and all(isinstance(c, str) for c in cats) else "mixed"
+    return "text"
+
+
+def _code_type_warning(name: str, kind: str, code: Any, storage: str) -> list[str]:
+    shown = repr(code) if isinstance(code, str) else numfmt.fmt_param(code)
+    if storage == "numeric" and isinstance(code, str):
+        return [f"{name}: the {kind} code {shown} is text but {name} is numeric, so it matches no value (codes are "
                 "compared by storage type; enter it as a number)."]
-    if not numeric and not isinstance(code, str):
-        return [f"{name}: the {kind} code {numfmt.fmt_param(code)} is a number but {name} is stored as text, so it "
-                "matches no value (codes are compared by storage type; enter it as text)."]
+    if storage in ("text", "text_categories") and not isinstance(code, str):
+        what = "stored as text" if storage == "text" else "a categorical variable with text categories"
+        return [f"{name}: the {kind} code {shown} is a number but {name} is {what}, so it matches no value (codes "
+                "are compared by storage type; enter it as text)."]
+    if storage == "datetime":
+        return [f"{name}: the {kind} code {shown} cannot match {name}, a date/time variable, so it matches no value "
+                "(codes are never matched against date/time values)."]
+    if storage == "numeric_categories":
+        return [f"{name}: the {kind} code {shown} cannot match {name}, a categorical variable whose categories are "
+                "numbers, so it matches no value (codes are compared by storage type; such categories match no "
+                "code)."]
     return []
 
 

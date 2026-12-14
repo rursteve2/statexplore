@@ -300,6 +300,9 @@ def result_report(result: Any, style: str, typed: dict[str, Any] | None = None, 
     mi = mi_disclosure(result)
     if mi:
         lines.append(mi)
+        from ..mi.results import read_time_notices
+
+        lines += read_time_notices(result)    # SX151-MI-D7: read-time notice; the stored record is unchanged
     shown = 0
     for f in fx.rows + fx.effects:
         if not f.has_inference() and f.estimate is None and f.ratio is None:

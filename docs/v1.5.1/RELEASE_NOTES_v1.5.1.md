@@ -107,12 +107,18 @@ here: 23 share one of these root causes, 11 are observations, 3 are known limita
     side of the user's alpha, and user parameters in notes, which are quoted as entered (0.3, not 0.30000000000000004).
   - SX151-MI-C3 (P4, same root cause): an unbounded interval end is open: "(−∞, 0.9496]", "[0.12, ∞)".
   - SX151-MI-D7 (P3): a v1.5.0 pooled record with a selected one-sided alternative (pooled two-sided, SX150-AUD-007)
-    now shows a read-time notice; its stored values are unchanged. New pooled records carry the routes version
-    `v1.5.1-pool-2`, named in the provenance line.
-  - SX151-MI-C2 (P4, API only): an omitted margin option uses the production default instead of raising an error,
-    and an unstated noninferiority direction is a typed `invalid` / `direction` result.
+    now shows a read-time notice wherever the stored result is shown: the Missing data page, the result view and PDF
+    report, the Excel summary sheet, the Word report and the teaching report text. Its stored values are unchanged.
+    The notice appears only when a p value or interval is shown, for the five analyses that offer a one-sided
+    alternative. New pooled records carry the routes version `v1.5.1-pool-2`, named in the provenance line.
+  - SX151-MI-C2 (P4, API only): an omitted margin option uses the production default instead of raising an error.
+    The pooled margin test refuses exactly what the analysis itself refuses (unstated noninferiority direction, a
+    noninferiority margin of 0, equivalence bounds not in order, alpha outside 0.001-0.25), as a typed `invalid`
+    result; the whole pooled result is then `invalid` with that reason, never `ok`.
   - SX151-MI-C6 (P4): the Missing data page warns, after Freeze, about a declared missing code that cannot match
-    because of its storage type (a text code on a numeric variable, or the reverse); matching is unchanged.
+    because of its storage type (a text code on a numeric variable, a number on a text or text-category variable,
+    any code on a date/time variable or on a categorical variable whose categories are numbers); matching is
+    unchanged. At most five warnings are listed, followed by "and N more".
 
 ### 2.2 Imputation sets (storage and export)
 

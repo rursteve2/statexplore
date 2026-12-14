@@ -550,6 +550,9 @@ def _summary_rows(result: AnalysisResult) -> list[tuple[str, Any]]:
         rows.append(("Treatment warning", result.inputs["treatment_warning"]))
     rows += [("Message", m) for m in result.messages]
     rows += [("Note", n) for n in result.values.get("notes") or []]
+    from ..mi.results import read_time_notices
+
+    rows += [("Read-time notice", n) for n in read_time_notices(result)]   # SX151-MI-D7; stored record unchanged
     if result.seed is not None:
         rows.append(("Random seed", result.seed))
     return rows
@@ -650,6 +653,10 @@ def _write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path
             doc.add_paragraph(r.inputs["treatment_warning"]).italic = True
         for m in r.messages:
             doc.add_paragraph(m, style="List Bullet")
+        from ..mi.results import read_time_notices
+
+        for note in read_time_notices(r):     # SX151-MI-D7: read-time notice; the stored record is unchanged
+            doc.add_paragraph().add_run(note).bold = True
         for key in r.plots:
             data = artifacts.get(key)
             if data and data[:4] == b"\x89PNG":

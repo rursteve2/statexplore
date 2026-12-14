@@ -105,6 +105,18 @@ def pooled_result(record: dict[str, Any], s: Any, spec: Any, ds: Any, edu: dict[
         tables=_tables(disp), values=values, messages=msgs, seed=s.manifest["plan"]["seed"])
 
 
+def read_time_notices(result: Any) -> list[str]:
+    """Read-time notices for a STORED pooled MI result, for every surface that shows its stored tables (result view /
+    PDF, Excel and Word exports, the teaching report text): records.historical_notices of the sealed record
+    (SX151-MI-D7). The stored result, its tables, messages and digests are never modified."""
+    if str(getattr(result, "kind", "")) != POOLED_KIND:
+        return []
+    rec = (getattr(result, "values", None) or {}).get("mi_pooled")
+    if not isinstance(rec, dict):
+        return []
+    return [n for n in records.historical_notices(rec) if n not in (getattr(result, "messages", None) or [])]
+
+
 def sensitivity_result(record: dict[str, Any], s: Any, spec: Any, ds: Any, title: str) -> AnalysisResult:
     """An AnalysisResult holding a SEALED sensitivity record (delta grid / complete case / alternative plan)."""
     body = records._clean(copy.deepcopy(record))
