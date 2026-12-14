@@ -34,9 +34,12 @@ reproduction on 241076d, reachability, root cause, fix, red / green tests and ev
 findings that share a root cause point to the primary row (no root cause counted twice); known limitations and carried
 items are kept apart.
 
-Totals (defect register, one row per root cause): 29 unique new root causes: P2 9, P3 18, P4 2 (24 audit findings +
-5 new root causes found by the workstreams). 39 further rows are not counted: 16 share one of these root causes, 9 are
-observations, 3 are known limitations and 11 are carried from v1.5.0.
+Totals (defect register, one row per root cause): 31 unique new root causes: P2 9, P3 19, P4 3 (24 audit findings +
+5 new root causes found by the workstreams + 2 found by the independent audits of 2026-12-14: SX151-POOL-F1,
+SX151-POOL-F7). 53 further rows are not counted here: 20 share one of these root causes, 11 are observations, 3 are
+known limitations, 11 are carried from v1.5.0, and 8 review findings of 2026-12-14 (SX151-MI-D4, -D7, -D2,
+SX151-FMT-D6, SX151-MI-C2, -C3, -C6, SX151-EDU-C8; provisional P3 2, P4 6) are being fixed and are counted when their
+fix is recorded (TODO rows in the defect register).
 
 | Group | Actual severity | Root cause / correction and red evidence | Green evidence | Status |
 |---|---|---|---|---|
@@ -44,11 +47,13 @@ observations, 3 are known limitations and 11 are carried from v1.5.0.
 | SX150-AUD-002, -003, -004, -006, -009, -010, -011, -016, -017, -018, -022, -023, SX150-EVD-001 | P3 (002, 009, 016 downgraded, INT-151-05) | as above; EVD-001: auditor probe and strict verifier on the released asset | as above; public-2 strict verification 0 / 0 | CORRECTED_PENDING_VERIFICATION |
 | SX150-AUD-012, -019 | P4 (downgraded, INT-151-05) | as above | as above | CORRECTED_PENDING_VERIFICATION |
 | SX151-TEACH-A01, SX151-TEACH-A02, SX151-TEACH-C02, -C03, -C05 | P3 (new root causes found by the workstreams) | design / teach red outputs | teach green outputs | CORRECTED_PENDING_VERIFICATION |
+| SX151-POOL-F1 (P3), SX151-POOL-F7 (P4), SX151-POOL-R01 (P4, root cause of SX150-AUD-003), SX151-EVID-R04, -F1, -F5 (root cause of SX150-EVD-001) | P3 / P4 (independent audits 2026-12-14) | pool2 red on 241076d 148 F and on 86f4f34 144 F; sanitizer 15 of 16 new tests red on the previous tool | pool2 337 passed; sanitizer 27 passed | CORRECTED_PENDING_VERIFICATION |
+| SX151-MI-D4, -D7, -D2, SX151-FMT-D6, SX151-MI-C2, -C3, -C6, SX151-EDU-C8 | provisional P3 2, P4 6 | being fixed (TODO rows) | — | OPEN |
 | G5-N1 … G5-N7 | P3 (N1, N2), P4 (N3–N7) | review probes on c26acd8; red 191 F on c26acd8, 194 F on 241076d | 312 passed (fix workstream) | corrected (N6: evidence wording) |
 | V150-REV-05, -06, -09 | P4 carried | teach red outputs; superseded tests (`SUPERSEDED_TESTS.md`) | teach green outputs | CORRECTED_PENDING_VERIFICATION |
 | V150-PF17-01, SX151-KL-01, SX151-KL-02 | P4 known limitations | — | — | disclosed (OWN-150-10; KL pending owner review) |
 | V150-MIGUI-02, V150-TEACH-OBS-01, SX151-POOL-OBS-01 | P4 open | — | — | OPEN (disclosed) |
-| SX151-TEVID-OBS-01 … -05, SX151-KIT-OBS-01, SX151-README-OBS-01 | P4 open (independent test-evidence and records reviews, 2026-12-14) | supplementary red evidence for SX150-AUD-006 / -015 in `evidence/work/evid_extra/` | — | OPEN (disclosed) |
+| SX151-TEVID-OBS-01 … -05, SX151-KIT-OBS-01, SX151-README-OBS-01, SX151-POOL-OBS-02, SX151-EDU-OBS-01 | P4 open (independent test-evidence and records reviews, 2026-12-14) | supplementary red evidence for SX150-AUD-006 / -015 in `evidence/work/evid_extra/` | — | OPEN (disclosed) |
 | F140-QUAL-01 and the carried owner-accepted P4s | P4 | — | monitored in frozen A7 runs @@PENDING:kit_frozen | ACCEPTED_DECISION |
 
 ## 3. Qualification rounds (not independent of the developer)
