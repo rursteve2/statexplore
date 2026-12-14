@@ -1,0 +1,789 @@
+"""Format-aware public derivatives of qualification evidence archives (SX150-EVD-001, v1.5.1).
+
+The v1.5.0 release packager replaced the builder's identity inside text members by `<host>` / `<user>` (not valid in
+XML text or attribute values) and re-compressed every nested ZIP, without re-issuing the member manifests: 27 XML files
+of the public Q1/Q2 archives no longer parsed and 39 manifest lines no longer verified. This tool replaces that step.
+
+    python -I tools/sanitize_evidence_v151.py sanitize ORIGINAL.zip PUBLIC.zip --ledger LEDGER.csv [--report R.json]
+    python -I tools/sanitize_evidence_v151.py verify ARCHIVE.zip [--report R.json]
+    python -I tools/sanitize_evidence_v151.py counts ARCHIVE.zip [--glob PATTERN]
+    python -I tools/sanitize_evidence_v151.py compare ORIGINAL.zip PUBLIC.zip --ledger LEDGER.csv
+
+Identity values are never hard-coded, printed or written: they are read from the environment of the account whose
+evidence it is (USERNAME / COMPUTERNAME / USERPROFILE, as packaging/build.py does) plus an optional private JSON file
+(`--identity-file`, keys "users", "computers", "emails"; keep it outside the repository).
+
+sanitize
+  * A member that carries no identity is copied unchanged (transform `identity`); a nested ZIP none of whose members
+    changes is copied byte for byte, so manifests that list it still verify.
+  * Identity occurrences become XML/JSON/CSV-neutral tokens REDACTED-USER / REDACTED-COMPUTER / REDACTED-EMAIL
+    (letters and '-' only). The replacement is made in the raw bytes (encoding, BOM, line endings and every other byte
+    are kept), and is then verified format-aware: the original and the derivative are both parsed (XML: ElementTree;
+    JSON; JSON Lines; CSV/TSV with csv strict mode) and the derivative must equal the original with the same
+    redaction applied to every parsed string (tags, attribute names and values, text, keys, cells). JUnit outcome
+    counts are compared as well.
+  * Every hash manifest (`*SHA256*` / `*SUMS*` text members with `<sha256>  <path>` lines) that lists a changed member
+    is re-issued with the derivative's SHA-256 (iterated, so manifests that list manifests are covered). A line that
+    did not verify in the ORIGINAL is reported, never silently "fixed".
+  * A binary member that carries an identity cannot be redacted safely: the run is refused (SX-EVID-BINARY-IDENTITY),
+    nothing is written.
+  * The ledger lists every member (nested ZIPs that changed are listed member by member): original path, original
+    SHA-256 and size -> public path, public SHA-256 and size, transform, redaction counts per category.
+  * The ORIGINAL file is only read; its SHA-256 is checked before and after the run.
+
+verify (strict, any archive, any depth): every XML / JSON / JSON Lines / CSV / TSV member must parse; every manifest
+line must name an existing member with that SHA-256; the privacy scan (packaging/build.py identity patterns and
+decompressed-stream scan, plus the bare user name, the e-mail addresses, any `Users/<name>` folder outside the allow
+list and identities inside parsed XML/JSON strings, e.g. entity-escaped) must be clean. A positive control (the
+identities planted in raw, escaped, UTF-16, zip and zlib forms) must be detected first, otherwise the scan is invalid.
+Exit status 0 only when everything holds.
+
+The tool never claims anything about the private original from the derivative alone: `compare` needs both files.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import re
+import sys
+import zipfile
+import zlib
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass, field
+from fnmatch import fnmatch
+from pathlib import Path, PurePosixPath
+
+TOOL_VERSION = "1.0.0"
+REPO = Path(__file__).resolve().parents[1]
+PLACEHOLDERS = {"email": "REDACTED-EMAIL", "computer": "REDACTED-COMPUTER", "user": "REDACTED-USER"}
+# synthetic or public user-folder names that legitimately occur in StatExplore evidence: system folders, the test
+# suite's own synthetic names, the pinned public Test50 fixture's folder (public since beta.1) and the placeholders.
+DEFAULT_ALLOWED_FOLDERS = ("public", "default", "all users", "default user", "probeuser", "me", "vivi_", "<you>",
+                           "<user>", "redacted-user", "you", "user", "username", "runneradmin")
+MIN_IDENTITY = 5          # shorter values occur inside ordinary words (same rule as tools/sanitize_junit.py)
+XML_EXT = {".xml"}
+JSON_EXT = {".json"}
+JSONL_EXT = {".jsonl"}
+CSV_EXT = {".csv": ",", ".tsv": "\t"}
+TEXT_EXT = {".txt", ".md", ".log", ".html", ".htm", ".r", ".py", ".ps1", ".bat", ".cmd", ".ini", ".cfg", ".yaml",
+            ".yml", ".toml", ".sh", ".rmd", ".tex", ".keep", ".tmp", ".out", ".err", ".sql", ".js", ".css"}
+MANIFEST_LINE = re.compile(rb"^([0-9a-fA-F]{64})([ \t]+\*?)(.+?)\s*$")
+FOLDER = re.compile(rb"(?i)Users(?:\\+|/|%5C|%2F)([A-Za-z0-9._ <>-]{1,40}?)(?=[\\/%\"',;:)\]\s]|$)")
+EMAIL = re.compile(rb"(?i)[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}")
+ALLOWED_EMAIL_DOMAINS = (b"example.com", b"example.org", b"example.net", b"noreply.github.com", b"users.noreply.github.com")
+sha256 = lambda b: hashlib.sha256(b).hexdigest()
+
+
+class Refused(Exception):
+    """A typed refusal: stable id + human reason. Nothing is written when one is raised."""
+
+    def __init__(self, rid: str, reason: str):
+        super().__init__(f"{rid}: {reason}")
+        self.rid, self.reason = rid, reason
+
+
+def _build_module():
+    spec = importlib.util.spec_from_file_location("sx_packaging_build_evid", REPO / "packaging" / "build.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# ---- identities ----------------------------------------------------------------------------------------------------
+@dataclass
+class Identity:
+    users: list[str] = field(default_factory=list)
+    computers: list[str] = field(default_factory=list)
+    emails: list[str] = field(default_factory=list)
+    homes: list[str] = field(default_factory=list)
+
+    @classmethod
+    def load(cls, env: dict | None = None, identity_file: str | None = None) -> "Identity":
+        env = dict(os.environ if env is None else env)
+        ident = cls()
+        if env.get("USERNAME"):
+            ident.users.append(env["USERNAME"])
+        if env.get("COMPUTERNAME"):
+            ident.computers.append(env["COMPUTERNAME"])
+        if env.get("USERPROFILE"):
+            ident.homes.append(env["USERPROFILE"])
+        if identity_file:
+            data = json.loads(Path(identity_file).read_text(encoding="utf-8"))
+            ident.users += list(data.get("users", []))
+            ident.computers += list(data.get("computers", []))
+            ident.emails += list(data.get("emails", []))
+        for k in ("users", "computers", "emails", "homes"):
+            setattr(ident, k, list(dict.fromkeys(v for v in getattr(ident, k) if v)))
+        ident.validate()
+        return ident
+
+    def validate(self) -> None:
+        if not (self.users or self.computers):
+            raise Refused("SX-EVID-NO-IDENTITY", "no user or computer name is known (set USERNAME / COMPUTERNAME or "
+                                                 "pass --identity-file); the evidence cannot be checked")
+        for v in self.users + self.computers:
+            if len(v) < MIN_IDENTITY:
+                raise Refused("SX-EVID-SHORT-IDENTITY", f"an identity value has fewer than {MIN_IDENTITY} characters "
+                                                        "and would match inside ordinary words")
+            if not re.fullmatch(r"[A-Za-z0-9._-]+", v):
+                raise Refused("SX-EVID-IDENTITY-CHARS", "an identity value contains characters other than letters, "
+                                                        "digits, '.', '_' and '-'; byte-level redaction would not be "
+                                                        "format-neutral")
+        for e in self.emails:
+            if not re.fullmatch(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+", e):
+                raise Refused("SX-EVID-IDENTITY-CHARS", "an e-mail value is not a plain address")
+
+
+class Redactor:
+    """Byte-level replacement of identity tokens by format-neutral placeholders."""
+
+    def __init__(self, ident: Identity):
+        self.ident = ident
+        # an identity token: not glued to letters/digits, except right after an escape sequence (\n, \t, %5C, \u005c..)
+        pre = rb"(?:(?<![A-Za-z0-9])|(?<=\\n)|(?<=\\t)|(?<=%5C)|(?<=%5c)|(?<=%2F)|(?<=%2f)|(?<=\\u005c)|(?<=\\x5c))"
+        self.rules: list[tuple[str, re.Pattern]] = []
+        for e in ident.emails:
+            self.rules.append(("email", re.compile(re.escape(e.encode()), re.I)))
+        for c in ident.computers:
+            self.rules.append(("computer", re.compile(pre + re.escape(c.encode()) + rb"(?![A-Za-z0-9])", re.I)))
+        for u in ident.users:
+            # digits may follow a user name (name2); letters may not (a longer, different word)
+            self.rules.append(("user", re.compile(pre + re.escape(u.encode()) + rb"(?![A-Za-z])", re.I)))
+
+    def redact_bytes(self, data: bytes) -> tuple[bytes, dict]:
+        counts = {}
+        if data[:2] in (b"\xff\xfe", b"\xfe\xff"):          # UTF-16 text: redact in decoded form, re-encode
+            enc = "utf-16"
+            text = data.decode(enc)
+            new, counts = self.redact_bytes(text.encode("utf-8"))
+            if not counts:
+                return data, {}
+            return data[:2] + new.decode("utf-8").encode("utf-16-le" if data[:2] == b"\xff\xfe" else "utf-16-be"), counts
+        for cat, rx in self.rules:
+            data, n = rx.subn(PLACEHOLDERS[cat].encode(), data)
+            if n:
+                counts[cat] = counts.get(cat, 0) + n
+        return data, counts
+
+    def redact_str(self, s: str) -> str:
+        return self.redact_bytes(s.encode("utf-8"))[0].decode("utf-8")
+
+
+# ---- formats ---------------------------------------------------------------------------------------------------------
+def kind_of(name: str, data: bytes) -> str:
+    suf = PurePosixPath(name).suffix.lower()
+    if data[:4] == b"PK\x03\x04":
+        try:
+            zipfile.ZipFile(io.BytesIO(data)).close()    # central directory readable; CRCs are checked by verify
+            return "zip"
+        except (zipfile.BadZipFile, ValueError, NotImplementedError, OSError, EOFError):
+            return "binary"
+    if suf in XML_EXT:
+        return "xml"
+    if suf in JSON_EXT:
+        return "json"
+    if suf in JSONL_EXT:
+        return "jsonl"
+    if suf in CSV_EXT:
+        # a case input written as JSON under a .csv name (ATA case inputs) is checked as the JSON it is
+        return "json" if data.lstrip(b"\xef\xbb\xbf \r\n\t")[:1] in (b"{", b"[") else "csv"
+    if suf in TEXT_EXT:
+        return "text"
+    if suf == "" or suf not in {".png", ".pdf", ".rds", ".rdata", ".sxp", ".exe", ".dll", ".pyd", ".gz", ".xlsx",
+                                ".sqlite", ".db", ".jpg", ".jpeg", ".gif", ".svg", ".parquet", ".feather", ".sav",
+                                ".dta", ".pkl", ".npy"}:
+        if b"\x00" not in data[:65536]:
+            try:
+                data.decode("utf-8")
+                return "text"
+            except UnicodeDecodeError:
+                pass
+    return "binary"
+
+
+def _decode(data: bytes) -> str:
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return data.decode("utf-16")
+    return data.decode("utf-8-sig")
+
+
+def parse(kind: str, name: str, data: bytes):
+    """Strict parse; returns a comparable structure. Raises ValueError with a reason on failure."""
+    try:
+        if kind == "xml":
+            root = ET.fromstring(data)
+            return [(e.tag, sorted(e.attrib.items()), e.text, e.tail) for e in root.iter()]
+        if kind == "json":
+            return json.loads(_decode(data))
+        if kind == "jsonl":
+            return [json.loads(line) for line in _decode(data).splitlines() if line.strip()]
+        if kind == "csv":
+            delim = CSV_EXT[PurePosixPath(name).suffix.lower()]
+            return list(csv.reader(io.StringIO(_decode(data), newline=""), delimiter=delim, strict=True))
+    except (ET.ParseError, ValueError, csv.Error, UnicodeDecodeError) as e:
+        raise ValueError(f"{type(e).__name__}: {e}") from None
+    raise ValueError(f"not a structured kind: {kind}")
+
+
+def _map_strings(obj, f):
+    if isinstance(obj, str):
+        return f(obj)
+    if isinstance(obj, list):
+        return [_map_strings(x, f) for x in obj]
+    if isinstance(obj, tuple):
+        return tuple(_map_strings(x, f) for x in obj)
+    if isinstance(obj, dict):
+        return {f(k): _map_strings(v, f) for k, v in obj.items()}
+    return obj
+
+
+def _strings(obj):
+    if isinstance(obj, str):
+        yield obj
+    elif isinstance(obj, (list, tuple)):
+        for x in obj:
+            yield from _strings(x)
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            yield k
+            yield from _strings(v)
+
+
+def junit_counts(data: bytes) -> dict | None:
+    """Outcome counts of a JUnit XML (None when the XML is not JUnit). Each testcase: error / failure / skipped child,
+    otherwise passed."""
+    root = ET.fromstring(data)
+    if root.tag not in ("testsuites", "testsuite"):
+        return None
+    c = {"tests": 0, "passed": 0, "skipped": 0, "failures": 0, "errors": 0}
+    for tc in root.iter("testcase"):
+        c["tests"] += 1
+        tags = {ch.tag for ch in tc}
+        if "error" in tags:
+            c["errors"] += 1
+        elif "failure" in tags:
+            c["failures"] += 1
+        elif "skipped" in tags:
+            c["skipped"] += 1
+        else:
+            c["passed"] += 1
+    return c
+
+
+# ---- manifests ---------------------------------------------------------------------------------------------------------
+def is_manifest(name: str, data: bytes) -> bool:
+    base = PurePosixPath(name).name
+    if not re.search(r"(?i)sha256|sums", base) or kind_of(name, data) != "text":
+        return False
+    return any(MANIFEST_LINE.match(l) for l in data.splitlines()[:50])
+
+
+def manifest_entries(name: str, data: bytes, names: set[str]):
+    """Yields (line index, listed hash, listed path, resolved member or None)."""
+    folder = PurePosixPath(name).parent
+    for i, line in enumerate(data.splitlines()):
+        m = MANIFEST_LINE.match(line.lstrip(b"\xef\xbb\xbf"))
+        if not m:
+            continue
+        listed = m.group(3).decode("utf-8", "replace").strip().removeprefix("./")
+        cands = [str(folder / listed) if str(folder) != "." else listed, listed]
+        member = next((c for c in cands if c in names), None)
+        yield i, m.group(1).decode().lower(), listed, member
+
+
+# ---- sanitize ----------------------------------------------------------------------------------------------------------
+@dataclass
+class Result:
+    ledger: list[dict] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)          # pre-existing original problems, secondary references
+    totals: dict = field(default_factory=dict)
+
+
+def _row(container, oname, odata, pname, pdata, transform, counts=None, detail=""):
+    return {"container": container, "original_member": oname, "original_sha256": sha256(odata),
+            "original_size": len(odata), "public_member": pname, "public_sha256": sha256(pdata),
+            "public_size": len(pdata), "transform": transform,
+            "redactions": ";".join(f"{k}={v}" for k, v in sorted((counts or {}).items())), "detail": detail}
+
+
+def sanitize_member(name: str, data: bytes, red: Redactor, scanner: "Scanner", container: str, res: Result):
+    """Returns (new bytes, transform, counts). Raises Refused."""
+    kind = kind_of(name, data)
+    where = f"{container}!{name}"
+    if kind == "zip":
+        new = sanitize_zip_bytes(data, red, scanner, where, res)
+        return new, ("identity" if new == data else "rebuild:zip"), {}
+    if kind == "binary":
+        if scanner.hits(data, where, text=False):
+            raise Refused("SX-EVID-BINARY-IDENTITY", f"binary member {where} carries an identity; a binary member cannot "
+                                                     "be redacted safely - the archive needs a manual decision")
+        return data, "identity", {}
+    new, counts = red.redact_bytes(data)
+    if not counts:
+        return data, "identity", {}
+    if kind in ("xml", "json", "jsonl", "csv"):
+        try:
+            before = parse(kind, name, data)
+        except ValueError as e:
+            raise Refused("SX-EVID-ORIGINAL-MALFORMED", f"{where} carries an identity but the ORIGINAL does not parse "
+                                                        f"as {kind} ({e}); its redaction cannot be verified") from None
+        try:
+            after = parse(kind, name, new)
+        except ValueError as e:
+            raise Refused("SX-EVID-REDACTION-BROKE-FORMAT", f"{where}: redaction made the {kind} invalid ({e})") from None
+        if _map_strings(before, red.redact_str) != after:
+            raise Refused("SX-EVID-SEMANTIC-CHANGE", f"{where}: the parsed derivative differs from the redacted original")
+        if kind == "xml":
+            jo, jn = junit_counts(data), junit_counts(new)
+            if jo != jn:
+                raise Refused("SX-EVID-COUNTS-CHANGED", f"{where}: JUnit outcome counts changed")
+    return new, f"redact:{kind}", counts
+
+
+def sanitize_zip_bytes(raw: bytes, red: Redactor, scanner: "Scanner", container: str, res: Result) -> bytes:
+    with zipfile.ZipFile(io.BytesIO(raw)) as zi:
+        infos = zi.infolist()
+        datas = {i.filename: zi.read(i) for i in infos if not i.is_dir()}
+        comment = zi.comment
+    names = set(datas)
+    out, rows, changed = {}, {}, {}
+    for info in infos:
+        if info.is_dir():
+            continue
+        n, d = info.filename, datas[info.filename]
+        new, transform, counts = sanitize_member(n, d, red, scanner, container, res)
+        pname = red.redact_str(n)
+        if pname != n:
+            transform += "+rename"
+        out[n] = (pname, new)
+        rows[n] = (transform, counts)
+        if new != d or pname != n:
+            changed[n] = new
+    # re-issue manifests listing changed members, until nothing changes
+    for _ in range(8):
+        again = False
+        for n, (pname, cur) in list(out.items()):
+            if not is_manifest(n, datas[n]):
+                continue
+            lines = cur.splitlines(keepends=True)
+            touched = False
+            for i, listed_hash, listed, member in manifest_entries(n, datas[n], names):
+                if member is None:
+                    res.notes.append(f"{container}!{n}: lists {listed}, which is not in the ORIGINAL archive")
+                    continue
+                if sha256(datas[member]) != listed_hash:
+                    res.notes.append(f"{container}!{n}: {listed} did not verify in the ORIGINAL (kept as is)")
+                    continue
+                now = sha256(out[member][1])
+                if now != listed_hash and listed_hash.encode() in lines[i].lower():
+                    pos = lines[i].lower().index(listed_hash.encode())
+                    lines[i] = lines[i][:pos] + now.encode() + lines[i][pos + 64:]
+                    touched = True
+            if touched:
+                new = b"".join(lines)
+                if new != cur:
+                    out[n] = (pname, new)
+                    t, c = rows[n]
+                    rows[n] = (t if "reissue:manifest" in t else ("reissue:manifest" if t == "identity" else
+                                                                  t + "+reissue:manifest"), c)
+                    changed[n] = new
+                    again = True
+        if not again:
+            break
+    if not changed:
+        res.ledger += [_row(container, n, datas[n], n, datas[n], "identity") for n in datas]
+        return raw
+    # secondary references: an original hash of a changed member still quoted in another text member
+    for n in changed:
+        oh = sha256(datas[n]).encode()
+        for m, (pm, cur) in out.items():
+            if m != n and kind_of(m, cur) in ("text", "json", "jsonl", "csv", "xml") and oh in cur.lower():
+                res.notes.append(f"{container}!{m}: still quotes the ORIGINAL SHA-256 of changed member {n} "
+                                 "(secondary reference, verifiable only with the private original)")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zo:
+        for info in infos:
+            zinfo = zipfile.ZipInfo(red.redact_str(info.filename), date_time=info.date_time)
+            zinfo.compress_type = info.compress_type
+            zinfo.external_attr = info.external_attr
+            zinfo.create_system = info.create_system
+            zinfo.comment = info.comment
+            if info.is_dir():
+                zo.writestr(zinfo, b"")
+                continue
+            zo.writestr(zinfo, out[info.filename][1])
+        zo.comment = comment
+    new_raw = buf.getvalue()
+    for n in datas:
+        t, c = rows[n]
+        res.ledger.append(_row(container, n, datas[n], out[n][0], out[n][1], t, c))
+    return new_raw
+
+
+def sanitize_archive(raw: bytes, cname: str, ident: Identity) -> tuple[bytes, dict, list[dict]]:
+    """Sanitizes one evidence archive in memory: (public bytes, summary, ledger rows). `cname` is the public name of the
+    archive (the ledger's container root). Raises Refused; never returns a derivative that fails strict verification."""
+    red, scanner = Redactor(ident), Scanner(ident)
+    res = Result()
+    new = sanitize_zip_bytes(raw, red, scanner, cname, res)
+    # a format / manifest problem that the ORIGINAL has at the same place (byte-identical member) is pre-existing
+    # evidence content (e.g. an adverse control): declared and reported, never "fixed"
+    orig_rep = verify_bytes(raw, cname, scanner)
+    pre = [{"problem": p, "reason": "present in the original evidence (pre-existing, not caused by sanitization)"}
+           for p in orig_rep["problems"] if not p.startswith("privacy ")]
+    pre = [e for e in pre if _same_member_bytes(e["problem"], raw, new, cname)]
+    rep = verify_bytes(new, cname, scanner, expected=pre)
+    if not rep["ok"]:
+        raise Refused("SX-EVID-DERIVATIVE-INVALID", f"the derivative of {cname} fails strict verification: "
+                      + "; ".join(rep["problems"][:10]))
+    co, cn = junit_totals(orig_rep), junit_totals(rep)
+    if co != cn:
+        raise Refused("SX-EVID-COUNTS-CHANGED", f"{cname}: JUnit totals differ (original {co}, public {cn})")
+    summary = {"tool": f"sanitize_evidence_v151 {TOOL_VERSION}", "public": cname, "original_sha256": sha256(raw),
+               "public_sha256": sha256(new), "members": len(res.ledger),
+               "changed_members": sum(1 for r in res.ledger if r["transform"] != "identity"),
+               "transforms": _count(r["transform"] for r in res.ledger), "notes": res.notes,
+               "pre_existing_original_problems": pre, "junit_totals_original": co, "junit_totals_public": cn,
+               "verification": {k: rep[k] for k in ("sha256", "members", "parsed", "parse_errors", "manifests",
+                                                    "manifest_entries", "manifest_mismatches", "manifest_missing",
+                                                    "privacy_hits", "expected", "problems", "ok")}}
+    return new, summary, res.ledger
+
+
+def sanitize_file(src: Path, dst: Path, ident: Identity, ledger: Path | None = None, report: Path | None = None,
+                  public_name: str | None = None) -> dict:
+    before = sha256(src.read_bytes())
+    new, summary, rows = sanitize_archive(src.read_bytes(), public_name or dst.name, ident)
+    if sha256(src.read_bytes()) != before:
+        raise Refused("SX-EVID-ORIGINAL-CHANGED", f"{src.name} changed while it was read")
+    dst.write_bytes(new)
+    summary["original"] = src.name
+    if ledger:
+        write_ledger(ledger, rows)
+    if report:
+        report.write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    return summary
+
+
+def _member_at(raw: bytes, path: list[str]) -> bytes | None:
+    data = raw
+    for part in path:
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                data = z.read(part)
+        except (KeyError, zipfile.BadZipFile):
+            return None
+    return data
+
+
+def _same_member_bytes(problem: str, raw: bytes, new: bytes, cname: str) -> bool:
+    """True when the member a problem text names (the manifest for a manifest problem) is byte-identical in both."""
+    loc = problem.split(" ", 2)[-1] if problem.startswith("manifest ") else problem
+    loc = loc.split(": ", 1)[0]
+    if not loc.startswith(cname + "!"):
+        return False
+    parts = loc[len(cname) + 1:].split("!")       # cname itself may contain "!" (an archive inside an archive)
+    a, b = _member_at(raw, parts), _member_at(new, parts)
+    return a is not None and a == b
+
+
+def _count(it):
+    out = {}
+    for x in it:
+        out[x] = out.get(x, 0) + 1
+    return dict(sorted(out.items()))
+
+
+LEDGER_FIELDS = ["container", "original_member", "original_sha256", "original_size", "public_member", "public_sha256",
+                 "public_size", "transform", "redactions", "detail"]
+
+
+def write_ledger(path: Path, rows: list[dict], mode: str = "w") -> None:
+    new = mode == "w" or not path.exists()
+    with open(path, mode, newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, LEDGER_FIELDS, lineterminator="\n")
+        if new:
+            w.writeheader()
+        w.writerows(rows)
+
+
+# ---- privacy scan + strict verification ----------------------------------------------------------------------------
+class Scanner:
+    """The existing build privacy scan (packaging/build.py identity_patterns + decompressed-stream _scan) extended for
+    evidence: bare user names, e-mail addresses, user folders outside the allow list, identities in parsed strings."""
+
+    def __init__(self, ident: Identity, allowed_folders=DEFAULT_ALLOWED_FOLDERS):
+        self.ident = ident
+        self.build = _build_module()
+        pats = []
+        for u in ident.users or [""]:
+            for c in ident.computers or [""]:
+                pats += self.build.identity_patterns({"USERNAME": u, "COMPUTERNAME": c, "USERPROFILE": ""})
+        for h in ident.homes:
+            pats += self.build.identity_patterns({"USERPROFILE": h})
+        for label, vals in (("user name", ident.users), ("e-mail", ident.emails)):
+            for v in vals:
+                for enc in ("utf-8", "utf-16-le", "utf-16-be"):
+                    pats.append((label, v.lower().encode(enc)))
+        self.pats = list(dict.fromkeys(pats))
+        self.allowed = {a.lower().encode() for a in allowed_folders}
+        self.ids_lower = [v.lower() for v in ident.users + ident.computers + ident.emails]
+
+    def hits(self, data: bytes, where: str, text: bool = True) -> list[str]:
+        """Identity hits in `data` (and in everything compressed inside it). Generic e-mail addresses are looked for in
+        text only: random binary bytes (SQLite pages, PNG) contain address-shaped noise."""
+        out: list[str] = []
+        self.build._scan(data, self.pats, where, 0, out)
+        for m in FOLDER.finditer(data):
+            name = m.group(1).lower().rstrip(b". ")
+            if name not in self.allowed:
+                out.append(f"{where}: user folder outside the allow list")
+                break
+        for m in (EMAIL.finditer(data) if text else ()):
+            dom = m.group(0).lower().rsplit(b"@", 1)[1]
+            if not any(dom == d or dom.endswith(b"." + d) for d in ALLOWED_EMAIL_DOMAINS):
+                out.append(f"{where}: e-mail address")
+                break
+        return out
+
+    def string_hits(self, obj, where: str) -> list[str]:
+        for s in _strings(obj):
+            low = s.lower()
+            if any(i in low for i in self.ids_lower):
+                return [f"{where}: identity inside a parsed string"]
+        return []
+
+    def positive_control(self) -> list[str]:
+        """Plants every identity in several forms; returns the forms that were NOT detected (must be empty)."""
+        missed = []
+        forms = []
+        for u in self.ident.users:
+            forms += [("raw user folder", f"C:\\Users\\{u}\\x".encode()), ("escaped", f"C:\\\\Users\\\\{u}\\\\x".encode()),
+                      ("utf-16", f"C:\\Users\\{u}\\x".encode("utf-16-le")), ("bare user", f"by {u} today".encode())]
+        for c in self.ident.computers:
+            forms += [("computer", f'hostname="{c}"'.encode())]
+        for e in self.ident.emails:
+            forms += [("e-mail", f"mail {e} x".encode())]
+        for label, b in forms:
+            zb = io.BytesIO()
+            with zipfile.ZipFile(zb, "w", zipfile.ZIP_DEFLATED) as z:
+                z.writestr("inner/planted.txt", b)
+            for wrap, data in (("plain", b), ("zip", zb.getvalue()), ("zlib", b"\x00\x01" + zlib.compress(b * 8))):
+                if not self.hits(data, f"control[{label}/{wrap}]"):
+                    missed.append(f"{label}/{wrap}")
+        # an identity hidden by an XML character reference is found in the parsed strings
+        for u in self.ident.users[:1]:
+            x = f"<a b=\"&#{ord(u[0])};{u[1:]}\"/>".encode()
+            if not self.string_hits(parse("xml", "c.xml", x), "control[xml-entity]"):
+                missed.append("xml-entity")
+        return missed
+
+
+def verify_bytes(raw: bytes, name: str, scanner: Scanner, expected: list[dict] | None = None) -> dict:
+    """Strict verification. `expected` declares problems that are present in the ORIGINAL evidence too (e.g. the ATA
+    adverse control `bad_checksum.zip`, whose manifest is wrong on purpose): [{"problem": <fnmatch pattern over the
+    problem text>, "reason": ...}]. A declared problem is reported under "expected" and does not fail the check;
+    a privacy hit can never be declared."""
+    rep = {"archive": name, "sha256": sha256(raw), "members": 0, "parsed": {}, "parse_errors": [],
+           "manifests": 0, "manifest_entries": 0, "manifest_mismatches": [], "manifest_missing": [],
+           "privacy_hits": [], "junit": {}, "problems": [], "expected": []}
+
+    def walk(data: bytes, where: str):
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            if z.testzip() is not None:
+                rep["problems"].append(f"{where}: CRC error")
+            members = {i.filename: z.read(i) for i in z.infolist() if not i.is_dir()}
+        names = set(members)
+        for n, d in members.items():
+            rep["members"] += 1
+            loc = f"{where}!{n}"
+            k = kind_of(n, d)
+            if scanner.hits(n.encode(), loc + " (name)"):
+                rep["privacy_hits"].append(f"{loc}: member name")
+            if k == "zip":
+                walk(d, loc)
+                continue
+            if k in ("xml", "json", "jsonl", "csv"):
+                try:
+                    obj = parse(k, n, d)
+                    rep["parsed"][k] = rep["parsed"].get(k, 0) + 1
+                    rep["privacy_hits"] += scanner.string_hits(obj, loc)
+                    if k == "xml":
+                        jc = junit_counts(d)
+                        if jc is not None:
+                            rep["junit"][loc] = jc
+                except ValueError as e:
+                    rep["parse_errors"].append(f"{loc}: {e}")
+            rep["privacy_hits"] += scanner.hits(d, loc, text=k != "binary")
+            if is_manifest(n, d):
+                rep["manifests"] += 1
+                for _i, h, listed, member in manifest_entries(n, d, names):
+                    rep["manifest_entries"] += 1
+                    if member is None:
+                        rep["manifest_missing"].append(f"{loc}: {listed}")
+                    elif sha256(members[member]) != h:
+                        rep["manifest_mismatches"].append(f"{loc}: {listed}")
+
+    walk(raw, name)
+    rep["problems"] += rep["parse_errors"] + [f"manifest mismatch {x}" for x in rep["manifest_mismatches"]] + \
+        [f"manifest missing {x}" for x in rep["manifest_missing"]]
+    for e in expected or []:
+        hit = [p for p in rep["problems"] if p == e["problem"] or fnmatch(p, e["problem"])]
+        rep["expected"] += [{"problem": p, "reason": e.get("reason", "")} for p in hit]
+        rep["problems"] = [p for p in rep["problems"] if p not in hit]
+    rep["problems"] += [f"privacy {x}" for x in rep["privacy_hits"]]
+    rep["ok"] = not rep["problems"]
+    return rep
+
+
+def junit_totals(rep: dict, pattern: str = "*") -> dict:
+    tot = {"files": 0, "tests": 0, "passed": 0, "skipped": 0, "failures": 0, "errors": 0}
+    for loc, c in rep["junit"].items():
+        if fnmatch(loc, pattern):
+            tot["files"] += 1
+            for k in c:
+                tot[k] += c[k]
+    return tot
+
+
+def counts_of(raw: bytes, pattern: str = "*") -> dict:
+    """JUnit totals of every XML member matching `pattern` (at any depth; malformed XML is reported, not counted)."""
+    tot = {"files": 0, "tests": 0, "passed": 0, "skipped": 0, "failures": 0, "errors": 0, "malformed": []}
+
+    def walk(data, where):
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            for i in z.infolist():
+                if i.is_dir():
+                    continue
+                d, loc = z.read(i), f"{where}!{i.filename}"
+                if kind_of(i.filename, d) == "zip":
+                    walk(d, loc)
+                elif i.filename.lower().endswith(".xml") and fnmatch(loc, pattern):
+                    try:
+                        c = junit_counts(d)
+                    except ET.ParseError as e:
+                        tot["malformed"].append(f"{loc}: {e}")
+                        continue
+                    if c is not None:
+                        tot["files"] += 1
+                        for k in c:
+                            tot[k] += c[k]
+    walk(raw, "")
+    return tot
+
+
+def compare(orig: Path, public: Path, ledger: Path, ident: Identity) -> dict:
+    """For holders of the private original: every ledger row matches both archives, every changed structured member
+    is the redacted original (re-checked) and the JUnit totals are equal."""
+    o_raw, p_raw = orig.read_bytes(), public.read_bytes()
+    red = Redactor(ident)
+    rows = list(csv.DictReader(open(ledger, encoding="utf-8")))
+    problems = []
+
+    def members(raw, prefix):
+        out = {}
+
+        def walk(data, where):
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                for i in z.infolist():
+                    if not i.is_dir():
+                        d = z.read(i)
+                        out[(where, i.filename)] = d
+                        if kind_of(i.filename, d) == "zip":
+                            walk(d, f"{where}!{i.filename}")
+        walk(raw, prefix)
+        return out
+
+    cname = rows[0]["container"].split("!")[0] if rows else public.name
+    om, pm = members(o_raw, cname), members(p_raw, cname)
+    for r in rows:
+        o = om.get((r["container"], r["original_member"]))
+        p = pm.get((red.redact_str(r["container"]), r["public_member"]))
+        if o is None or sha256(o) != r["original_sha256"]:
+            problems.append(f"original {r['container']}!{r['original_member']}: missing or hash differs")
+            continue
+        if p is None or sha256(p) != r["public_sha256"]:
+            problems.append(f"public {r['container']}!{r['public_member']}: missing or hash differs")
+            continue
+        if r["transform"].startswith("redact:"):
+            k = r["transform"].split(":")[1].split("+")[0]
+            if k in ("xml", "json", "jsonl", "csv"):
+                if _map_strings(parse(k, r["original_member"], o), red.redact_str) != parse(k, r["public_member"], p):
+                    problems.append(f"{r['container']}!{r['original_member']}: not the redacted original")
+    co, cp = counts_of(o_raw), counts_of(p_raw)
+    co.pop("malformed"); cp_m = cp.pop("malformed")
+    if co != cp or cp_m:
+        problems.append(f"JUnit totals differ: original {co} public {cp} malformed {len(cp_m)}")
+    return {"original_sha256": sha256(o_raw), "public_sha256": sha256(p_raw), "rows": len(rows),
+            "junit_original": co, "junit_public": cp, "problems": problems, "ok": not problems}
+
+
+# ---- CLI ---------------------------------------------------------------------------------------------------------------
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--identity-file")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("sanitize"); s.add_argument("original"); s.add_argument("public")
+    s.add_argument("--ledger", required=True); s.add_argument("--report"); s.add_argument("--force", action="store_true")
+    v = sub.add_parser("verify"); v.add_argument("archive"); v.add_argument("--report")
+    v.add_argument("--expect", help="JSON list of declared pre-existing problems [{problem, reason}]")
+    c = sub.add_parser("counts"); c.add_argument("archive"); c.add_argument("--glob", default="*")
+    k = sub.add_parser("compare"); k.add_argument("original"); k.add_argument("public"); k.add_argument("--ledger", required=True)
+    a = ap.parse_args(argv)
+    try:
+        if a.cmd == "counts":
+            print(json.dumps(counts_of(Path(a.archive).read_bytes(), a.glob), indent=1))
+            return 0
+        ident = Identity.load(identity_file=a.identity_file)
+        if a.cmd == "sanitize":
+            dst = Path(a.public)
+            if dst.exists() and not a.force:
+                raise Refused("SX-EVID-OUTPUT-EXISTS", f"{dst.name} exists (use --force to replace a previous run)")
+            if Path(a.original).resolve() == dst.resolve():
+                raise Refused("SX-EVID-IN-PLACE", "the original must never be overwritten")
+            summ = sanitize_file(Path(a.original), dst, ident, Path(a.ledger), Path(a.report) if a.report else None)
+            print(json.dumps({k2: summ[k2] for k2 in ("original_sha256", "public_sha256", "members", "changed_members",
+                                                      "transforms")}, indent=1))
+            for n in summ["notes"]:
+                print("NOTE", n)
+            return 0
+        scanner = Scanner(ident)
+        missed = scanner.positive_control()
+        if a.cmd == "verify":
+            exp = json.loads(Path(a.expect).read_text(encoding="utf-8")) if a.expect else None
+            rep = verify_bytes(Path(a.archive).read_bytes(), Path(a.archive).name, scanner, expected=exp)
+            rep["positive_control_missed"] = missed
+            if missed:
+                rep["problems"].append(f"positive control not detected: {missed}")
+                rep["ok"] = False
+            rep["junit_totals"] = junit_totals(rep)
+            if a.report:
+                Path(a.report).write_text(json.dumps(rep, indent=1), encoding="utf-8")
+            print(json.dumps({x: rep[x] for x in ("archive", "sha256", "members", "parsed", "manifests",
+                                                  "manifest_entries", "junit_totals", "ok")}, indent=1))
+            print(f"positive control: {'all forms detected' if not missed else 'MISSED ' + str(missed)}")
+            print(f"parse errors {len(rep['parse_errors'])}, manifest mismatches {len(rep['manifest_mismatches'])}, "
+                  f"missing {len(rep['manifest_missing'])}, privacy hits {len(rep['privacy_hits'])}, "
+                  f"declared pre-existing {len(rep['expected'])}")
+            for e in rep["expected"]:
+                print("EXPECTED", e["problem"], "|", e["reason"])
+            for p in rep["problems"][:60]:
+                print("PROBLEM", p)
+            return 0 if rep["ok"] else 1
+        if a.cmd == "compare":
+            rep = compare(Path(a.original), Path(a.public), Path(a.ledger), ident)
+            print(json.dumps(rep, indent=1))
+            return 0 if rep["ok"] else 1
+    except Refused as e:
+        print(f"REFUSED {e.rid}: {e.reason}", file=sys.stderr)
+        return 2
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
