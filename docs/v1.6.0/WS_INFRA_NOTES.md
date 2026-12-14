@@ -10,6 +10,17 @@ Branch `v16/infra` from `dev/v160` e475285. Requirement ids: X04 (library wiring
   SIM_IDS, TEACHING_ROUTES, EDU_CODE_ROUTES, REFUSALS, UI_REFUSALS, GUI_PAGES).
 - Typed refusals: `statexplore.core.refusals.Refused(id, detail)`, `Flag(id, detail)`, `lookup(id)`.
 - Typed schema 0.12: `statexplore.core.typed_result.TypedKind(adapter, metadata)`, `SCHEMA_012`.
+- D01 lineage: `Dataset.add_derived(spec, measure, *, confirmed, cancel, extra)`, `Dataset.preview_derived(spec)`,
+  `Dataset.rederive(name, spec=None, *, confirmed)`, `Dataset.lineage_status(name)`, `Dataset.require_current(names)`
+  (call it before any new fit on derived inputs; `analysis.framework.validate` and `analysis.mixed.validate` already
+  do), `Dataset.check_new_name(name)`, `ds.lineage` (`core.lineage.Lineage`: `node(name)`, `history(name)`,
+  `columns_digest`, `mask_digest`).
+- D02 scoring: `core.scoring.ScaleDefinition.from_simple(name, dict, subscales=)`, `.from_dict/.to_dict/.digest()`,
+  `score(defn, ds.analysis_column, subscale) -> ScoreResult(scores, audit, flags)`, `register_definition(ds, defn)`,
+  `definition(ds, name, version)`, `score_to_variable(ds, defn, out_name, subscale=, confirmed=)`. R09/R10 (B) should
+  consume stored definitions and their items/directions from here.
+- D04 ops (derived variables): `group_mean`, `center_grand`, `center_within`, `between_grand` with params
+  `{group, eligible: [filter dicts], weight: observation|person}`; `reverse` `{min, max}`.
 
 ## X04 — extra R library wiring (OWN-160-05)
 
@@ -88,3 +99,83 @@ test_v150_carry_a08 12, test_v150_fix_a08 4, test_v150_teach_library 832, test_v
 test_v150_rcode_static 114, test_v150_rcode_routes 84 (+1 skipped), test_v151_routes 37, test_a4_viz 27, test_a6_viz 18.
 
 **Merge risk.** One-line insertions in the shared files listed above; they are the last edits anyone needs there.
+
+## D01 — derived-variable lineage DAG
+
+**Contract pinned** (CONTRACTS §1 D01 + this note):
+- Node `{node_id, name, version, op, params, source_ids, source_nodes, source_digest, output_digest, row_map,
+  sample_digest, created (UTC), confirmed_by_user, label, app_version, schema "sx-lineage/1", supersedes, extra}`;
+  `node_id` = SHA-256 prefix of the canonical node JSON (an edited node is refused on load).
+- Digests use the documented layout `sx-lineage-digest/1` over the row-id vector (raw index) and the ANALYSIS values
+  of the sources (user-missing → missing), so an independent oracle can recompute them (PF105 README).
+- Status = STALE when the source digest differs now, a derived source was re-derived/removed (node id), a source is
+  itself stale, or the stored values differ from the node's output digest (e.g. recomputed differently on reopen).
+  Never refreshed: `rederive` is the only way to a new version; `undo` returns to the previous version.
+- Stale or sample-stale variables are refused in `framework.validate` / `mixed.validate`
+  (`d01.derive.stale_source`, `d04.center.stale_sample`). Results are immutable records and keep their values.
+- Names: NFC + strip + casefold compared with reserved `.imp .id .sx_imp .sx_id row_id` + worker/export metadata
+  `sx_row sx_rowid sx_split sx_imp`, every variable name and display name; numeric-looking names, empty names and
+  control characters refused. Colliding with an imported variable → `overwrite_source`; with a derived → `reserved_name`.
+- Closed op list → `free_formula` (also text in a recode map, which previously escaped as a raw ValueError).
+- Cycles only arise from re-deriving with new inputs → `d01.derive.cycle` (path in the detail).
+- Cancellation: `cancel()` polled after computing and before installing → `d01.derive.cancelled`, nothing installed.
+- Persistence: project format **4** (meta key `v160`, schema `sx-project-v160/1`) only when lineage / scale
+  definitions / reshape provenance exist; otherwise 2/3 unchanged. v1.5.x refuses format 4 ("newer version"); this
+  version refuses format > 4, an unknown v160/lineage schema, unknown node fields and edited nodes (never strips).
+  Saving over an older-format file writes `<name>.v<old>-backup.sxp` first (existing mechanism). Atomic save unchanged.
+  Legacy derived variables (no node) show as "untracked"; opening/saving an old project adds no nodes.
+
+**Implementation.** `core/lineage.py` (new), `core/dataset.py` (`DerivedRefused`, `check_new_name`,
+`_prepare_derived`, `preview_derived`, `add_derived` kwargs, `rederive`, `lineage_status`, `require_current`, undo of
+`rederive`/lineage pointers, `_dependents` via `spec_inputs`), `core/derive.py` (new ops, `DeriveRefused`,
+`eligible_mask`, `derive_flags`), `core/project.py` (format 4, `v160_payload`, `restore_v160`),
+`rbridge/codegen.py` (R twins; helper block emitted only when a v1.6.0 op is present so all other scripts are
+byte-identical; `_filter_cond` extracted from `_filter_r` with identical output), `analysis/framework.py`
+(`_require_current`), `analysis/mixed.py` (one call).
+**GUI:** Dataset Explorer > Derived & Filters: every new derived variable goes through `ConfirmDeriveDialog`
+(preview of sources/result, counts, flags; confirmation recorded); `Lineage…` button opens `LineageDialog`
+(version, op, sources, status + reasons, confirmed, created, history; explicit "Re-derive selected (new version)" with
+preview/confirm and project-switch guard). Stale variables are marked in the list. DeriveDialog offers reverse and
+the D04 ops.
+
+**Tests** `tests/test_v160_infra_d01.py` (14 passed, incl. R twin): numpy recomputation of all inherited ops + reverse
+(CF); node fields and source digest = PF105 oracle digest; adverse names from `adverse_names.json` (reserved, NFD,
+numeric-looking, empty, existing source); free formula; cycle; stale detect / not refreshed / refused in
+`validate` / undo / rederive v2; re-derived source → dependents stale, results unchanged; cancel; format-4 round trip;
+plain project stays format 2; newer/unknown/edited payload refused; recomputation difference on reopen → stale;
+crash during save leaves the file byte-identical and a `.v2-backup` is written on upgrade; R twin == Python for
+reverse and all D04 ops (CF). Existing tests run: test_project 10, test_export 4, test_backward_compat 5,
+test_v150_migui_persist 2, test_v151_store 36, test_pb_iso 34, test_analyses -k derived 1, test_v140a1 + test_mixed
+72 — all pass.
+
+## D02 — questionnaire scoring
+
+**Contract pinned** — module docstring of `core/scoring.py` (identical to the PF105 oracle docstring). Decisions:
+- `min_answered` proportion uses the per-respondent denominator k_i: need = ⌈p·k_i − 1e-12⌉ (guard against
+  0.6·5 = 3.0000000000000004).
+- A plain `sum` under `min_answered` is refused (not comparable); use mean or prorated sum.
+- Weights: all items or none (`weights_implicit`); a weight must be > 0 (zero would delete an item).
+- Structural codes are matched on analysis values; a structural code that the source declares user-missing is refused
+  (both twins see it as missing). Structural codes may not lie inside the valid range.
+- Ordinal items: explicit map by exact text category id; NFC/NFD spellings are distinct ids; the reverse flag is
+  refused on mapped items (the map itself states the direction).
+- Flags (never refusals): out_of_range, zero_answered, structural_item, zero_variance_item (scored sample),
+  all_missing_item, inconsistent_scoring.
+- Definitions are immutable and versioned per scale name (`ds.scales`); an identical definition is not stored twice;
+  scores are derived variables (op `scale_score`) whose node `extra` holds scale, version, definition digest, subscale.
+
+**GUI:** Dataset Explorer > **Scale scoring** tab (`gui/pages/scale.py`): items with range / reverse / weight /
+structural codes / category map, rule, minimum, aggregate, structural rule, subscales; "Preview audit" (row-level
+audit table, counts, flags, refusal ids) then "Confirm and create scores" (stores the version, creates total and
+subscale scores, checks all output names first, project-switch guard).
+**Deviation:** the roster names a new "Scale Development" workspace. Adding a sidebar section breaks the inherited
+inventory pins `tests/test_gui.py:29` and `tests/test_acceptance_workflow.py:47` (`len(SECTIONS) == 19`), which I may
+not edit. The page is therefore a Dataset Explorer tab now; promoting it is one `GUI_PAGES` entry in
+`extensions/ws_infra.py` once the integrator supersedes those two pins (needed anyway for B/C/D workspaces).
+
+**Tests** `tests/test_v160_infra_d02.py` (15 passed, incl. R twin): all 8 PF105 definitions vs the hand-scoring
+oracle (scores CF; k, k_i, a_i, counts, item lists, reasons EXACT); flags vs oracle; 10 refusal cases; versioning and
+lineage binding (output digest = oracle `output_D5`); ordinal ids incl. NFD and undeclared category, text source
+digest = oracle; structural-code/user-missing refusal; R twin == Python for all 8 definitions.
+`tests/test_v160_infra_gui.py` (4 passed): confirm preview installs nothing; lineage panel stale → re-derive v2;
+DeriveDialog D04 params; scale tab preview/confirm/refusal; explorer tab present.

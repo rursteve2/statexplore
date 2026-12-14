@@ -11,11 +11,22 @@ import pandas as pd
 from .derive import (
     DerivedSpec, DeriveError, FilterSpec, compute, filter_mask, validate_derived,
 )
+from .lineage import (
+    RESERVED_NAMES, STALE, Lineage, LineageNode, make_node, norm_name, numeric_looking, spec_inputs,
+)
+from .refusals import Refused
 from .variables import EDITABLE_FIELDS, Measure, Role, Storage, VariableMeta, make_alias
 
 
 class DatasetError(Exception):
     pass
+
+
+class DerivedRefused(DatasetError, Refused):
+    """A typed D01-D04 refusal raised by the dataset (id, reason, supported alternative; core.refusals)."""
+
+    def __init__(self, rid: str, detail: str = "", **facts: Any):
+        Refused.__init__(self, rid, detail, **facts)
 
 
 @dataclass
@@ -90,6 +101,9 @@ class Dataset:
         self.holdout: HoldoutSpec | None = None
         self._holdout_mask: pd.Series | None = None
         self._derived_values: dict[str, pd.Series] = {}
+        self.lineage = Lineage()    # D01 (v1.6.0): versioned derived-variable lineage
+        self.scales: dict[str, list[Any]] = {}   # D02: scale name -> immutable ScaleDefinition versions (core.scoring)
+        self.provenance: list[dict[str, Any]] = []   # D03: reshape / transformation provenance records
 
     # ---- raw data (immutable, AUD136-01) -------------------------------
     @property
@@ -300,34 +314,146 @@ class Dataset:
         v = self.variables.get(name)
         return v is not None and v.storage is Storage.NUMERIC
 
-    def add_derived(self, spec: DerivedSpec, measure: Measure = Measure.CONTINUOUS,
-                    value_labels: dict[float, str] | None = None) -> VariableMeta:
-        spec.name = spec.name.strip()
-        if spec.name in self.variables:
-            raise DatasetError(f"A variable named {spec.name!r} already exists.")
-        if any(v.display_name == spec.name for v in self.variables.values()):
-            raise DatasetError(f"Display name {spec.name!r} is already used.")
+    def check_new_name(self, name: str, *, keep: str | None = None) -> None:
+        """D01: refuse a reserved or colliding name (case-insensitive after NFC; `keep` = the variable being
+        re-derived, whose own name is allowed)."""
+        key = norm_name(name)
+        if not key or any(ord(c) < 32 or 0x7F <= ord(c) < 0xA0 for c in str(name)):
+            raise DerivedRefused("d01.derive.reserved_name", f"{name!r} is empty or contains control characters")
+        if key in {norm_name(r) for r in RESERVED_NAMES}:
+            raise DerivedRefused("d01.derive.reserved_name", f"{name!r} is reserved")
+        if numeric_looking(name):
+            raise DerivedRefused("d01.derive.reserved_name", f"{name!r} looks like a number")
+        for v in self.variables.values():
+            if v.name == keep:
+                continue
+            if key in (norm_name(v.name), norm_name(v.display_name)):
+                if v.name not in self.derived:
+                    raise DerivedRefused("d01.derive.overwrite_source",
+                                         f"{name!r} is the imported variable {v.display_name!r}")
+                raise DerivedRefused("d01.derive.reserved_name", f"{name!r} is already used by {v.display_name!r}")
+
+    def _prepare_derived(self, spec: DerivedSpec, keep: str | None
+                         ) -> tuple[pd.Series, pd.Series | None, list[dict[str, Any]]]:
+        from .derive import DERIVE_OPS, derive_flags, eligible_mask
+
+        self.check_new_name(spec.name, keep=keep)
+        if spec.op not in DERIVE_OPS:
+            raise DerivedRefused("d01.derive.free_formula", f"operation {str(spec.op)[:80]!r} is not in the closed list")
+        for s in spec_inputs(spec):
+            if s not in self.variables:
+                raise DerivedRefused("d01.derive.unknown_source", repr(s))
+        path = Lineage.would_cycle(self.derived, spec.name, spec_inputs(spec))
+        if path:
+            raise DerivedRefused("d01.derive.cycle", " -> ".join(path))
         try:
             validate_derived(spec, self._numeric_source)
+            values = compute(spec, self.analysis_column)
+            sample = eligible_mask(spec, self.analysis_column, self.raw.index)
+            flags = derive_flags(spec, self.analysis_column, self.raw.index)
         except DeriveError as e:
+            if getattr(e, "rid", None):
+                raise DerivedRefused(e.rid, e.detail) from None
             raise DatasetError(str(e)) from None
+        return values, sample, flags
+
+    def preview_derived(self, spec: DerivedSpec, *, keep: str | None = None
+                        ) -> tuple[pd.Series, pd.Series | None, list[dict[str, Any]]]:
+        """Validate and compute a derivation WITHOUT installing anything (the confirmation preview): (values,
+        eligible rows or None, declared flags). Raises the same refusals as add_derived."""
+        return self._prepare_derived(DerivedSpec.from_dict(spec.to_dict()), keep=keep)
+
+    def add_derived(self, spec: DerivedSpec, measure: Measure = Measure.CONTINUOUS,
+                    value_labels: dict[float, str] | None = None, *, confirmed: bool = False,
+                    cancel: Any = None, extra: dict[str, Any] | None = None) -> VariableMeta:
+        """Add a derived variable (D01): validated, computed, then installed together with its lineage node in one
+        step. `confirmed` records the user's confirmation; `cancel()` is polled before anything is installed (a
+        cancelled derivation leaves no variable and no node)."""
+        spec.name = spec.name.strip()
+        values, sample, flags = self._prepare_derived(spec, keep=None)
+        if flags:
+            extra = {**(extra or {}), "flags": flags}
         meta = VariableMeta(name=spec.name, alias=self._next_alias(), storage=Storage.NUMERIC,
                             measure=measure, label=spec.label or spec.describe(),
                             value_labels=dict(value_labels or {}), source_measure="derived")
-        self._install_derived(spec, meta)
+        node = make_node(self, spec, values, confirmed=confirmed, label=meta.label, sample_mask=sample,
+                         supersedes=None, extra=extra)
+        if cancel is not None and cancel():
+            raise DerivedRefused("d01.derive.cancelled")
+        self._install_derived(spec, meta, values)
+        self.lineage.install(node)
         self.changes.append(Change(op="add_derived", variable=spec.name, field="",
-                                   old=None, new={"spec": spec.to_dict(), "meta": meta.to_dict()},
+                                   old=None, new={"spec": spec.to_dict(), "meta": meta.to_dict(),
+                                                  "node": node.node_id},
                                    at=_now()))
         return meta
 
-    def _install_derived(self, spec: DerivedSpec, meta: VariableMeta) -> None:
-        values = compute(spec, self.analysis_column)
+    def rederive(self, name: str, spec: DerivedSpec | None = None, *, confirmed: bool = False,
+                 cancel: Any = None) -> LineageNode:
+        """D01: an explicit new version of a derived variable from the current sources (optionally a changed spec
+        with the same name). The previous node stays in the history; past results keep their values."""
+        if name not in self.derived:
+            raise DatasetError(f"{name!r} is not a derived variable.")
+        old_spec = self.derived[name]
+        spec = DerivedSpec.from_dict(spec.to_dict() if spec is not None else old_spec.to_dict())
+        if spec.name != name:
+            raise DatasetError("Re-deriving keeps the variable's name; create a new variable for another name.")
+        values, sample, flags = self._prepare_derived(spec, keep=name)
+        prev = self.lineage.current.get(name)
+        extra = {k: v for k, v in (self.lineage.nodes[prev].extra if prev else {}).items() if k != "flags"}
+        if flags:
+            extra["flags"] = flags
+        node = make_node(self, spec, values, confirmed=confirmed, label=self.variables[name].label, sample_mask=sample,
+                         supersedes=prev, extra=extra)
+        if cancel is not None and cancel():
+            raise DerivedRefused("d01.derive.cancelled")
+        order = list(self.derived)
+        if any(s in self.derived and order.index(s) > order.index(name) for s in spec_inputs(spec)):
+            self.derived.pop(name)              # keep definition order = dependency order (the R twin runs in order)
+        self.derived[name] = spec
+        self._derived_values[name] = values
+        self.lineage.install(node)
+        self.changes.append(Change(op="rederive", variable=name, field="",
+                                   old={"spec": old_spec.to_dict(), "node": prev},
+                                   new={"spec": spec.to_dict(), "node": node.node_id}, at=_now()))
+        return node
+
+    def lineage_status(self, name: str) -> tuple[str, list[str]]:
+        return self.lineage.status(self, name)
+
+    def require_current(self, names: list[str], analysed: pd.Series | None = None) -> None:
+        """D01 / D04: refuse a stale derived variable (`d01.derive.stale_source`) or a centred variable whose
+        eligible sample differs from the analysed rows (`d04.center.stale_sample`) before any new analysis."""
+        from .derive import SAMPLE_OPS
+
+        for n in dict.fromkeys(names):
+            if n not in self.derived:
+                continue
+            st, why = self.lineage.status(self, n)
+            if st == STALE:
+                raise DerivedRefused("d01.derive.stale_source", f"{self.var(n).display_name}: {'; '.join(why)}")
+            node = self.lineage.node(n)
+            if node is not None and self.derived[n].op in SAMPLE_OPS:
+                rows = self.row_mask() if analysed is None else analysed
+                avail = self.analysis_column(self.derived[n].sources[0]).notna()
+                from .lineage import mask_digest
+                from .derive import eligible_mask
+
+                elig = eligible_mask(self.derived[n], self.analysis_column, self.raw.index)
+                if mask_digest(elig & avail) != mask_digest(rows.reindex(self.raw.index, fill_value=False) & avail):
+                    raise DerivedRefused("d04.center.stale_sample",
+                                         f"{self.var(n).display_name} was centred on {int((elig & avail).sum())} "
+                                         f"observations; the analysis uses {int((rows & avail).sum())}")
+
+    def _install_derived(self, spec: DerivedSpec, meta: VariableMeta, values: pd.Series | None = None) -> None:
+        if values is None:
+            values = compute(spec, self.analysis_column)
         self.variables[spec.name] = meta
         self.derived[spec.name] = spec
         self._derived_values[spec.name] = values
 
     def _dependents(self, name: str) -> list[str]:
-        deps = [d.name for d in self.derived.values() if name in d.sources]
+        deps = [d.name for d in self.derived.values() if name in spec_inputs(d)]
         deps += [f.variable for f in self.filters if f.variable == name]
         return deps
 
@@ -338,8 +464,11 @@ class Dataset:
             raise DatasetError(f"{name!r} is used by: {', '.join(self._dependents(name))}. Remove those first.")
         spec, meta = self.derived[name], self.variables[name]
         self._uninstall_derived(name)
-        self.changes.append(Change(op="remove_derived", variable=name, field="",
-                                   old={"spec": spec.to_dict(), "meta": meta.to_dict()}, new=None, at=_now()))
+        node = self.lineage.detach(name)       # the node stays in the lineage history
+        old = {"spec": spec.to_dict(), "meta": meta.to_dict()}
+        if node:
+            old["node"] = node
+        self.changes.append(Change(op="remove_derived", variable=name, field="", old=old, new=None, at=_now()))
 
     def _uninstall_derived(self, name: str) -> None:
         del self.derived[name], self.variables[name], self._derived_values[name]
@@ -379,8 +508,23 @@ class Dataset:
             setattr(self.var(ch.variable), ch.field, _coerce(ch.field, ch.old))
         elif ch.op == "add_derived":
             self._uninstall_derived(ch.variable)
+            nid = (ch.new or {}).get("node")
+            if nid and self.lineage.current.get(ch.variable) == nid:   # the derivation is undone: no history entry
+                self.lineage.detach(ch.variable)
+                self.lineage.nodes.pop(nid, None)
         elif ch.op == "remove_derived":
             self._install_derived(DerivedSpec.from_dict(ch.old["spec"]), VariableMeta.from_dict(ch.old["meta"]))
+            if ch.old.get("node") in self.lineage.nodes:
+                self.lineage.current[ch.variable] = ch.old["node"]
+        elif ch.op == "rederive":       # back to the previous version (recomputed; a changed input shows as stale)
+            spec = DerivedSpec.from_dict(ch.old["spec"])
+            self.derived[ch.variable] = spec
+            self._derived_values[ch.variable] = compute(spec, self.analysis_column)
+            self.lineage.nodes.pop(ch.new["node"], None)
+            if ch.old.get("node") in self.lineage.nodes:
+                self.lineage.current[ch.variable] = ch.old["node"]
+            else:
+                self.lineage.detach(ch.variable)
         elif ch.op == "set_holdout":
             self.holdout = HoldoutSpec(**ch.old) if ch.old else None
             self._holdout_mask = self._compute_holdout() if self.holdout else None

@@ -291,6 +291,9 @@ def validate(ds: Dataset, s: MixedSpec) -> None:
     names = [s.outcome, s.id] + ([s.time] if s.time else []) + ([s.cluster] if s.cluster else []) + s.predictors
     if len(set(names)) != len(names):
         raise MixedInputError("Each variable can have only one role.")
+    from .framework import _require_current
+
+    _require_current(ds, names, MixedInputError)              # v1.6.0 D01 / D04
     n_fixed = len(s.predictors) + (1 if s.time else 0)
     if n_fixed > s.max_fixed:
         raise MixedInputError(f"{n_fixed} distinct fixed-effect predictors (time included) exceed the complexity limit "

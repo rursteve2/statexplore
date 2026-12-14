@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 from ...analysis.measurement import approve
 from ...core import missing, numfmt
 from ...core.dataset import DatasetError
-from ..derive_dialogs import DeriveDialog, FilterDialog
+from ..derive_dialogs import ConfirmDeriveDialog, DeriveDialog, FilterDialog, LineageDialog
 from ...core.overview import as_frame, summarize
 from ...core.variables import Measure, Role
 from ..models import DataPreviewModel, FrameModel, NumericSortProxy, fmt
@@ -53,6 +53,10 @@ class DatasetExplorerPage(QWidget):
         self.tabs.addTab(self._build_derived(), "Derived && Filters")
         self.missing_view = QTextBrowser()
         self.tabs.addTab(self.missing_view, "Missing data")
+        from .scale import ScalePage           # v1.6.0 D02 scale scoring (definition, audit preview, confirm)
+
+        self.scale_page = ScalePage(state)
+        self.tabs.addTab(self.scale_page, "Scale scoring")
         layout = QVBoxLayout(self)
         self.title = QLabel("No dataset loaded")
         self.title.setObjectName("pageTitle")
@@ -166,6 +170,10 @@ class DatasetExplorerPage(QWidget):
         rem.clicked.connect(self._remove_derived)
         row.addWidget(add)
         row.addWidget(rem)
+        lin = QPushButton("Lineage…")              # v1.6.0 D01 lineage panel
+        lin.setToolTip("Sources, versions, digests, confirmation and stale status of every derived variable")
+        lin.clicked.connect(self._lineage)
+        row.addWidget(lin)
         row.addStretch()
         lay.addLayout(row)
         lay.addWidget(QLabel("<b>Row filters</b> — all filters must hold (AND). Applied after derived "
@@ -196,7 +204,9 @@ class DatasetExplorerPage(QWidget):
         if ds is None:
             return
         for spec in ds.derived.values():
-            it = QListWidgetItem(f"{ds.var(spec.name).display_name} = {spec.describe()}")
+            stale = ds.lineage_status(spec.name)[0] == "stale"
+            it = QListWidgetItem(f"{ds.var(spec.name).display_name} = {spec.describe()}"
+                                 + ("   [stale: re-derive in Lineage…]" if stale else ""))
             it.setData(Qt.UserRole, spec.name)
             self.derived_list.addItem(it)
         for i, f in enumerate(ds.filters):
@@ -216,13 +226,28 @@ class DatasetExplorerPage(QWidget):
         while dlg.exec() == QDialog.Accepted:
             if not confirm_still(self, "New variable", self.state, ctx, ds):
                 return
+            try:                                    # v1.6.0 D01: preview and explicit confirmation first
+                values, _sample, flags = ds.preview_derived(dlg.spec)
+            except DatasetError as e:
+                dlg.error.setText(str(e))
+                continue
+            if ConfirmDeriveDialog(ds, dlg.spec, values, flags, self).exec() != QDialog.Accepted:
+                continue
+            if not confirm_still(self, "New variable", self.state, ctx, ds):
+                return
             try:
-                ds.add_derived(dlg.spec, measure=dlg.measure_value)
+                ds.add_derived(dlg.spec, measure=dlg.measure_value, confirmed=True)
             except DatasetError as e:
                 dlg.error.setText(str(e))
                 continue
             self.state.notify_metadata_changed()
             return
+
+    def _lineage(self) -> None:
+        ds = self.state.dataset
+        if ds is None:
+            return
+        LineageDialog(ds, self, on_change=self.state.notify_metadata_changed, state=self.state).exec()
 
     def _remove_derived(self) -> None:
         ds, it = self.state.dataset, self.derived_list.currentItem()

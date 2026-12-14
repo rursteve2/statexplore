@@ -3,9 +3,9 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLabel,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel,
     QLineEdit, QListWidget, QListWidgetItem, QPushButton, QSpinBox, QStackedWidget, QTableWidget,
-    QVBoxLayout, QWidget,
+    QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from ..core.dataset import Dataset
@@ -27,7 +27,8 @@ class DeriveDialog(QDialog):
         self.label.setPlaceholderText("(optional — defaults to a description of the formula)")
         self.op = QComboBox()
         for key, text in DERIVE_OPS.items():
-            self.op.addItem(text, key)
+            if key != "scale_score":             # scale scores come from a confirmed definition (Scale Development)
+                self.op.addItem(text, key)
         self.measure = QComboBox()
         self.measure.addItems([m.value for m in Measure])
         form.addRow("New variable name", self.name)
@@ -72,7 +73,37 @@ class DeriveDialog(QDialog):
         rl.addWidget(self.recode)
         rl.addWidget(add)
         rl.addWidget(self.keep_other)
-        for w in (self.p_none, mv, bz, rc):
+        # v1.6.0 D02: reverse scoring with the DECLARED item range (never the observed range)
+        rv = QWidget()
+        rf = QFormLayout(rv)
+        self.rev_min, self.rev_max = QDoubleSpinBox(), QDoubleSpinBox()
+        for sp, val in ((self.rev_min, 1.0), (self.rev_max, 5.0)):
+            sp.setRange(-1e9, 1e9)
+            sp.setDecimals(4)
+            sp.setValue(val)
+        rf.addRow("Declared minimum of the item", self.rev_min)
+        rf.addRow("Declared maximum of the item", self.rev_max)
+        rf.addRow(QLabel("x' = min + max − x; values outside the range become missing and are flagged."))
+        # v1.6.0 D04: grouping key, grand-mean weighting and explicit eligible rows
+        cw = QWidget()
+        cf = QFormLayout(cw)
+        self.group_var = QComboBox()
+        self.group_var.addItem("(none)", None)
+        for v in ds.variables.values():
+            self.group_var.addItem(v.display_name, v.name)
+        self.weight = QComboBox()
+        self.weight.addItem("Observation-weighted (mean over eligible rows)", "observation")
+        self.weight.addItem("Person-weighted (mean of the group means)", "person")
+        self.use_filters = QCheckBox("Eligible rows = the current row filters (recorded with the variable)")
+        self.use_filters.setChecked(bool(ds.filters))
+        cf.addRow("Person / cluster variable", self.group_var)
+        cf.addRow("Grand mean", self.weight)
+        cf.addRow("", self.use_filters)
+        note = QLabel("Values are defined on the eligible rows only. A model fitted on other rows is refused "
+                      "[d04.center.stale_sample] until the variable is re-derived.")
+        note.setWordWrap(True)
+        cf.addRow(note)
+        for w in (self.p_none, mv, bz, rc, rv, cw):
             self.params.addWidget(w)
         lay.addWidget(self.params)
         self.op.currentIndexChanged.connect(self._op_changed)
@@ -90,7 +121,8 @@ class DeriveDialog(QDialog):
 
     def _op_changed(self) -> None:
         op = self.op.currentData()
-        self.params.setCurrentIndex({"mean_items": 1, "binarize": 2, "recode": 3}.get(op, 0))
+        self.params.setCurrentIndex({"mean_items": 1, "binarize": 2, "recode": 3, "reverse": 4, "group_mean": 5,
+                                     "center_grand": 5, "center_within": 5, "between_grand": 5}.get(op, 0))
         self.measure.setCurrentText("nominal" if op in ("binarize", "recode") else "continuous")
 
     def _checked(self) -> list[str]:
@@ -119,6 +151,14 @@ class DeriveDialog(QDialog):
                     return
                 mapping.append([o, n])
             params = {"mapping": mapping, "keep_other": self.keep_other.isChecked()}
+        elif op == "reverse":
+            params = {"min": self.rev_min.value(), "max": self.rev_max.value()}
+        elif op in ("group_mean", "center_grand", "center_within", "between_grand"):
+            params = {"eligible": [f.to_dict() for f in self.ds.filters] if self.use_filters.isChecked() else []}
+            if self.group_var.currentData():
+                params["group"] = self.group_var.currentData()
+            if op in ("center_grand", "between_grand"):
+                params["weight"] = self.weight.currentData()
         self.spec = DerivedSpec(name=self.name.text().strip(), op=op, sources=self._checked(), params=params,
                                 label=self.label.text().strip())
         self.measure_value = Measure(self.measure.currentText())
@@ -194,3 +234,148 @@ class FilterDialog(QDialog):
             value = vals[0] if vals else None
         self.spec = FilterSpec(variable=name, op=op, value=value)
         self.accept()
+
+
+class ConfirmDeriveDialog(QDialog):
+    """D01: preview of a derivation (first rows of the sources and of the result, counts, declared flags) before
+    anything is added; accepting records the user's confirmation in the lineage node."""
+
+    def __init__(self, ds: Dataset, spec: DerivedSpec, values, flags: list[dict], parent: QWidget | None = None):
+        super().__init__(parent)
+        from ..core.lineage import spec_inputs
+
+        self.setWindowTitle(f"Confirm derived variable — {spec.name}")
+        self.resize(620, 480)
+        lay = QVBoxLayout(self)
+        n_ok = int(values.notna().sum())
+        head = QLabel(f"<b>{spec.name}</b> = {spec.describe()}<br>Operation: {DERIVE_OPS.get(spec.op, spec.op)}<br>"
+                      f"Sources: {', '.join(ds.var(s).display_name for s in spec_inputs(spec))}<br>"
+                      f"Values: {n_ok} of {len(values)} rows defined, {len(values) - n_ok} missing. "
+                      "The imported data are not changed; a lineage record (sources, settings, digests, time and "
+                      "your confirmation) is stored with the project.")
+        head.setTextFormat(Qt.RichText)
+        head.setWordWrap(True)
+        lay.addWidget(head)
+        for f in flags:
+            w = QLabel(f"Flag: {f.get('detail', '')} [{f['id']}]")
+            w.setWordWrap(True)
+            w.setStyleSheet("color:#8a5a00")
+            lay.addWidget(w)
+        cols = spec_inputs(spec)
+        self.preview = QTableWidget(min(12, len(values)), len(cols) + 1)
+        self.preview.setHorizontalHeaderLabels([ds.var(c).display_name for c in cols] + [spec.name])
+        for r, idx in enumerate(values.index[:12]):
+            for c, name in enumerate(cols):
+                self.preview.setItem(r, c, QTableWidgetItem(fmt(ds.analysis_column(name).loc[idx])))
+            self.preview.setItem(r, len(cols), QTableWidgetItem(fmt(values.loc[idx])))
+        lay.addWidget(self.preview, 1)
+        btns = QDialogButtonBox()
+        btns.addButton("Confirm and add", QDialogButtonBox.AcceptRole)
+        btns.addButton(QDialogButtonBox.Cancel)
+        btns.accepted.connect(self.accept)
+        btns.rejected.connect(self.reject)
+        lay.addWidget(btns)
+
+
+class LineageDialog(QDialog):
+    """D01 lineage panel: every derived variable with its version, operation, sources, status (current / stale /
+    untracked, with reasons), confirmation and time; stale variables are re-derived only on an explicit action."""
+
+    def __init__(self, ds: Dataset, parent: QWidget | None = None, on_change=None, state=None):
+        super().__init__(parent)
+        self.ds, self.on_change, self.state = ds, on_change, state
+        self.ctx = state.context() if state is not None else None
+        self.setWindowTitle("Derived-variable lineage")
+        self.resize(900, 460)
+        lay = QVBoxLayout(self)
+        intro = QLabel("Each derived variable records its sources, settings, digests and your confirmation. A source "
+                       "change marks it <b>stale</b>: it is never refreshed silently and new analyses refuse it "
+                       "[d01.derive.stale_source] until you re-derive it (a new version; earlier results keep their "
+                       "values).")
+        intro.setWordWrap(True)
+        intro.setTextFormat(Qt.RichText)
+        lay.addWidget(intro)
+        self.table = QTableWidget(0, 8)
+        self.table.setHorizontalHeaderLabels(["Variable", "Version", "Operation", "Sources", "Status", "Reasons",
+                                              "Confirmed", "Created (UTC)"])
+        self.table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.table.setEditTriggers(QTableWidget.NoEditTriggers)
+        lay.addWidget(self.table, 1)
+        row = QHBoxLayout()
+        self.rederive_btn = QPushButton("Re-derive selected (new version)…")
+        self.rederive_btn.clicked.connect(self._rederive)
+        self.history = QLabel()
+        self.history.setWordWrap(True)
+        row.addWidget(self.rederive_btn)
+        row.addStretch()
+        lay.addLayout(row)
+        lay.addWidget(self.history)
+        close = QDialogButtonBox(QDialogButtonBox.Close)
+        close.rejected.connect(self.reject)
+        lay.addWidget(close)
+        self.table.itemSelectionChanged.connect(self._selected)
+        self.refresh()
+
+    def refresh(self) -> None:
+        from ..core.lineage import spec_inputs
+
+        ds = self.ds
+        names = list(ds.derived)
+        self.table.setRowCount(len(names))
+        for r, name in enumerate(names):
+            st, why = ds.lineage_status(name)
+            node = ds.lineage.node(name)
+            cells = [ds.var(name).display_name, str(node.version) if node else "-", ds.derived[name].op,
+                     ", ".join(spec_inputs(ds.derived[name])), st, "; ".join(why),
+                     ("yes" if node.confirmed_by_user else "no") if node else "-", node.created if node else "-"]
+            for c, text in enumerate(cells):
+                it = QTableWidgetItem(text)
+                it.setData(Qt.UserRole, name)
+                self.table.setItem(r, c, it)
+        self.table.resizeColumnsToContents()
+        self._selected()
+
+    def _current(self) -> str | None:
+        it = self.table.item(self.table.currentRow(), 0) if self.table.currentRow() >= 0 else None
+        return it.data(Qt.UserRole) if it else None
+
+    def _selected(self) -> None:
+        name = self._current()
+        self.rederive_btn.setEnabled(name is not None)
+        if name is None:
+            self.history.setText("")
+            return
+        hist = self.ds.lineage.history(name)
+        self.history.setText("History: " + ("; ".join(
+            f"v{n.version} {n.op} ({n.created}, output {n.output_digest[:12]}…)" for n in hist) or "none recorded"))
+
+    def _rederive(self) -> None:
+        from PySide6.QtWidgets import QMessageBox
+
+        from ..core.dataset import DatasetError
+
+        name = self._current()
+        if name is None:
+            return
+        try:
+            values, _s, flags = self.ds.preview_derived(self.ds.derived[name], keep=name)
+        except DatasetError as e:
+            QMessageBox.warning(self, "Re-derive", str(e))
+            return
+        dlg = ConfirmDeriveDialog(self.ds, self.ds.derived[name], values, flags, self)
+        if dlg.exec() != QDialog.Accepted:
+            return
+        if self.state is not None:                 # a project switch while the dialog was open: refuse visibly
+            from .isolation import confirm_still
+
+            if not confirm_still(self, "Re-derive", self.state, self.ctx, self.ds):
+                self.reject()
+                return
+        try:
+            self.ds.rederive(name, confirmed=True)
+        except DatasetError as e:
+            QMessageBox.warning(self, "Re-derive", str(e))
+            return
+        if self.on_change:
+            self.on_change()
+        self.refresh()
