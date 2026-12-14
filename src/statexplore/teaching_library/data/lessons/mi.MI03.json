@@ -59,7 +59,7 @@
       {
         "id": "cannot",
         "heading": "What it cannot do",
-        "text": "It does not recover the true missing values, and it is only as good as the variables used to predict. A single filled-in data set is not multiple imputation.\n\nIn StatExplore 1.5 this is available in the Missing Data & Imputation workspace."
+        "text": "It does not recover the true missing values, and it is only as good as the variables used to predict. Effects that depend on a combination of variables (interactions) can come out too small, even when the combination is included. A single filled-in data set is not multiple imputation.\n\nIn StatExplore 1.5 this is available in the Missing Data & Imputation workspace."
       }
     ],
     "intermediate": [
@@ -76,7 +76,7 @@
       {
         "id": "plan",
         "heading": "The plan you confirm",
-        "text": "StatExplore recommends and shows a plan before running: m, iterations, seed, per-target method, predictor matrix, donors (mice default 5), visit order, where / structural masks, auxiliary roles and passive variables. The imputation model should include the analysis outcome and predictors (and needed interactions / nonlinear terms) plus auxiliaries related to missingness or to the incomplete variables. Nothing is silently dropped or switched: mice logged events (e.g. a predictor removed for near-collinearity) are surfaced for review."
+        "text": "StatExplore recommends and shows a plan before running: m, iterations, seed, per-target method, predictor matrix, donors (mice default 5), visit order, where / structural masks, auxiliary roles and passive variables. The imputation model should include the analysis outcome and predictors (and needed interactions / nonlinear terms; with PMM an included interaction can still be attenuated, see Advanced) plus auxiliaries related to missingness or to the incomplete variables. Nothing is silently dropped or switched: mice logged events (e.g. a predictor removed for near-collinearity) are surfaced for review."
       },
       {
         "id": "alternatives",
@@ -98,7 +98,7 @@
       {
         "id": "limits",
         "heading": "Failure modes",
-        "text": "PMM cannot extrapolate (missing values in a region with no observed data are imputed from the nearest edge); heavy missingness in one tail biases results. Interactions and squares must be in the imputation model if they are in the analysis model (congeniality); otherwise those effects are attenuated towards zero."
+        "text": "PMM cannot extrapolate (missing values in a region with no observed data are imputed from the nearest edge); heavy missingness in one tail biases results. Interactions and squares must be in the imputation model if they are in the analysis model (congeniality); otherwise those effects are attenuated towards zero. With PMM an interaction can stay attenuated even when the product term is in the imputation model: in StatExplore's validation (PF17, V150-PF17-01) the passive product term reduced the bias of the interaction from about -0.18 to -0.06 (about -11 %) but the nominal 95% intervals covered it only 85.6% of the time. When the normal model is plausible, compare with norm."
       },
       {
         "id": "version",
@@ -120,7 +120,7 @@
       {
         "id": "estimand",
         "heading": "Target of the imputation",
-        "text": "Draws from an approximation to the posterior predictive distribution p(y_mis | y_obs, X) under MAR; the scientific estimand is defined later by the analysis model."
+        "text": "Draws from an approximation to the posterior predictive distribution p(y_mis | y_obs, X) under MAR; the scientific estimand is defined later by the analysis model. PMM approximates that predictive distribution by borrowing observed values of donors matched on one predicted mean, so a product term x z in the predictors does not guarantee congeniality: the interaction coefficient can remain attenuated (V150-PF17-01)."
       },
       {
         "id": "algorithm",

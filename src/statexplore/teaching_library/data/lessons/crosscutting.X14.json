@@ -1,6 +1,6 @@
 {
   "id": "crosscutting.X14",
-  "version": 1,
+  "version": 2,
   "kind": "crosscutting",
   "status": "supported",
   "title": "Historical and numerical safety",
@@ -143,9 +143,9 @@
       "p_direct": 1.12858840595384e-19
     },
     "kinds": {
-      "p_naive": "p",
+      "p_naive": "estimate",
       "p_direct": "p",
-      "p_cancel": "p"
+      "p_cancel": "estimate"
     },
     "text": "For chi-square = 1600 on 1 df, p underflows (computed tail {{p_naive}}) but log10 p = {{log10_p}}; direct tail evaluation at z = 9 gives {{p_direct}} where 1 - pnorm(9) gives {{p_cancel}}."
   },
