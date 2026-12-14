@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 
 from ..viz.payload import Layer, Payload
+from .missingness import level_key
 from .store import ImputationSet
 
 TRACE_NOTE = ("Traces of the imputed values per iteration and chain (one chain per imputation, independent streams). "
@@ -79,8 +80,8 @@ def _values(s: ImputationSet, name: str) -> tuple[np.ndarray, list[np.ndarray]]:
     col = s.original[name].to_numpy()
     if v["levels"] is None:
         return col[obs].astype(float), [imp[name].astype(float) for imp in s.imputed]
-    idx = {(("s", c) if isinstance(c, str) else ("n", float(c))): k for k, c in enumerate(v["levels"])}
-    o = np.array([idx[("s", x) if isinstance(x, str) else ("n", float(x))] for x in col[obs]], dtype=int)
+    idx = {level_key(c): k for k, c in enumerate(v["levels"])}
+    o = np.array([idx[level_key(x)] for x in col[obs]], dtype=int)
     return o, [imp[name].astype(int) for imp in s.imputed]
 
 

@@ -591,15 +591,28 @@ def group_comparisons(view: FrozenView, indicators: Iterable[str] | None = None,
     return df
 
 
-def _eq(v: Any, code: Any) -> bool:
-    if v is None or (isinstance(v, float) and v != v):
+def level_key(c: Any) -> tuple[str, Any]:
+    """Storage-typed identity of a category code (the key engine.data_files and store use): text is kept exactly
+    ("01", "1", "1.0" and " 1" are four categories), numbers compare as floats (1 == 1.0)."""
+    return ("s", c) if isinstance(c, str) else ("n", float(c))
+
+
+def same_level(v: Any, code: Any) -> bool:
+    """True when the value `v` is the category `code` under storage-typed identity (`level_key`; v1.5.1,
+    SX150-AUD-005): text equals text exactly, numbers equal numbers as floats, text never equals a number (a
+    numeric-looking string is never coerced). Missing values are never equal to anything."""
+    if v is None or v is pd.NA or (isinstance(v, float) and v != v):
         return False
-    if v == code:
-        return True
+    vs, cs = isinstance(v, str), isinstance(code, str)
+    if vs or cs:
+        return vs and cs and v == code
     try:
         return float(v) == float(code)
     except (TypeError, ValueError):
         return False
+
+
+_eq = same_level
 
 
 def _holm(p: float, ps: list[float]) -> float:

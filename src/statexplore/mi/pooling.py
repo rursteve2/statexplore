@@ -61,6 +61,10 @@ REASONS = {
     "negative_stat": "A chi-square statistic is negative.",
     "k": "The test degrees of freedom must be a positive integer.",
     "nonestimable_component": "At least one pooled parameter is not estimable; the joint result is withheld.",
+    "not_representable": "A pooled quantity (mean, variance or statistic) exceeds the double-precision range: no "
+                         "pooled variance, df or test is reported.",
+    "reiter_domain": "The small-sample D1 degrees of freedom (Reiter 2007) are not positive for this complete-data df "
+                     "and between-imputation variability: no reference distribution is reported.",
 }
 
 
@@ -91,7 +95,7 @@ def _lgamma_ratio(x: float, b: float) -> float:
 
     def c(y: float) -> float:
         y2 = y * y
-        return 1.0 / (12.0 * y) - 1.0 / (360.0 * y * y2) + 1.0 / (1260.0 * y * y2 * y2) - 1.0 / (1680.0 * y * y2 ** 3)
+        return 1.0 / (12.0 * y) - 1.0 / (360.0 * y * y2) + 1.0 / (1260.0 * y * y2 * y2) - 1.0 / (1680.0 * y * y2 * y2 * y2)   # products: inf, never OverflowError
 
     return b * math.log(x) + (x + b - 0.5) * math.log1p(b / x) - b + (c(x + b) - c(x))
 
@@ -254,7 +258,7 @@ class ScalarPool:
 
     def to_dict(self) -> dict[str, Any]:
         d = {"status": self.status, "reason": self.reason, "m": self.m, "df_com": _inf(self.df_com),
-             "qbar": self.qbar, "ubar": self.ubar, "b": self.b, "t": self.t, "se": self.se, "riv": self.riv,
+             "qbar": self.qbar, "ubar": self.ubar, "b": self.b, "t": self.t, "se": self.se, "riv": _inf(self.riv),
              "lambda": self.lambda_, "df": _inf(self.df), "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form"
              if self.df_com is not None and math.isfinite(self.df_com) else "Rubin (1987) large-sample (complete-data "
              "df infinite)", "fmi": self.fmi, "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
@@ -275,13 +279,28 @@ def _check_dfcom(df_com: Any) -> float | None:
     return v
 
 
+_DBL_MIN = float(np.finfo(float).tiny)      # smallest normal double
+
+
 def barnard_rubin_df(m: int, b: float, t: float, ubar: float, df_com: float) -> float:
+    """Barnard-Rubin df (mice 3.20.0 form). Where the mathematical df exceeds the double range (lambda > 0 so tiny that
+    (m - 1) / lambda^2 overflows; SX150-AUD-003) the df is +inf: the t reference is then the normal distribution to
+    within double precision. lambda^2 below the normal range is never divided by (it would lose precision or be 0)."""
     lam = (1.0 + 1.0 / m) * b / t
     if math.isinf(df_com):
-        return math.inf if lam == 0.0 else (m - 1) / (lam * lam)
+        if lam == 0.0:
+            return math.inf
+        l2 = lam * lam
+        if l2 >= _DBL_MIN:
+            return (m - 1) / l2
+        inv = 1.0 / lam                                    # inf if lam is subnormal: df beyond the double range
+        return (m - 1) * inv * inv
     one_minus = ubar / t                                   # = 1 - lambda without cancellation
     tmp = one_minus * (1.0 + df_com) * df_com
-    return (m - 1) * tmp / ((df_com + 3.0) * (m - 1) + lam * lam * tmp)
+    if math.isfinite(tmp):
+        return (m - 1) * tmp / ((df_com + 3.0) * (m - 1) + lam * lam * tmp)
+    # nu_com so large that nu_obs overflows: the same expression divided through by tmp (no inf / inf)
+    return (m - 1) / ((df_com + 3.0) / (1.0 + df_com) / df_com / one_minus * (m - 1) + lam * lam)
 
 
 def pool_scalar(Q: Sequence[float], U: Sequence[float], df_com: float, *, null: float = 0.0,
@@ -318,17 +337,28 @@ def pool_scalar(Q: Sequence[float], U: Sequence[float], df_com: float, *, null: 
         return _fail(out, "invalid", "null")
     if not (0.0 < level < 1.0):
         return _fail(out, "invalid", "level")
-    qbar = math.fsum(qf) / m
-    ubar = math.fsum(uf) / m
-    b = math.fsum((x - qbar) ** 2 for x in qf) / (m - 1)
+    try:                                        # math.fsum / ** raise OverflowError beyond the double range
+        qbar = math.fsum(qf) / m
+        ubar = math.fsum(uf) / m
+        b = math.fsum((x - qbar) * (x - qbar) for x in qf) / (m - 1)
+    except OverflowError:
+        return _fail(out, "nonestimable", "not_representable")
+    differ = any(x != qf[0] for x in qf)       # identity of the estimates, not b == 0 (b can underflow to 0)
     if ubar == 0.0:
-        return _fail(out, "nonestimable", "zero_total_variance" if b == 0.0 else "zero_within_variance",
+        return _fail(out, "nonestimable", "zero_within_variance" if differ else "zero_total_variance",
                      keep=dict(qbar=qbar, ubar=ubar, b=b))
     t = ubar + (1.0 + 1.0 / m) * b
+    if not (math.isfinite(b) and math.isfinite(t)):
+        return _fail(out, "nonestimable", "not_representable", keep=dict(qbar=qbar, ubar=ubar))
     df = barnard_rubin_df(m, b, t, ubar, dfc)
     riv = (1.0 + 1.0 / m) * b / ubar
     lam = (1.0 + 1.0 / m) * b / t
-    fmi = lam if math.isinf(df) else (riv + 2.0 / (df + 3.0)) / (riv + 1.0)
+    if math.isinf(df):
+        fmi = lam
+    elif math.isfinite(riv):
+        fmi = (riv + 2.0 / (df + 3.0)) / (riv + 1.0)
+    else:                                       # riv overflows (ubar tiny): same quantity as lambda + 2/(df+3) ubar/t
+        fmi = lam + 2.0 / (df + 3.0) * (ubar / t)
     se = math.sqrt(t)
     stat = (qbar - float(null)) / se
     lp = log_p_t(stat, df, alternative)
@@ -337,9 +367,16 @@ def pool_scalar(Q: Sequence[float], U: Sequence[float], df_com: float, *, null: 
     out.riv, out.lambda_, out.df, out.fmi = riv, lam, df, fmi
     out.stat, out.log_p, out.p = stat, lp, math.exp(lp)
     out.ci_low, out.ci_high = qbar - crit * se, qbar + crit * se
-    if b == 0.0:
+    if not differ:
         out.notes.append("No between-imputation variance (b = 0): the estimates are identical across imputations"
                          + (" (normal reference distribution)." if math.isinf(df) else "."))
+    elif b == 0.0:
+        out.notes.append("The estimates differ between imputations, but their between-imputation variance is below the "
+                         "double-precision range (b = 0 in arithmetic)"
+                         + (": normal reference distribution." if math.isinf(df) else "."))
+    elif math.isinf(df) and math.isinf(dfc):
+        out.notes.append("The Barnard-Rubin / Rubin df exceeds the double-precision range (between-imputation "
+                         "variance tiny but positive): normal reference distribution, the limit as df -> infinity.")
     if math.isinf(crit):
         out.notes.append("The pooled df is so small that the interval is unbounded.")
     if out.p == 0.0:
@@ -388,19 +425,43 @@ class VectorPool:
                 "scalars": [s.to_dict() for s in self.scalars], "notes": list(self.notes)}
 
 
-def _sym_tol(A: np.ndarray) -> float:
-    return 64.0 * EPS * max(1.0, float(np.max(np.abs(A)))) if A.size else 0.0
+SYM_CORR_CAP = 1e-6     # asymmetry above this in correlation units is never rounding (see _asymmetric)
+
+
+def _asymmetric(A: np.ndarray) -> bool:
+    """True when A is asymmetric beyond rounding (v1.5.1, SX150-AUD-004). Judged on the correlation scale, so the
+    check does not depend on the units of any parameter (A and D A D give the same answer, a zero matrix is
+    symmetric): |A_ij - A_ji| / sqrt(A_ii A_jj) <= 64 eps max(1, kappa) (capped at SYM_CORR_CAP), kappa the condition
+    number of the correlation-scaled symmetric part. The kappa factor is the backward-error size of the asymmetry that
+    a computed inverse / sandwich product carries (R: solve(Hessian) of multinom, B M B of HC covariances); measured
+    on 6,600 route-type R covariances it stayed below 2.8 eps kappa (docs/v1.5.1/WS_MCAR_NOTES.md). Asymmetry in a
+    row whose variance is 0 is never rounding. Diagonal entries are already known finite and >= 0."""
+    D = np.abs(A - A.T)
+    if not D.size or float(np.max(D)) == 0.0:
+        return False
+    d = np.diag(A).astype(float)
+    pos = d > 0
+    if np.any(D[~pos, :] > 0) or np.any(D[:, ~pos] > 0):
+        return True
+    s = np.sqrt(d[pos])
+    Dc = D[np.ix_(pos, pos)] / np.outer(s, s)
+    S = (A + A.T)[np.ix_(pos, pos)] / 2.0 / np.outer(s, s)
+    ev = np.linalg.eigvalsh(S)
+    kappa = float(ev[-1] / ev[0]) if ev[0] > 0 else math.inf
+    tol = min(64.0 * EPS * max(1.0, kappa), SYM_CORR_CAP)
+    return float(np.max(Dc)) > tol
 
 
 def check_covariance(A: np.ndarray) -> str:
-    """'' when A is a valid covariance matrix: finite, symmetric to rounding (|A - A'| <= 64 eps max|A|: R's vcov is
-    symmetric up to the rounding of its products) and positive semi-definite to rounding (smallest eigenvalue >=
-    -100 k eps ||A||_2: the backward error of a symmetric eigensolver is c k eps ||A||_2)."""
+    """'' when A is a valid covariance matrix: finite, symmetric to rounding (`_asymmetric`: on the correlation scale,
+    relative to the conditioning; R's vcov is symmetric up to the rounding of its products) and positive
+    semi-definite to rounding (smallest eigenvalue >= -100 k eps ||A||_2: the backward error of a symmetric
+    eigensolver is c k eps ||A||_2)."""
     if not np.all(np.isfinite(A)):
         return "nonfinite"
     if np.any(np.diag(A) < 0):
         return "negative_variance"
-    if np.max(np.abs(A - A.T), initial=0.0) > _sym_tol(A):
+    if _asymmetric(A):
         return "asymmetric_covariance"
     ev = np.linalg.eigvalsh((A + A.T) / 2.0)
     if ev.size and ev[0] < -100.0 * A.shape[0] * EPS * max(abs(ev[-1]), abs(ev[0])):
@@ -448,7 +509,10 @@ def pool_vector(Q: Sequence[Sequence[float]], U: Sequence[Sequence[Sequence[floa
         return _vfail(out, "invalid", "dfcom")
     out.df_com = dfc
     out.Q, out.U = Qm, Um
-    qbar = np.array([math.fsum(Qm[:, j]) / m for j in range(k)])
+    try:
+        qbar = np.array([math.fsum(Qm[:, j]) / m for j in range(k)])
+    except OverflowError:                       # intermediate overflow of the estimates' sum
+        return _vfail(out, "nonestimable", "not_representable")
     ubar = Um.mean(axis=0)
     dev = Qm - qbar
     B = dev.T @ dev / (m - 1)
@@ -511,7 +575,7 @@ class WaldTest:
     def to_dict(self) -> dict[str, Any]:
         return {"status": self.status, "reason": self.reason, "method": self.method, "tested": list(self.tested),
                 "m": self.m, "F": self.F, "F_untruncated": self.F_untruncated, "df1": self.df1, "df2": _inf(self.df2),
-                "riv": self.riv, "log_p": self.log_p, "p": self.p, "df_com": _inf(self.df_com),
+                "riv": _inf(self.riv), "log_p": self.log_p, "p": self.p, "df_com": _inf(self.df_com),
                 "notes": list(self.notes)}
 
 
@@ -566,30 +630,60 @@ def d1(Q: np.ndarray, U: np.ndarray, df_com: float, *, null: Sequence[float] | N
             v = 4.0   # limit of Reiter's df as k(m - 1) -> 4 from above (the value mitml 0.4-5 returns)
             out.notes.append("df2 = 4: the limit of the Reiter (2007) df at k(m - 1) = 4.")
         else:
-            a = r * t / (t - 2.0)
-            vstar = (dfc + 1.0) / (dfc + 3.0) * dfc
-            c0 = 1.0 / (t - 4.0)
-            c1 = vstar - 2.0 * (1.0 + a)
-            c2 = vstar - 4.0 * (1.0 + a)
-            z = (1.0 / c2 + c0 * (a * a * c1 / ((1.0 + a) ** 2 * c2)) + c0 * (8.0 * a * a * c1 / ((1.0 + a) * c2 * c2)
-                 + 4.0 * a * a / ((1.0 + a) * c2)) + c0 * (4.0 * a * a / (c2 * c1) + 16.0 * a * a * c1 / c2 ** 3)
-                 + c0 * (8.0 * a * a / (c2 * c2)))
-            v = 4.0 + 1.0 / z
+            v = reiter_df(r, t, dfc)
+            if not (v > 0):                     # the expression is negative / undefined here: never an invented df
+                return _wfail(out, "nonestimable", "reiter_domain")
         out.notes.append("df2: Reiter (2007) small-sample degrees of freedom (complete-data df finite).")
     elif r == 0.0:
         v = math.inf
         out.notes.append("No between-imputation variance: chi-square reference (df2 infinite).")
     elif t > 4:
-        v = 4.0 + (t - 4.0) * (1.0 + (1.0 - 2.0 / t) / r) ** 2
+        w = 1.0 + (1.0 - 2.0 / t) / r
+        v = 4.0 + (t - 4.0) * (w * w)           # w * w is +inf (never OverflowError) when r is tiny: chi-square limit
     else:
-        v = t * (1.0 + 1.0 / k) * (1.0 + 1.0 / r) ** 2 / 2.0
+        w = 1.0 + 1.0 / r
+        v = t * (1.0 + 1.0 / k) * (w * w) / 2.0
     if not (v > 0) or math.isnan(v):
         return _wfail(out, "nonestimable", "reiter_t_lt_4")
+    if math.isinf(v) and r > 0.0:
+        out.notes.append("df2 exceeds the double-precision range (between-imputation variability tiny but positive): "
+                         "chi-square / k reference, the limit as df2 -> infinity.")
     out.F = out.F_untruncated = fval
     out.df2, out.riv = v, r
     out.log_p = log_p_f(fval, float(k), v)
     out.p = math.exp(out.log_p)
     return out
+
+
+def reiter_df(r: float, t: float, dfc: float) -> float:
+    """Reiter (2007) small-sample denominator df of D1 (mitml 0.4-5 expression) for t = k(m - 1) > 4, finite
+    complete-data df `dfc` and average relative increase in variance r >= 0 (SX150-AUD-006):
+
+      a = r t / (t - 2), v* = (dfc + 1) / (dfc + 3) dfc, c0 = 1 / (t - 4), c1 = v* - 2(1 + a), c2 = v* - 4(1 + a),
+      z = 1/c2 + c0 [a^2 c1 / ((1+a)^2 c2) + 8 a^2 c1 / ((1+a) c2^2) + 4 a^2 / ((1+a) c2) + 4 a^2 / (c2 c1)
+          + 16 a^2 c1 / c2^3 + 8 a^2 / c2^2],  v = 4 + 1/z.
+
+    c1 and c2 are formed as (v* - 2) - 2a and (v* - 4) - 4a, so that they are exact when v* = 2 or 4 (dfc = 3 gives
+    v* = 2 exactly). Limits instead of a division by zero: a = 0 -> z = 1/c2, v = v* (every other term carries a^2,
+    and along a -> 0 with v* = 2 the term 4 a^2 / (c2 c1) = -2a / c2 -> 0 as well); c1 = 0 or c2 = 0 with a > 0 is a
+    pole of z, where v -> 4 (1/z -> 0 from both sides). A result <= 0 or NaN is returned as such: the caller refuses."""
+    a = r * t / (t - 2.0)
+    vstar = (dfc + 1.0) / (dfc + 3.0) * dfc
+    c1 = (vstar - 2.0) - 2.0 * a
+    c2 = (vstar - 4.0) - 4.0 * a
+    if a * a == 0.0:                                     # a = 0, or a^2 below the double range: z = 1/c2
+        return 4.0 + c2                                  # = v* - 4a (= v* at a = 0)
+    if c1 == 0.0 or c2 == 0.0:
+        return 4.0
+    c0 = 1.0 / (t - 4.0)
+    z = (1.0 / c2 + c0 * (a * a * c1 / ((1.0 + a) * (1.0 + a) * c2)) + c0 * (8.0 * a * a * c1 / ((1.0 + a) * c2 * c2)
+         + 4.0 * a * a / ((1.0 + a) * c2)) + c0 * (4.0 * a * a / (c2 * c1) + 16.0 * a * a * c1 / (c2 * c2 * c2))
+         + c0 * (8.0 * a * a / (c2 * c2)))
+    if math.isinf(z):                                    # |z| beyond the double range next to a pole: v -> 4
+        return 4.0
+    if z == 0.0 or math.isnan(z):                        # v = +-inf / undefined: refused by the caller
+        return math.nan
+    return 4.0 + 1.0 / z
 
 
 def d2(stats_: Sequence[float], k: int) -> WaldTest:
@@ -612,16 +706,25 @@ def d2(stats_: Sequence[float], k: int) -> WaldTest:
         return _wfail(out, "invalid", "k")
     k = int(k)
     s = [math.sqrt(x) for x in d]
-    sbar = math.fsum(s) / m
-    r = (1.0 + 1.0 / m) * math.fsum((x - sbar) ** 2 for x in s) / (m - 1)
-    raw = (math.fsum(d) / m / k - (m + 1.0) / (m - 1.0) * r) / (1.0 + r)
+    try:                                        # math.fsum raises OverflowError beyond the double range
+        sbar = math.fsum(s) / m
+        r = (1.0 + 1.0 / m) * math.fsum((x - sbar) * (x - sbar) for x in s) / (m - 1)
+        raw = (math.fsum(d) / m / k - (m + 1.0) / (m - 1.0) * r) / (1.0 + r)
+    except OverflowError:
+        return _wfail(out, "nonestimable", "not_representable")
     out.F_untruncated = raw
     out.F = max(raw, 0.0)
     out.df1 = float(k)
-    out.df2 = math.inf if r == 0.0 else k ** (-3.0 / m) * (m - 1) * (1.0 + 1.0 / r) ** 2
+    w = 1.0 + 1.0 / r if r > 0.0 else math.inf
+    # w * w is +inf (never OverflowError) when r is tiny but positive: df2 beyond the double range, whose F(k, df2)
+    # reference is chi-square(k) / k to within double precision (SX150-AUD-010)
+    out.df2 = math.inf if r == 0.0 else k ** (-3.0 / m) * (m - 1) * (w * w)
     out.riv = r
     if raw < 0:
         out.notes.append("The D2 statistic was negative and is truncated at 0 (mice convention).")
+    if r > 0.0 and math.isinf(out.df2):
+        out.notes.append("df2 exceeds the double-precision range (between-imputation variability tiny but positive): "
+                         "chi-square / k reference, the limit as df2 -> infinity.")
     out.log_p = log_p_f(out.F, float(k), out.df2)
     out.p = math.exp(out.log_p)
     return out

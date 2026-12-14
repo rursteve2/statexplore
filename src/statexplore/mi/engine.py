@@ -35,7 +35,7 @@ from ..core.numfmt import fmt_num
 from . import defaults as D
 from . import store
 from .capabilities import MIRefusal, reason
-from .missingness import CellState, FrozenView
+from .missingness import CellState, FrozenView, level_key
 from .plan import ImputationPlan, estimate, require_runnable
 
 ENGINE_SCHEMA = "sx-mi-engine/1"
@@ -48,7 +48,7 @@ def _level_index(view: FrozenView, name: str) -> dict[Any, int]:
     v = view.var(name)
     out = {}
     for k, c in enumerate(v.levels or ()):
-        out[("s", c) if isinstance(c, str) else ("n", float(c))] = k + 1
+        out[level_key(c)] = k + 1
     return out
 
 
@@ -68,7 +68,7 @@ def data_files(plan: ImputationPlan, view: FrozenView) -> tuple[bytes, bytes]:
                 if not o:
                     col.append("")
                 else:
-                    key = ("s", x) if isinstance(x, str) else ("n", float(x))
+                    key = level_key(x)
                     if key not in idx:
                         raise MIRefusal("mi.plan.schema", f"{n}: observed code {x!r} is not a declared level")
                     col.append(str(idx[key]))
