@@ -19,7 +19,10 @@ release notes.
   (p value and one-sided bound); t-tests with an imputed group variable and Tukey post-hoc tests on imputed data are
   refused with a reason; the pooled equivalence / noninferiority test is shown in the standard result tables;
   non-estimable imputations give a typed result instead of an error; back-transformed and predicted values handle the
-  numeric limits correctly; sensitivity comparisons require the complete analysis specification.
+  numeric limits correctly; sensitivity comparisons require the complete analysis specification. Pooled p values stay
+  exact for extreme statistics (no error, NaN or wrong logarithm); interval labels state the exact level (97.5%, not
+  98%); margin tests show p on the correct side of alpha; a pooled one-sided result stored by 1.5.0 is shown with a
+  notice that its stored p value and interval are two-sided; a missing-value code of the wrong type is reported.
 - **Imputation sets.** Data with columns named `row_id`, `.imp` or `.id` can be imputed, stored and exported without
   losing values (export metadata columns get collision-free names); a damaged stored set is shown as unavailable with
   its reason, and damaged archives are refused cleanly.
@@ -28,8 +31,12 @@ release notes.
   whole-number boundaries and the educational design code recruits every arm; p values are never written as
   "p = < ..."; several lesson and exercise corrections. Educational MI code without a binding to the app's own
   imputations is labelled as a different method, never as exact.
-- Release notes and registers for 1.5.1: `docs/v1.5.1/` (corrective workstream notes, superseded-test and historical
-  test-binding records). Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
+- **Compatibility.** Imputation sets saved by 1.5.1 use archive schema 2 and cannot be replayed by 1.5.0 (it refuses
+  them with a reason and keeps their bytes); some recruitment, cluster and allocation numbers change at exact
+  whole-number boundaries; D1 joint tests outside the Reiter formula's domain are refused.
+- [Release notes of 1.5.1](docs/v1.5.1/RELEASE_NOTES_v1.5.1.md) (changes per finding, disclosures, known limitations,
+  decisions and the qualification); registers, workstream notes, superseded-test and historical test-binding records
+  in `docs/v1.5.1/`. Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
 
 **Current version: 1.5.0** (December 2026), stable, for Windows x64, distributed as a portable ZIP (no installer).
 
