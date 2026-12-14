@@ -76,6 +76,7 @@ class SimResult:
     reference: dict[str, dict[str, Any]]            # name -> {"value", "kind": "analytic"|"known truth"|"nominal"}
     payload: dict[str, Any]
     notes: list[str] = field(default_factory=list)
+    labels: dict[str, str] = field(default_factory=dict)    # display label per one_sample / empirical key (optional)
 
     def record(self) -> dict[str, Any]:
         """Everything needed to replay and audit the run (parameters, seed, RNG, counts, failures)."""
@@ -203,15 +204,23 @@ CATALOG: dict[str, SimSpec] = {
                      "posterior draws, no iterations needed for one incomplete variable) and Rubin's rules.",
                      "The true mean of Y (0) is known only because this is a simulation. Observed data cannot tell "
                      "MAR from MNAR; delta is an assumption explored, not an estimate."),
-    "SIM11": SimSpec("SIM11", "Equivalence and noninferiority",
+    "SIM11": SimSpec("SIM11", "Equivalence (TOST) vs a non-significant test",
                      "TOST with prespecified margins vs the mistaken 'non-significant means equivalent'",
                      (_c("n", "n per group", "int", 30, 2, 5000), _c("delta", "True mean difference", "float", 0.0,
                                                                      -100, 100),
                       _c("sd", "Common SD", "float", 1.0, 0, 1e6, open_lo=True),
                       _c("margin", "Equivalence margin (+/-)", "float", 0.5, 0, 1e6, open_lo=True),
-                      _c("alpha", "alpha (each one-sided test)", "float", 0.05, 0.0001, 0.5), _REPS),
-                     "Two independent normal groups with equal SD; pooled t; TOST rejects when the 1 - 2 alpha "
-                     "interval lies within (-margin, margin).",
+                      # SX150-AUD-016: alpha = 0.5 would make the 1 - 2 alpha interval a 0% interval of zero width
+                      # (a degenerate TOST): refused explicitly, never run
+                      _c("alpha", "alpha (each one-sided test)", "float", 0.05, 0.0001, 0.5, open_hi=True,
+                         help="Each one-sided test at alpha; the matching interval is 100(1 - 2 alpha)% "
+                              "(90% for 0.05). alpha must be below 0.5 (at 0.5 the interval has level 0%)."),
+                      _REPS),
+                     "Two independent normal groups with equal SD; pooled t; TOST rejects when the 100(1 - 2 alpha)% "
+                     "interval lies within (-margin, margin). The ordinary comparison is the usual two-sided pooled t "
+                     "test at a FIXED 0.05 (the common mistaken practice), whatever the TOST alpha. Noninferiority (a "
+                     "single one-sided test against one margin) is not simulated here; it is taught in the "
+                     "noninferiority lesson and the Research Design page.",
                      "Equivalence is a conclusion about a prespecified margin, never about a nonsignificant test."),
 }
 
@@ -900,6 +909,51 @@ def mi_norm_mean(x: np.ndarray, y: np.ndarray, miss: np.ndarray, m: int, rng, de
     return qbar, t, nu, lam, b, ubar
 
 
+def expected_cc_bias(mech: str, strength: float, rho: float, g0: float) -> float:
+    """E[Y | Y observed] - E[Y] for this DGP (Y ~ N(0, 1), corr(X, Y) = rho, P(missing) = expit(g0 + strength V)):
+    MCAR 0; MAR (V = X) rho E[X | observed]; MNAR (V = Y) E[Y | observed]; by Gauss-Hermite quadrature."""
+    if mech == "MCAR" or strength == 0:
+        return 0.0
+    nodes, weights = np.polynomial.hermite_e.hermegauss(120)
+    w = weights / weights.sum() * (1 - 1 / (1 + np.exp(-(g0 + strength * nodes))))      # P(observed | V)
+    m = float((w * nodes).sum() / w.sum())
+    return rho * m if mech == "MAR" else m
+
+
+def sim10_notes(mech: str, rho: float, strength: float, delta: float) -> list[str]:
+    """SX150-AUD-017: what THIS setting implies for bias (possible / model-specific, not a universal rule), plus the
+    Monte Carlo uncertainty of the simulated values."""
+    out = []
+    if mech == "MCAR":
+        out.append("MCAR: missingness is unrelated to X and Y, so neither the complete-case mean nor MI is expected to "
+                   "be biased here (expected bias 0); they differ in precision.")
+    elif mech == "MAR":
+        if rho == 0 or strength == 0:
+            why = "rho = 0 (X carries no information about Y)" if rho == 0 else "dependence strength 0"
+            out.append(f"MAR with {why}: in this setting missingness is unrelated to Y, so the complete-case mean is "
+                       "NOT expected to be biased (expected bias 0), and neither is MI. MAR does not by itself imply "
+                       "complete-case bias.")
+        else:
+            out.append(f"MAR on X with rho = {rho:g} and strength = {strength:g}: missingness is related to Y through "
+                       "X, so the complete-case mean is expected to be biased in this setting (see the analytic "
+                       "expected bias); MI with the correct imputation model (Y given X) is approximately unbiased.")
+    else:
+        if strength == 0:
+            out.append("MNAR selected with dependence strength 0: missingness does not depend on Y, so this run is "
+                       "effectively MCAR and neither method is expected to be biased.")
+        else:
+            out.append(f"MNAR (missingness depends on Y, strength = {strength:g}): in this setting both the "
+                       "complete-case mean and MI under the MAR assumption are expected to be biased; the bias grows "
+                       "with the strength of the dependence" + (" (with rho = 0, X cannot help and MI's bias is about "
+                                                                  "the complete-case bias)" if rho == 0 else
+                                                                  " and X only partly corrects it") + ".")
+    out.append("Simulated biases carry Monte Carlo error: compare each with its Monte Carlo SE (a bias within about "
+               "2 MCSE of 0 is consistent with no bias at this number of replications).")
+    out.append("A delta shift is a sensitivity assumption: the data cannot say which delta is right"
+               + (f" (here delta = {delta:g} is added to every imputed value)." if delta else "."))
+    return out
+
+
 def _sim10(p, rng, ctl) -> SimResult:
     n, rho, mech, s, frac, m, delta = (p["n"], p["rho"], p["mechanism"], p["strength"], p["frac"], p["m"],
                                        p["delta"])
@@ -945,9 +999,11 @@ def _sim10(p, rng, ctl) -> SimResult:
     r.reference = {"true_mean_of_Y": {"value": 0.0, "kind": "known truth (simulation only)"},
                    "nominal_coverage": {"value": 0.95, "kind": "nominal"}}
     r.one_sample = {"intercept_of_missingness_model": g0}
-    r.notes.append("Under MAR the imputation model (Y given X) is correct, so MI is approximately unbiased while the "
-                   "complete-case mean is biased; under MNAR both are biased. A delta shift is a sensitivity "
-                   "assumption: the data cannot say which delta is right.")
+    cc_bias = expected_cc_bias(mech, s, rho, g0)
+    r.reference["expected_bias_complete_case"] = {"value": cc_bias, "kind": "analytic for this data-generating "
+                                                  "process (1-D quadrature)"}
+    r.notes += sim10_notes(mech, rho, s, delta)
+    r.labels = {"expected_bias_complete_case": "expected complete-case bias (analytic, this setting)"}
     keys = [k for k in ("complete_case", "MI", "MI_delta") if f"bias_{k}" in r.empirical]
     r.payload = _payload(f"Bias of the estimated mean of Y ({mech})", "method",
                          [{"kind": "bars", "labels": keys,
@@ -964,6 +1020,11 @@ def _sim10(p, rng, ctl) -> SimResult:
 
 # ---- SIM11 ----------------------------------------------------------------------------------------------------------
 
+def level_text(level: float) -> str:
+    """A confidence level as a percentage for labels (0.9 -> '90%', 0.998 -> '99.8%'); exact for the allowed alphas."""
+    return f"{round(100 * level, 10):g}%"
+
+
 def _sim11(p, rng, ctl) -> SimResult:
     n, d, sd, mg, alpha = p["n"], p["delta"], p["sd"], p["margin"], p["alpha"]
     df = 2 * n - 2
@@ -979,19 +1040,27 @@ def _sim11(p, rng, ctl) -> SimResult:
         lo, hi = diff - qt * se, diff + qt * se
         eq.append((lo > -mg) & (hi < mg))
         nonsig.append(np.abs(diff / se) < q2)
-        if first is None:
-            first = {"difference": float(diff[0]), "ci90_low": float(lo[0]), "ci90_high": float(hi[0])}
+        if first is None:     # SX150-AUD-016: the interval's level is 1 - 2 alpha, recorded explicitly (not "90%")
+            first = {"difference": float(diff[0]), "ci_low": float(lo[0]), "ci_high": float(hi[0]),
+                     "ci_level": 1 - 2 * alpha}
     e, ns = np.concatenate(eq), np.concatenate(nonsig)
     r = _blank()
     r.reps_completed = len(e)
     r.one_sample = first or {}
+    lvl = level_text(1 - 2 * alpha)
+    r.labels = {"difference": "difference (group 2 - group 1)", "ci_low": f"lower end of the {lvl} interval (TOST)",
+                "ci_high": f"upper end of the {lvl} interval (TOST)",
+                "ci_level": "confidence level of the TOST interval (1 - 2 alpha)",
+                "equivalence_declared_TOST": f"equivalence declared (TOST, {lvl} interval inside the margins)",
+                "nonsignificant_ordinary_t": "ordinary two-sided t test non-significant (p > .05, fixed)"}
     r.empirical = {"equivalence_declared_TOST": _prop_q(e), "nonsignificant_ordinary_t": _prop_q(ns)}
     r.reference = {"true_difference": {"value": d, "kind": "known truth (simulation only)"}}
     if abs(d) >= mg:
         r.reference["TOST_size_bound"] = {"value": alpha, "kind": "upper bound when the true difference is at or "
                                                                     "outside the margin"}
     r.notes.append("A non-significant ordinary test happens often when n is small even if the difference is outside "
-                   "the margin; only TOST (the 1 - 2 alpha interval inside the margins) supports equivalence.")
+                   f"the margin; only TOST (here the {lvl} interval, 1 - 2 alpha with alpha = {alpha:g}, inside the "
+                   "margins) supports equivalence. The ordinary test uses a fixed two-sided 0.05.")
     r.payload = _payload("Equivalence declared vs non-significant", "decision",
                          [{"kind": "bars", "labels": ["TOST equivalence", "ordinary test p > .05"],
                            "values": [r.empirical["equivalence_declared_TOST"]["estimate"],

@@ -1,6 +1,6 @@
 {
   "id": "concept.missing_mechanisms",
-  "version": 1,
+  "version": 2,
   "kind": "concept",
   "status": "generic",
   "title": "Missing-data mechanisms: MCAR, MAR and MNAR",
@@ -92,7 +92,7 @@
       {
         "id": "outcome",
         "heading": "Missing outcomes versus covariates",
-        "text": "If only the outcome is missing and missingness depends on covariates in the model, complete-case regression is valid, and MI adds little unless auxiliary variables are used. If missingness depends on the outcome itself (MNAR for Y), both complete-case analysis and standard MI are biased."
+        "text": "If only the outcome is missing and missingness depends on covariates in the model, complete-case regression is valid, and MI adds little unless auxiliary variables are used. If missingness depends on the outcome itself (MNAR for Y), complete-case analysis and standard MI are generally biased, more so the stronger the dependence (exceptions exist: no dependence at all, or odds ratios of a logistic model when missingness depends only on the binary outcome)."
       },
       {
         "id": "sensitivity",

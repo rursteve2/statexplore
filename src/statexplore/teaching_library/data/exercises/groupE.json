@@ -130,7 +130,7 @@
     "lessons": [
       "power.P04"
     ],
-    "prompt": "You plan a test of p0 = 0.05 against p1 = 0.10, and StatExplore's minimal n gives about 3 expected events under the null. What should you do?",
+    "prompt": "You plan a test of p0 = 0.05 against p1 = 0.15 (two-sided alpha 0.05, 80% power), and StatExplore's minimal n gives about 3 expected events under the null. What should you do?",
     "mode": "choice",
     "options": [
       "Report the n; the approximation is exact.",

@@ -290,7 +290,10 @@ def _bound_text(v: float, refs: Sequence[float], text: str, pol: Policy) -> str:
     s = shown_value(text)
     for r in refs:
         if s is not None and ((s > r) != (v > r) or (s < r) != (v < r)):
-            return ("< " if v < r else "> ") + fmt_num(r, policy=pol)
+            rt = fmt_num(r, policy=pol)
+            if shown_value(rt) != r:      # SX150-AUD-019 (sibling): the bound is the exact reference, never rounded
+                rt = raw(r)
+            return ("< " if v < r else "> ") + rt
     return text
 
 
@@ -447,9 +450,20 @@ def fmt_interval(est, lo, hi, *, policy: Policy | None = None, kind: str = "esti
 
 
 def _floor_text(f: float) -> str:
-    """1e-300 -> '1e-300' (the v1.4 text of the p floor)."""
-    m, e = f"{f:.0e}".split("e")
+    """1e-300 -> '1e-300' (the v1.4 text of the p floor). SX150-AUD-019: the EXACT floor (its shortest round-trip
+    digits), never rounded: v1.5.0 rounded a floor of 1.49e-10 to '1e-10', so p = 1.4e-10 read '< 1e-10' (false)."""
+    t = repr(float(f))
+    if "e" not in t:
+        return t
+    m, e = t.split("e")
     return f"{m}e{int(e)}"
+
+
+def p_phrase(p, *, log10_p: float | None = None, policy: Policy | None = None, refs: Iterable[float] = ()) -> str:
+    """'p = 0.0123', or 'p < 1e-300 (log10 p = -412.35)' for a bound (SX150-AUD-018: an inequality is never written
+    after '=', e.g. not 'p = < 1e-300'). Same text as fmt_p after the relation."""
+    t = fmt_p(p, log10_p=log10_p, policy=policy, refs=refs)
+    return f"p {t}" if t.startswith(("<", ">")) else f"p = {t}"
 
 
 def fmt_p(p, *, log10_p: float | None = None, policy: Policy | None = None, refs: Iterable[float] = ()) -> str:

@@ -136,6 +136,12 @@ def _pt(p: float, lp: float | None = None, refs=()) -> str:
     return numfmt.fmt_p(p, log10_p=log10, refs=refs)
 
 
+def _pp(p: float, lp: float | None = None, refs=(), name: str = "p") -> str:
+    """'p = 0.0123' or 'p < 1e-300 (...)': a bound is never written after '=' (SX150-AUD-018)."""
+    t = _pt(p, lp, refs)
+    return f"{name} {t}" if t.startswith(("<", ">")) else f"{name} = {t}"
+
+
 def _nv(v: float) -> str:
     from ..core import numfmt
 
@@ -154,13 +160,13 @@ def _from_searches(project: Project, alpha: float) -> list[Example]:
         key = ["log_p", "idx"] if "log_p" in df else ["p", "idx"]      # AUD134-02: log tails order underflowed p
         for _, r in df[df["sig_adj"]].sort_values(key, kind="stable").head(5).iterrows():
             out.append(Example("Significant interaction (after adjustment)", r["formula"],
-                               f"p = {_pt(r['p'], r.get('log_p'), (alpha,))}, adjusted p = {_pt(r['p_adj'], r.get('log_p_adj'), (alpha,))}; "
+                               f"{_pp(r['p'], r.get('log_p'), (alpha,))}, {_pp(r['p_adj'], r.get('log_p_adj'), (alpha,), 'adjusted p')}; "
                                f"{r['interaction']}",
                                f"search {run.id} #{int(r['idx'])}"))
         lost = df[df["sig_raw"] & ~df["sig_adj"]].sort_values(key, kind="stable").head(5)
         for _, r in lost.iterrows():
             out.append(Example("Significant before but not after multiple-testing adjustment", r["formula"],
-                               f"p = {_pt(r['p'], r.get('log_p'), (alpha,))} but adjusted p = {_pt(r['p_adj'], r.get('log_p_adj'), (alpha,))} "
+                               f"{_pp(r['p'], r.get('log_p'), (alpha,))} but {_pp(r['p_adj'], r.get('log_p_adj'), (alpha,), 'adjusted p')} "
                                f"({fam.correction}); "
                                f"{len(df[df['in_family']])} tests in the family",
                                f"search {run.id} #{int(r['idx'])}"))
@@ -188,7 +194,7 @@ def _item_detail(x: dict[str, Any]) -> str:
     if st.get("name") and st.get("value") is not None:
         parts.append(f"{st['name']} = {_nv(st['value'])}")
     if x.get("p") is not None:
-        parts.append(f"p = {_pt(x['p'])}")
+        parts.append(f"{_pp(x['p'])}")
     if x.get("value") is not None and not x.get("p"):
         parts.append(f"value = {_nv(x['value'])}")
     rule = f" (rule: {x['rule']})" if x.get("rule") else ""

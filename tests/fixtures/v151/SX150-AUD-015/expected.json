@@ -1,0 +1,109 @@
+{
+ "audit_anova_k3": {
+  "expected": {
+   "analysable": [
+    53,
+    53,
+    53
+   ],
+   "clusters": [
+    10,
+    10,
+    10
+   ],
+   "recruited": [
+    67,
+    67,
+    67
+   ]
+  },
+  "n": 159,
+  "spec": {
+   "attrition": 0.2,
+   "cluster_size": 10,
+   "design": "anova",
+   "effect": 0.25,
+   "icc": 0.05,
+   "k": 3
+  }
+ },
+ "audit_two_t_ratio2": {
+  "expected": {
+   "analysable": [
+    48,
+    96
+   ],
+   "clusters": [
+    9,
+    18
+   ],
+   "recruited": [
+    60,
+    120
+   ]
+  },
+  "n": 48,
+  "spec": {
+   "attrition": 0.2,
+   "cluster_size": 10,
+   "design": "two_t",
+   "effect": 0.5,
+   "icc": 0.05,
+   "ratio": 2.0
+  }
+ },
+ "boundary_attrition_0.3_n21": {
+  "expected": {
+   "analysable": [
+    21
+   ],
+   "recruited": [
+    30
+   ]
+  },
+  "n": 21,
+  "spec": {
+   "attrition": 0.3,
+   "design": "one_t",
+   "effect": 0.5
+  }
+ },
+ "boundary_icc_0.1_m2_n100": {
+  "expected": {
+   "analysable": [
+    100
+   ],
+   "clusters": [
+    55
+   ],
+   "recruited": [
+    100
+   ]
+  },
+  "n": 100,
+  "spec": {
+   "cluster_size": 2,
+   "design": "one_t",
+   "effect": 0.3,
+   "icc": 0.1
+  }
+ },
+ "boundary_ratio_1.1_n50": {
+  "expected": {
+   "analysable": [
+    50,
+    55
+   ],
+   "recruited": [
+    50,
+    55
+   ]
+  },
+  "n": 50,
+  "spec": {
+   "design": "two_t",
+   "effect": 0.4,
+   "ratio": 1.1
+  }
+ }
+}

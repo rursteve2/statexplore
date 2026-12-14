@@ -859,17 +859,18 @@ class TeachingStudio2Page(QWidget):
         h = [f"<p><b>Text alternative:</b> {html.escape(res.payload.get('alt_text', ''))}</p>",
              "<h4>Repeated-sampling (Monte Carlo) results</h4><table border='1' cellpadding='3'><tr><th>quantity</th>"
              "<th>simulated</th><th>Monte Carlo SE</th></tr>"]
+        lab = getattr(res, "labels", None) or {}      # SX150-AUD-016: display labels (e.g. the dynamic CI level)
         for k, q in res.empirical.items():
-            h.append(f"<tr><td>{html.escape(k)}</td><td>{R.fmt_value(q['estimate'])}</td>"
+            h.append(f"<tr><td>{html.escape(lab.get(k, k))}</td><td>{R.fmt_value(q['estimate'])}</td>"
                      f"<td>{R.fmt_value(q['mc_se'], 'se')}</td></tr>")
         h.append("</table><h4>Reference (analytic / known truth of the simulation)</h4><ul>")
         for k, v in res.reference.items():
             val = "undefined" if v["value"] is None else R.fmt_value(v["value"])
-            h.append(f"<li>{html.escape(k)}: {val} ({html.escape(v['kind'])})</li>")
+            h.append(f"<li>{html.escape(lab.get(k, k))}: {val} ({html.escape(v['kind'])})</li>")
         h.append("</ul><h4>One simulated sample</h4><ul>")
         for k, v in res.one_sample.items():
             if isinstance(v, (int, float)) and not isinstance(v, bool):
-                h.append(f"<li>{html.escape(k)}: {R.fmt_value(v)}</li>")
+                h.append(f"<li>{html.escape(lab.get(k, k))}: {R.fmt_value(v)}</li>")
         h.append("</ul>" + "".join(f"<p><i>{html.escape(n)}</i></p>" for n in res.notes))
         h.append(f"<p><small>Record: <code>{html.escape(json.dumps(rec, default=str))}</code></small></p>")
         self.sim_text.setHtml("".join(h))

@@ -30,6 +30,7 @@ from __future__ import annotations
 import functools
 import math
 from dataclasses import asdict, dataclass, field
+from fractions import Fraction
 from typing import Any
 
 DESIGNS = {
@@ -286,7 +287,13 @@ def n2_of(spec: DesignSpec, n: int) -> int:
 
 
 def _n2(spec: DesignSpec, n: int) -> int:
-    return math.ceil(spec.ratio * n) if spec.design in ("two_t", "two_prop") else 0
+    return n2_exact(spec.ratio, n) if spec.design in ("two_t", "two_prop") else 0
+
+
+def n2_exact(ratio: float, n: int) -> int:
+    """n2 = ceil(ratio n) in exact arithmetic on the entered ratio (SX151-TEACH-A01: 1.1 * 50 is 55.000000000000007 in
+    binary floating point and ceil() gave 56)."""
+    return math.ceil(Fraction(repr(float(ratio))) * int(n))
 
 
 @_controlled
@@ -376,34 +383,50 @@ def _start(spec: DesignSpec) -> tuple[int, int]:
     return 4, 1
 
 
+def entered(x: float) -> Fraction:
+    """SX151-TEACH-A01: the decimal a proportion was entered as (the shortest repr of the float: 0.3 -> 3/10), so the
+    whole-number roundings below are exact. In binary floating point 21 / (1 - 0.3) is 30.000000000000004 and
+    ceil() recruited 31 instead of 30 (one participant per arm too many at every exact boundary)."""
+    return Fraction(repr(float(x)))
+
+
+def inflate(n_arm: int, attrition: float) -> int:
+    """Recruited count of one arm: the smallest whole number r with r (1 - attrition) >= n_arm, i.e.
+    ceil(n_arm / (1 - attrition)) evaluated in exact rational arithmetic on the entered attrition."""
+    return math.ceil(Fraction(int(n_arm)) / (1 - entered(attrition)))
+
+
+def design_effect_exact(m: int, icc: float) -> Fraction:
+    """DE = 1 + (m - 1) ICC as an exact fraction of the entered ICC."""
+    return 1 + (int(m) - 1) * entered(icc)
+
+
+def clusters_for(n_arm: int, m: int, icc: float) -> int:
+    """Whole clusters of size m for one arm of n_arm participants: ceil(n_arm DE / m), exact (SX151-TEACH-A01)."""
+    return math.ceil(Fraction(int(n_arm)) * design_effect_exact(m, icc) / int(m))
+
+
 @_controlled
 def recruited_arms(spec: DesignSpec, n: int) -> list[int]:
-    """Recruited count per arm (attrition, ceiling per arm)."""
+    """Recruited count per arm (attrition, ceiling per arm, exact arithmetic)."""
     _checked(spec)
     n = _n_at(spec, n)
     a = spec.attrition
     n2 = _n2(spec, n)
     if n2:
-        return [math.ceil(n / (1 - a)), math.ceil(n2 / (1 - a))]
+        return [inflate(n, a), inflate(n2, a)]
     if spec.design == "anova":
-        return [math.ceil((n // spec.k) / (1 - a))] * spec.k
-    return [math.ceil(n / (1 - a))]
+        return [inflate(n // spec.k, a)] * spec.k
+    return [inflate(n, a)]
 
 
 @_controlled
 def recruitment(spec: DesignSpec, n: int) -> dict[str, int]:
-    """Analysable and recruited counts for analysable size n (attrition per arm, ceiling)."""
+    """Analysable and recruited counts for analysable size n (attrition per arm, ceiling, exact arithmetic)."""
     _checked(spec)
     n = _n_at(spec, n)
-    a = spec.attrition
     n2 = _n2(spec, n)
-    if n2:
-        rec = math.ceil(n / (1 - a)) + math.ceil(n2 / (1 - a))
-    elif spec.design == "anova":
-        rec = spec.k * math.ceil((n // spec.k) / (1 - a))
-    else:
-        rec = math.ceil(n / (1 - a))
-    return {"n1": n, "n2": n2, "total_analyzable": n + n2, "recruited": rec}
+    return {"n1": n, "n2": n2, "total_analyzable": n + n2, "recruited": sum(recruited_arms(spec, n))}
 
 
 @_controlled
@@ -417,7 +440,7 @@ def cluster(spec: DesignSpec, effective_n: int | list[int]) -> dict[str, Any] | 
     de = 1 + (m - 1) * spec.icc
     arms = [_whole(a, "Effective n", 1, 10 ** 15)
             for a in ([effective_n] if not isinstance(effective_n, (list, tuple)) else effective_n)]
-    per_arm = [math.ceil(a * de / m) for a in arms]
+    per_arm = [clusters_for(a, m, spec.icc) for a in arms]
     clusters = sum(per_arm)
     return {"cluster_size": m, "icc": spec.icc, "design_effect": de, "clusters": clusters,
             "clusters_per_arm": per_arm, "participants": clusters * m, "effective_n": clusters * m / de,
@@ -469,8 +492,12 @@ def _two_prop_power_vec(spec: DesignSpec, n: "np.ndarray") -> "np.ndarray":
 
     st = _st()
     crit = st.norm.isf(spec.alpha / spec.sides)
+    fr = Fraction(repr(float(spec.ratio)))
+    if fr.numerator * (MAX_N + 1) < 2 ** 62:          # exact whole-number arithmetic (SX151-TEACH-A01)
+        n2 = ((n.astype(np.int64) * fr.numerator + fr.denominator - 1) // fr.denominator).astype(float)
+    else:
+        n2 = np.array([float(n2_exact(spec.ratio, int(v))) for v in n])
     n = n.astype(float)
-    n2 = np.ceil(spec.ratio * n)
     p0, p1 = spec.p0, spec.effect
     pool = (n * p0 + n2 * p1) / (n + n2)
     se0 = np.sqrt(pool * (1 - pool) * (1 / n + 1 / n2))
@@ -685,6 +712,58 @@ def _report(spec: DesignSpec, n: int | None = None) -> dict[str, Any]:
     return out
 
 
+def r_n2_def(ratio: float) -> str:
+    """R definition of n2_of(n) = ceil(ratio n) in whole-number arithmetic on the entered ratio (P / Q)."""
+    f = entered(ratio)
+    if f.denominator == 1:
+        return f"n2_of <- function(n) {f.numerator} * n   # n2 = ratio x n1"
+    return (f"n2_of <- function(n) ceiling(n * {f.numerator} / {f.denominator})   # = ceiling(ratio * n) in whole numbers "
+            f"(ratio = {f.numerator}/{f.denominator})")
+
+
+def r_recruit_def(attrition: float) -> str:
+    """R definition of recruit(x) = ceil(x / (1 - attrition)) in whole-number arithmetic on the entered attrition
+    (P / Q): ceiling(x * Q / (Q - P)). The quotient of two exactly represented whole numbers is correctly rounded, so
+    it lands on a whole number only when the exact value is one (SX151-TEACH-A01; see r_exact_counts)."""
+    f = entered(attrition)
+    if f == 0:
+        return "recruit <- function(x) x   # no attrition: recruited = analysable"
+    q, d = f.denominator, f.denominator - f.numerator
+    return (f"recruit <- function(x) ceiling(x * {q} / {d})   # = ceiling(x / (1 - {float(attrition)!r})) in whole "
+            f"numbers ({float(attrition)!r} = {f.numerator}/{q})")
+
+
+def r_clusters_def(m: int, icc: float) -> str:
+    """R definition of clusters(x) = ceil(x DE / m) in whole-number arithmetic, DE = 1 + (m - 1) ICC = DN / DD."""
+    de = design_effect_exact(m, icc)
+    return (f"clusters <- function(x) ceiling(x * {de.numerator} / {int(m) * de.denominator})   # = ceiling(x * de / m) "
+            f"in whole numbers (de = {de.numerator}/{de.denominator})")
+
+
+def r_exact_n2(ratio: float, n_max: int) -> bool:
+    """True when R's double evaluation of n2_of() (r_n2_def) is exact for every n up to n_max: n P < 2^53 (the
+    quotient of two exact whole numbers is correctly rounded, and a non-whole exact value is at least 1 / Q from a whole
+    number)."""
+    f = entered(ratio)
+    return f.numerator * int(n_max) < 2 ** 53 and f.denominator < 2 ** 53
+
+
+def r_exact_counts(arms: list[int], attrition: float, m: int, icc: float) -> bool:
+    """True when R's double evaluation of recruit() / clusters() (r_recruit_def / r_clusters_def) gives the exact
+    whole numbers for these analysable arms (it does unless the products exceed 2^53, i.e. absurd decimal inputs)."""
+    f = entered(attrition)
+    q, d = f.denominator, f.denominator - f.numerator
+    de = design_effect_exact(m, icc)
+    for a in arms:
+        r = inflate(a, attrition)
+        if f != 0 and math.ceil(float(a) * float(q) / float(d)) != r:
+            return False
+        if int(m) > 1 and math.ceil(float(r) * float(de.numerator) / float(int(m) * de.denominator)) \
+                != clusters_for(r, m, icc):
+            return False
+    return True
+
+
 _R_NCT = r"""# noncentral t tail as StatExplore computes it: R's pt() where it is exact; beyond ncp 37.62 pt() switches to an
 # approximation, so there (as where SciPy's noncentral t is not finite) the exact identity
 # P(T <= x) = E[Phi(x sqrt(V / df) - ncp)], V ~ chi-square(df), is integrated numerically
@@ -716,9 +795,9 @@ def r_code(spec: DesignSpec, n: int | None = None, displayed: dict[str, Any] | N
             f"alpha <- {spec.alpha!r}; target <- {spec.target!r}; sides <- {spec.sides}; eff <- {e!r}",
             "num <- function(x) sprintf(\"%.15g\", x)"]
     if d in ("one_t", "paired_t", "two_t"):
-        body = [_R_NCT.rstrip("\n"), f"ratio <- {spec.ratio!r}",
+        body = [_R_NCT.rstrip("\n"), f"ratio <- {spec.ratio!r}", r_n2_def(spec.ratio),
                 "power_at <- function(n, e = eff) {",
-                ("  n2 <- ceiling(ratio * n); df <- n + n2 - 2; ncp <- e * sqrt(n * n2 / (n + n2))" if d == "two_t"
+                ("  n2 <- n2_of(n); df <- n + n2 - 2; ncp <- e * sqrt(n * n2 / (n + n2))" if d == "two_t"
                  else "  df <- n - 1; ncp <- e * sqrt(n)"),
                 "  q <- qt(alpha / sides, df, lower.tail = FALSE)",
                 "  if (sides == 2) nct_tail(q, df, ncp, TRUE) + nct_tail(-q, df, ncp, FALSE)",
@@ -739,30 +818,28 @@ def r_code(spec: DesignSpec, n: int | None = None, displayed: dict[str, Any] | N
         body = [f"u <- {spec.u}", "power_at <- function(n, e = eff) pchisq(qchisq(alpha, u, lower.tail = FALSE), u, ncp = n * e^2, "
                 "lower.tail = FALSE)"]
     else:
-        body = [f"p0 <- {spec.p0!r}; ratio <- {spec.ratio!r}",
+        body = [f"p0 <- {spec.p0!r}; ratio <- {spec.ratio!r}", r_n2_def(spec.ratio),
                 "power_at <- function(n, p1 = eff) { crit <- qnorm(alpha / sides, lower.tail = FALSE); delta <- p1 - p0"]
         if d == "one_prop":
             body += ["  se0 <- sqrt(p0 * (1 - p0) / n); se1 <- sqrt(p1 * (1 - p1) / n)"]
         else:
-            body += ["  n2 <- ceiling(ratio * n); pool <- (n * p0 + n2 * p1) / (n + n2)",
+            body += ["  n2 <- n2_of(n); pool <- (n * p0 + n2 * p1) / (n + n2)",
                      "  se0 <- sqrt(pool * (1 - pool) * (1 / n + 1 / n2)); se1 <- sqrt(p0 * (1 - p0) / n + p1 * (1 - p1) / n2)"]
         body += ["  up <- pnorm((crit * se0 - delta) / se1, lower.tail = FALSE); dn <- pnorm((-crit * se0 - delta) / se1)",
                  "  if (sides == 2) up + dn else if (delta > 0) up else dn }  # normal approximation"]
     start, step = _start(spec)
     two = d in ("two_t", "two_prop")
     tail = [f"start <- {start}; step <- {step}; attrition <- {spec.attrition!r}",
-            "counts_at <- function(n) {   # analysable per arm and in total; recruited = ceiling(n_arm / (1 - attrition)) per arm",
-            ("  n2 <- ceiling(ratio * n); c(n1 = n, n2 = n2, total = n + n2, recruited = ceiling(n / (1 - attrition)) + "
-             "ceiling(n2 / (1 - attrition))) }" if two else
-             "  c(n1 = n, n2 = 0, total = n, recruited = k * ceiling((n / k) / (1 - attrition))) }" if d == "anova" else
-             "  c(n1 = n, n2 = 0, total = n, recruited = ceiling(n / (1 - attrition))) }")]
+            r_recruit_def(spec.attrition),
+            "arms_at <- function(n) " + ("c(n, n2_of(n))" if two else "rep(n / k, k)" if d == "anova" else "n")
+            + "   # analysable per arm",
+            "counts_at <- function(n) {   # analysable per arm and in total; recruited = recruit(n_arm) per arm",
+            ("  n2 <- n2_of(n); c(n1 = n, n2 = n2, total = n + n2, recruited = sum(recruit(arms_at(n)))) }" if two
+             else "  c(n1 = n, n2 = 0, total = n, recruited = sum(recruit(arms_at(n)))) }")]
     if spec.cluster_size > 1:
         tail += [f"m <- {int(spec.cluster_size)}; icc <- {spec.icc!r}; de <- 1 + (m - 1) * icc  # design-effect approximation",
-                 "clusters_at <- function(n) {   # whole clusters per arm",
-                 ("  arms <- c(ceiling(n / (1 - attrition)), ceiling(ceiling(ratio * n) / (1 - attrition)))" if two else
-                  "  arms <- rep(ceiling((n / k) / (1 - attrition)), k)" if d == "anova" else
-                  "  arms <- ceiling(n / (1 - attrition))"),
-                 "  sum(ceiling(arms * de / m)) }"]
+                 r_clusters_def(spec.cluster_size, spec.icc),
+                 "clusters_at <- function(n) sum(clusters(recruit(arms_at(n))))   # whole clusters per (recruited) arm"]
     tail += [
         "# ---- minimal n: the first feasible size reaching the target ----",
         "n <- start; while (power_at(n) < target) n <- n + step",
@@ -800,7 +877,7 @@ def _r_mde(spec: DesignSpec) -> list[str]:
     d = spec.design
     if d in ("one_prop", "two_prop"):
         cells = ("c(N * p0, N * (1 - p0), N * p1, N * (1 - p1))" if d == "one_prop" else
-                 "{ n2 <- ceiling(ratio * N); pool <- (N * p0 + n2 * p1) / (N + n2); "
+                 "{ n2 <- n2_of(N); pool <- (N * p0 + n2 * p1) / (N + n2); "
                  "c(N * pool, N * (1 - pool), n2 * pool, n2 * (1 - pool), N * p0, N * (1 - p0), n2 * p1, n2 * (1 - p1)) }")
         return [
             "# ---- MDE (REQ-12): the alternative proportion closest to p0, in the direction entered, reaching the target",

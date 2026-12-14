@@ -1,6 +1,6 @@
 {
   "id": "method.C39",
-  "version": 1,
+  "version": 2,
   "kind": "method",
   "status": "supported",
   "title": "Noninferiority test (raw-unit margin)",
@@ -86,7 +86,7 @@
       {
         "id": "decision",
         "heading": "Decision and alpha",
-        "text": "One one-sided test at alpha (default 0.05; regulatory practice often uses 0.025 one-sided, equivalent to the lower end of a two-sided 95% CI). Noninferior iff p < alpha, equivalently iff the one-sided (1 - alpha) bound lies beyond M. The two-sided (1 - 2 alpha) CI is printed but not used for the decision."
+        "text": "One one-sided test at alpha (default 0.05; regulatory practice often uses 0.025 one-sided, equivalent to the lower end of a two-sided 95% CI for higher-is-better, the upper end for lower-is-better). Noninferior iff p < alpha, equivalently iff the one-sided (1 - alpha) bound lies beyond M. The two-sided (1 - 2 alpha) CI is printed but not used for the decision."
       },
       {
         "id": "assumptions",

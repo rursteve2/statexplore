@@ -111,7 +111,7 @@
     "lessons": [
       "concept.nonsig_vs_equivalence"
     ],
-    "prompt": "Equivalence margin +/- 2 units (prespecified). The difference is 0.4 with 90% CI -0.9 to 1.7 and 95% CI -1.1 to 1.9. What can be concluded at alpha = 0.05?",
+    "prompt": "Equivalence margin +/- 2 units (prespecified). The difference is 0.4 with 90% CI -0.9 to 1.7 and 95% CI -1.15 to 1.95. What can be concluded at alpha = 0.05?",
     "mode": "choice",
     "options": [
       "Not significantly different and equivalent within +/- 2 (the 90% CI lies inside the margin).",

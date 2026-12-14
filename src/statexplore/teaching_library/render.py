@@ -68,6 +68,12 @@ def apa_p(p: Any) -> str:
     if p < 0.001:
         return "p < .001"
     s = f"{p:.3f}"
+    # never round onto / across a conventional level (.05 shown for p = .0499996 reads as not significant): add
+    # digits until the shown value is on the same side of every reference as p (same rule as core.numfmt.fmt_p)
+    k = 3
+    while k < 12 and any((float(s) > r) != (p > r) or (float(s) < r) != (p < r) for r in numfmt.P_REFS):
+        k += 1
+        s = f"{p:.{k}f}"
     return "p = " + (s[1:] if s.startswith("0") else s)
 
 
@@ -248,6 +254,29 @@ def lessons_for_result(result: Any, lib: Library | None = None) -> ResultLink:
 REPORTABLE = ("ok", "warning")
 
 
+def mi_disclosure(result: Any) -> str:
+    """V150-REV-09: a pooled multiple-imputation result restates how it was obtained -- the number of completed data
+    sets m (and the planned number), the imputation method(s) of the confirmed plan and the pooling rule -- read from the
+    SEALED stored record only (never from current settings). Empty for any other result."""
+    if str(getattr(result, "kind", "")) != "mi_pooled":
+        return ""
+    rec = (getattr(result, "values", None) or {}).get("mi_pooled") or {}
+    if not isinstance(rec, dict) or rec.get("m") is None:
+        return ""
+    ident = rec.get("identity") or {}
+    planned = ident.get("m_planned")
+    m = rec.get("m")
+    parts = [f"Multiple imputation: m = {m} completed data sets"
+             + (f" (of {planned} planned)" if planned not in (None, m) else "")]
+    meth = str(ident.get("method_summary") or "").strip()
+    parts.append(f"imputation method(s): {meth}" if meth else "imputation methods: see the stored imputation plan")
+    rule = ("the analysis fitted in each completed data set and pooled by Rubin's rules"
+            + (f" (complete-data df: {rec['df_convention']})" if rec.get("df_convention") else "")
+            + (f"; {rec['pooling_version']}" if rec.get("pooling_version") else ""))
+    parts.append(rule)
+    return "; ".join(parts) + "."
+
+
 def result_report(result: Any, style: str, typed: dict[str, Any] | None = None, dataset: Any = None) -> str:
     """Reporting text for a STORED result in one style. Numbers are the result's own numeric table cells (via
     analysis.reporting.gather: column vocabularies, never free text), formatted through core.numfmt. A failed,
@@ -268,6 +297,9 @@ def result_report(result: Any, style: str, typed: dict[str, Any] | None = None, 
             "clinical": f"{result.title}" + (f"; {n} participants / observations analysed" if n else "") + ".",
             "general": f"{result.title}" + (f"; n = {n}" if n else "") + "."}[style]
     lines.append(head)
+    mi = mi_disclosure(result)
+    if mi:
+        lines.append(mi)
     shown = 0
     for f in fx.rows + fx.effects:
         if not f.has_inference() and f.estimate is None and f.ratio is None:
@@ -317,10 +349,10 @@ def fact_line(f: Any, style: str, conf: float | None) -> str:
         dfs = [d for _n, d in f.df if d is not None]
         dtxt = ", ".join(fmt_value(d, "df") for d in dfs)
         parts.append(f"{name}({dtxt}) = {fmt_value(v, 'stat')}" if dtxt else f"{name} = {fmt_value(v, 'stat')}")
-    if f.p is not None:
-        parts.append(apa_p(f.p) if style == "apa7" else f"p = {numfmt.fmt_p(f.p, log10_p=f.log10_p)}")
+    if f.p is not None:     # SX150-AUD-018: a bound is written 'p < 1e-300 (log10 p = ...)', never 'p = < ...'
+        parts.append(apa_p(f.p) if style == "apa7" else numfmt.p_phrase(f.p, log10_p=f.log10_p))
     if f.p_adj is not None and f.p_adj[1] is not None:
-        parts.append(f"adjusted p ({f.p_adj[0]}) = {numfmt.fmt_p(f.p_adj[1])}")
+        parts.append(f"adjusted {numfmt.p_phrase(f.p_adj[1])}".replace("adjusted p ", f"adjusted p ({f.p_adj[0]}) ", 1))
     return " ".join(parts[:1]) + " " + ", ".join(parts[1:]) if len(parts) > 1 else ""
 
 
