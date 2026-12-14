@@ -84,6 +84,15 @@ def analysis_of(spec: Any, ds: Any, levels: dict[str, list[Any]]) -> dict[str, A
             lv.append(ev)
     if key in INFINITE_DF:
         out["dfcom"] = "Inf"
+    if key in ("t_one_sample", "t_independent", "t_welch", "t_paired"):
+        # v1.5.1 (SX150-AUD-007): the selected alternative and the test value, so the concise code tests what the
+        # app's pooled route tests (keys only present when they differ from the two-sided test of 0)
+        alt = str(opts.get("alternative", "two.sided") or "two.sided")
+        if alt != "two.sided":
+            out["alternative"] = alt
+        mu = float(opts.get("mu", 0.0) or 0.0) if key == "t_one_sample" else 0.0
+        if mu != 0.0:
+            out["mu"] = mu
     return out
 
 

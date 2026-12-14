@@ -45,10 +45,18 @@ def set_identity(s: Any) -> SetIdentity:
                               "mice": plan.get("mice_version"), "streams": list(mf["streams"])})
 
 
+# display key -> stored / exported table name (v1.5.1 SX150-AUD-013: margin test, contrasts, marginal means, pairwise
+# contrasts and predictions added after the v1.5.0 tables; a record without them gives exactly the v1.5.0 tables)
+DISPLAY_TABLES = (("pooled", "Pooled estimates (Rubin's rules)"), ("variance", "Variance components"),
+                  ("per_imputation", "Per-imputation estimates"), ("joint_tests", "Joint tests"),
+                  ("margin_test", "Equivalence / noninferiority test (pooled)"), ("contrasts", "Pooled contrasts"),
+                  ("marginal_means", "Pooled marginal means"), ("pairwise", "Pooled pairwise contrasts"),
+                  ("predictions", "Pooled predictions (MI-R17)"))
+
+
 def _tables(disp: dict[str, Any]) -> list[Table]:
     out = []
-    for key, name in (("pooled", "Pooled estimates (Rubin's rules)"), ("variance", "Variance components"),
-                      ("per_imputation", "Per-imputation estimates"), ("joint_tests", "Joint tests")):
+    for key, name in DISPLAY_TABLES:
         t = disp.get(key)
         if t:
             out.append(Table(name, list(t["columns"]), [list(r) for r in t["rows"]]))
@@ -174,8 +182,16 @@ def sensitivity_tables(rec: dict[str, Any]) -> list[Table]:
                                                "complete-case CI"], rows))
     if kind == "alternative_plan" and rec.get("terms"):
         rows = [[t["term"], _f(t["estimate_a"]), _f(t["estimate_b"]), _f(t["difference"]), _f(t["fmi_a"], "probability"),
-                 _f(t["fmi_b"], "probability"), "yes" if t["conclusion_agrees"] else "no"] for t in rec["terms"]]
+                 _f(t["fmi_b"], "probability"), numfmt.NONESTIMABLE if t["conclusion_agrees"] is None else
+                 "yes" if t["conclusion_agrees"] else "no"] for t in rec["terms"]]
         la, lb = (rec.get("labels") or ["plan A", "plan B"])[:2]
         out.append(Table("Alternative imputation plan", ["term", f"estimate ({la})", f"estimate ({lb})", "difference",
                                                          f"FMI ({la})", f"FMI ({lb})", "conclusion agrees"], rows))
+        md = rec.get("margin_decisions")
+        if isinstance(md, dict):
+            out.append(Table("Alternative imputation plan: equivalence / noninferiority decisions",
+                             [f"decision ({la})", f"decision ({lb})", "decisions agree"],
+                             [[str(md.get("decision_a") or numfmt.NONESTIMABLE),
+                               str(md.get("decision_b") or numfmt.NONESTIMABLE),
+                               numfmt.NONESTIMABLE if md.get("agree") is None else "yes" if md["agree"] else "no"]]))
     return out

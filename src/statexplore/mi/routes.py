@@ -315,6 +315,27 @@ def _df_rule(spec: "MIAnalysisSpec") -> str:
     return _DF_RULE.get(spec.production_key, "common")
 _INFINITE_DF = {"logistic", "glm_poisson", "glm_nb2", "ordinal_reg", "multinom_reg", "cor_pair", "prop_one",
                 "assoc_table"}
+# v1.5.1 (SX150-AUD-007): routes whose production analysis takes the `alternative` option (framework.ALTERNATIVE);
+# the selected alternative is carried into the pooled (and complete-case) p value AND interval
+_ALT_KEYS = ("t_one_sample", "t_independent", "t_welch", "t_paired", "prop_one")
+# v1.5.1 (SX150-AUD-008): MI-R01 contract "group membership observed (never imputed)"; MI-R11 uses the MI-R01
+# per-imputation estimate of its (Welch) two-group design, so the same restriction applies to its group
+_GROUP_OBSERVED = ("t_independent", "t_welch", "equivalence_tost", "noninferiority")
+# v1.5.1 (SX150-AUD-014): post-hoc adjustments verified for the pooled pairwise marginal-mean contrasts (MI-R09):
+# Holm and Bonferroni over the family of a factor's pooled pairwise p values (as R p.adjust), or none. Tukey needs a
+# pooled studentized-range distribution and is refused (route refusal text). The GUI offers exactly these choices.
+MI_ADJUST = ("holm", "bonferroni", "none")
+MI_OPTION_CHOICES: Mapping[tuple[str, str], tuple[str, ...]] = {
+    ("anova_oneway", "adjust"): MI_ADJUST, ("anova_factorial", "adjust"): MI_ADJUST}
+
+
+def mi_option_choices(production_key: str, option_key: str, choices: Sequence[Any]) -> list[Any]:
+    """The choices of a production option that the MI route accepts (GUI option lists; anything else is refused by
+    `prepare` with a typed refusal). `choices` are the production (value, label) pairs."""
+    allowed = MI_OPTION_CHOICES.get((production_key, option_key))
+    if allowed is None:
+        return list(choices)
+    return [c for c in choices if (c[0] if isinstance(c, (tuple, list)) else c) in allowed]
 _SCALE = {"logistic": ("log-odds", "odds_ratio"), "glm_poisson": ("log", None), "glm_nb2": ("log", None),
           "glm_quasipoisson": ("log", None), "glm_gamma": ("log", "mean_ratio"),
           "ordinal_reg": ("cumulative log-odds", "odds_ratio"), "multinom_reg": ("baseline-category log-odds", "RRR"),
@@ -415,11 +436,18 @@ def frame_hash(frame: pd.DataFrame) -> str:
 
 
 def check_completed(ds: Any, names: Sequence[str], completed: Sequence[pd.DataFrame], *,
-                    design_vars: Sequence[str] = ()) -> list[pd.DataFrame]:
-    """Validate the completed frames against the original dataset view; return the analysis columns (code space)."""
+                    design_vars: Sequence[str] = (), group_vars: Sequence[str] = ()) -> list[pd.DataFrame]:
+    """Validate the completed frames against the original dataset view; return the analysis columns (code space).
+    `group_vars`: group-membership variables the route requires to be OBSERVED (never imputed; MI-R01 contract)."""
     if len(completed) < 2:
         raise RouteRefusal("refused", "m_lt_2", P.REASONS["m_lt_2"])
     view = ds.analysis_frame(list(names))
+    for n in group_vars:
+        if n in view.columns and bool(view[n].isna().any()):
+            k = int(view[n].isna().sum())
+            raise RouteRefusal("refused", "group_imputed", f"{ds.var(n).display_name} defines the compared groups and "
+                               f"has {k} missing value(s) in the analysis view: "
+                               + METRIC_REFUSALS["mi.option.group_imputed"], "mi.option.group_imputed")
     out = []
     for i, f in enumerate(completed, start=1):
         missing_cols = [n for n in names if n not in f.columns]
@@ -697,6 +725,9 @@ def prepare(ds: Any, spec: MIAnalysisSpec, completed: Sequence[pd.DataFrame] | N
                            "mi.option.prediction_table")
     if key == "anova_factorial" and str(opts.get("ss_type", "3")) != "3":
         raise RouteRefusal("refused", "ss_type", METRIC_REFUSALS["mi.option.ss_type"], "mi.option.ss_type")
+    if key in ("anova_oneway", "anova_factorial") and str(opts.get("adjust", "holm")) not in MI_ADJUST:
+        raise RouteRefusal("refused", "posthoc_adjust", METRIC_REFUSALS["mi.option.posthoc_tukey"]
+                           + f" (selected: {opts.get('adjust')!r})", "mi.option.posthoc_tukey")
     if key == "assoc_table" and opts.get("test", "fisher") != "chisq":
         raise RouteRefusal("refused", "test", METRIC_REFUSALS["mi.option.exact_test"], "mi.option.exact_test")
     if key == "cor_pair" and opts.get("method", "pearson") != "pearson":
@@ -713,7 +744,8 @@ def prepare(ds: Any, spec: MIAnalysisSpec, completed: Sequence[pd.DataFrame] | N
         frames = [ds.analysis_frame(list(names))]
         ds_c = ds
     else:
-        frames = check_completed(ds, names, completed, design_vars=design_vars)
+        group_vars = list(spec.variables.get("group", [])) if key in _GROUP_OBSERVED else []
+        frames = check_completed(ds, names, completed, design_vars=design_vars, group_vars=group_vars)
         # data-dependent validation on the first completed dataset (complete data), metadata of the original
         ds_c = completed_dataset(ds, frames[0], names)
     try:
@@ -817,18 +849,63 @@ def _display(ds: Any, text: str) -> str:
     return _rename(text, _rename_map(ds))
 
 
+def _fnum(x: Any) -> float | None:
+    """A number from the R worker's JSON, or None. The worker serializes R NA / NaN as JSON null (jsonlite na = "null")
+    and infinities as "Inf" / "-Inf" where the extractor spells them out; anything else non-numeric is None."""
+    if x is None or isinstance(x, bool):
+        return None
+    if x == "Inf":
+        return math.inf
+    if x == "-Inf":
+        return -math.inf
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(v) else v
+
+
+def _finite(x: Any) -> bool:
+    v = _fnum(x)
+    return v is not None and math.isfinite(v)
+
+
+def _nonestimable_parts(f: dict[str, Any], kind: str) -> list[str]:
+    """What a fit that R reported as 'ok' could NOT estimate (R NA / null / non-finite values, missing df, malformed
+    covariance): empty when every pooled input is a finite number (SX150-AUD-009)."""
+    if kind == "chisq":
+        return [] if _finite(f.get("stat")) else ["chi-square statistic"]
+    out = []
+    est = _as_list(f.get("est"))
+    if not est or not all(_finite(x) for x in est):
+        out.append("estimate")
+    V = _as_list(f.get("V"))
+    if len(V) != len(est) or not all(isinstance(r, list) and len(r) == len(est) and all(_finite(y) for y in r)
+                                     for r in V):
+        out.append("variance")
+    if _fnum(f.get("df_com")) is None:
+        out.append("complete-data df")
+    return out
+
+
 def _per_imp_record(ds: Any, i: int, f: dict[str, Any], terms: list[str]) -> dict[str, Any]:
     rec = {"imputation": i, "status": f.get("status"), "error": _display(ds, f.get("error", "") or ""),
            "warnings": [_display(ds, str(w)) for w in _as_list(f.get("warnings"))],
            "checks": [_display(ds, str(c)) for c in _as_list(f.get("checks"))]}
     if f.get("status") == "ok":
-        est = [float(x) if x is not None else None for x in _as_list(f.get("est"))]
-        V = [[float(y) if y is not None else None for y in _as_list(r)] for r in _as_list(f.get("V"))]
+        est = [_fnum(x) for x in _as_list(f.get("est"))]
+        V = [[_fnum(y) for y in _as_list(r)] for r in _as_list(f.get("V"))]
+
+        def se(j: int) -> float | None:
+            try:
+                v = V[j][j]
+            except IndexError:
+                return None
+            return math.sqrt(v) if v is not None and 0 <= v < math.inf else None
+
         rec.update({"n": f.get("n"), "df_com": f.get("df_com"),
                     "estimates": dict(zip([_display(ds, t) for t in terms], est)),
-                    "se": dict(zip([_display(ds, t) for t in terms],
-                                   [math.sqrt(V[j][j]) if V and V[j][j] is not None and V[j][j] >= 0 else None
-                                    for j in range(len(terms))])),
+                    "se": dict(zip([_display(ds, t) for t in terms], [se(j) for j in range(len(terms))])),
                     "converged": f.get("converged", True), "separation": bool(f.get("separation", False))})
         aux = f.get("aux") or {}
         if isinstance(aux, dict) and any(v is not None for v in aux.values()):
@@ -892,6 +969,18 @@ def assemble(ds: Any, spec: MIAnalysisSpec, route: Route, raw: dict[str, Any], i
                         "different factor levels (a category absent after imputation): the coefficients are not the "
                         "same parameters.")
             return base
+    bad = {i: parts for i, parts in ((i, _nonestimable_parts(f, kind)) for i, f in enumerate(fits, start=1)) if parts}
+    if bad:
+        for p in per:
+            if p["imputation"] in bad:
+                p["nonestimable"] = list(bad[p["imputation"]])
+        base.update(status="nonestimable", reason="nonfinite", affected_imputations=sorted(bad),
+                    message="Not estimable in completed dataset(s) " + "; ".join(
+                        f"{i} ({', '.join(parts)} not available from R: NA or not finite)" for i, parts in
+                        sorted(bad.items())) + ". Typical causes: a proportion of 0 or 1 (logit scale), |r| = 1 "
+                        "(Fisher z), an aliased coefficient. The pooled result is withheld (no pooling over the "
+                        "remaining imputations).")
+        return base
     if kind == "chisq":
         return _assemble_d2(base, fits)
     tlists = [terms_of(f) for f in fits]
@@ -908,12 +997,8 @@ def assemble(ds: Any, spec: MIAnalysisSpec, route: Route, raw: dict[str, Any], i
                         capability_id="mi.option.offset_twice")
             return base
     terms_r = tlists[0]
-    Q = [[float(x) for x in _as_list(f.get("est"))] for f in fits]
-    if any(any(not math.isfinite(x) for x in q) for q in Q):
-        base.update(status="nonestimable", reason="nonfinite", message="A completed-data estimate is not finite "
-                    "(e.g. |r| = 1).")
-        return base
-    U = [[[float(y) for y in _as_list(r)] for r in _as_list(f.get("V"))] for f in fits]
+    Q = [[float(_fnum(x)) for x in _as_list(f.get("est"))] for f in fits]           # all finite (checked above)
+    U = [[[float(_fnum(y)) for y in _as_list(r)] for r in _as_list(f.get("V"))] for f in fits]
     dfs = [_df(f.get("df_com")) for f in fits]
     if df_rule == "min":
         dfc = min(dfs)
@@ -927,6 +1012,9 @@ def assemble(ds: Any, spec: MIAnalysisSpec, route: Route, raw: dict[str, Any], i
     base["df_com"] = P._inf(dfc)
     keep = list(range(len(terms_r)))
     if key == "ancova":
+        base["notes"].append("ANCOVA post-hoc pairwise comparisons of adjusted means (the production analysis' adjust = "
+                             f"{spec.options.get('adjust', 'holm')!r} option) are not pooled by this route and are not "
+                             "shown; pooled named contrasts of the coefficients are the supported comparisons.")
         keep = [j for j, t in enumerate(terms_r) if t != "(Intercept)"]
         base["notes"].append("ANCOVA: covariates are mean-centred in each completed dataset (production model); the "
                              "intercept depends on that centring constant and is not pooled. Level differences and "
@@ -948,6 +1036,11 @@ def assemble(ds: Any, spec: MIAnalysisSpec, route: Route, raw: dict[str, Any], i
         base["notes"].append("One proportion pooled on the logit scale (Wald variance n / (k (n - k)) per completed "
                              "dataset); the test is logit(p) = logit(p0); bounds back-transformed. The production "
                              "score test / Wilson interval are per-imputation quantities and are not pooled.")
+    alt = alternative_of(spec)
+    if key in _ALT_KEYS:
+        base["alternative"] = alt
+        if alt != "two.sided":
+            base["notes"].append(_alternative_note(spec, alt))
     scale, ratio = _SCALE.get(key, ("identity", None))
     if key in ("glm_poisson", "glm_nb2", "glm_quasipoisson"):
         from ..analysis.glm import ratio_column
@@ -955,8 +1048,11 @@ def assemble(ds: Any, spec: MIAnalysisSpec, route: Route, raw: dict[str, Any], i
                              bool(spec.variables.get("exposure")))
     terms_out = []
     for j, t in enumerate(tk):
-        s = P.pool_scalar(vp.Q[:, j], vp.U[:, j, j], dfc, null=null, level=spec.level) if null else vp.scalars[j]
+        s = one_sided(P.pool_scalar(vp.Q[:, j], vp.U[:, j, j], dfc, null=null, alternative=alt, level=spec.level),
+                      alt) if (null or alt != "two.sided") else vp.scalars[j]
         entry = {"term": _display(ds, t), "term_r": t, **s.to_dict()}
+        if key in _ALT_KEYS:
+            entry["interval"] = interval_label(alt, spec.level)
         if ratio and s.ok:
             entry["ratio"] = _transform(scale, ratio, s)
         terms_out.append(entry)
@@ -1014,7 +1110,7 @@ def assemble(ds: Any, spec: MIAnalysisSpec, route: Route, raw: dict[str, Any], i
     base["joint_tests"] = joints
     base["term_tests"] = term_tests(ds, key, fits[0].get("groups"), vp)
     if key in ("anova_oneway", "anova_factorial"):
-        emm = marginal_means(ds, fits, vp, spec.level)
+        emm = marginal_means(ds, fits, vp, spec.level, adjust=str(spec.options.get("adjust", "holm")))
         if isinstance(emm, str):
             base.update(status="refused", reason="incompatible_contrasts", message=emm)
             return base
@@ -1044,10 +1140,81 @@ def prep_null(spec: MIAnalysisSpec) -> float:
     return float(spec.options.get("mu", 0.0) or 0.0)
 
 
+def alternative_of(spec: MIAnalysisSpec) -> str:
+    """The production analysis' selected alternative hypothesis (routes in _ALT_KEYS), else two-sided."""
+    if spec.production_key not in _ALT_KEYS:
+        return "two.sided"
+    alt = str(spec.options.get("alternative", "two.sided") or "two.sided")
+    if alt not in P.ALTERNATIVES:
+        raise RouteRefusal("invalid", "alternative", P.REASONS["alternative"])
+    return alt
+
+
+def interval_label(alternative: str, level: float) -> str:
+    pct = f"{100 * level:g}%"
+    if alternative == "greater":
+        return f"one-sided {pct} lower confidence bound [L, Inf) (alternative 'greater')"
+    if alternative == "less":
+        return f"one-sided {pct} upper confidence bound (-Inf, U] (alternative 'less')"
+    return f"two-sided {pct} confidence interval"
+
+
+def _alternative_note(spec: MIAnalysisSpec, alt: str) -> str:
+    key = spec.production_key
+    sign = ">" if alt == "greater" else "<"
+    target = {"t_one_sample": f"mean {sign} {spec.options.get('mu', 0.0) or 0.0!r}",
+              "t_independent": f"difference of the group means (first level minus second) {sign} 0",
+              "t_welch": f"difference of the group means (first level minus second) {sign} 0",
+              "t_paired": f"mean of the within-pair differences (first minus second) {sign} 0",
+              "prop_one": f"proportion {sign} p0 = {spec.options.get('p0', 0.5)!r} (logit(p) {sign} logit(p0))"}[key]
+    return (f"Alternative hypothesis as selected: {alt} (H1: {target}). The pooled p value is one-sided (t reference "
+            "with the pooled Barnard-Rubin df) and the interval is the matching " + interval_label(alt, spec.level)
+            + ", the convention of the production test (R t.test / prop.test conf.int).")
+
+
+def one_sided(s: P.ScalarPool, alternative: str) -> P.ScalarPool:
+    """The pooled interval that matches a one-sided alternative (SX150-AUD-007): the one-sided `level` confidence
+    bound qbar -/+ t_{level, df} SE with the other end unbounded, the convention of R t.test(alternative =) for the
+    production analysis. The p value already follows the alternative (pooling.pool_scalar)."""
+    if not s.ok or alternative == "two.sided":
+        return s
+    crit = P.t_quantile(s.level, s.df)
+    if alternative == "greater":
+        s.ci_low, s.ci_high = s.qbar - crit * s.se, math.inf
+    else:
+        s.ci_low, s.ci_high = -math.inf, s.qbar + crit * s.se
+    s.notes.append(interval_label(alternative, s.level) + " (one-sided test).")
+    return s
+
+
+_EXP_MAX = math.log(float(np.finfo(float).max))     # 709.78271289338397: exp() of anything larger overflows binary64
+
+
+def _exp(x: float) -> tuple[Any, bool]:
+    """exp(x) with the true binary64 representability limit (SX150-AUD-012): ("Inf", True) only when exp(x) itself
+    overflows (x > log(max double) ~ 709.7827), ("Inf", False) for an unbounded (+inf) input, else (value, False)."""
+    if x == math.inf:
+        return "Inf", False
+    try:
+        return math.exp(x), False
+    except OverflowError:
+        return "Inf", True
+
+
+def _overflow_note(fields: Sequence[str], scale: str) -> dict[str, Any]:
+    return {"overflow": list(fields),
+            "overflow_note": f"{', '.join(fields)} exceed(s) the largest double-precision number (about 1.8e308; "
+                             f"exp of a value above {_EXP_MAX!r}) and is shown as Inf; the value on the {scale} scale "
+                             "is exact and kept in the record. An 'Inf' bound of an unbounded interval is not an "
+                             "overflow."}
+
+
 def _transform(scale: str, ratio: str, s: P.ScalarPool) -> dict[str, Any]:
     """Back-transform the pooled estimate and the pooled bounds (never an average of transformed per-imputation
     estimates): exp for log scales, tanh for Fisher z, inverse logit for logit."""
-    def f(x: float) -> Any:
+    over: list[str] = []
+
+    def f(x: float, name: str) -> Any:
         if scale == "Fisher z":
             return math.tanh(x) if math.isfinite(x) else math.copysign(1.0, x)
         if scale == "logit":
@@ -1056,12 +1223,18 @@ def _transform(scale: str, ratio: str, s: P.ScalarPool) -> dict[str, Any]:
             return 1.0 / (1.0 + math.exp(-x)) if x >= 0 else math.exp(x) / (1.0 + math.exp(x))
         if x == -math.inf:
             return 0.0
-        return "Inf" if x > 709.0 else math.exp(x)
+        v, overflow = _exp(x)
+        if overflow:
+            over.append(name)
+        return v
 
     lo = s.ci_low if s.ci_low is not None else -math.inf
     hi = s.ci_high if s.ci_high is not None else math.inf
-    return {"name": ratio, "estimate": f(s.qbar), "ci_low": f(lo), "ci_high": f(hi),
-            "method": f"inverse of the {scale} scale applied to the pooled estimate and the pooled bounds"}
+    out = {"name": ratio, "estimate": f(s.qbar, "estimate"), "ci_low": f(lo, "ci_low"), "ci_high": f(hi, "ci_high"),
+           "method": f"inverse of the {scale} scale applied to the pooled estimate and the pooled bounds"}
+    if over:
+        out.update(_overflow_note(over, scale))
+    return out
 
 
 def term_tests(ds: Any, key: str, groups: Any, vp: P.VectorPool) -> list[dict[str, Any]]:
@@ -1113,10 +1286,19 @@ def _assemble_d2(base: dict[str, Any], fits: list[dict[str, Any]]) -> dict[str, 
     return base
 
 
-def marginal_means(ds: Any, fits: list[dict[str, Any]], vp: P.VectorPool, level: float) -> list[dict[str, Any]] | str:
+_ADJUST_TEXT = {"holm": "Holm over the pooled pairwise p values of this factor",
+                "bonferroni": "Bonferroni over the pooled pairwise p values of this factor",
+                "none": "none (unadjusted pooled pairwise p values, as selected)"}
+
+
+def marginal_means(ds: Any, fits: list[dict[str, Any]], vp: P.VectorPool, level: float, *, adjust: str = "holm"
+                   ) -> list[dict[str, Any]] | str:
     """Equal-weight marginal means of each factor (emmeans linfct of the production sum-to-zero model) and their
     pairwise differences, pooled as linear contrasts of the same per-imputation coefficients. The L matrices must be
-    identical in every completed dataset (same coding); Holm adjustment over each factor's pooled pairwise p values."""
+    identical in every completed dataset (same coding); the SELECTED adjustment (Holm / Bonferroni over each factor's
+    pooled pairwise p values, or none; SX150-AUD-014) - never a substituted one."""
+    if adjust not in MI_ADJUST:
+        return f"Post-hoc adjustment {adjust!r} is not available for pooled marginal-mean contrasts."
     first = fits[0].get("emm")
     if not isinstance(first, dict) or "error" in first:
         return "Marginal means could not be formed in completed dataset 1: " + str((first or {}).get("error", ""))
@@ -1140,12 +1322,19 @@ def marginal_means(ds: Any, fits: list[dict[str, Any]], vp: P.VectorPool, level:
                 pairs.append({"contrast": f"{levels[a]} - {levels[b]}",
                               **P.contrast(vp, Ls[a] - Ls[b], level=level).to_dict()})
         ps = [p_["p"] for p_ in pairs]
-        if all(p is not None for p in ps):
-            for p_, adj in zip(pairs, holm(ps)):
-                p_["p_holm"] = adj
+        if adjust != "none" and all(p is not None for p in ps):
+            for p_, adj in zip(pairs, holm(ps) if adjust == "holm" else bonferroni(ps)):
+                p_["p_" + adjust] = adj
+                p_["p_adjusted"] = adj
         out.append({"factor": _display(ds, fac), "weights": "equal (emmeans default)", "means": means,
-                    "pairwise": pairs, "adjustment": "Holm over the pooled pairwise p values of this factor"})
+                    "pairwise": pairs, "adjustment": _ADJUST_TEXT[adjust], "adjust": adjust})
     return out
+
+
+def bonferroni(ps: Sequence[float]) -> list[float]:
+    """Bonferroni adjusted p values (as R p.adjust(method = "bonferroni")): min(1, n p)."""
+    n = len(ps)
+    return [min(1.0, n * p) for p in ps]
 
 
 def holm(ps: Sequence[float]) -> list[float]:
@@ -1239,31 +1428,43 @@ def complete_case(worker: Any, ds: Any, spec: MIAnalysisSpec, *, workdir: str | 
     kind = _EXTRACT[key][0]
     names_ = {"ttest": [_EXTRACT[key][1]], "cor": ["r"], "prop": ["proportion"], "margin": ["difference"]}.get(
         kind) or [str(t) for t in _as_list(f.get("terms"))]
-    est = [float(x) if x is not None else math.nan for x in _as_list(f.get("est"))]
-    V = [[float(y) if y is not None else math.nan for y in _as_list(r)] for r in _as_list(f.get("V"))]
+    est = [v if (v := _fnum(x)) is not None else math.nan for x in _as_list(f.get("est"))]
+    V = [[v if (v := _fnum(y)) is not None else math.nan for y in _as_list(r)] for r in _as_list(f.get("V"))]
+    if _fnum(f.get("df_com")) is None:
+        rec.update(status="nonestimable", reason="nonfinite", message="The complete-data df is not available from R "
+                   "(NA): no complete-case inference.")
+        return rec
     dfc = _df(f.get("df_com"))
+    alt = alternative_of(spec)
     null = prep_null(spec) if key == "t_one_sample" else 0.0
     if key == "prop_one":
         p0 = float(spec.options.get("p0", 0.5))
         null = math.log(p0 / (1 - p0))
     scale, ratio = _SCALE.get(key, ("identity", None))
-    crit = P.t_quantile(1 - (1 - spec.level) / 2, dfc)
+    crit = P.t_quantile(1 - (1 - spec.level) / 2 if alt == "two.sided" else spec.level, dfc)
     terms = []
     for j, t in enumerate(names_):
-        if not (math.isfinite(est[j]) and math.isfinite(V[j][j]) and V[j][j] > 0):
+        if not (j < len(est) and j < len(V) and j < len(V[j]) and math.isfinite(est[j]) and math.isfinite(V[j][j])
+                and V[j][j] > 0):
             terms.append({"term": _display(ds, t), "term_r": t, "status": "nonestimable", "reason": "nonfinite"})
             continue
         se = math.sqrt(V[j][j])
         stat = (est[j] - null) / se
-        lp = P.log_p_t(stat, dfc)
+        lp = P.log_p_t(stat, dfc, alt)
+        lo = est[j] - crit * se if alt != "less" else -math.inf
+        hi = est[j] + crit * se if alt != "greater" else math.inf
         e = {"term": _display(ds, t), "term_r": t, "status": "ok", "estimate": est[j], "se": se, "df": P._inf(dfc),
-             "stat": stat, "log_p": lp, "p": math.exp(lp), "ci_low": est[j] - crit * se, "ci_high": est[j] + crit * se}
+             "stat": stat, "log_p": lp, "p": math.exp(lp), "ci_low": lo, "ci_high": hi}
+        if key in _ALT_KEYS:
+            e.update(alternative=alt, null=null, interval=interval_label(alt, spec.level))
         if ratio:
             e["ratio"] = _transform(scale, ratio, P.ScalarPool(status="ok", qbar=est[j], ci_low=e["ci_low"],
                                                                 ci_high=e["ci_high"]))
         terms.append(e)
     rec.update(status="ok", n=f.get("n"), df_com=P._inf(dfc), terms=terms, scale=scale,
                warnings=[_display(ds, str(w)) for w in _as_list(f.get("warnings"))])
+    if key in _ALT_KEYS:
+        rec["alternative"] = alt
     rec["sample"]["analysed"] = f.get("n")
     return rec
 
@@ -1317,7 +1518,7 @@ def predictions(ds: Any, spec: MIAnalysisSpec, fits: list[dict[str, Any]], vp: P
     link = _LINK.get(spec.production_key, "log")
     inv = {"identity": (lambda x: x), "logit": (lambda x: 1.0 / (1.0 + math.exp(-x)) if x >= 0 else
                                                 math.exp(x) / (1.0 + math.exp(x))),
-           "log": (lambda x: math.exp(x) if x < 709 else math.inf)}[link]
+           "log": (lambda x: _exp(x))}[link]
     out = []
     for row, x, o in zip(spec.prediction_grid, X, off):
         s = P.contrast(vp, np.asarray(x)[order])
@@ -1326,10 +1527,26 @@ def predictions(ds: Any, spec: MIAnalysisSpec, fits: list[dict[str, Any]], vp: P
             lo = s.ci_low + o
             hi = s.ci_high + o
             rec["link_estimate"] = s.qbar + o
-            rec["response"] = {"estimate": inv(s.qbar + o), "ci_low": inv(lo) if math.isfinite(lo) else
-                               (0.0 if link != "identity" else -math.inf), "ci_high": inv(hi) if math.isfinite(hi)
-                               else math.inf,
+            over: list[str] = []
+
+            def resp(v: float, name: str) -> Any:
+                # unbounded link-scale ends: identity -> -inf / inf, logit -> 0 / 1 (a probability), log -> 0 / Inf
+                if v == -math.inf:
+                    return -math.inf if link == "identity" else 0.0
+                if v == math.inf:
+                    return 1.0 if link == "logit" else math.inf
+                r = inv(v)
+                if link == "log":
+                    r, overflow = r
+                    if overflow:
+                        over.append(name)
+                return r
+
+            rec["response"] = {"estimate": resp(s.qbar + o, "estimate"), "ci_low": resp(lo, "ci_low"),
+                               "ci_high": resp(hi, "ci_high"),
                                "method": "inverse link of the pooled link-scale estimate and bounds (never an "
                                          "average of per-imputation predicted values or intervals)"}
+            if over:
+                rec["response"].update(_overflow_note(over, "log (link)"))
         out.append(rec)
     return out

@@ -81,6 +81,98 @@ def _num(x: Any) -> Any:
     return x
 
 
+def _ci(est: Any, lo: Any, hi: Any) -> tuple[str, str]:
+    iv = numfmt.fmt_interval(_num(est), _num(lo), _num(hi))
+    return iv.estimate, f"[{iv.lower}, {iv.upper}]"
+
+
+def _p(x: dict[str, Any], p: str = "p", lp: str = "log_p") -> str:
+    if x.get(p) is None:
+        return numfmt.NONESTIMABLE
+    return numfmt.fmt_p(x[p], log10_p=None if x.get(lp) is None else x[lp] / math.log(10))
+
+
+def _scalar_row(label: list[str], x: dict[str, Any]) -> list[str]:
+    if x.get("status") != "ok":
+        return label + [numfmt.NONESTIMABLE, "", "", "", "", str(x.get("status", "")) + (
+            f" ({x.get('reason')})" if x.get("reason") else "")]
+    est, ci = _ci(x["qbar"], x["ci_low"], x["ci_high"])
+    return label + [est, numfmt.fmt_num(x["se"], kind="se"), ci, numfmt.fmt_num(_num(x["df"]), kind="df"), _p(x),
+                    "ok"]
+
+
+def _extra_tables(record: dict[str, Any]) -> dict[str, Any]:
+    """v1.5.1 (SX150-AUD-013): the stored margin test, named contrasts, ANOVA marginal means / pairwise contrasts and
+    MI-R17 predictions on the standard display path (screen tables, stored AnalysisResult tables, exports). Values are
+    the stored ones, only formatted; records without these fields display exactly as before."""
+    out: dict[str, Any] = {}
+    lvl = int(round(100 * record.get("level", 0.95)))
+    mt = record.get("margin_test")
+    if isinstance(mt, dict):
+        if mt.get("status") != "ok":
+            out["margin_test"] = {"columns": ["test", "status", "reason"],
+                                  "rows": [[str(record.get("production_key")), str(mt.get("status", "")),
+                                            str(mt.get("reason", ""))]]}
+        elif mt.get("test") == "TOST":
+            cl = int(round(100 * mt["ci_level"]))
+            q = next((t.get("qbar") for t in record.get("terms") or [] if t.get("qbar") is not None), mt["ci_low"])
+            _, ci = _ci(q, mt["ci_low"], mt["ci_high"])
+            out["margin_test"] = {
+                "columns": ["test", "lower margin", "upper margin", "alpha", "p (lower: diff > lower margin)",
+                            "p (upper: diff < upper margin)", "p (TOST)", f"{cl}% CI (1 - 2 alpha)", "decision"],
+                "rows": [["TOST (pooled)", numfmt.fmt_num(mt["lower_margin"]), numfmt.fmt_num(mt["upper_margin"]),
+                          numfmt.fmt_num(mt["alpha"], kind="probability"), _p(mt, "p_lower", "log_p_lower"),
+                          _p(mt, "p_upper", "log_p_upper"),
+                          numfmt.fmt_p(mt["p_tost"], log10_p=max(mt["log_p_lower"], mt["log_p_upper"]) / math.log(10)),
+                          ci, str(mt.get("decision", ""))]]}
+        else:
+            bl = int(round(100 * mt["bound_level"]))
+            hb = mt.get("direction") == "higher_better"
+            out["margin_test"] = {
+                "columns": ["test", "margin", "direction", "alpha", "p (one-sided)",
+                            f"{bl}% one-sided {'lower' if hb else 'upper'} bound", "decision"],
+                "rows": [["noninferiority (pooled)", numfmt.fmt_num(mt["margin"]),
+                          "higher is better (H1: diff > margin)" if hb else "lower is better (H1: diff < margin)",
+                          numfmt.fmt_num(mt["alpha"], kind="probability"), _p(mt),
+                          numfmt.fmt_num(_num(mt["decision_bound"])), str(mt.get("decision", ""))]]}
+    cons = record.get("contrasts") or []
+    if cons:
+        cols = ["contrast", "estimate", "SE", f"{lvl}% CI", "df", "p", "status"]
+        out["contrasts"] = {"columns": cols, "rows": [_scalar_row([str(c.get("name", ""))], c) for c in cons]}
+    emm = record.get("marginal_means") or []
+    if emm:
+        out["marginal_means"] = {"columns": ["factor", "category", "estimate", "SE", f"{lvl}% CI", "df", "p", "status"],
+                                 "rows": [_scalar_row([str(f["factor"]), str(m.get("category", ""))], m)
+                                          for f in emm for m in f.get("means", [])]}
+        rows = []
+        for f in emm:
+            adj = f.get("adjust") or ("holm" if any("p_holm" in x for x in f.get("pairwise", [])) else "none")
+            for x in f.get("pairwise", []):
+                key = "p_adjusted" if "p_adjusted" in x else f"p_{adj}"
+                pa = numfmt.fmt_p(x[key]) if x.get(key) is not None else (
+                    "not adjusted" if adj == "none" else numfmt.NONESTIMABLE)
+                rows.append(_scalar_row([str(f["factor"]), str(x.get("contrast", ""))], x)[:-1]
+                            + [pa, str(f.get("adjustment", "")), str(x.get("status", ""))])
+        out["pairwise"] = {"columns": ["factor", "contrast", "estimate", "SE", f"{lvl}% CI", "df", "p (unadjusted)",
+                                       "p (adjusted)", "adjustment", "status"], "rows": rows}
+    preds = record.get("predictions") or []
+    if isinstance(preds, list) and preds:
+        rows = []
+        for x in preds:
+            vals = ", ".join(f"{k} = {v}" for k, v in (x.get("values") or {}).items())
+            if x.get("status") != "ok":
+                rows.append([vals, numfmt.NONESTIMABLE, "", "", "", str(x.get("status", ""))])
+                continue
+            le, lci = _ci(x.get("link_estimate"), _num(x["ci_low"]) + float(x.get("offset") or 0.0),
+                          _num(x["ci_high"]) + float(x.get("offset") or 0.0))
+            r = x.get("response") or {}
+            re_, rci = _ci(r.get("estimate"), r.get("ci_low"), r.get("ci_high"))
+            rows.append([vals, le, lci, re_, rci, "ok" + (" (overflow: see note)" if r.get("overflow") else "")])
+        out["predictions"] = {"columns": ["grid row", "link estimate", f"link {lvl}% CI", "response estimate",
+                                          f"response {lvl}% CI", "status"], "rows": rows}
+    return out
+
+
 def display(record: dict[str, Any]) -> dict[str, Any]:
     """Display tables (formatted only through core.numfmt; raw values stay in the record): the pooled table (default
     view), the variance components, the per-imputation estimates, joint tests, and every refusal / note."""
@@ -103,9 +195,12 @@ def display(record: dict[str, Any]) -> dict[str, Any]:
                 ri = numfmt.fmt_interval(_num(r["estimate"]), _num(r["ci_low"]), _num(r["ci_high"]))
                 row.append(f"{r['name']} {ri.estimate} [{ri.lower}, {ri.upper}]")
             rows.append(row)
-        out["pooled"] = {"columns": ["term", "estimate", "SE", f"{int(round(100 * record.get('level', 0.95)))}% CI",
-                                     "df", "FMI", "p", "display note"] + (["ratio"] if record.get("ratio_name") else []),
-                         "rows": rows}
+        lvl = int(round(100 * record.get("level", 0.95)))
+        alt = record.get("alternative") or "two.sided"
+        ci_col, p_col = (f"{lvl}% CI", "p") if alt == "two.sided" else (
+            f"{lvl}% one-sided CI ({alt})", f"p (one-sided, {alt})")
+        out["pooled"] = {"columns": ["term", "estimate", "SE", ci_col, "df", "FMI", p_col, "display note"]
+                         + (["ratio"] if record.get("ratio_name") else []), "rows": rows}
         out["variance"] = {"columns": ["term", "within (ubar)", "between (b)", "total (t)", "riv", "lambda", "FMI"],
                            "rows": [[t["term"], *numfmt.fmt_many([t["ubar"], t["b"], t["t"]], kind="se"),
                                      numfmt.fmt_num(t["riv"], kind="ratio"),
@@ -127,8 +222,18 @@ def display(record: dict[str, Any]) -> dict[str, Any]:
              numfmt.fmt_num(x.get("df1"), kind="df"), numfmt.fmt_num(_num(x.get("df2")), kind="df"),
              numfmt.fmt_p(x.get("p"), log10_p=None if x.get("log_p") is None else x["log_p"] / math.log(10)),
              x.get("status", "")] for x in tests]}
+    out.update(_extra_tables(record))
     out["refusals"] = [f"{m['capability_id']}: {m['reason']}" for m in record.get("metric_refusals") or []]
     out["notes"] = list(record.get("notes") or [])
+    if isinstance(record.get("margin_test"), dict) and terms:
+        out["notes"].append("The p value and CI in the pooled-estimates table are the ordinary test of a difference of "
+                            "0; the equivalence / noninferiority conclusion is the margin test table (component tests "
+                            "against the predeclared margins). Nonsignificance of the ordinary test is never "
+                            "equivalence.")
+    over = [t["term"] for t in terms if isinstance(t.get("ratio"), dict) and t["ratio"].get("overflow")]
+    if over:
+        out["notes"].append(f"Back-transformed value(s) of {', '.join(over)} exceed the double-precision range and are "
+                            "shown as Inf; the link-scale values are exact (pooled table estimate / CI).")
     ident = record.get("identity") or {}
     out["provenance"] = (f"route {record.get('route_id')} ({record.get('capability_id')}); imputation set "
                          f"{ident.get('set_id') or '?'} / plan {ident.get('plan_id') or '?'}; "

@@ -656,6 +656,7 @@ class MissingDataPage(QWidget):
         self.delta_term = QComboBox()
         self.delta_term.setAccessibleName("Estimand term for the tipping table")
         f.addRow("Estimand term", self.delta_term)
+        self.delta_term.currentIndexChanged.connect(lambda *_: self._sync_sensitivity())
         self.delta_rationale = QLineEdit()
         self.delta_rationale.setAccessibleName("Rationale of the delta range")
         self.delta_rationale.setPlaceholderText("why this range is plausible (investigator assumption)")
@@ -1830,7 +1831,7 @@ class MissingDataPage(QWidget):
             box = QGroupBox("Options")
             form = QFormLayout(box)
             for o in opts:
-                form.addRow(o.label, self._option_widget(o))
+                form.addRow(o.label, self._option_widget(o, key))
             self.form_layout.addWidget(box)
             for o in opts:
                 if o.kind == "level":
@@ -1839,11 +1840,14 @@ class MissingDataPage(QWidget):
                         if s in self.slot_widgets:
                             self.slot_widgets[s].changed.connect(lambda o=o: self._fill_levels(o))
 
-    def _option_widget(self, o) -> QWidget:
+    def _option_widget(self, o, key: str | None = None) -> QWidget:
         if o.kind in ("choice", "level"):
             w = QComboBox()
             if o.kind == "choice":
-                for val, label in o.choices or []:
+                from ...mi import routes
+
+                # only the choices the MI route implements (SX150-AUD-014: no Tukey for pooled ANOVA)
+                for val, label in routes.mi_option_choices(key or "", o.key, o.choices or []):
                     w.addItem(label, val)
                 w.setCurrentIndex(max(0, w.findData(o.default)))
             else:
@@ -2037,8 +2041,11 @@ class MissingDataPage(QWidget):
                             f"Replay unavailable [{rs['capability_id']}]: {rs['reason']} The stored values below are "
                             "shown unchanged."))
         for key, cap in (("pooled", "Pooled estimates (default view; Rubin's rules)"),
+                         ("margin_test", "Equivalence / noninferiority test (pooled; the conclusion)"),
                          ("variance", "Within / between / total variance, lambda and FMI"),
-                         ("per_imputation", "Per-imputation estimates (OD24)"), ("joint_tests", "Joint tests")):
+                         ("per_imputation", "Per-imputation estimates (OD24)"), ("joint_tests", "Joint tests"),
+                         ("contrasts", "Pooled contrasts"), ("marginal_means", "Pooled marginal means"),
+                         ("pairwise", "Pooled pairwise contrasts"), ("predictions", "Pooled predictions (MI-R17)")):
             t = disp.get(key)
             if t:
                 parts.append(_table(t["columns"], t["rows"], cap))
@@ -2051,13 +2058,6 @@ class MissingDataPage(QWidget):
                                   ", ".join(str(x) for x in flow.get("analysed_per_imputation", []))]],
                                 "Sample flow"))
             parts.append(_p(flow.get("note", "")))
-        if rec.get("predictions"):
-            pr = rec["predictions"]
-            rows = pr.get("rows") if isinstance(pr, dict) else pr
-            if isinstance(rows, list) and rows and isinstance(rows[0], dict):
-                cols = [c for c in rows[0] if not isinstance(rows[0][c], (dict, list))]
-                parts.append(_table(cols, [[_f(r.get(c)) if isinstance(r.get(c), float) else str(r.get(c, ""))
-                                            for c in cols] for r in rows], "Pooled predictions (MI-R17)"))
         mc = self._mc_precision(rec)
         if mc:
             parts.append(_table(["term", "MC SE", "relative MC SE", "imputations needed for 10%", "suggested additional"],
@@ -2146,8 +2146,27 @@ class MissingDataPage(QWidget):
             self.sens_note.refuse("UI-MI-SENS-UNLOCKED", "Lock the scenario set first: the delta grid must be "
                                   "prespecified (its hash is recorded before any result).", self.delta_btn)
         elif base_ok:
-            self.sens_note.allow(self.delta_btn)
-            self.delta_btn.setEnabled(True)
+            why = self._sens_binding_mismatch()
+            if why:
+                self.sens_note.refuse("UI-MI-SENS-UNLOCKED", f"Not locked for the current selection: {why}.",
+                                      self.delta_btn)
+            else:
+                self.sens_note.allow(self.delta_btn)
+                self.delta_btn.setEnabled(True)
+
+    def _sens_binding_mismatch(self) -> str:
+        """'' when the locked scenario set belongs to the shown pooled result, its set, analysis and the chosen term
+        (v1.5.1, SX150-AUD-011: switching result / term / set after locking never reuses the old lock)."""
+        from ...mi import records, routes, sensitivity
+
+        try:
+            rec = records.verify(self.current_result.values["mi_pooled"])
+            sp = rec["spec"]
+            spec = routes.MIAnalysisSpec(sp["production_key"], sp["variables"], sp["options"], sp.get("contrasts", {}),
+                                         sp.get("joint_tests", {}), sp.get("prediction_grid", []), sp.get("level", 0.95))
+        except Exception as e:  # noqa: BLE001
+            return f"the shown pooled result cannot be read ({e})"
+        return sensitivity.binding_mismatch(self.sens_plan, rec, spec, self.delta_term.currentData() or "")
 
     def _base(self):
         """(stored pooled record, set, spec) of the shown pooled result."""
@@ -2244,8 +2263,10 @@ class MissingDataPage(QWidget):
             plan = engine.plan_from_manifest(s.manifest)
             for d in deltas:            # every scenario is checked before anything runs (refusals with ids)
                 mnar.mnar_plan(plan, view, mnar.DeltaScenario.of({target: d}, f"delta {d!r}"))
+            term = self.delta_term.currentData() or ""
             sp = sensitivity.SensitivityPlan(target, scale, deltas, 0.0, float(rec.get("level", 0.95)),
-                                             self.delta_rationale.text().strip())
+                                             self.delta_rationale.text().strip(),
+                                             binding=sensitivity.plan_binding(rec, spec, term))
             sensitivity.validate_plan(self._ds(), sp)
         except MIRefusal as e:
             self.delta_note.refuse(e.capability_id, f"{e.reason} {e.detail}".strip(), self.lock_btn)
@@ -2259,7 +2280,9 @@ class MissingDataPage(QWidget):
             return
         self.sens_plan = sp
         self.sens_view.setHtml(_p(f"Scenario set locked BEFORE any result: target {target}, scale {scale}, deltas "
-                                  f"{', '.join(_f(d) for d in deltas)}, reference 0; plan hash {sp.plan_hash()}.",
+                                  f"{', '.join(_f(d) for d in deltas)}, reference 0; for pooled result "
+                                  f"{self.current_result.id}, set {s.set_id[:12]}, term {term or '-'}; plan hash "
+                                  f"{sp.plan_hash()}.",
                                   bold=True) + _p(sensitivity.DISCLAIMER))
         self._sync()
 
@@ -2287,6 +2310,11 @@ class MissingDataPage(QWidget):
         rec, s, spec = self._base()
         sp = self.sens_plan
         term = self.delta_term.currentData() or ""
+        why = self._sens_binding_mismatch()
+        if why:
+            self.delta_note.refuse("UI-MI-SENS-UNLOCKED", f"Not locked for the current selection: {why}.",
+                                   self.delta_btn)
+            return
         ds = self._ds()
         try:
             view = self._view_for_set(s)

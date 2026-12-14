@@ -45,6 +45,15 @@ METHODS: Mapping[str, dict[str, Any]] = {
 }
 MNAR_METHODS = {"continuous": "mnar.norm", "binary": "mnar.logreg"}
 DEFAULT_METHOD = {"continuous": "pmm", "binary": "logreg", "nominal": "polyreg", "ordinal": "polr"}
+# known limitation V150-PF17-01 (owner decision OWN-150-10; guidance only, the default is unchanged)
+PMM_LIMITATION = (" Known limitation (V150-PF17-01): pmm only imputes observed donor values, so it cannot extrapolate. "
+                  "When the missing values concentrate in one tail of a variable, regression slopes were attenuated "
+                  "and CI coverage fell below nominal in the v1.5.0 calibration study (coverage 0.900 / 0.926 for "
+                  "0.95); interaction effects were attenuated even with the passive product term in the plan "
+                  "(coverage 0.856); keep interaction terms in the imputation model. For such continuous targets "
+                  "consider norm (Bayesian linear regression), which met every band for the slope cells in a "
+                  "diagnostic rerun of the same replicates, after checking that a normal linear model is plausible "
+                  "for the target (norm can impute values outside the observed range).")
 
 
 # ---- passive expression grammar -----------------------------------------------------------------------------------------
@@ -811,7 +820,7 @@ def recommend(view: FrozenView, targets: Iterable[str], purpose: str = "inferenc
         v = view.var(t)
         method = DEFAULT_METHOD[v.measure]
         rationale.append((f"method:{t}", f"{t} is {v.measure}: {method} ({METHODS[method]['label']}) is the core "
-                          "default for this type."))
+                          "default for this type." + (PMM_LIMITATION if method == "pmm" else "")))
         preds = []
         for p in plan_vars:
             if p == t:
