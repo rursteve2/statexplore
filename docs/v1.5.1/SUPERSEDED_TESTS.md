@@ -24,9 +24,11 @@ weakened: every inherited digest, count and id is still asserted on the inherite
   unchanged.
 - Version identity tests (`test_b2_kit.py`, `test_b3_kit.py`, `test_b3_docs.py`, `test_f140_kit.py`,
   `test_pb_acceptance.py`): 1.5.1 (no candidate label) accepted as a successor version, as 1.5.0 was.
-- ATA adapter tests (`qa/ata_adapter/tests`): see `qa/ata_adapter/README.md` (adapter 0.10.1, contract unchanged).
+- ATA adapter tests (`qa/ata_adapter/tests`): see `qa/ata_adapter/README.md` (adapter 0.10.1, contract unchanged)); in `tests/`: `test_a6_ata.py` (adapter version 0.10.1) and `test_b2_fix.py` (the configured
+  runner's second-interpreter module list gains `test_v0101`).
 
 Kept (b): no other inherited test was found to encode behaviour changed by the v1.5.1 corrections in the workstream
 runs and the full suite of record (design rounding, SIM11 keys, capability counts: the workstreams' changed modules'
-existing tests passed unchanged; the only capability-count tests are the two historical ones above). Any test the full
-suite of record reveals is added here.
+existing tests passed unchanged; the only capability-count tests are the two historical ones above). The full suite of
+record on the pinned clean tree of 4a095b2 (`full1`, 8 groups) confirmed it: 6691 tests, 0 failed, 0 errors, 251
+declared skips (the 247 inherited environment / no-op skips + the 2 historical-binding and 2 superseded tests above).

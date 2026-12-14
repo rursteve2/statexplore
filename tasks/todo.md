@@ -1235,8 +1235,8 @@ Helpers E:\sx_v151_work (t_/py_/g_<ws>, BRIEF_COMMON.md).
 - [ ] store: AUD-020, 021, 022, 023 (+ native MI storage lifecycle, old projects, Parquet/Qt tests)
 - [ ] evid: EVD-001 (format-aware sanitizer, public-2 derivative of v1.5.0 evidence, ledger, placeholders)
 ## Phase 2 — integration
-- [ ] merge branches, resolve conflicts, version 1.5.1, kit contract SX-ACC-1.5.1-1 (+ corrective checks), ATA additions
-- [ ] full suite of record on pinned clean extract (ATA env set), red-on-241076d evidence collected
+- [x] merge branches, resolve conflicts, version 1.5.1, kit contract SX-ACC-1.5.1-1 (+ corrective checks), ATA additions
+- [x] full suite of record on pinned clean extract (ATA env set): full1 on 4a095b2 = 6691 tests, 0 failed, 251 declared skips
 - [ ] V150-MIGUI-02 / V150-TEACH-OBS-01 / F140-QUAL-01 dispositions
 ## Phase 3 — freeze + qualification
 - [ ] frozen build, self-test, provenance; kit real display; ATA configured + pilots; FQ runner rebind; Q1, Q2
@@ -1245,3 +1245,12 @@ Helpers E:\sx_v151_work (t_/py_/g_<ws>, BRIEF_COMMON.md).
 ## Phase 4 — records + delivery
 - [ ] docs/v1.5.1: defect register, traceability, red/green, release notes, gate/decision/test/run registers, acceptance record
 - [ ] consolidated correction/evidence ZIP + SHA256SUMS; README; push dev/v151; GitHub DRAFT release v1.5.1
+
+## Integration log (v1.5.1)
+- 8b78206: five workstreams merged (store, routes, evid, mcar, teach)
+- 3322ed8 version 1.5.1; df633fc kit SX-ACC-1.5.1-1 = 396 inherited + X151 (12) = 408, teaching pin 3a05b2a6 (X151 12/12
+  red on 241076d, 12/12 green); 63e7f9c historical binding of the v1.5.0 register tests (src_digest ac6b466d; 20 passed
+  on records tree 6cb4473); dc1ee94 V150-REV-06 for_plan unbound not EXACT (docs/v1.5.1/SUPERSEDED_TESTS.md);
+  36b2d42 README; 4a095b2 ATA adapter 0.10.1 (candidate 1.5.1, contract 1.9.0 unchanged, 0.10.0 legacy + 3 v1.5.0 pilots)
+- open: fresh 0.10.1 ATA pilots + rebuilt ATA pilot kit and env file before the configured qualification run;
+  README "(candidate, not published)" wording vs FAUD-08 state-neutral README rule - decide before freeze
