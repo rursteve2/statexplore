@@ -13,6 +13,12 @@ APP_DIR = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).re
 PROJECT_ROOT = APP_DIR
 # Windows paths are case-insensitive: the bundled library must not be "r/library", which is R's own "R/library".
 DEFAULT_R_LIB = APP_DIR / ("rlib" if FROZEN else "r/library")
+# v1.6.0 X04 / OWN-160-05: owner-approved package additions live in a separate pinned library in source runs
+# (r/library_v160, lock r/packages_v160_additions.lock.json) and are merged into rlib/ in builds. The worker puts it
+# on R_LIBS, so worker.R's STATEXPLORE_R_LIB prepend keeps the order [baseline, extra, R]: an addition can never mask
+# a baseline package.
+DEFAULT_R_LIB_EXTRA = APP_DIR / ("rlib" if FROZEN else "r/library_v160")
+ADDITIONS_LOCK = APP_DIR / "r" / "packages_v160_additions.lock.json"
 BUNDLED_RSCRIPT = APP_DIR / "R" / "bin" / "x64" / "Rscript.exe"
 WORKER_SCRIPT = Path(__file__).resolve().parents[1] / "r" / "worker.R"
 
@@ -83,3 +89,18 @@ def _real_rscript(path: Path) -> Path:
 
 def r_library() -> Path:
     return Path(os.environ.get("STATEXPLORE_R_LIB", DEFAULT_R_LIB))
+
+
+def r_library_extra() -> Path:
+    """The library of approved v1.6.0 package additions (X04): STATEXPLORE_R_LIB_EXTRA, else r/library_v160 in source
+    runs and rlib (the merged bundle library) when frozen. It is searched AFTER r_library()."""
+    return Path(os.environ.get("STATEXPLORE_R_LIB_EXTRA") or DEFAULT_R_LIB_EXTRA)
+
+
+def r_libs_env(existing: str | None = None, extra: str | None = None) -> str:
+    """Value for R_LIBS: the extra library (`extra`, else r_library_extra()), then any R_LIBS the caller already set
+    (kept, never dropped)."""
+    parts = [str(extra or r_library_extra())]
+    if existing:
+        parts += [p for p in existing.split(os.pathsep) if p and p not in parts]
+    return os.pathsep.join(parts)

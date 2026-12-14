@@ -38,7 +38,13 @@ SCHEMA_04 = "sx-typed-result/0.4-provisional"      # 0.4: C01-C04 only; effects 
 # Stored records this version can read. 0.1 - 0.3 existed only inside provisional test runs (never in a released
 # project); a 0.4 record is verified against the 0.4 projection of a fresh derivation (versioned reader). A record with
 # any other schema (older, newer, unknown) is preserved verbatim by the project and refused here, never re-derived over.
-READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_010, SCHEMA_09, SCHEMA_08, SCHEMA_07, SCHEMA_06, SCHEMA_05, SCHEMA_04)
+# v1.6.0: kinds registered by the extension modules (hook TYPED_KINDS, docs/v1.6.0/EXTENDING.md) are written ONLY as
+# 0.12 records; the inherited kinds keep their 0.11 layout and label (no layout change, so a v1.5.1 app still reads
+# them). An older application refuses every 0.12 record (its READABLE_SCHEMAS lacks it); this version refuses a 0.12
+# record of an inherited kind and an older-schema record of a 0.12 kind.
+SCHEMA_012 = "sx-typed-result/0.12"
+READABLE_SCHEMAS = (TYPED_SCHEMA, SCHEMA_010, SCHEMA_09, SCHEMA_08, SCHEMA_07, SCHEMA_06, SCHEMA_05, SCHEMA_04,
+                    SCHEMA_012)
 ORIGINS = ("at_fit", "migrated", "derived")
 
 # execution status (Architecture section 3), distinct from the capability's feature status
@@ -275,7 +281,74 @@ def _adapters() -> dict[str, Any]:
 
 
 def typeable(kind: str) -> bool:
-    return kind in _TEST_TABLE or kind in _adapters()
+    return kind in _TEST_TABLE or kind in _adapters() or kind in ext_kinds()
+
+
+class TypedKind:
+    """A v1.6.0 typed kind (schema 0.12). `adapter(result, cap, opts) -> dict` returns the record body (any keys
+    except the header keys); `metadata` lists, per dotted path, the description keys that are registry wording and
+    not facts (not compared when a stored record is verified; like _METADATA for the inherited kinds)."""
+
+    def __init__(self, adapter: Callable[[AnalysisResult, Any, dict[str, Any]], dict[str, Any]],
+                 metadata: dict[str, tuple[str, ...]] | None = None):
+        self.adapter, self.metadata = adapter, dict(metadata or {})
+
+
+_EXT_KINDS: dict[str, TypedKind] | None = None
+
+
+def ext_kinds() -> dict[str, TypedKind]:
+    global _EXT_KINDS
+    if _EXT_KINDS is None:
+        from statexplore import extensions as ext
+
+        kinds = ext.extend_dict("TYPED_KINDS", {})
+        clash = [k for k in kinds if k in _TEST_TABLE or k in _adapters()]
+        bad = [k for k, v in kinds.items() if not isinstance(v, TypedKind)]
+        if clash or bad:
+            raise TypedResultError(f"extension typed kinds that repeat an inherited kind {clash} or are not TypedKind "
+                                   f"{bad}")
+        _EXT_KINDS = kinds
+    return _EXT_KINDS
+
+
+_HEADER_012 = ("schema", "origin", "registry_version", "capability_id", "config_id", "production_key", "feature_status",
+               "status", "limitations", "result_id", "created_at", "source", "engine", "warnings", "test_id")
+
+
+def _typed_record_012(result: AnalysisResult, origin: str) -> dict[str, Any]:
+    opts = result.inputs.get("options") or {}
+    try:
+        cap = reg.configured(result.kind, opts)
+    except reg.RegistryError as e:
+        raise TypedResultError(str(e)) from None
+    prov = result.values.get("analysis_provenance") or {}
+    rec: dict[str, Any] = {
+        "schema": SCHEMA_012, "origin": origin, "registry_version": reg.REGISTRY_VERSION,
+        "capability_id": cap.capability_id, "config_id": cap.config_id, "production_key": cap.production_key,
+        "feature_status": cap.feature_status.value, "status": _EXECUTION[result.status],
+        "limitations": list(cap.limitations), "result_id": result.id, "created_at": result.created_at,
+        "source": {"content_id": prov.get("content_id"), "view_id": prov.get("view_id"),
+                   "input_sha256": prov.get("input_sha256"), "verified": _current_identity(prov)},
+        "engine": {"engine": result.engine.engine, "version": result.engine.version, "native_call": cap.engine,
+                   "packages": dict(result.engine.packages)},
+        "warnings": list(result.messages),
+    }
+    if result.status not in (Status.OK, Status.WARNING):
+        status, reason = _failure_class(result)
+        rec.update(status=status, test_id=None, sample=None, estimand=None, contrast=None, descriptives=None,
+                   hypotheses=[], effects=[], diagnostics=[], unavailable_reason=reason, assessment=[])
+        return rec
+    rec["test_id"] = test_identity(result, cap)
+    body = ext_kinds()[result.kind].adapter(result, cap, opts)
+    if not isinstance(body, dict) or set(body) & set(_HEADER_012):
+        raise TypedResultError(f"{result.kind}: the 0.12 adapter returned a non-dict or overwrote header keys "
+                               f"{sorted(set(body or {}) & set(_HEADER_012))}")
+    rec.update(body)
+    for k, empty in (("sample", None), ("estimand", None), ("contrast", None), ("descriptives", None),
+                     ("hypotheses", []), ("effects", []), ("diagnostics", []), ("assessment", [])):
+        rec.setdefault(k, empty)          # the inherited record keys every display / export reads
+    return rec
 
 
 def _defects_fail_closed(what: str, outcome: str = "no typed record was made") -> Callable:
@@ -307,6 +380,8 @@ def typed_record(result: AnalysisResult, origin: str = "derived") -> dict[str, A
         raise TypedResultError(f"unknown record origin {origin!r}")
     if not typeable(result.kind):
         raise TypedResultError(f"{result.kind}: no typed adapter yet")
+    if result.kind in ext_kinds():            # v1.6.0 kinds: schema 0.12 only
+        return _typed_record_012(result, origin)
     opts = result.inputs.get("options") or {}
     try:
         cap = reg.configured(result.kind, opts)
@@ -427,6 +502,11 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
         raise TypedResultError(f"stored typed record schema {schema!r} is not readable by this version")
     if record.get("result_id") != result.id or record.get("production_key") != result.kind:
         raise TypedResultError("stored typed record belongs to another result")
+    if (schema == SCHEMA_012) != (result.kind in ext_kinds()):
+        raise TypedResultError(f"a {schema} record cannot belong to {result.kind}: 0.12 records exist only for the "
+                               "v1.6.0 kinds, and those kinds have no older record layout")
+    if schema == SCHEMA_012:
+        return _verify_012(record, result)
     if result.kind in _KINDS_09 and schema in (SCHEMA_04, SCHEMA_05, SCHEMA_06, SCHEMA_07, SCHEMA_08):
         raise TypedResultError(f"a {schema} record cannot belong to {result.kind}: that version had no adapter for it")
     if result.kind in _KINDS_010 and schema not in (TYPED_SCHEMA, SCHEMA_010):
@@ -467,6 +547,22 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
             note = fx.term_note(new, str(old.get("estimand") or ""), str(schema))
             if note:
                 new["notes"] = list(new.get("notes") or []) + [note]
+    return fresh
+
+
+def _verify_012(record: dict[str, Any], result: AnalysisResult) -> dict[str, Any]:
+    if record.get("origin") not in ("at_fit", "migrated"):
+        raise TypedResultError(f"stored typed record has origin {record.get('origin')!r}")
+    if record.get("test_id") is not None and record["test_id"] != test_identity(result, str(record.get("config_id"))):
+        raise TypedResultError("stored typed record does not match its result's request and data identity (stale)")
+    fresh = typed_record(result, origin=record["origin"])
+    if record.get("config_id") != fresh.get("config_id"):
+        raise TypedResultError("stored typed record was made under another statistical configuration "
+                               f"({record.get('config_id')!r}, the result reads as {fresh.get('config_id')!r})")
+    meta = {"": ("registry_version", "feature_status", "limitations"), "engine": ("native_call",),
+            **ext_kinds()[result.kind].metadata}
+    if _canonical_json(_facts(record, meta)) != _canonical_json(_facts(fresh, meta)):
+        raise TypedResultError("stored typed record differs from its result (edited or stale record)")
     return fresh
 
 
@@ -653,10 +749,11 @@ _METADATA = {"": ("registry_version", "feature_status", "limitations"), "engine"
              "descriptives.adjusted_residuals.unavailable": ("reason",)}
 
 
-def _facts(rec: Any) -> Any:
+def _facts(rec: Any, metadata: dict[str, tuple[str, ...]] | None = None) -> Any:
     import copy
 
     out = copy.deepcopy(rec)
+    meta = _METADATA if metadata is None else metadata
 
     def strip(obj: Any, path: str) -> None:
         if isinstance(obj, list):
@@ -665,7 +762,7 @@ def _facts(rec: Any) -> Any:
             return
         if not isinstance(obj, dict):
             return
-        for k in _METADATA.get(path, ()):
+        for k in meta.get(path, ()):
             obj.pop(k, None)
         for k, v in obj.items():
             strip(v, f"{path}.{k}" if path else k)

@@ -1977,6 +1977,11 @@ SPECS.extend(_categorical_specs())
 from .rank import specs as _rank_specs  # noqa: E402  (W1.03: C28-C37 rank and distribution tests)
 
 SPECS.extend(_rank_specs())
+# v1.6.0: analyses registered by the per-workstream registry modules (statexplore/extensions/ws_*.py, hook
+# ANALYSIS_SPECS; docs/v1.6.0/EXTENDING.md). A key may not repeat an existing one.
+from statexplore import extensions as _ext  # noqa: E402
+
+SPECS[:] = _ext.extend_list("ANALYSIS_SPECS", SPECS, key=lambda s: s.key)
 from .complexity import install as _install_limits  # noqa: E402  (M §10 configurable limits)
 
 _install_limits(SPECS)

@@ -1,0 +1,235 @@
+{
+ "D1_total_sum_complete": {
+  "items": [
+   "q01",
+   "q02",
+   "q03",
+   "q04",
+   "q05",
+   "q06",
+   "q07",
+   "q08",
+   "q09",
+   "q10",
+   "q11",
+   "q12"
+  ],
+  "range": [
+   1,
+   5
+  ],
+  "reverse": [
+   "q03",
+   "q07",
+   "q10"
+  ],
+  "rule": "complete",
+  "aggregate": "sum",
+  "structural_codes": {
+   "q11": [
+    9
+   ],
+   "q12": [
+    9
+   ]
+  },
+  "structural_rule": "count_as_missing"
+ },
+ "D2_total_mean_min9": {
+  "items": [
+   "q01",
+   "q02",
+   "q03",
+   "q04",
+   "q05",
+   "q06",
+   "q07",
+   "q08",
+   "q09",
+   "q10",
+   "q11",
+   "q12"
+  ],
+  "range": [
+   1,
+   5
+  ],
+  "reverse": [
+   "q03",
+   "q07",
+   "q10"
+  ],
+  "rule": "min_answered",
+  "min_answered": {
+   "count": 9
+  },
+  "aggregate": "mean",
+  "structural_codes": {
+   "q11": [
+    9
+   ],
+   "q12": [
+    9
+   ]
+  },
+  "structural_rule": "exclude_from_denominator"
+ },
+ "D3_A_mean_prop50": {
+  "items": [
+   "q01",
+   "q02",
+   "q03",
+   "q04",
+   "q05",
+   "q06"
+  ],
+  "range": [
+   1,
+   5
+  ],
+  "reverse": [
+   "q03"
+  ],
+  "rule": "min_answered",
+  "min_answered": {
+   "proportion": 0.5
+  },
+  "aggregate": "mean",
+  "structural_codes": {},
+  "structural_rule": "count_as_missing"
+ },
+ "D4_B_prorated_min4": {
+  "items": [
+   "q07",
+   "q08",
+   "q09",
+   "q10",
+   "q11",
+   "q12"
+  ],
+  "range": [
+   1,
+   5
+  ],
+  "reverse": [
+   "q07",
+   "q10"
+  ],
+  "rule": "min_answered",
+  "min_answered": {
+   "count": 4
+  },
+  "aggregate": "prorated_sum",
+  "structural_codes": {
+   "q11": [
+    9
+   ],
+   "q12": [
+    9
+   ]
+  },
+  "structural_rule": "exclude_from_denominator"
+ },
+ "D5_A_weighted_sum": {
+  "items": [
+   "q01",
+   "q02",
+   "q03",
+   "q04",
+   "q05",
+   "q06"
+  ],
+  "range": [
+   1,
+   5
+  ],
+  "reverse": [
+   "q03"
+  ],
+  "rule": "complete",
+  "aggregate": "sum",
+  "weights": {
+   "q01": 1,
+   "q02": 2,
+   "q03": 1,
+   "q04": 0.5,
+   "q05": 1,
+   "q06": 1.5
+  },
+  "structural_codes": {},
+  "structural_rule": "count_as_missing"
+ },
+ "D6_B_weighted_prorated": {
+  "items": [
+   "q07",
+   "q08",
+   "q09",
+   "q10",
+   "q11",
+   "q12"
+  ],
+  "range": [
+   1,
+   5
+  ],
+  "reverse": [
+   "q07",
+   "q10"
+  ],
+  "rule": "min_answered",
+  "min_answered": {
+   "proportion": 0.6
+  },
+  "aggregate": "prorated_sum",
+  "weights": {
+   "q07": 2,
+   "q08": 1,
+   "q09": 1,
+   "q10": 1,
+   "q11": 0.5,
+   "q12": 0.5
+  },
+  "structural_codes": {
+   "q11": [
+    9
+   ],
+   "q12": [
+    9
+   ]
+  },
+  "structural_rule": "exclude_from_denominator"
+ },
+ "O1_ordinal_map": {
+  "items": [
+   "o1"
+  ],
+  "ordinal_map": {
+   "o1": {
+    "1": 4,
+    "2": 3,
+    "3": 2,
+    "10": 1
+   }
+  },
+  "rule": "complete",
+  "aggregate": "sum",
+  "structural_codes": {},
+  "structural_rule": "count_as_missing"
+ },
+ "O2_ordinal_nfc": {
+  "items": [
+   "o2"
+  ],
+  "ordinal_map": {
+   "o2": {
+    "n\u00e9": 1,
+    "ok": 2,
+    "bad": 3
+   }
+  },
+  "rule": "complete",
+  "aggregate": "sum",
+  "structural_codes": {},
+  "structural_rule": "count_as_missing"
+ }
+}

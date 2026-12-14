@@ -31,6 +31,10 @@ DESIGNS = ("one_sample", "independent_groups", "paired", "repeated_measures", "c
 EXERCISE_TYPES = ("concept_quiz", "identify_design", "interpret_ci", "interpret_coefficient", "simulation_prediction",
                   "read_formula", "spot_mistake", "worked_numeric")
 SIM_IDS = tuple(f"SIM{i:02d}" for i in range(1, 12))
+# v1.6.0: + simulations registered by the extension modules (hook SIM_IDS, plain data; docs/v1.6.0/EXTENDING.md)
+from statexplore import extensions as _ext  # noqa: E402
+
+SIM_IDS = tuple(_ext.extend_list("SIM_IDS", SIM_IDS))
 
 ID_RE = re.compile(r"^[a-z]+\.[A-Za-z0-9_\-]+$")
 SECTION_RE = re.compile(r"^[a-z][a-z0-9_]*$")

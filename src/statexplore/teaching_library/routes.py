@@ -128,6 +128,9 @@ def all_routes() -> tuple[str, ...]:
     out = (_registry_routes() + _mixed_routes() + _survey_routes() + _eda_routes() + _power_routes()
            + _screening_routes() + _amd_routes() + _validation_routes() + _comparison_routes() + _studio_routes()
            + [f"teaching:{k}" for k in TEACHING_FEATURES] + list(CROSS) + list(MI_ROUTES))
+    from statexplore import extensions as ext   # v1.6.0: + extension routes (hook TEACHING_ROUTES)
+
+    out = ext.extend_list("TEACHING_ROUTES", out)
     seen: set[str] = set()
     dup = [r for r in out if r in seen or seen.add(r)]
     if dup:

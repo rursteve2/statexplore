@@ -25,7 +25,7 @@ def main() -> None:
     sys.path.insert(0, str(ROOT / "src"))
     if DIST.exists():
         shutil.rmtree(DIST)
-    from statexplore.rbridge.locate import DEFAULT_R_LIB, find_rscript
+    from statexplore.rbridge.locate import ADDITIONS_LOCK, DEFAULT_R_LIB, DEFAULT_R_LIB_EXTRA, find_rscript
 
     subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--distpath", str(OUT / "dist"),
                     "--workpath", str(OUT / "build"), str(ROOT / "packaging" / "statexplore.spec")], check=True)
@@ -50,20 +50,55 @@ def main() -> None:
                     ignore=shutil.ignore_patterns("doc", "tests", "*.html", "*.pdf", "unins000.*"))
     shutil.copytree(DEFAULT_R_LIB, DIST / "rlib", dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("doc", "tests", "help", "html"))
+    # X04 / OWN-160-05: merge the approved additions library (r/library_v160) into rlib/; the frozen layout stays one
+    # library. A package present in both libraries, or one the additions lock does not list, stops the build.
+    extra = merge_extra_library(DEFAULT_R_LIB, DEFAULT_R_LIB_EXTRA, ADDITIONS_LOCK, DIST / "rlib")
+    print("Merged approved additions:", ", ".join(extra) or "(none)")
+    libs = ", ".join(f'"{p.as_posix()}"' for p in (DEFAULT_R_LIB, DEFAULT_R_LIB_EXTRA) if p.is_dir())
     lock = subprocess.run([str(rscript), "--vanilla", "-e",
-                           f'ip <- installed.packages(lib.loc = c("{DEFAULT_R_LIB.as_posix()}", .Library));'
+                           f'ip <- installed.packages(lib.loc = c({libs}, .Library));'
                            'cat(jsonlite::toJSON(list(R = R.version.string, packages = as.list(setNames(ip[, "Version"],'
                            ' ip[, "Package"]))), auto_unbox = TRUE))'],
                           capture_output=True, text=True, check=True,
                           env={**__import__("os").environ, "R_LIBS": str(DEFAULT_R_LIB)}).stdout
     (DIST / "rlib" / "packages.lock.json").write_text(json.dumps(json.loads(lock), indent=2))
     # F140-QUAL-02: r/packages.lock.json in the repository is the historical baseline lock that the ATA controller
-    # pins (BASELINE_LOCK_PIN); the regenerated lock describes the bundle and goes only into the bundle.
+    # pins (BASELINE_LOCK_PIN); the regenerated lock describes the bundle (baseline + approved additions) and goes
+    # only into the bundle. r/packages.lock.json and r/packages_v160_additions.lock.json stay unchanged.
     for f in ("LICENSE", "THIRD-PARTY-NOTICES.md", "README.md"):
         shutil.copy2(ROOT / f, DIST / f)
     privacy_check(DIST)
     print("Done:", DIST)
     release_artifacts()
+
+
+def _package_version(desc: Path) -> str:
+    for line in desc.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith("Version:"):
+            return line.split(":", 1)[1].strip()
+    raise SystemExit(f"{desc}: no Version field")
+
+
+def merge_extra_library(base: Path, extra: Path, lock: Path, dest: Path) -> list[str]:
+    """Copy the approved-additions library into the bundle library `dest` (X04). Refuses (SystemExit) when a package
+    folder exists in both libraries (an addition must never replace a baseline package), when the on-disk set or a
+    version differs from the additions lock, or when the lock exists but the library does not. Returns the merged
+    package names."""
+    want = json.loads(lock.read_text(encoding="utf-8"))["packages"] if lock.is_file() else {}
+    if not extra.is_dir():
+        if want:
+            raise SystemExit(f"approved additions library {extra} is missing (lock lists {sorted(want)})")
+        return []
+    have = {d.name: _package_version(d / "DESCRIPTION") for d in sorted(extra.iterdir())
+            if d.is_dir() and (d / "DESCRIPTION").is_file()}
+    if have != want:
+        raise SystemExit(f"additions library {have} does not match its lock {want}")
+    clash = sorted(n for n in have if (base / n).exists())
+    if clash:
+        raise SystemExit(f"approved additions would replace baseline packages: {clash}")
+    for name in have:
+        shutil.copytree(extra / name, dest / name, ignore=shutil.ignore_patterns("doc", "tests", "help", "html"))
+    return sorted(have)
 
 
 def identity_patterns(env: dict[str, str] | None = None) -> list[tuple[str, bytes]]:

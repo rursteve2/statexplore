@@ -598,7 +598,7 @@ def fitted_payloads(result, verify: bool = True) -> list[Payload]:
                     spec={"panel": panel.get("id"), "result_id": result.id}, layers=[],
                     scale=panel.get("scale", ""), interval=panel.get("interval", "none"),
                     teaching_key=f"fitted_{panel['type']}")
-        _ADAPT[panel["type"]](p, panel)
+        _adapters()[panel["type"]](p, panel)
         if panel.get("band_withheld"):           # EXT-A3-03 (alpha.7): an unverifiable band is withheld, visibly
             p.layers = [ly for ly in p.layers if ly.id != "band"]
             p.notes.append("Interval band withheld: " + panel["band_withheld"])
@@ -739,6 +739,17 @@ def _fit_trajectories(p, pn):
 _ADAPT = {"points_ci": _fit_points_ci, "estimate_ci": _fit_estimate_ci, "strip": _fit_strip, "pairs": _fit_pairs,
           "scatter": _fit_scatter, "line_band": _fit_line_band, "forest": _fit_forest, "interaction": _fit_interaction,
           "trajectories": _fit_trajectories}
+_ADAPT_ALL: dict | None = None
+
+
+def _adapters() -> dict:
+    """_ADAPT plus the extensions' panel types (v1.6.0 hook VIZ_ADAPTERS; a type may not repeat an inherited one)."""
+    global _ADAPT_ALL
+    if _ADAPT_ALL is None:
+        from statexplore import extensions as ext
+
+        _ADAPT_ALL = ext.extend_dict("VIZ_ADAPTERS", _ADAPT)
+    return _ADAPT_ALL
 
 
 # ---- payload checks (D-14) -------------------------------------------------------------------------------------------------
