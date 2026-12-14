@@ -48,18 +48,54 @@ class SensitivityPlan:
     created_at: str = field(default_factory=lambda: _dt.datetime.now(_dt.timezone.utc).isoformat())
     revision: int = 1
     post_hoc: bool = False
+    # v1.5.1: the base the grid was locked for (the pooled result it was locked on, its imputation set, the fixed
+    # analysis and the compared term). Part of the hash when set; a plan without a binding (v1.5.0) hashes as before.
+    binding: tuple[tuple[str, str], ...] = ()
 
     def plan_hash(self) -> str:
         body = {"target": self.target, "scale": self.scale, "deltas": [repr(float(d)) for d in self.deltas],
                 "reference": repr(float(self.reference)), "level": repr(float(self.level)),
                 "rationale": self.rationale, "created_at": self.created_at, "revision": self.revision,
                 "post_hoc": self.post_hoc}
+        if self.binding:
+            body["binding"] = dict(self.binding)
         return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
 
     def to_dict(self) -> dict[str, Any]:
-        return {"target": self.target, "scale": self.scale, "deltas": list(self.deltas), "reference": self.reference,
-                "level": self.level, "rationale": self.rationale, "created_at": self.created_at,
-                "revision": self.revision, "post_hoc": self.post_hoc, "plan_hash": self.plan_hash()}
+        d = {"target": self.target, "scale": self.scale, "deltas": list(self.deltas), "reference": self.reference,
+             "level": self.level, "rationale": self.rationale, "created_at": self.created_at,
+             "revision": self.revision, "post_hoc": self.post_hoc, "plan_hash": self.plan_hash()}
+        if self.binding:
+            d["binding"] = dict(self.binding)
+        return d
+
+
+def spec_hash(spec: Any) -> str:
+    """SHA-256 of the canonical fixed-analysis specification (routes.MIAnalysisSpec or its dict)."""
+    d = spec.to_dict() if hasattr(spec, "to_dict") else dict(spec)
+    return hashlib.sha256(json.dumps(d, sort_keys=True, default=repr).encode()).hexdigest()
+
+
+def plan_binding(base_record: dict[str, Any], spec: Any, term: str) -> tuple[tuple[str, str], ...]:
+    """The binding of a scenario grid to the pooled result it is locked on (record digest, imputation set, fixed
+    analysis, compared term)."""
+    return (("base_record_digest", str(base_record.get("record_digest") or "")),
+            ("set_id", str((base_record.get("identity") or {}).get("set_id") or "")),
+            ("spec_sha256", spec_hash(spec)), ("term", str(term)))
+
+
+def binding_mismatch(plan: SensitivityPlan, base_record: dict[str, Any], spec: Any, term: str) -> str:
+    """'' when `plan` was locked for this base result / set / analysis / term; else a human reason. A plan without a
+    binding is refused: the grid must be locked for the result it is applied to."""
+    if not plan.binding:
+        return "the scenario set has no recorded base result (lock it for the shown pooled result)"
+    want = dict(plan.binding)
+    got = dict(plan_binding(base_record, spec, term))
+    names = {"base_record_digest": "pooled result", "set_id": "imputation set", "spec_sha256": "fixed analysis",
+             "term": "compared term"}
+    diff = [names[k] for k in names if want.get(k) != got.get(k)]
+    return "" if not diff else ("the scenario set was locked for another " + ", ".join(diff) + "; lock a new "
+                                "scenario set for the current selection (a new, separately recorded plan)")
 
 
 @dataclass
@@ -107,6 +143,11 @@ def delta_sensitivity(worker: Any, ds: Any, spec: R.MIAnalysisSpec, plan: Sensit
             "term": term, "disclaimer": DISCLAIMER, "scale_description": SCALES.get(plan.scale, "")}
     try:
         validate_plan(ds, plan)
+        if plan.binding:
+            want = dict(plan.binding)
+            if want.get("spec_sha256") != spec_hash(spec) or want.get("term") != str(term):
+                raise SensitivityRefusal("plan_binding", "The scenario set was locked for another fixed analysis or "
+                                         "term: lock a new scenario set (a new, separately recorded plan).")
         got = sorted(float(s.delta) for s in scenarios)
         if got != sorted(float(d) for d in plan.deltas):
             raise SensitivityRefusal("grid_mismatch", f"The scenarios ({got}) do not match the prespecified grid "
@@ -137,6 +178,11 @@ def delta_sensitivity(worker: Any, ds: Any, spec: R.MIAnalysisSpec, plan: Sensit
                     message="Scenario(s) " + ", ".join(f"delta = {r['delta']!r} ({r['reason']})" for r in bad)
                             + " have no pooled result; tipping intervals are not reported.")
         return base
+    if spec.production_key in ("equivalence_tost", "noninferiority"):
+        base.setdefault("notes", []).append(
+            "The tipping table uses the ordinary interval of the difference against 0 ('CI excludes null'), not the "
+            "equivalence / noninferiority decision; each scenario's margin decision is recorded with it "
+            "(margin_decision).")
     base.update(tipping(rows, float(plan.reference)))
     signs = {math.copysign(1.0, r["estimate"]) for r in rows if r["estimate"] != 0}
     base["sign_reversal"] = len(signs) > 1
@@ -163,6 +209,9 @@ def _row(delta: float, rec: dict[str, Any], term: str) -> dict[str, Any]:
         out["significant"] = bool(lo > t["null"] or hi < t["null"])
         if "ratio" in t:
             out["ratio"] = t["ratio"]
+        mt = rec.get("margin_test")
+        if isinstance(mt, dict):             # v1.5.1: the scenario's own equivalence / noninferiority decision
+            out["margin_decision"] = mt.get("decision") if mt.get("status") == "ok" else mt.get("status")
     return out
 
 
@@ -209,11 +258,13 @@ def compare_plans(a: dict[str, Any], b: dict[str, Any], *, labels: tuple[str, st
     agrees). Refused when the analyses differ."""
     out: dict[str, Any] = {"schema": SENSITIVITY_SCHEMA, "kind": "alternative_plan", "labels": list(labels),
                            "identities": [a.get("identity"), b.get("identity")]}
-    if (a.get("spec") or {}).get("production_key") != (b.get("spec") or {}).get("production_key") or \
-            (a.get("spec") or {}).get("variables") != (b.get("spec") or {}).get("variables") or \
-            (a.get("spec") or {}).get("options") != (b.get("spec") or {}).get("options"):
-        out.update(status="refused", reason="different_analysis", message="The two results are not the same analysis "
-                   "(production key / variables / options differ): no plan comparison.")
+    diff = specification_differences(a, b)
+    if diff:
+        out.update(status="refused", reason="different_analysis", differences=diff,
+                   message="The two results are not the same complete analysis specification (" + "; ".join(diff)
+                           + "): differences between them would not be attributable to the imputation plans, so no "
+                           "plan comparison is made. Rerun the analysis with the identical specification on the "
+                           "other set.")
         return out
     if a.get("status") not in ("ok", "warning") or b.get("status") not in ("ok", "warning"):
         out.update(status="refused", reason="not_pooled", message="Both results must be pooled results.")
@@ -224,17 +275,63 @@ def compare_plans(a: dict[str, Any], b: dict[str, Any], *, labels: tuple[str, st
         u = bt.get(t["term_r"])
         if u is None:
             continue
+        if t.get("status") != "ok" or u.get("status") != "ok":
+            rows.append({"term": t["term"], "status": "nonestimable", "estimate_a": t.get("qbar"),
+                         "estimate_b": u.get("qbar"), "difference": None, "ci_a": [t.get("ci_low"), t.get("ci_high")],
+                         "ci_b": [u.get("ci_low"), u.get("ci_high")], "fmi_a": t.get("fmi"), "fmi_b": u.get("fmi"),
+                         "conclusion_agrees": None,
+                         "reason": "not estimable in " + " and ".join(lab for lab, x in zip(labels, (t, u))
+                                                                     if x.get("status") != "ok")})
+            continue
         sig = []
         for x in (t, u):
             lo = -math.inf if x["ci_low"] == "-Inf" else float(x["ci_low"])
             hi = math.inf if x["ci_high"] == "Inf" else float(x["ci_high"])
             sig.append(lo > x["null"] or hi < x["null"])
-        rows.append({"term": t["term"], "estimate_a": t["qbar"], "estimate_b": u["qbar"],
+        rows.append({"term": t["term"], "status": "ok", "estimate_a": t["qbar"], "estimate_b": u["qbar"],
                      "difference": u["qbar"] - t["qbar"], "ci_a": [t["ci_low"], t["ci_high"]],
                      "ci_b": [u["ci_low"], u["ci_high"]], "fmi_a": t["fmi"], "fmi_b": u["fmi"],
                      "conclusion_agrees": sig[0] == sig[1]})
-    out.update(status="ok", terms=rows, note="Differences reflect the imputation models (and Monte Carlo error of each "
-               "set); neither plan is chosen because of its result.")
+    out.update(status="ok", terms=rows, level=a.get("level"), alternative=a.get("alternative", "two.sided"),
+               note="Both results use the identical complete analysis specification (production key, variables, "
+                    "options including the alternative, confidence level, contrasts, joint tests, prediction grid) on "
+                    "the same analysis view (checked), so differences reflect the imputation plans / sets and the "
+                    "Monte Carlo error of each set; neither plan is chosen because of its result.")
+    if isinstance(a.get("margin_test"), dict) or isinstance(b.get("margin_test"), dict):
+        ma, mb = a.get("margin_test") or {}, b.get("margin_test") or {}
+        dec = [m.get("equivalent", m.get("noninferior")) if m.get("status") == "ok" else None for m in (ma, mb)]
+        out["margin_decisions"] = {"decision_a": ma.get("decision"), "decision_b": mb.get("decision"),
+                                   "agree": None if None in dec else dec[0] == dec[1]}
+        out["note"] += (" 'conclusion agrees' compares the ordinary tests against 0; the equivalence / noninferiority "
+                        "decisions of both results are compared in margin_decisions.")
+    return out
+
+
+_SPEC_FIELDS = (("production_key", "analysis"), ("variables", "variables"), ("options", "options (incl. alternative, "
+                "margins, adjustment)"), ("contrasts", "contrasts"), ("joint_tests", "joint tests"),
+                ("prediction_grid", "prediction grid"), ("level", "confidence level"))
+
+
+def specification_differences(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
+    """What differs between the complete analysis specifications of two pooled records (SX150-AUD-011): every field
+    of the fixed specification, the record's confidence level, the analysed view (rows in view, complete cases and
+    missing cells of the analysis variables) and, per common term, the null value and alternative."""
+    sa, sb = a.get("spec") or {}, b.get("spec") or {}
+    out = [label for k, label in _SPEC_FIELDS if sa.get(k, {} if k != "level" else 0.95) !=
+           sb.get(k, {} if k != "level" else 0.95)]
+    if a.get("level") != b.get("level") and "confidence level" not in out:
+        out.append("confidence level")
+    if (a.get("alternative") or "two.sided") != (b.get("alternative") or "two.sided"):
+        out.append("alternative hypothesis")
+    fa, fb = a.get("sample_flow") or {}, b.get("sample_flow") or {}
+    if fa and fb and any(fa.get(k) != fb.get(k) for k in ("rows_in_view", "complete_cases_original", "missing_cells")):
+        out.append("analysis view (rows / missing cells of the analysis variables differ)")
+    bt = {t.get("term_r"): t for t in b.get("terms") or []}
+    for t in a.get("terms") or []:
+        u = bt.get(t.get("term_r"))
+        if u is not None and t.get("status") == u.get("status") == "ok" and (
+                t.get("null") != u.get("null") or t.get("alternative") != u.get("alternative")):
+            out.append(f"null value / alternative of {t.get('term')}")
     return out
 
 
@@ -247,6 +344,13 @@ def with_complete_case(pooled: dict[str, Any], cc: dict[str, Any]) -> dict[str, 
         rows.append({"term": t["term"], "mi_estimate": t.get("qbar"), "mi_ci": [t.get("ci_low"), t.get("ci_high")],
                      "cc_estimate": None if c is None else c.get("estimate"),
                      "cc_ci": None if c is None else [c.get("ci_low"), c.get("ci_high")]})
-    return {"schema": SENSITIVITY_SCHEMA, "kind": "complete_case_comparison", "rows": rows,
-            "mi_rows": (pooled.get("sample_flow") or {}).get("rows_in_view"),
-            "cc_rows": (cc.get("sample") or {}).get("analysed"), "label": cc.get("label", "")}
+    out = {"schema": SENSITIVITY_SCHEMA, "kind": "complete_case_comparison", "rows": rows,
+           "mi_rows": (pooled.get("sample_flow") or {}).get("rows_in_view"),
+           "cc_rows": (cc.get("sample") or {}).get("analysed"), "label": cc.get("label", "")}
+    alt = pooled.get("alternative")
+    if alt in ("greater", "less"):          # v1.5.1 (SX150-AUD-007): both intervals follow the selected alternative
+        out["alternative"] = alt
+        out["note"] = (f"Alternative '{alt}': both intervals are one-sided "
+                       + ("lower bounds [L, Inf)" if alt == "greater" else "upper bounds (-Inf, U]")
+                       + " at the analysis' confidence level, as the production test.")
+    return out
