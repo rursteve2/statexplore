@@ -40,7 +40,8 @@ import math
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from .power import MAX_N, MAX_PLANNED_N, DesignError, _controlled, _finite, _nct_tail, _whole
+from .power import (MAX_N, MAX_PLANNED_N, DesignError, _controlled, _finite, _nct_tail, _whole, inflate,
+                    n2_exact, r_n2_def, r_recruit_def)
 
 EQ_DESIGNS = {
     "equiv_one": "Mean equivalence (TOST): one sample",
@@ -152,7 +153,7 @@ def n2_of(spec: MeanEquivSpec, n: int) -> int:
 
 
 def _n2(spec: MeanEquivSpec, n: int) -> int:
-    return math.ceil(spec.ratio * n) if _kind(spec.design)[1] == "two" else 0
+    return n2_exact(spec.ratio, n) if _kind(spec.design)[1] == "two" else 0
 
 
 @_controlled
@@ -279,7 +280,7 @@ def recruitment(spec: MeanEquivSpec, n: int) -> dict[str, int]:
     n = _n_at(n)
     a = spec.attrition
     n2 = _n2(spec, n)
-    rec = math.ceil(n / (1 - a)) + (math.ceil(n2 / (1 - a)) if n2 else 0)
+    rec = inflate(n, a) + (inflate(n2, a) if n2 else 0)      # exact per-arm ceiling (SX151-TEACH-A01)
     return {"n1": n, "n2": n2, "total_analyzable": n + n2, "recruited": rec}
 
 
@@ -418,7 +419,7 @@ def r_code(spec: MeanEquivSpec, n: int | None = None, displayed: dict[str, Any] 
             f"ratio <- {spec.ratio!r}; attrition <- {spec.attrition!r}",
             "num <- function(x) sprintf(\"%.15g\", x)"]
     if layout == "two":
-        dfse = ["df_se <- function(n) { n2 <- ceiling(ratio * n); c(df = n + n2 - 2, se = sigma * sqrt(1 / n + 1 / n2)) }"]
+        dfse = [r_n2_def(spec.ratio), "df_se <- function(n) { n2 <- n2_of(n); c(df = n + n2 - 2, se = sigma * sqrt(1 / n + 1 / n2)) }"]
     else:
         dfse = ["df_se <- function(n) c(df = n - 1, se = sigma / sqrt(n))"]
     if test == "equiv":
@@ -432,10 +433,10 @@ def r_code(spec: MeanEquivSpec, n: int | None = None, displayed: dict[str, Any] 
             "  else nct_tail(-t, v[[\"df\"]], (theta - margin) / v[[\"se\"]], FALSE) }"]
     two = layout == "two"
     tail = [f"start <- {START_N}",
-            "counts_at <- function(n) {   # recruited = ceiling(n_arm / (1 - attrition)) per arm",
-            ("  n2 <- ceiling(ratio * n); c(n1 = n, n2 = n2, total = n + n2, recruited = ceiling(n / (1 - attrition)) + "
-             "ceiling(n2 / (1 - attrition))) }" if two else
-             "  c(n1 = n, n2 = 0, total = n, recruited = ceiling(n / (1 - attrition))) }"),
+            r_recruit_def(spec.attrition),
+            "counts_at <- function(n) {   # recruited = recruit(n_arm) per arm",
+            ("  n2 <- n2_of(n); c(n1 = n, n2 = n2, total = n + n2, recruited = recruit(n) + recruit(n2)) }" if two
+             else "  c(n1 = n, n2 = 0, total = n, recruited = recruit(n)) }"),
             "# ---- minimal n: the first n reaching the target (the preceding n must fail it) ----",
             "n <- start; while (power_at(n) < target) n <- n + 1",
             "cat(\"minimal n:\", n, \" power:\", num(power_at(n)), \" previous:\", if (n - 1 >= start) num(power_at(n - 1)) "
