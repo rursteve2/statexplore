@@ -175,7 +175,9 @@ carried from v1.5.0.
   folders, SIDs, OneDrive organisations), SX151-EVID-F1 (ZIP comments and directory names), SX151-EVID-F5 (manifests
   with Windows separators); the public fixture's folder name is allowed only through the private identity file.
   Deviation SX151-EVID-A02: packaging tool corrected after the build commit; the tool version used is recorded in
-  every SANITIZATION.json and the corrected tool ships in the evidence package (tool 1.0.1: a manifest entry
+  every SANITIZATION.json and the corrected tool is `tools/sanitize_evidence_v151.py` at the release tag; eight
+  evidence members that carry synthetic privacy samples by design are kept in a private-only supplement and listed
+  with SHA-256 in `EXCLUDED_SYNTHETIC_SAMPLES.txt` (tool 1.0.1: a manifest entry
   missing in the original stays declared after the manifest is re-issued; Python matrix multiplication (the
   `@` operator before a numpy call) is no longer reported as an e-mail address; the build commit's source zip carries tool 1.0.0).
   The recovered v1.5.0 source inventory is 6159 tests, 247 skipped, 5912 passed, 0 failures or errors (a recount of

@@ -748,7 +748,10 @@ D(id="SX151-EVID-A01", kind="ADJACENT_FINDING", area="Public v1.5.0 evidence: au
 
 D(id="SX151-EVID-A02", kind="OBSERVATION", area="Release packaging: tools/sanitize_evidence_v151.py (deviation)",
   summary="packaging tool corrected after the build commit; the tool version used is recorded in every "
-          "SANITIZATION.json and the corrected tool ships in the evidence package",
+          "SANITIZATION.json and the corrected tool is tools/sanitize_evidence_v151.py at the release tag (its SHA-256 is "
+          "listed in the evidence package); eight evidence members that carry synthetic privacy samples by design "
+          "(sanitizer test logs, reviewers' sanitizer probes, two review reports, the tool source) are kept in a "
+          "private-only supplement and listed with SHA-256 in EXCLUDED_SYNTHETIC_SAMPLES.txt",
   proposed="-", actual="P4", rationale="process deviation, no product change: the public runner derivative was "
   "refused because historical manifest copies (historical_docs/F140, F150) list paths relative to the historical "
   "runner root (missing entries also present in the original) and were re-issued after redaction, so the "
