@@ -17,3 +17,15 @@ The two PILOT campaigns (R = 200) are below the binding R = 2000 because each re
 coverage is reported with its own MCSE (sqrt(0.95 * 0.05 / 200) = 0.0154) and is NOT a gate. The binding A06 / A08
 campaigns (R = 2000) are handed to the PF campaign run (workstream K); per OWN-160-09 A06 unbalanced ships only after
 its calibration passes, otherwise as the typed refusal with the failed evidence.
+
+## Amendment 1 (predeclared 2026-12-14, after the closed-form campaigns and before any pilot / full A06-A08 run)
+
+A three-replicate timing check showed about 1-3 s per replicate, so the binding campaigns are run as well:
+
+| Id | Same DGP / route / B as | R | Seeds (numpy default_rng) |
+|---|---|---|---|
+| MC-A06-FULL | MC-A06-PILOT | 2000 | 1606001 + replicate |
+| MC-A08-FULL | MC-A08-PILOT | 2000 | 1608001 + replicate |
+
+Criterion: the coverage rule above with R = number of replicates whose interval was reported; withheld intervals are
+counted and listed (more than 5 % withheld is itself a FAIL of the route's interval). Gate per OWN-160-09.
