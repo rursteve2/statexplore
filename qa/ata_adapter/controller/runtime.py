@@ -62,6 +62,8 @@ application tests pin them; 0.7.0 / 0.8.0 / 0.9.0 archives replay against it); t
     If it equals INVENTORY_PIN_150: set INVENTORY_BOUND_150 = True (the file is then unchanged). Otherwise review the
     difference (git diff of the JSON), commit the regenerated file, set INVENTORY_PIN_150 to the printed SHA-256 and INVENTORY_BOUND_150 =
     True; rerun qa/ata_adapter/tests/test_v0100.py, test_x16.py ... test_x19.py (the controller digest changes).
+Adapter 0.10.1 (v1.5.1, candidate 1.5.1): no R package changed (r/packages.lock.json and worker.R byte-identical), so the
+v1.5.1 portable bundles the same runtime: CANDIDATE_INVENTORY_1.5.0 stays RULE_CURRENT with its inventory and pins unchanged.
 Standard library only.
 """
 import csv
@@ -95,7 +97,7 @@ RULE_ACCEPTED = 'ACCEPTED_ALPHA2_PORTABLE'
 RULE_CANDIDATE = 'CANDIDATE_INVENTORY_' + CANDIDATE
 RULE_CANDIDATE_A6 = 'CANDIDATE_INVENTORY_' + CANDIDATE_A6
 RULE_CANDIDATE_150 = 'CANDIDATE_INVENTORY_' + CANDIDATE_150
-RULE_CURRENT = RULE_CANDIDATE_150        # the candidate rule current (0.10.0) runs write and the reviewer accepts
+RULE_CURRENT = RULE_CANDIDATE_150        # the candidate rule current (0.10.0 / 0.10.1) runs write and the reviewer accepts
 RULES = (RULE_ACCEPTED, RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150)
 CANDIDATE_RULES = (RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150)
 

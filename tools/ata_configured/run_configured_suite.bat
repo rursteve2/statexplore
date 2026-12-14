@@ -96,7 +96,7 @@ set PYRC=0
 if not "%PY2%"=="" (
   cd /d "%TREE%\qa\ata_adapter\tests"
   rem an embeddable runtime ignores the current folder (._pth): put the tests folder on sys.path explicitly
-  "%PY2%" -X utf8 -c "import sys,unittest;sys.path[:0]=['.','..'];unittest.main(module=None,argv=['unittest','-v','test_adapter','test_xver','test_process_records','test_v090','test_v0100'])" > "%OUT%\py313_unittest.txt" 2>&1
+  "%PY2%" -X utf8 -c "import sys,unittest;sys.path[:0]=['.','..'];unittest.main(module=None,argv=['unittest','-v','test_adapter','test_xver','test_process_records','test_v090','test_v0100','test_v0101'])" > "%OUT%\py313_unittest.txt" 2>&1
   set PYRC=!ERRORLEVEL!
   >> "%OUT%\py313_unittest.txt" echo EXIT=!PYRC!
 ) else (

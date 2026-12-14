@@ -1,3 +1,23 @@
+# StatExplore Application Testing Adapter v0.10.1 (ATA-CONTRACT-1.9.0)
+
+**v0.10.1 (2026-12-13, v1.5.1 corrective release, integration).** Candidate: v1.5.1, which reports `1.5.1`
+(`adapter.CANDIDATE_APP_VERSION`; `__version__ = "1.5.1"`). The contract is unchanged: ATA-CONTRACT-1.9.0 byte-identical
+(every 1.3 ... 1.9.0 contract file, row, tolerance, reference, case map and fixture; the 43 cases, 32 A3 routes and 55
+anchors keep their expectations and scorers; `controller/x14.py ... x19.py`, `contract.py`, `display.py` unchanged; the x19
+worker stays the application's `--ata-pilot-x19` seam module byte for byte). The runtime rule is unchanged:
+`CANDIDATE_INVENTORY_1.5.0` stays `runtime.RULE_CURRENT` with its inventory and pins (v1.5.1 changes no R package;
+`worker.R` and `r/packages.lock.json` are byte-identical). Run-manifest fields unchanged (`review._M0101 = _M0100`).
+
+Adapter **0.10.0** archives keep `1.5.0` (`adapter.CANDIDATE_RULE['0.10.0']`) and replay with `--legacy` (controller digest
+`0e5d134c…`, the v1.5.0 kit): the v1.5.0 release candidate-source pilot `b406ebb0` (SHA-256 `bb7cd42b…`), frozen pilot
+`8fbc0cae` (`8931e665…`) and frozen killed-worker pilot `42fa3c2b` (`9c82a5a3…`; frozen archives need `--worker-sha` /
+`--worker-tree-sha`). A4-L01: a tree that still reports 1.5.0 is refused as the 1.5.1 candidate, case by case
+(`application version mismatch`). Tests: `tests/test_v0101.py` (pure: versions, contract files and scorers unchanged,
+legacy 0.10.0, version table, A3 plan, kit texts; `ATA_LEGACY100_ZIPS` + `ATA_FIXTURES_ZIP`: legacy replay on every
+interpreter, refused as current evidence). Inherited tests: only their version pins were moved (0.10.0 -> 0.10.1,
+CANDIDATE_RULE filters; `test_v0100.py` keeps 0.10.0 as history like `test_v090.py` keeps 0.9.0). Kit build:
+`StatExplore-1.5.1-ATA-Pilot-Kit`; the QA program is `StatExplore-1.5.1-portable.zip`.
+
 # StatExplore Application Testing Adapter v0.10.0 (ATA-CONTRACT-1.9.0)
 
 **v0.10.0 (2026-12-12, v1.5.0 kit workstream).** Candidate: v1.5.0, which reports `1.5.0` (`adapter.CANDIDATE_APP_VERSION`;

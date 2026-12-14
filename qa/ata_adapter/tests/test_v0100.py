@@ -55,11 +55,13 @@ def _inherited_digest(root=ROOT / 'reference'):
 
 class Pure0100(unittest.TestCase):
     def test_versions(self):
-        self.assertEqual((A.ADAPTER_VERSION, x19.VERSION, review.CONTRACT_VERSION), ('0.10.0', 'ATA-CONTRACT-1.9.0', 'ATA-CONTRACT-1.9.0'))
-        self.assertEqual(A.CANDIDATE_APP_VERSION, '1.5.0')
-        self.assertEqual(A.CANDIDATE_RULE, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
-                                            '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0',
-                                            '0.10.0': '1.5.0'})
+        # adapter 0.10.1 (v1.5.1, test_v0101) moved 0.10.0 to --legacy: its candidate rule (1.5.0) and contract (1.9.0) are
+        # kept; the current versions are pinned in test_v0101
+        self.assertEqual((x19.VERSION, review.CONTRACT_VERSION, review.LEGACY['0.10.0']['contract']), ('ATA-CONTRACT-1.9.0',) * 3)
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION},
+                         {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
+                          '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0',
+                          '0.10.0': '1.5.0'})
         # the inherited name A.IDS keeps the 39 cases of ATA-CONTRACT-1.8.0 (inherited application tests pin it); a current
         # run plans A.PLANNED = A.IDS_19 = the 39 + ATA-216 ... ATA-219
         self.assertEqual(A.IDS, A.IDS_18); self.assertEqual(A.IDS_V15, x19.IDS)
@@ -126,15 +128,15 @@ class Pure0100(unittest.TestCase):
         self.assertIn("'worker/pilot_worker_x19.py' if c in x19.IDS", src); self.assertIn("'--ata-pilot-x19' if c in x19.IDS", src)
 
     def test_kit_texts_and_builder(self):
+        # adapter 0.10.1: the kit texts / names are those of v1.5.1 (pinned in test_v0101); the 1.9.0 content stays
         ps1 = (ROOT / 'launcher/Run_ATA_Pilot.ps1').read_text(encoding='utf-8')
-        self.assertIn("'--candidate-runtime'", ps1); self.assertIn("$qaZip = 'StatExplore-1.5.0-portable'", ps1)
+        self.assertIn("'--candidate-runtime'", ps1)
         kit = (ROOT / 'launcher/README_KIT.txt').read_text(encoding='utf-8')
-        self.assertIn('Application Testing Adapter v0.10.0, ATA-CONTRACT-1.9.0', kit); self.assertIn('43 cases', kit)
-        self.assertIn('StatExplore-1.5.0-portable.zip', kit); self.assertIn('StatExplore-1.5.0-ATA-Pilot-Kit.zip', kit)
+        self.assertIn('ATA-CONTRACT-1.9.0', kit); self.assertIn('43 cases', kit)
         self.assertIn('158 R packages', kit); self.assertIn('mice', kit)
         bk = (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8')
-        self.assertIn("KIT = 'StatExplore-1.5.0-ATA-Pilot-Kit'", bk); self.assertIn('if not runtime.INVENTORY_BOUND_150:', bk)
-        self.assertIn('v0.10.0', (ROOT / 'README.md').read_text(encoding='utf-8').splitlines()[0])
+        self.assertIn('if not runtime.INVENTORY_BOUND_150:', bk)
+        self.assertIn('# StatExplore Application Testing Adapter v0.10.0', (ROOT / 'README.md').read_text(encoding='utf-8'))   # its section is kept
         spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')
         for f in [x19.CONTRACT, x19.CASE_MAP, runtime.INVENTORY_150, runtime.ADDITIONS_150, runtime.INVENTORY] + \
                  [x19.REF / x19.FX / n for n in list(x19.REFERENCES) + ['x19_pool_inputs.json', 'x19_pf07_long.csv', 'x19_edu_basic.csv', 'x19_prec_values.csv']]:
