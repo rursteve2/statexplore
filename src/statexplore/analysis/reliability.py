@@ -856,7 +856,7 @@ def _ordinal(ctx: Ctx) -> str:
          "    if (any(t2 == 0)) return(paste0(sx_lab[i], \" x \", sx_lab[j], \": \", sum(t2 == 0), \" empty cell(s).\")) }",
          "  \"\" }",
          "sx_rel_poly <- function(X) {",
-         "  if (sx_tetra) { p <- psych::tetrachoric(X - 1L, correct = 0, smooth = FALSE); list(rho = p$rho, tau = as.list(p$tau)) }",
+         "  if (sx_tetra) { p <- psych::tetrachoric(X - 1L, correct = 0, smooth = FALSE); list(rho = p$rho, tau = lapply(unname(p$tau), function(t) unname(t))) }",
          "  else { p <- psych::polychoric(X, correct = 0, smooth = FALSE, global = TRUE, progress = FALSE)",
          "    list(rho = p$rho, tau = lapply(seq_len(ncol(X)), function(j) { t <- p$tau[j, ]; unname(t[is.finite(t)][seq_len(sx_ncat[j] - 1)]) })) } }",
          "sx_rel_ord_stats <- function(X, full = FALSE) {",
