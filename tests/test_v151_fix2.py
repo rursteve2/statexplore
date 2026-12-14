@@ -182,8 +182,13 @@ def test_SX151_FIX2_AF2_tost_omitted_lower_margin_uses_production_default():
 
 def test_SX151_FIX2_AF2_noninferiority_omitted_margin_and_direction_are_typed():
     s = _pool()
+    # the omitted margin takes the production default (0.0), which production prepare() refuses as invalid_margin;
+    # the pooled test now refuses it the same way (review D3; was "ok" with margin 0 in 9287574)
+    assert _default("noninferiority", "margin") == 0.0
     got = R.margin_test(R.MIAnalysisSpec("noninferiority", {}, {"direction": "higher_better"}), s)
-    assert got["status"] == "ok" and got["margin"] == _default("noninferiority", "margin")
+    assert got["status"] == "invalid" and got["reason"] == "invalid_margin"
+    got = R.margin_test(R.MIAnalysisSpec("noninferiority", {}, {"direction": "higher_better", "margin": -1.0}), s)
+    assert got["status"] == "ok" and got["margin"] == -1.0 and got["alpha"] == _default("noninferiority", "alpha")
     got = R.margin_test(R.MIAnalysisSpec("noninferiority", {}, {"margin": -1.0}), s)
     assert got["status"] == "invalid" and got["reason"] == "direction"     # never a silent 'higher is better'
 
@@ -246,3 +251,196 @@ def test_SX151_FIX2_AF6_wrong_type_declared_code_is_warned_semantics_unchanged()
     assert [r["declared"] for r in ov_bad["variables"]] == [0, 0]
     ov_good = M.overview(M.freeze_view(ds, ["x", "c"], good)).to_dict()
     assert [r["declared"] for r in ov_good["variables"]] == [1, 1]
+
+
+# ================================================ review of d3913fe (fresh-context reviewer, D-ids), SX151-MI-D7 / -C2 /
+# -C6 / SX151-FMT-D6 follow-ups. Oracles: the genuine v1.5.0 sealed record (fixture fix2_hist_alt) and its stored
+# bytes, production prepare()'s own refusals (analysis/margin.py validation), the storage types of synthetic data
+# checked against the real matcher, and exact decimal percentages.
+from statexplore.core.schema import AnalysisResult, EngineInfo, Status  # noqa: E402
+
+
+def _stored_pooled(rec: dict) -> AnalysisResult:
+    """A STORED pooled AnalysisResult as StatExplore 1.5.0 saved it: tables / messages rendered at store time."""
+    return AnalysisResult(kind="mi_pooled", title="Pooled MI: t_independent (stored by 1.5.0)",
+                          engine=EngineInfo("R", "R"), script="", inputs={}, status=Status.OK,
+                          values={"mi_pooled": rec}, messages=["stored message"])
+
+
+def test_SX151_FIX2_D1_v150_notice_reaches_every_read_time_surface(tmp_path):
+    from statexplore.export import exporters as X
+    from statexplore.gui.result_view import build_html
+    from statexplore.mi.results import read_time_notices
+    from statexplore.teaching_library import render as TR
+
+    raw = _v150_record()
+    res = _stored_pooled(raw)
+    before = json.dumps(res.to_dict(), sort_keys=True, default=str)
+    notes = read_time_notices(res)
+    assert len(notes) == 1 and "1.5.0" in notes[0] and "'greater'" in notes[0] and "TWO-SIDED" in notes[0]
+    rows = X._summary_rows(res)                                          # Excel summary sheet
+    assert ("Read-time notice", notes[0]) in rows
+    from PySide6.QtGui import QTextDocument
+    from PySide6.QtWidgets import QApplication
+
+    QApplication.instance() or QApplication([])
+    html_text = build_html(QTextDocument(), res, {}, width=600)          # screen view and PDF (same HTML)
+    import html as H
+    assert H.escape(notes[0]) in html_text
+    docx = tmp_path / "r.docx"                                           # Word report
+    X.write_docx([res], {}, docx)
+    from docx import Document
+    assert any(notes[0] in p.text for p in Document(str(docx)).paragraphs)
+    assert notes[0] in TR.result_report(res, "general")                  # teaching report text
+    # the stored result, record and its digest are unchanged
+    assert json.dumps(res.to_dict(), sort_keys=True, default=str) == before
+    assert records.verify(res.values["mi_pooled"]) == raw
+
+
+def test_SX151_FIX2_D1_v151_and_other_results_get_no_notice():
+    from statexplore.mi.results import read_time_notices
+
+    rec = _v150_record()
+    rec["routes_version"] = R.ROUTES_VERSION
+    assert read_time_notices(_stored_pooled(rec)) == []
+    other = AnalysisResult(kind="describe", title="d", engine=EngineInfo("R", "R"), script="", inputs={},
+                           values={"mi_pooled": _v150_record()})
+    assert read_time_notices(other) == []
+
+
+@pytest.mark.parametrize("mutate", ["refused", "no_ok_terms", "lm_key", "spec_string", "options_list"])
+def test_SX151_FIX2_D2_notice_only_where_a_two_sided_p_is_shown_for_an_alternative_analysis(mutate):
+    rec = _v150_record()
+    rec.pop("record_digest")
+    if mutate == "refused":
+        rec.update(status="refused", terms=[])
+    elif mutate == "no_ok_terms":
+        rec["terms"] = [{**rec["terms"][0], "status": "nonestimable"}]
+    elif mutate == "lm_key":
+        rec["production_key"] = "lm"
+    elif mutate == "spec_string":
+        rec["spec"] = "t_independent"
+    else:
+        rec["spec"] = {**rec["spec"], "options": ["greater"]}
+    assert records.historical_notices(rec) == []
+    d = records.display(rec)                                   # a malformed spec never breaks the display
+    assert not [n for n in d["notes"] if "Read-time notice" in n]
+
+
+def test_SX151_FIX2_D2_alternative_keys_match_the_routes():
+    assert tuple(records.V150_ALT_KEYS) == tuple(R._ALT_KEYS)
+
+
+@pytest.mark.parametrize("key,opts,reason", [
+    ("noninferiority", {"design": "welch", "margin": -1.0, "alpha": 0.025}, "direction"),
+    ("noninferiority", {"direction": "lower_better"}, "invalid_margin"),
+    ("noninferiority", {"direction": "higher_better"}, "invalid_margin"),
+    ("noninferiority", {"direction": "higher_better", "margin": -1.0, "alpha": 0.3}, "analysis_input"),
+    ("noninferiority", {"direction": "higher_better", "margin": "a"}, "analysis_input"),
+    ("equivalence_tost", {}, "invalid_margin"),
+    ("equivalence_tost", {"lower": 1.0, "upper": -1.0}, "invalid_margin"),
+    ("equivalence_tost", {"lower": -1.0, "upper": 1.0, "alpha": 0.0001}, "analysis_input"),
+    ("not_an_analysis", {}, "analysis_input"),
+])
+def test_SX151_FIX2_D3_margin_test_refuses_what_production_prepare_refuses(key, opts, reason):
+    got = R.margin_test(R.MIAnalysisSpec(key, {}, opts), _pool())
+    assert got["status"] == "invalid" and got["reason"] == reason and got.get("message")
+
+
+def test_SX151_FIX2_D3_production_prepare_refuses_the_same_margin_inputs():
+    """Oracle: the production analysis' own validation refuses the inputs the pooled test now refuses."""
+    from statexplore.analysis.builders import SPECS
+    from statexplore.analysis.framework import AnalysisInputError
+
+    spec = next(s for s in SPECS if s.key == "noninferiority")
+    raw = pd.DataFrame({"y": [1.0, 2, 3, 4, 5, 6], "g": ["A", "A", "A", "B", "B", "B"]})
+    ds = Dataset(raw, [VariableMeta("y", make_alias(0), Storage.NUMERIC, Measure.CONTINUOUS),
+                       VariableMeta("g", make_alias(1), Storage.STRING, Measure.NOMINAL)],
+                 SourceInfo(path="synthetic.csv", format="csv"))
+    for opts in ({"design": "welch", "margin": -1.0, "direction": "unstated"},
+                 {"design": "welch", "margin": 0.0, "direction": "higher_better"}):
+        with pytest.raises(AnalysisInputError):
+            spec.check(ds, {"dependent": ["y"], "group": ["g"]}, {**{o.key: o.default for o in spec.options}, **opts})
+
+
+def test_SX151_FIX2_D3_invalid_margin_test_makes_the_record_invalid():
+    q = [0.9, 1.3, 1.1, 0.7, 1.25]
+    u = [0.40, 0.42, 0.39, 0.45, 0.41]
+    raw = pd.DataFrame({"y": [3., 4, 5, 6, 7, 2, 3, 4, 5, np.nan, 6, 7], "g": ["A"] * 6 + ["B"] * 6})
+    ds = Dataset(raw, [VariableMeta("y", make_alias(0), Storage.NUMERIC, Measure.CONTINUOUS),
+                       VariableMeta("g", make_alias(1), Storage.STRING, Measure.NOMINAL)],
+                 SourceInfo(path="synthetic.csv", format="csv"))
+    fits = [{"status": "ok", "rows": list(map(str, range(12))), "n": 12, "est": [a], "V": [[b]], "df_com": 10,
+             "levels": {"g": ["A", "B"]}} for a, b in zip(q, u)]
+    spec = R.MIAnalysisSpec("noninferiority", {"dependent": ["y"], "group": ["g"]},
+                            {"design": "welch", "margin": -1.0, "alpha": 0.025})
+    rec = R.assemble(ds, spec, R.route_for("noninferiority"), {"fits": fits}, R.SetIdentity(), 5,
+                     df_rule=R._df_rule(spec))
+    assert rec["status"] == "invalid" and rec["reason"] == "direction" and rec["message"]
+    spec_ok = R.MIAnalysisSpec("noninferiority", {"dependent": ["y"], "group": ["g"]},
+                               {"design": "welch", "margin": -1.0, "alpha": 0.025, "direction": "higher_better"})
+    ok = R.assemble(ds, spec_ok, R.route_for("noninferiority"), {"fits": fits}, R.SetIdentity(), 5,
+                    df_rule=R._df_rule(spec_ok))
+    assert ok["status"] in ("ok", "warning") and ok["margin_test"]["status"] == "ok"       # positive control
+
+
+def _typed_ds():
+    raw = pd.DataFrame({"num": [1.0, 99.0, 3.0], "txt": ["a", "99", "b"],
+                        "dt": pd.to_datetime(["2020-01-01", "2020-01-02", "2020-01-03"]),
+                        "cat_t": pd.Categorical(["a", "99", "b"]), "cat_n": pd.Categorical([1, 99, 3])})
+    meta = [VariableMeta(c, make_alias(i), Storage.NUMERIC if c == "num" else Storage.STRING, Measure.NOMINAL)
+            for i, c in enumerate(raw)]
+    return Dataset(raw, meta, SourceInfo(path="synthetic.csv", format="csv"))
+
+
+@pytest.mark.parametrize("var,code,want", [
+    ("num", "99", "is numeric"), ("num", 99.0, None),
+    ("txt", 99.0, "stored as text"), ("txt", "99", None),
+    ("cat_t", 99.0, "text categories"), ("cat_t", "99", None),
+    ("cat_n", 99.0, "categories are numbers"), ("cat_n", "99", "categories are numbers"),
+    ("dt", "2020-01-01", "date/time"), ("dt", 1.0, "date/time"),
+])
+def test_SX151_FIX2_D4_warning_by_storage_type_agrees_with_the_matcher(var, code, want):
+    from statexplore.mi import missingness as M
+
+    ds = _typed_ds()
+    w = M.code_type_warnings(ds, M.MissingSpec.make(declared={var: [code]}))
+    matched = bool(M._same(ds.column(var), (code,)).any())     # the real matcher; the data contain the code's value
+    if want is None:
+        assert w == [] and matched
+    else:
+        assert len(w) == 1 and want in w[0] and not matched     # never warns while a cell actually matches
+
+
+def test_SX151_FIX2_D5_freeze_warnings_are_plain_text_and_capped():
+    from PySide6.QtCore import Qt
+    from statexplore.gui.pages import missing_data as MD
+
+    assert MD.WARN_CAP >= 1
+    src = Path(MD.__file__).read_text(encoding="utf-8")
+    assert "self.status.setTextFormat(Qt.PlainText)" in src and "warn[:WARN_CAP]" in src
+    assert Qt.PlainText is not None
+
+
+@pytest.mark.parametrize("level", ["0.95", "0.975", "0.999", "0.5", "0.123456"])
+def test_SX151_FIX2_D6_fmt_level_exact(level):
+    from statexplore.core import numfmt
+
+    assert numfmt.fmt_level(float(level)) == _pct(level)
+
+
+def test_SX151_FIX2_D6_fmt_level_never_100_below_one_and_specials():
+    from statexplore.core import numfmt
+
+    for x in (1 - 1e-13, 1 - 1e-15, 0.9999999999999999):
+        assert numfmt.fmt_level(x) != "100%" and Decimal(numfmt.fmt_level(x)[:-1]) < 100
+    assert numfmt.fmt_level(1.0) == "100%"
+    assert numfmt.fmt_level(float("nan")) == numfmt.NONESTIMABLE and numfmt.fmt_level(None) == numfmt.MISSING
+    assert numfmt.fmt_param(-0.0) == "0" and numfmt.fmt_param(0.0) == "0"
+
+
+def test_SX151_FIX2_D7_group_comparison_ci_header_uses_fmt_level():
+    from statexplore.gui.pages import missing_data as MD
+
+    src = Path(MD.__file__).read_text(encoding="utf-8")
+    assert "int(round(100 * float(gc['conf'].iloc[0])))" not in src and "fmt_level(float(gc['conf'].iloc[0]))" in src

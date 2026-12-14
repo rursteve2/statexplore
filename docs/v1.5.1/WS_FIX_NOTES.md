@@ -310,3 +310,37 @@ AF-ids) on candidate 86f4f34. Tests: `tests/test_v151_fix2.py` (36 cases). Fixtu
   8 skipped (ATA_CANDIDATE_PORTABLE_DIR not set), 1 failed: `test_v151_docs.py::
   test_V151_docs_src_digest_is_the_candidate_build` (expected: the records pin the 86f4f34 src digest; it changes
   with every refreeze and is set by the integrator in `make_registers.py` IDENTITY).
+
+## Review follow-ups of the diff-review fixes (fresh-context review of d3913fe)
+
+A fresh-context reviewer (`fable_fix2`, D-ids) checked d3913fe adversarially: no P1 / P2; one P3 and P4s. Fixed here:
+
+- **D1 (P3, SX151-MI-D7):** the v1.5.0 one-sided read-time notice was shown only on the Missing data page.
+  `mi.results.read_time_notices(result)` now feeds every read-time surface of a STORED pooled result: the result view
+  (`gui/result_view.build_html`, also the PDF report), the Excel summary rows (`exporters._summary_rows`, row
+  "Read-time notice"), the Word report (`exporters._write_docx`) and the teaching report text
+  (`teaching_library.render.result_report`). Additive and read-time only: stored tables, messages, record and digest
+  are unchanged (asserted). No ATA contract or acceptance pin covers these export shapes (grepped
+  `qa/ata_adapter/reference/contracts`, `src/statexplore/acceptance`).
+- **D2 (P4, SX151-MI-D7):** `records.historical_notices` fires only for the five alternative-capable analyses
+  (`records.V150_ALT_KEYS`, asserted equal to `routes._ALT_KEYS`), only for status ok / warning with at least one ok
+  term, and tolerates a malformed `spec` / `options`.
+- **D3 (P4, SX151-MI-C2):** `routes._margin_invalid` refuses exactly what production `prepare()` refuses
+  (analysis/margin.py check: unstated direction, zero noninferiority margin, equivalence bounds not in order; the
+  alpha Option range 0.001-0.25; non-numeric options; unknown analysis) as a typed invalid result, and `assemble`
+  makes the record status invalid with that reason (was status ok with an invalid margin-test row). The v1.5.1 test
+  `test_SX151_FIX2_AF2_noninferiority_omitted_margin_and_direction_are_typed` asserted "ok" for an omitted margin
+  (default 0); it now asserts the typed `invalid_margin` (an unreleased v1.5.1 test, corrected with its fix).
+- **D4 (P4, SX151-MI-C6):** warning wording by storage class, derived from the matcher `_same`: numeric, text, text
+  categories, numeric categories (no code can match), date/time (no code can match, including text codes). The test
+  checks every case against the real matcher on data that contain the code's value.
+- **D5 (P4, SX151-MI-C6):** the Missing data status label is plain text (user variable names / codes are never rich
+  text) and shows at most five code warnings plus "and N more".
+- **D6 (P4, SX151-MI-D4):** `numfmt.fmt_level` never shows "100%" for a level below 1, shows the numfmt special for
+  None / NaN; `numfmt.fmt_param(-0.0)` is "0".
+- **D7 (P4, SX151-MI-D4):** the Missing data group-comparison CI header uses `numfmt.fmt_level`.
+- **D8 (P4):** left as is (cosmetic; recorded as the residual of SX151-EDU-C8).
+
+Evidence: red on the pre-follow-up fix head 9287574 `fix/redgreen/fix3_red_9287574.txt` (26 failed / 47 passed; every
+failure is the reviewed defect or the missing follow-up function); green `fix/redgreen/fix3_green_fix.txt` (73 passed);
+existing suites of the changed modules `fix/redgreen/fix3_existing.txt`.
