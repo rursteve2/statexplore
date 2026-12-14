@@ -9,6 +9,11 @@ Convention (predeclared, tests/fixtures/v150/mi_predeclared_defaults.json, schem
   the pattern), df = sum_j p_j - p, p = upper chi-square tail, log p from the log survival function (never 0 by
   underflow).
 * EM convergence: max over mu and Sigma of |change| / max(1, |value|) < 1e-12 within 100,000 iterations.
+* Numerics (v1.5.1, SX150-AUD-001 / -002): the EM and d2 are computed on the variables standardized by their observed
+  mean and standard deviation (as norm::prelim.norm does), and mu / Sigma are transformed back. Convergence and the
+  singularity check are therefore judged on that scale, so the statistic, df and p are invariant to a change of origin
+  or units of any variable (raw second moments of shifted data no longer cancel catastrophically). A variable with
+  constant observed values, and any covariance that cannot be solved, is refused (mi.mcar.singular_covariance).
 
 This matches naniar::mcar_test / norm::em.norm (the native reference, V15-PF02) up to the EM convergence criterion.
 Eligibility (stable capability ids, statexplore.mi.capabilities): continuous variables only (a Gaussian model is never
@@ -49,6 +54,10 @@ class EMEstimate:
     iterations: int
     converged: bool
     max_change: float
+    center: np.ndarray | None = None      # standardization of the EM (observed mean / SD per variable)
+    scale: np.ndarray | None = None
+    mu_std: np.ndarray | None = None      # mu / Sigma on the standardized scale (where the EM ran)
+    sigma_std: np.ndarray | None = None
 
 
 @dataclass
@@ -104,8 +113,37 @@ def _patterns(M: np.ndarray) -> list[tuple[str, np.ndarray, np.ndarray]]:
     return out
 
 
+def _standardize(X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(Z, center, scale): each column centred at its observed mean and divided by its observed (divide-by-n) SD.
+    A column with constant observed values (SD 0) or a nonfinite moment is refused: its covariance is singular."""
+    center = np.nanmean(X, axis=0)
+    dev = X - center
+    scale = np.sqrt(np.nanmean(dev * dev, axis=0))
+    bad = ~(np.isfinite(center) & np.isfinite(scale) & (scale > 0))
+    if bad.any():
+        raise MIRefusal("mi.mcar.singular_covariance",
+                        "constant (or nonfinite) observed values in variable position(s) "
+                        + ", ".join(str(int(j) + 1) for j in np.flatnonzero(bad)))
+    return dev / scale, center, scale
+
+
 def em_mvn(X: np.ndarray, tol: float = D.EM_TOL, max_iter: int = D.EM_MAX_ITER) -> EMEstimate:
-    """ML estimates of mu / Sigma of a multivariate normal from incomplete rows (each row has >= 1 observed value)."""
+    """ML estimates of mu / Sigma of a multivariate normal from incomplete rows (each row has >= 1 observed value).
+    The EM runs on the standardized variables (origin / unit invariant convergence and conditioning) and mu / Sigma
+    are transformed back; a covariance that cannot be solved is refused (mi.mcar.singular_covariance)."""
+    X = np.asarray(X, dtype=float)
+    Z, center, scale = _standardize(X)
+    try:
+        est = _em_core(Z, tol, max_iter)
+    except np.linalg.LinAlgError as e:
+        raise MIRefusal("mi.mcar.singular_covariance", f"linear algebra failure in the EM ({e})") from None
+    est.center, est.scale, est.mu_std, est.sigma_std = center, scale, est.mu, est.sigma
+    est.mu = center + scale * est.mu_std
+    est.sigma = est.sigma_std * np.outer(scale, scale)
+    return est
+
+
+def _em_core(X: np.ndarray, tol: float, max_iter: int) -> EMEstimate:
     n, p = X.shape
     M = np.isnan(X)
     pats = _patterns(M)
@@ -138,6 +176,8 @@ def em_mvn(X: np.ndarray, tol: float = D.EM_TOL, max_iter: int = D.EM_MAX_ITER) 
         change = max(float(np.max(np.abs(new_mu - mu) / np.maximum(1.0, np.abs(mu)))),
                      float(np.max(np.abs(new_sigma - sigma) / np.maximum(1.0, np.abs(sigma)))))
         mu, sigma = new_mu, new_sigma
+        if not (np.all(np.isfinite(mu)) and np.all(np.isfinite(sigma))):
+            raise MIRefusal("mi.mcar.singular_covariance", f"nonfinite EM estimate at iteration {it}")
         ev = np.linalg.eigvalsh(sigma)
         if not ev[-1] > 0 or ev[0] / ev[-1] < D.SINGULAR_REL_EIGEN:
             raise MIRefusal("mi.mcar.singular_covariance",
@@ -209,6 +249,9 @@ def _run(view: FrozenView, names: list[str], res: MCARResult) -> None:
         raise MIRefusal("mi.mcar.too_few_observations", f"usable rows {int(usable.sum())}, observed per variable "
                         f"{dict(zip(names, map(int, obs_per)))}")
     Xu = X[usable]
+    const = [n for j, n in enumerate(names) if np.nanmax(Xu[:, j]) == np.nanmin(Xu[:, j])]
+    if const:                # zero observed variance: Sigma is singular, never solved (SX150-AUD-002)
+        raise MIRefusal("mi.mcar.singular_covariance", "constant observed values: " + ", ".join(const))
     pats = _patterns(np.isnan(Xu))
     df = sum(int(o.sum()) for _k, _r, o in pats) - p
     if len(pats) < 2:
@@ -218,7 +261,10 @@ def _run(view: FrozenView, names: list[str], res: MCARResult) -> None:
     em = em_mvn(Xu)
     if not em.converged:
         raise MIRefusal("mi.mcar.nonconvergence", f"{em.iterations} iterations, last change {fmt_num(em.max_change)}")
-    stat = little_statistic(Xu, em.mu, em.sigma)
+    try:      # d2 on the standardized scale (identical in exact arithmetic; no cancellation of a large origin)
+        stat = little_statistic((Xu - em.center) / em.scale, em.mu_std, em.sigma_std)
+    except np.linalg.LinAlgError as e:
+        raise MIRefusal("mi.mcar.singular_covariance", f"linear algebra failure in d2 ({e})") from None
     d2 = stat["statistic"]
     if not math.isfinite(d2):
         raise MIRefusal("mi.mcar.singular_covariance", "nonfinite statistic")
