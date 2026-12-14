@@ -806,6 +806,76 @@ _T.update({
 })
 
 
+# v1.6.0 workstream B (rel): reliability routes R01-R08 (binding CONTRACTS.md section 2). Implemented, not verified
+# before the formal gate; refusals are typed (analysis.route_refusals, ids in analysis.reliability.REL_REFUSALS).
+_REL = dict(design="one sample of respondents x items (wide)", sample_policy="listwise complete cases on all items "
+            "(and the declared cluster); pairwise deletion refused (r01.alpha.pairwise)", null_value=None,
+            alternatives=("two.sided",), operations=_ops(ordinary=True, code=True))
+_REL_BOOT = ("respondent (or declared-cluster) bootstrap, B = 2000 default, L'Ecuyer-CMRG stream from the recorded "
+             "seed, index matrix SHA-256 stored; BCa (jackknife acceleration) or percentile; > 5 % invalid replicates "
+             "withhold the interval (r08.ci.unstable_bootstrap); Wald refused (r08.ci.unverified_method)")
+_T.update({
+    "rel_alpha": Capability(
+        "R01", "rel_alpha", _UNVERIFIED, "Reliability", roles={"items": "item scores (>= 2)", "cluster": "optional"},
+        estimator="raw alpha k/(k-1)[1 - sum s_j^2 / s_X^2]; standardized alpha k rbar / (1 + (k-1) rbar); item-rest r "
+                  "and alpha if deleted on the same sample (R04)", engine="R stats (direct formulas)",
+        inference="none (coefficient)", interval=_REL_BOOT + "; Feldt (1965) F interval on request",
+        estimand="internal-consistency reliability of the unit-weighted sum score under essential tau-equivalence",
+        packages=(), contract_id="CON-R01", reference_candidates=("PF045", "PF107"),
+        limitations=("negative alpha reported as computed", "constant item: standardized alpha refused "
+                     "(r01.alpha.std.constant_item)", "zero total variance refused"), **_REL),
+    "rel_omega": Capability(
+        "R02", "rel_omega", _UNVERIFIED, "Reliability", roles={"items": "item scores (>= 3)", "cluster": "optional"},
+        estimator="one-factor ML (stats::factanal on the correlation matrix, 10 deterministic starts, objective-"
+                  "selected); omega_t = (sum lambda)^2 / 1'S1 primary, model-implied secondary; standardized, weighted",
+        engine="R stats::factanal", inference="none (coefficient); fit chi-square / RMSEA as diagnostics",
+        interval=_REL_BOOT, estimand="reliability of the unit-weighted sum score under the congeneric one-factor model",
+        packages=(), contract_id="CON-R02", reference_candidates=("PF045", "PF108"),
+        limitations=("Heywood refused (r02.omega.heywood)", "k < 3 refused", "correlated errors refused (CFA v1.8)",
+                     "ordinal items need explicit interval treatment (r02.omega.ordinal_unconfirmed)"), **_REL),
+    "rel_omega_h": Capability(
+        "R03", "rel_omega_h", _UNVERIFIED, "Reliability", roles={"items": "item scores (>= 3 per group factor)"},
+        estimator="exploratory Schmid-Leiman (psych::omega fm = ml, oblimin) or exploratory bifactor (bifactorT on ML "
+                  "extraction); omega_h = (sum g)^2 / 1'R1, omega_t, ECV, omega_hs", engine="R psych / GPArotation",
+        inference="none", interval="none (not verified)", estimand="general-factor saturation, conditional on the "
+        "exploratory hierarchical / bifactor solution (OWN-160-07)", packages=("psych", "GPArotation"),
+        contract_id="CON-R03", reference_candidates=("PF108",),
+        limitations=("confirmatory bifactor refused (r03.omega_h.cfa_bifactor)", "2 group factors refused",
+                     "inadmissible solutions refused", "VERIFY route: ships only if its predeclared calibration "
+                     "passes (OWN-160-09)"), **_REL),
+    "rel_split_half": Capability(
+        "R05", "rel_split_half", _UNVERIFIED, "Reliability", roles={"items": "item scores (>= 2)", "cluster": "optional"},
+        estimator="one declared split; Spearman-Brown 2r/(1+r) (equal halves), Flanagan-Rulon for any split",
+        engine="R stats (direct formulas)", inference="none", interval=_REL_BOOT, estimand="split-half reliability of "
+        "the declared split", packages=(), contract_id="CON-R05", reference_candidates=("PF045", "PF107"),
+        limitations=("max-split search refused", "Spearman-Brown on unequal halves refused"), **_REL),
+    "rel_kr": Capability(
+        "R07", "rel_kr", _UNVERIFIED, "Reliability", roles={"items": "0/1 items (>= 2)"},
+        estimator="KR-20 (n - 1 variances, = raw alpha); KR-21 with population moments (restrictive)",
+        engine="R stats (direct formulas)", inference="none", interval="Feldt F interval for KR-20 on request",
+        estimand="internal consistency of a 0/1-scored test", packages=(), contract_id="CON-R07",
+        reference_candidates=("PF107",), limitations=("non-0/1 items refused", "KR-21 warned under unequal "
+                                                       "difficulty"), **_REL),
+    "rel_ordinal": Capability(
+        "R06", "rel_ordinal", _UNVERIFIED, "Reliability", roles={"items": "ordinal / binary items (<= 8 categories)"},
+        estimator="two-step polychoric / tetrachoric (psych, correct = 0, no smoothing); ordinal alpha and latent "
+                  "omega (MINRES) on the latent-response scale; Green-Yang observed-score omega",
+        engine="R psych + mvtnorm", inference="none", interval=_REL_BOOT + " (re-estimated polychoric matrix)",
+        estimand="latent-response reliability (labelled) and observed sum-score reliability (Green-Yang)",
+        packages=("psych", "mvtnorm"), contract_id="CON-R06", reference_candidates=("PF108",),
+        limitations=("empty bivariate cells / unobserved categories refused", "non-PD refused",
+                     "latent coefficient as observed-score reliability refused", "VERIFY route (OWN-160-09)"), **_REL),
+    "rel_compare": Capability(
+        "R08", "rel_compare", _UNVERIFIED, "Reliability", roles={"items": "item scores", "cluster": "optional"},
+        estimator="difference of a coefficient (raw alpha or omega total) between two item sets on identical "
+                  "respondents", engine="R stats", inference="none", interval=_REL_BOOT + " (paired: same resamples)",
+        estimand="paired difference in reliability between two scale versions", packages=(), contract_id="CON-R08",
+        reference_candidates=("PF107",), limitations=("different-sample comparison refused as paired",), **_REL),
+})
+REL_KEYS = frozenset({"rel_alpha", "rel_omega", "rel_omega_h", "rel_split_half", "rel_kr", "rel_ordinal",
+                      "rel_compare"})
+
+
 # Inherited (alpha.2) analyses typed in W1.02: IMPLEMENTED_UNVERIFIED like C01-C04 (never VERIFIED before the W1.10 gate)
 TYPED_EXISTING = frozenset({"t_one_sample", "t_independent", "t_welch", "t_paired", "anova_oneway", "anova_welch",
                             "anova_factorial", "ancova", "anova_rm", "anova_mixed", "lm", "lm_hierarchical",
@@ -820,7 +890,7 @@ NEW_KEYS = frozenset({"glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma",
                       "equivalence_tost", "noninferiority",
                       "prop_one", "binom_exact", "prop_two", "gof_chisq", "mcnemar", "cochran_q",
                       "sign_one_sample", "sign_paired", "wilcoxon_one_sample", "wilcoxon_paired", "mann_whitney",
-                      "kruskal_wallis", "friedman", "ks_two_sample", "dunn", "pairwise_wilcoxon"})
+                      "kruskal_wallis", "friedman", "ks_two_sample", "dunn", "pairwise_wilcoxon"}) | REL_KEYS
 
 
 # The production analyses whose ordinary result carries a model-prediction table (predicted means / probabilities /

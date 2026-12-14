@@ -341,6 +341,16 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
     if raw is None:
         result.messages = [_rename(m, names) for m in result.messages]   # AUD2-10: v003 -> the variable's name
         return result, artifacts
+    if isinstance(raw, dict) and raw.get("refusal") is not None:   # v1.6.0: typed refusal decided inside the script
+        from .route_refusals import text as refusal_text, typed as typed_refusal
+
+        rec = typed_refusal(raw["refusal"])
+        rec["detail"] = _rename(rec["detail"], names)
+        result.status = Status.INVALID
+        result.values["refusal"] = rec
+        result.n_used = _scalar(raw.get("n_used"))
+        result.messages = [_rename(m, names) for m in result.messages] + [refusal_text(rec["id"], rec["detail"])]
+        return result, artifacts
     for t in raw.get("tables") or []:
         result.tables.append(_parse_table(t, names))
     result.n_used = _scalar(raw.get("n_used"))
