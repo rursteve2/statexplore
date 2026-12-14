@@ -18,6 +18,9 @@ Outputs (default folder: docs/v1.5.1):
                                          (with --junit) their outcome; one summary row per JUnit file
 - Run_Register_v1.5.1.csv                one row per developer-side and qualification run (PENDING until it ran)
 - evidence_inputs/suite_nodes_<label>.csv  (only with --junit) per-node outcome of the supplied JUnit files
+- evidence_inputs/suite_summary_<label>.csv  (only with --junit) one row per JUnit file (SHA-256, counts); with the
+                                         nodes file this is the committed import that later runs without --junit
+                                         reuse (load_imported), so the registers stay reproducible
 
 Rules (v1.5.0 generator, kept):
 - Status vocabulary of the v1.5 handoff 11 section 7 only: PASS, PASS_WITH_EXPLICIT_APPROVED_DEVIATION, NOT_RUN, FAIL,
@@ -60,19 +63,19 @@ PENDING = "PENDING"
 V150 = ROOT / "docs" / "v1.5.0"
 
 # ---- candidate identity (fill from the evidence; never before) -----------------------------------------------------
-RECORDS_FINAL = False   # True only in the final records pass: then no IDENTITY field may stay PENDING
+RECORDS_FINAL = True    # final records pass (2026-12-14): no IDENTITY field may stay PENDING
 IDENTITY = {
-    "candidate_commit": "86f4f3462f866fcf92d5ae3e453fa66cf156a491",   # build commit; set to the refrozen build commit by the records commit that follows it
-    "src_digest": "cb880f618bd19314ed3865b13a67145bf314d8658618703e484990c145e54542",   # tree_digest, 368 files (refreeze after the 2026-12-14 reviews)
+    "candidate_commit": "2d8f5fde6b77167f9be5a8b39fc6eef6650d5e15",   # build commit of the qualified candidate (refreeze after the 2026-12-14 reviews; supersedes 86f4f34 and c26acd8)
+    "src_digest": "cb880f618bd19314ed3865b13a67145bf314d8658618703e484990c145e54542",   # tree_digest, 368 files
     "src_files": "368",
-    "portable_sha256": PENDING,          # StatExplore-1.5.1-portable.zip of the frozen build of candidate_commit
-    "exe_sha256": PENDING,               # StatExplore.exe inside it
-    "source_zip_sha256": PENDING,        # statexplore-1.5.1-source.zip
-    "acceptance_kit_sha256": PENDING,    # StatExplore-1.5.1-Acceptance-Kit.zip (SX-ACC-1.5.1-1, 408 checks)
-    "ata_kit_sha256": PENDING,           # StatExplore-1.5.1-ATA-Pilot-Kit.zip (adapter 0.10.1)
-    "runtime_inventory_sha256": PENDING,  # runtime inventory of the frozen build
-    "runner_binding_sha256": PENDING,    # BINDING_F151.json of the qualification runner, sealed
-    "test_roster_sha256": PENDING,       # pinned source roster (collect-only list) of the candidate
+    "portable_sha256": "589c0f8cb8c8cb74c8a3abf753acd2e8a57a699066643cff9bc1c2b723881b0f",          # StatExplore-1.5.1-portable.zip
+    "exe_sha256": "2130fd88920ed4143e056e4a08df0e9a2d2bc1db6af2d9c77906251c06a6a860",               # StatExplore.exe inside it
+    "source_zip_sha256": "efcbcbd2e38052d2916f4d99feab83769403fa4739b1a3748d6f714b395538cf",        # statexplore-1.5.1-source.zip (git archive of the build commit)
+    "acceptance_kit_sha256": "4e284caccc92f2c49210e48c59a0f1bf3426225f28d9bffc9b2257fd456c20e6",    # SX-ACC-1.5.1-1, 408 checks
+    "ata_kit_sha256": "b356a68476dd7bb5b804115d0bbf2b81aa48f6d65d8b0ae307769a6f0e3d8766",           # adapter 0.10.1
+    "runtime_inventory_sha256": "51e78a3991b27e45f711e49cedd2cbd8b0794368a0e8a398c3650521a9006e66",  # CANDIDATE_INVENTORY_1.5.0, 8866 files, 158 packages (= the pin)
+    "runner_binding_sha256": "74a881d976541b54c3f72212c492122b629a90647aca57bfc85c11d66e1c0b6c",    # BINDING_F151.json, runner 1.0.0-F151.0, sealed, Q1 pinned
+    "test_roster_sha256": "6104e8997e459381d9c3ff6fe2eac87809c82f9a4995d79b1551fd4f2caef63f",       # contracts/b3_source_groups_f151.json (7515 nodes, 23 groups, 251 declared skips)
 }
 
 
@@ -82,30 +85,78 @@ def pending_identity() -> list[str]:
 
 # ---- qualification evidence (stage -> (evidence, SHA-256) or PENDING) ----------------------------------------------
 QUAL = {
-    "BUILD": PENDING,            # frozen build of candidate_commit + provenance (tools/sx_provenance.py OVERALL PASS)
-    "FULL_SUITE": PENDING,       # suite of record on the build tree (pinned roster, JUnit per group)
-    "KIT_FROZEN": PENDING,       # SX-ACC-1.5.1-1, 408 checks, on the frozen portable
-    "REAL_DISPLAY": PENDING,     # kit -RealDisplay + N1 native dialogs
-    "ATA_PILOT": PENDING,        # frozen ATA pilot, adapter 0.10.1
-    "ATA_CONFIGURED": PENDING,   # configured ATA run, adapter 0.10.1 / ATA-CONTRACT-1.9.0
-    "Q1": PENDING,
-    "Q2": PENDING,
-    "PERF": ("DEFERRED_OWNER_APPROVED: OWN-151-01 (owner answer 2026-12-13); no matched v1.4.0 -> v1.5.0 -> v1.5.1 "
+    "BUILD": ("PASS: frozen build of 2d8f5fd (_build.json 1.5.1, candidate null, clean; exe 2130fd88...; src_digest "
+              "cb880f61... 368 files); build.py privacy check clean; frozen --selftest --full OK; provenance OVERALL "
+              "PASS; runtime inventory 51e78a39... (8866 files, 158 packages) = the pin; evidence build/, provenance/, "
+              "inventory/", "6105b8327890ba17d0175c435cc8631926c217ff7f6a937e86e68cd6aa6e19d9"),
+    "FULL_SUITE": ("PASS: full2 on the clean pinned build tree (2d8f5fd) with the ATA candidate environment: 7515 tests, "
+                   "7264 passed, 251 declared skips (247 identical to v1.5.0 + 4 predeclared in the binding), 0 failed, "
+                   "0 errors; collect-only 7515; evidence suite_of_record/full2_g1..g8.xml (SHA-256 here = of their "
+                   "per-file SHA256SUMS lines; each file's SHA-256 is in the Test register junit_import rows)",
+                   "012f57a6b282bcdc844a1b1b922ecf34c5e4afdd617df06b539492e6a7da2668"),
+    "KIT_FROZEN": ("PASS: SX-ACC-1.5.1-1 408 / 408 (396 inherited + X151 12) on the frozen 2d8f5fd portable, real "
+                   "display, 16 native dialog interactions, 0 Qt widget dialogs, internal manifest 0 mismatches; also "
+                   "frozen_acceptance 408 / 408 inside Q1 and Q2", "19fd33cc75b3519aff2f0a877fd45053b9153de790a573ce75481a1ad0a21e8b"),
+    "REAL_DISPLAY": ("PASS: kit -RealDisplay 408 / 408, launcher exit 0 + standalone -NativeDialogs N1 9 / 9 (exit 0); "
+                     "native_dialogs 9 / 9 inside Q1 and Q2 (OWN-150-06); the missing launcher exit line seen once on "
+                     "the superseded 86f4f34 did not recur", "a874570286bdc64125bc7e41e89c545a6cf480112a268e41247b836e4b51d308"),
+    "ATA_PILOT": ("PASS: adapter 0.10.1, frozen QA pilot ATA_Pilot_20261214_060227_f317699e.zip (real display): 41 "
+                  "CONTRACT_PASS + 2 REFUSAL_PASS, 32 GUI_PASS, anchors 55 / 55, 8866 runtime files verified; source "
+                  "pilot 7f7b21fe same counts; killed-worker pilot 41554466 (genuine --timeout 3) adverse by design "
+                  "(26 CONTRACT_PASS, 10 FAIL, 5 BLOCKED, 2 REFUSAL_PASS) and consumed by the configured run",
+                  "2a4dea95a4f456c30e4d5da867ed7846c54af88d5aff877e6a9a2513f1491dc8"),
+    "ATA_CONFIGURED": ("PASS: ACCOUNTED (QUALIFICATION RUN), ATA_REQUIRE_FROZEN=1, 429 / 429 testcases (the 421 of "
+                       "v1.5.0 + 8 new for adapter 0.10.1), 15 subtests, RECONCILED, RUNNER_RC 0; also inside Q1 "
+                       "ata_configured 429 + 15", "e9fa31c28294c5a004a85171b2b0f0781d77363245b9e865ff3ab10e031c391e"),
+    "Q1": ("GO (G5 part B fresh-context review, review/G5_partB/REPORT.md; operator review Q1_review_2d8f5fd.md): "
+           "SX_F151_Q1_20261214_091756_f7c49ce0.zip; 42 stages, 31 PASS_WITHIN_SCOPE, 11 REVIEW_REQUIRED all "
+           "dispositioned (11 HRS source nodes NOT_RUN: private data withheld by design, passed in full2; "
+           "Q2-POWER-ENV environment identity; declared skips; pf017 PF091 / PF092 oracle-script R warnings with "
+           "byte-identical outputs), 0 FAIL / BLOCKED, no retry, not_executed empty; manifest 2001 / 2001; network "
+           "monitor 0 connections (monitored, not disconnected)",
+           "0a369053d286b7b77242ee22b2d0cb303037ff7446dbae83df3462f8213749c2"),
+    "Q2": ("GO (G5 part B): SX_F151_Q2_20261214_102614_2fcf7ea8.zip; 28 stages, 22 PASS_WITHIN_SCOPE, 6 "
+           "REVIEW_REQUIRED all dispositioned (path_long by-design typed refusal, Q2-POWER-ENV, declared skips g1 / g4 "
+           "/ g6 + HRS, pf017 R warnings); Q1 archive pinned and unchanged; only retry = the designed ata_adverse "
+           "control; ata_adverse 10 / 10, ata_timeout 4 / 4, q2_recovery 30 / 30, portable_relocated PASS; manifest "
+           "1914 / 1914; network monitor 0 connections",
+           "69eafbd7e6ddbb585f6c1f2cb2c0e80fd8ebde31e12f101e2a68f53e91b52b2c"),
+    "PERF": ("DEFERRED_OWNER_APPROVED: OWN-151-01 (owner answers given in the working session of 2026-12-13/14 (recorded in tasks/todo.md)); no matched v1.4.0 -> v1.5.0 -> v1.5.1 "
              "run, no new-workload calibration / timing; not a PASS", "not run"),
-    "OFFLINE": ("DEFERRED_OWNER_APPROVED: OWN-151-02 (owner answer 2026-12-13); no firewall-block round; not a PASS",
+    "OFFLINE": ("DEFERRED_OWNER_APPROVED: OWN-151-02 (owner answers given in the working session of 2026-12-13/14 (recorded in tasks/todo.md)); no firewall-block round; not a PASS",
                 "not run"),
     "EVID_PUBLIC2": ("REVIEW_REQUIRED: StatExplore-1.5.0-Evidence.public-2.zip built (not published) and strictly "
                      "verified: 0 malformed XML / JSON, 0 undeclared manifest mismatches (1 declared adverse control), "
                      "0 privacy hits; auditor probe 0 / 0 for Q1 and Q2; recount 6159 / 247 skipped / 5912 passed; "
                      "confirmed by the G5 part A reviewer's own verifier (WS_EVID_NOTES.md section 4)",
                      "01f93ea81da278147570eedb38c1794c7044a7546e4e53ac181effafeb0447c7"),
-    "EVID_PACKAGE": PENDING,     # v1.5.1 consolidated correction / evidence ZIP, strict verifier exit 0
+    "EVID_PACKAGE": ("PASS: StatExplore-1.5.1-Evidence.zip = tools/sanitize_evidence_v151.py 1.0.1 derivative of "
+                     "the private original (ledger; strict verify exit 0: 0 parse errors, 0 privacy hits, JUnit totals "
+                     "identical; 74 declared pre-existing problems, all present in the original: the ATA adverse "
+                     "control, 5 lines of the superseded c26acd8 SHA256SUMS and 68 lines of "
+                     "work/evid/originals_before.sha256, a hash list of v1.5.0 originals kept outside this package); "
+                     "independent privacy gate over all seven assets: 0 owner-identity hits in the evidence, runner, "
+                     "kits and public-2; the owner's name only in the portable and source ZIP (inherited LICENSE, "
+                     "installer publisher, third-party authors with the same first name, the 1.0.0 release audit's "
+                     "commit-author line, and one new sanitizer docstring example, SX151-PRIV-OBS-01); adapted auditor probe (SX151-EVID-A01) Q1 / Q2 0 XML errors / 0 "
+                     "mismatches / 0 missing; synthetic-sample members "
+                     "private-only (EXCLUDED_SYNTHETIC_SAMPLES.txt, SX151-EVID-A02); runner derivative "
+                     "StatExplore-1.5.1-Qualification-Runner.zip likewise (719 declared historical manifest entries)",
+                     "758a5a762a7f184f3067a3c4a56d2ada1bb6058f98cc5bd85a523b945f517a3f"),
     "AI_REVIEW_A": ("GO-with-fixes (developer-side fresh-context AI reviewer, not independent): part A on c26acd8, "
                     "all 24 findings closed at the root cause; N1 / N2 (P3) and N3 - N7 (P4) raised, fixed in "
                     "86f4f34 (WS_FIX_NOTES.md); review/G5_partA_report.md",
                     "cfae2c0a376b54f503ab55ec11759d7a938cbb6be14a81a240a02a9b5825bafe"),
-    "AI_REVIEW": PENDING,        # final fresh-context review of the exact frozen candidate, Q1 / Q2 and evidence
-    "OWNER_DECISION": PENDING,   # owner review of the returned candidate (DRAFT release, OWN-151-04); publication
+    "AI_REVIEW": ("GO-with-conditions (developer-side fresh-context AI reviewers, not independent): G5 part B on the "
+                  "qualification of 2d8f5fd (review/G5_partB/REPORT.md: hashes recomputed, Q1 / Q2 stage results and "
+                  "JUnit recounted from the raw files; P2-1 records named 86f4f34 -> corrected in this records commit; "
+                  "P3-1 tag and assets on 2d8f5fd; P3-2 owner ratifications pending; P4-1 .. P4-6 recorded as "
+                  "SX151-QUAL-OBS-01 .. -06); the six independent reviews of 2026-12-14 on 86f4f34 and the fix "
+                  "branches (findings closure, diff, records, test evidence, pooling fix, display fix) whose source "
+                  "findings are corrected in 2d8f5fd", "c2b2c69e705bcea25df5015c6a3eaab039463c26119f5904adddbdeb72237c4d"),
+    "OWNER_DECISION": ("REVIEW_REQUIRED: PENDING owner review - the candidate is returned as a GitHub DRAFT release "
+                       "(OWN-151-04); owner ratification of INT-151-01 .. INT-151-11, SX151-EVID-A02 and the known "
+                       "limitations is pending; publication not decided; never a PASS", "-"),
 }
 STAGE_TEXT = {
     "BUILD": "frozen candidate build and provenance", "FULL_SUITE": "full source suite of record on the build tree",
@@ -122,8 +173,8 @@ STATUS_VOCAB = ("PASS", "PASS_WITH_EXPLICIT_APPROVED_DEVIATION", "NOT_RUN", "FAI
 DEFECT_STATUS = ("OPEN", "CLOSED", "ACCEPTED_DECISION", "CORRECTED_PENDING_VERIFICATION",
                  "DISCLOSED_PENDING_OWNER_REVIEW")
 KINDS = ("AUDIT_FINDING", "ADJACENT_FINDING", "REVIEW_FINDING", "CARRIED_V150", "KNOWN_LIMITATION", "OBSERVATION")
-REVIEWER = ("developer-side fresh-context AI reviewer (G5 part A GO-with-fixes on c26acd8; final review of the exact "
-            "candidate PENDING); not an independent human certification")
+REVIEWER = ("developer-side fresh-context AI reviewer (G5 part A GO-with-fixes on c26acd8; G5 part B GO-with-conditions on "
+            "the qualification of 2d8f5fd); not an independent human certification")
 SCR = "evidence/work/{}/redgreen/"   # workstream raw red / green outputs, as laid out in the evidence package
 N = "docs/v1.5.1/WS_{}_NOTES.md"
 SRC = ("FULL_SUITE", "Q1", "Q2", "KIT_FROZEN")   # stages every source correction needs
@@ -748,10 +799,11 @@ D(id="SX151-EVID-A01", kind="ADJACENT_FINDING", area="Public v1.5.0 evidence: au
 
 D(id="SX151-EVID-A02", kind="OBSERVATION", area="Release packaging: tools/sanitize_evidence_v151.py (deviation)",
   summary="packaging tool corrected after the build commit; the tool version used is recorded in every "
-          "SANITIZATION.json and the corrected tool is tools/sanitize_evidence_v151.py at the release tag (its SHA-256 is "
-          "listed in the evidence package); eight evidence members that carry synthetic privacy samples by design "
-          "(sanitizer test logs, reviewers' sanitizer probes, two review reports, the tool source) are kept in a "
-          "private-only supplement and listed with SHA-256 in EXCLUDED_SYNTHETIC_SAMPLES.txt",
+          "SANITIZATION.json and the corrected tool is tools/sanitize_evidence_v151.py on dev/v151 after the build "
+          "commit (66eb2c7, fb886bf; the release tag is on the build commit 2d8f5fd, whose tool is 1.0.0); nine evidence members that carry synthetic privacy samples by design "
+          "(sanitizer test logs, reviewers' sanitizer probes, the tool source and two review reports: "
+          "work/fable_diff/REPORT.md and work/fable_records/REPORT.md, whose findings are carried in this register) "
+          "are kept in a private-only supplement and listed with SHA-256 in EXCLUDED_SYNTHETIC_SAMPLES.txt",
   proposed="-", actual="P4", rationale="process deviation, no product change: the public runner derivative was "
   "refused because historical manifest copies (historical_docs/F140, F150) list paths relative to the historical "
   "runner root (missing entries also present in the original) and were re-issued after redaction, so the "
@@ -1104,26 +1156,95 @@ D(id="SX151-TEVID-OBS-05", kind="OBSERVATION", area="Test hygiene",
           "data_files and native round trip) are unlabelled controls; test_G5_N3 [e] pins an EM statistic with ==; "
           "AUD-010 D2-7 compares with native only (documented); EVD-001 pytest red is 'tool absent' (the genuine red is "
           "the artifact probe); the reference R library of the AUD-001 / POOL oracles (norm, naniar, mitml) is not "
-          "located in the repository; fixture store_v150_format3 has no README (provenance in make_fixture.py); two "
+          "located in the repository (kept in the private workspace, mcar/reflib; not in the evidence package: "
+          "third-party binaries); fixture store_v150_format3 has no README (provenance in make_fixture.py); two "
           "v1.5.1 tests were edited after their red run (recorded in WS_FIX_NOTES.md).", proposed="P4 (reviewer)",
   actual="P4", rationale="no effect on the verdicts", reproduction=TA + " P4-1..P4-6", reachability="evidence only",
   root_cause="test hygiene", root_cause_id="RC-TEST-ORACLE", counted_as="OBSERVATION", fix="recorded",
   tests=[], oracle="", red="", green="", status="OPEN", notes=TA)
 D(id="SX151-KIT-OBS-01", kind="OBSERVATION", area="Acceptance kit README (packaging/acceptance_kit/README.md)",
   summary="The kit README names manual_acceptance_v1.5.0.md; the 1.5.1 kit ships manual_acceptance_v1.5.1.md. The "
-          "file is in the build commit 86f4f34, so it is not changed without a refreeze.", proposed="P4 (reviewer)",
+          "file is in the build commit (86f4f34, unchanged in the qualified 2d8f5fd), so it is not changed without a "
+          "refreeze.", proposed="P4 (reviewer)",
   actual="P4", rationale="the correct file is in the kit next to the README", reproduction="release-records review "
   "R-07", reachability="acceptance kit", root_cause="stale version string", root_cause_id="RC-KIT-README",
   counted_as="OBSERVATION", fix="at the next refreeze: name manual_acceptance_v1.5.1.md", tests=[], oracle="",
   red="", green="", status="OPEN", notes="release notes section 7")
 D(id="SX151-README-OBS-01", kind="OBSERVATION", area="README of the build commit",
-  summary="The README 1.5.1 entry (build commit) carries no compatibility disclosure and points to docs/v1.5.1/ for "
-          "release notes and registers, which exist only in the records commits after the build commit.",
+  summary="The README 1.5.1 entry of the build commit carries no compatibility disclosure and points to "
+          "docs/v1.5.1/ for release notes and registers; in the build commit 2d8f5fd these are the pre-qualification "
+          "records (identity and stages PENDING); the final records are in the records commits after it.",
   proposed="P4 (reviewer)", actual="P4", rationale="the disclosures are in the release notes and the evidence "
   "package", reproduction="release-records review R-18", reachability="portable / source ZIP", root_cause="records "
   "written after the freeze", root_cause_id="RC-README-RECORDS", counted_as="OBSERVATION", fix="release notes "
-  "section 7 states where the records are; README disclosure at the next refreeze", tests=[], oracle="", red="",
-  green="", status="OPEN", notes="release notes section 7")
+  "section 7 states where the records are; the README of the records commits carries the disclosure; README of the "
+  "build at the next refreeze", tests=[], oracle="", red="", green="", status="OPEN", notes="release notes section 7")
+
+# ---- observations of the G5 part B review of the qualification of 2d8f5fd and of the qualification chain -------------
+G5B = "evidence/work/review/G5_partB/REPORT.md"
+
+
+def QO(n, area, summary, rationale, fix, status="OPEN", reproduction=None):
+    D(id=f"SX151-QUAL-OBS-{n:02d}", kind="OBSERVATION", area=area, summary=summary, proposed="P4 (reviewer)",
+      actual="P4", rationale=rationale, reproduction=reproduction or f"{G5B} P4-{n}", reachability="qualification "
+      "evidence only", root_cause="qualification process", root_cause_id="RC-QUAL-PROCESS", counted_as="OBSERVATION",
+      fix=fix, tests=[], oracle="", red="", green="", status=status, stages=("AI_REVIEW",), notes=G5B)
+
+
+D(id="SX151-PRIV-OBS-01", kind="OBSERVATION", area="Source: tools/sanitize_evidence_v151.py docstring (build commit)",
+  summary="An example in the docstring of the 8.3 short-name rule (added for SX151-EVID-R04) is derived from the "
+          "owner's first name, so the source ZIP of 2d8f5fd carries that name in one new place. The first name is "
+          "already public through LICENSE, the installer publisher and the commit metadata; no path, e-mail, "
+          "computer name or account folder of the builder is in any asset (independent privacy gate).",
+  proposed="P4 (integrator)", actual="P4", rationale="no new identity is disclosed; the token is public by design "
+  "elsewhere", reproduction="release/probe privacy gate over the seven assets (owner-token members of the source ZIP)",
+  reachability="source ZIP only", root_cause="test example chosen from a real-looking name",
+  root_cause_id="RC-EVID-PACKAGING", counted_as="OBSERVATION", fix="owner decision: accept (the name is public in "
+  "LICENSE) or replace the example with a neutral name at the next refreeze; not changed now (the source ZIP is a "
+  "qualified asset)", tests=[], oracle="", red="", green="", status="DISCLOSED_PENDING_OWNER_REVIEW",
+  stages=("EVID_PACKAGE",), notes="release notes section 2.4")
+
+
+QO(1, "Qualification runner binding (BINDING_F151.json, sealed)",
+   "source_suites.of_record_note of the sealed binding (and BINDING_REPORT_F151.md, the G3 developer-side text) "
+   "says 'suite of record on 4a095b2 (same src as the build): 6691 tests'; 4a095b2 differs from 2d8f5fd in 15 src "
+   "files. The bound counts (7515 nodes / 251 declared skips) are correct; only the prose is stale.",
+   "prose only; every bound count and hash is correct", "recorded; the seal is not modified (re-sealing would "
+   "invalidate Q1 / Q2)")
+QO(2, "Q1 blocker review (operator)",
+   "The operator's Q1 blocker review was written 58 s after the archive and gives the monitor end as the END "
+   "marker (09:18:10; last sample 09:17:55).",
+   "every disposition in it was re-checked from the raw files by the G5 part B reviewer",
+   "dispositions independently confirmed (G5 part B)", status="CLOSED")
+QO(3, "Network monitor scope (fq/qual/netmon.ps1)",
+   "The monitor watches StatExplore, Rscript, R, Rterm and ATA_Controller only (about 1 sample / s); stages hosted "
+   "in python.exe are not monitored (Q1: 3934 of 7212 sampling loops had a monitored process).",
+   "the monitor is never reported as an offline run (OFFLINE is DEFERRED_OWNER_APPROVED, OWN-151-02)",
+   "recorded; widen the process list in the next runner")
+QO(4, "Declared-skip list (fq/devskips/mk_devskips.py)",
+   "The declared-skip list is generated from the observed JUnit of the run itself.",
+   "closed independently: 247 skip ids and reasons identical to the v1.5.0 list + the 4 skips predeclared in the "
+   "binding", "recorded; predeclare the list in the next runner", status="CLOSED")
+QO(5, "Q2 path_long self-test",
+   "path_long gets the by-design typed refusal (needs 352 > 259) and the self-test stops there; project save / "
+   "reopen and the R console are not exercised under the long TEMP path (inherited from v1.5.0).",
+   "same as v1.5.0; the refusal is the specified behaviour", "recorded (coverage gap)")
+QO(6, "Owner deferral source",
+   "OWN-151-01 / OWN-151-02 cite the owner answers recorded in tasks/todo.md; the handoff folder holds no primary "
+   "owner statement and its developer message still asks for performance and offline runs.",
+   "owner answers given in the working session of 2026-12-13/14 (recorded in tasks/todo.md); the owner confirms "
+   "them when reviewing the DRAFT release", "recorded; owner ratification with the returned candidate")
+QO(7, "Matched-power environment identity (Q1 / Q2 stage matched_power)",
+   "Q2-POWER-ENV: the matched-power environment-identity check compares with the historical anchor (Python 3.14 / "
+   "Windows 11); this machine is Python 3.11.1 / Windows 10. All 10 matched designs are identical. Same as v1.4.0 "
+   "and v1.5.0.", "environment identity only; no product result differs",
+   "REVIEW_REQUIRED dispositioned (G5 part B)", status="CLOSED",
+   reproduction="Q1 / Q2 stage matched_power (evidence/qualification/)")
+QO(8, "Real-display kit launcher (superseded 86f4f34 only)",
+   "On the superseded candidate 86f4f34 the rd1 launcher console ended without its exit line after the app had "
+   "written its summary and results (Overall PASS); the exit code was not captured. It did not recur on 2d8f5fd "
+   "(launcher exit 0).", "superseded candidate only", "recorded; not observed on the qualified candidate",
+   status="CLOSED", reproduction="evidence/predecessors/86f4f34_superseded/evidence/kit_rd/")
 
 # ---- known limitations disclosed in v1.5.1 (not defects of the count) ------------------------------------------------
 D(id="SX151-KL-01", kind="KNOWN_LIMITATION", area="MI history (frozen views)",
@@ -1307,22 +1428,22 @@ OWNER_DECISIONS = [   # id, date, topic, decision, alternatives / impact, requir
      "The matched performance comparison v1.4.0 -> v1.5.0 -> v1.5.1 and the new-workload calibration are deferred "
      "again for v1.5.1; G4 performance is recorded as DEFERRED_OWNER_APPROVED, not PASS.",
      "Alternative not taken: run the controlled idle matched benchmark with the official v1.4.0 portable. Impact: no "
-     "timing evidence beyond the acceptance kit's own measurements.", "Q06", "", TODO + " (owner answers 2026-12-13)"),
+     "timing evidence beyond the acceptance kit's own measurements.", "Q06", "", TODO + " (owner answers given in the working session of 2026-12-13/14 (recorded in tasks/todo.md))"),
     ("OWN-151-02", "2026-12-13", "Offline firewall-block run (G4)",
      "The offline firewall-block run is deferred again for v1.5.1 and recorded as DEFERRED_OWNER_APPROVED, not PASS.",
      "Alternative not taken: elevated firewall-block round (method OWN-150-01 / OWN-150-07). A network monitor is "
-     "never reported as a disconnected run.", "A04; Q07", "", TODO + " (owner answers 2026-12-13)"),
+     "never reported as a disconnected run.", "A04; Q07", "", TODO + " (owner answers given in the working session of 2026-12-13/14 (recorded in tasks/todo.md))"),
     ("OWN-151-03", "2026-12-14", "D1 Reiter small-sample df outside its derivation domain",
      "Typed refusal (nonestimable / reiter_domain) whenever c2 = v* - 4(1 + a) <= 0, including r = 0 with "
      "complete-data df <= 5 (which v1.5.0 and mitml answered); exact limits inside the domain kept.",
      "Alternatives not taken: (A) keep the v1.5.0 / mitml values (erratic, anti-conservative: df2 16117 against v* "
      "8.46); (B) refuse only for r > 0. Supersedes the integrator's interim default to keep the v1.5.0 behaviour.",
-     "M08; M10", "SX150-AUD-006; G5-N1", N.format("FIX") + " G5-N1; evidence/work/review/G5_partA_report.md (c)"),
+     "M08; M10", "SX150-AUD-006; G5-N1", N.format("FIX") + " G5-N1; evidence/work/review/G5_partA_report.md (c); owner answers given in the working session of 2026-12-13/14 (recorded in tasks/todo.md)"),
     ("OWN-151-04", "2026-12-13", "Release form of v1.5.1",
      "Push the corrective branch and create a GitHub DRAFT release v1.5.1 with the assets; v1.5.0 stays Latest; the "
      "owner decides publication after reviewing the returned candidate.",
      "Alternative not taken: publication under a delegated authorization (as v1.5.0). Impact: no public v1.5.1 "
-     "release until a new owner instruction.", "Q08", "", TODO + " (owner answers 2026-12-13)"),
+     "release until a new owner instruction.", "Q08", "", TODO + " (owner answers given in the working session of 2026-12-13/14 (recorded in tasks/todo.md))"),
 ]
 INTEGRATOR_DEFAULTS = [   # id, topic, decision, alternatives / impact, requirement ids, defect ids, evidence
     ("INT-151-01", "MI set archive schema",
@@ -1391,8 +1512,9 @@ CARRY_DECISIONS = ("OWN-150-01", "OWN-150-04", "OWN-150-05", "OWN-150-06", "OWN-
 # ---- gates (Outstanding_Verification_and_Acceptance.md, "Qualification gates") -------------------------------------
 GATES = [   # gate, scope, developer-side evidence so far, stages, decisions
     ("G0", "Exact freeze / provenance: build commit, source / portable / runtime identity, src digest, runner binding",
-     "build commit 86f4f34, src_digest 3070a76f... (368 files) recomputed from the tree; the c26acd8 build and its "
-     "assets are superseded (G5 fixes)", ("BUILD",), ""),
+     "build commit 2d8f5fd, src_digest cb880f61... (368 files) recomputed from the tree and from a git archive by the "
+     "G5 part B reviewer; the builds of c26acd8 (G5 part A fixes) and 86f4f34 (independent reviews of 2026-12-14) "
+     "and their assets are superseded", ("BUILD",), ""),
     ("G1", "Independent statistical / teaching / educational R references and new red / green fixtures",
      "every finding red on 241076d and green on the corrected tree against an independent oracle (Test register); "
      "fixtures tests/fixtures/v151/; kit case X151 12 / 12 red on 241076d, 12 / 12 green",
@@ -1402,13 +1524,15 @@ GATES = [   # gate, scope, developer-side evidence so far, stages, decisions
      ("FULL_SUITE", "KIT_FROZEN", "REAL_DISPLAY", "Q1", "Q2"), "INT-151-01; INT-151-09"),
     ("G3", "Inherited / new regression, historical compatibility, migration, Q1 / Q2 with all review-required "
      "dispositions", "developer-side full suite on 4a095b2 (before the G5 fixes; not the suite of record): 6691 tests, 0 failed, 251 declared skips; "
-     "historical binding and superseded tests recorded", ("FULL_SUITE", "ATA_PILOT", "ATA_CONFIGURED", "Q1", "Q2",
+     "suite of record full2 on 2d8f5fd: 7515 tests, 0 failed, 251 declared skips; historical binding and superseded "
+     "tests recorded", ("FULL_SUITE", "ATA_PILOT", "ATA_CONFIGURED", "Q1", "Q2",
                                                           "EVID_PUBLIC2"), "INT-151-06; INT-151-10"),
     ("G4", "Matched performance, resource / cancel and offline evidence", "performance and offline: owner-approved "
      "deferrals (not PASS); resource / cancel / recovery are Q2 stages", ("PERF", "OFFLINE", "Q2"),
      "OWN-151-01; OWN-151-02"),
     ("G5", "Distinct reviewer audit (developer-side fresh-context AI reviewer)", "G5 part A on c26acd8: GO-with-fixes; "
-     "N1 - N7 dispositioned in 86f4f34", ("AI_REVIEW_A", "AI_REVIEW"), ""),
+     "N1 - N7 fixed in 86f4f34 and carried into 2d8f5fd; six independent reviews of 2026-12-14 (fixed in 2d8f5fd); G5 "
+     "part B on the qualification of 2d8f5fd: GO-with-conditions", ("AI_REVIEW_A", "AI_REVIEW"), ""),
     ("G6", "Final acceptance record and owner publication decision", "Final_Acceptance_Record_v1.5.1.md (candidate "
      "returned for owner review; DRAFT release only)", ("EVID_PACKAGE", "AI_REVIEW", "OWNER_DECISION"), "OWN-151-04"),
 ]
@@ -1826,17 +1950,67 @@ RUNS = {   # run key -> fields; PENDING until the run exists (fill from its evid
                       "cfae2c0a376b54f503ab55ec11759d7a938cbb6be14a81a240a02a9b5825bafe",
                       "GO-with-fixes; N1 / N2 P3, N3 - N7 P4; no new P0 - P2", op="fresh-context AI review agent"),
     "EVID_PUBLIC2": _R("public-2", "EVIDENCE (v1.5.0 evidence derivative)", "v1.5.0 originals (Q1 6aa0a13f..., Q2 "
-                       "eda2d9ab...)", "-", "2026-12-13", "evidence/work/evid/out/"
-                       "StatExplore-1.5.0-Evidence.public-2.zip",
+                       "eda2d9ab...)", "-", "2026-12-13", "release asset StatExplore-1.5.0-Evidence.public-2.zip "
+                       "(built in the workspace folder evid/out; verification logs evidence/work/evid/redgreen/)",
                        "01f93ea81da278147570eedb38c1794c7044a7546e4e53ac181effafeb0447c7",
                        "strict verify 0 parse errors / 0 undeclared mismatches / 0 privacy hits; probe 0 / 0"),
-    "PERF": _R("not run", "QUALIFICATION", "86f4f34", "-", "-", "-", "-", "DEFERRED_OWNER_APPROVED (OWN-151-01)", op="-"),
-    "OFFLINE": _R("not run", "QUALIFICATION", "86f4f34", "-", "-", "-", "-", "DEFERRED_OWNER_APPROVED (OWN-151-02)",
+    "PERF": _R("not run", "QUALIFICATION", "2d8f5fd", "-", "-", "-", "-", "DEFERRED_OWNER_APPROVED (OWN-151-01)", op="-"),
+    "OFFLINE": _R("not run", "QUALIFICATION", "2d8f5fd", "-", "-", "-", "-", "DEFERRED_OWNER_APPROVED (OWN-151-02)",
                   op="-"),
 }
-for _k in ("BUILD", "FULL_SUITE", "KIT_FROZEN", "REAL_DISPLAY", "ATA_PILOT", "ATA_CONFIGURED", "Q1", "Q2",
-           "AI_REVIEW", "EVID_PACKAGE"):
-    RUNS.setdefault(_k, {**dict.fromkeys(RUN_FIELDS, PENDING), "kind": "QUALIFICATION"})
+QK, OP, C = "QUALIFICATION", "AI operator agent (qualification chain)", "2d8f5fd"
+RUNS.update({   # qualification of the exact candidate 2d8f5fd (times local, 2026-12-14); evidence paths are members of
+    # StatExplore-1.5.1-Evidence.zip
+    "BUILD": _R("chain1", QK, C, "04:24", "04:35", "evidence/build/, provenance/, inventory/",
+                "6105b8327890ba17d0175c435cc8631926c217ff7f6a937e86e68cd6aa6e19d9",
+                "build exit 0, privacy check clean; frozen --selftest --full OK; provenance OVERALL PASS; inventory "
+                "51e78a39... = pin", op=OP),
+    "FULL_SUITE": _R("full2", QK, C + " (clean pin, ATA candidate environment)", "04:38", "05:44",
+                     "evidence/suite_of_record/full2_g1..g8.xml",
+                     "012f57a6b282bcdc844a1b1b922ecf34c5e4afdd617df06b539492e6a7da2668",
+                     "7515 tests: 7264 passed, 251 declared skips, 0 failed, 0 errors", op=OP),
+    "KIT_FROZEN": _R("kit rd1", QK, C + " frozen portable", "05:44", "05:56",
+                     "evidence/acceptance_kit_real_display/StatExplore_v1.5.1_Acceptance_Results_20261214_054432_272.zip",
+                     "19fd33cc75b3519aff2f0a877fd45053b9153de790a573ce75481a1ad0a21e8b",
+                     "408 / 408 PASS; 16 native dialog interactions, 0 Qt widget dialogs; launcher exit 0", op=OP),
+    "REAL_DISPLAY": _R("kit nd1", QK, C + " frozen portable", "05:57", "05:58",
+                       "evidence/acceptance_kit_real_display/nd1/native_dialogs_results_20261214_055709.json",
+                       "a874570286bdc64125bc7e41e89c545a6cf480112a268e41247b836e4b51d308", "N1 9 / 9 PASS, exit 0",
+                       op=OP),
+    "ATA_PILOT": _R("ATA pilots", QK, C + " (source / frozen / killed)", "05:57", "06:12",
+                    "evidence/ata_pilots/frozen/ATA_Pilot_20261214_060227_f317699e.zip",
+                    "2a4dea95a4f456c30e4d5da867ed7846c54af88d5aff877e6a9a2513f1491dc8",
+                    "frozen and source: 41 CONTRACT_PASS + 2 REFUSAL_PASS, 32 GUI_PASS, 55 / 55 anchors; killed "
+                    "(--timeout 3): 26 / 10 FAIL / 5 BLOCKED / 2 (adverse by design); exit 2 as in v1.5.0", op=OP),
+    "ATA_CONFIGURED": _R("ATA run_q", QK, C + " (ATA_REQUIRE_FROZEN=1)", "06:12", "07:01",
+                         "evidence/ata_configured/adapter_configured.xml",
+                         "e9fa31c28294c5a004a85171b2b0f0781d77363245b9e865ff3ab10e031c391e",
+                         "ACCOUNTED (QUALIFICATION RUN) 429 / 429 + 15 subtests, RECONCILED, RUNNER_RC 0", op=OP),
+    "Q1": _R("SX_F151_Q1_20261214_091756_f7c49ce0", QK, C + " (runner 1.0.0-F151.0, bound and sealed)", "07:02",
+             "09:18", "evidence/qualification/SX_F151_Q1_20261214_091756_f7c49ce0.zip",
+             "0a369053d286b7b77242ee22b2d0cb303037ff7446dbae83df3462f8213749c2",
+             "42 stages: 31 PASS_WITHIN_SCOPE, 11 REVIEW_REQUIRED (dispositioned), 0 FAIL / BLOCKED; netmon 0 "
+             "connections", op=OP),
+    "Q2": _R("SX_F151_Q2_20261214_102614_2fcf7ea8", QK, C + " (Q1 pinned)", "09:19", "10:26",
+             "evidence/qualification/SX_F151_Q2_20261214_102614_2fcf7ea8.zip",
+             "69eafbd7e6ddbb585f6c1f2cb2c0e80fd8ebde31e12f101e2a68f53e91b52b2c",
+             "28 stages: 22 PASS_WITHIN_SCOPE, 6 REVIEW_REQUIRED (dispositioned), 0 FAIL / BLOCKED; netmon 0 "
+             "connections", op=OP),
+    "AI_REVIEW": _R("G5 part B", QK, C + " qualification evidence", "-", "2026-12-14 (after Q2)",
+                    "evidence/work/review/G5_partB/REPORT.md",
+                    "c2b2c69e705bcea25df5015c6a3eaab039463c26119f5904adddbdeb72237c4d",
+                    "GO-with-conditions: P2-1 (records named 86f4f34; corrected), P3-1, P3-2, P4-1 .. P4-6",
+                    op="fresh-context AI review agent"),
+    "EVID_PACKAGE": _R("mk_release_v151 (sanitizer 1.0.1)", "EVIDENCE", C + " qualification evidence", "-",
+                       "2026-12-14", "StatExplore-1.5.1-Evidence.zip (release asset)", "758a5a762a7f184f3067a3c4a56d2ada1bb6058f98cc5bd85a523b945f517a3f",
+                       "strict verify exit 0; 0 privacy hits; probe 0 / 0; privacy gate 0 owner-identity hits", op=OP),
+    "QUAL_86F4F34_SUPERSEDED": _R("86f4f34 chain (superseded)", "QUALIFICATION (superseded candidate)",
+                                  "86f4f34 (superseded by 2d8f5fd after the independent reviews of 2026-12-14)",
+                                  "01:05", "03:04", "evidence/predecessors/86f4f34_superseded/", "-",
+                                  "build OK; full2 7003 tests, 0 failed, 251 declared skips; kit rd 408 / 408 (launcher "
+                                  "exit line missing, SX151-QUAL-OBS-08); ATA pilots as expected; not sealed, no Q1 / Q2",
+                                  op=OP),
+})
 
 
 def build_runs() -> list[dict]:
@@ -1997,9 +2171,27 @@ def render(fields: list[str], rows: list[dict]) -> str:
     return buf.getvalue()
 
 
+IMPORTED = HERE / "evidence_inputs"
+SUMMARY_FIELDS = ["file", "sha256", "testcases", "passed", "skipped", "xfailed", "failed", "error"]
+
+
+def load_imported(label: str = "source") -> tuple[dict | None, list[dict]]:
+    """The committed import of the suite of record (written by `--junit`): node id -> (file label, outcome, reason) and
+    one summary per JUnit file, so the registers stay reproducible without the raw JUnit files. (None, []) if absent."""
+    nodes_f, summ_f = IMPORTED / f"suite_nodes_{label}.csv", IMPORTED / f"suite_summary_{label}.csv"
+    if not (nodes_f.exists() and summ_f.exists()):
+        return None, []
+    nodes = {r["node_id"]: (r["group"], r["outcome"], r["reason"]) for r in read(nodes_f)}
+    summ = [{k: (int(v) if k not in ("file", "sha256") else v) for k, v in r.items()} for r in read(summ_f)]
+    return nodes, summ
+
+
 def build(junit=None, summ=(), collected=None) -> dict[str, str]:
     """name -> CSV text; refuses (SystemExit) on a PENDING identity field in final records, a missing test reference, a
-    status outside the vocabulary or a privacy hit. Nothing is written here."""
+    status outside the vocabulary or a privacy hit. Nothing is written here. Without `junit` the committed import of
+    the suite of record (evidence_inputs/, see load_imported) is used when present."""
+    if junit is None:
+        junit, summ = load_imported()
     if RECORDS_FINAL and pending_identity():
         raise SystemExit("final records refused: identity fields still PENDING: " + ", ".join(pending_identity()))
     defects = build_defects(junit)
@@ -2061,6 +2253,7 @@ def main(argv=None) -> None:
         if bad:
             raise SystemExit("junit import refused (privacy):\n  " + "\n  ".join(bad))
         extra[f"evidence_inputs/suite_nodes_{a.label}.csv"] = text
+        extra[f"evidence_inputs/suite_summary_{a.label}.csv"] = render(SUMMARY_FIELDS, summ)
     od = pathlib.Path(a.out)
     for name, text in {**out, **extra}.items():
         fp = od / name
