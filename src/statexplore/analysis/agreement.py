@@ -259,12 +259,15 @@ def _is_ordinal(ds, names: list[str]) -> bool:
     return all(ds.var(n).measure is Measure.ORDINAL or not ds.var(n).is_categorical for n in names)
 
 
-def _cat_matrix_lines(ctx: Ctx, slot: str, ordered: bool) -> tuple[list[str], list[Any], list[str]]:
-    """R lines that build `sx_x` (units x raters matrix of category indices, NA = missing) from all rows of `dat`."""
+def _cat_matrix_lines(ctx: Ctx, slot: str, ordered: bool, min_k: int = 1) -> tuple[list[str], list[Any], list[str]]:
+    """R lines that build `sx_x` (units x raters matrix of category indices, NA = missing) from all rows of `dat`.
+    A single declared category is allowed where the route refuses the degenerate case itself (kappa p_e = 1,
+    Krippendorff D_e = 0); weighted / Gwet routes need `min_k` = 2."""
     names = ctx.vars[slot]
     codes, display, labs = union_categories(ctx.ds, names, ordered)
-    if len(codes) < 2:
-        raise AnalysisInputError("At least two categories must be declared across the rater variables.")
+    if len(codes) < min_k:
+        raise AnalysisInputError(f"At least {min_k} categories must be declared across the rater variables for this "
+                                 "coefficient.")
     L = [f"sx_used <- {r_vec(ctx.aliases(slot))}",
          "sx_raw <- dat[, sx_used, drop = FALSE]",
          f"sx_x <- cbind({', '.join(f'sx_ag_cat(sx_raw[[{j + 1}]], {_r_chr(labs[n])})' for j, n in enumerate(names))})",
@@ -345,7 +348,7 @@ def _kappa_check(ds, vars_, opts) -> None:
 
 def _kappa(ctx: Ctx) -> str:
     w = ctx.opts["weights"]
-    L, codes, display = _cat_matrix_lines(ctx, "raters", ordered=w != "none")
+    L, codes, display = _cat_matrix_lines(ctx, "raters", ordered=w != "none", min_k=1 if w == "none" else 2)
     K = len(codes)
     if w == "custom":
         m = parse_weights(ctx.opts["custom_weights"], K)
@@ -407,7 +410,7 @@ def _kappa(ctx: Ctx) -> str:
         "  sx_tabs <- c(sx_desc, list(sx_table(\"Cohen's kappa\", sx_kt, notes = paste0(\"kappa = (p_o - p_e) / (1 - p_e) \",",
         "    \"with agreement weights (p_o, p_e weighted when weights are used). SE: Fleiss, Cohen & Everitt (1969) \",",
         "    \"large-sample non-null variance (Wald \", 100 * " + conf + ", \" % CI); z test against kappa = 0 with the \",",
-        "    \"null variance. \", sx_bnote, \" No universal benchmark (e.g. 'substantial') is applied: interpret kappa \",",
+        "    \"null variance. \", sx_bnote, \" No universal benchmark label is applied: interpret kappa \",",
         "    \"with the prevalence and marginal distributions shown.\"))))",
     ]
     if w != "none":
@@ -556,7 +559,8 @@ def _kripp(ctx: Ctx) -> str:
         if metric == "ratio":
             L += ["if (any(sx_vals < 0)) " + _r_refuse("a03.kripp.ratio_negative")]
     else:
-        L, codes, display = _cat_matrix_lines(ctx, "raters", ordered=(coef == "ac2" or metric == "ordinal"))
+        L, codes, display = _cat_matrix_lines(ctx, "raters", ordered=(coef == "ac2" or metric == "ordinal"),
+                                              min_k=1 if coef == "kripp" else 2)
         L += ["sx_vals <- seq_len(sx_K)"]
     L += [f"sx_rn <- {_rater_names_r(ctx, 'raters')}",
           "sx_cnt <- sx_ag_counts(sx_x, sx_K); sx_mu <- rowSums(sx_cnt); sx_none <- sum(sx_mu == 0)",
@@ -780,7 +784,7 @@ def _icc_vc(ctx: Ctx) -> str:
     design, typ, unit = ctx.opts["design"], ctx.opts["type"], ctx.opts["unit"]
     conf = ctx.num("conf")
     B, seed = int(ctx.opts["boot_b"]), int(ctx.opts["seed"])
-    y, s, r = ctx.one("score"), ctx.one("subject"), ctx.one("rater")
+    y, s, r = ctx.one("score"), ctx.one("id"), ctx.one("rater")
     occ = ctx.opts["occasions"]
     if design == "oneway":
         route, form = "A06.icc.vc.oneway.unbalanced", "y ~ 1 + (1 | s)"
@@ -872,7 +876,7 @@ def _icc_vc(ctx: Ctx) -> str:
 
 def _id_repeats(ds, vars_: dict[str, list[str]], used: list[str]) -> tuple[str, int, int] | None:
     """(ID variable, analysed rows, distinct IDs) when a declared subject slot or the dataset's ID variable repeats."""
-    ids = list(vars_.get("subject", [])) or [v.name for v in ds.variables.values() if v.role is Role.ID][:1]
+    ids = list(vars_.get("id", [])) or [v.name for v in ds.variables.values() if v.role is Role.ID][:1]
     if not ids:
         return None
     frame = ds.analysis_frame(list(dict.fromkeys(used + ids[:1]))).dropna(subset=used)
@@ -976,7 +980,7 @@ def _bar_check(ds, vars_, opts) -> None:
 
 
 def _ba_repeated(ctx: Ctx) -> str:
-    s, a, b = ctx.one("subject"), ctx.one("method_a"), ctx.one("method_b")
+    s, a, b = ctx.one("id"), ctx.one("method_a"), ctx.one("method_b")
     method = ctx.opts["method"]
     conf, level = ctx.num("conf"), ctx.num("loa_level")
     B, seed = int(ctx.opts["boot_b"]), int(ctx.opts["seed"])
@@ -1204,7 +1208,7 @@ def specs() -> list[AnalysisSpec]:
             [Option("weights", "Weights", "choice", "none", WEIGHTS),
              Option("custom_weights", "Custom agreement weights (rows separated by ';')", "text", ""),
              *_boot_opts(), CONF],
-            ["stats"], _kappa, check=_kappa_check,
+            ["stats"], _kappa, check=_kappa_check, constant_ok=("raters",),
             missing_data="Complete rating pairs; subjects missing either rating are excluded and counted (never imputed)."),
         AnalysisSpec(
             "agree_multi", FAMILY, "Several raters: Fleiss' or Light's kappa",
@@ -1216,7 +1220,7 @@ def specs() -> list[AnalysisSpec]:
                      ("light", "Light's kappa (mean pairwise Cohen kappa, fully crossed)")]),
              Option("weighted", "Weighted (ordinal) version", "bool", False),
              *_boot_opts(), CONF],
-            ["stats"], _multi, check=_multi_check,
+            ["stats"], _multi, check=_multi_check, constant_ok=("raters",),
             missing_data="Subjects without any rating are excluded and counted; Fleiss needs the same number of ratings "
                          "per subject and Light a rating from every rater (otherwise refused, never imputed)."),
         AnalysisSpec(
@@ -1232,14 +1236,14 @@ def specs() -> list[AnalysisSpec]:
              Option("ac2_weights", "AC2 weights", "choice", "quadratic",
                     [("linear", "Linear"), ("quadratic", "Quadratic"), ("ordinal", "Ordinal (Gwet)")]),
              *_boot_opts(), CONF],
-            ["stats"], _kripp, check=_kripp_check,
+            ["stats"], _kripp, check=_kripp_check, constant_ok=("raters",),
             missing_data="All available ratings: Krippendorff uses units with >= 2 ratings (pairable values); Gwet uses "
                          "units with >= 1 rating. Units without ratings are excluded and counted."),
         AnalysisSpec(
             "agree_kendall", FAMILY, "Kendall's W (concordance of rankings)",
             "Kendall's coefficient of concordance for m raters ranking n subjects, with tie correction.",
             [Slot("raters", "Raters (ranks or scores, one column per rater)", "rankable", 2, 50)],
-            [], ["stats"], _kendall,
+            [], ["stats"], _kendall, constant_ok=("raters",),
             missing_data="Complete rankings only: a subject missing any rater's rank is refused (a04.kendall.incomplete)."),
         AnalysisSpec(
             "agree_icc", FAMILY, "Intraclass correlation (balanced subjects x raters)",
@@ -1257,14 +1261,14 @@ def specs() -> list[AnalysisSpec]:
              Option("design", "Columns are", "choice", "raters", [("raters", "Raters"),
                                                                 ("occasions", "Fixed time occasions (test-retest), in time order")]),
              CONF],
-            ["stats"], _icc, check=_icc_check,
+            ["stats"], _icc, check=_icc_check, constant_ok=("raters",),
             missing_data="Balanced complete table: rows without any rating are excluded; a partly missing row is refused "
                          "(a05.icc.unbalanced; use the variance-component ICC)."),
         AnalysisSpec(
             "agree_icc_vc", FAMILY, "ICC from variance components (unbalanced / crossed)",
             "ICC_vc from REML variance components (lme4) for unbalanced one-way, incomplete crossed or fixed-rater "
             "designs, with a parametric bootstrap interval. Long format: one row per rating.",
-            [Slot("score", "Rating (score)", "continuous"), Slot("subject", "Subject", "any"),
+            [Slot("score", "Rating (score)", "continuous"), Slot("id", "Subject", "any"),
              Slot("rater", "Rater / occasion", "any")],
             [Option("design", "Design", "choice", "crossed",
                     [("oneway", "One-way (subjects random)"), ("crossed", "Crossed subjects x raters (both random)"),
@@ -1274,7 +1278,7 @@ def specs() -> list[AnalysisSpec]:
              Option("occasions", "Raters are fixed time occasions (test-retest)", "bool", False),
              Option("boot_b", "Parametric bootstrap resamples (B)", "int", 1000, min=100, max=10000),
              Option("seed", "Random seed", "int", 1, min=1, max=10**9), CONF],
-            ["lme4"], _icc_vc, check=_icc_vc_check,
+            ["lme4"], _icc_vc, check=_icc_vc_check, many_levels_ok=("rater",),
             missing_data="Rows with a missing rating, subject or rater are excluded and counted; unbalanced data are used "
                          "as they are (REML)."),
         AnalysisSpec(
@@ -1282,7 +1286,7 @@ def specs() -> list[AnalysisSpec]:
             "Bias, SD of differences and limits of agreement for two methods (difference B - A), with distinct confidence "
             "intervals for the bias and for each limit, regression diagnostics and an optional log-ratio scale.",
             [Slot("method_a", "Method A (reference)", "continuous"), Slot("method_b", "Method B (new)", "continuous"),
-             Slot("subject", "Subject ID (optional, checks one row per subject)", "any", 0, 1)],
+             Slot("id", "Subject ID (optional, checks one row per subject)", "any", 0, 1)],
             [Option("scale", "Scale", "choice", "difference", [("difference", "Differences B - A"),
                                                                 ("log_ratio", "Log ratio (positive values only)")]),
              Option("loa_level", "Limits of agreement level", "float", 0.95, min=0.5, max=0.999),
@@ -1296,7 +1300,7 @@ def specs() -> list[AnalysisSpec]:
             "agree_ba_repeated", FAMILY, "Bland-Altman with repeated measurements",
             "Limits of agreement for replicated measurements by variance decomposition (Bland & Altman 2007) or an LMM on "
             "the paired differences; subject (cluster) bootstrap intervals.",
-            [Slot("subject", "Subject", "any"), Slot("method_a", "Method A", "continuous"),
+            [Slot("id", "Subject", "any"), Slot("method_a", "Method A", "continuous"),
              Slot("method_b", "Method B", "continuous")],
             [Option("method", "Method", "choice", "true_varies",
                     [("true_constant", "True value constant (replicates need not be paired)"),
@@ -1315,8 +1319,8 @@ def specs() -> list[AnalysisSpec]:
             "agree_ccc", FAMILY, "Lin's concordance correlation (CCC)",
             "Lin's CCC with a Fisher-z interval, and Pearson's r shown separately as association.",
             [Slot("x", "Measurement X", "continuous"), Slot("y", "Measurement Y", "continuous"),
-             Slot("subject", "Subject ID (optional, checks one row per subject)", "any", 0, 1)],
-            [CONF], ["stats"], _ccc, preflight=_ccc_preflight,
+             Slot("id", "Subject ID (optional, checks one row per subject)", "any", 0, 1)],
+            [CONF], ["stats"], _ccc, preflight=_ccc_preflight, constant_ok=("x", "y"),
             missing_data="Complete pairs (listwise); one row per subject is required."),
         AnalysisSpec(
             "agree_sem", FAMILY, "Standard error of measurement and MDC",
@@ -1337,6 +1341,11 @@ def specs() -> list[AnalysisSpec]:
 
 SPECS = specs()
 BY_KEY = {s.key: s for s in SPECS}
+
+# The long-format routes model repeated rows per subject themselves (no "rows are not independent" check).
+from .framework import HANDLES_REPEATED as _HR  # noqa: E402
+
+_HR.update({"agree_icc_vc", "agree_ba_repeated"})
 
 
 # --------------------------------------------------------------------------------------------- run / finalize
