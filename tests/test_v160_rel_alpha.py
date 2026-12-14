@@ -330,3 +330,29 @@ def test_R08_compare_same_sample_paired_bootfix(sess):
     reps = np.array([O.alpha(raw[i - 1]) - O.alpha(raw[i - 1][:, :5]) for i in idx])
     jack = np.array([O.alpha(np.delete(raw, i, 0)) - O.alpha(np.delete(raw, i, 0)[:, :5]) for i in range(294)])
     cf([t.ci_low[2], t.ci_high[2]], O.bca(a - b, reps, jack, 0.95))
+
+
+# ------------------------------------------------------------------------------------------- typed record 0.12
+
+def test_R01_R08_typed_record_schema_012_roundtrip(sess):
+    import json as _json
+
+    from statexplore.core import typed_result as tr
+
+    d = ds("cong50")
+    res = run(sess, d, "rel_alpha", {"ci": "bca", "boot": 300, "seed": 2}, items=items(d))
+    rec = tr.typed_record(res, origin="at_fit")
+    assert rec["schema"] == "sx-typed-result/0.12" and rec["capability_id"] == "R01"
+    c = rec["descriptives"]["coefficients"]
+    assert [x["coefficient"] for x in c] == ["Raw alpha", "Standardized alpha"]
+    cf(c[0]["estimate"], EXP["cong50"]["raw_alpha"])
+    assert rec["descriptives"]["bootstrap"]["seed"] == 2 and len(rec["descriptives"]["bootstrap"]["index_sha256"]) == 64
+    stored = _json.loads(_json.dumps(rec))
+    assert tr.verify_stored(stored, res)
+    with pytest.raises(tr.TypedResultError):
+        bad = _json.loads(_json.dumps(rec))
+        bad["descriptives"]["coefficients"][0]["estimate"] = 0.1
+        tr.verify_stored(bad, res)
+    zr = run(sess, ds("zerotot"), "rel_alpha", {"ci": "none"}, items=["z1", "z2"])
+    zrec = tr.typed_record(zr, origin="at_fit")
+    assert zrec["status"] != "ok" and zrec["descriptives"] is None

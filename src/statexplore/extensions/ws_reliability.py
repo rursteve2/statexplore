@@ -136,3 +136,9 @@ def EDU_CODE_ROUTES(Route):
     from statexplore.export.edu_code_routes.reliability import routes
 
     return routes(Route)
+
+
+def TYPED_KINDS():
+    from statexplore.analysis.reliability import typed_kinds
+
+    return typed_kinds()

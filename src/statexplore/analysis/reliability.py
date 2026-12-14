@@ -1052,3 +1052,51 @@ def capabilities() -> dict:
             estimand="paired difference in reliability between two scale versions", packages=(), contract_id="CON-R08",
             reference_candidates=("PF107",), limitations=("different-sample comparison refused as paired",), **_REL),
     }
+
+
+# ------------------------------------------------------------------------------------------- typed records (0.12)
+
+MAIN_TABLE = {"rel_alpha": "Reliability coefficients", "rel_omega": "Omega coefficients",
+              "rel_omega_h": "Omega hierarchical", "rel_split_half": "Split-half reliability",
+              "rel_kr": "KR coefficients", "rel_ordinal": "Ordinal reliability",
+              "rel_compare": "Scale comparison (same respondents)"}
+_COEF_COLS = ("estimate", "ci_low", "ci_high", "conf", "ci_method", "ci_status", "ci_refusal_id", "replicates_valid",
+              "replicates_invalid", "refusal_id", "flag", "scale", "half_r", "solution")
+
+
+def typed_body(result, cap, opts: dict) -> dict:
+    """Schema 0.12 body of a reliability result, read from the numeric cells of its main table (never display text)
+    plus the stored bootstrap provenance (seed, RNG rule, index SHA-256, replicate counts)."""
+    from ..core.typed_result import TypedResultError
+
+    name = MAIN_TABLE[result.kind]
+    tabs = [t for t in result.tables if t.name == name]
+    if len(tabs) != 1:
+        raise TypedResultError(f"{result.kind}: expected exactly one {name!r} table")
+    t = tabs[0]
+    label_col = "quantity" if "quantity" in t.columns else "coefficient"
+    if label_col not in t.columns or "estimate" not in t.columns:
+        raise TypedResultError(f"{result.kind}: unexpected layout of {name!r}")
+    coefs = []
+    for row in t.rows:
+        r = dict(zip(t.columns, row))
+        est = r.get("estimate")
+        if est is not None and not isinstance(est, (int, float)):
+            raise TypedResultError(f"{result.kind}: non-numeric estimate {est!r}")
+        coefs.append({"coefficient": r[label_col], **{c: r[c] for c in _COEF_COLS if c in r}})
+    sup = (result.values.get("supplement") or {}).get("reliability") or {}
+    boot = sup.get("bootstrap")
+    boot_rec = None if not boot else {k: boot.get(k) for k in ("B", "seed", "rng", "unit", "n_units", "index_sha256")}
+    k = sup.get("k")
+    return {"sample": {"n": result.n_used, "k_items": k, "rule": "listwise complete cases on all items",
+                       "n_excluded": result.values.get("n_excluded", 0)},
+            "estimand": {"quantity": cap.estimand, "routes": list(ROUTE_OF_KEY[result.kind]),
+                         "confidence_level": opts.get("conf")},
+            "descriptives": {"coefficients": coefs, "bootstrap": boot_rec},
+            "diagnostics": [{"check": m} for m in result.messages if m.startswith("Check:")]}
+
+
+def typed_kinds() -> dict:
+    from ..core.typed_result import TypedKind
+
+    return {k: TypedKind(typed_body, {"estimand": ("quantity",)}) for k in KEYS}
