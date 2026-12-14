@@ -1,0 +1,119 @@
+{
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scipy": "1.17.0"
+  },
+  "SX150-AUD-001": {
+    "baseline": {
+      "status": "ok",
+      "statistic": 25.391838850602873,
+      "p": 0.0025669710232101538,
+      "reason": ""
+    },
+    "offset_1e8": {
+      "status": "ok",
+      "statistic": 25.391838850602866,
+      "p": 0.0025669710232101664,
+      "reason": ""
+    },
+    "expected": "same MCAR statistic and p under an additive shift, within numerical tolerance"
+  },
+  "SX150-AUD-002": {
+    "actual": {
+      "status": "refused",
+      "statistic": null,
+      "p": null,
+      "reason": "mi.mcar.singular_covariance"
+    },
+    "expected": "typed singular covariance refusal; no uncaught exception"
+  },
+  "SX150-AUD-003": {
+    "status": "ok",
+    "df": "inf",
+    "p": 1.0
+  },
+  "SX150-AUD-004": {
+    "small": "asymmetric_covariance",
+    "scaled": "asymmetric_covariance",
+    "expected": "both asymmetric_covariance"
+  },
+  "SX150-AUD-005": {
+    "initial_levels": [
+      "01",
+      "1"
+    ],
+    "comparison": [
+      {
+        "level": "01",
+        "estimate_missing_group": 0.6666666666666666,
+        "estimate_observed_group": 0.3333333333333333,
+        "difference": 0.3333333333333333
+      },
+      {
+        "level": "1",
+        "estimate_missing_group": 0.3333333333333333,
+        "estimate_observed_group": 0.6666666666666666,
+        "difference": -0.3333333333333333
+      }
+    ],
+    "after_declaring_01": {
+      "levels": [
+        "1"
+      ],
+      "observed_values": [
+        null,
+        "1",
+        null,
+        "1",
+        "1",
+        null
+      ],
+      "states": [
+        2,
+        0,
+        2,
+        0,
+        0,
+        2
+      ]
+    },
+    "expected": {
+      "01": [
+        0.6666666666666666,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "1": [
+        0.3333333333333333,
+        0.6666666666666666,
+        -0.3333333333333333
+      ],
+      "remaining_levels": [
+        "1"
+      ]
+    }
+  },
+  "SX150-AUD-006": {
+    "status": "nonestimable",
+    "reason": "reiter_domain",
+    "df2": null,
+    "p": null
+  },
+  "randomized_scalar_positive_control": {
+    "cases": 200,
+    "seed": 150,
+    "failed_indices": [],
+    "max_errors": {
+      "estimate": 4.440892098500626e-16,
+      "variance": 2.6645352591003757e-15,
+      "df": 9.18896757971949e-16,
+      "p": 5.551115123125783e-16,
+      "ci": 1.7763568394002505e-15
+    },
+    "threshold": 1e-08,
+    "note": "df relative error; other errors absolute; moderate random inputs only"
+  }
+}

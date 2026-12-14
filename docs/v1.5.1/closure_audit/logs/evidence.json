@@ -1,0 +1,155 @@
+{
+  "source": {
+    "archive_comment": "2d8f5fde6b77167f9be5a8b39fc6eef6650d5e15",
+    "files": 368,
+    "digest": "cb880f618bd19314ed3865b13a67145bf314d8658618703e484990c145e54542"
+  },
+  "portable": {
+    "build": "2d8f5fde6b77167f9be5a8b39fc6eef6650d5e15",
+    "source_digest": "cb880f618bd19314ed3865b13a67145bf314d8658618703e484990c145e54542",
+    "version": "1.5.1",
+    "exe_sha256": "2130fd88920ed4143e056e4a08df0e9a2d2bc1db6af2d9c77906251c06a6a860"
+  },
+  "StatExplore-1.5.0-Evidence.public-2.zip": {
+    "root_manifest": {
+      "entries": 86,
+      "errors": []
+    },
+    "root_xml": {
+      "count": 8,
+      "bad": []
+    },
+    "rounds": {
+      "Q1": {
+        "build": "241076d25c36bd223b39f2f4e69f76267b7ecfb0",
+        "stage_status": {
+          "REVIEW_REQUIRED": 8,
+          "PASS_WITHIN_SCOPE": 27
+        },
+        "manifest": {
+          "entries": 1945,
+          "errors": []
+        },
+        "xml": {
+          "count": 17,
+          "bad": []
+        },
+        "kit": {
+          "PASS": 396
+        },
+        "kit_unique_ids": 396,
+        "suite_junit": {
+          "tests": 4144,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 257,
+          "passed": 3887
+        }
+      },
+      "Q2": {
+        "build": "241076d25c36bd223b39f2f4e69f76267b7ecfb0",
+        "stage_status": {
+          "PASS_WITHIN_SCOPE": 20,
+          "REVIEW_REQUIRED": 6
+        },
+        "manifest": {
+          "entries": 1898,
+          "errors": []
+        },
+        "xml": {
+          "count": 10,
+          "bad": []
+        },
+        "kit": {
+          "PASS": 396
+        },
+        "kit_unique_ids": 396,
+        "suite_junit": {
+          "tests": 3599,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 252,
+          "passed": 3347
+        }
+      }
+    },
+    "suite_of_record": {
+      "tests": 6159,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 247,
+      "passed": 5912
+    }
+  },
+  "StatExplore-1.5.1-Evidence.zip": {
+    "root_manifest": {
+      "entries": 1397,
+      "errors": []
+    },
+    "root_xml": {
+      "count": 28,
+      "bad": []
+    },
+    "rounds": {
+      "Q1": {
+        "build": "2d8f5fde6b77167f9be5a8b39fc6eef6650d5e15",
+        "stage_status": {
+          "REVIEW_REQUIRED": 11,
+          "PASS_WITHIN_SCOPE": 31
+        },
+        "manifest": {
+          "entries": 2001,
+          "errors": []
+        },
+        "xml": {
+          "count": 24,
+          "bad": []
+        },
+        "kit": {
+          "PASS": 408
+        },
+        "kit_unique_ids": 408,
+        "suite_junit": {
+          "tests": 4144,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 257,
+          "passed": 3887
+        }
+      },
+      "Q2": {
+        "build": "2d8f5fde6b77167f9be5a8b39fc6eef6650d5e15",
+        "stage_status": {
+          "PASS_WITHIN_SCOPE": 22,
+          "REVIEW_REQUIRED": 6
+        },
+        "manifest": {
+          "entries": 1914,
+          "errors": []
+        },
+        "xml": {
+          "count": 12,
+          "bad": []
+        },
+        "kit": {
+          "PASS": 408
+        },
+        "kit_unique_ids": 408,
+        "suite_junit": {
+          "tests": 3599,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 252,
+          "passed": 3347
+        }
+      }
+    },
+    "suite_of_record": {
+      "tests": 7515,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 251,
+      "passed": 7264
+    }
+  }
+}

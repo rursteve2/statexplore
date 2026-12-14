@@ -1,0 +1,7 @@
+StatExplore-1.5.0-Evidence.public-2.zip: OK
+StatExplore-1.5.1-ATA-Pilot-Kit.zip: OK
+StatExplore-1.5.1-Acceptance-Kit.zip: OK
+StatExplore-1.5.1-Evidence.zip: OK
+StatExplore-1.5.1-Qualification-Runner.zip: OK
+StatExplore-1.5.1-portable.zip: OK
+statexplore-1.5.1-source.zip: OK

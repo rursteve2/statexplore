@@ -1,0 +1,880 @@
+{
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scipy": "1.17.0"
+  },
+  "SX150-AUD-007": {
+    "Q": [
+      4.9,
+      5.1
+    ],
+    "U": [
+      0.6766666666666667,
+      0.6766666666666666
+    ],
+    "cases": [
+      {
+        "requested": "greater",
+        "status": "ok",
+        "actual_alternative": "greater",
+        "actual_p": 0.0411684134730135,
+        "expected_p": 0.04116841347301351,
+        "actual_ci": [
+          3.410382572685005,
+          "Inf"
+        ],
+        "one_sided_bound": 3.410382572685005,
+        "prepare_body_has_alternative": true
+      },
+      {
+        "requested": "less",
+        "status": "ok",
+        "actual_alternative": "less",
+        "actual_p": 0.9588315865269865,
+        "expected_p": 0.9588315865269865,
+        "actual_ci": [
+          "-Inf",
+          6.589617427314995
+        ],
+        "one_sided_bound": 6.589617427314995,
+        "prepare_body_has_alternative": true
+      },
+      {
+        "requested": "two.sided",
+        "status": "ok",
+        "actual_alternative": "two.sided",
+        "actual_p": 0.08233682694602701,
+        "expected_p": 0.08233682694602702,
+        "actual_ci": [
+          3.017309635294996,
+          6.982690364705004
+        ],
+        "one_sided_bound": null,
+        "prepare_body_has_alternative": true
+      }
+    ]
+  },
+  "SX150-AUD-008": {
+    "t_independent": {
+      "exception": "RouteRefusal",
+      "message": "g defines the compared groups and has 1 missing value(s) in the analysis view: Group membership must be observed (never imputed) for the pooled t test (MI-R01) and the two-group equivalence / noninferiority test (MI-R11). Filter the rows with a missing group explicitly, or remove the group variable from the imputation targets."
+    },
+    "t_welch": {
+      "exception": "RouteRefusal",
+      "message": "g defines the compared groups and has 1 missing value(s) in the analysis view: Group membership must be observed (never imputed) for the pooled t test (MI-R01) and the two-group equivalence / noninferiority test (MI-R11). Filter the rows with a missing group explicitly, or remove the group variable from the imputation targets."
+    }
+  },
+  "SX150-AUD-009": {
+    "status": "nonestimable",
+    "reason": "nonfinite"
+  },
+  "SX150-AUD-010": {
+    "status": "ok",
+    "reason": "",
+    "method": "D2",
+    "tested": [],
+    "m": 2,
+    "F": 1.1139610306789275e-160,
+    "F_untruncated": 1.1139610306789275e-160,
+    "df1": 1.0,
+    "df2": "Inf",
+    "riv": 1.2867965644035747e-161,
+    "log_p": -8.421220919659787e-81,
+    "p": 1.0,
+    "df_com": null,
+    "notes": [
+      "df2 exceeds the double-precision range (between-imputation variability tiny but positive): chi-square / k reference, the limit as df2 -> infinity."
+    ]
+  },
+  "SX150-AUD-011": {
+    "schema": "sx-mi-sensitivity/1.0",
+    "kind": "alternative_plan",
+    "labels": [
+      "plan A",
+      "plan B"
+    ],
+    "identities": [
+      null,
+      null
+    ],
+    "status": "refused",
+    "reason": "different_analysis",
+    "differences": [
+      "confidence level"
+    ],
+    "message": "The two results are not the same complete analysis specification (confidence level): differences between them would not be attributable to the imputation plans, so no plan comparison is made. Rerun the analysis with the identical specification on the other set."
+  },
+  "SX150-AUD-012": {
+    "actual": {
+      "name": "ratio",
+      "estimate": 1.3549863193146328e+308,
+      "ci_low": 9.082744919406668e+307,
+      "ci_high": 1.6549840276802644e+308,
+      "method": "inverse of the log scale applied to the pooled estimate and the pooled bounds"
+    },
+    "expected": {
+      "estimate": 1.3549863193146328e+308,
+      "ci_low": 9.082744919406668e+307,
+      "ci_high": 1.6549840276802644e+308
+    }
+  },
+  "prediction_level_positive_control": {
+    "requested": 0.9,
+    "actual": 0.9,
+    "expected": 0.9
+  },
+  "tipping_direction_observation": {
+    "actual": {
+      "tipping": {
+        "negative": {
+          "status": "none_in_grid",
+          "message": "The conclusion does not change within the analysed scenarios in this direction (nothing is extrapolated beyond the grid)."
+        },
+        "positive": {
+          "status": "none_in_grid",
+          "message": "The conclusion does not change within the analysed scenarios in this direction (nothing is extrapolated beyond the grid)."
+        }
+      }
+    },
+    "note": "Sign-reversal flag is separately provided by delta_sensitivity; distinguish direction from binary significance in UI. Not classified as defect here."
+  },
+  "SX150-AUD-013": {
+    "record_status": "ok",
+    "margin_test": {
+      "status": "ok",
+      "test": "TOST",
+      "lower_margin": -1.0,
+      "upper_margin": 1.0,
+      "alpha": 0.05,
+      "log_p_lower": -9.203336927421564,
+      "log_p_upper": -8.754077842615573,
+      "p_lower": 0.00010070280260239129,
+      "p_upper": 0.00015781646049310407,
+      "p_tost": 0.00015781646049310407,
+      "ci_level": 0.9,
+      "ci_low": -0.15472824035432253,
+      "ci_high": 0.2547282403543225,
+      "lower_test": "reject",
+      "upper_test": "reject",
+      "equivalent": true,
+      "decision": "equivalence demonstrated (both one-sided pooled tests reject)"
+    },
+    "display_keys": [
+      "title",
+      "status",
+      "message",
+      "pooled",
+      "variance",
+      "per_imputation",
+      "margin_test",
+      "refusals",
+      "notes",
+      "provenance"
+    ],
+    "standard_table_titles": [
+      "Pooled estimates (Rubin's rules)",
+      "Variance components",
+      "Per-imputation estimates",
+      "Equivalence / noninferiority test (pooled)"
+    ],
+    "pooled_rows": [
+      [
+        "difference",
+        "0.05000",
+        "0.1000",
+        "[-0.2127, 0.3127]",
+        "4.667",
+        "0.2609",
+        "0.6397",
+        ""
+      ]
+    ]
+  },
+  "SX150-AUD-014": {
+    "tukey": {
+      "exception": "RouteRefusal",
+      "message": "Tukey (studentized-range) post-hoc comparisons need a pooled range distribution that has no verified MI rule and are refused for pooled ANOVA (MI-R09); the pooled pairwise marginal-mean contrasts are offered with Holm or Bonferroni adjustment (over the pooled p values of each factor) or unadjusted. (selected: 'tukey')"
+    },
+    "holm": {
+      "factor": "g",
+      "weights": "equal (emmeans default)",
+      "means": [
+        {
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": 3.1,
+          "ubar": 2.0,
+          "b": 0.020000000000000035,
+          "t": 2.0300000000000002,
+          "se": 1.4247806848775009,
+          "riv": 0.015000000000000027,
+          "lambda": 0.014778325123152735,
+          "df": 4.593089077829448,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.27428316295089006,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": 2.1757734596651486,
+          "log_p": -2.448993740835097,
+          "p": 0.08638046391492496,
+          "level": 0.95,
+          "ci_low": -0.6622939005497308,
+          "ci_high": 6.862293900549731,
+          "notes": [],
+          "estimates": [
+            3.0,
+            3.2
+          ],
+          "variances": [
+            2.0,
+            2.0
+          ],
+          "category": "A"
+        },
+        {
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": 4.1,
+          "ubar": 2.0,
+          "b": 0.020000000000000035,
+          "t": 2.0300000000000002,
+          "se": 1.4247806848775009,
+          "riv": 0.015000000000000027,
+          "lambda": 0.014778325123152735,
+          "df": 4.593089077829448,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.27428316295089006,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": 2.877635866008745,
+          "log_p": -3.262159243554041,
+          "p": 0.03830559754194959,
+          "level": 0.95,
+          "ci_low": 0.33770609945026875,
+          "ci_high": 7.86229390054973,
+          "notes": [],
+          "estimates": [
+            4.0,
+            4.2
+          ],
+          "variances": [
+            2.0,
+            2.0
+          ],
+          "category": "B"
+        },
+        {
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": -1.05,
+          "ubar": 3.0,
+          "b": 0.005000000000000009,
+          "t": 3.0075,
+          "se": 1.7342145196024625,
+          "riv": 0.0025000000000000044,
+          "lambda": 0.0024937655860349174,
+          "df": 4.654894339368253,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.26311296950734936,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": -0.6054614282901366,
+          "log_p": -0.5565754960760135,
+          "p": 0.5731685247051577,
+          "level": 0.95,
+          "ci_low": -5.609206583551556,
+          "ci_high": 3.5092065835515562,
+          "notes": [],
+          "estimates": [
+            -1.0,
+            -1.1
+          ],
+          "variances": [
+            3.0,
+            3.0
+          ],
+          "category": "C"
+        }
+      ],
+      "pairwise": [
+        {
+          "contrast": "A - B",
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": -1.0,
+          "ubar": 2.0,
+          "b": 0.0,
+          "t": 2.0,
+          "se": 1.4142135623730951,
+          "riv": 0.0,
+          "lambda": 0.0,
+          "df": 4.666666666666667,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.2608695652173913,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": -0.7071067811865475,
+          "log_p": -0.6670353577340541,
+          "p": 0.5132278616178639,
+          "level": 0.95,
+          "ci_low": -4.714859826385812,
+          "ci_high": 2.7148598263858115,
+          "notes": [
+            "No between-imputation variance (b = 0): the estimates are identical across imputations."
+          ],
+          "estimates": [
+            -1.0,
+            -1.0
+          ],
+          "variances": [
+            2.0,
+            2.0
+          ],
+          "p_holm": 0.5132278616178639,
+          "p_adjusted": 0.5132278616178639
+        },
+        {
+          "contrast": "A - C",
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": 4.15,
+          "ubar": 5.0,
+          "b": 0.04500000000000021,
+          "t": 5.0675,
+          "se": 2.2511108368980857,
+          "riv": 0.013500000000000064,
+          "lambda": 0.013320177602368095,
+          "df": 4.600747191820781,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.2729472372839229,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": 1.8435342818208302,
+          "log_p": -2.043114114078264,
+          "p": 0.12962441647547424,
+          "level": 0.95,
+          "ci_low": -1.7910171038123313,
+          "ci_high": 10.091017103812332,
+          "notes": [],
+          "estimates": [
+            4.0,
+            4.300000000000001
+          ],
+          "variances": [
+            5.0,
+            5.0
+          ],
+          "p_holm": 0.25924883295094847,
+          "p_adjusted": 0.25924883295094847
+        },
+        {
+          "contrast": "B - C",
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": 5.15,
+          "ubar": 5.0,
+          "b": 0.04500000000000021,
+          "t": 5.0675,
+          "se": 2.2511108368980857,
+          "riv": 0.013500000000000064,
+          "lambda": 0.013320177602368095,
+          "df": 4.600747191820781,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.2729472372839229,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": 2.2877594099704277,
+          "log_p": -2.5846707802455535,
+          "p": 0.07542090556631513,
+          "level": 0.95,
+          "ci_low": -0.7910171038123313,
+          "ci_high": 11.091017103812332,
+          "notes": [],
+          "estimates": [
+            5.0,
+            5.300000000000001
+          ],
+          "variances": [
+            5.0,
+            5.0
+          ],
+          "p_holm": 0.22626271669894538,
+          "p_adjusted": 0.22626271669894538
+        }
+      ],
+      "adjustment": "Holm over the pooled pairwise p values of this factor",
+      "adjust": "holm"
+    },
+    "bonferroni": {
+      "factor": "g",
+      "weights": "equal (emmeans default)",
+      "means": [
+        {
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": 3.1,
+          "ubar": 2.0,
+          "b": 0.020000000000000035,
+          "t": 2.0300000000000002,
+          "se": 1.4247806848775009,
+          "riv": 0.015000000000000027,
+          "lambda": 0.014778325123152735,
+          "df": 4.593089077829448,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.27428316295089006,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": 2.1757734596651486,
+          "log_p": -2.448993740835097,
+          "p": 0.08638046391492496,
+          "level": 0.95,
+          "ci_low": -0.6622939005497308,
+          "ci_high": 6.862293900549731,
+          "notes": [],
+          "estimates": [
+            3.0,
+            3.2
+          ],
+          "variances": [
+            2.0,
+            2.0
+          ],
+          "category": "A"
+        },
+        {
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": 4.1,
+          "ubar": 2.0,
+          "b": 0.020000000000000035,
+          "t": 2.0300000000000002,
+          "se": 1.4247806848775009,
+          "riv": 0.015000000000000027,
+          "lambda": 0.014778325123152735,
+          "df": 4.593089077829448,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.27428316295089006,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": 2.877635866008745,
+          "log_p": -3.262159243554041,
+          "p": 0.03830559754194959,
+          "level": 0.95,
+          "ci_low": 0.33770609945026875,
+          "ci_high": 7.86229390054973,
+          "notes": [],
+          "estimates": [
+            4.0,
+            4.2
+          ],
+          "variances": [
+            2.0,
+            2.0
+          ],
+          "category": "B"
+        },
+        {
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": -1.05,
+          "ubar": 3.0,
+          "b": 0.005000000000000009,
+          "t": 3.0075,
+          "se": 1.7342145196024625,
+          "riv": 0.0025000000000000044,
+          "lambda": 0.0024937655860349174,
+          "df": 4.654894339368253,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.26311296950734936,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": -0.6054614282901366,
+          "log_p": -0.5565754960760135,
+          "p": 0.5731685247051577,
+          "level": 0.95,
+          "ci_low": -5.609206583551556,
+          "ci_high": 3.5092065835515562,
+          "notes": [],
+          "estimates": [
+            -1.0,
+            -1.1
+          ],
+          "variances": [
+            3.0,
+            3.0
+          ],
+          "category": "C"
+        }
+      ],
+      "pairwise": [
+        {
+          "contrast": "A - B",
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": -1.0,
+          "ubar": 2.0,
+          "b": 0.0,
+          "t": 2.0,
+          "se": 1.4142135623730951,
+          "riv": 0.0,
+          "lambda": 0.0,
+          "df": 4.666666666666667,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.2608695652173913,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": -0.7071067811865475,
+          "log_p": -0.6670353577340541,
+          "p": 0.5132278616178639,
+          "level": 0.95,
+          "ci_low": -4.714859826385812,
+          "ci_high": 2.7148598263858115,
+          "notes": [
+            "No between-imputation variance (b = 0): the estimates are identical across imputations."
+          ],
+          "estimates": [
+            -1.0,
+            -1.0
+          ],
+          "variances": [
+            2.0,
+            2.0
+          ],
+          "p_bonferroni": 1.0,
+          "p_adjusted": 1.0
+        },
+        {
+          "contrast": "A - C",
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": 4.15,
+          "ubar": 5.0,
+          "b": 0.04500000000000021,
+          "t": 5.0675,
+          "se": 2.2511108368980857,
+          "riv": 0.013500000000000064,
+          "lambda": 0.013320177602368095,
+          "df": 4.600747191820781,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.2729472372839229,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": 1.8435342818208302,
+          "log_p": -2.043114114078264,
+          "p": 0.12962441647547424,
+          "level": 0.95,
+          "ci_low": -1.7910171038123313,
+          "ci_high": 10.091017103812332,
+          "notes": [],
+          "estimates": [
+            4.0,
+            4.300000000000001
+          ],
+          "variances": [
+            5.0,
+            5.0
+          ],
+          "p_bonferroni": 0.3888732494264227,
+          "p_adjusted": 0.3888732494264227
+        },
+        {
+          "contrast": "B - C",
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": 5.15,
+          "ubar": 5.0,
+          "b": 0.04500000000000021,
+          "t": 5.0675,
+          "se": 2.2511108368980857,
+          "riv": 0.013500000000000064,
+          "lambda": 0.013320177602368095,
+          "df": 4.600747191820781,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.2729472372839229,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": 2.2877594099704277,
+          "log_p": -2.5846707802455535,
+          "p": 0.07542090556631513,
+          "level": 0.95,
+          "ci_low": -0.7910171038123313,
+          "ci_high": 11.091017103812332,
+          "notes": [],
+          "estimates": [
+            5.0,
+            5.300000000000001
+          ],
+          "variances": [
+            5.0,
+            5.0
+          ],
+          "p_bonferroni": 0.22626271669894538,
+          "p_adjusted": 0.22626271669894538
+        }
+      ],
+      "adjustment": "Bonferroni over the pooled pairwise p values of this factor",
+      "adjust": "bonferroni"
+    },
+    "none": {
+      "factor": "g",
+      "weights": "equal (emmeans default)",
+      "means": [
+        {
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": 3.1,
+          "ubar": 2.0,
+          "b": 0.020000000000000035,
+          "t": 2.0300000000000002,
+          "se": 1.4247806848775009,
+          "riv": 0.015000000000000027,
+          "lambda": 0.014778325123152735,
+          "df": 4.593089077829448,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.27428316295089006,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": 2.1757734596651486,
+          "log_p": -2.448993740835097,
+          "p": 0.08638046391492496,
+          "level": 0.95,
+          "ci_low": -0.6622939005497308,
+          "ci_high": 6.862293900549731,
+          "notes": [],
+          "estimates": [
+            3.0,
+            3.2
+          ],
+          "variances": [
+            2.0,
+            2.0
+          ],
+          "category": "A"
+        },
+        {
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": 4.1,
+          "ubar": 2.0,
+          "b": 0.020000000000000035,
+          "t": 2.0300000000000002,
+          "se": 1.4247806848775009,
+          "riv": 0.015000000000000027,
+          "lambda": 0.014778325123152735,
+          "df": 4.593089077829448,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.27428316295089006,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": 2.877635866008745,
+          "log_p": -3.262159243554041,
+          "p": 0.03830559754194959,
+          "level": 0.95,
+          "ci_low": 0.33770609945026875,
+          "ci_high": 7.86229390054973,
+          "notes": [],
+          "estimates": [
+            4.0,
+            4.2
+          ],
+          "variances": [
+            2.0,
+            2.0
+          ],
+          "category": "B"
+        },
+        {
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": -1.05,
+          "ubar": 3.0,
+          "b": 0.005000000000000009,
+          "t": 3.0075,
+          "se": 1.7342145196024625,
+          "riv": 0.0025000000000000044,
+          "lambda": 0.0024937655860349174,
+          "df": 4.654894339368253,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.26311296950734936,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": -0.6054614282901366,
+          "log_p": -0.5565754960760135,
+          "p": 0.5731685247051577,
+          "level": 0.95,
+          "ci_low": -5.609206583551556,
+          "ci_high": 3.5092065835515562,
+          "notes": [],
+          "estimates": [
+            -1.0,
+            -1.1
+          ],
+          "variances": [
+            3.0,
+            3.0
+          ],
+          "category": "C"
+        }
+      ],
+      "pairwise": [
+        {
+          "contrast": "A - B",
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": -1.0,
+          "ubar": 2.0,
+          "b": 0.0,
+          "t": 2.0,
+          "se": 1.4142135623730951,
+          "riv": 0.0,
+          "lambda": 0.0,
+          "df": 4.666666666666667,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.2608695652173913,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": -0.7071067811865475,
+          "log_p": -0.6670353577340541,
+          "p": 0.5132278616178639,
+          "level": 0.95,
+          "ci_low": -4.714859826385812,
+          "ci_high": 2.7148598263858115,
+          "notes": [
+            "No between-imputation variance (b = 0): the estimates are identical across imputations."
+          ],
+          "estimates": [
+            -1.0,
+            -1.0
+          ],
+          "variances": [
+            2.0,
+            2.0
+          ]
+        },
+        {
+          "contrast": "A - C",
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": 4.15,
+          "ubar": 5.0,
+          "b": 0.04500000000000021,
+          "t": 5.0675,
+          "se": 2.2511108368980857,
+          "riv": 0.013500000000000064,
+          "lambda": 0.013320177602368095,
+          "df": 4.600747191820781,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.2729472372839229,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": 1.8435342818208302,
+          "log_p": -2.043114114078264,
+          "p": 0.12962441647547424,
+          "level": 0.95,
+          "ci_low": -1.7910171038123313,
+          "ci_high": 10.091017103812332,
+          "notes": [],
+          "estimates": [
+            4.0,
+            4.300000000000001
+          ],
+          "variances": [
+            5.0,
+            5.0
+          ]
+        },
+        {
+          "contrast": "B - C",
+          "status": "ok",
+          "reason": "",
+          "m": 2,
+          "df_com": 6.0,
+          "qbar": 5.15,
+          "ubar": 5.0,
+          "b": 0.04500000000000021,
+          "t": 5.0675,
+          "se": 2.2511108368980857,
+          "riv": 0.013500000000000064,
+          "lambda": 0.013320177602368095,
+          "df": 4.600747191820781,
+          "df_convention": "Barnard-Rubin (1999), mice 3.20.0 form",
+          "fmi": 0.2729472372839229,
+          "fmi_convention": "(riv + 2/(df + 3)) / (riv + 1)",
+          "null": 0.0,
+          "alternative": "two.sided",
+          "stat": 2.2877594099704277,
+          "log_p": -2.5846707802455535,
+          "p": 0.07542090556631513,
+          "level": 0.95,
+          "ci_low": -0.7910171038123313,
+          "ci_high": 11.091017103812332,
+          "notes": [],
+          "estimates": [
+            5.0,
+            5.300000000000001
+          ],
+          "variances": [
+            5.0,
+            5.0
+          ]
+        }
+      ],
+      "adjustment": "none (unadjusted pooled pairwise p values, as selected)",
+      "adjust": "none"
+    }
+  }
+}
