@@ -45,113 +45,12 @@ from ..core.variables import Measure, Storage
 from ..rbridge.codegen import r_num, r_str, r_vec
 from .framework import CONF, AnalysisInputError, AnalysisSpec, Ctx, Option, Slot
 from .reliability_r import REL_R
-from .route_refusals import RouteRefusal, register
+from .route_refusals import RouteRefusal
 
 # ------------------------------------------------------------------------------------------------ typed refusals
 
-REL_REFUSALS = register({
-    "r01.alpha.too_few_items": (
-        "refusal", "Cronbach's alpha (and KR-20 / split-half) needs at least 2 items.",
-        "Choose two or more items of the scale."),
-    "r01.alpha.zero_total_variance": (
-        "refusal", "The total score is the same for every analysed respondent, so the coefficient is 0/0 (undefined).",
-        "Check the item coding and the analysed rows; describe the items in Item screening."),
-    "r01.alpha.std.constant_item": (
-        "refusal", "Standardized alpha needs every inter-item correlation; a constant item has none, so standardized "
-                   "alpha is not defined. Raw alpha is still reported (with this warning).",
-        "Report raw alpha, or define a new scale version without the constant item (explicit confirmation)."),
-    "r01.alpha.pairwise": (
-        "refusal", "Pairwise-deletion covariances mix different respondents for each item pair: the coefficient "
-                   "describes no single sample and the matrix may not be positive definite.",
-        "Use listwise complete cases (default), or the multiple-imputation routes in the Missing Data workspace."),
-    "r02.omega.heywood": (
-        "refusal", "The one-factor ML solution is inadmissible: an item's uniqueness is at the lower bound (Heywood "
-                   "case, communality >= 1). Omega is never computed from a clipped solution.",
-        "Inspect near-duplicate or problematic items and the sample size; report alpha with its assumptions, or "
-        "examine the dimensionality in the PCA/EFA workspace."),
-    "r02.omega.nonconvergence": (
-        "refusal", "The one-factor ML fit (stats::factanal) did not converge from any of the 10 deterministic starts.",
-        "Inspect the items (constant, duplicated or nearly collinear items) and the sample; alpha is still available."),
-    "r02.omega.underidentified": (
-        "refusal", "A one-factor model is not identified here: it needs at least 3 non-constant items with a "
-                   "nonsingular correlation matrix.",
-        "Use alpha or split-half reliability for fewer items, or add items."),
-    "r02.omega.correlated_errors": (
-        "refusal", "A congeneric model with correlated errors needs a confirmatory factor model (CFA workspace, "
-                   "planned for v1.8); it is not fitted here.",
-        "Fit the congeneric model without correlated errors and read the residual correlations shown as "
-        "dimensionality diagnostics."),
-    "r02.omega.ordinal_unconfirmed": (
-        "refusal", "Ordinal (or binary) items would be treated as interval scores without your confirmation.",
-        "Use latent-response (ordinal) reliability, or confirm 'treat ordinal codes as interval scores' explicitly."),
-    "r03.omega_h.two_group_factors": (
-        "refusal", "A Schmid-Leiman / bifactor general factor with only 2 group factors is not identified without an "
-                   "arbitrary equality constraint.",
-        "Use at least 3 group factors (each with enough items), or report omega total."),
-    "r03.omega_h.cfa_bifactor": (
-        "refusal", "A confirmatory bifactor model needs a CFA engine (lavaan), which StatExplore does not ship (owner "
-                   "decision OWN-160-07).",
-        "Use the exploratory Schmid-Leiman or exploratory bifactor omega hierarchical (labelled exploratory)."),
-    "r03.omega_h.unidentified": (
-        "refusal", "Omega hierarchical needs an identified general factor; an unrotated or single-level EFA has none.",
-        "Use the Schmid-Leiman or exploratory bifactor solution with >= 3 group factors."),
-    "r03.omega_h.inadmissible": (
-        "refusal", "The hierarchical / bifactor solution is inadmissible (Heywood case, negative general-factor "
-                   "loadings, an unconverged or replaced rotation, or a second-order loading >= 1).",
-        "Inspect the items and the number of group factors in the PCA/EFA workspace; report omega total."),
-    "r04.item_rest.zero_variance": (
-        "refusal", "The corrected item-total correlation is undefined because the item or the rest score is constant.",
-        "Inspect the item distribution in Item screening."),
-    "r04.if_deleted.changed_sample": (
-        "warning", "This coefficient was computed on a DIFFERENT sample (respondents complete on the remaining items): "
-                   "it is not comparable with the same-sample table.",
-        "Compare scale versions on identical respondents (same-sample if-deleted table or the paired comparison)."),
-    "r05.sb.unequal_halves": (
-        "refusal", "The Spearman-Brown step-up assumes two halves of equal length; these halves differ in length.",
-        "Use the Flanagan-Rulon (Guttman) split-half coefficient, which is defined for any split."),
-    "r05.split.search_max": (
-        "refusal", "Choosing the highest coefficient after searching over splits capitalizes on chance and is not a "
-                   "reliability estimate of a declared split.",
-        "Declare one split (odd/even, first/last, a seeded random split or your own items) before computing it."),
-    "r05.sb.undefined": (
-        "refusal", "The split-half coefficient is undefined: a half score is constant or the half correlation is -1.",
-        "Check the split composition and item coding; the Flanagan-Rulon coefficient may still be defined."),
-    "r06.polychoric.sparse_cell": (
-        "refusal", "A declared category is unobserved or a bivariate item table has an empty cell; StatExplore applies "
-                   "no hidden continuity correction.",
-        "Collapse categories through an explicit, confirmed recoding, or use observed-score alpha on the codes."),
-    "r06.polychoric.non_pd": (
-        "refusal", "The polychoric / tetrachoric matrix is not positive definite; it is not smoothed silently.",
-        "Inspect sparse categories and item pairs; use observed-score coefficients."),
-    "r06.latent_as_observed": (
-        "refusal", "A latent-response coefficient (ordinal alpha / latent omega) is not the reliability of the "
-                   "observed sum score and cannot be used as one.",
-        "Use the Green-Yang observed-score omega (categorical omega) or observed-score alpha."),
-    "r07.kr.non_binary": (
-        "refusal", "KR-20 / KR-21 need items explicitly scored 0/1; at least one item has other values.",
-        "Score the items 0/1 explicitly (Score definition), or use Cronbach's alpha."),
-    "r07.kr21.unequal_difficulty": (
-        "warning", "KR-21 assumes equal item difficulties; the item proportions differ by more than the chosen "
-                   "descriptive threshold, so KR-21 understates reliability.",
-        "Report KR-20 (identical to raw alpha for 0/1 items)."),
-    "r08.compare.different_samples": (
-        "refusal", "Coefficients computed on different respondents are not a paired comparison.",
-        "Compare the versions on identical respondents (same-sample paired bootstrap), or show the coefficients side "
-        "by side as a descriptive, labelled changed-sample comparison."),
-    "r08.ci.unstable_bootstrap": (
-        "refusal", "The bootstrap interval is withheld: more than 5 % of the replicates are invalid, or the BCa "
-                   "correction is undefined.",
-        "Report the point estimate with the replicate counts; consider a larger sample or the percentile interval."),
-    "r08.ci.unverified_method": (
-        "refusal", "This interval method is not verified for this coefficient (no blanket Wald intervals).",
-        "Use the respondent bootstrap (BCa or percentile), or the Feldt F interval for raw alpha / KR-20."),
-    "r10.auto_removal": (
-        "refusal", "Items are never removed automatically; diagnostics only suggest what to inspect.",
-        "Select the items yourself and confirm the new scale version explicitly."),
-    "r10.unconfirmed_step": (
-        "refusal", "This step has not been confirmed; the assistant does not advance without your confirmation.",
-        "Review the step's diagnostics and confirm it (or go back and change it)."),
-})
+from statexplore.extensions.ws_reliability import rel_flags as REL_FLAGS  # noqa: E402,F401  (ids: ws module)
+from statexplore.extensions.ws_reliability import REFUSALS as REL_REFUSALS  # noqa: E402,F401
 
 
 # -------------------------------------------------------------------------------------------------- shared parts
@@ -1081,3 +980,75 @@ def specs() -> list[AnalysisSpec]:
                       ordinal_ok, ci_boot, BOOT, SEED, CONF],
                      ["stats"], _compare, check=_compare_check, constant_ok=("items",), missing_data=_MISSING),
     ]
+
+
+def capabilities() -> dict:
+    """Registry records of the reliability keys (hook CAPABILITIES): implemented, not verified before the gate."""
+    from ..core.registry import Capability, _ops
+    from ..core.effects import FeatureStatus
+
+    _UNVERIFIED = FeatureStatus.IMPLEMENTED_UNVERIFIED
+    _REL = dict(design="one sample of respondents x items (wide)", sample_policy="listwise complete cases on all items "
+                "(and the declared cluster); pairwise deletion refused (r01.alpha.pairwise)", null_value=None,
+                alternatives=("two.sided",), operations=_ops(ordinary=True, code=True))
+    _REL_BOOT = ("respondent (or declared-cluster) bootstrap, B = 2000 default, L'Ecuyer-CMRG stream from the recorded "
+                 "seed, index matrix SHA-256 stored; BCa (jackknife acceleration) or percentile; > 5 % invalid replicates "
+                 "withhold the interval (r08.ci.unstable_bootstrap); Wald refused (r08.ci.unverified_method)")
+    return {
+        "rel_alpha": Capability(
+            "R01", "rel_alpha", _UNVERIFIED, "Reliability", roles={"items": "item scores (>= 2)", "cluster": "optional"},
+            estimator="raw alpha k/(k-1)[1 - sum s_j^2 / s_X^2]; standardized alpha k rbar / (1 + (k-1) rbar); item-rest r "
+                      "and alpha if deleted on the same sample (R04)", engine="R stats (direct formulas)",
+            inference="none (coefficient)", interval=_REL_BOOT + "; Feldt (1965) F interval on request",
+            estimand="internal-consistency reliability of the unit-weighted sum score under essential tau-equivalence",
+            packages=(), contract_id="CON-R01", reference_candidates=("PF045", "PF107"),
+            limitations=("negative alpha reported as computed", "constant item: standardized alpha refused "
+                         "(r01.alpha.std.constant_item)", "zero total variance refused"), **_REL),
+        "rel_omega": Capability(
+            "R02", "rel_omega", _UNVERIFIED, "Reliability", roles={"items": "item scores (>= 3)", "cluster": "optional"},
+            estimator="one-factor ML (stats::factanal on the correlation matrix, 10 deterministic starts, objective-"
+                      "selected); omega_t = (sum lambda)^2 / 1'S1 primary, model-implied secondary; standardized, weighted",
+            engine="R stats::factanal", inference="none (coefficient); fit chi-square / RMSEA as diagnostics",
+            interval=_REL_BOOT, estimand="reliability of the unit-weighted sum score under the congeneric one-factor model",
+            packages=(), contract_id="CON-R02", reference_candidates=("PF045", "PF108"),
+            limitations=("Heywood refused (r02.omega.heywood)", "k < 3 refused", "correlated errors refused (CFA v1.8)",
+                         "ordinal items need explicit interval treatment (r02.omega.ordinal_unconfirmed)"), **_REL),
+        "rel_omega_h": Capability(
+            "R03", "rel_omega_h", _UNVERIFIED, "Reliability", roles={"items": "item scores (>= 3 per group factor)"},
+            estimator="exploratory Schmid-Leiman (psych::omega fm = ml, oblimin) or exploratory bifactor (bifactorT on ML "
+                      "extraction); omega_h = (sum g)^2 / 1'R1, omega_t, ECV, omega_hs", engine="R psych / GPArotation",
+            inference="none", interval="none (not verified)", estimand="general-factor saturation, conditional on the "
+            "exploratory hierarchical / bifactor solution (OWN-160-07)", packages=("psych", "GPArotation"),
+            contract_id="CON-R03", reference_candidates=("PF108",),
+            limitations=("confirmatory bifactor refused (r03.omega_h.cfa_bifactor)", "2 group factors refused",
+                         "inadmissible solutions refused", "VERIFY route: ships only if its predeclared calibration "
+                         "passes (OWN-160-09)"), **_REL),
+        "rel_split_half": Capability(
+            "R05", "rel_split_half", _UNVERIFIED, "Reliability", roles={"items": "item scores (>= 2)", "cluster": "optional"},
+            estimator="one declared split; Spearman-Brown 2r/(1+r) (equal halves), Flanagan-Rulon for any split",
+            engine="R stats (direct formulas)", inference="none", interval=_REL_BOOT, estimand="split-half reliability of "
+            "the declared split", packages=(), contract_id="CON-R05", reference_candidates=("PF045", "PF107"),
+            limitations=("max-split search refused", "Spearman-Brown on unequal halves refused"), **_REL),
+        "rel_kr": Capability(
+            "R07", "rel_kr", _UNVERIFIED, "Reliability", roles={"items": "0/1 items (>= 2)"},
+            estimator="KR-20 (n - 1 variances, = raw alpha); KR-21 with population moments (restrictive)",
+            engine="R stats (direct formulas)", inference="none", interval="Feldt F interval for KR-20 on request",
+            estimand="internal consistency of a 0/1-scored test", packages=(), contract_id="CON-R07",
+            reference_candidates=("PF107",), limitations=("non-0/1 items refused", "KR-21 warned under unequal "
+                                                           "difficulty"), **_REL),
+        "rel_ordinal": Capability(
+            "R06", "rel_ordinal", _UNVERIFIED, "Reliability", roles={"items": "ordinal / binary items (<= 8 categories)"},
+            estimator="two-step polychoric / tetrachoric (psych, correct = 0, no smoothing); ordinal alpha and latent "
+                      "omega (MINRES) on the latent-response scale; Green-Yang observed-score omega",
+            engine="R psych + mvtnorm", inference="none", interval=_REL_BOOT + " (re-estimated polychoric matrix)",
+            estimand="latent-response reliability (labelled) and observed sum-score reliability (Green-Yang)",
+            packages=("psych", "mvtnorm"), contract_id="CON-R06", reference_candidates=("PF108",),
+            limitations=("empty bivariate cells / unobserved categories refused", "non-PD refused",
+                         "latent coefficient as observed-score reliability refused", "VERIFY route (OWN-160-09)"), **_REL),
+        "rel_compare": Capability(
+            "R08", "rel_compare", _UNVERIFIED, "Reliability", roles={"items": "item scores", "cluster": "optional"},
+            estimator="difference of a coefficient (raw alpha or omega total) between two item sets on identical "
+                      "respondents", engine="R stats", inference="none", interval=_REL_BOOT + " (paired: same resamples)",
+            estimand="paired difference in reliability between two scale versions", packages=(), contract_id="CON-R08",
+            reference_candidates=("PF107",), limitations=("different-sample comparison refused as paired",), **_REL),
+    }
