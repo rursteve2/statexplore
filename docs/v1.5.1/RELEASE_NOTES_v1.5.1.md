@@ -53,10 +53,11 @@ failures (G5-N6, SX151-TEVID-OBS-01; marked in the Test register); each finding 
 itself. Severity is the actual severity after reproduction (the audit's proposed severity is in
 [defect_register_v1.5.1.csv](defect_register_v1.5.1.csv)).
 
-Totals (defect register, one row per root cause): 36 unique new root causes: P2 9, P3 21, P4 6 (24 audit findings +
-5 new root causes found by the workstreams + 7 found by the independent audits of 2026-12-14: SX151-POOL-F1,
-SX151-POOL-F7, SX151-MI-D4, SX151-MI-D7, SX151-MI-C2, SX151-MI-C6, SX151-EDU-C8). 48 further rows are not counted
-here: 23 share one of these root causes, 11 are observations, 3 are known limitations and 11 are carried from v1.5.0.
+Totals (defect register, one row per root cause): 37 unique new root causes: P2 9, P3 22, P4 6 (24 audit findings +
+5 new root causes found by the workstreams + 8 found by the independent audits of 2026-12-14: SX151-POOL-F1,
+SX151-POOL-F7, SX151-MI-D4, SX151-MI-D7, SX151-MI-C2, SX151-MI-C6, SX151-EDU-C8, SX151-POOL-R2-1). 54 further rows
+are not counted here: 28 share one of these root causes, 12 are observations, 3 are known limitations and 11 are
+carried from v1.5.0.
 
 ### 2.1 Missing data and multiple imputation
 
@@ -78,6 +79,13 @@ here: 23 share one of these root causes, 11 are observations, 3 are known limita
   computed exactly (agreement with native R `pt` / `pf` to 1.5e-15). p itself was already 0 in these cases.
 - **SX151-POOL-F7 (P4): extreme or non-numeric statistics** (an infinite statistic, D2 near the double maximum, a
   missing or non-numeric D2 statistic) give typed results instead of NaN or an error.
+- **SX151-POOL-R2-1 (P3, found by the second independent review, inherited from v1.5.0): F tail between about 1e-250
+  and 1e-280.** The double-precision F tail function was trusted down to 1e-280 but is wrong there (log p off by up to
+  0.7, i.e. p up to 2x, for numerator df ~ 40-100); the exact log-scale integral is now used from 1e-230 down. Values
+  above 1e-230 are unchanged bit for bit. Same review (SX151-POOL-R2-2 … R2-6, P3/P4, none reachable from real fits):
+  the corrected deep tails are complete for a df near 0; an F statistic below the mode at an extreme denominator df,
+  an extreme numerator df, a Barnard-Rubin df below the double range and a few non-numeric inputs give an exact value
+  or a typed `not_representable` / `invalid` result instead of an error or a meaningless number.
 - **SX150-AUD-004 (P3): covariance symmetry check** is judged on the correlation scale, so it no longer depends on
   units. This also stops false "asymmetric" refusals of valid robust-SE and multinomial covariances (102 of 688
   native R matrices in v1.5.0; SX151-COV-A01). The tolerance is in INT-151-02.
@@ -178,7 +186,9 @@ here: 23 share one of these root causes, 11 are observations, 3 are known limita
 - **NaN df fix:** a huge complete-data df (about 0.7e154 – 1.7e308, for example 1e300) no longer gives df / p = NaN or df = infinity
   on a status-ok record.
 - **Deep-tail log10 p of pooled t / F** changes where v1.5.0 was wrong (F ≥ 1e10, or statistics that raised an error
-  or gave NaN); p itself is unchanged (0 in double precision) and ordinary values are unchanged (SX151-POOL-F1).
+  or gave NaN, and F tails between about 1e-230 and 1e-280); p itself is unchanged (0 or below 1e-230) and values above
+  1e-230 are unchanged bit for bit (SX151-POOL-F1, SX151-POOL-R2-1). Inputs that are not representable to the
+  documented accuracy (unreachable from real fits) are refused as `not_representable` (SX151-POOL-R2-4/-5).
 - **Little's MCAR test on extreme scales:** data scaled beyond about 1e±154, refused as singular by v1.5.0, are now
   computed (G5-N3). Estimated means / covariances that cannot be represented in double precision are withheld; the
   statistic, df and p are reported. Values near the double limit (about 1e308) can still be refused.
@@ -211,6 +221,7 @@ here: 23 share one of these root causes, 11 are observations, 3 are known limita
 | SX151-KL-02 | the project table's status column is outside the trust root; availability comes from the verified manifest |
 | SX151-POOL-OBS-01 | D2's ratio from huge, nearly equal statistics is ill-conditioned exactly as in native mice (open P4 observation) |
 | SX151-POOL-OBS-02 | open P4: `VectorPool.to_dict()` can carry a float infinity inside the B / T matrices for 1e308-scale inputs (unreachable from real fits; changing it would alter the stored record shape) |
+| SX151-POOL-OBS-03 | open P4: Barnard-Rubin df with a subnormal within-imputation variance is off by up to 50% (as in v1.5.0); F log p for a numerator df of 1e6 – 1e9 keeps a relative error up to ~3e-10 (refused from ~1e10); unreachable from real fits |
 | SX151-EDU-OBS-01 | open P4: the full reproducibility design code has no exactness guard for non-decimal inputs (API only) |
 | SX151-TEVID-OBS-01 … -05 | open P4 observations of the independent test-evidence review: some sub-claims red on v1.5.0 only through a missing new name; some expected strings formatted through the app's own formatter (numbers independent); one weak AUD-019 test; positive controls that assert new keys; test hygiene (defect register) |
 | SX151-KIT-OBS-01 | open P4: the kit README names `manual_acceptance_v1.5.0.md`; the 1.5.1 kit ships `manual_acceptance_v1.5.1.md` (fixed at the next refreeze) |
