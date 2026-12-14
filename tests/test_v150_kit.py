@@ -20,6 +20,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")
 ACC_140_1_DIGEST = "4262763eb6cf8ca1574d47b1fff1f69dc624c71a957d8a6bef115a483e9327f4"   # SX-ACC-1.4.0-1 at fa919a9
+V151 = ("X151",)   # v1.5.1: SX-ACC-1.5.1-1 = SX-ACC-1.5.0-1 unchanged + X151 (tests/test_v151_kit.py); left out here
 
 
 def _digest(contract, drop: tuple[str, ...]) -> str:
@@ -35,17 +36,17 @@ def _digest(contract, drop: tuple[str, ...]) -> str:
 def test_KIT150_contract_identity_inherited_345_unchanged():
     from statexplore.acceptance import contract
 
-    assert contract.CONTRACT_VERSION == "SX-ACC-1.5.0-1"
-    assert _digest(contract, V15) == ACC_140_1_DIGEST                   # every inherited case / id / pin / order
-    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V15) == 345
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1")   # v1.5.0, or its successor (+ X151)
+    assert _digest(contract, V15 + V151) == ACC_140_1_DIGEST                   # every inherited case / id / pin / order
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V15 + V151) == 345
     assert sum(len(v) for v in contract.MEASUREMENTS.values()) == 12 and not set(V15) & set(contract.MEASUREMENTS)
     assert {c: len(contract.INVENTORY[c]) for c in V15} == {"C15": 7, "P15": 5, "R15": 4, "T15": 4, "M15": 11, "G15": 11, "N1": 9}
-    assert sum(len(v) for v in contract.INVENTORY.values()) == 396
-    assert contract.CASE_ORDER[-7:] == list(V15) and contract.REAL_DISPLAY_CASES == ["N1"]
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V151) == 396
+    assert [c for c in contract.CASE_ORDER if c not in V151][-7:] == list(V15) and contract.REAL_DISPLAY_CASES == ["N1"]
     assert all(contract.CASE_FIXTURES[c] == [] for c in V15)
     assert len(contract.PINNED_FIXTURES) == 10 and contract.MANUAL_FIXTURES == {
         "beta2_multinomial_ill_scaled.sxp": "32987487fc74f6ba3fd6d04954f51a9842101242c2c3f26aab39da63ca028a35"}
-    inherited = {k for c, v in contract.INVENTORY.items() if c not in V15 for k in v}
+    inherited = {k for c, v in contract.INVENTORY.items() if c not in V15 + V151 for k in v}
     for c in V15:
         assert not inherited & set(contract.INVENTORY[c]) and all(k.startswith(c + ".") for k in contract.INVENTORY[c])
         assert contract.verify([c], [], [], [c], [c])                  # an empty run never satisfies the contract
@@ -173,7 +174,8 @@ def test_KIT150_full_run_with_an_in_process_widget_dialog_fails(tmp_path, widget
     (tmp_path / "fx" / "fixtures_SHA256SUMS.txt").write_text(f"{pins['stub.csv']}  stub.csv\n", encoding="utf-8")
     z, verdict = run(tmp_path / "fx", tmp_path / "out", None, quick=False, pins=pins,
                      cases_list=_stub_cases(contract, widget))
-    assert verdict["mode"] == "full" and verdict["checks"] == 396
+    # v1.5.1: the full run of the successor contract = the 396 checks of SX-ACC-1.5.0-1 + the cases in V151
+    assert verdict["mode"] == "full" and verdict["checks"] == 396 + sum(len(contract.INVENTORY.get(c, [])) for c in V151)
     if widget:
         assert verdict["overall"] == "FAIL"
         assert any("answered in-process as Qt widget dialogs" in e for e in verdict["coverage_errors"])

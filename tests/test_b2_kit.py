@@ -9,7 +9,7 @@ of the whole case against the beta.1 tree itself is recorded by the workstream (
 """
 from __future__ import annotations
 
-V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit): not part of this contract
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) successor cases (v1.5.0 kit): not part of this contract
 
 import hashlib
 import inspect
@@ -56,7 +56,7 @@ def test_acceptance_kit_b2_identity_with_unchanged_b1_inventory():
 
     # beta.3 (WS-KIT, intended): SX-ACC-1.4.0b3-1 = this b2-1 contract unchanged + case B3 (tests/test_b3_kit.py pins
     # the b2-1 digest); B3 is left out here; v1.4.0 final: F1 (SX-ACC-1.4.0-1, tests/test_f140_kit.py) too
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1")
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1")
     assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in ("B3", "F1") + V15) == 307 and len(contract.INVENTORY["B2"]) == 31
     assert sum(len(v) for k, v in contract.MEASUREMENTS.items() if k not in ("B3", "F1") + V15) == 12 and "B2" not in contract.MEASUREMENTS
     # every case, check id, measurement and pin of SX-ACC-1.4.0b1-1 unchanged (digest of the beta.1 tables) ...

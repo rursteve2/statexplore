@@ -77,7 +77,17 @@ hash, refused-route ids; module `cases_g15`, data generated in the case and pinn
 F140-QUAL-04). N1 is REAL-DISPLAY ONLY (`REAL_DISPLAY_CASES`): on an offscreen / minimal platform every N1 check is
 BLOCKED, so a full release acceptance of this contract can pass only on a real Windows display (Run_Acceptance
 -RealDisplay); a full run additionally fails when any file dialog was answered in-process as a Qt widget dialog
-(`acceptance.__init__.run`, rule F140-QUAL-04) (396 checks, 12 measurements).
+(`acceptance.__init__.run`, rule F140-QUAL-04) (396 checks, 12 measurements). v1.5.1 (SX-ACC-1.5.1-1) is the contract
+of the v1.5.1 corrective candidate: every case, check id, measurement and pin of SX-ACC-1.5.0-1 unchanged (396 checks,
+12 measurements; no inherited id, threshold or semantic changed) except the shipped-content pin
+`TEACHING_LIBRARY_MANIFEST` (the corrected teaching library of v1.5.1, re-derived from the source tree by
+tests/test_v151_kit.py), + one corrective case X151 (module `cases_v151`, 12 checks, no measurement, no R): MCAR origin /
+unit invariance vs the native V15-PF02 reference and the constant-column typed refusal (SX150-AUD-001 / -002), category
+identity of text levels (AUD-005), one-sided pooled t vs native pool.scalar / pt / qt (AUD-007), imputed group refusal
+(AUD-008), pooled TOST display (AUD-013), Tukey refusal (AUD-014), imputation-set round trip with user columns row_id /
+.imp / .id and the damaged-set replay status (AUD-020 ... -023), the SIM11 interval level vs native t.test (AUD-016),
+research-design recruitment counts at exact boundaries and the per-arm educational code (AUD-015 / SX151-TEACH-A01) and
+p text without '= <' (AUD-018) (408 checks, 12 measurements).
 
 - `PINNED_FIXTURES`: the release pin of the official fixture set (names and SHA-256). It is part of this package, so
   the digests cannot be replaced together with the fixtures they protect.
@@ -97,7 +107,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-CONTRACT_VERSION = "SX-ACC-1.5.0-1"     # v1.5.0: SX-ACC-1.4.0-1 unchanged (345) + C15 / P15 / R15 / T15 / M15 / G15 / N1 (51)
+CONTRACT_VERSION = "SX-ACC-1.5.1-1"     # v1.5.1: SX-ACC-1.5.0-1 unchanged (396) + X151 (12); v1.5.0: SX-ACC-1.4.0-1 (345) + C15 / P15 / R15 / T15 / M15 / G15 / N1 (51)
 FIXTURE_SET = "StatExplore acceptance fixtures 2026-11-28 (10 files; v1.3.6 kit, unchanged)"
 
 PINNED_FIXTURES: dict[str, str] = {
@@ -278,6 +288,11 @@ INVENTORY: dict[str, list[str]] = {
     "N1": ["N1.native.platform", "N1.native.import_cancel", "N1.native.import_open", "N1.native.save_as",
            "N1.native.open_cancel", "N1.native.open_project", "N1.native.export_cancel", "N1.native.export_folder",
            "N1.native.drivers"],
+    # ---- SX-ACC-1.5.1-1 (cases_v151) ----
+    "X151": ["X151.mcar.shift_invariance", "X151.mcar.constant_refused", "X151.category.identity",
+             "X151.route.one_sided", "X151.route.group_imputed", "X151.route.tost_display", "X151.route.tukey_refused",
+             "X151.store.reserved_names", "X151.store.damaged_status", "X151.teach.sim11_level",
+             "X151.design.edu_recruitment", "X151.p_phrase"],
 }
 MEASUREMENTS: dict[str, list[str]] = {
     "60": ["60.cancel_latency_s"],
@@ -286,11 +301,13 @@ MEASUREMENTS: dict[str, list[str]] = {
     "B1": ["B1.replay_direct_s", "B1.replay_source_s"],
 }
 CASE_ORDER = ["D", "I", "55", "56", "57", "58", "59", "60", "61", "A3", "A5", "A6", "A7", "B1", "B2", "B3", "F1",
-              "C15", "P15", "R15", "T15", "M15", "G15", "N1"]
+              "C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151"]
 # SX-ACC-1.5.0-1: cases that only a REAL Windows display can satisfy (offscreen: every check BLOCKED, never a PASS)
 REAL_DISPLAY_CASES = ["N1"]
-# SX-ACC-1.5.0-1 pins of shipped content (re-derived from the source tree by tests/test_v150_kit.py)
-TEACHING_LIBRARY_MANIFEST = "25ca19271260fa09655ca8f7db9874413a3884c88b47f6f63842f1623f70416f"   # file_digest(manifest.json)
+# SX-ACC-1.5.0-1 pins of shipped content (re-derived from the source tree by tests/test_v150_kit.py); SX-ACC-1.5.1-1:
+# the teaching library corrected in v1.5.1 (SX150-AUD-016 / -017, C01-C06 of docs/v1.5.1/WS_TEACH_NOTES.md); the v1.5.0
+# pin was 25ca19271260fa09655ca8f7db9874413a3884c88b47f6f63842f1623f70416f
+TEACHING_LIBRARY_MANIFEST = "3a05b2a6056388061627f5934133469e2e1123a7ce4f3f7c15bbd3a13f6e06ca"   # file_digest(manifest.json)
 SIM_REPLAY_SHA256 = "a5faf641b2ce252df7257ff1d4036f09dd674a12c2f038d68beb1afc2d119717"   # cases_v150.sim_digest()
 # which pinned fixtures each case consumes (explicit policy): a run verifies and stages exactly the union for the
 # requested cases - all ten for a full run - and a case can only open a fixture that was verified and staged
@@ -319,6 +336,7 @@ CASE_FIXTURES: dict[str, list[str]] = {
     "M15": [],                                 # V15 reference inputs embedded in v150_data (pinned there)
     "G15": [],                                 # generated in the case (GENERATED_FIXTURES) + embedded v150_data
     "N1": [],                                  # generated by native_suite on the real display
+    "X151": [],                                # synthetic data built in the case + V15-PF02 embedded in v150_data
 }
 
 

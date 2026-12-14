@@ -10,7 +10,7 @@ case against the beta.2 tree itself is recorded by the workstream (docs/v1.4.0-b
 """
 from __future__ import annotations
 
-V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")   # SX-ACC-1.5.0-1 successor cases (v1.5.0 kit): not part of this contract
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) successor cases (v1.5.0 kit): not part of this contract
 
 import hashlib
 import inspect
@@ -57,7 +57,7 @@ def test_candidate_version_is_1_4_0_candidate_beta_3():
 def test_acceptance_kit_b3_identity_with_unchanged_b2_inventory():
     from statexplore.acceptance import contract
 
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1")   # b3-1, or its successor (+ F1)
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1")   # b3-1, or its successor (+ F1)
     assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in NEXT) == 330 and len(contract.INVENTORY["B3"]) == 23
     assert sum(len(v) for k, v in contract.MEASUREMENTS.items() if k not in NEXT) == 12 and "B3" not in contract.MEASUREMENTS
     # every case, check id, measurement and pin of SX-ACC-1.4.0b2-1 unchanged (digest of the beta.2 tables) ...
