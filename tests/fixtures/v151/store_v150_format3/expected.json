@@ -1,0 +1,53 @@
+{
+ "generator": "make_fixture.py",
+ "statexplore_version": "1.5.0",
+ "schema": "sx-mi-set/1",
+ "project_format": 3,
+ "set_id": "d3363d7d68aa40bb94d8ec2b383d0bfd",
+ "manifest_sha256": "506db34f9aaa54871d2e48e47106a286aab1a2094bad10da12de2b5908d2b846",
+ "original_sha256": "ec62be3298c6d8e36dc8150bcfb4fffe4dd43f4d8bc6e910fd74093e3eee0185",
+ "m": 3,
+ "n_rows": 60,
+ "variables": [
+  ".imp",
+  ".id",
+  "größe",
+  "stufe",
+  "y"
+ ],
+ "completed_sha256": [
+  "d71e5f33c906e8b9c0a7ed1ec832cb983ecd659ca55c0bae6a27c0b9b55959d3",
+  "982cda09019f540d386b51d62f29f4f1a7e4aabd269aa975298cdb6e0c1f9fb3",
+  "42aade1868bc71ef89ed239295ddcc46a6d5e1a99033c15fc42d3e3ab970f322"
+ ],
+ "imputed_cells": {
+  "y": 14,
+  "größe": 6,
+  ".id": 5,
+  "stufe": 4
+ },
+ "result_id": "391624c7a3cf",
+ "result_kind": "mi_pooled",
+ "pooled": [
+  {
+   "term": "(Intercept)",
+   "qbar": 1.9322213958915386,
+   "se": 0.21663702731829174,
+   "df": 19.390201188644518
+  },
+  {
+   "term": "größe",
+   "qbar": 0.5826996615520684,
+   "se": 0.1438371460366797,
+   "df": 38.12292822728381
+  },
+  {
+   "term": ".id=b",
+   "qbar": 0.7156838400117893,
+   "se": 0.2957960147869514,
+   "df": 47.91393886268655
+  }
+ ],
+ "project_sha256": "806749b344b74379e9f6df46e77ecf555b7ce0769558fcd8bac75ede3c65e009",
+ "data_csv_sha256": "590893242c29cb8cc81860b4cfb97323993bc1fb2eee60fe0ae46b46825dbd7e"
+}
