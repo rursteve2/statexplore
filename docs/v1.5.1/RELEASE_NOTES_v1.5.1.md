@@ -53,12 +53,10 @@ failures (G5-N6, SX151-TEVID-OBS-01; marked in the Test register); each finding 
 itself. Severity is the actual severity after reproduction (the audit's proposed severity is in
 [defect_register_v1.5.1.csv](defect_register_v1.5.1.csv)).
 
-Totals (defect register, one row per root cause): 31 unique new root causes: P2 9, P3 19, P4 3 (24 audit findings +
-5 new root causes found by the workstreams + 2 found by the independent audits of 2026-12-14: SX151-POOL-F1,
-SX151-POOL-F7). 53 further rows are not counted here: 20 share one of these root causes, 11 are observations, 3 are
-known limitations, 11 are carried from v1.5.0, and 8 review findings of 2026-12-14 (SX151-MI-D4, -D7, -D2,
-SX151-FMT-D6, SX151-MI-C2, -C3, -C6, SX151-EDU-C8; provisional P3 2, P4 6) are being fixed and are counted when their
-fix is recorded (TODO rows in the defect register).
+Totals (defect register, one row per root cause): 36 unique new root causes: P2 9, P3 21, P4 6 (24 audit findings +
+5 new root causes found by the workstreams + 7 found by the independent audits of 2026-12-14: SX151-POOL-F1,
+SX151-POOL-F7, SX151-MI-D4, SX151-MI-D7, SX151-MI-C2, SX151-MI-C6, SX151-EDU-C8). 48 further rows are not counted
+here: 23 share one of these root causes, 11 are observations, 3 are known limitations and 11 are carried from v1.5.0.
 
 ### 2.1 Missing data and multiple imputation
 
@@ -102,6 +100,19 @@ fix is recorded (TODO rows in the defect register).
   and whether it differs from the reference delta (INT-151-03).
 - **SX150-AUD-014 (P2): MI ANOVA post-hoc adjustment.** Holm, Bonferroni and none are applied as selected; Tukey is
   refused (`mi.option.posthoc_tukey`) and no longer offered; any other value is an invalid option (G5-N4).
+- **Review follow-ups of the MI display (independent audits of 2026-12-14):**
+  - SX151-MI-D4 (P3): confidence levels are stated exactly: a noninferiority bound at alpha 0.025 is headed
+    "97.5% one-sided lower bound" (was "98%"), alpha 0.005 "99.5%" (was "100%"); whole-percent levels are unchanged.
+    SX151-MI-D2 and SX151-FMT-D6 (P4, same root cause) cover the margin-test p, which is now shown on the correct
+    side of the user's alpha, and user parameters in notes, which are quoted as entered (0.3, not 0.30000000000000004).
+  - SX151-MI-C3 (P4, same root cause): an unbounded interval end is open: "(−∞, 0.9496]", "[0.12, ∞)".
+  - SX151-MI-D7 (P3): a v1.5.0 pooled record with a selected one-sided alternative (pooled two-sided, SX150-AUD-007)
+    now shows a read-time notice; its stored values are unchanged. New pooled records carry the routes version
+    `v1.5.1-pool-2`, named in the provenance line.
+  - SX151-MI-C2 (P4, API only): an omitted margin option uses the production default instead of raising an error,
+    and an unstated noninferiority direction is a typed `invalid` / `direction` result.
+  - SX151-MI-C6 (P4): the Missing data page warns, after Freeze, about a declared missing code that cannot match
+    because of its storage type (a text code on a numeric variable, or the reverse); matching is unchanged.
 
 ### 2.2 Imputation sets (storage and export)
 
@@ -131,6 +142,8 @@ fix is recorded (TODO rows in the defect register).
 - **SX151-TEACH-A02 (P3): APA p** is never rounded onto or across a conventional level (`p = .0499996`, not `.050`).
 - **Lesson and exercise corrections:** SX151-TEACH-C02 (exercise premise), SX151-TEACH-C03 (impossible interval
   pair), SX151-TEACH-C05 (bound side for both directions), SX151-TEACH-C06 (PMM interaction guidance, V150-PF17-01).
+- **SX151-EDU-C8 (P4): one-arm plan tables** in the generated educational R code name the arm "participants"
+  ("pairs" for paired t) instead of "total total".
 - **Carried P4 items fixed:** V150-REV-05 (p near a user alpha is not displayed as alpha in result tables and margin
   report text), V150-REV-06 (plan-only MI educational code is never labelled exact), V150-REV-09 (pooled MI reports
   restate m, methods and pooling).
@@ -173,6 +186,11 @@ fix is recorded (TODO rows in the defect register).
   delta"; records without margin decisions display exactly as in v1.5.0. Tipping itself keeps the labelled ordinary
   rule (INT-151-03).
 - **One-sided pooled results** carry `alternative` and one-sided labels; two-sided records are unchanged.
+- **New pooled records carry the routes version `v1.5.1-pool-2`** (v1.5.0: `v1.5.0-pool-1`); the pooling version
+  `sx-mi-pooling/1.0` is unchanged (frozen by the accepted ATA contract). Readers accept both (SX151-MI-D7).
+- **Changed labels:** level headers that are not a whole percent (97.5% instead of 98%), open brackets at an infinite
+  interval end, and "participants" in one-arm plan code (SX151-MI-D4, -C3, SX151-EDU-C8). An unstated noninferiority
+  direction is now refused as `invalid` / `direction` (API only; SX151-MI-C2).
 - **SIM11 result keys** changed from `ci90_*` to `ci_*` with `ci_level` (simulations are not stored in projects).
 - **Covariance symmetry tolerance** changed to the correlation-scale rule (INT-151-02).
 - **Word / PDF exports** keep the byte-frozen v1.4 p profile (INT-151-07); inherited stored interpretation texts keep

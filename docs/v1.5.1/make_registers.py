@@ -916,36 +916,107 @@ D(id="SX151-EDU-OBS-01", kind="OBSERVATION", area="Educational R code: full repr
   reproduction=FD, reachability="API only", root_cause="guard added to the educational script only",
   root_cause_id="RC-EDU-DESIGN-GUARD", counted_as="OBSERVATION", fix="recorded for the next release", tests=[],
   oracle="", red="", green="", status="OPEN", notes=FD)
-# TODO(records): the following rows are filled from WS_FIX_NOTES.md section "Fable diff-review fixes" once it exists on
-# v151/fix; kind / severity / root cause below are the reviewers' and stay PROVISIONAL until then.
-TODO_FIX = "TODO: fix on v151/fix pending (WS_FIX_NOTES.md section 'Fable diff-review fixes'); row to be completed"
-for _id, _area, _sum, _sev, _src in (
-        ("SX151-MI-D4", "MI margin-test / one-sided table headers (mi/records.py)",
-         "The new MI margin-test and one-sided table headers round the level to whole percent: a 97.5% bound is "
-         "headed '98%', 99.5% '100%'.", "P3", FD + " F4"),
-        ("SX151-MI-D7", "v1.5.0 one-sided pooled records (read-time notice, version markers)",
-         "v1.5.0 pooled records affected by SX150-AUD-007 are shown without a read-time notice; v1.5.1 records keep "
-         "the v1.5.0 pooling / routes version markers.", "P3", FD + " F7"),
-        ("SX151-MI-D2", "MI margin-test table p display (mi/records.py)",
-         "The new MI margin-test table shows p rounded onto the user's alpha (0.0250 with opposite decisions).", "P4",
-         FD + " F2"),
-        ("SX151-FMT-D6", "Numbers formatted outside core.numfmt in new v1.5.1 text",
-         "New notes / headers format numbers with repr, :g or int(round()) instead of core.numfmt.", "P4", FD + " F6"),
-        ("SX151-MI-C2", "MI routes: omitted margin (mi/routes.py)",
-         "prepare accepts an equivalence / noninferiority spec without lower / upper / margin; assemble raises "
-         "KeyError (API only).", "P4", FA + " F-2"),
-        ("SX151-MI-C3", "MI records: one-sided interval text (mi/records.py)",
-         "One-sided interval text uses a closed bracket at infinity and a Unicode minus next to ASCII minus.", "P4",
-         FA + " F-3"),
-        ("SX151-MI-C6", "MI missingness: wrong-type declared code (mi/missingness.py)",
-         "A declared missing code of the wrong type matches nothing and gives no warning (v1.5.0-saved spec / API).",
-         "P4", FA + " F-6"),
-        ("SX151-EDU-C8", "Educational R code: one-arm plan table",
-         "The generated R plan table for one-arm designs labels both columns 'total'.", "P4", FA + " F-8")):
-    D(id=_id, kind="REVIEW_FINDING", area=_area, summary=_sum, proposed=f"{_sev} (reviewer)", actual=_sev,
-      rationale="PROVISIONAL (reviewer severity); " + TODO_FIX, reproduction=_src, reachability="see the review",
-      root_cause=TODO_FIX, root_cause_id="RC-TODO-" + _id, counted_as="NEW_DEFECT", fix=TODO_FIX, tests=[],
-      oracle="", red="", green="", status="OPEN", notes=TODO_FIX)
+# ---- findings of the independent diff review / findings-closure audit fixed before the refreeze (2026-12-14) --------
+F2T = T.format("fix2")
+FIX2N = N.format("FIX") + " (Fable diff-review fixes)"
+FIX2_RED = SCR.format("fix") + "fix2_red_cand_86f4f34.txt (24 failed / 12 passed; the 12 passes are positive controls)"
+FIX2_GREEN = SCR.format("fix") + "fix2_green_fix.txt (36 passed); fix2_existing_a..g.txt (changed modules' suites)"
+RC_FMT = ("new v1.5.1 surface text (MI margin / one-sided tables, route and teaching notes, interval text) formatted "
+          "numbers and intervals locally (int(round()), :g, repr, fixed brackets) instead of through the core.numfmt "
+          "authority and its display policy (exact level, refs side-of-level, open bracket at infinity)")
+D(id="SX151-MI-D4", kind="REVIEW_FINDING", area="MI margin-test / one-sided table headers (mi/records.py)",
+  summary="The MI margin-test, one-sided and pooled CI headers rounded the level to a whole percent: noninferiority at "
+          "alpha 0.025 was headed '98% one-sided lower bound' (true 97.5%), alpha 0.005 '100%', TOST alpha 0.0125 "
+          "'98% CI'; the route note of the same result said 97.5%.", proposed="P3 (reviewer F4)", actual="P3",
+  rationale="a wrong confidence level on a GUI / report surface for a user-chosen alpha; values and decisions correct",
+  reproduction=FD + " F4 (scr/f_level_label.py); red on 86f4f34", reachability="GUI: Missing data page, pooled "
+  "equivalence / noninferiority / one-sided routes at an alpha whose level is not a whole percent; reports",
+  root_cause=RC_FMT, root_cause_id="RC-SURFACE-FORMAT", counted_as="NEW_DEFECT",
+  adjacent="routes.interval_label and simulate.level_text (exact for these levels; now delegate to the same "
+  "authority); pooled two-sided level 0.975 (inherited) also corrected",
+  fix="core.numfmt.fmt_level (100 x level at 12 significant digits) used by mi/records.py, routes.interval_label and "
+      "simulate.level_text", tests=p(F2T, "test_SX151_FIX2_F4_"), oracle="exact decimal level 1 - alpha / "
+  "1 - 2 alpha written in the test", red=FIX2_RED, green=FIX2_GREEN,
+  positive_controls=f"whole-percent levels unchanged ('95%', '90%', '99%'): {F2T}::test_SX151_FIX2_F4_"
+  "noninferiority_bound_header_states_exact_level[0.05] / [0.01] / [0.1]", status=CC, notes=FIX2N + "; " + FD + " F4")
+D(id="SX151-MI-D2", kind="REVIEW_FINDING", area="MI margin-test table p display (mi/records.py)",
+  summary="The new MI margin-test table formatted p without the user's alpha as reference: p = 0.02499996 and "
+          "0.02500004 both read '0.0250' at alpha 0.025, with opposite decisions.", proposed="P4 (reviewer F2)",
+  actual="P4", rationale="the decision column is correct; only p within 5e-5 of alpha is ambiguous",
+  reproduction=FD + " F2 (scr/f_margin_p.py)", reachability="GUI: pooled equivalence / noninferiority routes",
+  root_cause=RC_FMT, root_cause_id="RC-SURFACE-FORMAT", counted_as="SAME_ROOT_CAUSE_AS:SX151-MI-D4",
+  fix="margin-test p values formatted with refs=(alpha,) (the V150-REV-05 side-of-level policy)",
+  tests=p(F2T, "test_SX151_FIX2_F2_"), oracle="side of alpha from the unrounded p in the test", red=FIX2_RED,
+  green=FIX2_GREEN, positive_controls=f"{F2T}::test_SX151_FIX2_F2_tost_p_texts_keep_side_of_alpha (p far from alpha "
+  "unchanged)", status=CC, notes=FIX2N + "; " + FD + " F2")
+D(id="SX151-FMT-D6", kind="REVIEW_FINDING", area="Numbers formatted outside core.numfmt in new v1.5.1 text",
+  summary="New notes / headers formatted user parameters with repr, :g or int(round()) instead of core.numfmt "
+          "(for example mu = 0.1 + 0.2 printed as 0.30000000000000004).", proposed="P4 (reviewer F6)", actual="P4",
+  rationale="no wrong value apart from SX151-MI-D4; breach of the numfmt-only rule", reproduction=FD + " F6",
+  reachability="GUI: route notes, SIM10 / SIM11 notes, prediction grid", root_cause=RC_FMT,
+  root_cause_id="RC-SURFACE-FORMAT", counted_as="SAME_ROOT_CAUSE_AS:SX151-MI-D4",
+  fix="core.numfmt.fmt_param (user parameters at 15 significant digits) for routes._alternative_note, the overflow "
+      "note limit, SIM10 / SIM11 notes and prediction-grid cells; render.apa_p (deliberate APA-7 style, uses "
+      "numfmt.P_REFS) and inherited v1.5.0 notes left as is", tests=p(F2T, "test_SX151_FIX2_F6_"),
+  oracle="parameter text as entered (decimal literal) in the test", red=FIX2_RED, green=FIX2_GREEN,
+  positive_controls=f"{F2T}::test_SX151_FIX2_F6_sim10_notes_quote_parameters_as_entered (ordinary values unchanged)",
+  status=CC, notes=FIX2N + "; " + FD + " F6")
+D(id="SX151-MI-C3", kind="REVIEW_FINDING", area="MI records: one-sided interval text (mi/records.py)",
+  summary="One-sided interval text used a closed bracket at infinity ('[-inf, 0.9496]').", proposed="P4 (reviewer "
+  "F-3)", actual="P4", rationale="cosmetic; bounds correct", reproduction=FA + " F-3",
+  reachability="GUI: pooled one-sided routes", root_cause=RC_FMT, root_cause_id="RC-SURFACE-FORMAT",
+  counted_as="SAME_ROOT_CAUSE_AS:SX151-MI-D4", fix="core.numfmt.bracket: an unbounded end is open ('(-inf, x]', "
+  "'[x, inf)'); the minus-infinity glyph (U+2212) is unchanged (frozen by ATA-219.specials)",
+  tests=p(F2T, "test_SX151_FIX2_AF3_"), oracle="interval notation (open at an infinite end) written in the test",
+  red=FIX2_RED, green=FIX2_GREEN, positive_controls="two-sided finite intervals keep '[a, b]' (same test)",
+  status=CC, notes=FIX2N + "; " + FA + " F-3")
+D(id="SX151-MI-D7", kind="REVIEW_FINDING", area="v1.5.0 one-sided pooled records (read-time notice, version markers)",
+  summary="A v1.5.0 pooled record with a selected one-sided alternative (pooled two-sided, SX150-AUD-007) was shown by "
+          "v1.5.1 as two-sided without a notice (p 0.1777; v1.5.1 gives 0.0888 for the same fits), and both versions "
+          "carried the same routes / pooling version markers.", proposed="P3 (reviewer F7)", actual="P3",
+  rationale="a stored historical number shown without the context that it was produced by the corrected rule; not "
+  "attributable to the rule that produced it", reproduction=FD + " F7 (scr/f_hist_alt.py); fixture "
+  "tests/fixtures/v151/fix2_hist_alt (record sealed by the v1.5.0 source)", reachability="GUI: opening a v1.5.0 "
+  "project with such a record; reports", root_cause="the AUD-007 fix changed the pooled rule without a new routes "
+  "version and without a read-time notice for records made under the old rule", root_cause_id="RC-MI-HIST-ATTRIB",
+  counted_as="NEW_DEFECT", adjacent="pooling.POOLING_VERSION stays 'sx-mi-pooling/1.0' (frozen by ATA-216.version)",
+  fix="records.historical_notices adds a read-time notice to v1.5.0-pool-1 records with a one-sided stored "
+      "alternative and no record-level alternative (stored values and digest unchanged); routes.ROUTES_VERSION = "
+      "'v1.5.1-pool-2', named in the provenance line", tests=p(F2T, "test_SX151_FIX2_F7_"),
+  oracle="the v1.5.0 sealed record (two-sided p 0.1776833325334735) and t symmetry (one-sided p = half)",
+  red=FIX2_RED, green=FIX2_GREEN, positive_controls=f"{F2T}::test_SX151_FIX2_F7_v150_two_sided_record_has_no_notice",
+  status=CC, notes=FIX2N + "; " + FD + " F7")
+D(id="SX151-MI-C2", kind="REVIEW_FINDING", area="MI routes: omitted margin (mi/routes.py)",
+  summary="prepare accepted an equivalence / noninferiority spec without lower / upper / margin; assemble raised "
+          "KeyError; an unstated noninferiority direction silently meant 'higher is better'.",
+  proposed="P4 (reviewer F-2)", actual="P4", rationale="API only: the GUI always states the options",
+  reproduction=FA + " F-2", reachability="API only", root_cause="the pooled margin test read the options directly "
+  "instead of the validated production defaults that prepare() gave the R fits", root_cause_id="RC-MI-MARGIN-OPTS",
+  counted_as="NEW_DEFECT", fix="routes._margin_opt reads the stated value, else the production Option default "
+  "(lower / upper / margin 0.0, alpha 0.05); an unstated noninferiority direction is a typed invalid / direction "
+  "result", tests=p(F2T, "test_SX151_FIX2_AF2_"), oracle="production Option defaults and the typed-result contract",
+  red=FIX2_RED, green=FIX2_GREEN, positive_controls="stated options unchanged (inherited v151_routes suite, "
+  "fix2_existing_a.txt)", status=CC, notes=FIX2N + "; " + FA + " F-2")
+D(id="SX151-MI-C6", kind="REVIEW_FINDING", area="MI missingness: wrong-type declared code (mi/missingness.py)",
+  summary="A declared missing code of the wrong storage type (text code on a numeric variable, number on a text "
+          "variable) matched nothing and gave no warning.", proposed="P4 (reviewer F-6)", actual="P4",
+  rationale="no wrong value: storage-typed identity is the intended semantics; the user was not told the code is "
+  "inert", reproduction=FA + " F-6", reachability="GUI: Missing data page (v1.5.0-saved spec) / API",
+  root_cause="storage-typed code identity (SX150-AUD-005) had no visible diagnostic for codes that cannot match",
+  root_cause_id="RC-MI-CODE-TYPE", counted_as="NEW_DEFECT", fix="mi.missingness.code_type_warnings lists codes that "
+  "cannot match; the Missing data page shows them after Freeze; matching semantics and the frozen view hash unchanged",
+  tests=p(F2T, "test_SX151_FIX2_AF6_"), oracle="storage types of the variables and codes in the test",
+  red=FIX2_RED + " (AF6 red is an AttributeError on the new function)", green=FIX2_GREEN,
+  positive_controls="matching semantics and view hash unchanged (same test)", status=CC, notes=FIX2N + "; " + FA + " F-6")
+D(id="SX151-EDU-C8", kind="REVIEW_FINDING", area="Educational R code: one-arm plan table",
+  summary="The generated R plan table for one-arm designs labelled both columns 'total' ('total total').",
+  proposed="P4 (reviewer F-8)", actual="P4", rationale="cosmetic; numbers correct", reproduction=FA + " F-8",
+  reachability="GUI: educational R code for one-arm designs", root_cause="the AUD-015 plan table named the arm "
+  "column 'total' for a single arm", root_cause_id="RC-EDU-PLAN-LABEL", counted_as="NEW_DEFECT",
+  fix="one-arm designs name the arm 'participants' ('pairs' for paired t)", tests=p(F2T, "test_SX151_FIX2_AF8_"),
+  oracle="fresh Rscript output of the generated code (correlation, regression, chi-square)", red=FIX2_RED,
+  green=FIX2_GREEN, positive_controls="two-arm tables unchanged (test_v151_teach_design suite, fix2_existing_b.txt)",
+  status=CC, notes=FIX2N + "; " + FA + " F-8")
 
 # ---- observations of the independent test-evidence and records reviews (14 Dec; not defects of the count) ----------
 TA = "independent test-evidence review (fresh context, 2026-12-14; evidence/work/fable_tests/REPORT.md)"
