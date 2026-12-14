@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .locate import WORKER_SCRIPT, find_rscript, r_library
+from .locate import WORKER_SCRIPT, find_rscript, r_library, r_libs_env
 
 log = logging.getLogger(__name__)
 PREFIX = "@@SX@@ "
@@ -147,6 +147,8 @@ class RWorker:
         env["R_DEFAULT_PACKAGES"] = "utils,stats,graphics,grDevices,methods"
         env["LANGUAGE"] = "en"   # R messages in English: error hints and typed failure classes match them (W1-AUD-13)
         env.update(self.extra_env)
+        # X04: approved additions after the baseline library (worker.R prepends STATEXPLORE_R_LIB to .libPaths())
+        env["R_LIBS"] = r_libs_env(env.get("R_LIBS"), env.get("STATEXPLORE_R_LIB_EXTRA"))
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
         self._responses = queue.Queue()
         self._proc = subprocess.Popen(
