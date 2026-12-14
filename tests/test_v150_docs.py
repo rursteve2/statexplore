@@ -30,6 +30,13 @@ REGS = ["requirements_traceability_v1.5.0.csv", "method_coverage_v1.5.0.csv", "m
                                 "nc_ata_w_crosswalk.csv"))]
 RECORDS = ["RELEASE_NOTES_v1.5.0.md", "Final_Acceptance_Record_v1.5.0.md", "Final_Release_Acceptance_Checklist_v1.5.0.md"]
 
+# v1.5.1 (historical binding, docs/v1.5.1/HISTORICAL_TEST_BINDING.md): the published v1.5.0 registers describe the v1.5.0
+# build. Two tests rebuild / compare them against the LIVE registries, which v1.5.1 extends (new refusal ids
+# mi.option.group_imputed / mi.option.posthoc_tukey, SX150-AUD-008 / -014), so they run only on the v1.5.0 build tree
+# (computed: src_digest of this tree == the build's); test_V151_docs_v150_registers_are_history_not_regenerated asserts
+# the fail-closed counterpart on every later tree. The v1.5.0 registers are never edited.
+from tests.v151_binding import V150_BUILD_ONLY, on_v150_build  # noqa: E402
+
 
 def _gen(name="make_registers_v150_docs"):
     spec = importlib.util.spec_from_file_location(name, D / "make_registers.py")
@@ -49,6 +56,7 @@ def g():
 
 
 # ---- reproducibility and test references --------------------------------------------------------------------------
+@V150_BUILD_ONLY
 def test_Q02_docs_registers_are_reproducible(g):
     built = g.build()
     assert sorted(built) == sorted(REGS)
@@ -334,6 +342,7 @@ def test_Q08_docs_privacy_no_user_paths_or_e_mails(g):
 
 
 # ---- capability register, Rev4 crosswalks, run register -----------------------------------------------------------
+@V150_BUILD_ONLY
 def test_A03_docs_capability_register_has_every_live_registry_id():
     from statexplore.core import registry as R
     from statexplore.export import edu_code_routes as E
@@ -383,3 +392,38 @@ def test_Q04_docs_run_register_has_every_qualification_run(g):
         assert r["status"] == ("REVIEW_REQUIRED" if filled else "NOT_RUN"), k
         if g.QUAL.get(k, g.PENDING) != g.PENDING:   # a stage with evidence must have its run recorded
             assert filled, k
+
+
+# ---- v1.5.1 fail-closed counterpart of the two historical-binding tests -----------------------------------------------
+V150_CAPABILITY_REGISTER_SHA256 = "65922be5a1d5f6c612d67fac879e3d3f16b60c3dddf7a341522cfba5ee1701fe"   # docs/v1.5.0/capability_register_v1.5.0.csv as published (6cb4473)
+V151_NEW_LIVE_IDS = {"mi.option.group_imputed", "mi.option.posthoc_tukey"}   # SX150-AUD-008 / SX150-AUD-014 (WS routes)
+
+
+def test_V151_docs_v150_registers_are_history_not_regenerated(g):
+    """On a tree that is not the v1.5.0 build, the v1.5.0 generator must NOT certify the live code: rebuilding gives a
+    capability register that differs from the published one by exactly the live ids added after v1.5.0 (no other row,
+    no other register), and the published register bytes are unchanged (never regenerated in place)."""
+    import hashlib
+
+    from statexplore.core import registry as R
+    from statexplore.export import edu_code_routes as E
+    from statexplore.mi.capabilities import MI_CAPABILITIES
+    from statexplore.mi.route_capabilities import METRIC_REFUSALS, ROUTE_IDS, ROUTE_REFUSAL_IDS
+
+    assert hashlib.sha256((D / "capability_register_v1.5.0.csv").read_bytes()).hexdigest() == \
+        V150_CAPABILITY_REGISTER_SHA256
+    if on_v150_build():
+        pytest.skip("this tree is the v1.5.0 build: the historical tests above apply")
+    caps = {r["id"] for r in _read("capability_register_v1.5.0.csv")}
+    live = (set(R.UI_REFUSALS) | set(MI_CAPABILITIES) | set(METRIC_REFUSALS) | set(ROUTE_IDS.values())
+            | set(ROUTE_REFUSAL_IDS.values()) | {f"mi_pool:{k}" for k in R.registry()}
+            | {r.route_id for r in E.routes().values() if r.status == "NOT_AVAILABLE"})
+    assert live - caps == V151_NEW_LIVE_IDS, sorted(live - caps)
+    built = g.build()
+    differs = sorted(n for n in REGS if (D / n).read_text(encoding="utf-8") != built[n])
+    assert differs == ["capability_register_v1.5.0.csv"], differs
+    old = (D / "capability_register_v1.5.0.csv").read_text(encoding="utf-8").splitlines()
+    new = built["capability_register_v1.5.0.csv"].splitlines()
+    added = [x for x in new if x not in old]
+    assert not [x for x in old if x not in new]
+    assert sorted(x.split(",", 1)[0].strip('"') for x in added) == sorted(V151_NEW_LIVE_IDS), added
