@@ -63,7 +63,7 @@ The module docstring records the numerics.
 2^-10), so the expected values are the native V15-PF02 tight values; (b) native `norm::em.norm` (criterion 1e-12)
 + Little d2 in R on each transformed set; (c) an independent base-R EM written in `ref_aud001.R`. Reference library
 (norm, naniar, mitml) in `evidence/work/mcar/reflib` (copied from the v1.5.0 reference library; `r/library` not
-touched). Native norm itself loses up to 8e-8 relative on `affine_mixed` (centres in raw scale) — recorded; the
+touched; kept in the private workspace, not in the evidence ZIP: third-party binaries, SX151-TEVID-OBS-05). Native norm itself loses up to 8e-8 relative on `affine_mixed` (centres in raw scale) — recorded; the
 candidate agrees with the law to ~1e-15 there.
 
 **Positive controls.** Unshifted PF02: candidate statistic 25.391838850602873 = native tight value to all printed

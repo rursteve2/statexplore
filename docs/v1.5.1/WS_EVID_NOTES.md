@@ -2,7 +2,8 @@
 
 No application source changed. New: `tools/sanitize_evidence_v151.py`, `tests/test_v151_evid_sanitizer.py`,
 `docs/v1.5.1/READ_TIME_NOTES_v1.5.0_records.md`, this file. Corrected public derivative built outside the repository:
-`evidence/work/evid/out/StatExplore-1.5.0-Evidence.public-2.zip` (not published, not pushed).
+`evidence/work/evid/out/StatExplore-1.5.0-Evidence.public-2.zip` (workspace path; it ships as the separate DRAFT
+release asset `StatExplore-1.5.0-Evidence.public-2.zip`, not inside the v1.5.1 evidence ZIP).
 
 ## 1. Reproduction on the released asset
 

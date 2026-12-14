@@ -1,14 +1,16 @@
 # StatExplore 1.5.1: release notes (corrective candidate, returned for owner review)
 
-> Links are relative to `docs/v1.5.1/`. Values come from the evidence of the corrective candidate; a value that does not
-> exist yet is marked `@@PENDING:<name>` and is never reported as a pass.
+> Links are relative to `docs/v1.5.1/`. Every value comes from the evidence of the qualified corrective candidate
+> `2d8f5fd`; nothing is reported as a pass without evidence.
 
 **Status: corrective candidate, returned for owner review.** These notes describe one corrective package built from
 the owner's *v1.5.0 post-release independent audit: consolidated corrective handoff* (24 tracked findings: 23 source /
 API / report / export findings `SX150-AUD-001` … `SX150-AUD-023` and one public evidence-packaging finding
 `SX150-EVD-001`). The candidate is **returned to the owner for review**. It is published only as a **GitHub DRAFT
-release** (owner decision OWN-151-04); v1.5.0 stays the Latest release and the owner decides publication. No new
-publication authorization exists. The qualification is developer-side: an operator agent runs it and a separate
+release** (owner decision OWN-151-04); **v1.5.0 remains the Latest release** and the owner decides publication. No new
+publication authorization exists. Awaiting owner ratification: the integrator defaults INT-151-01 … INT-151-11, the
+packaging deviation SX151-EVID-A02 and the known limitations (section 4). Matched performance and the offline
+firewall-block run are **DEFERRED_OWNER_APPROVED** (OWN-151-01, OWN-151-02), **not passed**. The qualification is developer-side: an operator agent runs it and a separate
 fresh-context AI reviewer reviews it. This is **not independent human certification**.
 
 - **Baseline:** public v1.5.0 (build `241076d`, portable `3066a069…`), unchanged; its tag and its assets stay as
@@ -21,27 +23,29 @@ fresh-context AI reviewer reviews it. This is **not independent human certificat
 
 | Item | Value |
 |---|---|
-| Build commit | `86f4f3462f866fcf92d5ae3e453fa66cf156a491` (branch `dev/v151`; the earlier build of `c26acd8` was superseded by the G5 review fixes) |
-| `src_digest` (tools/sx_provenance.py rule) | `3070a76f423ed829fe64218cf9c7d95a7e190db1bcee79ff864fe75ca351b6ac` (368 files), recomputed from the tree by `tests/test_v151_docs.py` |
-| `_build.json` | `"version": "1.5.1"`, `"candidate": null`, `"clean": true`; frozen build @@PENDING:build |
-| `StatExplore.exe` SHA-256 | @@PENDING:exe_sha256 |
-| Runtime | R 4.6.2 (bundled), mice 3.20.0, Python 3.11.1 (frozen); runtime inventory @@PENDING:runtime_inventory_sha256 |
+| Build commit | `2d8f5fde6b77167f9be5a8b39fc6eef6650d5e15` (branch `dev/v151`; the release tag is on this commit). It supersedes the builds of `c26acd8` (G5 part A fixes) and `86f4f34` (source findings of the six independent reviews of 2026-12-14, fixed before the refreeze). Later commits on `dev/v151` change only `tools/`, `tests/`, `docs/`, `README.md` and `tasks/` (`66eb2c7`, `fb886bf`, `28193d1` and the final records commits); the assets are the qualified `2d8f5fd` bytes |
+| `src_digest` (tools/sx_provenance.py rule) | `cb880f618bd19314ed3865b13a67145bf314d8658618703e484990c145e54542` (368 files); equal in `_build.json`, the runner binding and Q1 / Q2; recomputed from a `git archive` of `2d8f5fd` (G5 part B) and from the tree by `tests/test_v151_docs.py` |
+| `_build.json` | `"version": "1.5.1"`, `"candidate": null`, `"clean": true`, commit `2d8f5fd`; build exit 0, frozen `--selftest --full` OK, provenance OVERALL PASS |
+| `StatExplore.exe` SHA-256 | `2130fd88920ed4143e056e4a08df0e9a2d2bc1db6af2d9c77906251c06a6a860` |
+| Runtime | R 4.6.2 (bundled), mice 3.20.0, Python 3.11.1 (frozen); runtime inventory `51e78a3991b27e45f711e49cedd2cbd8b0794368a0e8a398c3650521a9006e66` (8866 files, 158 packages, = the pin) |
 | Acceptance kit contract | `SX-ACC-1.5.1-1`: 408 mandatory checks and 12 measurements = the 396 checks of `SX-ACC-1.5.0-1` unchanged + case X151 (12 corrective checks) |
 | ATA adapter / contract | adapter 0.10.1 (candidate version 1.5.1; 0.10.0 archives replay with `--legacy`), `ATA-CONTRACT-1.9.0` unchanged |
 | Permanent Fixtures | v0.17.0 unchanged; corrective fixtures append-only in `tests/fixtures/v151/` |
-| Qualification runner | `1.0.0-F151.0` (versioned from `1.0.0-F150.2`), rebound to the candidate; binding @@PENDING:runner_binding_sha256 |
-| Source roster | @@PENDING:test_roster_sha256 |
+| Qualification runner | `1.0.0-F151.0` (versioned from `1.0.0-F150.2`), rebound to `2d8f5fd` and sealed; `BINDING_F151.json` `74a881d976541b54c3f72212c492122b629a90647aca57bfc85c11d66e1c0b6c` |
+| Source roster | `contracts/b3_source_groups_f151.json` `6104e8997e459381d9c3ff6fe2eac87809c82f9a4995d79b1551fd4f2caef63f` (7515 nodes, 23 groups, 251 declared skips) |
 
 ### 1.1 Assets (DRAFT release)
 
 | Asset | SHA-256 |
 |---|---|
-| `StatExplore-1.5.1-portable.zip` | @@PENDING:portable_sha256 |
-| `statexplore-1.5.1-source.zip` | @@PENDING:source_zip_sha256 |
-| `StatExplore-1.5.1-Acceptance-Kit.zip` (`SX-ACC-1.5.1-1`) | @@PENDING:acceptance_kit_sha256 |
-| `StatExplore-1.5.1-ATA-Pilot-Kit.zip` (adapter 0.10.1) | @@PENDING:ata_kit_sha256 |
-| `StatExplore-1.5.1-Evidence.zip` (consolidated correction / evidence package, includes `StatExplore-1.5.0-Evidence.public-2.zip` `01f93ea81da278147570eedb38c1794c7044a7546e4e53ac181effafeb0447c7`) | in `SHA256SUMS.txt` (@@PENDING:evid_package) |
-| `SHA256SUMS.txt` | the file itself |
+| `StatExplore-1.5.1-portable.zip` | `589c0f8cb8c8cb74c8a3abf753acd2e8a57a699066643cff9bc1c2b723881b0f` |
+| `statexplore-1.5.1-source.zip` (git archive of `2d8f5fd`) | `efcbcbd2e38052d2916f4d99feab83769403fa4739b1a3748d6f714b395538cf` |
+| `StatExplore-1.5.1-Acceptance-Kit.zip` (`SX-ACC-1.5.1-1`) | `4e284caccc92f2c49210e48c59a0f1bf3426225f28d9bffc9b2257fd456c20e6` |
+| `StatExplore-1.5.1-ATA-Pilot-Kit.zip` (adapter 0.10.1) | `b356a68476dd7bb5b804115d0bbf2b81aa48f6d65d8b0ae307769a6f0e3d8766` |
+| `StatExplore-1.5.1-Evidence.zip` (consolidated correction / evidence package; sanitizer 1.0.1 derivative) | `758a5a762a7f184f3067a3c4a56d2ada1bb6058f98cc5bd85a523b945f517a3f` |
+| `StatExplore-1.5.1-Qualification-Runner.zip` (runner `1.0.0-F151.0`, sanitizer derivative) | `9a83d3fec89065abe0e2a4b400782e4b03126432a03707c2dc669353cf452a1a` |
+| `StatExplore-1.5.0-Evidence.public-2.zip` (corrected public derivative of the v1.5.0 evidence, SX150-EVD-001) | `01f93ea81da278147570eedb38c1794c7044a7546e4e53ac181effafeb0447c7` |
+| `SHA256SUMS.txt` | lists the seven files above |
 
 ## 2. What changed (per finding)
 
@@ -55,8 +59,8 @@ itself. Severity is the actual severity after reproduction (the audit's proposed
 
 Totals (defect register, one row per root cause): 37 unique new root causes: P2 9, P3 22, P4 6 (24 audit findings +
 5 new root causes found by the workstreams + 8 found by the independent audits of 2026-12-14: SX151-POOL-F1,
-SX151-POOL-F7, SX151-MI-D4, SX151-MI-D7, SX151-MI-C2, SX151-MI-C6, SX151-EDU-C8, SX151-POOL-R2-1). 55 further rows
-are not counted here: 28 share one of these root causes, 13 are observations, 3 are known limitations and 11 are
+SX151-POOL-F7, SX151-MI-D4, SX151-MI-D7, SX151-MI-C2, SX151-MI-C6, SX151-EDU-C8, SX151-POOL-R2-1). 64 further rows
+are not counted here: 28 share one of these root causes, 22 are observations, 3 are known limitations and 11 are
 carried from v1.5.0.
 
 ### 2.1 Missing data and multiple imputation
@@ -175,11 +179,16 @@ carried from v1.5.0.
   folders, SIDs, OneDrive organisations), SX151-EVID-F1 (ZIP comments and directory names), SX151-EVID-F5 (manifests
   with Windows separators); the public fixture's folder name is allowed only through the private identity file.
   Deviation SX151-EVID-A02: packaging tool corrected after the build commit; the tool version used is recorded in
-  every SANITIZATION.json and the corrected tool is `tools/sanitize_evidence_v151.py` at the release tag; eight
-  evidence members that carry synthetic privacy samples by design are kept in a private-only supplement and listed
-  with SHA-256 in `EXCLUDED_SYNTHETIC_SAMPLES.txt` (tool 1.0.1: a manifest entry
+  every SANITIZATION.json and the corrected tool is `tools/sanitize_evidence_v151.py` on `dev/v151` after the build
+  commit (commits `66eb2c7`, `fb886bf`); nine evidence members that carry synthetic privacy samples by design (among
+  them two independent review reports, `work/fable_diff/REPORT.md` and `work/fable_records/REPORT.md`, whose findings
+  are carried in the defect register) are kept in a private-only supplement and listed with SHA-256 in
+  `EXCLUDED_SYNTHETIC_SAMPLES.txt` (tool 1.0.1: a manifest entry
   missing in the original stays declared after the manifest is re-issued; Python matrix multiplication (the
   `@` operator before a numpy call) is no longer reported as an e-mail address; the build commit's source zip carries tool 1.0.0).
+  An independent privacy gate over the seven DRAFT assets finds no identity of the builder in the evidence, runner,
+  kits and public-2; the owner's name appears only where it is inherited and intended (LICENSE, installer publisher,
+  the 1.0.0 release audit) and in one new sanitizer docstring example (SX151-PRIV-OBS-01, owner review).
   The recovered v1.5.0 source inventory is 6159 tests, 247 skipped, 5912 passed, 0 failures or errors (a recount of
   recorded results, not a fresh run).
 
@@ -236,20 +245,22 @@ carried from v1.5.0.
 | SX151-POOL-OBS-03 | open P4: Barnard-Rubin df with a subnormal within-imputation variance is off by up to 50% (as in v1.5.0); F log p for a numerator df of 1e6 – 1e9 keeps a relative error up to ~3e-10 (refused from ~1e10); unreachable from real fits |
 | SX151-EDU-OBS-01 | open P4: the full reproducibility design code has no exactness guard for non-decimal inputs (API only) |
 | SX151-TEVID-OBS-01 … -05 | open P4 observations of the independent test-evidence review: some sub-claims red on v1.5.0 only through a missing new name; some expected strings formatted through the app's own formatter (numbers independent); one weak AUD-019 test; positive controls that assert new keys; test hygiene (defect register) |
-| SX151-KIT-OBS-01 | open P4: the kit README names `manual_acceptance_v1.5.0.md`; the 1.5.1 kit ships `manual_acceptance_v1.5.1.md` (fixed at the next refreeze) |
-| SX151-README-OBS-01 | open P4: the README of the build commit has no compatibility disclosure and points to `docs/v1.5.1/` records written after the build commit (see section 7) |
+| SX151-KIT-OBS-01 | open P4: the kit README names `manual_acceptance_v1.5.0.md`; the 1.5.1 kit ships `manual_acceptance_v1.5.1.md` (unchanged in the build commit `2d8f5fd`; fixed at the next refreeze) |
+| SX151-README-OBS-01 | open P4: the README of the build commit has no compatibility disclosure, and its `docs/v1.5.1/` holds the pre-qualification records (see section 7) |
+| SX151-QUAL-OBS-01 … -08 | P4 observations of the G5 part B review of the qualification and of the qualification chain: the sealed runner binding's note still names the developer-side suite on 4a095b2 (prose only; counts correct; seal not modified); the operator's Q1 review was written within a minute (dispositions independently confirmed); the network monitor watches the application, R and the ATA controller only; the declared-skip list is generated from the run (closed against the v1.5.0 list); path_long stops at its by-design refusal; the owner deferrals OWN-151-01 / -02 come from the working session; Q2-POWER-ENV environment identity (as v1.4.0 / v1.5.0); a launcher exit line missing once on the superseded `86f4f34` |
 | F140-AUD-P4-3, F140-AUD-P4-4, F140-AUD-P4-6, BETA3-RB-05, M-01 | carried P4, owner-accepted, unchanged |
 
 ## 5. Decisions
 
 | Id | Date | Decision | Status |
 |---|---|---|---|
-| OWN-151-01 | 2026-12-13 | Matched performance deferred again (DEFERRED_OWNER_APPROVED, not PASS) | APPROVED |
-| OWN-151-02 | 2026-12-13 | Offline firewall-block run deferred again (DEFERRED_OWNER_APPROVED, not PASS) | APPROVED |
-| OWN-151-03 | 2026-12-14 | D1 Reiter df refused whenever c2 ≤ 0 (incl. r = 0, complete-data df ≤ 5) | APPROVED |
+| OWN-151-01 | 2026-12-13 | Matched performance deferred again (DEFERRED_OWNER_APPROVED, not PASS) | APPROVED (owner answers given in the working session of 2026-12-13/14, recorded in `tasks/todo.md`) |
+| OWN-151-02 | 2026-12-13 | Offline firewall-block run deferred again (DEFERRED_OWNER_APPROVED, not PASS) | APPROVED (same source) |
+| OWN-151-03 | 2026-12-14 | D1 Reiter df refused whenever c2 ≤ 0 (incl. r = 0, complete-data df ≤ 5) | APPROVED (same source) |
 | OWN-151-04 | 2026-12-13 | GitHub DRAFT release only; v1.5.0 stays Latest; the owner decides publication | APPROVED |
 
-Integrator defaults pending owner ratification (PROPOSED_PENDING_OWNER_RATIFICATION): INT-151-01 archive schema 2
+**Awaiting owner ratification** (PROPOSED_PENDING_OWNER_RATIFICATION) — the integrator defaults INT-151-01 …
+INT-151-11, the packaging deviation SX151-EVID-A02 (section 2.4) and the known limitations of section 4: INT-151-01 archive schema 2
 always; INT-151-02 correlation-scale symmetry tolerance; INT-151-03 labelled tipping + margin decision columns;
 INT-151-04 exact boundary rounding (numbers change); INT-151-05 severity downgrades (SX150-AUD-002, -009, -012, -016,
 -019); INT-151-06 public-2 shipped with v1.5.1 only; INT-151-07 Word / PDF profile left as is; INT-151-08 inherited
@@ -262,13 +273,13 @@ tests; INT-151-11 the user-folder name inside the public Test50 fixture stays in
 |---|---|
 | Red on v1.5.0 / green on the corrected tree (developer-side, per workstream) | mcar 90 F → 289 passed; routes 38 F → 39; teach 116 F → 140; store 38 F / E → 40; evid probe 27 / 39 (strict 52 / 64) → 0 / 0, sanitizer 11; G5 fixes 194 F on 241076d / 191 F on c26acd8 → 312 passed; kit case X151 12 / 12 FAIL on 241076d → 12 / 12 PASS. Raw outputs in the evidence package (Run register). |
 | Full source suite (developer-side, before the G5 fixes, tree 4a095b2) | 6691 tests, 0 failed, 251 declared skips (247 inherited + 2 historical-binding + 2 superseded) |
-| Full suite of record on the build tree | @@PENDING:full_suite |
-| Frozen kit `SX-ACC-1.5.1-1` on the real display (408 checks, 0 widget dialogs) | @@PENDING:kit_frozen / @@PENDING:real_display |
-| ATA configured run and frozen pilot (adapter 0.10.1) | @@PENDING:ata_configured / @@PENDING:ata_pilot |
-| Q1 / Q2 | @@PENDING:q1 / @@PENDING:q2 |
+| Full suite of record on the build tree `2d8f5fd` (clean pin, ATA candidate environment) | 7515 tests: 7264 passed, 251 declared skips (247 identical to v1.5.0 + 4 predeclared), 0 failed, 0 errors; every test cited by the registers passed, except one sanitizer test added after the build (SX151-EVID-A02, run on tool 1.0.1) |
+| Frozen kit `SX-ACC-1.5.1-1` on the real display (408 checks, 0 widget dialogs) | 408 / 408 PASS (396 + X151 12), 16 native dialog interactions, 0 Qt widget dialogs; N1 native dialogs 9 / 9 |
+| ATA configured run and frozen pilot (adapter 0.10.1) | configured 429 / 429 + 15 subtests, ACCOUNTED / RECONCILED; frozen pilot 41 CONTRACT_PASS + 2 REFUSAL_PASS, 32 GUI_PASS, 55 / 55 anchors; killed-worker pilot adverse by design |
+| Q1 / Q2 | Q1 `0a369053…`: 42 stages, 31 PASS_WITHIN_SCOPE, 11 REVIEW_REQUIRED, 0 FAIL / BLOCKED; Q2 `69eafbd7…`: 28 stages, 22 PASS_WITHIN_SCOPE, 6 REVIEW_REQUIRED, 0 FAIL / BLOCKED; every REVIEW_REQUIRED stage dispositioned (HRS private data withheld, Q2-POWER-ENV environment identity, declared skips, pf017 oracle-script warnings, path_long typed refusal); network monitored (0 connections), not disconnected |
 | Matched performance | DEFERRED_OWNER_APPROVED (OWN-151-01), not a pass |
 | Offline (firewall block) | DEFERRED_OWNER_APPROVED (OWN-151-02), not a pass |
-| Fresh-context AI review (G5) | part A on `c26acd8`: GO-with-fixes (no new P0–P2; N1 / N2 P3 and N3–N7 P4 fixed in `86f4f34`); final review of the exact candidate @@PENDING:ai_review. Developer-side reviewer, not independent human certification. |
+| Fresh-context AI review (G5) | part A on `c26acd8`: GO-with-fixes (N1 / N2 P3 and N3–N7 P4 fixed in `86f4f34`); six independent reviews of 2026-12-14 (findings closure, diff, records, test evidence, pooling fix, display fix: no P1 / P2; their source findings fixed in `2d8f5fd`); part B on the qualification of `2d8f5fd`: GO-with-conditions (records named the superseded build — corrected; tag and assets on `2d8f5fd`; owner ratifications; deferrals stay deferred). Developer-side reviewers, not independent human certification. |
 
 Every finding's test files and test-name prefixes, oracle and red / green evidence:
 [Test_Register_v1.5.1.csv](Test_Register_v1.5.1.csv). Supplementary red evidence added after the independent
@@ -279,16 +290,19 @@ under `evidence/work/evid_extra/`.
 ## 7. Verification
 
 1. Check every downloaded asset against `SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt`).
-2. The draft release's commit is the build commit `86f4f3462f866fcf92d5ae3e453fa66cf156a491`; `python
-   tools/sx_provenance.py` compares the source ZIP's digest with `_build.json` `src_digest`.
+2. The draft release's tag is on the build commit `2d8f5fde6b77167f9be5a8b39fc6eef6650d5e15`; `python
+   tools/sx_provenance.py` compares the source ZIP's digest with `_build.json` `src_digest`
+   (`cb880f618bd19314ed3865b13a67145bf314d8658618703e484990c145e54542`).
 3. Start `StatExplore\StatExplore.exe`: window title `StatExplore 1.5.1`, status bar `R ready: R version 4.6.2`,
    `_build.json` `"candidate": null`.
 4. Optional: `Run_Acceptance.cmd "<path>\StatExplore.exe" -RealDisplay`, expected 408 / 408 PASS and "0 Qt widget
    dialog interaction(s)"; see [manual_acceptance_v1.5.1.md](manual_acceptance_v1.5.1.md) (the kit README still
    names `manual_acceptance_v1.5.0.md`; the file in the kit is `manual_acceptance_v1.5.1.md`, SX151-KIT-OBS-01).
-5. The release notes, registers and `tests/test_v151_docs.py` are in the records commits after the build commit
-   (branch `dev/v151`) and in the evidence package; the source ZIP of the build commit holds the workstream notes only.
-   Evidence paths in the records (`evidence/work/...`) are relative to the root of `StatExplore-1.5.1-Evidence.zip`.
+5. The final release notes and registers are in the records commits after the build commit (branch `dev/v151`); the
+   source ZIP of the build commit holds them in their pre-qualification state (identity and stages PENDING).
+   In evidence paths of the records, `evidence/` stands for the root folder `StatExplore-1.5.1-Evidence/` of
+   `StatExplore-1.5.1-Evidence.zip` (for example `evidence/work/mcar/redgreen/`);
+   members listed in its `EXCLUDED_SYNTHETIC_SAMPLES.txt` are kept private (SX151-EVID-A02).
 
 ## 8. Records
 
