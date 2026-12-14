@@ -6,3 +6,11 @@
 | OWN-160-02 | **Offline qualification (G4):** temporary Windows Firewall outbound-block rules for ONLY the portable StatExplore.exe and its bundled R.exe / Rscript.exe / Rterm.exe (and any other bundled child executables), with a positive network control and effective-firewall-state record; one admin prompt; rules removed afterwards. |
 | OWN-160-03 | **Matched performance (G4):** when the frozen candidate is ready, message the owner; the owner closes heavy apps and leaves the PC idle. Never run unattended. |
 | OWN-160-04 | **Parallelism:** 2–3 concurrent agents until the shared infrastructure (workstream A) is merged; then 4–5 concurrent agents for the method workstreams (owner follow-up, 2026-12-14). |
+| OWN-160-05 | **D1:** add GLMMadaptive 0.9-9 (GPL-3, pure R, no new deps) as the only production R package addition, in a separate pinned library (`r/library_v160`, merged into `rlib/` in builds); versioned ATA runtime-rule extension; worker.R and baseline lock unchanged. |
+| OWN-160-06 | **D2:** do not ship glmmTMB; test-reference (oracle library) only. |
+| OWN-160-07 | **D3:** omega hierarchical via Schmid–Leiman and exploratory bifactor only (labelled); confirmatory bifactor refused with reason; lavaan oracle-only. |
+| OWN-160-08 | **D4:** survey-design MI (I08) as a labelled feasibility route, shipped only if the predeclared calibration passes; otherwise stays refused (`mi.route.r14.refused`). |
+| OWN-160-09 | **D5:** pre-approved: a conditional VERIFY route (I05, I06, M01 random slopes, R03, L08, A06 unbalanced, P02 NB2/ordinal/GEE, V02 GLMM/CLMM/MMRM, I04 MMRM/GEE) that fails its predeclared calibration ships as a typed refusal with the failed evidence attached and listed in the final record. |
+| OWN-160-10 | **D6:** add 7 of 11 previously unavailable concise education-code routes; AMD validation, Statistical Screening, internal stability summary and R Console stay NOT_AVAILABLE with visible reasons. |
+| OWN-160-11 | **D7:** two-level imputation of ordinal/nominal variables with >2 categories refused (`i03.multilevel_categorical`) with alternatives; jomo not added. |
+| OWN-160-12 | **D8:** matched performance run in ~3 attended idle blocks of ~2 h (+1–2 short blocks for new workloads), each with whole randomized repetition sets; thresholds unchanged (>20 % or ≥1 s investigate); 2 warmups + 20 repeats. |
