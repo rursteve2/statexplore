@@ -110,6 +110,16 @@ def table_cells(columns: list[str], rows: list[list[Any]]) -> tuple[list[list[st
     cols = [str(c) for c in columns]
     out = [[""] * len(cols) for _ in rows]
     p_cols = [is_p_column(c) for c in cols]
+    # V150-REV-05: a row that records its own (user-chosen) alpha -- equivalence / noninferiority tables -- never shows
+    # a p rounded onto or across that alpha (p = 0.0249996 against alpha 0.025 is not shown as 0.0250)
+    # (only a significance level: the table also records the matching interval level, unlike Cronbach's alpha)
+    a_col = cols.index("alpha") if "alpha" in cols and ("ci_level" in cols or "bound_level" in cols) else None
+
+    def p_refs(row) -> tuple:
+        if a_col is None or a_col >= len(row):
+            return ()
+        a = row[a_col]
+        return (a,) if isinstance(a, (int, float)) and not isinstance(a, bool) and 0 < a < 1 else ()
     kinds = ["p" if pc else numfmt.kind_of_column(c) for c, pc in zip(cols, p_cols)]
     merged = False
     for g in _column_groups(cols):
@@ -132,8 +142,8 @@ def table_cells(columns: list[str], rows: list[list[Any]]) -> tuple[list[list[st
                 j = g[0]
                 for i, _j in cells:
                     v = rows[i][j]
-                    t = numfmt.fmt_p(v) if p_cols[j] else numfmt.fmt_num(v, kind=kinds[j], unit="", group=True,
-                                                                          extra=col_k[j])
+                    t = numfmt.fmt_p(v, refs=p_refs(rows[i])) if p_cols[j] else numfmt.fmt_num(
+                        v, kind=kinds[j], unit="", group=True, extra=col_k[j])
                     out[i][j] = html.escape(t)
         for i, row in enumerate(rows):
             for j in g:

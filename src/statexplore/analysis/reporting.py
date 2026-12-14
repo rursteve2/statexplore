@@ -78,8 +78,9 @@ def fmt_number(v: Any, kind: str = "estimate") -> str:
     return str(v)
 
 
-def fmt_p_text(p: Any, log10_p: Any = None) -> str:
-    """p as displayed: never a literal 0 from underflow; below 1e-300 the log10 tail when it is known."""
+def fmt_p_text(p: Any, log10_p: Any = None, refs: Any = ()) -> str:
+    """p as displayed: never a literal 0 from underflow; below 1e-300 the log10 tail when it is known. `refs` (e.g. a
+    user-chosen alpha, V150-REV-05) are levels the displayed p must not be rounded onto or across."""
     from ..core import numfmt
 
     if numfmt.v14_active():
@@ -93,7 +94,8 @@ def fmt_p_text(p: Any, log10_p: Any = None) -> str:
         if lp is not None and math.isfinite(lp):
             return f"p < 1e-300 (log10 p = {lp:.2f})"
         return "p < 1e-300 (log tail not recorded)"
-    t = numfmt.fmt_p(p)
+    t = numfmt.fmt_p(p, log10_p=lp, refs=tuple(r for r in (refs or ()) if isinstance(r, (int, float))
+                                               and not isinstance(r, bool)))
     if t == "< 1e-300":
         return "p < 1e-300 (log tail not recorded)"
     return f"p {t}" if t.startswith(("<", ">")) else f"p = {t}"
@@ -637,11 +639,11 @@ def margin_results(m: dict[str, Any], style: str) -> list[str]:
         lines = [
             f"Equivalence test (TOST) with raw-unit margins L = {lo} and U = {hi}: {est}.",
             f"Lower test (H0: d <= {lo}): t = {_n(r.get('t_lower'))}, "
-            f"{fmt_p_text(_num(r.get('p_lower')), r.get('log10_p_lower')).replace('p ', 'p_lower ', 1)} "
+            f"{fmt_p_text(_num(r.get('p_lower')), r.get('log10_p_lower'), (r.get('alpha'),)).replace('p ', 'p_lower ', 1)} "
             f"({r.get('lower_test', 'not recorded')}); upper test (H0: d >= {hi}): t = {_n(r.get('t_upper'))}, "
-            f"{fmt_p_text(_num(r.get('p_upper')), r.get('log10_p_upper')).replace('p ', 'p_upper ', 1)} "
+            f"{fmt_p_text(_num(r.get('p_upper')), r.get('log10_p_upper'), (r.get('alpha'),)).replace('p ', 'p_upper ', 1)} "
             f"({r.get('upper_test', 'not recorded')}).",
-            f"TOST p = max(p_lower, p_upper): {fmt_p_text(_num(r.get('p_tost')), r.get('log10_p_tost'))}, against "
+            f"TOST p = max(p_lower, p_upper): {fmt_p_text(_num(r.get('p_tost')), r.get('log10_p_tost'), (r.get('alpha'),))}, against "
             f"alpha = {alpha} for each one-sided test.",
             f"{ci} " + ("lies entirely inside the margins." if inside is True else
                         "is not entirely inside the margins." if inside is False else
@@ -657,7 +659,7 @@ def margin_results(m: dict[str, Any], style: str) -> list[str]:
         lines = [
             f"Noninferiority test with raw-unit margin M = {mg} ({r.get('null_hypothesis', 'null hypothesis not recorded')}): "
             f"{est}.",
-            f"One-sided test: t({_n(r.get('df'))}) = {_n(r.get('t'))}, {fmt_p_text(_num(r.get('p')), r.get('log10_p'))} "
+            f"One-sided test: t({_n(r.get('df'))}) = {_n(r.get('t'))}, {fmt_p_text(_num(r.get('p')), r.get('log10_p'), (r.get('alpha'),))} "
             f"against alpha = {alpha} ({r.get('test', 'not recorded')}).",
             f"Decision bound: one-sided {side} {_lvl(r.get('bound_level'))} bound = {_n(r.get('decision_bound'))} "
             + ("(beyond the margin)." if r.get("bound_beyond_margin") is True else
