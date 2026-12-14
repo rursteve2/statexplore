@@ -115,6 +115,6 @@ cumulative qualification; no post-acceptance rebuild, relabel or repack.
 
 ## 7. Publication verification (after authorization)
 Public release URL and tag / commit: https://github.com/rursteve2/statexplore/releases/tag/v1.5.0, tag `v1.5.0` →
-`241076d25c36bd223b39f2f4e69f76267b7ecfb0`; Latest, not a pre-release: @@PENDING:release_state; downloaded archive hash (anonymous public
-download): @@PENDING:public_download_sha256; match to the accepted hash: @@PENDING:public_hash_match; the other public
-assets against the release `SHA256SUMS.txt`: @@PENDING:public_assets_check.
+`241076d25c36bd223b39f2f4e69f76267b7ecfb0`; Latest, not a pre-release: (Latest, not a draft, not a pre-release; published 2026-12-14 00:47 UTC; tag `v1.5.0` -> `241076d`); downloaded archive hash (anonymous public
+download): `3066a0692bee77067ae8ff0476993a8812543c0917a7c454bed4665962288458` (equal to the qualified portable); match to the accepted hash: PASS: all 7 downloaded assets match `SHA256SUMS.txt`, and the public `SHA256SUMS.txt` is byte-identical to the local manifest; the other public
+assets against the release `SHA256SUMS.txt`: 8 assets (portable, source, acceptance kit, ATA pilot kit, PF v0.17.0 public-1, runner 1.0.0-F150.2, evidence, SHA256SUMS); no installer; downloaded and verified.

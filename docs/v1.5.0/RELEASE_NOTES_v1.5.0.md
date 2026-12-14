@@ -1,7 +1,7 @@
 # StatExplore 1.5.0: release notes (stable, portable-only, Windows x64)
 
-> Links are relative to `docs/v1.5.0/`. Every value written `@@PENDING:<name>` is filled by the integrator from the
-> actual evidence of the frozen candidate; until then it is not known and nothing here claims it.
+> Links are relative to `docs/v1.5.0/`. Every value is filled from the actual evidence of the qualified build `241076d`
+> (Evidence ZIP); deferred items are stated as deferrals, never as passes.
 
 **Qualification status.** These notes describe one consolidated feature release built from the owner's *v1.5.0
 consolidated development handoff* (revision 1.0, 2026-12-11) and the owner's decisions of 2026-12-11 and 2026-12-12
@@ -235,8 +235,8 @@ maps every requirement and defect to its exact test node ids and, once imported,
    reads `R ready: R version 4.6.2`, `_internal\statexplore\_build.json` has `"candidate": null`.
 4. Optional: run the acceptance kit on the real display (`Run_Acceptance.cmd "<path>\StatExplore.exe" -RealDisplay`),
    expected 396 / 396 PASS and "0 Qt widget dialog interaction(s)"; see `manual_acceptance_v1.5.0.md`.
-5. Public verification by the integrator after publication: downloaded portable SHA-256 @@PENDING:public_download_sha256,
-   release Latest and not a pre-release @@PENDING:release_state.
+5. Public verification by the integrator after publication: downloaded portable SHA-256 `3066a0692bee77067ae8ff0476993a8812543c0917a7c454bed4665962288458` (equal to the qualified portable),
+   release Latest and not a pre-release (Latest, not a draft, not a pre-release; published 2026-12-14 00:47 UTC; tag `v1.5.0` -> `241076d`).
 
 ## 8. Records and reproducibility
 

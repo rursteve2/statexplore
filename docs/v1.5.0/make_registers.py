@@ -81,7 +81,7 @@ QUAL = {   # stage -> evidence location + SHA-256 (PENDING until the stage has r
     "OFFLINE": ('DEFERRED_OWNER_APPROVED: OWN-150-12; no firewall-block round; Q1 / Q2 network monitor (monitored, not disconnected: 0 application connections); not a PASS', "not run"),
     "PF17_500": ('PASS_WITH_EXPLICIT_APPROVED_DEVIATION: 2000 results, 0 failed; DGP 1-2 means met, pmm slope cells outside the bands; DGP 3 expectations met with residual attenuation (V150-PF17-01, OWN-150-10); docs/v1.5.0/pf17/PF17_RESULTS.md', "54a8761d34662ba527342e008423029abdf16958e7fa44986892f8b7018ca972"),
     "AI_REVIEW": ('GO: fresh-context AI reviewer (developer-side, not independent): part A GO with findings (no statistical defect; F1 / F2 / F7 closed, F5 / F6 / F9 P4), Q1 GO, final verdict GO for 241076d as v1.5.0; review/G5_final.md', "7f82b636c6631950e3f984986938069bb3fb8e0c1a5f8aa5b8a3d6795e71ffdd"),
-    "PUBLICATION": PENDING,     # tag, public assets, downloaded-hash verification (section 8)
+    "PUBLICATION": ('PASS: verified 2026-12-14 00:47 UTC: release v1.5.0 published, Latest, not draft or pre-release; tag v1.5.0 -> 241076d25c36bd223b39f2f4e69f76267b7ecfb0; 8 assets downloaded back from GitHub, all SHA-256 equal SHA256SUMS.txt (byte-identical to the local manifest); no installer', "3066a0692bee77067ae8ff0476993a8812543c0917a7c454bed4665962288458"),
 }
 STAGE_TEXT = {
     "BUILD": "frozen candidate build and provenance", "FULL_SUITE": "full source suite of record",
@@ -565,8 +565,8 @@ REQ = {   # id -> dev_status, implementation_path, tests, evidence, stages, deci
             ("REAL_DISPLAY", "OFFLINE"), "OWN-150-06; OWN-150-12; INH-150-01",
             "real-display kit and N1 automated inside Q1 / Q2 (no physical session); OFFLINE firewall stage "
             "DEFERRED_OWNER_APPROVED (OWN-150-12), network monitor only"),
-    "Q08": ("not started", "Final_Acceptance_Record_v1.5.0.md, Final_Release_Acceptance_Checklist_v1.5.0.md, "
-            "RELEASE_NOTES_v1.5.0.md", [DOCS_T], "none yet", ("AI_REVIEW", "PUBLICATION"),
+    "Q08": ("implemented+tested", "Final_Acceptance_Record_v1.5.0.md, Final_Release_Acceptance_Checklist_v1.5.0.md, "
+            "RELEASE_NOTES_v1.5.0.md; release v1.5.0 published and verified", [DOCS_T], "public download verification (records)", ("AI_REVIEW", "PUBLICATION"),
             "OD18; OD26; OWN-150-08", "delegated authorization, not an owner signature"),
 }
 REQ_DEV_NOTE = {   # the pinned fixtures, by requirement, are listed in the evidence field; this documents the vocabulary
