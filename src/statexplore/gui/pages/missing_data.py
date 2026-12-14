@@ -1479,7 +1479,7 @@ class MissingDataPage(QWidget):
         for i, e in enumerate(rows):
             self.sets_table.insertRow(i)
             deps = store.dependents(self.state.project, e.set_id)
-            rs = ps.replay_status(e.set_id)
+            rs = ps.replay_status(e.set_id, self.limits)
             if e.archive is None:
                 cells = [e.set_id[:12], "deleted", "-", (e.tombstone or {}).get("deleted_at", ""), "-",
                          str(len(deps)), f"unavailable [{rs['capability_id']}]"]
@@ -1558,6 +1558,8 @@ class MissingDataPage(QWidget):
         sid = self._selected_set_id()
         e = ps.entries.get(sid) if ps is not None and sid else None
         avail = e is not None and e.archive is not None
+        # SX150-AUD-022: inspect / export only for a set that passed verification; a damaged set can still be deleted
+        rs = ps.replay_status(sid, self.limits) if avail else None
         for btn, note in ((self.inspect_btn, self.inspect_note), (self.export_btn, self.export_note),
                           (self.delete_btn, self.delete_note)):
             btn.setEnabled(False)
@@ -1567,6 +1569,8 @@ class MissingDataPage(QWidget):
                 from ...mi.capabilities import reason
 
                 note.refuse("mi.store.deleted", reason("mi.store.deleted"), btn)
+            elif btn is not self.delete_btn and not rs["available"]:
+                note.refuse(rs["capability_id"], rs["reason"], btn)
             else:
                 note.allow(btn)
                 btn.setEnabled(True)
@@ -1588,11 +1592,12 @@ class MissingDataPage(QWidget):
 
                 self.extend_note.refuse("mi.store.incomplete", "Only a complete set can be extended: "
                                         + reason("mi.store.incomplete"), self.extend_btn)
-        if avail and not self.inspect_consent.isChecked():
+        verified = avail and rs["available"]
+        if verified and not self.inspect_consent.isChecked():
             self.inspect_btn.setEnabled(False)
             self.inspect_note.refuse("mi.store.export_consent", "Showing row-level values needs your explicit "
                                      "consent (tick the box above).", self.inspect_btn)
-        if avail and not self.export_consent.isChecked():
+        if verified and not self.export_consent.isChecked():
             self.export_btn.setEnabled(False)
             self.export_note.refuse("mi.store.export_consent", "A row-level export needs your explicit consent "
                                     "(tick the box above).", self.export_btn)
@@ -1629,7 +1634,13 @@ class MissingDataPage(QWidget):
         if ps is None or sid is None or not self.inspect_consent.isChecked():
             self._sync_sets()
             return
-        s = ps.get(sid, self.limits)
+        from ...mi.capabilities import MIRefusal
+
+        try:
+            s = ps.get(sid, self.limits)
+        except MIRefusal as e:              # SX150-AUD-022/023: a damaged set is refused with its reason
+            self.inspect_note.refuse(e.capability_id, e.reason, key="error")
+            return
         i = int(self.inspect_i.value())
         df = s.completed(i)
         shown = df.head(200)
@@ -1663,7 +1674,11 @@ class MissingDataPage(QWidget):
             parent = QFileDialog.getExistingDirectory(self, "Export into folder")
             if not parent or not isolation.still(self.state, ctx):
                 return None
-        s = ps.get(sid, self.limits)
+        try:
+            s = ps.get(sid, self.limits)
+        except MIRefusal as e:              # SX150-AUD-022/023: a damaged set is refused with its reason
+            self.export_note.refuse(e.capability_id, f"Nothing exported: {e.reason}", key="error")
+            return None
         consent = ExportConsent(row_level=True, include_original=self.export_original.isChecked(),
                                 note="explicit opt-in in the Missing Data & Imputation workspace")
         fmt = self.export_format.currentData()
@@ -1689,8 +1704,11 @@ class MissingDataPage(QWidget):
                                     f"Nothing exported: {e}", key="error")
             return None
         self.export_note.allow(key="error")
+        cols = rec.get("metadata_columns") or {}
         self.status.setText(f"Exported set {sid[:12]} to {tx.final.name} ({fmt}"
-                            + (", original included as .imp = 0" if consent.include_original else "") + ").")
+                            + (f", original included as {cols.get('imputation', '.imp')} = 0"
+                               if consent.include_original else "") + ")."
+                            + (f" {rec['metadata_note']}" if rec.get("metadata_note") else ""))
         return tx.final
 
     def delete_set(self) -> None:
@@ -2014,7 +2032,7 @@ class MissingDataPage(QWidget):
         ref = (result.values.get("imputation_set") or {})
         ps = self._project_sets()
         if ps is not None and ref.get("set_id"):
-            rs = ps.replay_status(ref["set_id"])
+            rs = ps.replay_status(ref["set_id"], self.limits)
             parts.append(_p("Replay: available (the imputation set is stored)." if rs.get("available") else
                             f"Replay unavailable [{rs['capability_id']}]: {rs['reason']} The stored values below are "
                             "shown unchanged."))

@@ -55,6 +55,12 @@ def comment_text(text: object, limit: int = 160) -> str:
     return s if len(s) <= limit else s[: limit - 1] + "…"
 
 
+# Column names mice uses for its own long-format / plotting data (complete(action = "long"), as.mids, densityplot ...):
+# a user column with one of these names breaks mice (SX150-AUD-021 review: densityplot failed with "factor level [3]
+# is duplicated"), so scripts for mice give it an alias like any non-syntactic name.
+MICE_RESERVED = frozenset({".imp", ".id"})
+
+
 class Names:
     """R column names for the original variable names of one script (stable, collision-free aliases)."""
 
@@ -88,7 +94,7 @@ class Names:
 
     def _sym(self, name: str) -> str | None:
         if self.syntactic_only:
-            return name if is_syntactic(name) else None
+            return name if is_syntactic(name) and name not in MICE_RESERVED else None
         return symbol(name)
 
     @property

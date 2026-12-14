@@ -89,6 +89,12 @@ def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, 
     if app is not None:
         s.differences = APP_DIFFERENCES
         data_file = APP_LONG_FILE
+        from ...mi.store import export_metadata_names
+
+        # SX150-AUD-021: the long export's metadata columns under their collision-free names (the set's variables are
+        # exactly `columns`); `.imp` / `.id` unless a user column already has that name
+        meta = export_metadata_names(names)
+        imp, rid = meta["imputation"], meta["row_id"]
     s.head_notes.append("Generated from the confirmed imputation plan and the fixed analysis model (not current "
                         "settings).")
     s.need("mice")
@@ -99,13 +105,13 @@ def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, 
         D = [f"data_file <- {r_str(data_file)}   # the INCOMPLETE analysis data (missing cells empty), exported with consent"]
     else:
         D = [f"data_file <- {r_str(data_file)}   # StatExplore's long export (with consent, original rows included: "
-             "'.imp' = 0 original with its missing cells, 1..m completed; '.id' = original row id)"]
+             f"'{imp}' = 0 original with its missing cells, 1..m completed; '{rid}' = original row id)"]
     D += ["if (!file.exists(data_file)) stop(\"Data file not found: \", data_file, call. = FALSE)",
           f"{frame} <- read.csv(data_file, check.names = FALSE, na.strings = \"\", fileEncoding = \"UTF-8\","]
     if app is None:
         D.append(f"  colClasses = c({cls}))")
     else:
-        D.append(f"  colClasses = c(\".imp\" = \"integer\", \".id\" = \"character\", {cls}))")
+        D.append(f"  colClasses = c({r_str(imp)} = \"integer\", {r_str(rid)} = \"character\", {cls}))")
     al = nm.aliased
     if al:
         D.append(f"names({frame})[match({rvec_str([o for o, _ in al])}, names({frame}))] <- {rvec_str([r for _, r in al])}")
@@ -115,8 +121,8 @@ def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, 
                  + (", ordered = TRUE" if ordered else "") + ")")
     if app is not None:
         D += [f"stopifnot(all({rvec_str([nm.r[c] for c in names])} %in% names(long)), "
-              "0 %in% long$.imp)   # the original rows (.imp = 0) are needed",
-              f"your_data <- long[long$.imp == 0, {rvec_str([nm.r[c] for c in names])}]",
+              f"0 %in% long${imp})   # the original rows ({imp} = 0) are needed",
+              f"your_data <- long[long${imp} == 0, {rvec_str([nm.r[c] for c in names])}]",
               "rownames(your_data) <- NULL"]
     if plan.get("n_rows") is not None:
         D.append(f"stopifnot(nrow(your_data) == {int(plan['n_rows'])})")
@@ -166,7 +172,7 @@ def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, 
     if app is not None:
         s.add("Pool StatExplore's own imputations",
               "# The m completed data sets made by StatExplore (same rows, same plan, the app's own draws):",
-              "imp_app <- mice::as.mids(long, .imp = \".imp\", .id = \".id\")",
+              f"imp_app <- mice::as.mids(long, .imp = {r_str(imp)}, .id = {r_str(rid)})",
               f"fit_app <- with(imp_app, {_model_call(analysis, nm)})",
               f"pooled_app <- {_pool_call(analysis, 'fit_app')}",
               f"summary(pooled_app, conf.int = TRUE, conf.level = {r_number(analysis.get('conf', 0.95))})"
@@ -183,7 +189,7 @@ def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, 
     s.data_note = (f"Needs {data_file}: the incomplete analysis data (exported only with your consent), columns "
                    + ", ".join(comment_text(n, 40) for n in names) + ".") if app is None else (
         f"Needs {data_file}: the imputation set exported in long format WITH the original rows (.imp = 0), only with "
-        "your explicit consent (Missing Data & Imputation > Imputation Sets > Export), columns .imp, .id, "
+        f"your explicit consent (Missing Data & Imputation > Imputation Sets > Export), columns {imp}, {rid}, "
         + ", ".join(comment_text(n, 40) for n in names) + ".")
     s.meta["mi"] = {"m": int(plan["m"]), "maxit": int(plan["maxit"]), "seed": int(plan["seed"])}
     return s

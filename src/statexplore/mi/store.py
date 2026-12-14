@@ -5,8 +5,11 @@ An `ImputationSet` persists the observed originals of the frozen view ONCE (plan
 states) plus, per imputation, only the imputed cells. Completed datasets are reconstructed on demand and verified
 against the completed-data SHA-256 recorded at creation. The archive is a ZIP (deflate) with an exact member inventory:
 
-    manifest.json        versioned manifest (schema sx-mi-set/1); its SHA-256 is the set's trust root
-    original.parquet     plan variables of the frozen view (observed cells; every other cell missing) + row ids
+    manifest.json        versioned manifest (schema sx-mi-set/2; sx-mi-set/1 sets are read unchanged); its SHA-256 is
+                         the set's trust root
+    original.parquet     plan variables of the frozen view (observed cells; every other cell missing), exactly the
+                         user's column names and nothing else (schema 1: + an internal `row_id` column, see below)
+    row_ids.bin          original row ids (int64 LE, view order; schema 2)
     states.bin           int8 cell states (n x p, row-major)
     where.json           imputed cell positions per imputed variable (0-based view rows)
     imp_NNNN.bin         imputed cells of imputation NNNN: per imputed variable in visit order, float64 LE values
@@ -19,6 +22,11 @@ manifest, the manifest's SHA-256 against the trust root the caller holds (projec
 dimensions, level ranges and finiteness. A status other than "complete" (cancelled, failed, crashed, needs review) is
 never eligible for pooling. Writes are atomic (temporary file in the same folder, fsync, read-back validation,
 replace). Row-level export requires explicit consent (`ExportConsent`) and goes through the spreadsheet-safe CSV writer.
+
+Internal names never share the user's column namespace (v1.5.1, SX150-AUD-020 / -021): schema 2 keeps the row ids in
+their own member (schema 1 wrote them as a `row_id` column next to the user's columns, so a user variable `row_id` could
+not be stored); export metadata columns (`.imp`, `.id`) take a collision-free name (`export_metadata_names`) that is
+recorded in the export record, and user columns are never renamed or overwritten.
 """
 from __future__ import annotations
 
@@ -27,9 +35,11 @@ import hashlib
 import io
 import json
 import os
+import struct
 import tempfile
 import uuid
 import zipfile
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -43,7 +53,17 @@ from . import defaults as D
 from .capabilities import MIRefusal
 from .missingness import CellState, FrozenView
 
-SET_SCHEMA = "sx-mi-set/1"
+try:                                           # pyarrow decoding errors of a malformed (self-consistent) member
+    from pyarrow import ArrowException as _ArrowError
+except ImportError:                            # pragma: no cover - pyarrow is a pinned dependency
+    class _ArrowError(Exception):
+        pass
+
+SET_SCHEMA = "sx-mi-set/2"            # v1.5.1: row ids in their own member (SX150-AUD-020)
+SET_SCHEMA_V1 = "sx-mi-set/1"         # v1.5.0 layout: read (and re-sealed) unchanged
+READABLE_SCHEMAS = (SET_SCHEMA_V1, SET_SCHEMA)
+ROW_IDS_MEMBER = "row_ids.bin"
+EXPORT_METADATA = (("imputation", ".imp"), ("row_id", ".id"))     # mice's long-format names (default)
 STATUSES = ("complete", "incomplete", "failed", "needs_review")
 PRIVACY_NOTE = ("Imputation sets contain row-level data (original observed values and imputed values). They are never "
                 "exported, copied or embedded in teaching code, plots or archives without an explicit export consent.")
@@ -185,8 +205,15 @@ class ImputationSet:
         return self.original.index.to_numpy(dtype="int64")
 
     # ---- export (explicit consent)
+    @property
+    def export_columns(self) -> dict[str, str]:
+        """The names of the export metadata columns for this set (see `export_metadata_names`)."""
+        return export_metadata_names([v["name"] for v in self.variables])
+
     def export_individual(self, folder: str | os.PathLike, consent: ExportConsent | None,
                           which: Iterable[int] | None = None) -> dict[str, Any]:
+        """One CSV per imputation: the row-id metadata column (`.id`, or its collision-free name) first, then the
+        user's columns unchanged."""
         _require_consent(consent)
         folder = Path(folder)
         folder.mkdir(parents=True, exist_ok=True)
@@ -203,28 +230,38 @@ class ImputationSet:
         return self._export_record("individual", files, consent)
 
     def export_long(self, path: str | os.PathLike, consent: ExportConsent | None) -> dict[str, Any]:
-        """Long format: `.imp` (1..m; 0 = original only when consented) and `.id` (original row id) first. The rows are
-        m copies of the same participants: never analyse the stacked file as independent observations."""
+        """Long format: `.imp` (1..m; 0 = original only when consented) and `.id` (original row id) first (each under
+        its collision-free name, recorded in the export record). The rows are m copies of the same participants: never
+        analyse the stacked file as independent observations."""
         _require_consent(consent)
         from ..export.safe_text import frame_csv
 
-        parts = ([self._export_frame(None).assign(**{".imp": 0})] if consent.include_original else []) + \
-                [self._export_frame(i).assign(**{".imp": i}) for i in range(1, self.m + 1)]
+        parts = ([self._export_frame(None, imp=0)] if consent.include_original else []) + \
+                [self._export_frame(i, imp=i) for i in range(1, self.m + 1)]
         long = pd.concat(parts, ignore_index=True)
-        long = long[[".imp", ".id"] + [c for c in long.columns if c not in (".imp", ".id")]]
         sha = _write_text(Path(path), frame_csv(long))
         return self._export_record("long", {Path(path).name: sha}, consent)
 
-    def _export_frame(self, i: int | None) -> pd.DataFrame:
-        df = self.original.copy() if i is None else self.completed(i)
-        df.insert(0, ".id", df.index.to_numpy())
-        return df.reset_index(drop=True)
+    def _export_frame(self, i: int | None, imp: int | None = None) -> pd.DataFrame:
+        meta = self.export_columns
+        df = (self.original.copy() if i is None else self.completed(i)).reset_index(drop=True)
+        df.insert(0, meta["row_id"], self.row_ids())
+        if imp is not None:
+            df.insert(0, meta["imputation"], np.full(len(df), imp, dtype="int64"))
+        return df
 
     def _export_record(self, kind: str, files: dict[str, str], consent: ExportConsent) -> dict[str, Any]:
-        return {"set_id": self.set_id, "manifest_sha256": self.manifest_sha256, "kind": kind, "files": files,
-                "include_original": consent.include_original, "note": consent.note,
-                "at": _dt.datetime.now().isoformat(timespec="seconds"),
-                "warning": "row-level data exported with explicit consent; stacked rows are not independent"}
+        meta = self.export_columns
+        cols = {key: meta[key] for key, _ in EXPORT_METADATA if kind == "long" or key == "row_id"}
+        rec = {"set_id": self.set_id, "manifest_sha256": self.manifest_sha256, "kind": kind, "files": files,
+               "include_original": consent.include_original, "note": consent.note,
+               "at": _dt.datetime.now().isoformat(timespec="seconds"),
+               "warning": "row-level data exported with explicit consent; stacked rows are not independent",
+               "metadata_columns": cols}
+        moved = {dflt: meta[key] for key, dflt in EXPORT_METADATA if key in cols and meta[key] != dflt}
+        if moved:
+            rec["metadata_note"] = metadata_note(moved)
+        return rec
 
     # ---- R hand-off for within-imputation fits (pool workstream)
     def r_list_script(self, csv_path: str, var_name: str = "sx_mi_data", ds: Any = None) -> tuple[str, pd.DataFrame]:
@@ -297,13 +334,16 @@ class ImputationSet:
         return data
 
     def _members(self) -> dict[str, bytes]:
-        orig = self.original.reset_index()
+        v1 = self.manifest.get("schema") == SET_SCHEMA_V1
+        orig = self.original.reset_index(drop=not v1)        # schema 1: the v1.5.0 `row_id` column, bytes unchanged
         buf = io.BytesIO()
         orig.to_parquet(buf, engine="pyarrow", index=False)
         out = {"original.parquet": buf.getvalue(),
                "states.bin": np.ascontiguousarray(self.states, dtype="<i1").tobytes(),
                "where.json": json.dumps({k: v.tolist() for k, v in self.where.items()}, sort_keys=True).encode(),
                "chains.json": json.dumps(self.chains, sort_keys=True, allow_nan=False).encode()}
+        if not v1:
+            out[ROW_IDS_MEMBER] = np.ascontiguousarray(self.row_ids(), dtype="<i8").tobytes()
         for rec, imp in zip(self.manifest["imputations"], self.imputed):
             out[rec["member"]] = _imp_bytes(imp, self.manifest["layout"])
         return out
@@ -361,12 +401,44 @@ def _write_text(path: Path, text: str) -> str:
     return _sha(data)
 
 
+def export_metadata_names(user_columns: Iterable[Any]) -> dict[str, str]:
+    """Collision-free export metadata column names (SX150-AUD-021): {"imputation": ..., "row_id": ...}. mice's `.imp`
+    / `.id` unless a user column already has that exact name; then `.sx_imp` / `.sx_id`, `.sx_imp_2`, ... (the first
+    name no user column and no other metadata column uses). User columns are never renamed, dropped or overwritten."""
+    used = {str(c) for c in user_columns}
+    out: dict[str, str] = {}
+    for key, default in EXPORT_METADATA:
+        alt = ".sx_" + default[1:]
+        cand, k = default, 1
+        while cand in used:
+            k += 1
+            cand = alt if k == 2 else f"{alt}_{k - 1}"
+        used.add(cand)
+        out[key] = cand
+    return out
+
+
+def metadata_note(moved: Mapping[str, str]) -> str:
+    return ("Your data already have a column named " + " and ".join(f"'{d}'" for d in moved) + ", so the export's "
+            + "; ".join(f"'{d}' metadata column is named '{n}'" for d, n in moved.items())
+            + ". Your columns are exported unchanged under their own names.")
+
+
 def _require_consent(consent: ExportConsent | None) -> None:
     if not isinstance(consent, ExportConsent) or consent.row_level is not True:
         raise MIRefusal("mi.store.export_consent")
 
 
 # ---- read ---------------------------------------------------------------------------------------------------------------
+
+# Low-level errors of a damaged ZIP container or member (SX150-AUD-023): CRC mismatch / bad headers (BadZipFile),
+# corrupt deflate stream (zlib.error), truncated member (EOFError), unsupported compression or encryption
+# (NotImplementedError / RuntimeError), malformed header fields (struct.error, ValueError, OverflowError), I/O-level
+# failures (OSError, which also covers lzma / bz2 errors) and malformed member records of a manifest read without a
+# trust root (KeyError / TypeError / AttributeError). They are refused as `mi.store.integrity`; nothing is kept.
+_CONTAINER_ERRORS = (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError, struct.error,
+                     ValueError, OverflowError, OSError, KeyError, TypeError, AttributeError)
+
 
 def _read_member(z: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -> bytes:
     if info.file_size > limit:
@@ -386,6 +458,18 @@ def from_bytes(data: bytes, expected_manifest_sha256: str | None = None,
     if len(data) > limits.max_archive_bytes:
         raise MIRefusal("mi.store.size_limit", f"archive {fmt_num(len(data), kind='count')} bytes")
     try:
+        mf, raw = _read_container(data, expected_manifest_sha256, limits)
+    except MIRefusal:
+        raise
+    except _CONTAINER_ERRORS as e:
+        raise MIRefusal("mi.store.integrity", f"damaged archive ({type(e).__name__}: {e})") from None
+    return _assemble(mf, raw, limits)
+
+
+def _read_container(data: bytes, expected_manifest_sha256: str | None,
+                    limits: D.ResourceLimits) -> tuple[dict[str, Any], dict[str, bytes]]:
+    """The manifest and the checksum-verified member bytes (low-level ZIP errors propagate to `from_bytes`)."""
+    try:
         z = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile as e:
         raise MIRefusal("mi.store.integrity", f"not a readable archive ({e})") from None
@@ -400,11 +484,13 @@ def from_bytes(data: bytes, expected_manifest_sha256: str | None = None,
             mf = json.loads(mraw)
         except ValueError:
             raise MIRefusal("mi.store.integrity", "manifest is not JSON") from None
-        if not isinstance(mf, dict) or mf.get("schema") != SET_SCHEMA:
+        if not isinstance(mf, dict) or mf.get("schema") not in READABLE_SCHEMAS:
             raise MIRefusal("mi.store.schema", f"{mf.get('schema') if isinstance(mf, dict) else type(mf).__name__!r}")
         if manifest_bytes(mf) != mraw:
             raise MIRefusal("mi.store.integrity", "manifest is not in canonical form")
         declared = mf.get("members") or {}
+        if not isinstance(declared, dict) or not all(isinstance(r, dict) for r in declared.values()):
+            raise MIRefusal("mi.store.integrity", "member inventory is malformed")
         if set(infos) != set(declared) | {"manifest.json"}:
             extra = sorted(set(infos) - set(declared) - {"manifest.json"})
             missing = sorted(set(declared) - set(infos))
@@ -415,7 +501,7 @@ def from_bytes(data: bytes, expected_manifest_sha256: str | None = None,
             if len(b) != rec["size"] or _sha(b) != rec["sha256"]:
                 raise MIRefusal("mi.store.integrity", f"member {name} does not match its checksum")
             raw[name] = b
-    return _assemble(mf, raw, limits)
+    return mf, raw
 
 
 def _assemble(mf: dict[str, Any], raw: Mapping[str, bytes], limits: D.ResourceLimits) -> ImputationSet:
@@ -423,7 +509,9 @@ def _assemble(mf: dict[str, Any], raw: Mapping[str, bytes], limits: D.ResourceLi
         if mf["status"] not in STATUSES:
             raise MIRefusal("mi.store.integrity", f"status {mf['status']!r}")
         recs = mf["imputations"]
-        expected = {"original.parquet", "states.bin", "where.json", "chains.json"} | {r["member"] for r in recs}
+        v1 = mf["schema"] == SET_SCHEMA_V1
+        expected = {"original.parquet", "states.bin", "where.json", "chains.json"} | {r["member"] for r in recs} \
+            | (set() if v1 else {ROW_IDS_MEMBER})
         if set(raw) != expected:
             raise MIRefusal("mi.store.integrity", "members do not match the imputation index")
         if mf["m_completed"] != len(recs) or (mf["status"] == "complete" and (
@@ -431,9 +519,19 @@ def _assemble(mf: dict[str, Any], raw: Mapping[str, bytes], limits: D.ResourceLi
             raise MIRefusal("mi.store.integrity", "status and imputation counts disagree")
         orig = pd.read_parquet(io.BytesIO(raw["original.parquet"]), engine="pyarrow")
         names = [v["name"] for v in mf["variables"]]
-        if list(orig.columns) != ["row_id"] + names:
-            raise MIRefusal("mi.store.integrity", "original columns do not match the manifest")
-        orig = orig.set_index("row_id")
+        if v1:
+            if list(orig.columns) != ["row_id"] + names:
+                raise MIRefusal("mi.store.integrity", "original columns do not match the manifest")
+            orig = orig.set_index("row_id")
+        else:
+            if list(orig.columns) != names:
+                raise MIRefusal("mi.store.integrity", "original columns do not match the manifest")
+            rid = raw[ROW_IDS_MEMBER]
+            if len(rid) != 8 * len(orig):
+                raise MIRefusal("mi.store.integrity", "row ids do not match the number of rows")
+            orig.index = pd.Index(np.frombuffer(rid, dtype="<i8").astype("int64"), name="row_id")
+            if not orig.index.is_unique:
+                raise MIRefusal("mi.store.integrity", "row ids are not unique")
         for v in mf["variables"]:
             if v["levels"] is not None and _text_levels(v):
                 orig[v["name"]] = orig[v["name"]].astype(object).where(orig[v["name"]].notna(), None)
@@ -482,7 +580,8 @@ def _assemble(mf: dict[str, Any], raw: Mapping[str, bytes], limits: D.ResourceLi
         chains = json.loads(raw["chains.json"])
     except MIRefusal:
         raise
-    except (KeyError, TypeError, ValueError, StopIteration) as e:
+    except (KeyError, TypeError, ValueError, StopIteration, IndexError, AttributeError, OSError, NotImplementedError,
+            _ArrowError) as e:
         raise MIRefusal("mi.store.integrity", f"malformed set ({type(e).__name__}: {e})") from None
     return ImputationSet(mf, orig, st, where, imputed, chains)
 
@@ -611,11 +710,17 @@ class StoredSet:
 
 
 class ProjectSets:
-    """The imputation sets of a project (separate from the original data, which is never modified)."""
+    """The imputation sets of a project (separate from the original data, which is never modified).
+
+    Verification is lazy but never skipped (SX150-AUD-022): opening a project reads the table only (a damaged set
+    never blocks opening the project or its other history), and every use - `get`, and `replay_status` before it
+    advertises a replay - runs the full fail-closed check of `from_bytes` against the trust root once per archive
+    (bounded by the resource limits). The outcome is cached per archive bytes; a refusal is kept with its reason."""
 
     def __init__(self) -> None:
         self.entries: dict[str, StoredSet] = {}
         self._cache: dict[str, ImputationSet] = {}
+        self._refused: dict[str, tuple[bytes, D.ResourceLimits, str, str]] = {}
 
     def __len__(self) -> int:
         return len(self.entries)
@@ -640,19 +745,37 @@ class ProjectSets:
         if e.archive is None:
             raise MIRefusal("mi.store.deleted", f"deleted {e.tombstone.get('deleted_at') if e.tombstone else ''}")
         if set_id not in self._cache:
-            self._cache[set_id] = from_bytes(e.archive, e.manifest_sha256, limits)
+            limits = limits or D.ResourceLimits()
+            hit = self._refused.get(set_id)
+            if hit is not None and hit[0] is e.archive and hit[1] == limits:
+                raise MIRefusal(hit[2], hit[3])
+            try:
+                self._cache[set_id] = from_bytes(e.archive, e.manifest_sha256, limits)
+            except MIRefusal as ex:
+                self._refused[set_id] = (e.archive, limits, ex.capability_id, ex.detail)
+                raise
+            self._refused.pop(set_id, None)
         return self._cache[set_id]
 
-    def replay_status(self, set_id: str) -> dict[str, Any]:
+    def replay_status(self, set_id: str, limits: D.ResourceLimits | None = None) -> dict[str, Any]:
+        """Replay availability of a stored set: available only after the archive passed verification against its trust
+        root (`verified`: True). A damaged set is reported unavailable with the refusal's capability id and reason;
+        its project entry (and every dependent historical result) is kept unchanged."""
         e = self.entries.get(set_id)
         if e is None:
-            return {"available": False, "capability_id": "mi.store.integrity", "reason": "set not in this project"}
+            return {"available": False, "verified": False, "capability_id": "mi.store.integrity",
+                    "reason": "set not in this project"}
         if e.archive is None:
             from .capabilities import reason
 
-            return {"available": False, "capability_id": "mi.store.deleted", "reason": reason("mi.store.deleted"),
-                    "tombstone": e.tombstone}
-        return {"available": True, "manifest_sha256": e.manifest_sha256, "status": e.status}
+            return {"available": False, "verified": False, "capability_id": "mi.store.deleted",
+                    "reason": reason("mi.store.deleted"), "tombstone": e.tombstone}
+        try:
+            s = self.get(set_id, limits)
+        except MIRefusal as ex:
+            return {"available": False, "verified": False, "capability_id": ex.capability_id, "reason": ex.reason,
+                    "manifest_sha256": e.manifest_sha256, "recorded_status": e.status}
+        return {"available": True, "verified": True, "manifest_sha256": e.manifest_sha256, "status": s.status}
 
     def delete(self, set_id: str, dependents: list[str], *, confirm: bool = False, reason_text: str = "") -> dict[str, Any]:
         """Explicit deletion. With dependent results, `confirm=True` is required; results stay viewable and their
@@ -667,6 +790,7 @@ class ProjectSets:
                 "manifest_sha256": e.manifest_sha256, "reason": reason_text}
         self.entries[set_id] = StoredSet(set_id, e.manifest_sha256, "deleted", None, tomb)
         self._cache.pop(set_id, None)
+        self._refused.pop(set_id, None)
         return tomb
 
     # -- SQLite (core.project) --
