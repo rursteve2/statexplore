@@ -746,6 +746,23 @@ D(id="SX151-EVID-A01", kind="ADJACENT_FINDING", area="Public v1.5.0 evidence: au
   green=SCR.format("evid") + "green_strict_verify_public-2.txt", status=CC,
   stages=("EVID_PUBLIC2", "EVID_PACKAGE", "AI_REVIEW"), notes=N.format("EVID"))
 
+D(id="SX151-EVID-A02", kind="OBSERVATION", area="Release packaging: tools/sanitize_evidence_v151.py (deviation)",
+  summary="packaging tool corrected after the build commit; the tool version used is recorded in every "
+          "SANITIZATION.json and the corrected tool ships in the evidence package",
+  proposed="-", actual="P4", rationale="process deviation, no product change: the public runner derivative was "
+  "refused because historical manifest copies (historical_docs/F140, F150) list paths relative to the historical "
+  "runner root (missing entries also present in the original) and were re-issued after redaction, so the "
+  "same-bytes rule could not declare them",
+  reproduction="mk_release_v151.py on 2d8f5fd: SX-EVID-DERIVATIVE-INVALID (manifest missing lines)",
+  reachability="release packaging only", root_cause="pre-existing-problem rule required byte-identical manifest "
+  "members also for missing-entry problems", root_cause_id="RC-EVID-PACKAGING",
+  counted_as="OBSERVATION", fix="tool 1.0.1: a 'manifest missing' problem present with identical text in the "
+  "original is declared pre-existing (re-issue never adds or removes listed paths); privacy hits never declarable; "
+  "mismatch / parse errors keep the same-bytes rule; the source zip of the build commit carries tool 1.0.0",
+  tests=p(EV, "test_SX151_EVID_A02_"), oracle="hashlib per manifest line; negative control (a new missing entry "
+  "still refuses)", red=SCR.format("fix") + "evid_a02_red_tool_1.0.0.txt", green=SCR.format("fix") +
+  "evid_a02_green_tool_1.0.1.txt", status="CLOSED", stages=("EVID_PACKAGE", "AI_REVIEW"), notes=N.format("EVID"))
+
 # ---- G5 part A review findings (fresh-context reviewer on c26acd8; fixed in 86f4f34) -------------------------------
 FIXR = SCR.format("fix") + "red_c26acd8_test_v151_fix.txt (191 failed / 121 passed); red_241076d_test_v151_fix.txt " \
                            "(194 failed / 118 passed)"

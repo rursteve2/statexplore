@@ -55,8 +55,8 @@ itself. Severity is the actual severity after reproduction (the audit's proposed
 
 Totals (defect register, one row per root cause): 37 unique new root causes: P2 9, P3 22, P4 6 (24 audit findings +
 5 new root causes found by the workstreams + 8 found by the independent audits of 2026-12-14: SX151-POOL-F1,
-SX151-POOL-F7, SX151-MI-D4, SX151-MI-D7, SX151-MI-C2, SX151-MI-C6, SX151-EDU-C8, SX151-POOL-R2-1). 54 further rows
-are not counted here: 28 share one of these root causes, 12 are observations, 3 are known limitations and 11 are
+SX151-POOL-F7, SX151-MI-D4, SX151-MI-D7, SX151-MI-C2, SX151-MI-C6, SX151-EDU-C8, SX151-POOL-R2-1). 55 further rows
+are not counted here: 28 share one of these root causes, 13 are observations, 3 are known limitations and 11 are
 carried from v1.5.0.
 
 ### 2.1 Missing data and multiple imputation
@@ -174,6 +174,10 @@ carried from v1.5.0.
   Review follow-ups of the tool itself (2026-12-14): SX151-EVID-R04 (8.3 short paths, home folders, non-ASCII
   folders, SIDs, OneDrive organisations), SX151-EVID-F1 (ZIP comments and directory names), SX151-EVID-F5 (manifests
   with Windows separators); the public fixture's folder name is allowed only through the private identity file.
+  Deviation SX151-EVID-A02: packaging tool corrected after the build commit; the tool version used is recorded in
+  every SANITIZATION.json and the corrected tool ships in the evidence package (tool 1.0.1: a manifest entry
+  missing in the original stays declared after the manifest is re-issued; the build commit's source zip carries
+  tool 1.0.0).
   The recovered v1.5.0 source inventory is 6159 tests, 247 skipped, 5912 passed, 0 failures or errors (a recount of
   recorded results, not a fresh run).
 

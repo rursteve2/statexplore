@@ -66,7 +66,7 @@ from dataclasses import dataclass, field
 from fnmatch import fnmatch
 from pathlib import Path, PurePosixPath
 
-TOOL_VERSION = "1.0.0"
+TOOL_VERSION = "1.0.1"
 REPO = Path(__file__).resolve().parents[1]
 PLACEHOLDERS = {"email": "REDACTED-EMAIL", "computer": "REDACTED-COMPUTER", "user": "REDACTED-USER",
                 "sid": "REDACTED-SID", "org": "REDACTED-ORG"}
@@ -472,9 +472,7 @@ def sanitize_archive(raw: bytes, cname: str, ident: Identity) -> tuple[bytes, di
     # a format / manifest problem that the ORIGINAL has at the same place (byte-identical member) is pre-existing
     # evidence content (e.g. an adverse control): declared and reported, never "fixed"
     orig_rep = verify_bytes(raw, cname, scanner)
-    pre = [{"problem": p, "reason": "present in the original evidence (pre-existing, not caused by sanitization)"}
-           for p in orig_rep["problems"] if not p.startswith("privacy ")]
-    pre = [e for e in pre if _same_member_bytes(e["problem"], raw, new, cname)]
+    pre = pre_existing_problems(orig_rep, raw, new, cname)
     rep = verify_bytes(new, cname, scanner, expected=pre)
     if not rep["ok"]:
         raise Refused("SX-EVID-DERIVATIVE-INVALID", f"the derivative of {cname} fails strict verification: "
@@ -517,6 +515,22 @@ def _member_at(raw: bytes, path: list[str]) -> bytes | None:
         except (KeyError, zipfile.BadZipFile):
             return None
     return data
+
+
+def pre_existing_problems(orig_rep: dict, raw: bytes, new: bytes, cname: str) -> list[dict]:
+    """Problems of the ORIGINAL that the derivative may carry as declared pre-existing evidence content. Privacy hits
+    never. A "manifest missing" entry (a listed path absent from the archive, e.g. a historical manifest copy whose
+    paths are relative to another root) is pre-existing by its identical problem text even when the manifest member
+    was re-issued for other, redacted entries: re-issuing never adds or removes listed paths. Every other class
+    (mismatch, parse error) needs the named member byte-identical in both."""
+    out = []
+    for p in orig_rep["problems"]:
+        if p.startswith("privacy "):
+            continue
+        if p.startswith("manifest missing ") or _same_member_bytes(p, raw, new, cname):
+            out.append({"problem": p, "reason": "present in the original evidence (pre-existing, not caused by "
+                                                "sanitization)"})
+    return out
 
 
 def _same_member_bytes(problem: str, raw: bytes, new: bytes, cname: str) -> bool:

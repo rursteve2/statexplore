@@ -482,3 +482,48 @@ def test_SX151_EVID_F5_manifest_with_windows_separators_is_reissued(sev, ident, 
     lines = [l.split() for l in m2.decode().splitlines()]
     assert lines == [[sha(a2), f"sub{sep}a.xml"], [sha(b2), f"sub{sep}b.txt"]]
     assert summary["verification"]["ok"] and summary["pre_existing_original_problems"] == []
+
+
+# ---- SX151-EVID-A02: historical manifest copies with entries relative to another root (runner derivative) ----------
+def _hist_archive(extra_missing: str | None = None) -> tuple[bytes, bytes]:
+    a = f'<testsuite name="x" hostname="{HOST}"><testcase name="t"/></testsuite>'.encode()
+    lines = [f"{sha(a)}  hist/a.xml", f"{'1' * 64}  tools/run_from_old_root.bat"]   # second path: other root
+    if extra_missing:
+        lines.append(f"{'2' * 64}  {extra_missing}")
+    man = ("\r\n".join(lines) + "\r\n").encode()
+    return zbytes({"hist/a.xml": a, "hist/SHA256SUMS_old.txt": man}, manifest=None), a
+
+
+def test_SX151_EVID_A02_pre_existing_missing_entry_survives_manifest_reissue(sev, ident):
+    raw, a = _hist_archive()
+    new, summary, _rows = sev.sanitize_archive(raw, "R.zip", ident)
+    with zipfile.ZipFile(io.BytesIO(new)) as z:                           # independent oracle: hashlib per line
+        a2, m2 = z.read("hist/a.xml"), z.read("hist/SHA256SUMS_old.txt")
+        names = set(z.namelist())
+    assert a2 != a and HOST.encode() not in a2                            # redacted -> manifest re-issued
+    lines = [l.split() for l in m2.decode().splitlines()]
+    assert lines[0] == [sha(a2), "hist/a.xml"]
+    assert lines[1][1] == "tools/run_from_old_root.bat" and "tools/run_from_old_root.bat" not in names
+    pre = [e["problem"] for e in summary["pre_existing_original_problems"]]
+    assert pre == ["manifest missing R.zip!hist/SHA256SUMS_old.txt: tools/run_from_old_root.bat"]
+    assert summary["verification"]["ok"]
+
+
+def test_SX151_EVID_A02_new_missing_entry_still_refuses(sev, ident):
+    raw, _a = _hist_archive()
+    forged, _ = _hist_archive(extra_missing="tools/added_after.bat")          # a derivative with one MORE missing path
+    scanner = sev.Scanner(ident)
+    pre = sev.pre_existing_problems(sev.verify_bytes(raw, "R.zip", scanner), raw, forged, "R.zip")
+    rep = sev.verify_bytes(forged, "R.zip", scanner, expected=pre)
+    assert not rep["ok"]
+    assert any("tools/added_after.bat" in p for p in rep["problems"])
+
+
+def test_SX151_EVID_A02_privacy_and_mismatch_never_declared_by_text(sev, ident):
+    raw, _a = _hist_archive()
+    changed, _ = _hist_archive(extra_missing="x")                    # same names, manifest bytes differ
+    orig = {"problems": ["privacy R.zip!hist/a.xml: user",
+                         "manifest mismatch R.zip!hist/SHA256SUMS_old.txt: hist/a.xml"]}
+    same = [e["problem"] for e in sev.pre_existing_problems(orig, raw, raw, "R.zip")]
+    assert same == [orig["problems"][1]]                             # privacy never; mismatch only if bytes identical
+    assert sev.pre_existing_problems(orig, raw, changed, "R.zip") == []
