@@ -1,0 +1,25 @@
+{
+ "tool": "tools/v160_closeout/privacy_derivative.py",
+ "version": "1.0.0",
+ "parent": "StatExplore-1.5.1-Evidence.zip",
+ "parent_sha256": "758a5a762a7f184f3067a3c4a56d2ada1bb6058f98cc5bd85a523b945f517a3f",
+ "derivative": "StatExplore-1.5.1-Evidence.public-2.zip",
+ "derivative_sha256": "3e79ba34c50316409c2fe5e2e536f05c51006688a50b21bb61d7c3b4708db012",
+ "derivative_size": 229357877,
+ "counts": {
+  "WITHHELD": 8,
+  "REDACTED": 3,
+  "REISSUED_MANIFEST": 7,
+  "REBUILT_NESTED_ZIP": 6
+ },
+ "notes": [
+  "StatExplore-1.5.1-Evidence.zip!StatExplore-1.5.1-Evidence/acceptance_kit_real_display/StatExplore_v1.5.1_Acceptance_Results_20261214_054432_272.zip!fixture_preflight.json: still quotes the parent SHA-256 of artifacts/A6/historical/fixture50_copy.sxp (withheld; secondary reference)",
+  "StatExplore-1.5.1-Evidence.zip!StatExplore-1.5.1-Evidence/acceptance_kit_real_display/StatExplore_v1.5.1_Acceptance_Results_20261214_054432_272.zip!run.log: still quotes the parent SHA-256 of artifacts/A6/historical/fixture50_copy.sxp (withheld; secondary reference)",
+  "StatExplore-1.5.1-Evidence.zip!StatExplore-1.5.1-Evidence/qualification/SX_F151_Q1_20261214_091756_f7c49ce0.zip!frozen_acceptance/data/StatExplore_v1.5.1_Acceptance_Results_20261214_070508_877.zip!fixture_preflight.json: still quotes the parent SHA-256 of artifacts/A6/historical/fixture50_copy.sxp (withheld; secondary reference)",
+  "StatExplore-1.5.1-Evidence.zip!StatExplore-1.5.1-Evidence/qualification/SX_F151_Q1_20261214_091756_f7c49ce0.zip!frozen_acceptance/data/StatExplore_v1.5.1_Acceptance_Results_20261214_070508_877.zip!run.log: still quotes the parent SHA-256 of artifacts/A6/historical/fixture50_copy.sxp (withheld; secondary reference)",
+  "StatExplore-1.5.1-Evidence.zip!StatExplore-1.5.1-Evidence/qualification/SX_F151_Q2_20261214_102614_2fcf7ea8.zip!frozen_acceptance/data/StatExplore_v1.5.1_Acceptance_Results_20261214_092103_322.zip!fixture_preflight.json: still quotes the parent SHA-256 of artifacts/A6/historical/fixture50_copy.sxp (withheld; secondary reference)",
+  "StatExplore-1.5.1-Evidence.zip!StatExplore-1.5.1-Evidence/qualification/SX_F151_Q2_20261214_102614_2fcf7ea8.zip!frozen_acceptance/data/StatExplore_v1.5.1_Acceptance_Results_20261214_092103_322.zip!run.log: still quotes the parent SHA-256 of artifacts/A6/historical/fixture50_copy.sxp (withheld; secondary reference)",
+  "StatExplore-1.5.1-Evidence.zip!StatExplore-1.5.1-Evidence/predecessors/86f4f34_superseded/evidence/kit_rd/StatExplore_v1.5.1_Acceptance_Results_20261214_022919_323.zip!fixture_preflight.json: still quotes the parent SHA-256 of artifacts/A6/historical/fixture50_copy.sxp (withheld; secondary reference)",
+  "StatExplore-1.5.1-Evidence.zip!StatExplore-1.5.1-Evidence/predecessors/86f4f34_superseded/evidence/kit_rd/StatExplore_v1.5.1_Acceptance_Results_20261214_022919_323.zip!run.log: still quotes the parent SHA-256 of artifacts/A6/historical/fixture50_copy.sxp (withheld; secondary reference)"
+ ]
+}

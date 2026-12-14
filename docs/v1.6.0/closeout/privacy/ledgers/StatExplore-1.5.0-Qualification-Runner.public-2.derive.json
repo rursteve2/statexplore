@@ -1,0 +1,19 @@
+{
+ "tool": "tools/v160_closeout/privacy_derivative.py",
+ "version": "1.0.0",
+ "parent": "StatExplore-1.5.0-Qualification-Runner.zip",
+ "parent_sha256": "2fc19b5944a99129a860e85778f4d9dced168eae199b656993d283345f78885e",
+ "derivative": "StatExplore-1.5.0-Qualification-Runner.public-2.zip",
+ "derivative_sha256": "ce8b20392386ecaca8d17251b44e93958ba3cc811a30a8d728f5aa2a1f93657e",
+ "derivative_size": 3697825,
+ "counts": {
+  "WITHHELD": 0,
+  "REDACTED": 6,
+  "REISSUED_MANIFEST": 2,
+  "REBUILT_NESTED_ZIP": 2
+ },
+ "notes": [
+  "StatExplore-1.5.0-Qualification-Runner.zip!StatExplore-1.5.0-Qualification-Runner-F150.2/historical_docs/F140/RUNNER_SHA256SUMS_0.9.2-F140.3.txt: still quotes the parent SHA-256 of StatExplore-1.5.0-Qualification-Runner-F150.2/a6/capture5.zip (changed; secondary reference)",
+  "StatExplore-1.5.0-Qualification-Runner.zip!StatExplore-1.5.0-Qualification-Runner-F150.2/historical_docs/F140/SHA256SUMS_0.9.2-F140.3.txt: still quotes the parent SHA-256 of StatExplore-1.5.0-Qualification-Runner-F150.2/a6/capture5.zip (changed; secondary reference)"
+ ]
+}

@@ -1,0 +1,8 @@
+2ac393c8cc7cba77c4c9a1eb98eeb791eeb0e4fc6b16ddbbee284adaa9416af0  StatExplore-1.4.0-Acceptance-Kit.public-2.zip
+2331dcb4f594340c155cc2d7eff80d6900281ee0bfdc6a52add322927ebe8adf  StatExplore-1.4.0-Evidence.public-2.zip
+06b83c3f61613347129738a4010185a89dced40417f642b9552a0bddb4f535ed  StatExplore-1.5.0-Acceptance-Kit.public-2.zip
+0215384554c581f987cd7169ba947981aed2521251c9dad55003136252dcd39c  StatExplore-1.5.0-Evidence.public-3.zip
+ce8b20392386ecaca8d17251b44e93958ba3cc811a30a8d728f5aa2a1f93657e  StatExplore-1.5.0-Qualification-Runner.public-2.zip
+94e8d67480362c0703bec43e2042f9335eede05481b5bcfb13f72140aa6d952d  StatExplore-1.5.1-Acceptance-Kit.public-2.zip
+3e79ba34c50316409c2fe5e2e536f05c51006688a50b21bb61d7c3b4708db012  StatExplore-1.5.1-Evidence.public-2.zip
+3954f55e384641722ae489254f4b794f4492aad7a3921a1b1825810eb4d8304c  StatExplore-1.5.1-Qualification-Runner.public-2.zip
