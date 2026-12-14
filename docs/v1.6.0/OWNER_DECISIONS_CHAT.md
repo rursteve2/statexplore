@@ -14,3 +14,7 @@
 | OWN-160-10 | **D6:** add 7 of 11 previously unavailable concise education-code routes; AMD validation, Statistical Screening, internal stability summary and R Console stay NOT_AVAILABLE with visible reasons. |
 | OWN-160-11 | **D7:** two-level imputation of ordinal/nominal variables with >2 categories refused (`i03.multilevel_categorical`) with alternatives; jomo not added. |
 | OWN-160-12 | **D8:** matched performance run in ~3 attended idle blocks of ~2 h (+1–2 short blocks for new workloads), each with whole randomized repetition sets; thresholds unchanged (>20 % or ≥1 s investigate); 2 warmups + 20 repeats. |
+| OWN-160-13 | **INT-151-11 derivatives:** the 8 cleaned derivative archives (`E:\sx_v160_work\close\derivatives\`, hashes in docs/v1.6.0/closeout/privacy/) are published as assets of the v1.6.0 release only; old release pages and assets stay untouched. |
+| OWN-160-14 | **Repo privacy:** clean going forward — sanitized replacement fixtures under new IDs (append-only), remove the identifier from the current tree, identifier-scan gate on every public asset; git history and old source zips unchanged (no force-push). |
+| OWN-160-15 | **v1.5.1 GitHub release text:** replace the HOLD status block with the reconciled status and fix the two rendering defects (applied 2026-12-14; assets/tag unchanged; original body archived in `E:\sx_v160_work\relnote151\body_orig.md`). |
+| OWN-151-07 | **v1.5.1 pending items:** INT-151-12, SX151-PRIV-OBS-01, SX151-KL-01 and SX151-KL-02 ratified as recorded (record in docs/v1.5.1 registers). |
