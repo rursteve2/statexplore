@@ -314,6 +314,10 @@ def build_html(doc: QTextDocument,result: AnalysisResult, artifacts: dict[str, b
         # B3-MAN-01 / F140-OD-02: read-time disclosures for stored records; the stored record is unchanged
         for note in stored_interpretation_notes(result):
             parts.append(f"<p style='color:#8d6e00'><b>{html.escape(note)}</b></p>")
+    from ..mi.results import read_time_notices
+
+    for note in read_time_notices(result):   # SX151-MI-D7: read-time notice; the stored record is unchanged
+        parts.append(f"<p style='color:#8d6e00'><b>{html.escape(note)}</b></p>")
     if result.missing_data:
         parts.append(f"<p class='note'>Missing data: {html.escape(result.missing_data)}</p>")
     flow_line = sample_flow_text(result)

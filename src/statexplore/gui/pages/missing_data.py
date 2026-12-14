@@ -42,6 +42,7 @@ from ..widgets.payload_canvas import PayloadCanvas
 from ..widgets.refusal_note import RefusalNote
 
 SECTION = "Missing Data & Imputation"
+WARN_CAP = 5     # code-type warnings shown after Freeze; the rest are summarised as "and N more" (SX151-MI-C6)
 TABS = ("Overview", "Patterns", "Diagnostics / MCAR", "Imputation Plan", "Run & Diagnostics", "Imputation Sets",
         "Pooled Analyses", "Sensitivity", "Code & Audit")
 MECHANISM_NOTE = ("These summaries and tests are exploratory, not a mechanism classifier: MAR and MNAR cannot be "
@@ -233,6 +234,7 @@ class MissingDataPage(QWidget):
         self.status.setObjectName("hint")
         self.status.setAccessibleName("Missing data workspace status")
         self.status.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+        self.status.setTextFormat(Qt.PlainText)   # user text (variable names, codes) is never rich text (SX151-MI-C6)
         lay.addWidget(self.status)
         self.tabs = QTabWidget()
         self.tabs.setAccessibleName("Missing data workspace tabs")
@@ -880,8 +882,11 @@ class MissingDataPage(QWidget):
         self._render_overview()
         self._fill_view_lists()
         warn = M.code_type_warnings(ds, spec)      # SX151-FIX2-AF6: a code that cannot match is shown, never silent
+        shown = warn[:WARN_CAP]
+        more = (f" (and {len(warn) - WARN_CAP} more code warning(s); check the declared codes)"
+                if len(warn) > WARN_CAP else "")
         self.status.setText(f"View frozen: {view.n_rows} rows, {len(view.names)} variables (view {view.view_hash[:12]})."
-                            + "".join(f" Warning: {w}" for w in warn))
+                            + "".join(f" Warning: {w}" for w in shown) + more)
         self._sync()
 
     def _render_overview(self) -> None:
@@ -920,7 +925,7 @@ class MissingDataPage(QWidget):
                              f"[{_f(r.ci_low)}, {_f(r.ci_high)}]", numfmt.fmt_p(r.p), numfmt.fmt_p(r.p_holm), r.note])
             parts.append(_table(["missing in", "compared variable", "level", "summary", "n missing group",
                                  "n observed group", "missing group", "observed group", "difference",
-                                 f"{int(round(100 * float(gc['conf'].iloc[0])))}% CI", "p", "p (Holm)", "test"], rows,
+                                 f"{numfmt.fmt_level(float(gc['conf'].iloc[0]))} CI", "p", "p (Holm)", "test"], rows,
                                 f"Observed versus missing groups ({int(gc.attrs.get('n_comparisons', len(gc)))} "
                                 "comparisons; Holm adjustment over all of them; exploratory)"))
             parts.append(_p(str(gc.attrs.get("caveat", ""))))

@@ -255,6 +255,8 @@ def display(record: dict[str, Any]) -> dict[str, Any]:
 
 
 V150_ROUTES_VERSION = "v1.5.0-pool-1"   # the routes version every StatExplore 1.5.0 pooled record carries
+# production analyses with a selectable alternative (= routes._ALT_KEYS; asserted equal by tests/test_v151_fix2.py)
+V150_ALT_KEYS = ("t_one_sample", "t_independent", "t_welch", "t_paired", "prop_one")
 
 
 def historical_notices(record: dict[str, Any]) -> list[str]:
@@ -262,10 +264,16 @@ def historical_notices(record: dict[str, Any]) -> list[str]:
     SX151-FIX2-F7). The stored values are never edited or re-derived; the notice says how to read them. v1.5.0 did not
     apply a selected one-sided alternative (SX150-AUD-007): its record has no record-level `alternative`, while the
     spec it stores names one, and its p value and interval are the two-sided ones."""
-    if record.get("routes_version") != V150_ROUTES_VERSION or record.get("alternative"):
+    if not isinstance(record, dict) or record.get("routes_version") != V150_ROUTES_VERSION \
+            or record.get("alternative"):
         return []
-    opts = (record.get("spec") or {}).get("options") or {}
-    alt = str(opts.get("alternative") or "two.sided")
+    if record.get("production_key") not in V150_ALT_KEYS or record.get("status") not in ("ok", "warning"):
+        return []      # no p value / interval is shown, or the analysis has no alternative option
+    if not any(isinstance(t, dict) and t.get("status") == "ok" for t in record.get("terms") or []):
+        return []
+    spec = record.get("spec")
+    opts = spec.get("options") if isinstance(spec, dict) else None
+    alt = str((opts.get("alternative") if isinstance(opts, dict) else None) or "two.sided")
     if alt not in ("greater", "less"):
         return []
     return [f"Read-time notice (StatExplore 1.5.1, SX150-AUD-007): this pooled result was stored by StatExplore 1.5.0, "

@@ -1126,6 +1126,10 @@ def assemble(ds: Any, spec: MIAnalysisSpec, route: Route, raw: dict[str, Any], i
         base["marginal_means"] = emm
     if kind == "margin":
         base["margin_test"] = margin_test(spec, vp.scalars[0])
+        if base["margin_test"].get("status") == "invalid":     # SX151-MI-C2: a typed invalid result, never "ok"
+            mt = base["margin_test"]
+            base.update(status="invalid", reason=mt["reason"], message=mt.get("message", ""))
+            return base
     if spec.prediction_grid:
         preds = predictions(ds, spec, fits, vp)
         if isinstance(preds, str):
@@ -1380,11 +1384,52 @@ def _margin_opt(spec: MIAnalysisSpec, key: str) -> Any:
     return None if opt is None else opt.default
 
 
+def _margin_invalid(spec: MIAnalysisSpec) -> dict[str, Any] | None:
+    """The same refusals production prepare() gives (analysis/margin.py validation) for the options the pooled margin
+    test reads, as a typed invalid result: an unknown production key, a non-numeric option, alpha outside the Option
+    range, an unstated noninferiority direction, a zero noninferiority margin, or equivalence bounds not in order."""
+    vals = {k: _margin_opt(spec, k) for k in ("alpha", "lower", "upper", "margin", "direction")}
+    if vals["alpha"] is None:
+        return {"status": "invalid", "reason": "analysis_input",
+                "message": f"Unknown margin analysis {spec.production_key!r}: no pooled margin test."}
+    try:
+        alpha = float(vals["alpha"])
+        num = {k: float(vals[k]) for k in (("lower", "upper") if spec.production_key == "equivalence_tost"
+                                            else ("margin",))}
+    except (TypeError, ValueError):
+        return {"status": "invalid", "reason": "analysis_input",
+                "message": "The margin test options must be numbers."}
+    from ..analysis.margin import ALPHA
+
+    if not (math.isfinite(alpha) and ALPHA.min <= alpha <= ALPHA.max) or not all(math.isfinite(v)
+                                                                                  for v in num.values()):
+        return {"status": "invalid", "reason": "analysis_input",
+                "message": f"The margin test needs alpha in [{ALPHA.min:g}, {ALPHA.max:g}] (the analysis' own range) "
+                           "and finite margins."}
+    if spec.production_key == "equivalence_tost":
+        if not num["lower"] < num["upper"]:
+            return {"status": "invalid", "reason": "invalid_margin",
+                    "message": "Invalid margin (invalid_margin): the lower equivalence margin must be below the upper "
+                               "margin; bounds are never reordered or mirrored automatically."}
+        return None
+    if vals["direction"] not in ("higher_better", "lower_better"):
+        return {"status": "invalid", "reason": "direction",
+                "message": "State which direction is better before running a noninferiority test (no default)."}
+    if num["margin"] == 0:
+        return {"status": "invalid", "reason": "invalid_margin",
+                "message": "Invalid margin (invalid_margin): a noninferiority margin of 0 is a one-sided superiority "
+                           "test against 0. Enter the prespecified margin in outcome units."}
+    return None
+
+
 def margin_test(spec: MIAnalysisSpec, s: P.ScalarPool) -> dict[str, Any]:
     """TOST / noninferiority computed from the POOLED estimate, total variance and Barnard-Rubin df (component tests
     of the pooled effect; never a mean of per-imputation p values)."""
     if not s.ok:
         return {"status": s.status, "reason": s.reason}
+    bad = _margin_invalid(spec)
+    if bad is not None:
+        return bad
     alpha = float(_margin_opt(spec, "alpha"))
 
     def decide(lp: float) -> str:
@@ -1409,9 +1454,6 @@ def margin_test(spec: MIAnalysisSpec, s: P.ScalarPool) -> dict[str, Any]:
                 "equivalence not demonstrated"}
     margin = float(_margin_opt(spec, "margin"))
     direction = _margin_opt(spec, "direction")
-    if direction not in ("higher_better", "lower_better"):
-        return {"status": "invalid", "reason": "direction",
-                "message": "State which direction is better before running a noninferiority test (no default)."}
     higher = direction == "higher_better"
     lp = P.log_p_t((s.qbar - margin) / s.se, s.df, "greater" if higher else "less")
     d = decide(lp)

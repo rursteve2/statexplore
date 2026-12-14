@@ -463,7 +463,14 @@ def fmt_level(level: float) -> str:
     """A confidence / bound level as an exact percentage for labels and headers: 0.95 -> '95%', 0.975 -> '97.5%',
     0.995 -> '99.5%', 0.998 -> '99.8%' (12 significant digits remove binary noise such as 97.49999999999999; v1.5.1
     SX151-FIX2-F4: never rounded to a whole percent, which headed a 97.5% bound '98%')."""
-    return f"{100.0 * float(level):.12g}%"
+    sp = _special(level)
+    if sp is not None:
+        return sp
+    x = float(level)
+    txt = f"{100.0 * x:.12g}"
+    if txt == "100" and x < 1.0:      # a level below 1 is never shown as 100%: add digits until it is not
+        txt = next((t for d in range(13, 18) if (t := f"{100.0 * x:.{d}g}") != "100"), "< 100")
+    return f"{txt}%"
 
 
 def fmt_param(x) -> str:
@@ -478,6 +485,8 @@ def fmt_param(x) -> str:
     sp = _special(x)
     if sp is not None:
         return sp
+    if float(x) == 0.0:
+        return "0"                    # never "-0"
     return f"{float(x):.15g}"
 
 
