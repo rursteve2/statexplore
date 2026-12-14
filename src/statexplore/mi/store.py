@@ -434,10 +434,12 @@ def _require_consent(consent: ExportConsent | None) -> None:
 # Low-level errors of a damaged ZIP container or member (SX150-AUD-023): CRC mismatch / bad headers (BadZipFile),
 # corrupt deflate stream (zlib.error), truncated member (EOFError), unsupported compression or encryption
 # (NotImplementedError / RuntimeError), malformed header fields (struct.error, ValueError, OverflowError), I/O-level
-# failures (OSError, which also covers lzma / bz2 errors) and malformed member records of a manifest read without a
-# trust root (KeyError / TypeError / AttributeError). They are refused as `mi.store.integrity`; nothing is kept.
+# failures (OSError, which also covers lzma / bz2 errors). They are refused as `mi.store.integrity`; nothing is kept.
+# v1.5.1 (G5-N7): malformed member records of the manifest are checked explicitly in `_read_container`, so the
+# programming-error classes (KeyError / TypeError / AttributeError) are no longer caught here: a defect in this code
+# propagates as itself instead of being reported as a damaged archive (fail closed either way: no set is returned).
 _CONTAINER_ERRORS = (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError, struct.error,
-                     ValueError, OverflowError, OSError, KeyError, TypeError, AttributeError)
+                     ValueError, OverflowError, OSError)
 
 
 def _read_member(z: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -> bytes:
@@ -489,7 +491,9 @@ def _read_container(data: bytes, expected_manifest_sha256: str | None,
         if manifest_bytes(mf) != mraw:
             raise MIRefusal("mi.store.integrity", "manifest is not in canonical form")
         declared = mf.get("members") or {}
-        if not isinstance(declared, dict) or not all(isinstance(r, dict) for r in declared.values()):
+        if not isinstance(declared, dict) or not all(
+                isinstance(r, dict) and type(r.get("size")) is int and isinstance(r.get("sha256"), str)
+                for r in declared.values()):
             raise MIRefusal("mi.store.integrity", "member inventory is malformed")
         if set(infos) != set(declared) | {"manifest.json"}:
             extra = sorted(set(infos) - set(declared) - {"manifest.json"})

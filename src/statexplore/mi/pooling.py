@@ -63,8 +63,11 @@ REASONS = {
     "nonestimable_component": "At least one pooled parameter is not estimable; the joint result is withheld.",
     "not_representable": "A pooled quantity (mean, variance or statistic) exceeds the double-precision range: no "
                          "pooled variance, df or test is reported.",
-    "reiter_domain": "The small-sample D1 degrees of freedom (Reiter 2007) are not positive for this complete-data df "
-                     "and between-imputation variability: no reference distribution is reported.",
+    "reiter_domain": "The small-sample D1 degrees of freedom (Reiter 2007) are not defined for this complete-data df "
+                     "and between-imputation variability: the approximation is derived only when the adjusted "
+                     "complete-data df exceeds 4 (1 + a), with a = r k(m - 1) / (k(m - 1) - 2). Here the complete-data "
+                     "df is too small or the between-imputation variability too large, so no reference distribution "
+                     "(F df, p value) is reported for this joint test.",
 }
 
 
@@ -627,11 +630,13 @@ def d1(Q: np.ndarray, U: np.ndarray, df_com: float, *, null: Sequence[float] | N
         if t < 4:
             return _wfail(out, "nonestimable", "reiter_t_lt_4")
         if t == 4:
+            if not reiter_in_domain(r, t, dfc):  # OWN-151-03: the limit is taken inside the derivation domain only
+                return _wfail(out, "nonestimable", "reiter_domain")
             v = 4.0   # limit of Reiter's df as k(m - 1) -> 4 from above (the value mitml 0.4-5 returns)
             out.notes.append("df2 = 4: the limit of the Reiter (2007) df at k(m - 1) = 4.")
         else:
             v = reiter_df(r, t, dfc)
-            if not (v > 0):                     # the expression is negative / undefined here: never an invented df
+            if not (v > 0):                     # outside the derivation domain (c2 <= 0) or undefined: never invented
                 return _wfail(out, "nonestimable", "reiter_domain")
         out.notes.append("df2: Reiter (2007) small-sample degrees of freedom (complete-data df finite).")
     elif r == 0.0:
@@ -655,6 +660,13 @@ def d1(Q: np.ndarray, U: np.ndarray, df_com: float, *, null: Sequence[float] | N
     return out
 
 
+def reiter_in_domain(r: float, t: float, dfc: float) -> bool:
+    """True when the Reiter (2007) df is inside its derivation domain c2 = v* - 4(1 + a) > 0 (OWN-151-03); c2 is
+    formed as in reiter_df."""
+    vstar = (dfc + 1.0) / (dfc + 3.0) * dfc
+    return (vstar - 4.0) - 4.0 * (r * t / (t - 2.0)) > 0.0
+
+
 def reiter_df(r: float, t: float, dfc: float) -> float:
     """Reiter (2007) small-sample denominator df of D1 (mitml 0.4-5 expression) for t = k(m - 1) > 4, finite
     complete-data df `dfc` and average relative increase in variance r >= 0 (SX150-AUD-006):
@@ -664,17 +676,23 @@ def reiter_df(r: float, t: float, dfc: float) -> float:
           + 16 a^2 c1 / c2^3 + 8 a^2 / c2^2],  v = 4 + 1/z.
 
     c1 and c2 are formed as (v* - 2) - 2a and (v* - 4) - 4a, so that they are exact when v* = 2 or 4 (dfc = 3 gives
-    v* = 2 exactly). Limits instead of a division by zero: a = 0 -> z = 1/c2, v = v* (every other term carries a^2,
-    and along a -> 0 with v* = 2 the term 4 a^2 / (c2 c1) = -2a / c2 -> 0 as well); c1 = 0 or c2 = 0 with a > 0 is a
-    pole of z, where v -> 4 (1/z -> 0 from both sides). A result <= 0 or NaN is returned as such: the caller refuses."""
+    v* = 2 exactly).
+
+    Domain (OWN-151-03, owner decision 2026-12-14, reviewer finding G5-N1): the expression is derived by matching
+    moments that exist only when c2 > 0. Outside it (c2 <= 0: complete-data df too small for the between-imputation
+    variability, including r = 0 with v* <= 4, i.e. dfc <= 5) the expression is erratic (negative, or far above v*,
+    e.g. dfc = 10, r = 5, t = 27: 16117 against v* = 8.46), so NaN is returned and the caller refuses with
+    `reiter_domain` (v1.5.0 / mitml returned the expression there). Inside the domain c1 > c2 > 0, every term of z is
+    positive and v > 4. Limits instead of a division by zero: a = 0 -> z = 1/c2, v = v* (every other term carries
+    a^2); |z| beyond the double range (c2 tiny positive, next to the pole c2 = 0) -> v = 4 (1/z -> 0)."""
     a = r * t / (t - 2.0)
     vstar = (dfc + 1.0) / (dfc + 3.0) * dfc
     c1 = (vstar - 2.0) - 2.0 * a
     c2 = (vstar - 4.0) - 4.0 * a
+    if not (c2 > 0.0):                                   # outside the derivation domain (or NaN): refused by caller
+        return math.nan
     if a * a == 0.0:                                     # a = 0, or a^2 below the double range: z = 1/c2
         return 4.0 + c2                                  # = v* - 4a (= v* at a = 0)
-    if c1 == 0.0 or c2 == 0.0:
-        return 4.0
     c0 = 1.0 / (t - 4.0)
     z = (1.0 / c2 + c0 * (a * a * c1 / ((1.0 + a) * (1.0 + a) * c2)) + c0 * (8.0 * a * a * c1 / ((1.0 + a) * c2 * c2)
          + 4.0 * a * a / ((1.0 + a) * c2)) + c0 * (4.0 * a * a / (c2 * c1) + 16.0 * a * a * c1 / (c2 * c2 * c2))

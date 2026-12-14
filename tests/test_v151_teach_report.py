@@ -54,7 +54,9 @@ def test_SX150_AUD_018_fact_line_underflow_no_equals_inequality(style):
 @pytest.mark.parametrize("style", STYLES)
 def test_SX150_AUD_018_fact_line_adjusted_p_bound(style):
     line = render.fact_line(Fact("t", "effect", p=0.2, p_adj=("holm", 0.0)), style, 0.95)
-    assert "= <" not in line and "adjusted p (holm) < 1e-300" in line
+    # fix workstream G5-N5: in APA 7 the adjusted p follows the APA convention (p < .001), not the numfmt floor text
+    want = "adjusted p (holm) < .001" if style == "apa7" else "adjusted p (holm) < 1e-300"
+    assert "= <" not in line and want in line
 
 
 @pytest.mark.parametrize("style", STYLES)

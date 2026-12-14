@@ -726,8 +726,13 @@ def prepare(ds: Any, spec: MIAnalysisSpec, completed: Sequence[pd.DataFrame] | N
     if key == "anova_factorial" and str(opts.get("ss_type", "3")) != "3":
         raise RouteRefusal("refused", "ss_type", METRIC_REFUSALS["mi.option.ss_type"], "mi.option.ss_type")
     if key in ("anova_oneway", "anova_factorial") and str(opts.get("adjust", "holm")) not in MI_ADJUST:
-        raise RouteRefusal("refused", "posthoc_adjust", METRIC_REFUSALS["mi.option.posthoc_tukey"]
-                           + f" (selected: {opts.get('adjust')!r})", "mi.option.posthoc_tukey")
+        if str(opts.get("adjust")).strip().lower() == "tukey":
+            raise RouteRefusal("refused", "posthoc_adjust", METRIC_REFUSALS["mi.option.posthoc_tukey"]
+                               + f" (selected: {opts.get('adjust')!r})", "mi.option.posthoc_tukey")
+        # v1.5.1 (G5-N4): any other value is not a production choice at all: an invalid option, not a Tukey refusal
+        raise RouteRefusal("invalid", "posthoc_adjust", f"Unknown post-hoc adjustment {opts.get('adjust')!r}: pooled "
+                           "ANOVA (MI-R09) accepts Holm, Bonferroni or none (adjust = 'holm', 'bonferroni' or "
+                           "'none').")
     if key == "assoc_table" and opts.get("test", "fisher") != "chisq":
         raise RouteRefusal("refused", "test", METRIC_REFUSALS["mi.option.exact_test"], "mi.option.exact_test")
     if key == "cor_pair" and opts.get("method", "pearson") != "pearson":

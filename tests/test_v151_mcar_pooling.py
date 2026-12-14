@@ -163,6 +163,20 @@ def _d1_inputs(des, dfc, lab):
     return Q, np.tile(np.eye(k), (m, 1, 1))
 
 
+def _c2_exact(des, dfc, lab):
+    """c2 = v* - 4(1 + a) of the Reiter df in exact rationals from the binary64 inputs (U_i = I, so ubar = I).
+    v1.5.1 fix workstream (G5-N1, owner decision OWN-151-03): the df is refused whenever c2 <= 0."""
+    from fractions import Fraction as Fr
+    Q, _U = _d1_inputs(des, dfc, lab)
+    m, k = Q.shape
+    Qf = [[Fr(float(x)) for x in row] for row in Q]
+    qbar = [sum(Qf[i][j] for i in range(m)) / m for j in range(k)]
+    r = (1 + Fr(1, m)) * sum(sum((Qf[i][j] - qbar[j]) ** 2 for i in range(m)) / (m - 1) for j in range(k)) / k
+    t = k * (m - 1)
+    d = Fr(dfc)
+    return (d + 1) / (d + 3) * d - 4 * (1 + r * t / (t - 2))
+
+
 _D1_IDS = [(des, dfc, lab) for des in CASES["d1"]["designs"] for dfc in CASES["d1"]["dfcom"]
            for lab in [f"spread={s:g}" for s in CASES["d1"]["spread"]] + [f"tiny={s:g}" for s in CASES["d1"]["tiny_scale"]]]
 
@@ -173,9 +187,11 @@ def test_SX150_AUD_006_D1_reiter_df_matches_exact_rational_reference(des, dfc, l
     e = EXACT["d1"][cid]
     Q, U = _d1_inputs(des, dfc, lab)
     r = P.d1(Q, U, dfc)
-    if not e["df2_positive"]:
-        # the Reiter expression is <= 0 here: a typed refusal, never an invented df (v1.5.0: reiter_t_lt_4 by
-        # accident of the final check, or ZeroDivisionError)
+    if not e["df2_positive"] or _c2_exact(des, dfc, lab) <= 0:
+        # outside the derivation domain c2 > 0 (OWN-151-03; this includes every point where the expression is <= 0):
+        # a typed refusal, never an invented df (v1.5.0: reiter_t_lt_4 by accident of the final check,
+        # ZeroDivisionError, or the erratic expression value; the fix workstream changed this branch from
+        # "df2 <= 0 only" to "c2 <= 0")
         assert (r.status, r.reason) == ("nonestimable", "reiter_domain") and r.p is None and r.df2 is None
         return
     assert r.ok, (r.status, r.reason)
@@ -183,21 +199,26 @@ def test_SX150_AUD_006_D1_reiter_df_matches_exact_rational_reference(des, dfc, l
     assert _p(r.p, NATIVE["at_exact"]["d1"][cid]["p"])
 
 
-def test_SX150_AUD_006_audit_counterexample_is_the_limit_vstar():
+def test_SX150_AUD_006_audit_counterexample_is_a_typed_refusal_outside_the_domain():
+    # v1.5.1 fix workstream (G5-N1 / OWN-151-03): dfcom = 3 gives v* = (3 + 1)/(3 + 3) * 3 = 2, so c2 = v* - 4 = -2 <= 0
+    # even at a = 0: outside the derivation domain -> typed refusal (the mcar workstream had returned the limit v* = 2)
     r = P.d1(np.tile([1.0, 2.0], (20, 1)), np.tile(np.eye(2), (20, 1, 1)), 3)
-    assert r.ok and r.df2 == 2.0                       # v* = (3 + 1)/(3 + 3) * 3 = 2 exactly (a = 0)
-    assert r.p == pytest.approx(1.0 / (1.0 + 2.5), rel=1e-14)      # P(F(2, 2) > 2.5) = 1 / (1 + 2.5), closed form
+    assert (r.status, r.reason, r.df2, r.p) == ("nonestimable", "reiter_domain", None, None)
     assert NATIVE["d1"]["k2m20|dfcom=3|spread=0"]["df2"] == "NaN"   # mitml divides 0 by 0 here
+    # inside the domain the a = 0 limit is kept: dfcom = 10, v* = 110 / 13
+    r10 = P.d1(np.tile([1.0, 2.0], (20, 1)), np.tile(np.eye(2), (20, 1, 1)), 10)
+    assert r10.ok and r10.df2 == pytest.approx(110 / 13, rel=1e-15)
 
 
-def test_SX150_AUD_006_tiny_r_next_to_vstar_2_is_continuous_where_mitml_jumps_to_4():
+def test_SX150_AUD_006_tiny_r_next_to_vstar_2_is_refused_where_mitml_jumps_to_4():
     """dfcom = 3 (v* = 2) and r = 2.8e-160: mitml forms c1 = v* - 2(1 + a) = 0 (1 + a rounds to 1) and returns 4; the
-    exact value is 2 - O(a). The app forms c1 = (v* - 2) - 2a exactly."""
+    expression's exact value is 2 - O(a). v1.5.1 fix workstream (G5-N1 / OWN-151-03): c2 = -2 - 4a <= 0, outside the
+    derivation domain, so the D1 df is refused (no value, neither mitml's 4 nor the expression's 2)."""
     cid = "k2m20|dfcom=3|tiny=1e-80"
     Q, U = _d1_inputs(CASES["d1"]["designs"][0], 3, "tiny=1e-80")
     r = P.d1(Q, U, 3)
     assert NATIVE["d1"][cid]["df2"] == 4 and _num(EXACT["d1"][cid]["df2"]) == pytest.approx(2.0, rel=1e-12)
-    assert r.ok and r.df2 == pytest.approx(2.0, rel=1e-12)
+    assert (r.status, r.reason) == ("nonestimable", "reiter_domain")
 
 
 def test_SX150_AUD_006_reiter_df_poles_and_limits_closed_form():
@@ -206,16 +227,22 @@ def test_SX150_AUD_006_reiter_df_poles_and_limits_closed_form():
     t = 5
     a = (42.0 / 9.0) / 4.0 - 1.0                    # c2 = 0
     r = a * (t - 2) / t
-    assert P.reiter_df(r, t, dfc) == 4.0
+    # v1.5.1 fix workstream (G5-N1 / OWN-151-03): c2 <= 0 is outside the derivation domain -> NaN (caller refuses);
+    # the mcar workstream had returned the pole limit 4 here and v* = 2 for dfcom = 3
+    assert math.isnan(P.reiter_df(r, t, dfc))
     assert P.reiter_df(0.0, 38, 10.0) == pytest.approx(10 * 11 / 13, rel=1e-15)     # a = 0: v*
-    assert P.reiter_df(0.0, 38, 3.0) == 2.0
-    assert P.reiter_df(1e-300, 38, 3.0) == pytest.approx(2.0, rel=1e-15)
+    assert math.isnan(P.reiter_df(0.0, 38, 3.0))
+    assert math.isnan(P.reiter_df(1e-300, 38, 3.0))
+    a2 = (42.0 / 9.0) / 4.0 - 1.0 - 1e-13             # c2 tiny positive next to the pole: v -> 4 from above
+    assert 4.0 <= P.reiter_df(a2 * (t - 2) / t, t, dfc) < 4.001
 
 
 def test_SX150_AUD_006_positive_control_pf06_regular_values_unchanged():
     # V15-PF06 regular D1 cases are pinned by tests/test_v150_pool_pf06.py; here a direct mitml comparison
     regular = [cid for cid, e in EXACT["d1"].items() if "spread=0.3" in cid or "spread=1|" in cid + "|"
-               if e["df2_positive"] and e["df2_rule"] == "expression" and isinstance(NATIVE["d1"][cid]["df2"], float)]
+               if e["df2_positive"] and e["df2_rule"] == "expression" and isinstance(NATIVE["d1"][cid]["df2"], float)
+               and _c2_exact(next(d for d in CASES["d1"]["designs"] if d["id"] == cid.split("|")[0]),
+                             float(cid.split("|")[1].split("=")[1]), cid.split("|")[2]) > 0]   # G5-N1 domain
     assert len(regular) >= 10
     for cid in regular:
         des = next(d for d in CASES["d1"]["designs"] if d["id"] == cid.split("|")[0])

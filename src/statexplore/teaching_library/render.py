@@ -351,8 +351,9 @@ def fact_line(f: Any, style: str, conf: float | None) -> str:
         parts.append(f"{name}({dtxt}) = {fmt_value(v, 'stat')}" if dtxt else f"{name} = {fmt_value(v, 'stat')}")
     if f.p is not None:     # SX150-AUD-018: a bound is written 'p < 1e-300 (log10 p = ...)', never 'p = < ...'
         parts.append(apa_p(f.p) if style == "apa7" else numfmt.p_phrase(f.p, log10_p=f.log10_p))
-    if f.p_adj is not None and f.p_adj[1] is not None:
-        parts.append(f"adjusted {numfmt.p_phrase(f.p_adj[1])}".replace("adjusted p ", f"adjusted p ({f.p_adj[0]}) ", 1))
+    if f.p_adj is not None and f.p_adj[1] is not None:   # G5-N5: the adjusted p follows the same style as p
+        pa = apa_p(f.p_adj[1]) if style == "apa7" else numfmt.p_phrase(f.p_adj[1])
+        parts.append(f"adjusted {pa}".replace("adjusted p ", f"adjusted p ({f.p_adj[0]}) ", 1))
     return " ".join(parts[:1]) + " " + ", ".join(parts[1:]) if len(parts) > 1 else ""
 
 
