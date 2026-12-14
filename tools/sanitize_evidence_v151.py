@@ -11,13 +11,16 @@ of the public Q1/Q2 archives no longer parsed and 39 manifest lines no longer ve
 
 Identity values are never hard-coded, printed or written: they are read from the environment of the account whose
 evidence it is (USERNAME / COMPUTERNAME / USERPROFILE, as packaging/build.py does) plus an optional private JSON file
-(`--identity-file`, keys "users", "computers", "emails"; keep it outside the repository).
+(`--identity-file`, keys "users", "computers", "emails" and "allowed_folders"; keep it outside the repository).
+"allowed_folders" names extra user folders that are public evidence content (e.g. the folder inside a public fixture
+project); such names are never written in this repository.
 
 sanitize
   * A member that carries no identity is copied unchanged (transform `identity`); a nested ZIP none of whose members
     changes is copied byte for byte, so manifests that list it still verify.
   * Identity occurrences become XML/JSON/CSV-neutral tokens REDACTED-USER / REDACTED-COMPUTER / REDACTED-EMAIL
-    (letters and '-' only). The replacement is made in the raw bytes (encoding, BOM, line endings and every other byte
+    (letters and '-' only); the user name also in its 8.3 short form (STEM~n), Windows account SIDs become
+    REDACTED-SID and the organisation of an `OneDrive - <organisation>` folder becomes REDACTED-ORG. The replacement is made in the raw bytes (encoding, BOM, line endings and every other byte
     are kept), and is then verified format-aware: the original and the derivative are both parsed (XML: ElementTree;
     JSON; JSON Lines; CSV/TSV with csv strict mode) and the derivative must equal the original with the same
     redaction applied to every parsed string (tags, attribute names and values, text, keys, cells). JUnit outcome
@@ -25,6 +28,9 @@ sanitize
   * Every hash manifest (`*SHA256*` / `*SUMS*` text members with `<sha256>  <path>` lines) that lists a changed member
     is re-issued with the derivative's SHA-256 (iterated, so manifests that list manifests are covered). A line that
     did not verify in the ORIGINAL is reported, never silently "fixed".
+  * ZIP metadata is redacted too (archive comment, member comments, directory-entry names); manifest lines written with
+    Windows separators (`sub\\a.xml`) name the member `sub/a.xml`; a manifest line of a redacted member that cannot
+    be re-issued refuses the run (SX-EVID-MANIFEST-NOT-REISSUED).
   * A binary member that carries an identity cannot be redacted safely: the run is refused (SX-EVID-BINARY-IDENTITY),
     nothing is written.
   * The ledger lists every member (nested ZIPs that changed are listed member by member): original path, original
@@ -32,9 +38,11 @@ sanitize
   * The ORIGINAL file is only read; its SHA-256 is checked before and after the run.
 
 verify (strict, any archive, any depth): every XML / JSON / JSON Lines / CSV / TSV member must parse; every manifest
-line must name an existing member with that SHA-256; the privacy scan (packaging/build.py identity patterns and
-decompressed-stream scan, plus the bare user name, the e-mail addresses, any `Users/<name>` folder outside the allow
-list and identities inside parsed XML/JSON strings, e.g. entity-escaped) must be clean. A positive control (the
+line must name an existing member with that SHA-256; the privacy scan (member bytes, member and directory names, ZIP
+archive and member comments; packaging/build.py identity patterns and
+decompressed-stream scan, plus the bare user name and its 8.3 short form, the e-mail addresses, any `Users/<name>` or
+`home/<name>` folder outside the allow list (ASCII or not, 8.3 short names included), Windows account SIDs,
+`OneDrive - <organisation>` folders and identities inside parsed XML/JSON strings, e.g. entity-escaped) must be clean. A positive control (the
 identities planted in raw, escaped, UTF-16, zip and zlib forms) must be detected first, otherwise the scan is invalid.
 Exit status 0 only when everything holds.
 
@@ -60,10 +68,12 @@ from pathlib import Path, PurePosixPath
 
 TOOL_VERSION = "1.0.0"
 REPO = Path(__file__).resolve().parents[1]
-PLACEHOLDERS = {"email": "REDACTED-EMAIL", "computer": "REDACTED-COMPUTER", "user": "REDACTED-USER"}
-# synthetic or public user-folder names that legitimately occur in StatExplore evidence: system folders, the test
-# suite's own synthetic names, the pinned public Test50 fixture's folder (public since beta.1) and the placeholders.
-DEFAULT_ALLOWED_FOLDERS = ("public", "default", "all users", "default user", "probeuser", "me", "vivi_", "<you>",
+PLACEHOLDERS = {"email": "REDACTED-EMAIL", "computer": "REDACTED-COMPUTER", "user": "REDACTED-USER",
+                "sid": "REDACTED-SID", "org": "REDACTED-ORG"}
+# synthetic or generic user-folder names that legitimately occur in StatExplore evidence: system folders, the test
+# suite's own synthetic names and the placeholders. Public evidence content with a real-looking folder name (the pinned
+# public Test50 fixture project) is allowed through the private identity file ("allowed_folders"), never listed here.
+DEFAULT_ALLOWED_FOLDERS = ("public", "default", "all users", "default user", "probeuser", "me", "<you>",
                            "<user>", "redacted-user", "you", "user", "username", "runneradmin")
 MIN_IDENTITY = 5          # shorter values occur inside ordinary words (same rule as tools/sanitize_junit.py)
 XML_EXT = {".xml"}
@@ -73,7 +83,12 @@ CSV_EXT = {".csv": ",", ".tsv": "\t"}
 TEXT_EXT = {".txt", ".md", ".log", ".html", ".htm", ".r", ".py", ".ps1", ".bat", ".cmd", ".ini", ".cfg", ".yaml",
             ".yml", ".toml", ".sh", ".rmd", ".tex", ".keep", ".tmp", ".out", ".err", ".sql", ".js", ".css"}
 MANIFEST_LINE = re.compile(rb"^([0-9a-fA-F]{64})([ \t]+\*?)(.+?)\s*$")
-FOLDER = re.compile(rb"(?i)Users(?:\\+|/|%5C|%2F)([A-Za-z0-9._ <>-]{1,40}?)(?=[\\/%\"',;:)\]\s]|$)")
+# a user folder under Users\ or home/ (Windows, WSL / Linux); the name may contain non-ASCII letters and '~' (8.3)
+_SEP_BEFORE = rb"(?:(?<![A-Za-z0-9])|(?<=%5C)|(?<=%5c)|(?<=%2F)|(?<=%2f))"
+FOLDER = re.compile(rb"(?i)(?:Users|" + _SEP_BEFORE + rb"home)(?:\\+|/|%5C|%2F)((?:[A-Za-z0-9._ <>~-]|[\x80-\xff]){1,64}?)"
+                    rb"(?=[\\/%\"',;:)\]\s]|$)")
+SID = re.compile(rb"S-1-5-21(?:-[0-9]{1,10}){3,4}(?![0-9])")
+ONEDRIVE_ORG = re.compile(rb"(?i)(?<=OneDrive - )([^\\/%\"'<>\r\n]{1,80}?)(?=[\\/%\"'<>\r\n]|$)")
 EMAIL = re.compile(rb"(?i)[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}")
 ALLOWED_EMAIL_DOMAINS = (b"example.com", b"example.org", b"example.net", b"noreply.github.com", b"users.noreply.github.com")
 sha256 = lambda b: hashlib.sha256(b).hexdigest()
@@ -101,6 +116,7 @@ class Identity:
     computers: list[str] = field(default_factory=list)
     emails: list[str] = field(default_factory=list)
     homes: list[str] = field(default_factory=list)
+    allowed_folders: list[str] = field(default_factory=list)
 
     @classmethod
     def load(cls, env: dict | None = None, identity_file: str | None = None) -> "Identity":
@@ -117,7 +133,8 @@ class Identity:
             ident.users += list(data.get("users", []))
             ident.computers += list(data.get("computers", []))
             ident.emails += list(data.get("emails", []))
-        for k in ("users", "computers", "emails", "homes"):
+            ident.allowed_folders += [str(f).lower() for f in data.get("allowed_folders", [])]
+        for k in ("users", "computers", "emails", "homes", "allowed_folders"):
             setattr(ident, k, list(dict.fromkeys(v for v in getattr(ident, k) if v)))
         ident.validate()
         return ident
@@ -139,6 +156,11 @@ class Identity:
                 raise Refused("SX-EVID-IDENTITY-CHARS", "an e-mail value is not a plain address")
 
 
+def short_stem(user: str) -> str:
+    """The 8.3 short-name stem Windows derives from a long account folder name: 'STEPHE~' for 'Stephenson'."""
+    return re.sub(r"[ .]", "", user)[:6].upper() + "~"
+
+
 class Redactor:
     """Byte-level replacement of identity tokens by format-neutral placeholders."""
 
@@ -154,6 +176,11 @@ class Redactor:
         for u in ident.users:
             # digits may follow a user name (name2); letters may not (a longer, different word)
             self.rules.append(("user", re.compile(pre + re.escape(u.encode()) + rb"(?![A-Za-z])", re.I)))
+            # its 8.3 short form (Windows: first six letters without spaces / dots, '~', a number)
+            self.rules.append(("user", re.compile(pre + re.escape(short_stem(u).encode()) + rb"[0-9]{1,6}(?![A-Za-z0-9])",
+                                                  re.I)))
+        self.rules.append(("sid", SID))
+        self.rules.append(("org", ONEDRIVE_ORG))
 
     def redact_bytes(self, data: bytes) -> tuple[bytes, dict]:
         counts = {}
@@ -290,7 +317,9 @@ def manifest_entries(name: str, data: bytes, names: set[str]):
         m = MANIFEST_LINE.match(line.lstrip(b"\xef\xbb\xbf"))
         if not m:
             continue
-        listed = m.group(3).decode("utf-8", "replace").strip().removeprefix("./")
+        # Windows separators normalised: `sub\a.xml` names the member `sub/a.xml` (otherwise the line would keep a stale
+        # hash after redaction and be mistaken for a pre-existing problem)
+        listed = m.group(3).decode("utf-8", "replace").strip().replace("\\", "/").removeprefix("./")
         cands = [str(folder / listed) if str(folder) != "." else listed, listed]
         member = next((c for c in cands if c in names), None)
         yield i, m.group(1).decode().lower(), listed, member
@@ -380,7 +409,10 @@ def sanitize_zip_bytes(raw: bytes, red: Redactor, scanner: "Scanner", container:
                     res.notes.append(f"{container}!{n}: {listed} did not verify in the ORIGINAL (kept as is)")
                     continue
                 now = sha256(out[member][1])
-                if now != listed_hash and listed_hash.encode() in lines[i].lower():
+                if now != listed_hash and now.encode() not in lines[i].lower():     # not re-issued yet
+                    if listed_hash.encode() not in lines[i].lower():
+                        raise Refused("SX-EVID-MANIFEST-NOT-REISSUED", f"{container}!{n}: the line for {listed} cannot "
+                                      "be re-issued for the redacted member; the derivative would carry a stale hash")
                     pos = lines[i].lower().index(listed_hash.encode())
                     lines[i] = lines[i][:pos] + now.encode() + lines[i][pos + 64:]
                     touched = True
@@ -395,9 +427,15 @@ def sanitize_zip_bytes(raw: bytes, red: Redactor, scanner: "Scanner", container:
                     again = True
         if not again:
             break
-    if not changed:
+    # ZIP metadata: the archive comment, member comments and directory-entry names are redacted as well
+    comment_new = red.redact_bytes(comment)[0]
+    meta_changed = comment_new != comment or any(red.redact_bytes(i.comment)[0] != i.comment for i in infos) or \
+        any(red.redact_str(i.filename) != i.filename for i in infos if i.is_dir())
+    if not changed and not meta_changed:
         res.ledger += [_row(container, n, datas[n], n, datas[n], "identity") for n in datas]
         return raw
+    if meta_changed:
+        res.notes.append(f"{container}: ZIP comment / directory-entry identity redacted")
     # secondary references: an original hash of a changed member still quoted in another text member
     for n in changed:
         oh = sha256(datas[n]).encode()
@@ -412,12 +450,12 @@ def sanitize_zip_bytes(raw: bytes, red: Redactor, scanner: "Scanner", container:
             zinfo.compress_type = info.compress_type
             zinfo.external_attr = info.external_attr
             zinfo.create_system = info.create_system
-            zinfo.comment = info.comment
+            zinfo.comment = red.redact_bytes(info.comment)[0]
             if info.is_dir():
                 zo.writestr(zinfo, b"")
                 continue
             zo.writestr(zinfo, out[info.filename][1])
-        zo.comment = comment
+        zo.comment = comment_new
     new_raw = buf.getvalue()
     for n in datas:
         t, c = rows[n]
@@ -526,30 +564,48 @@ class Scanner:
                 pats += self.build.identity_patterns({"USERNAME": u, "COMPUTERNAME": c, "USERPROFILE": ""})
         for h in ident.homes:
             pats += self.build.identity_patterns({"USERPROFILE": h})
-        for label, vals in (("user name", ident.users), ("e-mail", ident.emails)):
+        for label, vals in (("user name", ident.users), ("e-mail", ident.emails),
+                            ("8.3 short path", [short_stem(u) for u in ident.users])):
             for v in vals:
                 for enc in ("utf-8", "utf-16-le", "utf-16-be"):
                     pats.append((label, v.lower().encode(enc)))
         self.pats = list(dict.fromkeys(pats))
-        self.allowed = {a.lower().encode() for a in allowed_folders}
+        self.allowed = {a.lower().encode() for a in tuple(allowed_folders) + tuple(ident.allowed_folders)}
         self.ids_lower = [v.lower() for v in ident.users + ident.computers + ident.emails]
 
     def hits(self, data: bytes, where: str, text: bool = True) -> list[str]:
         """Identity hits in `data` (and in everything compressed inside it). Generic e-mail addresses are looked for in
         text only: random binary bytes (SQLite pages, PNG) contain address-shaped noise."""
         out: list[str] = []
-        self.build._scan(data, self.pats, where, 0, out)
-        for m in FOLDER.finditer(data):
-            name = m.group(1).lower().rstrip(b". ")
-            if name not in self.allowed:
-                out.append(f"{where}: user folder outside the allow list")
-                break
+        self._scan(data, where, 0, out)
         for m in (EMAIL.finditer(data) if text else ()):
             dom = m.group(0).lower().rsplit(b"@", 1)[1]
             if not any(dom == d or dom.endswith(b"." + d) for d in ALLOWED_EMAIL_DOMAINS):
                 out.append(f"{where}: e-mail address")
                 break
         return out
+
+    def _scan(self, data: bytes, where: str, depth: int, out: list[str]) -> None:
+        """packaging/build.py's identity scan (same patterns, same nested-stream walk) plus the structural forms: user
+        folders outside the allow list, Windows SIDs, OneDrive organisation folders - at every depth."""
+        low = data.lower()
+        found = sorted({what for what, b in self.pats if b in low})
+        if found:
+            out.append(f"{where}: {', '.join(found)}")
+        for m in FOLDER.finditer(data):
+            if m.group(1).lower().rstrip(b". ") not in self.allowed:
+                out.append(f"{where}: user folder outside the allow list")
+                break
+        if SID.search(data):
+            out.append(f"{where}: Windows SID")
+        for m in ONEDRIVE_ORG.finditer(data):
+            if m.group(1).strip().upper() != PLACEHOLDERS["org"].encode():
+                out.append(f"{where}: OneDrive organisation folder")
+                break
+        if depth >= self.build._MAX_DEPTH:
+            return
+        for label, inner in self.build._streams(data):
+            self._scan(inner, where + label, depth + 1, out)
 
     def string_hits(self, obj, where: str) -> list[str]:
         for s in _strings(obj):
@@ -565,6 +621,13 @@ class Scanner:
         for u in self.ident.users:
             forms += [("raw user folder", f"C:\\Users\\{u}\\x".encode()), ("escaped", f"C:\\\\Users\\\\{u}\\\\x".encode()),
                       ("utf-16", f"C:\\Users\\{u}\\x".encode("utf-16-le")), ("bare user", f"by {u} today".encode())]
+            forms += [("8.3 short path", f"C:\\Users\\{short_stem(u)}1\\x".encode()),
+                      ("8.3 short path escaped", f"C:\\\\Users\\\\{short_stem(u)}1\\\\x".encode()),
+                      ("home folder", f"/home/{u.lower()}/x".encode()),
+                      ("non-ASCII user folder", "C:\\Users\\Zo\u00eb Probe\\x".encode()),
+                      ("other 8.3 folder", b"C:\\Users\\PROBEP~1\\x")]
+        forms += [("Windows SID", b"owner S-1-5-21-1111111111-2222222222-3333333333-1001 x"),
+                  ("OneDrive organisation", b"C:\\Users\\REDACTED-USER\\OneDrive - Probe Org Ltd\\x")]
         for c in self.ident.computers:
             forms += [("computer", f'hostname="{c}"'.encode())]
         for e in self.ident.emails:
@@ -598,6 +661,14 @@ def verify_bytes(raw: bytes, name: str, scanner: Scanner, expected: list[dict] |
             if z.testzip() is not None:
                 rep["problems"].append(f"{where}: CRC error")
             members = {i.filename: z.read(i) for i in z.infolist() if not i.is_dir()}
+            # ZIP metadata is published too: archive comment, member comments, directory-entry names
+            if z.comment and scanner.hits(z.comment, where + " (archive comment)"):
+                rep["privacy_hits"].append(f"{where}: archive comment")
+            for i in z.infolist():
+                if i.comment and scanner.hits(i.comment, f"{where}!{i.filename} (comment)"):
+                    rep["privacy_hits"].append(f"{where}!{i.filename}: member comment")
+                if i.is_dir() and scanner.hits(i.filename.encode(), f"{where}!{i.filename} (name)"):
+                    rep["privacy_hits"].append(f"{where}!{i.filename}: directory name")
         names = set(members)
         for n, d in members.items():
             rep["members"] += 1
