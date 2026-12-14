@@ -10,8 +10,8 @@ draws graphs with a short plain-English interpretation underneath. It also shows
 statistical code behind every result.
 
 **New in 1.5.1.** A corrective release of 1.5.0 after an independent post-release audit; no new features. The
-application reports version **1.5.1** (window title `StatExplore 1.5.1`); publication status is recorded only in the
-release notes.
+application reports version **1.5.1** (window title `StatExplore 1.5.1`). Download it from the
+[release v1.5.1](https://github.com/rursteve2/statexplore/releases/tag/v1.5.1).
 
 - **Missing data and multiple imputation.** Little's MCAR test no longer depends on the origin or units of the data
   (large offsets gave inaccurate or refused results) and refuses constant or degenerate data with a reason. Text
@@ -38,14 +38,16 @@ release notes.
   decisions and the qualification); registers, workstream notes, superseded-test and historical test-binding records
   in `docs/v1.5.1/`. Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
 
-**Current version: 1.5.0** (December 2026), stable, for Windows x64, distributed as a portable ZIP (no installer).
+**Current version: 1.5.1** (December 2026), stable, for Windows x64, distributed as a portable ZIP (no installer).
+1.5.1 corrects 1.5.0 (see **New in 1.5.1** above and its [release notes](docs/v1.5.1/RELEASE_NOTES_v1.5.1.md)); the
+1.5.0 notes below describe the 1.5 features.
 
 - [Release notes of 1.5.0](docs/v1.5.0/RELEASE_NOTES_v1.5.0.md): new features, compatibility, known limitations and
   refusals, decisions and the qualification.
 - [Registers, workstream notes and the manual acceptance plan](docs/v1.5.0/)
   ([manual_acceptance_v1.5.0.md](docs/v1.5.0/manual_acceptance_v1.5.0.md)).
 
-The program reports version **1.5.0** (window title `StatExplore 1.5.0`); its build metadata carries no candidate label
+The program reports version **1.5.1** (window title `StatExplore 1.5.1`); its build metadata carries no candidate label
 (`_build.json`: `"candidate": null`). A stable 1.5 is distributed **portable-only**; the installer is not published.
 Display scaling, accessibility, installer, upgrade, rollback / uninstall and clean-machine qualification are deferred
 to v1.8 (owner-approved).
@@ -170,11 +172,13 @@ features.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
   deterministically inside the program, and testing adapter 0.9.0.
 
-**Download (1.5.0):** the [release v1.5.0](https://github.com/rursteve2/statexplore/releases/tag/v1.5.0):
-`StatExplore-1.5.0-portable.zip` (unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source
-`statexplore-1.5.0-source.zip`, the acceptance kit `StatExplore-1.5.0-Acceptance-Kit.zip`, the ATA pilot kit
-`StatExplore-1.5.0-ATA-Pilot-Kit.zip`, the Permanent Fixtures v0.17.0, the qualification runner and the qualification
-evidence `StatExplore-1.5.0-Evidence.zip`. Earlier releases (1.4.0 and before) stay on the
+**Download (1.5.1):** the [release v1.5.1](https://github.com/rursteve2/statexplore/releases/tag/v1.5.1):
+`StatExplore-1.5.1-portable.zip` (unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source
+`statexplore-1.5.1-source.zip`, the acceptance kit `StatExplore-1.5.1-Acceptance-Kit.zip`, the ATA pilot kit
+`StatExplore-1.5.1-ATA-Pilot-Kit.zip`, the qualification runner `StatExplore-1.5.1-Qualification-Runner.zip`, the
+qualification evidence `StatExplore-1.5.1-Evidence.zip` and the corrected 1.5.0 evidence
+`StatExplore-1.5.0-Evidence.public-2.zip`. The previous release is
+[v1.5.0](https://github.com/rursteve2/statexplore/releases/tag/v1.5.0); earlier releases (1.4.0 and before) stay on the
 [Releases page](https://github.com/rursteve2/statexplore/releases).
 
 The installer is kept privately and is not published (owner decision 45A-07).
@@ -366,8 +370,8 @@ yourself (see 2B).
 ## 2. Installing and starting StatExplore
 
 ### Download it (for most people)
-1. Go to the **[release v1.5.0](https://github.com/rursteve2/statexplore/releases/tag/v1.5.0)** (all versions: the
-   [Releases page](https://github.com/rursteve2/statexplore/releases)). The stable release is **1.5.0**. It is
+1. Go to the **[release v1.5.1](https://github.com/rursteve2/statexplore/releases/tag/v1.5.1)** (all versions: the
+   [Releases page](https://github.com/rursteve2/statexplore/releases)). The stable release is **1.5.1**. It is
    distributed as a portable zip only; the installer is not published.
 2. Under **Assets**, download **one** of:
    - **`StatExplore-<version>-portable.zip`**: no installation (the primary way to use StatExplore). Right-click ▸

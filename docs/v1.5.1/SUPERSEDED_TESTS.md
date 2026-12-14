@@ -33,6 +33,11 @@ weakened: every inherited digest, count and id is still asserted on the inherite
   kept. This is a replacement, not a widening: `test_v0100` / `test_a6_ata` (`'0.10.0'` replaced by `'0.10.1'`) no
   longer pass on a v1.5.0 tree. In `tests/`: `test_a6_ata.py` (adapter version 0.10.1) and `test_b2_fix.py` (the
   configured runner's second-interpreter module list gains `test_v0101`).
+- README version identity after publication (INT-151-12, 2026-12-14): `tests/test_v150_docs.py::test_Q08_docs_readme_names_the_version_and_tagged_downloads` accepts 1.5.1 as the current version and then requires
+  the 1.5.1 tagged downloads (the v1.5.0 release link and "New in 1.5.0" are still required);
+  `tests/test_f140_docs.py` and `docs/v1.4.0-beta.3/make_registers.py` (`SUCCESSOR_READMES`) accept
+  "**Current version: 1.5.1**" as a successor README, as v1.5.0 did for itself (INT-150-13). Made after the build
+  commit (records commit after publication); the qualified portable of `2d8f5fd` carries the earlier README.
 - Inventory literals: `tests/test_v140a1.py` `345 + 51` became `345 + 51 + 12` (X151); `tests/test_v150_kit.py` `==`
   became membership plus a count of 396 recomputed without X151.
 - `tests/test_v150_docs.py::test_Q08_docs_pass_needs_every_stage_and_every_cited_test`: set-up only (three

@@ -410,7 +410,7 @@ def test_f140_docs_readme_and_notes_state_the_private_candidate_honestly():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     notes = (F / "RELEASE_NOTES_v1.4.0.md").read_text(encoding="utf-8")
     # v1.5.0 (INT-150-13): the stable successor's README names 1.5.0 and keeps the 1.4.0 entry below
-    assert "**Current version: 1.4.0**" in readme or "**Current version: 1.5.0**" in readme
+    assert any(f"**Current version: {v}**" in readme for v in ("1.4.0", "1.5.0", "1.5.1"))   # v1.5.1: INT-151-12
     for stale in ("private stable candidate", "1.3.6 remains the latest", "not published yet", "candidate beta.3) is"):
         assert stale not in readme, stale
     assert "New in 1.4.0 final corrections" in readme and "docs/v1.4.0/RELEASE_NOTES_v1.4.0.md" in readme

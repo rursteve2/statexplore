@@ -542,7 +542,7 @@ README_MARKERS = ("Current version: 1.4.0, candidate beta.3", "New in 1.4.0-beta
 # entry and the other markers stay). The beta.3 record keeps reading "done" for that successor README.
 SUCCESSOR_README = "**Current version: 1.4.0**"   # the state-neutral v1.4.0 README (FAUD-08, F140-QUAL-03)
 # v1.5.0 (decision INT-150-13): a later stable README that keeps the beta.3 history entry and markers is read the same way.
-SUCCESSOR_READMES = (SUCCESSOR_README, "**Current version: 1.5.0**")
+SUCCESSOR_READMES = (SUCCESSOR_README, "**Current version: 1.5.0**", "**Current version: 1.5.1**")   # v1.5.1: INT-151-12
 SCAN_COMMIT = "c87f3f9"     # STALE_PLACEHOLDER_REVIEW.csv line numbers refer to this tree (beta.3 base)
 
 
