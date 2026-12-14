@@ -485,10 +485,10 @@ def _same_member_bytes(problem: str, raw: bytes, new: bytes, cname: str) -> bool
     """True when the member a problem text names (the manifest for a manifest problem) is byte-identical in both."""
     loc = problem.split(" ", 2)[-1] if problem.startswith("manifest ") else problem
     loc = loc.split(": ", 1)[0]
-    parts = loc.split("!")
-    if not parts or parts[0] != cname:
+    if not loc.startswith(cname + "!"):
         return False
-    a, b = _member_at(raw, parts[1:]), _member_at(new, parts[1:])
+    parts = loc[len(cname) + 1:].split("!")       # cname itself may contain "!" (an archive inside an archive)
+    a, b = _member_at(raw, parts), _member_at(new, parts)
     return a is not None and a == b
 
 

@@ -352,3 +352,12 @@ def test_SX150_EVD_001_cli_sanitize_verify_counts(sev, tmp_path):
     assert bad.returncode == 1 and "ParseError" in bad.stdout and "manifest mismatch" in bad.stdout
     c = run("counts", str(dst))
     assert json.loads(c.stdout)["tests"] == 8 and json.loads(c.stdout)["skipped"] == 2
+
+
+def test_SX150_EVD_001_pre_existing_problem_declared_for_archive_inside_archive(sev, ident):
+    """The container name of an archive packed inside the public evidence ZIP contains '!'; the adverse control's
+    pre-existing manifest mismatch must still be recognised as pre-existing (not refused, not fixed)."""
+    new, summary, _r = sev.sanitize_archive(evidence(), "Evidence.zip!E/qualification/Q2.zip", ident)
+    assert [e["problem"] for e in summary["pre_existing_original_problems"]] == [
+        "manifest mismatch Evidence.zip!E/qualification/Q2.zip!ata_adverse/bad_checksum.zip!RESULT_SHA256SUMS.txt: a.txt"]
+    assert oracle_manifest_mismatches(new) == ["ata_adverse/bad_checksum.zip!a.txt"]
