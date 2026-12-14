@@ -103,39 +103,60 @@ def _lgamma_ratio(x: float, b: float) -> float:
     return b * math.log(x) + (x + b - 0.5) * math.log1p(b / x) - b + (c(x + b) - c(x))
 
 
+def _log1p_exp(lv: float) -> float:
+    """log(1 + e^lv) without overflow (lv may exceed the double exponent range of e^lv)."""
+    if lv > 0.0:
+        return lv + math.log1p(math.exp(-lv))
+    return math.log1p(math.exp(lv))
+
+
+_U_MAX = 700.0      # e^u stays finite below this; the integrand is below e^-600 there for every df that can reach here
+
+
 def _log_tail_integral(log_ratio, scale: float) -> float:
-    """log of int_0^inf exp(log_ratio(s)) ds (log_ratio(0) = 0, decreasing) by adaptive quadrature over [0, inf) in
-    pieces of the decay scale; relative accuracy ~1e-13, so the log is exact to ~1e-13 absolute."""
+    """log of int_0^inf exp(log_ratio(t)) dt (log_ratio(0) = 0, decreasing, first-order decay length `scale`) by
+    adaptive quadrature after the substitution t = scale (e^u - 1), which turns both the exponential start and the
+    polynomial tail of the density ratio into an integrand of width O(1) in u (v1.5.1, SX151-POOL-F1: the decay length
+    is passed by the caller, never guessed); relative accuracy ~1e-13, so the log is exact to ~1e-13 absolute."""
     from scipy import integrate
+
+    def g(u: float) -> float:
+        return math.exp(log_ratio(scale * math.expm1(u)) + u)
 
     total = 0.0
     lo = 0.0
-    for hi in (scale, 10 * scale, 100 * scale, 1e4 * scale):
-        v, _ = integrate.quad(lambda s: math.exp(log_ratio(s)), lo, hi, epsabs=0.0, epsrel=1e-13, limit=200)
+    for hi in (0.5, 2.0, 8.0, 32.0, 128.0, 512.0, _U_MAX):
+        v, _ = integrate.quad(g, lo, hi, epsabs=0.0, epsrel=1e-13, limit=200)
         total += v
         lo = hi
-    v, _ = integrate.quad(lambda s: math.exp(log_ratio(s)), lo, math.inf, epsabs=0.0, epsrel=1e-13, limit=200)
-    return math.log(total + v)
+    return math.log(scale) + math.log(total)
 
 
 def _log_sf_t_deep(z: float, df: float) -> float:
     """log P(T_df > z) for a tail that underflows double precision: log density at z plus the log of the integral of
-    the density ratio f(z + s) / f(z) = (1 + s (2z + s) / (df + z^2))^(-(df + 1)/2)."""
+    the density ratio f(z + s) / f(z) = (1 + s (2z + s) / (df + z^2))^(-(df + 1)/2). With s = z t the ratio is
+    (1 + t (2 + t) / c)^(-(df + 1)/2), c = 1 + df / z^2, decay length c / (df + 1) in t; every quantity stays in the
+    double range for any finite z > 0 (z^2 is never formed)."""
     h = (df + 1.0) / 2.0
-    lf = (_lgamma_ratio(df / 2.0, 0.5) - 0.5 * math.log(df * math.pi) - h * math.log1p(z * z / df))
-    den = df + z * z
-    return lf + _log_tail_integral(lambda s: -h * math.log1p(s * (2.0 * z + s) / den), 1.0 / max(z, 1.0))
+    lf = (_lgamma_ratio(df / 2.0, 0.5) - 0.5 * math.log(df * math.pi)
+          - h * _log1p_exp(2.0 * math.log(z) - math.log(df)))
+    c = 1.0 + df / z / z
+    return lf + math.log(z) + _log_tail_integral(lambda t: -h * math.log1p(t * (2.0 + t) / c), c / (2.0 * h))
 
 
 def _log_sf_f_deep(x: float, d1: float, d2: float) -> float:
     """log P(F(d1, d2) > x) for a tail that underflows double precision (density at x times the integral of the
-    density ratio (1 + s/x)^(d1/2 - 1) (1 + d1 s / (d1 x + d2))^(-(d1 + d2)/2))."""
+    density ratio (1 + s/x)^(d1/2 - 1) (1 + d1 s / (d1 x + d2))^(-(d1 + d2)/2)). With s = x t the ratio is
+    (1 + t)^(d1/2 - 1) (1 + r t)^(-(d1 + d2)/2), r = d1 x / (d1 x + d2); decay length 1 / ((d1 + d2) r / 2 - d1/2 + 1)."""
     lb = float(special.gammaln(d1 / 2.0)) - _lgamma_ratio(d2 / 2.0, d1 / 2.0)          # log B(d1/2, d2/2)
-    lf = (0.5 * d1 * math.log(d1 / d2) + (0.5 * d1 - 1.0) * math.log(x)
-          - 0.5 * (d1 + d2) * math.log1p(d1 * x / d2) - lb)
-    den = d1 * x + d2
-    return lf + _log_tail_integral(lambda s: (0.5 * d1 - 1.0) * math.log1p(s / x)
-                                   - 0.5 * (d1 + d2) * math.log1p(d1 * s / den), x / max(1.0, 0.5 * d1 * x))
+    a = 0.5 * d1 - 1.0
+    gg = 0.5 * (d1 + d2)
+    lx = math.log(x)
+    lf = (0.5 * d1 * math.log(d1 / d2) + a * lx - gg * _log1p_exp(math.log(d1) + lx - math.log(d2)) - lb)
+    r = 1.0 / (1.0 + d2 / d1 / x)
+    slope = gg * r - a
+    scale = 1.0 / slope if slope > 0.0 else 1.0
+    return lf + lx + _log_tail_integral(lambda t: a * math.log1p(t) - gg * math.log1p(r * t), scale)
 
 
 def log_p_t(stat: float, df: float, alternative: str = "two.sided") -> float:
@@ -146,6 +167,8 @@ def log_p_t(stat: float, df: float, alternative: str = "two.sided") -> float:
         z = abs(stat)
         if z == 0.0:
             return 0.0
+        if math.isinf(z):                                    # limit of the tail: p = 0 exactly
+            return -math.inf
         if math.isinf(df):
             if z < 1.0:
                 return math.log1p(-math.erf(z / math.sqrt(2.0)))
@@ -301,8 +324,11 @@ def barnard_rubin_df(m: int, b: float, t: float, ubar: float, df_com: float) -> 
     one_minus = ubar / t                                   # = 1 - lambda without cancellation
     tmp = one_minus * (1.0 + df_com) * df_com
     if math.isfinite(tmp):
-        return (m - 1) * tmp / ((df_com + 3.0) * (m - 1) + lam * lam * tmp)
-    # nu_com so large that nu_obs overflows: the same expression divided through by tmp (no inf / inf)
+        num = (m - 1) * tmp
+        if math.isfinite(num):
+            return num / ((df_com + 3.0) * (m - 1) + lam * lam * tmp)
+    # nu_com so large that nu_obs or (m - 1) nu_obs overflows (v1.5.1, SX151-POOL-R01: the window
+    # DBL_MAX / (m - 1) < tmp <= DBL_MAX gave +inf): the same expression divided through by tmp (no inf / inf)
     return (m - 1) / ((df_com + 3.0) / (1.0 + df_com) / df_com / one_minus * (m - 1) + lam * lam)
 
 
@@ -364,6 +390,8 @@ def pool_scalar(Q: Sequence[float], U: Sequence[float], df_com: float, *, null: 
         fmi = lam + 2.0 / (df + 3.0) * (ubar / t)
     se = math.sqrt(t)
     stat = (qbar - float(null)) / se
+    if not math.isfinite(stat):                 # |qbar - null| / se beyond the double range (se subnormal)
+        return _fail(out, "nonestimable", "not_representable", keep=dict(qbar=qbar, ubar=ubar, b=b))
     lp = log_p_t(stat, df, alternative)
     crit = t_quantile(1.0 - (1.0 - level) / 2.0, df)
     out.qbar, out.ubar, out.b, out.t, out.se = qbar, ubar, b, t, se
@@ -711,7 +739,10 @@ def d2(stats_: Sequence[float], k: int) -> WaldTest:
     quasi-likelihood families. Known to be less accurate than D1 / D3 (Li et al. 1991): offered only where they are
     not available."""
     out = WaldTest(status="ok", method="D2")
-    d = [float(x) for x in stats_]
+    try:
+        d = [float(x) for x in stats_]
+    except (TypeError, ValueError):
+        return _wfail(out, "invalid", "nonfinite")
     m = len(d)
     out.m = m
     if m < 2:
@@ -728,6 +759,8 @@ def d2(stats_: Sequence[float], k: int) -> WaldTest:
         sbar = math.fsum(s) / m
         r = (1.0 + 1.0 / m) * math.fsum((x - sbar) * (x - sbar) for x in s) / (m - 1)
         raw = (math.fsum(d) / m / k - (m + 1.0) / (m - 1.0) * r) / (1.0 + r)
+        if not math.isfinite(raw):              # r near the double maximum: the same quantity divided through first
+            raw = math.fsum(d) / m / k / (1.0 + r) - (m + 1.0) / (m - 1.0) / (1.0 + 1.0 / r)
     except OverflowError:
         return _wfail(out, "nonestimable", "not_representable")
     out.F_untruncated = raw

@@ -1268,7 +1268,11 @@ def term_tests(ds: Any, key: str, groups: Any, vp: P.VectorPool) -> list[dict[st
 
 def _assemble_d2(base: dict[str, Any], fits: list[dict[str, Any]]) -> dict[str, Any]:
     """r x c independence: D2 of the per-imputation Pearson chi-square statistics (common k required)."""
-    ks = {int(f.get("stat_df")) for f in fits}
+    try:
+        ks = {int(f.get("stat_df")) for f in fits}
+    except (TypeError, ValueError, OverflowError):   # NA / missing df from a fit: typed, never a crash
+        base.update(status="invalid", reason="nonfinite", message=P.REASONS["nonfinite"])
+        return base
     dims = {tuple(_as_list(f.get("dims"))) for f in fits}
     if len(ks) != 1 or len(dims) != 1:
         base.update(status="refused", reason="incompatible_terms", message="The completed datasets do not have the "
