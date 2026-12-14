@@ -285,7 +285,11 @@ def derive(parent: pathlib.Path, out: pathlib.Path, root: str, token: str, ledge
             f"{sum(r['action'] == 'REDACTED' for r in d.ledger)}; manifests re-issued: "
             f"{sum(r['action'] == 'REISSUED_MANIFEST' for r in d.ledger)}; nested ZIPs rebuilt: "
             f"{sum(r['action'] == 'REBUILT_NESTED_ZIP' for r in d.ledger)}.\n"
-            "These two files are not listed in the parent's SHA256SUMS (added by the derivative).\n")
+            "These two files are not listed in the parent's SHA256SUMS (added by the derivative).\n"
+            f"Secondary references ({len(d.notes)}): text members kept byte-identical (historical ledgers, run logs, "
+            "preflight records) that still quote a parent SHA-256 of a changed or withheld member; the ledger maps "
+            "each such hash to the derivative member. Notes of this run:\n"
+            + "".join(f"  - {n}\n" for n in d.notes))
     buf = io.BytesIO(new)
     with zipfile.ZipFile(buf, "a") as z:
         for nm, body in ((NOTE_NAME, note), (LEDGER_NAME, led)):
