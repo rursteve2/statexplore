@@ -113,7 +113,8 @@ def sensitivity_result(record: dict[str, Any], s: Any, spec: Any, ds: Any, title
     status = _STATUS.get(body.get("status", "ok"), Status.FAILED)
     with numfmt.v14_profile():
         tables = sensitivity_tables(body)
-    msgs = [m for m in [body.get("message", ""), body.get("disclaimer", ""), body.get("label", "")] if m]
+        margin = margin_summary(body)
+    msgs = [m for m in [body.get("message", ""), body.get("disclaimer", ""), body.get("label", ""), margin] if m]
     return AnalysisResult(
         kind=SENSITIVITY_KIND, title=title, engine=EngineInfo("R", "R", {"mice": ""}), script="",
         inputs={"production_key": spec.production_key, "spec": spec.to_dict(), "kind": body.get("kind", ""),
@@ -137,21 +138,61 @@ def _f(x: Any, kind: str = "estimate") -> str:
     return numfmt.fmt_num(records._num(x), kind=kind)
 
 
+def _margin_reference(rec: dict[str, Any]) -> tuple[bool, Any]:
+    """(reference scenario analysed ok?, its stored margin decision)."""
+    ref = (rec.get("plan") or {}).get("reference", 0.0)
+    row = next((r for r in rec.get("scenarios") or [] if r.get("status") == "ok" and r.get("delta") == ref), None)
+    return (row is not None, None if row is None else row.get("margin_decision"))
+
+
+def _has_margin(rec: dict[str, Any]) -> bool:
+    return any("margin_decision" in r for r in rec.get("scenarios") or [])
+
+
+def margin_summary(rec: dict[str, Any]) -> str:
+    """v1.5.1 (G5-N2): one line stating each scenario's stored equivalence / noninferiority decision and whether it
+    changes across the prespecified deltas; empty for records without margin decisions (older records, other routes)."""
+    if rec.get("kind") != "delta" or not _has_margin(rec):
+        return ""
+    parts, seen = [], set()
+    for r in rec["scenarios"]:
+        d = r.get("margin_decision") if r.get("status") == "ok" else r.get("status")
+        parts.append(f"delta = {_f(r['delta'])}: {d or numfmt.NONESTIMABLE}")
+        if r.get("status") == "ok":
+            seen.add(str(d))
+    change = ("the decision CHANGES across the prespecified scenarios" if len(seen) > 1 else
+              "the decision is the same in every analysed scenario")
+    return f"Equivalence / noninferiority decision per scenario: {'; '.join(parts)} ({change})."
+
+
 def sensitivity_tables(rec: dict[str, Any]) -> list[Table]:
-    """Display tables of a sensitivity record (numbers through core.numfmt under the active policy)."""
+    """Display tables of a sensitivity record (numbers through core.numfmt under the active policy). Delta grids of the
+    equivalence / noninferiority routes (rows with a stored margin_decision, v1.5.1) get two additive columns: the
+    scenario's margin decision and whether it differs from the reference scenario's (G5-N2); records without margin
+    decisions display exactly as before."""
     kind = rec.get("kind")
     out: list[Table] = []
     if kind == "delta" and rec.get("scenarios"):
+        margin = _has_margin(rec)
+        ref_ok, ref_dec = _margin_reference(rec)
         rows = []
         for r in rec["scenarios"]:
             if r.get("status") != "ok":
-                rows.append([_f(r["delta"]), r.get("status", ""), "", "", "", "", r.get("reason", "")])
+                rows.append([_f(r["delta"]), r.get("status", ""), "", "", "", "", r.get("reason", "")]
+                            + (["", ""] if margin else []))
                 continue
             iv = numfmt.fmt_interval(records._num(r["estimate"]), records._num(r["ci_low"]), records._num(r["ci_high"]))
-            rows.append([_f(r["delta"]), "ok", iv.estimate, f"[{iv.lower}, {iv.upper}]", _f(r["fmi"], "probability"),
-                         numfmt.fmt_p(r["p"]), "yes" if r.get("significant") else "no"])
-        out.append(Table("Delta-adjusted scenarios (prespecified grid)",
-                         ["delta", "status", "estimate", "CI", "FMI", "p", "CI excludes null"], rows))
+            row = [_f(r["delta"]), "ok", iv.estimate, f"[{iv.lower}, {iv.upper}]", _f(r["fmi"], "probability"),
+                   numfmt.fmt_p(r["p"]), "yes" if r.get("significant") else "no"]
+            if margin:
+                dec = r.get("margin_decision")
+                row += [str(dec) if dec else numfmt.NONESTIMABLE,
+                        numfmt.NONESTIMABLE if not ref_ok else "yes" if dec != ref_dec else "no"]
+            rows.append(row)
+        cols = ["delta", "status", "estimate", "CI", "FMI", "p", "CI excludes null"]
+        if margin:
+            cols += ["margin decision", "margin decision differs from reference delta"]
+        out.append(Table("Delta-adjusted scenarios (prespecified grid)", cols, rows))
         tip = rec.get("tipping") or {}
         trows = []
         for side in ("negative", "positive"):

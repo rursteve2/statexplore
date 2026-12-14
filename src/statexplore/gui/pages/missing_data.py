@@ -2400,6 +2400,8 @@ class MissingDataPage(QWidget):
                             f"{pl.get('rationale') or '-'}."))
         for t in RS.sensitivity_tables(body):
             parts.append(_table(t.columns, t.rows, t.name))
+        if RS.margin_summary(body):
+            parts.append(_p(RS.margin_summary(body), bold=True))
         for key in ("label", "disclaimer", "note", "scale_description"):
             if body.get(key):
                 parts.append(_p(str(body[key])))

@@ -182,7 +182,7 @@ def delta_sensitivity(worker: Any, ds: Any, spec: R.MIAnalysisSpec, plan: Sensit
         base.setdefault("notes", []).append(
             "The tipping table uses the ordinary interval of the difference against 0 ('CI excludes null'), not the "
             "equivalence / noninferiority decision; each scenario's margin decision is recorded with it "
-            "(margin_decision).")
+            "(margin_decision) and shown in the 'margin decision' column.")
     base.update(tipping(rows, float(plan.reference)))
     signs = {math.copysign(1.0, r["estimate"]) for r in rows if r["estimate"] != 0}
     base["sign_reversal"] = len(signs) > 1
