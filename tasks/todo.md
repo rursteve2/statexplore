@@ -1276,3 +1276,41 @@ Helpers E:\sx_v151_work (t_/py_/g_<ws>, BRIEF_COMMON.md).
 - Open for the owner: INT-151-01 .. INT-151-11, SX151-EVID-A02, known limitations; open P4 observations disclosed.
 - Two refreezes were needed (c26acd8 -> 86f4f34 -> 2d8f5fd), both from fresh-context reviews done before qualification
   finished; the second cost one qualification chain (about 2.5 h) but closed 2 P3 source defects and several edge cases.
+
+---
+
+# v1.6.0 — consolidated feature release (former v1.6 + v1.7) — plan (2026-12-14)
+
+Input: owner message + `StatExplore_v1.6.0_Consolidated_Developer_Handoff.zip` (hashes OK) in `E:\sx_v160_work\in`.
+Baseline: v1.5.1 build 2d8f5fd; branch dev/v160 from main 3dab75f. Owner chat decisions OWN-160-01..04
+(`E:\sx_v160_work\OWNER_DECISIONS_CHAT.md`): publish as Latest when all gates green; firewall-block offline test;
+ping owner for idle perf window; 2–3 agents at a time. Workstreams A–K in worktrees `E:\sx_v16_<ws>`, helpers and
+`BRIEF_COMMON.md` in `E:\sx_v160_work`.
+
+## Phase 1 — binding (handoff order step 1)
+- [ ] B1 baseline: download official v1.4.0/v1.5.0/v1.5.1 assets, verify vs Baseline_Assets.csv; ancestry 2d8f5fd
+- [ ] B2 route roster: crosswalk 299 inherited registry rows (final records, not build snapshot) + split 84 matrix rows into production route IDs with CORE/VERIFY disposition
+- [ ] B3 per-route contracts (estimand, defaults, df/uncertainty, refusal ids), predeclared tolerances, PF105–130 allocation
+- [ ] B4 R package register (need vs existing 128; versions, licences, separate pinned library, offline install, ATA lock extension)
+- [ ] B5 owner decision batch (material scope/method only) — send to owner
+- [ ] A0 v1.5.1 closeout actions 1–7 (decision register, records reconciliation, INT-151-11 public derivative, closeout record)
+
+## Phase 2 — implementation (2–3 workstreams at a time)
+- [ ] A infra: derived-variable DAG, questionnaire scoring, longitudinal inspector + reshape, centering (D01–D04); X01 precision; schema versioning
+- [ ] B reliability/scoring R01–R10 + scale assistant
+- [ ] C agreement A01–A09
+- [ ] D PCA/EFA F01–F09
+- [ ] E advanced mixed L01–L05, L09–L12 + structured formula editor
+- [ ] F longitudinal L06–L08 + covariance structures
+- [ ] G multilevel mediation/moderation M01–M05
+- [ ] H research design/power P01–P06
+- [ ] I MI I01–I08 incl. custom contrast GUI, PMM guidance
+- [ ] V AMD V01–V04
+- [ ] J integration: Teaching T01–T05, viz, reporting, guided assistant
+- [ ] PF v0.18.0 campaigns PF105–PF130 (independent references)
+
+## Phase 3 — qualification
+- [ ] kit (408 inherited + new), ATA 1.9.0 ext, runner FQ160, full suite of record (clean source extract, ATA env)
+- [ ] freeze + build; real-display kit; Q1; Q2; offline (firewall, owner admin prompt); matched perf (owner idle window)
+- [ ] fresh-context AI review (G5) — GO/HOLD
+- [ ] registers, release notes, acceptance record, README; publish v1.6.0 Latest (OWN-160-01)
