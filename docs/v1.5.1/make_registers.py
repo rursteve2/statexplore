@@ -758,7 +758,9 @@ D(id="SX151-EVID-A02", kind="OBSERVATION", area="Release packaging: tools/saniti
   "members also for missing-entry problems", root_cause_id="RC-EVID-PACKAGING",
   counted_as="OBSERVATION", fix="tool 1.0.1: a 'manifest missing' problem present with identical text in the "
   "original is declared pre-existing (re-issue never adds or removes listed paths); privacy hits never declarable; "
-  "mismatch / parse errors keep the same-bytes rule; the source zip of the build commit carries tool 1.0.0",
+  "mismatch / parse errors keep the same-bytes rule; in Python source an address-shaped match followed by '(' is the "
+  "matrix-multiplication operator ('@' before a numpy call in inherited runner scripts), not an e-mail address; the source zip "
+  "of the build commit carries tool 1.0.0",
   tests=p(EV, "test_SX151_EVID_A02_"), oracle="hashlib per manifest line; negative control (a new missing entry "
   "still refuses)", red=SCR.format("fix") + "evid_a02_red_tool_1.0.0.txt", green=SCR.format("fix") +
   "evid_a02_green_tool_1.0.1.txt", status="CLOSED", stages=("EVID_PACKAGE", "AI_REVIEW"), notes=N.format("EVID"))

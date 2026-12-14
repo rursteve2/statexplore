@@ -527,3 +527,12 @@ def test_SX151_EVID_A02_privacy_and_mismatch_never_declared_by_text(sev, ident):
     same = [e["problem"] for e in sev.pre_existing_problems(orig, raw, raw, "R.zip")]
     assert same == [orig["problems"][1]]                             # privacy never; mismatch only if bytes identical
     assert sev.pre_existing_problems(orig, raw, changed, "R.zip") == []
+
+
+def test_SX151_EVID_A02_python_matmul_is_not_an_address_but_addresses_still_flagged(sev, ident):
+    scanner = sev.Scanner(ident)
+    code = b"beta = np.linalg.inv(x.T@x)@x.T@y\nr = y-x@np.linalg.lstsq(x, y)[0]\nh = u@np.linalg.inv(s)@u\n"
+    assert scanner.hits(code, "R.zip!alpha5/reference_checks.py") == []
+    # negative controls: a real address in Python source, and the same call text outside Python source
+    assert scanner.hits(b'CONTACT = "someone@example-mail.org"\n', "R.zip!a.py")
+    assert scanner.hits(b"y-x@np.linalg.lstsq(x, y)\n", "R.zip!notes.txt")

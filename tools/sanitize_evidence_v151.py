@@ -592,8 +592,11 @@ class Scanner:
         text only: random binary bytes (SQLite pages, PNG) contain address-shaped noise."""
         out: list[str] = []
         self._scan(data, where, 0, out)
+        py = where.lower().endswith(".py")
         for m in (EMAIL.finditer(data) if text else ()):
             dom = m.group(0).lower().rsplit(b"@", 1)[1]
+            if py and data[m.end():m.end() + 1] == b"(":
+                continue        # Python source: `a@np.linalg.inv(b)` is the matrix-multiplication operator, not an address
             if not any(dom == d or dom.endswith(b"." + d) for d in ALLOWED_EMAIL_DOMAINS):
                 out.append(f"{where}: e-mail address")
                 break
