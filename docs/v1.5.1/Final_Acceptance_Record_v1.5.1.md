@@ -1,16 +1,28 @@
 # StatExplore v1.5.1 — Final acceptance record (corrective candidate)
-Record version: 1.0 (2026-12-14, final records for owner review; structure of the v1.5.0 record) | Owner: the project owner (the owner does **not**
-sign this record) | Independent reviewer: **none.** The technical review is done by a separate fresh-context AI review
+Record version: 1.1 (2026-12-14, post-publication reconciliation after the owner's ratification and closeout directive;
+version 1.0 was the final record for owner review, kept verbatim in section 7 and in git history) | Owner: the project
+owner (the owner does **not** sign this record) | Independent reviewer: **none.** The technical review is done by a separate fresh-context AI review
 agent working for the developer; the qualification runs are operated by an AI operator agent. Neither is independent
 of the developer: this is **not independent human certification**.
 
-**Current decision: HOLD — candidate returned for owner review.** The corrective candidate is build `2d8f5fd`
+**Current decision: PUBLISHED as the Latest release on 2026-12-14 by owner decision (OWN-151-05), ratified with
+conditions on 2026-12-14 (OWN-151-06); not an unconditional acceptance.** The owner accepted the recommendations of
+the independent closure audit with their conditions: INT-151-01, -03, -04, -05, -06, -09 and -10 accepted, INT-151-02
+accepted with validation documentation, INT-151-07, INT-151-08 and SX151-EVID-A02 conditionally accepted (conditions
+outstanding), **INT-151-11 not ratified as-is** (the third-party user-folder identifier must leave the public fixture
+derivatives; new separately versioned derivatives are built and verified but not yet published). INT-151-12,
+SX151-PRIV-OBS-01, SX151-KL-01 and SX151-KL-02 are not named in the directive and stay pending. v1.5.1 is the
+operational baseline for v1.6; no v1.5.2 rebuild was requested; performance and offline stay DEFERRED_OWNER_APPROVED
+for v1.5.1 (not passed) and are mandatory for v1.6. Per-item dispositions, conditions and outstanding status:
+[decision_register_v1.5.1.csv](decision_register_v1.5.1.csv) (columns owner_disposition, owner_conditions,
+outstanding_status); closeout status: `docs/v1.6.0/closeout/CLOSEOUT_RECORD_v1.5.1.md`. The decision line of record
+version 1.0 was "HOLD — candidate returned for owner review" (section 7). The corrective candidate is build `2d8f5fd`
 (`2d8f5fde6b77167f9be5a8b39fc6eef6650d5e15`); it supersedes `c26acd8` (G5 part A fixes) and `86f4f34` (the six
 independent reviews of 2026-12-14 found source defects that were fixed before the refreeze). Its release form is a
 GitHub DRAFT release with the tag on `2d8f5fd` and the qualified `2d8f5fd` bytes as assets (OWN-151-04); after
 reviewing it the owner published it as the Latest release on 2026-12-14 (OWN-151-05), with the assets unchanged.
-Publication does not by itself ratify the integrator defaults, SX151-EVID-A02, SX151-PRIV-OBS-01 or the known
-limitations (still pending). Commits after `2d8f5fd` on
+Publication did not by itself ratify the integrator defaults, SX151-EVID-A02, SX151-PRIV-OBS-01 or the known
+limitations; the owner's ratification followed separately on 2026-12-14 (OWN-151-06, above). Commits after `2d8f5fd` on
 `dev/v151` change only `tools/`, `tests/`, `docs/`, `README.md` and `tasks/` (packaging tool 1.0.1 and records:
 `66eb2c7`, `fb886bf`, `28193d1` and the final records commits); `src/` is byte-identical to the build. Every value
 below comes from the evidence; nothing is reported as a pass without it. Source authority: the corrective handoff (`READ_FIRST.md`,
@@ -100,17 +112,30 @@ uninstall, physical display scaling, accessibility and clean-machine qualificati
 | G3 | regression, history, migration, Q1 / Q2 | suite of record 7515 / 0 failed; ATA pilot and configured run; v1.5.0 public-2 verified | INT-151-06, INT-151-10 | REVIEW_REQUIRED |
 | G4 | performance, resource / cancel, offline | PERF and OFFLINE DEFERRED_OWNER_APPROVED (OWN-151-01, OWN-151-02); resource / cancel / recovery in Q2 | OWN-151-01, OWN-151-02 | DEFERRED_OWNER_APPROVED (part), never PASS |
 | G5 | distinct reviewer audit | part A GO-with-fixes on c26acd8 (`G5_partA_report.md`, SHA-256 `cfae2c0a376b54f503ab55ec11759d7a938cbb6be14a81a240a02a9b5825bafe`); six independent reviews of 2026-12-14 (source findings fixed in `2d8f5fd`); part B GO-with-conditions on the qualification of `2d8f5fd` (`G5_partB/REPORT.md`, SHA-256 `c2b2c69e705bcea25df5015c6a3eaab039463c26119f5904adddbdeb72237c4d`) | — | REVIEW_REQUIRED |
-| G6 | final record and owner publication decision | this record; DRAFT release reviewed and published by the owner (Latest); ratifications pending | OWN-151-04; OWN-151-05 | REVIEW_REQUIRED (owner) |
+| G6 | final record and owner publication decision | this record; DRAFT release reviewed and published by the owner (Latest); ratified with conditions on 2026-12-14, INT-151-11 not ratified as-is, conditions outstanding | OWN-151-04; OWN-151-05; OWN-151-06 | REVIEW_REQUIRED (owner; never PASS while conditions are outstanding) |
 
 The authoritative statuses are in `Gate_Register_v1.5.1.csv` (generated; a gate reads PASS only with evidence for
 every stage it needs).
 
 ## 6. Decision (no signatures)
 - All P0–P2 resolved: [x] — every P0–P2 finding is corrected; every cited test passed in the suite of record of `2d8f5fd`; Q1 / Q2 GO; status CORRECTED_PENDING_VERIFICATION until the owner's review
-- No unapproved P3, no mandatory scope reduction: [ ] — every P3 is corrected; severity downgrades and integrator defaults await owner ratification (INT-151-01 … INT-151-12, SX151-EVID-A02 and the known limitations)
+- No unapproved P3, no mandatory scope reduction: [x] with conditions — every P3 is corrected; the severity downgrades (INT-151-05) and the integrator defaults were ratified on 2026-12-14 (OWN-151-06) except INT-151-11 (not ratified as-is; privacy derivative outstanding) and INT-151-12 (not named; pending); conditions of INT-151-02, -04, -07, -08 and SX151-EVID-A02 are outstanding
 - Two complementary rounds on the exact immutable candidate: [x] — Q1 and Q2 on `2d8f5fd`, raw attempts of the superseded candidates kept
 - Technical recommendation: [x] GO for owner review (G5 part B: GO-with-conditions; its conditions: P2-1 records named the superseded build, corrected here; tag and assets on `2d8f5fd`; owner ratifications; PERF / OFFLINE stay DEFERRED_OWNER_APPROVED) [ ] publication — not the developer's decision
-- Owner review: the candidate was returned for owner review as a DRAFT release (OWN-151-04) and published by the owner as the Latest release on 2026-12-14 (OWN-151-05); ratification of INT-151-01 … INT-151-12, SX151-EVID-A02, SX151-PRIV-OBS-01 and the known limitations: PENDING (owner). The owner does not sign this record.
+- Owner review: the candidate was returned for owner review as a DRAFT release (OWN-151-04) and published by the owner as the Latest release on 2026-12-14 (OWN-151-05); ratification on 2026-12-14 (OWN-151-06): accepted / conditionally accepted as listed above, INT-151-11 not ratified as-is; INT-151-12, SX151-PRIV-OBS-01, SX151-KL-01 and SX151-KL-02 still pending (owner). The owner does not sign this record.
 
 No public release on an incomplete record. Any material change after freeze requires refreeze and the applicable
 cumulative qualification; no post-acceptance rebuild, relabel or repack.
+
+## 7. Record history (post-publication reconciliation)
+| Record version | Date | Decision line | Where |
+|---|---|---|---|
+| 1.0 | 2026-12-14 | "**Current decision: HOLD — candidate returned for owner review.**" (final record for owner review; the commit of the publication, `3dab75f`, added the publication sentence and kept HOLD) | git history: `17a849a`, `3dab75f` (branch `dev/v151`) |
+| 1.1 | 2026-12-14 | PUBLISHED (Latest, OWN-151-05) and ratified with conditions (OWN-151-06); INT-151-11 not ratified as-is | this version (v1.6.0 closeout workstream; records only, no rebuild, no change of any published asset) |
+
+Actual dates: candidate build `2d8f5fd` and qualification Q1 / Q2 on 2026-12-14; GitHub DRAFT release per OWN-151-04
+(decided 2026-12-13); publication as Latest at 2026-12-14T18:15:10Z (OWN-151-05); owner ratification and closeout
+directive 2026-12-14 (OWN-151-06). Reconciliation is records-only: the tag, the published assets and their SHA-256
+values are unchanged (re-verified from the release on 2026-12-14, `docs/v1.6.0/closeout/BASELINE_VERIFICATION.md`). The
+reviewers named in this record remain developer-side fresh-context AI reviewers and the closure audit is a separate AI
+review project: not independent human certification.

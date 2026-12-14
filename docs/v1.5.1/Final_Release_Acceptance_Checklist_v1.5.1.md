@@ -1,7 +1,8 @@
 # StatExplore v1.5.1 — Final release acceptance checklist (corrective candidate)
-Prepared 2026-12-14, final for owner review | Target: corrective candidate `2d8f5fd`, GitHub DRAFT release, published by the owner as Latest on 2026-12-14 (OWN-151-05)
-(OWN-151-04) | **HOLD — candidate qualified and returned for owner review; publication and ratifications are the
-owner's.**
+Prepared 2026-12-14, final for owner review; reconciled 2026-12-14 after publication and ratification | Target: corrective candidate `2d8f5fd`, GitHub DRAFT release (OWN-151-04), published by the owner as Latest on 2026-12-14 (OWN-151-05)
+| **PUBLISHED and ratified with conditions (OWN-151-06); INT-151-11 not ratified as-is; conditions outstanding.** (Status
+line before the reconciliation: "HOLD — candidate qualified and returned for owner review; publication and
+ratifications are the owner's.")
 
 This is a working checklist, not a certification. Binding sources: the corrective handoff (`READ_FIRST.md`,
 `Outstanding_Verification_and_Acceptance.md`), the original v1.5 requirements and the owner decisions
@@ -24,13 +25,13 @@ does not sign it; an unticked box is not done.
 | G3 | regression, history, migration, Q1 / Q2 dispositions | REVIEW_REQUIRED — suite of record 7515 / 0 failed / 251 declared skips; ATA configured 429 + 15, frozen pilot 41 + 2; every REVIEW_REQUIRED stage dispositioned |
 | G4 | performance, resource / cancel, offline | DEFERRED_OWNER_APPROVED (part) — performance and offline deferred (OWN-151-01, OWN-151-02), never PASS; resource / cancel / recovery in Q2 |
 | G5 | distinct reviewer audit | REVIEW_REQUIRED — part A GO-with-fixes on c26acd8 (fixed in 86f4f34); six independent reviews of 2026-12-14 (fixed in 2d8f5fd); part B GO-with-conditions on the qualification of 2d8f5fd |
-| G6 | final record and owner publication decision | REVIEW_REQUIRED (owner) — publication approved (OWN-151-05); ratifications pending |
+| G6 | final record and owner publication decision | REVIEW_REQUIRED (owner) — publication approved (OWN-151-05); ratified with conditions (OWN-151-06), INT-151-11 not ratified as-is |
 
 ## C. Corrections
 - [x] Each finding: red on v1.5.0, green on the corrected tree, independent oracle (`Test_Register_v1.5.1.csv`); positive controls per finding in `defect_register_v1.5.1.csv` (column positive_controls); supplementary native red for SX150-AUD-006 / -015.
 - [x] Tolerances, original results and accepted capabilities preserved; no new R package; `worker.R`, `packages.lock.json` and ATA contracts unchanged; historical records immutable (`HISTORICAL_TEST_BINDING.md`, `SUPERSEDED_TESTS.md`).
 - [x] G5 part A findings N1–N7 dispositioned (OWN-151-03 for N1).
-- [ ] Integrator defaults INT-151-01 … INT-151-12 ratified by the owner — PROPOSED_PENDING_OWNER_RATIFICATION.
+- [ ] Integrator defaults INT-151-01 … INT-151-12 ratified by the owner — partly: OWN-151-06 (2026-12-14) accepts INT-151-01, -03 … -06, -09, -10, accepts INT-151-02 with validation documentation and INT-151-07 / -08 conditionally (conditions outstanding); INT-151-11 not ratified as-is; INT-151-12 not named (pending). Not ticked while conditions are outstanding.
 
 ## D. Qualification
 - [x] Full suite of record on the build tree — full2 on `2d8f5fd`: 7515 tests, 7264 passed, 251 declared skips, 0 failed, 0 errors
@@ -47,4 +48,6 @@ does not sign it; an unticked box is not done.
 ## F. Release
 - [x] GitHub DRAFT release v1.5.1 with the bound assets, tag on `2d8f5fd` (OWN-151-04); reviewed and published by the owner as the Latest release on 2026-12-14, assets unchanged (OWN-151-05).
 - [x] Owner publication decision: published 2026-12-14 (OWN-151-05).
-- [ ] Owner ratification of INT-151-01 … INT-151-12, SX151-EVID-A02, SX151-PRIV-OBS-01 and the known limitations — PENDING (owner); publication does not by itself ratify them.
+- [ ] Owner ratification of INT-151-01 … INT-151-12, SX151-EVID-A02, SX151-PRIV-OBS-01 and the known limitations — given with conditions on 2026-12-14 (OWN-151-06; per-item columns in `decision_register_v1.5.1.csv`); INT-151-11 not ratified as-is (new privacy derivatives built and verified, not yet published); INT-151-12, SX151-PRIV-OBS-01, SX151-KL-01 / -02 not named (pending); known limitations kept as backlog (`docs/v1.6.0/closeout/CARRY_FORWARD.md`). Not ticked while conditions are outstanding.
+- [x] Closure audit preserved as evidence (`closure_audit/`, archive SHA-256 `f24984085be2a3941dd1347cac424e80cdbe907c5ed93178abd04678db931a3a`).
+- [x] Performance / offline deferrals recorded as not passed; mandatory for v1.6 (no carried deferral).
