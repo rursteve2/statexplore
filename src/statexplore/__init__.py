@@ -1,6 +1,6 @@
 """StatExplore: exploratory statistical model discovery and teaching studio."""
-__version__ = "1.5.0"
+__version__ = "1.5.1"
 # Qualification candidate label (owner decision 2026-12-09, Beta.2 directive §11): the build reports the version it
 # would be promoted as; the candidate it was qualified as is recorded only here and in _build.json ("candidate").
-__candidate__ = None   # stable metadata set before freeze (v1.4.0 owner directive 2026-12-10 §8.5, kept for v1.5.0): the
+__candidate__ = None   # stable metadata set before freeze (v1.4.0 owner directive 2026-12-10 §8.5, kept for v1.5.0 and v1.5.1): the
 # qualified bytes are published unchanged, so no candidate label is embedded
