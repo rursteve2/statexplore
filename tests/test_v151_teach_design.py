@@ -238,3 +238,20 @@ def test_SX151_TEACH_A01_equivalence_full_script_counts_exact(tmp_path):
     out = _rscript(rep["r_code"], tmp_path)
     checks = [x for x in out.splitlines() if x.startswith("check ")]
     assert checks and all(": OK " in x for x in checks), checks
+
+
+def test_SX150_AUD_015_fixture_expectations():
+    """tests/fixtures/v151/SX150-AUD-015/expected.json (independent integer arithmetic, see its README): the app's
+    counts at the fixture n equal the fixture's per-arm counts."""
+    import json
+
+    fx = json.loads((Path(__file__).parent / "fixtures" / "v151" / "SX150-AUD-015" / "expected.json").read_text())
+    for name, c in fx.items():
+        spec = DesignSpec(**c["spec"])
+        rep = report(spec, c["n"])["power_at_n"]
+        want = c["expected"]
+        assert rep["counts"]["recruited"] == sum(want["recruited"]), name
+        if spec.design in ("two_t", "two_prop"):
+            assert rep["counts"]["n2"] == want["analysable"][1], name
+        if "clusters" in want:
+            assert rep["cluster"]["clusters_per_arm"] == want["clusters"], name
