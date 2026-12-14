@@ -1217,3 +1217,31 @@ Work dir `E:\sx_v150_work` (BRIEF_COMMON.md, mkwt/mkpin/mkhelpers, t_/py_/g_<ws>
 - running: suite of record on pin3 (d379a4d, full3.bat); FQ150 binding steps 1-6
 - next: kit 396 real display + N1, ATA configured + pilot, PF17 500 reps, owner idle window (perf calibration -> seal ->
   PERF timing), Q1, Q2, offline (elevation), fresh AI review, registers fill, publish
+
+# v1.5.1 — consolidated corrective (post-release audit of v1.5.0, build 241076d)
+
+Input: `E:\Downloads\StatExplore_v1.5.1_Developer_and_AI_Agent_Message.md` + `..._Consolidated_Independent_Audit_and_Correction_Handoff.zip`
+(unpacked, SHA256SUMS OK, in E:\sx_v151_work\in). 23 source findings SX150-AUD-001..023 + SX150-EVD-001.
+Owner answers 2026-12-13: GitHub DRAFT release only (v1.5.0 stays Latest; owner decides publication); offline firewall
+test DEFERRED (owner-approved); matched performance DEFERRED (owner-approved).
+
+Integration branch dev/v151 (E:\sx_v151_integ) from main 6cb4473; baseline pin E:\sx_v151_base (241076d, read-only).
+Helpers E:\sx_v151_work (t_/py_/g_<ws>, BRIEF_COMMON.md).
+
+## Phase 1 — workstreams (branches v151/<ws>, worktrees E:\sx_v151_<ws>)
+- [ ] mcar: AUD-001, 002, 003, 004, 005, 006, 010 (+ adjacent pooling numerics)
+- [ ] routes: AUD-007, 008, 009, 011, 012, 013, 014 (+ sensitivity lock binding, PMM guidance V150-PF17-01)
+- [ ] teach: AUD-015, 016, 017, 018, 019 (+ V150-REV-05/06/09 dispositions, SIM11 scope label)
+- [ ] store: AUD-020, 021, 022, 023 (+ native MI storage lifecycle, old projects, Parquet/Qt tests)
+- [ ] evid: EVD-001 (format-aware sanitizer, public-2 derivative of v1.5.0 evidence, ledger, placeholders)
+## Phase 2 — integration
+- [ ] merge branches, resolve conflicts, version 1.5.1, kit contract SX-ACC-1.5.1-1 (+ corrective checks), ATA additions
+- [ ] full suite of record on pinned clean extract (ATA env set), red-on-241076d evidence collected
+- [ ] V150-MIGUI-02 / V150-TEACH-OBS-01 / F140-QUAL-01 dispositions
+## Phase 3 — freeze + qualification
+- [ ] frozen build, self-test, provenance; kit real display; ATA configured + pilots; FQ runner rebind; Q1, Q2
+- [ ] performance + offline: owner-approved deferrals (record, not pass)
+- [ ] fresh-context AI review (corrections + evidence) → dispositions
+## Phase 4 — records + delivery
+- [ ] docs/v1.5.1: defect register, traceability, red/green, release notes, gate/decision/test/run registers, acceptance record
+- [ ] consolidated correction/evidence ZIP + SHA256SUMS; README; push dev/v151; GitHub DRAFT release v1.5.1
