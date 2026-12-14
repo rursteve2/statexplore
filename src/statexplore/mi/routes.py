@@ -1288,7 +1288,7 @@ def _assemble_d2(base: dict[str, Any], fits: list[dict[str, Any]]) -> dict[str, 
                     "comparable.")
         return base
     k = ks.pop()
-    t = P.d2([float(f.get("stat")) for f in fits], k)
+    t = P.d2([f.get("stat") for f in fits], k)       # d2 converts: NA / missing statistic -> typed (SX151-POOL-R2-6)
     base["joint_tests"] = [{"name": "independence (D2 of Pearson chi-square)", **t.to_dict()}]
     base["terms"] = []
     base["scale"] = "chi-square statistics"

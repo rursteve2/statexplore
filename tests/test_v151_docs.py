@@ -417,12 +417,12 @@ def test_V151_docs_privacy_no_user_paths_or_e_mails(g):
 
 
 def test_V151_docs_severity_totals_stated_and_equal_to_the_register():
-    """36 unique new root causes (P2 9, P3 21, P4 6), recounted from the register and stated in the release records."""
+    """37 unique new root causes (P2 9, P3 22, P4 6), recounted from the register and stated in the release records."""
     new = [r for r in _read("defect_register_v1.5.1.csv")
            if r["counted_as"] == "NEW_DEFECT"]
     grade = [re.match(r"P([0-4])", r["actual_severity"]).group(1) for r in new]
     assert (len(new), grade.count("2"), grade.count("3"), grade.count("4"), grade.count("0") + grade.count("1")) == \
-        (36, 9, 21, 6, 0)
-    totals = "36 unique new root causes: P2 9, P3 21, P4 6"
+        (37, 9, 22, 6, 0)
+    totals = "37 unique new root causes: P2 9, P3 22, P4 6"
     for name in ("RELEASE_NOTES_v1.5.1.md", "Final_Acceptance_Record_v1.5.1.md"):
         assert totals in (D / name).read_text(encoding="utf-8"), name

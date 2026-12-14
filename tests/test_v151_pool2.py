@@ -169,3 +169,147 @@ def test_SX151_POOL_F7_route_d2_missing_df_typed():
     fits = [{"stat": 3.0, "stat_df": None, "dims": [2, 2]}, {"stat": 4.0, "stat_df": None, "dims": [2, 2]}]
     out = routes._assemble_d2(base, fits)
     assert (out["status"], out["reason"]) == ("invalid", "nonfinite") and out["message"]
+
+
+# ------------------------------------------------------------------------- pooling review follow-ups (SX151-POOL-R2)
+# Second fresh-context review of the SX151-POOL-F1 fix (fable_pool2): oracles are the 60-digit Decimal incomplete-beta
+# series (fixture expected_r2_decimal.json, gen_expected_r2.py + oracle_decimal.py) and native R (expected_r2_R.json,
+# gen_expected_r2.R); no application code in either generator.
+
+_FIXDIR = Path(__file__).parent / "fixtures" / "v151" / "pool2"
+FIX_D = json.loads((_FIXDIR / "expected_r2_decimal.json").read_text("utf-8"))
+FIX_R = json.loads((_FIXDIR / "expected_r2_R.json").read_text("utf-8"))
+
+
+def _rel(a: float, b: float) -> float:
+    return abs(a - b) / max(1.0, abs(b))
+
+
+@pytest.mark.parametrize("row", FIX_D["f_switch"], ids=lambda r: f"x{r['x']:.6g}_{r['d1']:g}_{r['d2']:g}")
+def test_SX151_POOL_R2_1_f_tail_exact_where_scipy_fdtrc_fails(row):
+    """p between ~1e-310 and 1e-180: scipy fdtrc returns 0 or is off by up to 0.7 in log p below ~1e-250; the switch
+    to the exact integral is at 1e-230 (continuity of log p across it)."""
+    got = P.log_p_f(row["x"], row["d1"], row["d2"])
+    assert _rel(got, float(row["log_sf"])) <= 1e-12, (got, row["log_sf"])
+
+
+def test_SX151_POOL_R2_1_f_continuous_across_the_switch():
+    d1, d2 = 79.14493869587903, 93946.88139290085
+    lo, hi = 10.0, 40.0                           # x where scipy fdtrc crosses the switch level
+    from scipy import special
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if special.fdtrc(d1, d2, mid) > P._TINY_F:
+            lo = mid
+        else:
+            hi = mid
+    a, b = P.log_p_f(lo, d1, d2), P.log_p_f(hi, d1, d2)
+    assert abs(a - b) <= 1e-10 * abs(b), (a, b)
+
+
+@pytest.mark.parametrize("row", FIX_D["t_tiny_df"], ids=lambda r: f"z{r['z']:.3g}_df{r['df']:g}")
+def test_SX151_POOL_R2_2_t_tiny_df_huge_statistic_complete_tail(row):
+    """df near 0: the tail decays like z^-df, so P(T > 2.4e249) at df 0.001 is 0.28; the double tail function
+    underflows falsely (z^2 overflows) and a quadrature truncated at a finite abscissa understated it (-1.79 vs -0.58
+    two-sided)."""
+    got = P.log_p_t(row["z"], row["df"], "greater")
+    assert _rel(got, float(row["log_sf"])) <= 1e-12, (got, row["log_sf"])
+
+
+@pytest.mark.parametrize("row", FIX_D["f_tiny_df2"], ids=lambda r: f"x{r['x']:.3g}_{r['d1']:g}_{r['d2']:g}")
+def test_SX151_POOL_R2_2_f_tiny_df2_huge_statistic_complete_tail(row):
+    got = P.log_p_f(row["x"], row["d1"], row["d2"])
+    assert _rel(got, float(row["log_sf"])) <= 1e-12, (got, row["log_sf"])
+
+
+@pytest.mark.parametrize("row", FIX_R["chisq"], ids=lambda r: f"x{r['x']:.3g}_{r['d1']:g}")
+def test_SX151_POOL_R2_3_f_below_mode_at_huge_df2_no_exception(row):
+    """scipy fdtr / fdtrc are wrong at df2 = 1e300 below / near the mode; the exact integral is defined only for an
+    upper tail beyond the mode: F(d1, 1e300) is chi-square(d1) / d1 to double precision there (R pchisq)."""
+    got = P.log_p_f(row["x"], row["d1"], row["d2"])
+    assert abs(got - row["log_sf"]) <= 1e-12 * max(1.0, abs(row["log_sf"])) + 1e-300, (got, row["log_sf"])
+
+
+@pytest.mark.parametrize("args", [(1.7782794100389227e161, 1e100, 10.0), (1.0, 1e100, 1e154)])
+def test_SX151_POOL_R2_4_huge_numerator_df_never_a_silent_value(args):
+    """df1 = 1e100: the log density cancels terms of size ~1e102 (v1.5.1 candidate returned log p = +4.97e86, p > 1):
+    not representable -> NaN, which every caller turns into a typed refusal."""
+    got = P.log_p_f(*args)
+    assert math.isnan(got), got
+
+
+@pytest.mark.parametrize("row", FIX_R["lbeta"], ids=lambda r: f"{r['p']:g}_{r['q']:g}")
+def test_SX151_POOL_R2_4_log_beta_huge_argument_matches_R(row):
+    got = P._log_beta(row["p"], row["q"])
+    assert _rel(got, row["lbeta"]) <= 1e-13, (got, row["lbeta"])
+
+
+def test_SX151_POOL_R2_4_d1_with_unrepresentable_p_is_typed(monkeypatch):
+    import numpy as np
+    monkeypatch.setattr(P, "log_p_f", lambda *a: math.nan)
+    Q = np.array([[1.0, 2.0], [1.1, 2.2], [0.9, 1.9]])
+    U = np.array([np.eye(2) * 0.01] * 3)
+    w = P.d1(Q, U, math.inf)
+    assert (w.status, w.reason) == ("nonestimable", "not_representable")
+    w2 = P.d2([3.0, 4.0, 5.0], 2)
+    assert (w2.status, w2.reason) == ("nonestimable", "not_representable")
+
+
+def test_SX151_POOL_R2_5_barnard_rubin_df_zero_is_typed_not_a_crash():
+    """1 - lambda = ubar / t = 1e-300 / 4e285 underflows to 0: the df (mathematically ~1e-584) is not representable;
+    v1.5.0 and the v1.5.1 candidate raised ValueError (math domain error) from log(0)."""
+    s = P.pool_scalar([1e150, 1e150, 1.0000001e150], [1e-300] * 3, 30.0)
+    assert (s.status, s.reason) == ("nonestimable", "not_representable")
+    assert s.p is None and s.ci_low is None
+    vp = P.pool_vector([[1e150], [1e150], [1.0000001e150]], [[[1e-300]]] * 3, 30.0, ["x"])
+    assert (vp.status, vp.reason) == ("nonestimable", "nonestimable_component")
+
+
+def test_SX151_POOL_R2_5_positive_control_same_data_asymptotic_df():
+    s = P.pool_scalar([1e150, 1e150, 1.0000001e150], [1e-300] * 3, math.inf)
+    assert s.ok and s.df > 0 and 0.0 < s.p <= 1.0
+
+
+@pytest.mark.parametrize("row", FIX_R["normal"], ids=lambda r: f"z{r['z']:g}")
+def test_SX151_POOL_R2_6_t_df_beyond_5_7e307(row):
+    """log(df pi) overflowed for df > 5.7e307 (log p -inf); df = 1e308 is the normal limit to double precision."""
+    got = P.log_p_t(row["z"], row["df"], "greater")
+    assert _rel(got, row["log_sf"]) <= 1e-12, (got, row["log_sf"])
+
+
+def test_SX151_POOL_R2_6_f_infinite_statistic_limit():
+    assert P.log_p_f(math.inf, 3.0, 10.0) == -math.inf
+    assert P.log_p_f(math.inf, 3.0, math.inf) == -math.inf
+    # chi-square reference with df1 x beyond the double range: log p = -df1 x / 2 + O(log x) < -DBL_MAX (was NaN)
+    assert P.log_p_f(1.7976931348623157e308, 2.0, math.inf) == -math.inf
+
+
+@pytest.mark.parametrize("k", ["x", None, 1.5, 0])
+def test_SX151_POOL_R2_6_d2_bad_k_typed(k):
+    w = P.d2([3.0, 4.0, 5.0], k)
+    assert (w.status, w.reason) == ("invalid", "k")
+
+
+@pytest.mark.parametrize("stat", [None, "NA"])
+def test_SX151_POOL_R2_6_route_d2_non_numeric_statistic_typed(stat):
+    from statexplore.mi import routes
+    base = {"notes": [], "status": "ok", "reason": "", "message": ""}
+    fits = [{"stat": stat, "stat_df": 1, "dims": [2, 2]}, {"stat": 4.0, "stat_df": 1, "dims": [2, 2]}]
+    out = routes._assemble_d2(base, fits)
+    assert out["joint_tests"][0]["status"] == "invalid" and out["joint_tests"][0]["reason"] == "nonfinite"
+
+
+@pytest.mark.parametrize("args", [(3.0, 10.0), (40.0, 5.0), (1e10, 0.5), (8.0, 1e6)])
+def test_SX151_POOL_R2_positive_control_t_body_bit_identical(args):
+    """Body of the t distribution: the value is the double tail function's, unchanged (bit for bit)."""
+    from scipy import special
+    z, df = args
+    assert P.log_p_t(z, df, "two.sided") == math.log(2.0 * float(special.stdtr(df, -z)))
+
+
+@pytest.mark.parametrize("args", [(3.0, 2.0, 10.0), (50.0, 5.0, 100.0), (1e3, 1.0, 1e4), (8.0, 72.0, 1235.3)])
+def test_SX151_POOL_R2_positive_control_f_body_bit_identical(args):
+    from scipy import special
+    x, d1, d2 = args
+    v = float(special.fdtrc(d1, d2, x))
+    assert v > P._TINY_F and P.log_p_f(x, d1, d2) == math.log(v)

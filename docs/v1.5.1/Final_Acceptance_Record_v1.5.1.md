@@ -34,10 +34,11 @@ reproduction on 241076d, reachability, root cause, fix, red / green tests and ev
 findings that share a root cause point to the primary row (no root cause counted twice); known limitations and carried
 items are kept apart.
 
-Totals (defect register, one row per root cause): 36 unique new root causes: P2 9, P3 21, P4 6 (24 audit findings +
-5 new root causes found by the workstreams + 7 found by the independent audits of 2026-12-14: SX151-POOL-F1,
-SX151-POOL-F7, SX151-MI-D4, SX151-MI-D7, SX151-MI-C2, SX151-MI-C6, SX151-EDU-C8). 48 further rows are not counted
-here: 23 share one of these root causes, 11 are observations, 3 are known limitations and 11 are carried from v1.5.0.
+Totals (defect register, one row per root cause): 37 unique new root causes: P2 9, P3 22, P4 6 (24 audit findings +
+5 new root causes found by the workstreams + 8 found by the independent audits of 2026-12-14: SX151-POOL-F1,
+SX151-POOL-F7, SX151-MI-D4, SX151-MI-D7, SX151-MI-C2, SX151-MI-C6, SX151-EDU-C8, SX151-POOL-R2-1). 54 further rows
+are not counted here: 28 share one of these root causes, 12 are observations, 3 are known limitations and 11 are
+carried from v1.5.0.
 
 | Group | Actual severity | Root cause / correction and red evidence | Green evidence | Status |
 |---|---|---|---|---|

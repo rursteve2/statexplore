@@ -86,7 +86,12 @@ def _inf(x: float) -> Any:
 
 # ----------------------------------------------------------------------------------------------- tail functions
 
-_TINY = 1e-280          # below this a double tail probability is replaced by the log-scale evaluation
+_TINY = 1e-280          # t: below this a double tail probability is replaced by the log-scale evaluation
+# F: scipy fdtrc is not reliable far into the tail: on a 12,369-point grid (df1 0.3-316, df2 2-1e20, p 1e-300 to
+# 1e-150) it returns 0 or a log p off by up to 4e-4 relative at p <= 1e-250, and is accurate to ~1e-11 above
+# (SX151-POOL-R2-1; reviewer case df1 79, df2 93947: p 2x too large at 1e-259). The exact log-scale integral is used
+# from 1e-230 down (20 decades of margin; checked against an independent 60-digit incomplete-beta oracle).
+_TINY_F = 1e-230
 
 
 def _lgamma_ratio(x: float, b: float) -> float:
@@ -103,6 +108,13 @@ def _lgamma_ratio(x: float, b: float) -> float:
     return b * math.log(x) + (x + b - 0.5) * math.log1p(b / x) - b + (c(x + b) - c(x))
 
 
+def _log_beta(p: float, q: float) -> float:
+    """log B(p, q) = lgamma(min) - [lgamma(max + min) - lgamma(max)]: the ratio is taken on the LARGER argument, so
+    that a huge argument never cancels against lgamma of a nearly equal huge sum (SX151-POOL-R2-4)."""
+    lo, hi = (p, q) if p <= q else (q, p)
+    return float(special.gammaln(lo)) - _lgamma_ratio(hi, lo)
+
+
 def _log1p_exp(lv: float) -> float:
     """log(1 + e^lv) without overflow (lv may exceed the double exponent range of e^lv)."""
     if lv > 0.0:
@@ -110,60 +122,136 @@ def _log1p_exp(lv: float) -> float:
     return math.log1p(math.exp(lv))
 
 
-_U_MAX = 700.0      # e^u stays finite below this; the integrand is below e^-600 there for every df that can reach here
+_U_END = 700.0      # quadrature range in u (t = scale (e^u - 1)); beyond it the closed-form power-law remainder
+_T_LOG = 1e150      # ratios are evaluated from log t above this t (t (2 + t), r t would overflow further out)
+_LOG_REL_ERR = math.log(1e-14)       # the closed-form remainder is used only where its relative error is below this
 
 
-def _log_tail_integral(log_ratio, scale: float) -> float:
-    """log of int_0^inf exp(log_ratio(t)) dt (log_ratio(0) = 0, decreasing, first-order decay length `scale`) by
-    adaptive quadrature after the substitution t = scale (e^u - 1), which turns both the exponential start and the
-    polynomial tail of the density ratio into an integrand of width O(1) in u (v1.5.1, SX151-POOL-F1: the decay length
-    is passed by the caller, never guessed); relative accuracy ~1e-13, so the log is exact to ~1e-13 absolute."""
+def _log_tail_integral(lr_u, log_scale: float, log_rest) -> float:
+    """log of int_0^inf exp(log_ratio(t)) dt (log_ratio(0) = 0, decreasing from 0) as the quadrature of
+    int_0^T after the substitution t = scale (e^u - 1), u in [0, _U_END] (which turns both the exponential start and
+    the polynomial tail of the density ratio into an integrand of width O(1) in u; SX151-POOL-F1: the decay length
+    `scale` is passed by the caller), PLUS the exact closed-form power-law remainder int_T^inf (SX151-POOL-R2-2: for a
+    df near 0 the ratio decays like t^-(1 + df) and int_T^inf is the dominant part; truncating at T understated the
+    tail). `lr_u(u)` is the log ratio at t(u); `log_rest(u_end, log_head)` the log remainder, -inf where negligible, NaN
+    where it is neither negligible nor accurately known (the caller then refuses). Relative accuracy ~1e-13."""
     from scipy import integrate
 
     def g(u: float) -> float:
-        return math.exp(log_ratio(scale * math.expm1(u)) + u)
+        return math.exp(lr_u(u) + u)
 
     total = 0.0
     lo = 0.0
-    for hi in (0.5, 2.0, 8.0, 32.0, 128.0, 512.0, _U_MAX):
+    for hi in (0.5, 2.0, 8.0, 32.0, 128.0, 512.0, _U_END):
         v, _ = integrate.quad(g, lo, hi, epsabs=0.0, epsrel=1e-13, limit=200)
         total += v
         lo = hi
-    return math.log(scale) + math.log(total)
+    head = log_scale + math.log(total)
+    rest = log_rest(_U_END, head)
+    if math.isnan(rest):
+        return math.nan
+    if rest == -math.inf:
+        return head
+    return max(head, rest) + math.log1p(math.exp(-abs(head - rest)))
+
+
+def _log_t_of_u(log_scale: float, u: float) -> float:
+    return log_scale + math.log(math.expm1(u))
+
+
+def _negligible(lr_end: float, log_t_end: float, log_head: float) -> bool:
+    """The integrand at the end of the quadrature range, times its abscissa, is e^-40 below the integral so far."""
+    return lr_end + log_t_end < log_head - 40.0
 
 
 def _log_sf_t_deep(z: float, df: float) -> float:
-    """log P(T_df > z) for a tail that underflows double precision: log density at z plus the log of the integral of
-    the density ratio f(z + s) / f(z) = (1 + s (2z + s) / (df + z^2))^(-(df + 1)/2). With s = z t the ratio is
-    (1 + t (2 + t) / c)^(-(df + 1)/2), c = 1 + df / z^2, decay length c / (df + 1) in t; every quantity stays in the
-    double range for any finite z > 0 (z^2 is never formed)."""
+    """log P(T_df > z) for a tail that underflows double precision (or where the double tail function underflows
+    falsely: z^2 beyond the double range): log density at z plus the log of the integral of the density ratio
+    f(z + s) / f(z) = (1 + s (2z + s) / (df + z^2))^(-(df + 1)/2). With s = z t the ratio is
+    (1 + t (2 + t) / c)^(-(df + 1)/2) = (((1 + t)^2 + c - 1) / c)^(-(df + 1)/2), c = 1 + df / z^2, decay length
+    c / (df + 1) in t; every quantity stays in the double range for any finite z > 0 (z^2 is never formed)."""
     h = (df + 1.0) / 2.0
-    lf = (_lgamma_ratio(df / 2.0, 0.5) - 0.5 * math.log(df * math.pi)
-          - h * _log1p_exp(2.0 * math.log(z) - math.log(df)))
-    c = 1.0 + df / z / z
-    return lf + math.log(z) + _log_tail_integral(lambda t: -h * math.log1p(t * (2.0 + t) / c), c / (2.0 * h))
+    ldf = math.log(df)
+    ldfpi = math.log(df * math.pi) if df < 1e307 else ldf + math.log(math.pi)    # df pi overflows beyond 5.7e307
+    lf = (_lgamma_ratio(df / 2.0, 0.5) - 0.5 * ldfpi - h * _log1p_exp(2.0 * math.log(z) - math.log(df)))
+    delta = df / z / z                                   # c - 1
+    c = 1.0 + delta
+    lc = math.log1p(delta)
+    scale = c / (2.0 * h)
+    log_scale = lc - math.log(2.0 * h)
+
+    def lr_u(u: float) -> float:
+        t = scale * math.expm1(u)
+        if t < _T_LOG:
+            return -h * math.log1p(t * (2.0 + t) / c)
+        lt = _log_t_of_u(log_scale, u)                   # 1 + t (2 + t) / c = t^2 (1 + 2/t + c/t^2) / c
+        return -h * (2.0 * lt + math.log1p(2.0 / t + c / t / t) - lc)
+
+    def log_rest(u_end: float, log_head: float) -> float:
+        # int_T^inf (((1 + t)^2 + delta) / c)^-h dt = c^h (1 + T)^(1 - 2h) / (2h - 1) (1 + O(h delta / (1 + T)^2))
+        l1t = _log1p_exp(_log_t_of_u(log_scale, u_end))
+        if math.log(h) + math.log(delta if delta > 0.0 else _DBL_MIN) - 2.0 * l1t < _LOG_REL_ERR or delta == 0.0:
+            return h * lc + (1.0 - 2.0 * h) * l1t - ldf  # 2h - 1 = df
+        return -math.inf if _negligible(lr_u(u_end), _log_t_of_u(log_scale, u_end), log_head) else math.nan
+
+    return lf + math.log(z) + _log_tail_integral(lr_u, log_scale, log_rest)
 
 
 def _log_sf_f_deep(x: float, d1: float, d2: float) -> float:
-    """log P(F(d1, d2) > x) for a tail that underflows double precision (density at x times the integral of the
-    density ratio (1 + s/x)^(d1/2 - 1) (1 + d1 s / (d1 x + d2))^(-(d1 + d2)/2)). With s = x t the ratio is
-    (1 + t)^(d1/2 - 1) (1 + r t)^(-(d1 + d2)/2), r = d1 x / (d1 x + d2); decay length 1 / ((d1 + d2) r / 2 - d1/2 + 1)."""
-    lb = float(special.gammaln(d1 / 2.0)) - _lgamma_ratio(d2 / 2.0, d1 / 2.0)          # log B(d1/2, d2/2)
+    """log P(F(d1, d2) > x) for an upper tail beyond the mode that underflows double precision (density at x times the
+    integral of the density ratio (1 + s/x)^(d1/2 - 1) (1 + d1 s / (d1 x + d2))^(-(d1 + d2)/2)). With s = x t the ratio
+    is (1 + t)^(d1/2 - 1) (1 + r t)^(-(d1 + d2)/2), r = d1 x / (d1 x + d2) = 1 / (1 + q), q = d2 / (d1 x); decay length
+    1 / ((d1 + d2) r / 2 - d1/2 + 1). NaN when x is not beyond the mode (no upper tail: the caller does not use this
+    path there) or when the log density is not representable to 1e-9 relative (cancellation of terms of size
+    ~d1 log x for a huge numerator df; SX151-POOL-R2-4)."""
+    lb = _log_beta(d1 / 2.0, d2 / 2.0)
     a = 0.5 * d1 - 1.0
     gg = 0.5 * (d1 + d2)
     lx = math.log(x)
-    lf = (0.5 * d1 * math.log(d1 / d2) + a * lx - gg * _log1p_exp(math.log(d1) + lx - math.log(d2)) - lb)
-    r = 1.0 / (1.0 + d2 / d1 / x)
+    lq = math.log(d2) - math.log(d1) - lx
+    l1q = _log1p_exp(lq)                                   # log(1 + q) = -log r
+    q = math.exp(lq) if lq < 700.0 else math.inf
+    r = 1.0 / (1.0 + q)
     slope = gg * r - a
-    scale = 1.0 / slope if slope > 0.0 else 1.0
-    return lf + lx + _log_tail_integral(lambda t: a * math.log1p(t) - gg * math.log1p(r * t), scale)
+    if not (slope > 0.0):
+        return math.nan
+    ratio = d1 / d2
+    t1 = 0.5 * d1 * (math.log(ratio) if 0.0 < ratio < math.inf else math.log(d1) - math.log(d2))
+    t3 = gg * _log1p_exp(-lq)                              # gg log(1 + d1 x / d2)
+    lf = t1 + a * lx - t3 - lb
+    if 8.0 * EPS * (abs(t1) + abs(a * lx) + abs(t3) + abs(lb)) > 1e-9 * max(1.0, abs(lf)):
+        return math.nan
+    scale = 1.0 / slope
+    log_scale = -math.log(slope)
+    lr0 = -math.log(r)
+
+    def lr_u(u: float) -> float:
+        t = scale * math.expm1(u)
+        if t < _T_LOG:
+            return a * math.log1p(t) - gg * math.log1p(r * t)
+        lt = _log_t_of_u(log_scale, u)
+        return a * _log1p_exp(lt) - gg * _log1p_exp(lt - lr0)
+
+    def log_rest(u_end: float, log_head: float) -> float:
+        # int_T^inf (1 + t)^a (1 + r t)^-gg dt = r^-gg (1 + T)^(a - gg + 1) / (gg - a - 1) (1 + O(gg q / (1 + T)));
+        # gg - a - 1 = d2 / 2
+        l1t = _log1p_exp(_log_t_of_u(log_scale, u_end))
+        if q == 0.0 or math.log(gg) + lq - l1t < _LOG_REL_ERR:
+            return gg * l1q + (a - gg + 1.0) * l1t - math.log(0.5 * d2)
+        return -math.inf if _negligible(lr_u(u_end), _log_t_of_u(log_scale, u_end), log_head) else math.nan
+
+    out = lf + lx + _log_tail_integral(lr_u, log_scale, log_rest)
+    return out if out <= 0.0 else math.nan
 
 
 def log_p_t(stat: float, df: float, alternative: str = "two.sided") -> float:
     """Natural log of the p value of a t (df finite) or standard normal (df infinite) statistic. In the body of the
     distribution: double tail functions (scipy stdtr / ndtr, checked against a 60-digit oracle, V15-PF06), p near 1 by
-    the complement on the log1p scale; where the tail underflows: the exact log-scale density integral."""
+    the complement on the log1p scale; where the tail underflows: the exact log-scale density integral. NaN (never a
+    number) for a df that is not positive (the caller refuses with a typed reason)."""
     if alternative == "two.sided":
+        if not (df > 0.0) or math.isnan(stat):
+            return math.nan
         z = abs(stat)
         if z == 0.0:
             return 0.0
@@ -181,17 +269,32 @@ def log_p_t(stat: float, df: float, alternative: str = "two.sided") -> float:
         raise PoolingError(REASONS["alternative"])
     s = stat if alternative == "greater" else -stat                           # P(T > s)
     lp2 = log_p_t(abs(s), df, "two.sided")
+    if math.isnan(lp2):
+        return math.nan
     if s >= 0:
         return math.log(0.5) + lp2
     return math.log1p(-0.5 * math.exp(lp2))
 
 
+def _f_is_chi2(fval: float, df1: float, df2: float) -> bool:
+    """F(df1, df2) equals chi-square(df1) / df1 to within double precision at fval: the log-density difference is
+    O(df1 max(1, df1) max(1, fval) / df2) relative (absolute in the body)."""
+    return df1 * max(1.0, df1) * max(1.0, fval) <= 1e-17 * df2
+
+
 def log_p_f(fval: float, df1: float, df2: float) -> float:
-    """Natural log of P(F(df1, df2) > fval); df2 infinite -> chi-square(df1) / df1."""
+    """Natural log of P(F(df1, df2) > fval); df2 infinite -> chi-square(df1) / df1. NaN (never a number) where the tail
+    is not representable to the documented accuracy (the caller refuses with a typed reason)."""
+    if math.isnan(fval):
+        return math.nan
     if fval <= 0.0:
         return 0.0
+    if math.isinf(fval):                                     # limit of the tail: p = 0 exactly (SX151-POOL-R2-6)
+        return -math.inf
     if math.isinf(df2):
         x = df1 * fval / 2.0
+        if math.isinf(x):                                    # df1 fval beyond the double range: log p < -DBL_MAX
+            return -math.inf
         lower = float(special.gammainc(df1 / 2.0, x))
         if lower < 0.5:
             return math.log1p(-lower)
@@ -203,9 +306,20 @@ def log_p_f(fval: float, df1: float, df2: float) -> float:
     if lower < 0.5:
         return math.log1p(-lower)
     v = float(special.fdtrc(df1, df2, fval))
-    if v > _TINY:
+    if v > _TINY_F:
         return math.log(v)
-    return _log_sf_f_deep(fval, df1, df2)
+    try:
+        out = _log_sf_f_deep(fval, df1, df2)
+    except (ValueError, OverflowError, ZeroDivisionError):
+        out = math.nan
+    if not math.isnan(out):
+        return out
+    # the double tail functions report a tail below _TINY_F where fval is not beyond the mode (scipy fdtr / fdtrc
+    # garbage at df2 ~ 1e300; SX151-POOL-R2-3), or the log density is not representable: the chi-square limit where it
+    # is exact to double precision, otherwise not representable (never the double functions' value)
+    if _f_is_chi2(fval, df1, df2):
+        return log_p_f(fval, df1, math.inf)
+    return math.nan
 
 
 def _log_gammaincc_cf(a: float, x: float) -> float:
@@ -380,6 +494,8 @@ def pool_scalar(Q: Sequence[float], U: Sequence[float], df_com: float, *, null: 
     if not (math.isfinite(b) and math.isfinite(t)):
         return _fail(out, "nonestimable", "not_representable", keep=dict(qbar=qbar, ubar=ubar))
     df = barnard_rubin_df(m, b, t, ubar, dfc)
+    if not (df > 0.0):                          # 1 - lambda = ubar / t below the double range: df not representable
+        return _fail(out, "nonestimable", "not_representable", keep=dict(qbar=qbar, ubar=ubar, b=b))  # (R2-5)
     riv = (1.0 + 1.0 / m) * b / ubar
     lam = (1.0 + 1.0 / m) * b / t
     if math.isinf(df):
@@ -393,6 +509,8 @@ def pool_scalar(Q: Sequence[float], U: Sequence[float], df_com: float, *, null: 
     if not math.isfinite(stat):                 # |qbar - null| / se beyond the double range (se subnormal)
         return _fail(out, "nonestimable", "not_representable", keep=dict(qbar=qbar, ubar=ubar, b=b))
     lp = log_p_t(stat, df, alternative)
+    if math.isnan(lp) or lp > 0.0:              # never a p value that is not representable (SX151-POOL-R2-4/5)
+        return _fail(out, "nonestimable", "not_representable", keep=dict(qbar=qbar, ubar=ubar, b=b))
     crit = t_quantile(1.0 - (1.0 - level) / 2.0, df)
     out.qbar, out.ubar, out.b, out.t, out.se = qbar, ubar, b, t, se
     out.riv, out.lambda_, out.df, out.fmi = riv, lam, df, fmi
@@ -683,7 +801,10 @@ def d1(Q: np.ndarray, U: np.ndarray, df_com: float, *, null: Sequence[float] | N
                          "chi-square / k reference, the limit as df2 -> infinity.")
     out.F = out.F_untruncated = fval
     out.df2, out.riv = v, r
-    out.log_p = log_p_f(fval, float(k), v)
+    lp = log_p_f(fval, float(k), v)
+    if math.isnan(lp) or lp > 0.0:              # never a p value that is not representable (SX151-POOL-R2-4)
+        return _wfail(out, "nonestimable", "not_representable")
+    out.log_p = lp
     out.p = math.exp(out.log_p)
     return out
 
@@ -751,7 +872,11 @@ def d2(stats_: Sequence[float], k: int) -> WaldTest:
         return _wfail(out, "invalid", "nonfinite")
     if any(x < 0 for x in d):
         return _wfail(out, "invalid", "negative_stat")
-    if not (isinstance(k, (int, np.integer)) or float(k).is_integer()) or k < 1:
+    try:                                        # k = None / text: typed, never a crash (SX151-POOL-R2-6)
+        bad_k = not (isinstance(k, (int, np.integer)) or float(k).is_integer()) or k < 1
+    except (TypeError, ValueError, OverflowError):
+        bad_k = True
+    if bad_k:
         return _wfail(out, "invalid", "k")
     k = int(k)
     s = [math.sqrt(x) for x in d]
@@ -776,7 +901,10 @@ def d2(stats_: Sequence[float], k: int) -> WaldTest:
     if r > 0.0 and math.isinf(out.df2):
         out.notes.append("df2 exceeds the double-precision range (between-imputation variability tiny but positive): "
                          "chi-square / k reference, the limit as df2 -> infinity.")
-    out.log_p = log_p_f(out.F, float(k), out.df2)
+    lp = log_p_f(out.F, float(k), out.df2)
+    if math.isnan(lp) or lp > 0.0:              # never a p value that is not representable (SX151-POOL-R2-4)
+        return _wfail(out, "nonestimable", "not_representable")
+    out.log_p = lp
     out.p = math.exp(out.log_p)
     return out
 

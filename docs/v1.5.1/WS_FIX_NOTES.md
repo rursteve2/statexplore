@@ -344,3 +344,75 @@ A fresh-context reviewer (`fable_fix2`, D-ids) checked d3913fe adversarially: no
 Evidence: red on the pre-follow-up fix head 9287574 `fix/redgreen/fix3_red_9287574.txt` (26 failed / 47 passed; every
 failure is the reviewed defect or the missing follow-up function); green `fix/redgreen/fix3_green_fix.txt` (73 passed);
 existing suites of the changed modules `fix/redgreen/fix3_existing.txt`.
+
+## Pooling review follow-ups
+
+Second fresh-context review of the SX151-POOL-F1 / R01 / F7 fix (`evidence/work/fable_pool2/`: 260,689-row grid,
+43,679-point realistic fuzz, 372,960-point Barnard-Rubin sweep; oracles R `pt` / `pf`, a 60-digit Decimal incomplete-beta
+series, exact finite sums, Fraction). Verdict: the three fixes hold; six defects at extremes. Fixed on branch
+`v151/mcar` (based on dev/v151 9a3880b), `src/statexplore/mi/pooling.py` and `mi/routes.py` (one line).
+
+### SX151-POOL-R2-1 (P3, new root cause, inherited from v1.5.0) — F tail between ~1e-250 and 1e-280
+- scipy `fdtrc` was trusted down to 1e-280. Scan (`evidence/work/pool3/scan_f.py`, 12,369 points: df1 0.3–316, df2
+  2–1e20, p 1e-300–1e-150, x bisected on the exact integral, which agrees with the Decimal oracle to 2.6e-15 on a random
+  subsample): fdtrc returns 0 or a log p off by up to 4e-4 relative (0.7 absolute at the reviewer's case) at
+  p ≤ 1e-250; above, it agrees with the integral to ~1e-11.
+- Fix: separate F switch `_TINY_F = 1e-230` (20 decades of margin); t keeps `_TINY = 1e-280` (reviewer: t body agrees
+  to 1e-12 down to 1e-280). Body values above the switch are unchanged bit for bit.
+
+### SX151-POOL-R2-2 (P3, same root cause as SX151-POOL-F1; a defect of the unreleased F1 fix) — tiny df
+- The deep integral stopped at u = 700 (t = scale e^700) and `t (2 + t)` overflowed from t ≈ 1e154, so for a df near 0
+  (tail ~ t^-(1+df)) most of the tail was dropped (log_p_t(2.37e249, 0.001): −1.79 instead of −0.58 two-sided).
+- Fix: `_log_tail_integral(lr_u, log_scale, log_rest)` adds the exact closed-form power-law remainder beyond the
+  quadrature range: t: c^h (1 + T)^(1 − 2h) / df (relative error h δ / (1 + T)^2, δ = df / z^2); F:
+  r^−gg (1 + T)^(a − gg + 1) / (d2/2) (relative error gg q / (1 + T), q = d2 / (d1 x)). It is used where that error is
+  below 1e-14; elsewhere the integrand is checked to be negligible at T (e^-40 below the integral) or the result is NaN
+  (typed refusal by the caller). Ratios beyond t = 1e150 are evaluated from log t (no overflow).
+
+### SX151-POOL-R2-3 (P4, same root cause as R2-1) — F below the mode at df2 ~ 1e300
+- scipy fdtr / fdtrc are wrong there; the deep path was entered with slope ≤ 0 (OverflowError / ValueError).
+- Fix: `_log_sf_f_deep` returns NaN unless x is beyond the mode (slope > 0); `log_p_f` then uses the chi-square(df1) /
+  df1 limit where it equals F to double precision (df1 max(1, df1) max(1, x) ≤ 1e-17 df2), else NaN. Exceptions inside
+  the deep evaluation are mapped to NaN, never propagated.
+
+### SX151-POOL-R2-4 (P4, same root cause as SX151-POOL-F7) — huge numerator df
+- log B(d1/2, d2/2) is now taken with the lgamma ratio on the larger argument (`_log_beta`; R `lbeta` oracle).
+- The F log density cancels terms of size ~d1 log x for huge d1: NaN when 8 eps × (sum of the term magnitudes)
+  exceeds 1e-9 × max(1, |log density|), and NaN for a positive result. Residual: df1 1e6–1e9 keeps ≤ ~3e-10 relative
+  (SX151-POOL-OBS-03).
+- `pool_scalar`, `d1`, `d2`: a NaN or positive log p → `nonestimable / not_representable` (never a number).
+
+### SX151-POOL-R2-5 (P4, same root cause as SX150-AUD-003) — Barnard-Rubin df below the double range
+- `pool_scalar`: df ≤ 0 (ubar / t underflows) → `nonestimable / not_representable`; `log_p_t` returns NaN for a
+  non-positive df (never log(0)). `pool_vector` reports the component. Subnormal-ubar accuracy: SX151-POOL-OBS-03.
+
+### SX151-POOL-R2-6 (P4, same root cause as SX151-POOL-F7) — small items
+- log(df π) for df > 1e307 as log df + log π (df 1e308 = normal limit); `log_p_f(inf)` = −inf, and −inf for a
+  chi-square reference when df1 x overflows (was NaN); `routes._assemble_d2`
+  passes the raw statistics to `d2` (typed invalid / nonfinite for None / "NA"); `d2` with k None / text → invalid / k.
+
+### Evidence
+- Tests: 65 new cases in `tests/test_v151_pool2.py` (`test_SX151_POOL_R2_*`); fixtures `tests/fixtures/v151/pool2/
+  expected_r2_decimal.json` (gen_expected_r2.py + oracle_decimal.py, stdlib only) and `expected_r2_R.json`
+  (gen_expected_r2.R, base R). No application code in either generator.
+- Red on dev/v151 9a3880b: `fix/redgreen/pool3_red_dev_9a3880b.txt` — 37 failed / 28 passed (the positive controls and
+  the reviewer-grid rows where the old switch already took the exact integral pass; `_log_beta` / `_TINY_F` rows are red
+  through the missing new name, their numeric halves elsewhere are genuine).
+- Green: `fix/redgreen/pool3_green_mcar.txt` — 402 passed (whole pool2 file).
+- Existing suites: `pool3_existing_a.txt` (pf06, mcar_pooling, v151_fix, fix2, v150/v151 kit cases, v150 teach_sim)
+  890 passed; `_b` (v151 routes, teach_sim, teach_mi, v150 pool predictions/records/refusals) 113 passed; `_c` (v150
+  pool routes cond/core, sensitivity, v151 superseded, migui pf15, v151 store) 120 passed + 1 documented skip
+  (V150-REV-06); `_d` (v150/v151 kit, pf017, rcode routes) 110 passed + 1 documented skip (V150-REV-06).
+- Reviewer grid re-evaluated with the new code (`evidence/work/pool3/`, an_grid.py / an_fz.py): no exception on any of the
+  260,689 grid rows (the reviewed fix raised on the defect-3 / defect-4 rows); **bit-identical to the pre-fix code (60403c0) on all
+  127,418 rows that are on the body path under both the old and the new switch** (t 34,765, F 92,653); t deep: agrees
+  with R except 5 rows at df 1.7e308 where R is wrong (z^2 / df = 0.19, not the normal limit); F deep: 4,072
+  disagreements with R (R's pf log.p is unreliable for a large df2) adjudicated by the Decimal series (178, all code
+  right) and by the exact finite sum for an even df1 (1,755, all code right, worst 3.7e-12); 2,317 rows with an odd /
+  fractional or huge df1 at df2 >= 1e100 have no oracle (their even-df1 neighbours are exact); 7,883 rows refused (NaN
+  -> typed by the callers): df1 >= 1e4 at df2 >= 1e20 or df1 >= 1e100 (cancellation guard), and 18 rows with df2 = inf
+  at x ~ 1e308 (NaN since v1.5.0: df1 x overflowed; now the exact limit -inf, as R). No positive log p. Realistic fuzz (44,000 rows): t deep worst 1.7e-15, t body 7.1e-16,
+  F body 3.1e-16 vs R; 325 F deep disagreements with R all adjudicated code right by the Decimal series; the 321 NaN
+  results are exactly the rows whose input statistic is NaN (the reviewed fix raised there); no call > 50 ms.
+  Grid timing: 557 of 560 calls > 50 ms are the unchanged df2 = inf chi-square path (reviewer: up to 403 ms before);
+  3 are df1 = 1e100 / df2 = 1e300 chi-square fallbacks (up to 297 ms, unreachable).
