@@ -66,6 +66,20 @@ APP_DIFFERENCES = ("The imputation draws differ from StatExplore's: mice(m, seed
                    "sets (exported with consent) and reproduces the app's pooled estimates, standard errors and df. "
                    "The exact replay of the imputations themselves is the full reproduction code (Code & Audit).")
 
+PLAN_ONLY_DIFFERENCES = ("This record carries the imputation plan but no binding to StatExplore's own imputation set, so "
+                         "nothing here can be compared with the app's numbers: mice(m, seed) makes ONE call with one "
+                         "random stream, while StatExplore runs each imputation as its own chain on L'Ecuyer-CMRG stream "
+                         "k of the seed, so the completed values and the pooled numbers differ (same plan, same "
+                         "estimand). The exact replay is the full reproduction code (Code & Audit).")
+
+
+def plan_only_status(s: Script) -> Script:
+    """V150-REV-06: a stored record with a plan but no app binding (legacy key `mi_plan_edu`, or `mi_edu` without
+    `app`) is never labelled EXACT_EQUIVALENT: the draws differ from the app's and no agreement can be shown."""
+    s.status = DIFF
+    s.differences = PLAN_ONLY_DIFFERENCES
+    return s
+
 
 def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, str], *, title: str = "",
              data_file: str = DATA_FILE, app: dict[str, Any] | None = None) -> Script:
