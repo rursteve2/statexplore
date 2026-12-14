@@ -55,6 +55,14 @@ METRIC_REFUSALS: Mapping[str, str] = MappingProxyType({
     "mi.option.exact_test": "Exact and continuity-corrected tests are not pooled (an average of exact p values is "
                             "invalid); the r x c independence test is pooled by D2 of the per-imputation Pearson "
                             "chi-square statistics (test = Pearson chi-square without correction).",
+    # v1.5.1 (SX150-AUD-014 / AUD-008)
+    "mi.option.posthoc_tukey": "Tukey (studentized-range) post-hoc comparisons need a pooled range distribution that "
+                               "has no verified MI rule and are refused for pooled ANOVA (MI-R09); the pooled pairwise "
+                               "marginal-mean contrasts are offered with Holm or Bonferroni adjustment (over the pooled "
+                               "p values of each factor) or unadjusted.",
+    "mi.option.group_imputed": "Group membership must be observed (never imputed) for the pooled t test (MI-R01) and the "
+                               "two-group equivalence / noninferiority test (MI-R11). Filter the rows with a missing "
+                               "group explicitly, or remove the group variable from the imputation targets.",
     "mi.design.weights_clusters": "Weighted, clustered, repeated-measures or survey designs need a design-aware "
                                   "imputation and variance contract (MI-R12 - R14, R20), not available in this release.",
 })
