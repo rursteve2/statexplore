@@ -9,9 +9,9 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**New in 1.5.1 (candidate, not published).** A corrective release of 1.5.0 after an independent post-release audit;
-no new features. The candidate reports version **1.5.1** (window title `StatExplore 1.5.1`); 1.5.0 below remains the
-current published version until 1.5.1 is released.
+**New in 1.5.1.** A corrective release of 1.5.0 after an independent post-release audit; no new features. The
+application reports version **1.5.1** (window title `StatExplore 1.5.1`); publication status is recorded only in the
+release notes.
 
 - **Missing data and multiple imputation.** Little's MCAR test no longer depends on the origin or units of the data
   (large offsets gave inaccurate or refused results) and refuses constant or degenerate data with a reason. Text
