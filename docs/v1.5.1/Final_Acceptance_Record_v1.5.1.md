@@ -25,7 +25,7 @@ the owner decisions (`decision_register_v1.5.1.csv`). Attachments: [Final_Releas
 | Source ZIP / portable ZIP / exe SHA-256 | @@PENDING:source_zip_sha256 / @@PENDING:portable_sha256 / @@PENDING:exe_sha256 |
 | Runtime / dependency inventory | R 4.6.2, mice 3.20.0, Python 3.11.1; `worker.R` and `r/packages.lock.json` unchanged; runtime inventory @@PENDING:runtime_inventory_sha256 |
 | Acceptance kit / ATA kit | `SX-ACC-1.5.1-1` (408 checks) @@PENDING:acceptance_kit_sha256; adapter 0.10.1, `ATA-CONTRACT-1.9.0` unchanged @@PENDING:ata_kit_sha256 |
-| Runner / roster / fixtures | F151 runner binding @@PENDING:runner_binding_sha256; source roster @@PENDING:test_roster_sha256; Permanent Fixtures v0.17.0 unchanged; corrective fixtures append-only in `tests/fixtures/v151/` |
+| Runner / roster / fixtures | runner `1.0.0-F151.0` binding @@PENDING:runner_binding_sha256; source roster @@PENDING:test_roster_sha256; Permanent Fixtures v0.17.0 unchanged; corrective fixtures append-only in `tests/fixtures/v151/` |
 | Evidence package | consolidated correction / evidence ZIP @@PENDING:evid_package; includes the v1.5.0 public-2 derivative `01f93ea81da278147570eedb38c1794c7044a7546e4e53ac181effafeb0447c7` (INT-151-06) |
 
 ## 2. Findings disposition
@@ -33,6 +33,10 @@ the owner decisions (`decision_register_v1.5.1.csv`). Attachments: [Final_Releas
 reproduction on 241076d, reachability, root cause, fix, red / green tests and evidence. Adjacent routes and review
 findings that share a root cause point to the primary row (no root cause counted twice); known limitations and carried
 items are kept apart.
+
+Totals (defect register, one row per root cause): 29 unique new root causes: P2 9, P3 18, P4 2 (24 audit findings +
+5 new root causes found by the workstreams). 39 further rows are not counted: 16 share one of these root causes, 9 are
+observations, 3 are known limitations and 11 are carried from v1.5.0.
 
 | Group | Actual severity | Root cause / correction and red evidence | Green evidence | Status |
 |---|---|---|---|---|
@@ -44,6 +48,7 @@ items are kept apart.
 | V150-REV-05, -06, -09 | P4 carried | teach red outputs; superseded tests (`SUPERSEDED_TESTS.md`) | teach green outputs | CORRECTED_PENDING_VERIFICATION |
 | V150-PF17-01, SX151-KL-01, SX151-KL-02 | P4 known limitations | — | — | disclosed (OWN-150-10; KL pending owner review) |
 | V150-MIGUI-02, V150-TEACH-OBS-01, SX151-POOL-OBS-01 | P4 open | — | — | OPEN (disclosed) |
+| SX151-TEVID-OBS-01 … -05, SX151-KIT-OBS-01, SX151-README-OBS-01 | P4 open (independent test-evidence and records reviews, 2026-12-14) | supplementary red evidence for SX150-AUD-006 / -015 in `evidence/work/evid_extra/` | — | OPEN (disclosed) |
 | F140-QUAL-01 and the carried owner-accepted P4s | P4 | — | monitored in frozen A7 runs @@PENDING:kit_frozen | ACCEPTED_DECISION |
 
 ## 3. Qualification rounds (not independent of the developer)

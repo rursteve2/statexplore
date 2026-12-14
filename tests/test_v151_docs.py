@@ -147,7 +147,7 @@ def test_V151_docs_every_audit_finding_exactly_once():
     for r in audit:
         for k in ("proposed_severity", "actual_severity", "severity_rationale", "reproduction_on_241076d",
                   "reachability", "root_cause", "fix", "regression_tests", "independent_oracle", "red_evidence",
-                  "green_evidence", "requirement_ids"):
+                  "green_evidence", "positive_controls", "requirement_ids"):
             assert r[k].strip(), (r["id"], k)
         assert r["status"] == "CORRECTED_PENDING_VERIFICATION", r["id"]
         assert re.match(r"P[0-4]\b", r["actual_severity"]), r["id"]
@@ -414,3 +414,14 @@ def test_V151_docs_privacy_no_user_paths_or_e_mails(g):
     assert not problems, problems
     for name in RECORDS:   # no personal identifiers: no repository owner handle, no e-mail
         assert "github.com/" not in (D / name).read_text(encoding="utf-8"), name
+
+
+def test_V151_docs_severity_totals_stated_and_equal_to_the_register():
+    """29 unique new root causes (P2 9, P3 18, P4 2), recounted from the register and stated in the release records."""
+    new = [r for r in _read("defect_register_v1.5.1.csv") if r["counted_as"] == "NEW_DEFECT"]
+    grade = [re.match(r"P([0-4])", r["actual_severity"]).group(1) for r in new]
+    assert (len(new), grade.count("2"), grade.count("3"), grade.count("4"), grade.count("0") + grade.count("1")) == \
+        (29, 9, 18, 2, 0)
+    totals = "29 unique new root causes: P2 9, P3 18, P4 2"
+    for name in ("RELEASE_NOTES_v1.5.1.md", "Final_Acceptance_Record_v1.5.1.md"):
+        assert totals in (D / name).read_text(encoding="utf-8"), name

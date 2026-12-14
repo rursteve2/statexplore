@@ -29,7 +29,7 @@ fresh-context AI reviewer reviews it. This is **not independent human certificat
 | Acceptance kit contract | `SX-ACC-1.5.1-1`: 408 mandatory checks and 12 measurements = the 396 checks of `SX-ACC-1.5.0-1` unchanged + case X151 (12 corrective checks) |
 | ATA adapter / contract | adapter 0.10.1 (candidate version 1.5.1; 0.10.0 archives replay with `--legacy`), `ATA-CONTRACT-1.9.0` unchanged |
 | Permanent Fixtures | v0.17.0 unchanged; corrective fixtures append-only in `tests/fixtures/v151/` |
-| Qualification runner | F151 runner rebound to the candidate; binding @@PENDING:runner_binding_sha256 |
+| Qualification runner | `1.0.0-F151.0` (versioned from `1.0.0-F150.2`), rebound to the candidate; binding @@PENDING:runner_binding_sha256 |
 | Source roster | @@PENDING:test_roster_sha256 |
 
 ### 1.1 Assets (DRAFT release)
@@ -46,9 +46,16 @@ fresh-context AI reviewer reviews it. This is **not independent human certificat
 ## 2. What changed (per finding)
 
 Every finding was reproduced on the released v1.5.0 source first, fixed at its root cause, and has a test that fails
-on v1.5.0 and passes on the candidate against an independent reference (native R, exact arithmetic or SciPy), with
-positive controls that keep valid results unchanged. Severity is the actual severity after reproduction (the audit's
-proposed severity is in [defect_register_v1.5.1.csv](defect_register_v1.5.1.csv)).
+on v1.5.0 and passes on the candidate against an independent reference (native R, exact arithmetic or SciPy).
+Positive controls that keep valid results unchanged are listed per finding in the defect register (column
+positive_controls). Some red results on v1.5.0 are errors from an API that did not exist yet, not behavioural
+failures (G5-N6, SX151-TEVID-OBS-01; marked in the Test register); each finding also has a red result for the defect
+itself. Severity is the actual severity after reproduction (the audit's proposed severity is in
+[defect_register_v1.5.1.csv](defect_register_v1.5.1.csv)).
+
+Totals (defect register, one row per root cause): 29 unique new root causes: P2 9, P3 18, P4 2 (24 audit findings +
+5 new root causes found by the workstreams). 39 further rows are not counted: 16 share one of these root causes, 9 are
+observations, 3 are known limitations and 11 are carried from v1.5.0.
 
 ### 2.1 Missing data and multiple imputation
 
@@ -68,7 +75,8 @@ proposed severity is in [defect_register_v1.5.1.csv](defect_register_v1.5.1.csv)
   units. This also stops false "asymmetric" refusals of valid robust-SE and multinomial covariances (102 of 688
   native R matrices in v1.5.0; SX151-COV-A01). The tolerance is in INT-151-02.
 - **SX150-AUD-006 (P3) with G5-N1: D1 small-sample df.** The Reiter df is now used only inside its derivation domain
-  (c2 > 0). Outside it the joint / term test is refused with `reiter_domain` and the reason is shown (OWN-151-03).
+  (c2 > 0). Outside it the joint / term test is withheld (status `nonestimable`, reason `reiter_domain`) and the
+  reason is shown (OWN-151-03).
 - **SX150-AUD-007 (P2): one-sided pooled tests.** The selected alternative (less / greater) now sets the p value and
   the one-sided bound of pooled t-tests, prop_one and the complete-case comparator; labels say "one-sided". Two-sided
   results are unchanged.
@@ -120,7 +128,8 @@ proposed severity is in [defect_register_v1.5.1.csv](defect_register_v1.5.1.csv)
 
 ### 2.4 Evidence
 
-- **SX150-EVD-001 (P3): public v1.5.0 evidence.** The released Evidence ZIP is privacy-clean but not
+- **SX150-EVD-001 (P3): public v1.5.0 evidence.** The released Evidence ZIP contains no identity of the builder (the
+  user-folder name inside the public Test50 fixture project is unchanged, INT-151-11) but is not
   machine-verifiable (52 malformed XML files and 64 manifest-line mismatches over the whole asset; the audit probe
   counted 27 / 39 in Q1 + Q2, SX151-EVID-A01). A format-aware sanitizer and strict verifier
   (`tools/sanitize_evidence_v151.py`) built the corrected derivative `StatExplore-1.5.0-Evidence.public-2.zip`
@@ -137,10 +146,13 @@ proposed severity is in [defect_register_v1.5.1.csv](defect_register_v1.5.1.csv)
 - **Research-design sample sizes change at exact whole-number boundaries** (one fewer recruited participant, cluster
   or n2 where the old floating-point rounding added one). Values off the boundaries are unchanged; design reports are
   recomputed from their specification, so nothing stored changes (INT-151-04).
-- **D1 joint / term tests with a finite complete-data df are refused outside the Reiter domain** (`reiter_domain`,
-  OWN-151-03). This includes **r = 0 with a complete-data df ≤ 5**, which v1.5.0 (and mitml) answered. The pooled
+- **D1 joint / term tests with a finite complete-data df are withheld outside the Reiter domain** (`nonestimable` /
+  `reiter_domain`, OWN-151-03). This includes **r = 0 with a complete-data df ≤ 5**, which v1.5.0 (and mitml) answered. The pooled
   estimates of the route are unaffected; the withheld test states its reason.
 - **NaN df fix:** a huge complete-data df (about 1e200 – 1e300) no longer gives df / p = NaN on a status-ok record.
+- **Little's MCAR test on extreme scales:** data scaled beyond about 1e±154, refused as singular by v1.5.0, are now
+  computed (G5-N3). Estimated means / covariances that cannot be represented in double precision are withheld; the
+  statistic, df and p are reported. Values near the double limit (about 1e308) can still be refused.
 - **TOST / NI delta grids** have two additive columns, "margin decision" and "margin decision differs from reference
   delta"; records without margin decisions display exactly as in v1.5.0. Tipping itself keeps the labelled ordinary
   rule (INT-151-03).
@@ -164,6 +176,9 @@ proposed severity is in [defect_register_v1.5.1.csv](defect_register_v1.5.1.csv)
 | SX151-KL-01 | a v1.5.0 frozen view with a collapsed text level set keeps its stored descriptor (history is immutable); re-freezing gives the correct levels |
 | SX151-KL-02 | the project table's status column is outside the trust root; availability comes from the verified manifest |
 | SX151-POOL-OBS-01 | D2's ratio from huge, nearly equal statistics is ill-conditioned exactly as in native mice (open P4 observation) |
+| SX151-TEVID-OBS-01 … -05 | open P4 observations of the independent test-evidence review: some sub-claims red on v1.5.0 only through a missing new name; some expected strings formatted through the app's own formatter (numbers independent); one weak AUD-019 test; positive controls that assert new keys; test hygiene (defect register) |
+| SX151-KIT-OBS-01 | open P4: the kit README names `manual_acceptance_v1.5.0.md`; the 1.5.1 kit ships `manual_acceptance_v1.5.1.md` (fixed at the next refreeze) |
+| SX151-README-OBS-01 | open P4: the README of the build commit has no compatibility disclosure and points to `docs/v1.5.1/` records written after the build commit (see section 7) |
 | F140-AUD-P4-3, F140-AUD-P4-4, F140-AUD-P4-6, BETA3-RB-05, M-01 | carried P4, owner-accepted, unchanged |
 
 ## 5. Decisions
@@ -180,7 +195,7 @@ always; INT-151-02 correlation-scale symmetry tolerance; INT-151-03 labelled tip
 INT-151-04 exact boundary rounding (numbers change); INT-151-05 severity downgrades (SX150-AUD-002, -009, -012, -016,
 -019); INT-151-06 public-2 shipped with v1.5.1 only; INT-151-07 Word / PDF profile left as is; INT-151-08 inherited
 interpretation texts unchanged; INT-151-09 imputed-group restriction on MI-R11; INT-151-10 superseded V150-REV-06
-tests. Carried v1.5.0 decisions in force are listed in [decision_register_v1.5.1.csv](decision_register_v1.5.1.csv).
+tests; INT-151-11 the user-folder name inside the public Test50 fixture stays in the evidence derivatives. Carried v1.5.0 decisions in force are listed in [decision_register_v1.5.1.csv](decision_register_v1.5.1.csv).
 
 ## 6. Test summary
 
@@ -196,7 +211,11 @@ tests. Carried v1.5.0 decisions in force are listed in [decision_register_v1.5.1
 | Offline (firewall block) | DEFERRED_OWNER_APPROVED (OWN-151-02), not a pass |
 | Fresh-context AI review (G5) | part A on `c26acd8`: GO-with-fixes (no new P0–P2; N1 / N2 P3 and N3–N7 P4 fixed in `86f4f34`); final review of the exact candidate @@PENDING:ai_review. Developer-side reviewer, not independent human certification. |
 
-Every finding's exact test node ids, oracle and red / green evidence: [Test_Register_v1.5.1.csv](Test_Register_v1.5.1.csv).
+Every finding's test files and test-name prefixes, oracle and red / green evidence:
+[Test_Register_v1.5.1.csv](Test_Register_v1.5.1.csv). Supplementary red evidence added after the independent
+test-evidence review: SX150-AUD-015 (the v1.5.0 educational script run in a fresh Rscript prints 60 recruited / 7
+clusters where the exact plan is 180 / 27) and SX150-AUD-006 (the final tests on 241076d), in the evidence package
+under `evidence/work/evid_extra/`.
 
 ## 7. Verification
 
@@ -206,7 +225,11 @@ Every finding's exact test node ids, oracle and red / green evidence: [Test_Regi
 3. Start `StatExplore\StatExplore.exe`: window title `StatExplore 1.5.1`, status bar `R ready: R version 4.6.2`,
    `_build.json` `"candidate": null`.
 4. Optional: `Run_Acceptance.cmd "<path>\StatExplore.exe" -RealDisplay`, expected 408 / 408 PASS and "0 Qt widget
-   dialog interaction(s)"; see [manual_acceptance_v1.5.1.md](manual_acceptance_v1.5.1.md).
+   dialog interaction(s)"; see [manual_acceptance_v1.5.1.md](manual_acceptance_v1.5.1.md) (the kit README still
+   names `manual_acceptance_v1.5.0.md`; the file in the kit is `manual_acceptance_v1.5.1.md`, SX151-KIT-OBS-01).
+5. The release notes, registers and `tests/test_v151_docs.py` are in the records commits after the build commit
+   (branch `dev/v151`) and in the evidence package; the source ZIP of the build commit holds the workstream notes only.
+   Evidence paths in the records (`evidence/work/...`) are relative to the root of `StatExplore-1.5.1-Evidence.zip`.
 
 ## 8. Records
 

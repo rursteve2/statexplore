@@ -124,7 +124,7 @@ DEFECT_STATUS = ("OPEN", "CLOSED", "ACCEPTED_DECISION", "CORRECTED_PENDING_VERIF
 KINDS = ("AUDIT_FINDING", "ADJACENT_FINDING", "REVIEW_FINDING", "CARRIED_V150", "KNOWN_LIMITATION", "OBSERVATION")
 REVIEWER = ("developer-side fresh-context AI reviewer (G5 part A GO-with-fixes on c26acd8; final review of the exact "
             "candidate PENDING); not an independent human certification")
-SCR = "E:\\sx_v151_work\\{}\\redgreen\\"   # private scratch folders of the workstreams (raw red / green outputs)
+SCR = "evidence/work/{}/redgreen/"   # workstream raw red / green outputs, as laid out in the evidence package
 N = "docs/v1.5.1/WS_{}_NOTES.md"
 SRC = ("FULL_SUITE", "Q1", "Q2", "KIT_FROZEN")   # stages every source correction needs
 
@@ -291,7 +291,10 @@ D(id=AUDIT.format(6), kind="AUDIT_FINDING", area="MI pooling: D1 Reiter df (mi/p
       "(OWN-151-03, incl. r = 0 with dfcom <= 5); exact limits inside the domain kept",
   tests=p(MP, "test_SX150_AUD_006_"), oracle="exact rational Reiter / Li et al. algebra (oracle_exact.py) and native "
   "mitml .D1 (recorded where mitml itself is wrong)",
-  red=SCR.format("mcar") + "red_test_v151_mcar_pooling.txt; " + SCR.format("fix") + "red_241076d_test_v151_fix.txt",
+  red="evidence/work/evid_extra/aud006/red_final_pooling_AUD006_010_004_on_v150.txt (final AUD-006 / -010 / -004 "
+  "tests on 241076d: 150 failed / 77 passed; 99 x reiter_domain expected but ok returned; 31 only by the refusal-label "
+  "rename reiter_t_lt_4 -> reiter_domain); " + SCR.format("fix") + "red_241076d_test_v151_fix.txt; superseded: "
+  + SCR.format("mcar") + "red_test_v151_mcar_pooling.txt (tests before the OWN-151-03 rewrite)",
   green=SCR.format("fix") + "green_final.txt (test_v151_fix + test_v151_mcar_pooling 559 passed)",
   positive_controls="PF06 regular values (c2 > 0) unchanged; ATA-216.d1 / ATA-217.contrast_d1 inside the domain",
   status=CC, decisions="OWN-151-03", notes=N.format("MCAR") + "; " + N.format("FIX"))
@@ -346,6 +349,7 @@ D(id=AUDIT.format(9), kind="AUDIT_FINDING", area="MI routes: nonestimable inputs
       "imputations listed; complete_case refuses a missing df",
   tests=p(RO, "test_SX150_AUD_009_"), oracle="native R worker payload (raw serialization asserted); Rubin algebra "
   "in the test for the positive control", red=SCR.format("routes") + "red_v150_241076d.txt",
+  positive_controls='finite fits still pool exactly as before (in-test control against independent Rubin algebra): tests/test_v151_routes.py::test_SX150_AUD_009_null_variance_df_and_statistic_are_nonestimable_not_TypeError',
   green=SCR.format("routes") + "green_candidate.txt", status=CC, decisions="INT-151-05", notes=N.format("ROUTES"))
 D(id=AUDIT.format(10), kind="AUDIT_FINDING", area="MI pooling: D2 (mi/pooling.py)",
   summary="D2 with near-zero r raises OverflowError.", proposed="P3", actual="P3",
@@ -356,6 +360,7 @@ D(id=AUDIT.format(10), kind="AUDIT_FINDING", area="MI pooling: D2 (mi/pooling.py
   fix="w * w (overflows to +inf): df2 = inf, F(k, inf) = chi-square / k, with a note",
   tests=p(MP, "test_SX150_AUD_010_"), oracle="native mice D2.chisq / mitml .D2 / .D1, exact 60-digit algebra, R "
   "pchisq limit", red=SCR.format("mcar") + "red_test_v151_mcar_pooling.txt",
+  positive_controls='ordinary D2 cases equal 60-digit exact / native mice values (tiny / equal / ordinary / large): tests/test_v151_mcar_pooling.py::test_SX150_AUD_010_D2_tiny_equal_ordinary_large_statistics; V15-PF06 suite unchanged',
   green=SCR.format("mcar") + "green_test_v151_mcar_pooling.txt", status=CC,
   residual="SX151-POOL-OBS-01 (D2 riv conditioning at 1e300, identical to native mice)", notes=N.format("MCAR"))
 D(id=AUDIT.format(11), kind="AUDIT_FINDING", area="MI sensitivity (mi/sensitivity.py, GUI)",
@@ -370,6 +375,7 @@ D(id=AUDIT.format(11), kind="AUDIT_FINDING", area="MI sensitivity (mi/sensitivit
       "spec SHA-256, term) and binding_mismatch; GUI lock shows the binding and refuses a stale grid",
   tests=p(RO, "test_SX150_AUD_011_") + p(RG, "test_SX150_AUD_011_"), oracle="sealed native records with different "
   "levels; specification diff written in the test", red=SCR.format("routes") + "red_v150_241076d.txt",
+  positive_controls='two records with the same complete specification are still compared (in-test control): tests/test_v151_routes.py::test_SX150_AUD_011_plan_comparison_requires_the_complete_specification',
   green=SCR.format("routes") + "green_candidate.txt", status=CC,
   residual="historical unbound plans need a new lock before a GUI delta run (by design)", notes=N.format("ROUTES"))
 D(id=AUDIT.format(12), kind="AUDIT_FINDING", area="MI routes: back-transformation (mi/routes.py)",
@@ -381,6 +387,7 @@ D(id=AUDIT.format(12), kind="AUDIT_FINDING", area="MI routes: back-transformatio
   adjacent="logistic prediction with an unbounded pooled interval returned ci_high = inf for a probability (now 1.0)",
   fix="mi/routes.py _exp with the true limit; overflow labelled and distinguished from an unbounded bound; response "
       "scale limits", tests=p(RO, "test_SX150_AUD_012_"), oracle="50-digit decimal exp",
+  positive_controls='values below the double limit back-transform to the 50-digit exp; an unbounded interval is not flagged as overflow: tests/test_v151_routes.py::test_SX150_AUD_012_back_transformation_uses_the_true_double_limit',
   red=SCR.format("routes") + "red_v150_241076d.txt", green=SCR.format("routes") + "green_candidate.txt", status=CC,
   decisions="INT-151-05", notes=N.format("ROUTES"))
 D(id=AUDIT.format(13), kind="AUDIT_FINDING", area="MI display / export (mi/records.py, mi/results.py, GUI)",
@@ -411,6 +418,7 @@ D(id=AUDIT.format(14), kind="AUDIT_FINDING", area="MI routes: ANOVA post-hoc adj
       "GUI offers exactly these", tests=p(RO, "test_SX150_AUD_014_") +
   t(RG, "test_SX150_AUD_007_008_013_014_routes_through_the_gui"), oracle="native R lm per completion, pool.scalar, "
   "p.adjust (tests/fixtures/v151/SX150-AUD-014)",
+  positive_controls='Holm / Bonferroni / none adjustments equal R p.adjust on native fits: tests/test_v151_routes.py::test_SX150_AUD_014_native_R_selected_adjustment_matches_p_adjust',
   red=SCR.format("routes") + "red_v150_241076d.txt (" + N6 + ")", green=SCR.format("routes") +
   "green_candidate.txt; kit X151", tests_extra=X151, status=CC, notes=N.format("ROUTES"))
 D(id=AUDIT.format(15), kind="AUDIT_FINDING", area="Educational R code: research design "
@@ -427,8 +435,13 @@ D(id=AUDIT.format(15), kind="AUDIT_FINDING", area="Educational R code: research 
       "downgraded when R double arithmetic cannot be exact",
   tests=p(TD, "test_SX150_AUD_015_"), oracle="each script run in a fresh Rscript --vanilla; native R power functions; "
   "fractions.Fraction arithmetic (tests/fixtures/v151/SX150-AUD-015)",
-  red=SCR.format("teach") + "design_red.txt (40 failed / 2 passed, with A01)",
-  green=SCR.format("teach") + "design_green.txt (42 passed); kit X151", tests_extra=X151, status=CC,
+  red="evidence/work/evid_extra/aud015/base_241076d.json (native: the v1.5.0 script run in a fresh Rscript prints "
+  "60 recruited / 7 clusters for two groups, oracle 180 / 27; 199 / 24 for the ANOVA, oracle 201 / 30, labelled "
+  "EXACT_EQUIVALENT); " + SCR.format("teach") + "design_red.txt (40 failed / 2 passed, with A01; the main test is red "
+  "only through the v1.5.1 helper plan_at)",
+  positive_controls='minimum n and power unchanged (inherited tests/test_v150_rcode_routes.py::test_R04_V15_PF15_design_route_minimal_n_and_power); analysable n in fresh R equals the app: tests/test_v151_teach_design.py::test_SX150_AUD_015_edu_design_reproduces_full_recruitment_plan_in_fresh_R',
+  green=SCR.format("teach") + "design_green.txt (42 passed); evidence/work/evid_extra/aud015/cand_86f4f34.json "
+  "(fresh Rscript equals the oracle in both designs); kit X151", tests_extra=X151, status=CC,
   notes=N.format("TEACH"))
 D(id=AUDIT.format(16), kind="AUDIT_FINDING", area="Teaching simulation SIM11 (teaching_library/simulate.py)",
   summary="SIM11 labels the adjustable interval 'ci90' at every alpha.", proposed="P2", actual="P3",
@@ -440,6 +453,7 @@ D(id=AUDIT.format(16), kind="AUDIT_FINDING", area="Teaching simulation SIM11 (te
   fix="ci_low / ci_high + ci_level, dynamic labels, alpha < 0.5, title 'Equivalence (TOST) vs a non-significant test'",
   tests=p(TS, "test_SX150_AUD_016_"), oracle="native R t.test(var.equal = TRUE, conf.level = 1 - 2 alpha) on the "
   "same seeded sample", red=SCR.format("teach") + "sim_red.txt (42 failed, with AUD-017; " + N6 + ")",
+  positive_controls='same seed gives identical decisions and interval values (only labels changed): tests/test_v151_teach_sim.py::test_SX150_AUD_016_sim11_decisions_unchanged_positive_control (also asserts a new key, so it is red on v1.5.0)',
   green=SCR.format("teach") + "sim_green.txt (42 passed); kit X151", tests_extra=X151, status=CC,
   decisions="INT-151-05", notes=N.format("TEACH"))
 D(id=AUDIT.format(17), kind="AUDIT_FINDING", area="Teaching simulation SIM10 (teaching_library/simulate.py)",
@@ -450,7 +464,7 @@ D(id=AUDIT.format(17), kind="AUDIT_FINDING", area="Teaching simulation SIM10 (te
   root_cause_id="RC-SIM10-CLAIM", counted_as="NEW_DEFECT", adjacent="lesson concept.missing_mechanisms (C04)",
   fix="sim10_notes() conditional statements; analytic expected_bias_complete_case reference; MC uncertainty note",
   tests=p(TS, "test_SX150_AUD_017_"), oracle="brentq + scipy quad on the normal density; simulated bias within 4.5 "
-  "MCSE", red=SCR.format("teach") + "sim_red.txt", green=SCR.format("teach") + "sim_green.txt", status=CC,
+  "MCSE", red=SCR.format("teach") + "sim_red.txt", green=SCR.format("teach") + "sim_green.txt", positive_controls='none as a separate test: the SIM10 numerical engine is unchanged (note text only); the simulated bias agrees with the exact reference: tests/test_v151_teach_sim.py::test_SX150_AUD_017_sim10_expected_cc_bias_reference_and_mc_agreement', status=CC,
   notes=N.format("TEACH"))
 D(id=AUDIT.format(18), kind="AUDIT_FINDING", area="Teaching report / p text (teaching_library/render.py, "
   "core/numfmt.py)",
@@ -463,18 +477,19 @@ D(id=AUDIT.format(18), kind="AUDIT_FINDING", area="Teaching report / p text (tea
   fix="core.numfmt.p_phrase single authority, used by render.fact_line and teaching_finder",
   tests=p(TR, "test_SX150_AUD_018_"), oracle="pattern scan of every rendered lesson (126 x 4 levels) and report "
   "style; rule written in the test", red=SCR.format("teach") + "report_content_mi_red.txt (" + N6 + ")",
+  positive_controls='ordinary p values render unchanged in every style: tests/test_v151_teach_report.py::test_SX150_AUD_018_positive_control_ordinary_p_unchanged',
   green=SCR.format("teach") + "report_content_mi_green.txt; kit X151", tests_extra=X151, status=CC,
   notes=N.format("TEACH"))
 D(id=AUDIT.format(19), kind="AUDIT_FINDING", area="Precision (core/numfmt.py)",
   summary="A custom p floor is rounded into a false bound ('< 1e-10' for p = 1.4e-10 with floor 1.49e-10).",
-  proposed="P3", actual="P4", rationale="not GUI-reachable (p_floor exists only in the validated API; the GUI "
+  proposed="P3 provisional", actual="P4", rationale="not GUI-reachable (p_floor exists only in the validated API; the GUI "
   "persists mode / sig / max_sig / decimals / apply_to_exports)", reproduction="Policy(p_floor = 1.49e-10), "
   "p = 1.4e-10 -> '< 1e-10' on 241076d", reachability="API only",
   root_cause="the floor text was formatted (rounded) instead of exact", root_cause_id="RC-NUMFMT-BOUND",
   counted_as="NEW_DEFECT", adjacent="_bound_text stated a rounded reference level; reporting.fmt_p_text log tail",
   fix="numfmt._floor_text exact shortest round-trip text; _bound_text exact level; display only",
   tests=p(TR, "test_SX150_AUD_019_"), oracle="exact rational truth of the bound", red=SCR.format("teach") +
-  "report_content_mi_red.txt", green=SCR.format("teach") + "report_content_mi_green.txt", status=CC,
+  "report_content_mi_red.txt", green=SCR.format("teach") + "report_content_mi_green.txt", positive_controls="default floor text '< 1e-300' unchanged (in-test control): tests/test_v151_teach_report.py::test_SX150_AUD_019_audit_counterexample_and_log_tail", status=CC,
   decisions="INT-151-05", notes=N.format("TEACH"))
 D(id=AUDIT.format(20), kind="AUDIT_FINDING", area="MI set storage (mi/store.py)",
   summary="A user variable named row_id collides with the internal archive index: the set cannot be built.",
@@ -533,7 +548,7 @@ D(id=AUDIT.format(23), kind="AUDIT_FINDING", area="MI archive reader (mi/store.p
       "mi.store.integrity; nothing partial kept",
   tests=p(ST, "test_SX150_AUD_023_"), oracle="Python zipfile / zlib read directly (each damaged archive really raises "
   "the stated low-level error)", red=SCR.format("store") + "red_v150_241076d.txt", green=SCR.format("store") +
-  "green_candidate.txt", status=CC, notes=N.format("STORE"))
+  "green_candidate.txt", positive_controls='the undamaged archive reads and verifies (in-test control): tests/test_v151_store.py::test_SX150_AUD_023_damaged_zip_members_are_typed_refusals_with_no_partial_state', status=CC, notes=N.format("STORE"))
 D(id="SX150-EVD-001", kind="AUDIT_FINDING", area="Public v1.5.0 evidence package (release packaging)",
   summary="The public v1.5.0 Evidence ZIP has malformed XML and nested manifest mismatches (27 / 39 in Q1 + Q2; 52 / "
           "64 over the whole asset).", proposed="P3 evidence", actual="P3",
@@ -671,7 +686,7 @@ D(id="SX151-POOL-A01", kind="ADJACENT_FINDING", area="MI pooling: Barnard-Rubin 
   tests=t(MP, "test_SX150_AUD_003_adjacent_nu_obs_overflow_and_riv_overflow_give_exact_values_not_nan"),
   oracle="exact rationals (oracle_exact.py)", red=SCR.format("mcar") + "red_test_v151_mcar_pooling.txt",
   green=SCR.format("mcar") + "green_test_v151_mcar_pooling.txt", status=CC, notes=N.format("MCAR") + " (AUD-003 "
-  "adjacent 1); E:\\sx_v151_work\\review\\G5_partA_report.md (AUD-003)")
+  "adjacent 1); evidence/work/review/G5_partA_report.md (AUD-003)")
 D(id="SX151-POOL-A02", kind="ADJACENT_FINDING", area="MI pooling: FMI / riv / between variance (mi/pooling.py)",
   summary="riv overflow gave FMI NaN; b or t overflow gave status ok with NaN lambda / df / p; riv inf made the "
           "record non-JSON; the 'identical estimates' note was shown when b merely underflowed.", proposed="-",
@@ -785,7 +800,7 @@ D(id="G5-N6", kind="OBSERVATION", area="Red evidence record",
   reproduction="integ red_x151_on_241076d.txt", reachability="evidence only", root_cause="red tests call new API",
   root_cause_id="RC-RED-EVIDENCE", counted_as="OBSERVATION", fix="stated in the Test register red_evidence of "
   "SX150-AUD-007 / -014 / -016 / -018", tests=[], oracle="", red="", green="", status="CLOSED",
-  notes="E:\\sx_v151_work\\review\\G5_partA_report.md section 2")
+  notes="evidence/work/review/G5_partA_report.md section 2")
 D(id="G5-N7", kind="REVIEW_FINDING", area="MI archive reader (mi/store.py)",
   summary="A broad exception catch (KeyError / TypeError / AttributeError) could report a programming error as "
           "mi.store.integrity.", proposed="P4 (reviewer)", actual="P4", rationale="fails closed; code quality",
@@ -793,6 +808,68 @@ D(id="G5-N7", kind="REVIEW_FINDING", area="MI archive reader (mi/store.py)",
   root_cause_id="RC-STORE-CONTAINER", counted_as="SAME_ROOT_CAUSE_AS:SX150-AUD-023", fix="member records validated "
   "explicitly; programming errors no longer caught", tests=p(FX, "test_G5_N7_"), oracle="malformed member records "
   "built in the test", red=FIXR, green=FIXG, status=CC, notes=N.format("FIX"))
+
+# ---- observations of the independent test-evidence and records reviews (14 Dec; not defects of the count) ----------
+TA = "independent test-evidence review (fresh context, 2026-12-14; evidence/work/fable_tests/REPORT.md)"
+D(id="SX151-TEVID-OBS-01", kind="OBSERVATION", area="Red evidence record (sub-claims)",
+  summary="Some sub-claims are red on 241076d only through a missing v1.5.1 name (AttributeError / KeyError / "
+          "ImportError): AUD-011 locked grid, AUD-014 selected adjustment, AUD-017 numeric reference, AUD-007 "
+          "educational code, parts of AUD-005 / -018 / -021.", proposed="P3 (reviewer)", actual="P4",
+  rationale="each finding has at least one other test that is red for the defect itself; extends G5-N6",
+  reproduction=TA + " P3-2", reachability="evidence only", root_cause="red tests call new API",
+  root_cause_id="RC-RED-EVIDENCE", counted_as="OBSERVATION", fix="recorded; no test changed on the frozen candidate",
+  tests=[], oracle="", red="", green="", status="OPEN", notes=TA)
+D(id="SX151-TEVID-OBS-02", kind="OBSERVATION", area="Oracle independence (expected side through app code)",
+  summary="Some expected values pass through application code: AUD-013 and kit X151 tost_display format the native p "
+          "with numfmt.fmt_p / fmt_num; AUD-019 parses text with numfmt.shown_value; AUD-020 / -021 imputed cells are "
+          "checked against an app-generated R replay script; two educational-code tests compare with the app's own "
+          "record; the AUD-016 positive control pins two v1.5.0 literals.", proposed="P3 (reviewer)", actual="P4",
+  rationale="evidence-strength observation, not a product defect: the numbers themselves are independent (native R / SciPy / generator frame); only the formatting or "
+  "the imputed-cell replay goes through app code, so a formatter defect could cancel out in those checks",
+  reproduction=TA + " P3-3", reachability="evidence only", root_cause="test design",
+  root_cause_id="RC-TEST-ORACLE", counted_as="OBSERVATION", fix="recorded for the next release (fully literal "
+  "expected strings); no test changed on the frozen candidate", tests=[], oracle="", red="", green="",
+  status="OPEN", notes=TA)
+D(id="SX151-TEVID-OBS-03", kind="OBSERVATION", area="Test strength",
+  summary="tests/test_v151_teach_report.py::test_SX150_AUD_019_reference_bound_text_states_exact_level asserts only "
+          "when the text starts with < or >; it passes identically on v1.5.0 and tests little of its docstring. "
+          "AUD-019 is covered by its other three tests.", proposed="P3 (reviewer)", actual="P4",
+  rationale="the finding stays covered (custom-floor bound true either side; audit counterexample; log tail)",
+  reproduction=TA + " P3-4 (probe19.py on both trees)", reachability="evidence only", root_cause="weak assertion",
+  root_cause_id="RC-TEST-ORACLE", counted_as="OBSERVATION", fix="recorded for the next release",
+  tests=[], oracle="", red="", green="", status="OPEN", notes=TA)
+D(id="SX151-TEVID-OBS-04", kind="OBSERVATION", area="Positive controls on v1.5.0",
+  summary="The positive controls of AUD-007 ([two.sided], [F]), AUD-016, AUD-020 (v1.5.0-format project) and AUD-022 "
+          "(intact copy) also assert v1.5.1-only keys, so they are red on 241076d; 'valid results unchanged' rests on "
+          "the inherited suites (passing on the candidate).", proposed="P3 (reviewer)", actual="P4",
+  rationale="the inherited suites carry the unchanged-behaviour evidence", reproduction=TA + " P3-5",
+  reachability="evidence only", root_cause="test design", root_cause_id="RC-TEST-ORACLE",
+  counted_as="OBSERVATION", fix="recorded", tests=[], oracle="", red="", green="", status="OPEN", notes=TA)
+D(id="SX151-TEVID-OBS-05", kind="OBSERVATION", area="Test hygiene",
+  summary="Minor: tests named for a finding that pass on v1.5.0 (AUD-001 em_mvn helper / scale_all_up, AUD-005 "
+          "data_files and native round trip) are unlabelled controls; test_G5_N3 [e] pins an EM statistic with ==; "
+          "AUD-010 D2-7 compares with native only (documented); EVD-001 pytest red is 'tool absent' (the genuine red is "
+          "the artifact probe); the reference R library of the AUD-001 / POOL oracles (norm, naniar, mitml) is not "
+          "located in the repository; fixture store_v150_format3 has no README (provenance in make_fixture.py); two "
+          "v1.5.1 tests were edited after their red run (recorded in WS_FIX_NOTES.md).", proposed="P4 (reviewer)",
+  actual="P4", rationale="no effect on the verdicts", reproduction=TA + " P4-1..P4-6", reachability="evidence only",
+  root_cause="test hygiene", root_cause_id="RC-TEST-ORACLE", counted_as="OBSERVATION", fix="recorded",
+  tests=[], oracle="", red="", green="", status="OPEN", notes=TA)
+D(id="SX151-KIT-OBS-01", kind="OBSERVATION", area="Acceptance kit README (packaging/acceptance_kit/README.md)",
+  summary="The kit README names manual_acceptance_v1.5.0.md; the 1.5.1 kit ships manual_acceptance_v1.5.1.md. The "
+          "file is in the build commit 86f4f34, so it is not changed without a refreeze.", proposed="P4 (reviewer)",
+  actual="P4", rationale="the correct file is in the kit next to the README", reproduction="release-records review "
+  "R-07", reachability="acceptance kit", root_cause="stale version string", root_cause_id="RC-KIT-README",
+  counted_as="OBSERVATION", fix="at the next refreeze: name manual_acceptance_v1.5.1.md", tests=[], oracle="",
+  red="", green="", status="OPEN", notes="release notes section 7")
+D(id="SX151-README-OBS-01", kind="OBSERVATION", area="README of the build commit",
+  summary="The README 1.5.1 entry (build commit) carries no compatibility disclosure and points to docs/v1.5.1/ for "
+          "release notes and registers, which exist only in the records commits after the build commit.",
+  proposed="P4 (reviewer)", actual="P4", rationale="the disclosures are in the release notes and the evidence "
+  "package", reproduction="release-records review R-18", reachability="portable / source ZIP", root_cause="records "
+  "written after the freeze", root_cause_id="RC-README-RECORDS", counted_as="OBSERVATION", fix="release notes "
+  "section 7 states where the records are; README disclosure at the next refreeze", tests=[], oracle="", red="",
+  green="", status="OPEN", notes="release notes section 7")
 
 # ---- known limitations disclosed in v1.5.1 (not defects of the count) ------------------------------------------------
 D(id="SX151-KL-01", kind="KNOWN_LIMITATION", area="MI history (frozen views)",
@@ -829,7 +906,7 @@ CARRIED = {   # v1.5.0 id -> (kind, actual severity, v1.5.1 disposition, fix, te
                     t(TM, "test_V150_REV_06_plan_only_record_never_exact",
                       "test_V150_REV_06_direct_generator_unbound_is_not_exact_either") + p(SUP, "test_V150_REV_06_"),
                     SCR.format("teach") + "mi_red.txt", SCR.format("teach") + "mi_green.txt; "
-                    "E:\\sx_v151_work\\integ\\redgreen\\v150rec_binding.txt (superseded tests pass on 6cb4473)", CC,
+                    "evidence/work/integ/redgreen/v150rec_binding.txt (superseded tests pass on 6cb4473)", CC,
                     "INT-151-10", SRC),
     "V150-REV-09": ("CARRIED_V150", "P4", "pooled MI Teaching Studio report restates m, methods and pooling; the "
                     "analysis/reporting Methods text does not type mi_pooled (unchanged)", "teaching_library/render."
@@ -886,7 +963,7 @@ OWNER_DECISIONS = [   # id, date, topic, decision, alternatives / impact, requir
      "complete-data df <= 5 (which v1.5.0 and mitml answered); exact limits inside the domain kept.",
      "Alternatives not taken: (A) keep the v1.5.0 / mitml values (erratic, anti-conservative: df2 16117 against v* "
      "8.46); (B) refuse only for r > 0. Supersedes the integrator's interim default to keep the v1.5.0 behaviour.",
-     "M08; M10", "SX150-AUD-006; G5-N1", N.format("FIX") + " G5-N1; E:\\sx_v151_work\\review\\G5_partA_report.md (c)"),
+     "M08; M10", "SX150-AUD-006; G5-N1", N.format("FIX") + " G5-N1; evidence/work/review/G5_partA_report.md (c)"),
     ("OWN-151-04", "2026-12-13", "Release form of v1.5.1",
      "Push the corrective branch and create a GitHub DRAFT release v1.5.1 with the assets; v1.5.0 stays Latest; the "
      "owner decides publication after reviewing the returned candidate.",
@@ -947,6 +1024,12 @@ INTEGRATOR_DEFAULTS = [   # id, topic, decision, alternatives / impact, requirem
      "the EXACT label run only on the v1.5.0 build tree and are replaced by v1.5.1 tests.",
      "Alternative: keep the generator label (two labels for one situation).", "R04", "V150-REV-06",
      "docs/v1.5.1/SUPERSEDED_TESTS.md"),
+    ("INT-151-11", "Third-party user-folder name inside the public Test50 fixture",
+     "The user-folder name embedded in the public Test50 fixture project (public since v1.4.0-beta.1) stays in the "
+     "evidence derivatives; binary project members cannot be redacted. The name is no longer written in tracked "
+     "source: the sanitizer reads extra allowed folders from the private identity file (key allowed_folders).",
+     "Alternative: drop the fixture-derived project members from the public evidence. Not the builder's identity; "
+     "already public in v1.5.0.", "Q08", "SX150-EVD-001", N.format("EVID") + "; release-records review R-05"),
 ]
 CARRY_DECISIONS = ("OWN-150-01", "OWN-150-04", "OWN-150-05", "OWN-150-06", "OWN-150-07", "OWN-150-09", "OWN-150-10",
                    "OWN-150-11", "OWN-150-12", "INH-150-01", "INH-150-02")
@@ -964,7 +1047,7 @@ GATES = [   # gate, scope, developer-side evidence so far, stages, decisions
      "typed refusal ids mi.option.group_imputed / mi.option.posthoc_tukey in the capability register",
      ("FULL_SUITE", "KIT_FROZEN", "REAL_DISPLAY", "Q1", "Q2"), "INT-151-01; INT-151-09"),
     ("G3", "Inherited / new regression, historical compatibility, migration, Q1 / Q2 with all review-required "
-     "dispositions", "full suite of record on 4a095b2 (before the G5 fixes): 6691 tests, 0 failed, 251 declared skips; "
+     "dispositions", "developer-side full suite on 4a095b2 (before the G5 fixes; not the suite of record): 6691 tests, 0 failed, 251 declared skips; "
      "historical binding and superseded tests recorded", ("FULL_SUITE", "ATA_PILOT", "ATA_CONFIGURED", "Q1", "Q2",
                                                           "EVID_PUBLIC2"), "INT-151-06; INT-151-10"),
     ("G4", "Matched performance, resource / cancel and offline evidence", "performance and offline: owner-approved "
@@ -1376,20 +1459,20 @@ RUNS = {   # run key -> fields; PENDING until the run exists (fill from its evid
                           SCR.format("fix"), "-", "red c26acd8 191 F / 121 P, red 241076d 194 F / 118 P; green 312 "
                           "passed; with test_v151_mcar_pooling 559 passed"),
     "KIT_X151_REDGREEN": _R("X151 in-process", DEV, "241076d (red) / integration tree (green)", "-", "2026-12-13 22:49",
-                            "E:\\sx_v151_work\\integ\\red_x151_on_241076d.txt; green_x151.txt", "-",
+                            "evidence/work/integ/red_x151_on_241076d.txt; green_x151.txt", "-",
                             "12 / 12 FAIL on 241076d; 12 / 12 PASS", op="integrator"),
     "HISTORICAL_BINDING": _R("v150rec_binding", DEV, "records tree 6cb4473 (v1.5.0 build source)", "-",
-                             "2026-12-13 23:04", "E:\\sx_v151_work\\integ\\redgreen\\v150rec_binding.txt / .xml", "-",
+                             "2026-12-13 23:04", "evidence/work/integ/redgreen/v150rec_binding.txt / .xml", "-",
                              "20 passed, 1 skipped (fail-closed counterpart)", op="integrator"),
     "FULL_SUITE_DEV": _R("full1", DEV, "4a095b2 (integration tree before the G5 fixes; not the candidate)",
-                         "2026-12-13 23:16", "2026-12-14 00:23", "E:\\sx_v151_work\\logs\\full1_g1..g8.xml", "-",
+                         "2026-12-13 23:16", "2026-12-14 00:23", "evidence/work/logs/full1_g1..g8.xml", "-",
                          "6691 tests: 6440 passed, 251 declared skips, 0 failed, 0 errors", op="integrator"),
     "AI_REVIEW_A": _R("G5 part A", DEV, "c26acd8 (candidate before the G5 fixes) vs 241076d", "-", "2026-12-14 00:43",
-                      "E:\\sx_v151_work\\review\\G5_partA_report.md",
+                      "evidence/work/review/G5_partA_report.md",
                       "cfae2c0a376b54f503ab55ec11759d7a938cbb6be14a81a240a02a9b5825bafe",
                       "GO-with-fixes; N1 / N2 P3, N3 - N7 P4; no new P0 - P2", op="fresh-context AI review agent"),
     "EVID_PUBLIC2": _R("public-2", "EVIDENCE (v1.5.0 evidence derivative)", "v1.5.0 originals (Q1 6aa0a13f..., Q2 "
-                       "eda2d9ab...)", "-", "2026-12-13", "E:\\sx_v151_work\\evid\\out\\"
+                       "eda2d9ab...)", "-", "2026-12-13", "evidence/work/evid/out/"
                        "StatExplore-1.5.0-Evidence.public-2.zip",
                        "01f93ea81da278147570eedb38c1794c7044a7546e4e53ac181effafeb0447c7",
                        "strict verify 0 parse errors / 0 undeclared mismatches / 0 privacy hits; probe 0 / 0"),
@@ -1411,7 +1494,8 @@ def build_runs() -> list[dict]:
         rows.append({"run_key": k, "scope": STAGE_TEXT.get(k, k.replace("_", " ").lower()), **r, "status": st,
                      "qualification_pending": "none" if filled else f"PENDING:{k}",
                      "notes": "developer-side evidence of the correction, never qualification of the candidate"
-                     if r["kind"].startswith("DEVELOPER") else "fill RUNS from the run's evidence, then regenerate"})
+                     if r["kind"].startswith("DEVELOPER") else "" if st != "NOT_RUN"
+                     else "fill RUNS from the run's evidence, then regenerate"})
     return rows
 
 
