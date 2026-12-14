@@ -1,5 +1,5 @@
 # StatExplore v1.5.1 — Final release acceptance checklist (corrective candidate)
-Prepared 2026-12-14, final for owner review | Target: corrective candidate `2d8f5fd`, GitHub DRAFT release only
+Prepared 2026-12-14, final for owner review | Target: corrective candidate `2d8f5fd`, GitHub DRAFT release, published by the owner as Latest on 2026-12-14 (OWN-151-05)
 (OWN-151-04) | **HOLD — candidate qualified and returned for owner review; publication and ratifications are the
 owner's.**
 
@@ -24,13 +24,13 @@ does not sign it; an unticked box is not done.
 | G3 | regression, history, migration, Q1 / Q2 dispositions | REVIEW_REQUIRED — suite of record 7515 / 0 failed / 251 declared skips; ATA configured 429 + 15, frozen pilot 41 + 2; every REVIEW_REQUIRED stage dispositioned |
 | G4 | performance, resource / cancel, offline | DEFERRED_OWNER_APPROVED (part) — performance and offline deferred (OWN-151-01, OWN-151-02), never PASS; resource / cancel / recovery in Q2 |
 | G5 | distinct reviewer audit | REVIEW_REQUIRED — part A GO-with-fixes on c26acd8 (fixed in 86f4f34); six independent reviews of 2026-12-14 (fixed in 2d8f5fd); part B GO-with-conditions on the qualification of 2d8f5fd |
-| G6 | final record and owner publication decision | REVIEW_REQUIRED (owner) — owner review of the DRAFT release |
+| G6 | final record and owner publication decision | REVIEW_REQUIRED (owner) — publication approved (OWN-151-05); ratifications pending |
 
 ## C. Corrections
 - [x] Each finding: red on v1.5.0, green on the corrected tree, independent oracle (`Test_Register_v1.5.1.csv`); positive controls per finding in `defect_register_v1.5.1.csv` (column positive_controls); supplementary native red for SX150-AUD-006 / -015.
 - [x] Tolerances, original results and accepted capabilities preserved; no new R package; `worker.R`, `packages.lock.json` and ATA contracts unchanged; historical records immutable (`HISTORICAL_TEST_BINDING.md`, `SUPERSEDED_TESTS.md`).
 - [x] G5 part A findings N1–N7 dispositioned (OWN-151-03 for N1).
-- [ ] Integrator defaults INT-151-01 … INT-151-11 ratified by the owner — PROPOSED_PENDING_OWNER_RATIFICATION.
+- [ ] Integrator defaults INT-151-01 … INT-151-12 ratified by the owner — PROPOSED_PENDING_OWNER_RATIFICATION.
 
 ## D. Qualification
 - [x] Full suite of record on the build tree — full2 on `2d8f5fd`: 7515 tests, 7264 passed, 251 declared skips, 0 failed, 0 errors
@@ -45,5 +45,6 @@ does not sign it; an unticked box is not done.
 - [x] Registers regenerated with the imported suite of record (`evidence_inputs/`); no identity field PENDING (`RECORDS_FINAL`).
 
 ## F. Release
-- [ ] GitHub DRAFT release v1.5.1 with the bound assets, tag on `2d8f5fd`; v1.5.0 stays Latest (OWN-151-04).
-- [ ] Owner review and publication decision; ratification of INT-151-01 … INT-151-11, SX151-EVID-A02 and the known limitations — PENDING (owner). No publication without a new owner instruction.
+- [x] GitHub DRAFT release v1.5.1 with the bound assets, tag on `2d8f5fd` (OWN-151-04); reviewed and published by the owner as the Latest release on 2026-12-14, assets unchanged (OWN-151-05).
+- [x] Owner publication decision: published 2026-12-14 (OWN-151-05).
+- [ ] Owner ratification of INT-151-01 … INT-151-12, SX151-EVID-A02, SX151-PRIV-OBS-01 and the known limitations — PENDING (owner); publication does not by itself ratify them.

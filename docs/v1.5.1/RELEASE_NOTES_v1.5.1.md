@@ -6,9 +6,9 @@
 **Status: corrective candidate, returned for owner review.** These notes describe one corrective package built from
 the owner's *v1.5.0 post-release independent audit: consolidated corrective handoff* (24 tracked findings: 23 source /
 API / report / export findings `SX150-AUD-001` … `SX150-AUD-023` and one public evidence-packaging finding
-`SX150-EVD-001`). The candidate is **returned to the owner for review**. It is published only as a **GitHub DRAFT
-release** (owner decision OWN-151-04); **v1.5.0 remains the Latest release** and the owner decides publication. No new
-publication authorization exists. Awaiting owner ratification: the integrator defaults INT-151-01 … INT-151-11, the
+`SX150-EVD-001`). The candidate was returned to the owner for review as a GitHub draft (OWN-151-04) and was
+**published by owner decision on 2026-12-14** (OWN-151-05); it supersedes v1.5.0 as the Latest release. Publication
+does not by itself ratify the items below. Awaiting owner ratification: the integrator defaults INT-151-01 … INT-151-12, the
 packaging deviation SX151-EVID-A02 and the known limitations (section 4). Matched performance and the offline
 firewall-block run are **DEFERRED_OWNER_APPROVED** (OWN-151-01, OWN-151-02), **not passed**. The qualification is developer-side: an operator agent runs it and a separate
 fresh-context AI reviewer reviews it. This is **not independent human certification**.
@@ -34,7 +34,7 @@ fresh-context AI reviewer reviews it. This is **not independent human certificat
 | Qualification runner | `1.0.0-F151.0` (versioned from `1.0.0-F150.2`), rebound to `2d8f5fd` and sealed; `BINDING_F151.json` `74a881d976541b54c3f72212c492122b629a90647aca57bfc85c11d66e1c0b6c` |
 | Source roster | `contracts/b3_source_groups_f151.json` `6104e8997e459381d9c3ff6fe2eac87809c82f9a4995d79b1551fd4f2caef63f` (7515 nodes, 23 groups, 251 declared skips) |
 
-### 1.1 Assets (DRAFT release)
+### 1.1 Assets
 
 | Asset | SHA-256 |
 |---|---|
@@ -186,7 +186,7 @@ carried from v1.5.0.
   `EXCLUDED_SYNTHETIC_SAMPLES.txt` (tool 1.0.1: a manifest entry
   missing in the original stays declared after the manifest is re-issued; Python matrix multiplication (the
   `@` operator before a numpy call) is no longer reported as an e-mail address; the build commit's source zip carries tool 1.0.0).
-  An independent privacy gate over the seven DRAFT assets finds no identity of the builder in the evidence, runner,
+  An independent privacy gate over the seven release assets finds no identity of the builder in the evidence, runner,
   kits and public-2; the owner's name appears only where it is inherited and intended (LICENSE, installer publisher,
   the 1.0.0 release audit) and in one new sanitizer docstring example (SX151-PRIV-OBS-01, owner review).
   The recovered v1.5.0 source inventory is 6159 tests, 247 skipped, 5912 passed, 0 failures or errors (a recount of
@@ -258,14 +258,15 @@ carried from v1.5.0.
 | OWN-151-02 | 2026-12-13 | Offline firewall-block run deferred again (DEFERRED_OWNER_APPROVED, not PASS) | APPROVED (same source) |
 | OWN-151-03 | 2026-12-14 | D1 Reiter df refused whenever c2 ≤ 0 (incl. r = 0, complete-data df ≤ 5) | APPROVED (same source) |
 | OWN-151-04 | 2026-12-13 | GitHub DRAFT release only; v1.5.0 stays Latest; the owner decides publication | APPROVED |
+| OWN-151-05 | 2026-12-14 | Publish the reviewed draft v1.5.1 as the Latest release (publication does not by itself ratify the items below) | APPROVED |
 
 **Awaiting owner ratification** (PROPOSED_PENDING_OWNER_RATIFICATION) — the integrator defaults INT-151-01 …
-INT-151-11, the packaging deviation SX151-EVID-A02 (section 2.4) and the known limitations of section 4: INT-151-01 archive schema 2
+INT-151-12, the packaging deviation SX151-EVID-A02 (section 2.4) and the known limitations of section 4: INT-151-01 archive schema 2
 always; INT-151-02 correlation-scale symmetry tolerance; INT-151-03 labelled tipping + margin decision columns;
 INT-151-04 exact boundary rounding (numbers change); INT-151-05 severity downgrades (SX150-AUD-002, -009, -012, -016,
 -019); INT-151-06 public-2 shipped with v1.5.1 only; INT-151-07 Word / PDF profile left as is; INT-151-08 inherited
 interpretation texts unchanged; INT-151-09 imputed-group restriction on MI-R11; INT-151-10 superseded V150-REV-06
-tests; INT-151-11 the user-folder name inside the public Test50 fixture stays in the evidence derivatives. Carried v1.5.0 decisions in force are listed in [decision_register_v1.5.1.csv](decision_register_v1.5.1.csv).
+tests; INT-151-11 the user-folder name inside the public Test50 fixture stays in the evidence derivatives; INT-151-12 README names 1.5.1 as current (three inherited README version-identity checks made successor-aware). Carried v1.5.0 decisions in force are listed in [decision_register_v1.5.1.csv](decision_register_v1.5.1.csv).
 
 ## 6. Test summary
 
@@ -290,7 +291,7 @@ under `evidence/work/evid_extra/`.
 ## 7. Verification
 
 1. Check every downloaded asset against `SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt`).
-2. The draft release's tag is on the build commit `2d8f5fde6b77167f9be5a8b39fc6eef6650d5e15`; `python
+2. The release tag is on the build commit `2d8f5fde6b77167f9be5a8b39fc6eef6650d5e15`; `python
    tools/sx_provenance.py` compares the source ZIP's digest with `_build.json` `src_digest`
    (`cb880f618bd19314ed3865b13a67145bf314d8658618703e484990c145e54542`).
 3. Start `StatExplore\StatExplore.exe`: window title `StatExplore 1.5.1`, status bar `R ready: R version 4.6.2`,

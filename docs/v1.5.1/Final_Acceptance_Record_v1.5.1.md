@@ -7,9 +7,10 @@ of the developer: this is **not independent human certification**.
 **Current decision: HOLD — candidate returned for owner review.** The corrective candidate is build `2d8f5fd`
 (`2d8f5fde6b77167f9be5a8b39fc6eef6650d5e15`); it supersedes `c26acd8` (G5 part A fixes) and `86f4f34` (the six
 independent reviews of 2026-12-14 found source defects that were fixed before the refreeze). Its release form is a
-GitHub DRAFT release with the tag on `2d8f5fd` and the qualified `2d8f5fd` bytes as assets (OWN-151-04); v1.5.0 stays
-Latest; the owner decides publication. No publication authorization has been granted for v1.5.1 (the corrective
-handoff grants none, and the v1.5.0 delegated authorization does not carry over). Commits after `2d8f5fd` on
+GitHub DRAFT release with the tag on `2d8f5fd` and the qualified `2d8f5fd` bytes as assets (OWN-151-04); after
+reviewing it the owner published it as the Latest release on 2026-12-14 (OWN-151-05), with the assets unchanged.
+Publication does not by itself ratify the integrator defaults, SX151-EVID-A02, SX151-PRIV-OBS-01 or the known
+limitations (still pending). Commits after `2d8f5fd` on
 `dev/v151` change only `tools/`, `tests/`, `docs/`, `README.md` and `tasks/` (packaging tool 1.0.1 and records:
 `66eb2c7`, `fb886bf`, `28193d1` and the final records commits); `src/` is byte-identical to the build. Every value
 below comes from the evidence; nothing is reported as a pass without it. Source authority: the corrective handoff (`READ_FIRST.md`,
@@ -99,17 +100,17 @@ uninstall, physical display scaling, accessibility and clean-machine qualificati
 | G3 | regression, history, migration, Q1 / Q2 | suite of record 7515 / 0 failed; ATA pilot and configured run; v1.5.0 public-2 verified | INT-151-06, INT-151-10 | REVIEW_REQUIRED |
 | G4 | performance, resource / cancel, offline | PERF and OFFLINE DEFERRED_OWNER_APPROVED (OWN-151-01, OWN-151-02); resource / cancel / recovery in Q2 | OWN-151-01, OWN-151-02 | DEFERRED_OWNER_APPROVED (part), never PASS |
 | G5 | distinct reviewer audit | part A GO-with-fixes on c26acd8 (`G5_partA_report.md`, SHA-256 `cfae2c0a376b54f503ab55ec11759d7a938cbb6be14a81a240a02a9b5825bafe`); six independent reviews of 2026-12-14 (source findings fixed in `2d8f5fd`); part B GO-with-conditions on the qualification of `2d8f5fd` (`G5_partB/REPORT.md`, SHA-256 `c2b2c69e705bcea25df5015c6a3eaab039463c26119f5904adddbdeb72237c4d`) | — | REVIEW_REQUIRED |
-| G6 | final record and owner publication decision | this record; DRAFT release; owner review and ratifications pending | OWN-151-04 | REVIEW_REQUIRED (owner) |
+| G6 | final record and owner publication decision | this record; DRAFT release reviewed and published by the owner (Latest); ratifications pending | OWN-151-04; OWN-151-05 | REVIEW_REQUIRED (owner) |
 
 The authoritative statuses are in `Gate_Register_v1.5.1.csv` (generated; a gate reads PASS only with evidence for
 every stage it needs).
 
 ## 6. Decision (no signatures)
 - All P0–P2 resolved: [x] — every P0–P2 finding is corrected; every cited test passed in the suite of record of `2d8f5fd`; Q1 / Q2 GO; status CORRECTED_PENDING_VERIFICATION until the owner's review
-- No unapproved P3, no mandatory scope reduction: [ ] — every P3 is corrected; severity downgrades and integrator defaults await owner ratification (INT-151-01 … INT-151-11, SX151-EVID-A02 and the known limitations)
+- No unapproved P3, no mandatory scope reduction: [ ] — every P3 is corrected; severity downgrades and integrator defaults await owner ratification (INT-151-01 … INT-151-12, SX151-EVID-A02 and the known limitations)
 - Two complementary rounds on the exact immutable candidate: [x] — Q1 and Q2 on `2d8f5fd`, raw attempts of the superseded candidates kept
 - Technical recommendation: [x] GO for owner review (G5 part B: GO-with-conditions; its conditions: P2-1 records named the superseded build, corrected here; tag and assets on `2d8f5fd`; owner ratifications; PERF / OFFLINE stay DEFERRED_OWNER_APPROVED) [ ] publication — not the developer's decision
-- Owner review: the candidate is returned for owner review as a DRAFT release; the owner decides publication (OWN-151-04) and ratifies INT-151-01 … INT-151-11, SX151-EVID-A02 and the known limitations: PENDING (owner). The owner does not sign this record.
+- Owner review: the candidate was returned for owner review as a DRAFT release (OWN-151-04) and published by the owner as the Latest release on 2026-12-14 (OWN-151-05); ratification of INT-151-01 … INT-151-12, SX151-EVID-A02, SX151-PRIV-OBS-01 and the known limitations: PENDING (owner). The owner does not sign this record.
 
 No public release on an incomplete record. Any material change after freeze requires refreeze and the applicable
 cumulative qualification; no post-acceptance rebuild, relabel or repack.

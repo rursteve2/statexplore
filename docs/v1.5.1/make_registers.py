@@ -154,9 +154,10 @@ QUAL = {
                   "SX151-QUAL-OBS-01 .. -06); the six independent reviews of 2026-12-14 on 86f4f34 and the fix "
                   "branches (findings closure, diff, records, test evidence, pooling fix, display fix) whose source "
                   "findings are corrected in 2d8f5fd", "c2b2c69e705bcea25df5015c6a3eaab039463c26119f5904adddbdeb72237c4d"),
-    "OWNER_DECISION": ("REVIEW_REQUIRED: PENDING owner review - the candidate is returned as a GitHub DRAFT release "
-                       "(OWN-151-04); owner ratification of INT-151-01 .. INT-151-11, SX151-EVID-A02 and the known "
-                       "limitations is pending; publication not decided; never a PASS", "-"),
+    "OWNER_DECISION": ("REVIEW_REQUIRED: publication approved by the owner on 2026-12-14 after reviewing the GitHub "
+                       "DRAFT release (OWN-151-04, OWN-151-05; v1.5.1 is the Latest release); owner ratification of "
+                       "INT-151-01 .. INT-151-12, SX151-EVID-A02, SX151-PRIV-OBS-01 and the known limitations is still "
+                       "pending (publication does not by itself ratify them); never a PASS", "-"),
 }
 STAGE_TEXT = {
     "BUILD": "frozen candidate build and provenance", "FULL_SUITE": "full source suite of record on the build tree",
@@ -1233,7 +1234,7 @@ QO(6, "Owner deferral source",
    "OWN-151-01 / OWN-151-02 cite the owner answers recorded in tasks/todo.md; the handoff folder holds no primary "
    "owner statement and its developer message still asks for performance and offline runs.",
    "owner answers given in the working session of 2026-12-13/14 (recorded in tasks/todo.md); the owner confirms "
-   "them when reviewing the DRAFT release", "recorded; owner ratification with the returned candidate")
+   "them with the ratifications (publication, OWN-151-05, does not by itself confirm them)", "recorded; owner ratification with the returned candidate")
 QO(7, "Matched-power environment identity (Q1 / Q2 stage matched_power)",
    "Q2-POWER-ENV: the matched-power environment-identity check compares with the historical anchor (Python 3.14 / "
    "Windows 11); this machine is Python 3.11.1 / Windows 10. All 10 matched designs are identical. Same as v1.4.0 "
@@ -1444,6 +1445,13 @@ OWNER_DECISIONS = [   # id, date, topic, decision, alternatives / impact, requir
      "owner decides publication after reviewing the returned candidate.",
      "Alternative not taken: publication under a delegated authorization (as v1.5.0). Impact: no public v1.5.1 "
      "release until a new owner instruction.", "Q08", "", TODO + " (owner answers given in the working session of 2026-12-13/14 (recorded in tasks/todo.md))"),
+    ("OWN-151-05", "2026-12-14", "Publication of v1.5.1",
+     "Publish the reviewed GitHub draft release v1.5.1 (tag on 2d8f5fd, the qualified assets unchanged) as the Latest "
+     "release; v1.5.0 stays available as the previous release.",
+     "Publication does not by itself ratify the integrator defaults INT-151-01 .. INT-151-12, SX151-EVID-A02, "
+     "SX151-PRIV-OBS-01 or the known limitations; they stay pending owner ratification.", "Q08", "",
+     "owner instruction in the working session of 2026-12-14 (recorded in tasks/todo.md); "
+     "https://github.com/rursteve2/statexplore/releases/tag/v1.5.1"),
 ]
 INTEGRATOR_DEFAULTS = [   # id, topic, decision, alternatives / impact, requirement ids, defect ids, evidence
     ("INT-151-01", "MI set archive schema",
@@ -1505,6 +1513,13 @@ INTEGRATOR_DEFAULTS = [   # id, topic, decision, alternatives / impact, requirem
      "source: the sanitizer reads extra allowed folders from the private identity file (key allowed_folders).",
      "Alternative: drop the fixture-derived project members from the public evidence. Not the builder's identity; "
      "already public in v1.5.0.", "Q08", "SX150-EVD-001", N.format("EVID") + "; release-records review R-05"),
+    ("INT-151-12", "README version identity after publication",
+     "README.md names 1.5.1 as the current stable version with the v1.5.1 downloads and keeps 1.5.0 linked as the "
+     "previous release; three inherited README version-identity checks (tests/test_v150_docs.py Q08, "
+     "tests/test_f140_docs.py, docs/v1.4.0-beta.3 SUCCESSOR_READMES) accept 1.5.1 as the successor, as v1.5.0 did "
+     "for itself (INT-150-13). No program-behaviour assertion changes.",
+     "Alternative: keep README naming 1.5.0 as current (wrong for users after publication). The qualified portable "
+     "of 2d8f5fd carries the earlier, state-neutral README.", "Q08", "", "docs/v1.5.1/SUPERSEDED_TESTS.md"),
 ]
 CARRY_DECISIONS = ("OWN-150-01", "OWN-150-04", "OWN-150-05", "OWN-150-06", "OWN-150-07", "OWN-150-09", "OWN-150-10",
                    "OWN-150-11", "OWN-150-12", "INH-150-01", "INH-150-02")
@@ -1534,7 +1549,8 @@ GATES = [   # gate, scope, developer-side evidence so far, stages, decisions
      "N1 - N7 fixed in 86f4f34 and carried into 2d8f5fd; six independent reviews of 2026-12-14 (fixed in 2d8f5fd); G5 "
      "part B on the qualification of 2d8f5fd: GO-with-conditions", ("AI_REVIEW_A", "AI_REVIEW"), ""),
     ("G6", "Final acceptance record and owner publication decision", "Final_Acceptance_Record_v1.5.1.md (candidate "
-     "returned for owner review; DRAFT release only)", ("EVID_PACKAGE", "AI_REVIEW", "OWNER_DECISION"), "OWN-151-04"),
+     "returned for owner review as a DRAFT release, then published as Latest by owner decision; ratifications pending)",
+     ("EVID_PACKAGE", "AI_REVIEW", "OWNER_DECISION"), "OWN-151-04; OWN-151-05"),
 ]
 
 # ---- test reference checking -------------------------------------------------------------------------------------
