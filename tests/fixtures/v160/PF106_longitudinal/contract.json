@@ -1,0 +1,11 @@
+{
+ "campaign": "PF106",
+ "title": "Longitudinal reshape, inspector and centring",
+ "routes": ["D03.*", "D04.*"],
+ "tiers": {"keys_counts_cells": "EXACT", "centred_values": "CF: |a-o| <= 1e-10*max(1,|o|)"},
+ "seed": 106,
+ "generator": "gen_pf106.py",
+ "oracle": "oracle_pf106.py (pure Python; independent of statexplore)",
+ "native_packages": {},
+ "warning_policy": "d04.center.singleton expected for S10-30"
+}
