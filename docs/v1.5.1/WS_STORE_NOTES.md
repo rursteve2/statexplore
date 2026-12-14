@@ -1,8 +1,8 @@
 # v1.5.1 workstream `store`: SX150-AUD-020 / -021 / -022 / -023 and native MI storage verification
 
 Branch `v151/store` (from 6cb4473 = v1.5.0 build 241076d + records). Baseline reproductions ran against the pinned,
-read-only `E:\sx_v151_base` (241076d) with the same venv (Python 3.11.1, pandas 3.1.1, numpy 2.4.6, pyarrow 26.0.1,
-PySide6 6.12.0) and the pinned R 4.6.2 / mice 3.20.0 library. Raw evidence (not committed): `E:\sx_v151_work\store\redgreen\`.
+read-only `<v1.5.0 build worktree 241076d>` (241076d) with the same venv (Python 3.11.1, pandas 3.1.1, numpy 2.4.6, pyarrow 26.0.1,
+PySide6 6.12.0) and the pinned R 4.6.2 / mice 3.20.0 library. Raw evidence (not committed): `evidence/work/store/redgreen/`.
 
 ## Summary
 
@@ -20,7 +20,7 @@ WS_MIGUI_NOTES, release notes): all are classified as **new defects**, not histo
 
 ## SX150-AUD-020: user column `row_id` collides with the internal archive index
 
-**Reproduction on 241076d.** `PYTHONPATH=E:\sx_v151_base\src python rounds/remaining/reproduce.py` ->
+**Reproduction on 241076d.** `PYTHONPATH=<v1.5.0 build worktree 241076d>/src python rounds/remaining/reproduce.py` ->
 `{"accepted_names": ["row_id", "y"], "exception": "ValueError", "message": "cannot insert row_id, already exists"}`
 (evidence `auditor_reproduce_on_241076d.json`). Native confirmation: a real mice run (`engine.run`, data
 `tests/v151_store_data.py`) fails at the end of the run in `store.build` with the same ValueError (red log
@@ -162,7 +162,7 @@ original SHA-256, completed-data SHA-256s, pooled q-bar); (5) `mice::as.mids -> 
 compared with the app's pooled record under the unchanged PF15 `closed_form` tolerance (rel 1e-9); (6) hand-written
 expected CSV bytes for the auditor's synthetic boundary.
 
-**Red / green.** Red on 241076d (`PYTHONPATH=E:\sx_v151_base\src`, tests from this branch):
+**Red / green.** Red on 241076d (`PYTHONPATH=<v1.5.0 build worktree 241076d>/src`, tests from this branch):
 40 tests, 34 failed + 4 errors, 2 passed (the two positive controls for old projects and the GUI intact copy);
 every failure is the finding itself (`cannot insert row_id`, overwritten `.imp` bytes, `available: True`,
 raw `BadZipFile` / `zlib.error` / `NotImplementedError` / `RuntimeError`, missing `export_metadata_names`, missing
