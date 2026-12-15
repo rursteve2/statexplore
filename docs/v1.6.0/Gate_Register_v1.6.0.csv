@@ -1,0 +1,8 @@
+"gate","scope","candidate_commit","artifact_sha256","evidence","raw_status","reviewer_disposition","qualification_pending"
+"G0","baseline and frozen-candidate identity (portable, source, kit, ATA, runner, PF v0.18.0 hashes; build metadata 1.6.0, candidate null)","PENDING","PENDING","PENDING","NOT_RUN","PENDING","PENDING:G0"
+"G1","source suite of record on the frozen roster (runner F160, JUnit reconciled, declared skips only)","PENDING","PENDING","PENDING","NOT_RUN","PENDING","PENDING:G1"
+"G2","acceptance kit SX-ACC-1.6.0-1 on the real display (frozen candidate)","PENDING","PENDING","PENDING","NOT_RUN","PENDING","PENDING:G2"
+"G3","configured ATA (adapter 0.11.0, ATA-CONTRACT-1.10.0) on the frozen candidate","PENDING","PENDING","PENDING","NOT_RUN","PENDING","PENDING:G3"
+"G4","matched performance (PERF_OFFLINE_PROTOCOL Part A + revision PERF-REV-1, OWN-160-20) and actual offline firewall-block qualification (Part B, OWN-160-02)","PENDING","PENDING","PENDING","NOT_RUN","PENDING","PENDING:G4"
+"G5","Q1 / Q2 review rounds (developer-side fresh-context review; not independent certification)","PENDING","PENDING","PENDING","NOT_RUN","PENDING","PENDING:G5"
+"G6","identifier gate on every public asset (OWN-160-14) and the publication record (OWN-160-01)","PENDING","PENDING","PENDING","NOT_RUN","PENDING","PENDING:G6"

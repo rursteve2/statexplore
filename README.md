@@ -9,6 +9,49 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
+**New in 1.6.0.** One consolidated feature release (the former 1.6 and 1.7 plans) on top of 1.5.1. The application
+reports version **1.6.0** (window title `StatExplore 1.6.0`). Download it from the
+[release v1.6.0](https://github.com/rursteve2/statexplore/releases/tag/v1.6.0).
+
+- **Questionnaires and scales.** Score scales from items (reverse items, subscales, missing-item rules) as derived
+  variables with a recorded lineage; reshape long / wide with an inspector; centring within and between groups.
+- **Reliability.** Cronbach's alpha, KR-20, split-half and item statistics with intervals; McDonald's omega (total,
+  hierarchical by Schmid–Leiman and exploratory bifactor) and ordinal reliability from polychoric correlations.
+- **Rater agreement and measurement error.** Cohen's / weighted / Fleiss kappa, Gwet's AC, Krippendorff's alpha,
+  Kendall's W, ICC forms, Bland–Altman (including repeated measures with MOVER limits), Lin's CCC, SEM and MDC.
+- **PCA and exploratory factor analysis.** Correlation / polychoric matrices with KMO and Bartlett, extraction,
+  orthogonal and oblique rotations, parallel analysis and other retention rules, factor scores and bootstrap stability.
+- **Advanced mixed models.** A structured model builder: crossed and nested random effects, several random slopes,
+  GLMMs (binomial, Poisson, negative binomial, Gamma, ordinal) with Laplace or adaptive quadrature (GLMMadaptive),
+  offsets, predictions conditional or marginal, variance partitioning and influence diagnostics.
+- **Longitudinal models.** Within- / between-person decomposition, growth curves (polynomial, piecewise, spline),
+  residual covariance structures and their comparison.
+- **Multilevel mediation and moderation** with level-specific indirect effects (Monte Carlo and cluster bootstrap
+  intervals) and cross-level interactions.
+- **Research design: simulation power** by refitting the planned model (LMM, GLMM, GEE) with seeds, adaptive
+  stopping and Cancel, plus planning for reliability, factor and GLMM studies.
+- **Multiple imputation, extended.** Two-level imputation, pooled mixed models, custom pooled contrasts, pooled
+  reliability and factor summaries where they are valid; every other combination is refused with a reason.
+- **Structured Model Discovery** (new workspace): AMD over grouped and longitudinal models with group- / time-aware
+  cross-validation and training-only preprocessing.
+- **Teaching Studio and "Your analysis in R"** for every new method (four levels, simulations, worked examples,
+  exercises); seven result types that had no short R code in 1.5.x now have a verified one (multinomial mixed model,
+  mixed-model and model comparisons, Compare approaches, count screening, exploratory and Teaching plots).
+- **Reports.** Word / PDF / HTML exports use a new report profile that never shows p = 0 or rounds across your alpha;
+  the 1.4 profile stays available as a warned legacy option. Stored results are never rewritten.
+- **Known limitations and refusals** (details, identifiers and evidence in the
+  [release notes](docs/v1.6.0/RELEASE_NOTES_v1.6.0.md)): random a / b paths in multilevel mediation
+  (`m01.random_slopes.unverified`), GLMM predictive validation (`v02.validation.glmm.uncalibrated`), pooled alpha /
+  ICC / variance components (`i05.pool.calibration_failed`), pooled factor-loading inference
+  (`i06.efa.pooled_inference`) and survey-design imputation (`mi.route.r14.refused`) failed their predeclared
+  calibration and are refused (owner decision OWN-160-09); pooling MMRM / GEE after imputation is refused with the
+  LMM / GLMM alternative (OWN-160-17); two-level imputation of categorical variables with more than two categories is
+  refused (OWN-160-11); KMO, Bartlett and EFA on a consented smoothed matrix stay refused, the smoothed matrix is a
+  sensitivity display only (OWN-160-19); four known estimator properties are disclosed with their results
+  ([KNOWN_ESTIMATOR_PROPERTIES.md](docs/v1.6.0/KNOWN_ESTIMATOR_PROPERTIES.md), OWN-160-18).
+- **Testing:** acceptance kit `SX-ACC-1.6.0-1`, testing adapter 0.11.0, Permanent Fixtures v0.18.0 (campaigns
+  PF105–PF130). The qualification of the release bytes is recorded in the release notes.
+
 **New in 1.5.1.** A corrective release of 1.5.0 after an independent post-release audit; no new features. The
 application reports version **1.5.1** (window title `StatExplore 1.5.1`). Download it from the
 [release v1.5.1](https://github.com/rursteve2/statexplore/releases/tag/v1.5.1).
@@ -38,17 +81,17 @@ application reports version **1.5.1** (window title `StatExplore 1.5.1`). Downlo
   decisions and the qualification); registers, workstream notes, superseded-test and historical test-binding records
   in `docs/v1.5.1/`. Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
 
-**Current version: 1.5.1** (December 2026), stable, for Windows x64, distributed as a portable ZIP (no installer).
-1.5.1 corrects 1.5.0 (see **New in 1.5.1** above and its [release notes](docs/v1.5.1/RELEASE_NOTES_v1.5.1.md)); the
-1.5.0 notes below describe the 1.5 features.
+**Current version: 1.6.0** (December 2026), for Windows x64, distributed as a portable ZIP (no installer). 1.6.0 adds
+the features listed under **New in 1.6.0** above ([release notes](docs/v1.6.0/RELEASE_NOTES_v1.6.0.md)); the 1.5.1
+corrections and the 1.5.0 features below are included.
 
 - [Release notes of 1.5.0](docs/v1.5.0/RELEASE_NOTES_v1.5.0.md): new features, compatibility, known limitations and
   refusals, decisions and the qualification.
 - [Registers, workstream notes and the manual acceptance plan](docs/v1.5.0/)
   ([manual_acceptance_v1.5.0.md](docs/v1.5.0/manual_acceptance_v1.5.0.md)).
 
-The program reports version **1.5.1** (window title `StatExplore 1.5.1`); its build metadata carries no candidate label
-(`_build.json`: `"candidate": null`). A stable 1.5 is distributed **portable-only**; the installer is not published.
+The program reports version **1.6.0** (window title `StatExplore 1.6.0`); its build metadata carries no candidate label
+(`_build.json`: `"candidate": null`). Like 1.5, 1.6.0 is distributed **portable-only**; the installer is not published.
 Display scaling, accessibility, installer, upgrade, rollback / uninstall and clean-machine qualification are deferred
 to v1.8 (owner-approved).
 
@@ -171,6 +214,14 @@ features.
   registry metadata is corrected.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
   deterministically inside the program, and testing adapter 0.9.0.
+
+**Download (1.6.0):** the [release v1.6.0](https://github.com/rursteve2/statexplore/releases/tag/v1.6.0):
+`StatExplore-1.6.0-portable.zip` (unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source
+`statexplore-1.6.0-source.zip`, the acceptance kit `StatExplore-1.6.0-Acceptance-Kit.zip`, the ATA pilot kit
+`StatExplore-1.6.0-ATA-Pilot-Kit.zip`, the qualification runner `StatExplore-1.6.0-Qualification-Runner.zip`, the
+qualification evidence `StatExplore-1.6.0-Evidence.zip`, the sanitized fixture library
+`StatExplore_Permanent_Fixtures_v0.18.0.public-1.zip` and the cleaned derivatives of earlier evidence archives
+(OWN-160-13). The previous release is [v1.5.1](https://github.com/rursteve2/statexplore/releases/tag/v1.5.1).
 
 **Download (1.5.1):** the [release v1.5.1](https://github.com/rursteve2/statexplore/releases/tag/v1.5.1):
 `StatExplore-1.5.1-portable.zip` (unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source
@@ -370,8 +421,8 @@ yourself (see 2B).
 ## 2. Installing and starting StatExplore
 
 ### Download it (for most people)
-1. Go to the **[release v1.5.1](https://github.com/rursteve2/statexplore/releases/tag/v1.5.1)** (all versions: the
-   [Releases page](https://github.com/rursteve2/statexplore/releases)). The stable release is **1.5.1**. It is
+1. Go to the **[release v1.6.0](https://github.com/rursteve2/statexplore/releases/tag/v1.6.0)** (all versions: the
+   [Releases page](https://github.com/rursteve2/statexplore/releases)). The current release is **1.6.0**. It is
    distributed as a portable zip only; the installer is not published.
 2. Under **Assets**, download **one** of:
    - **`StatExplore-<version>-portable.zip`**: no installation (the primary way to use StatExplore). Right-click ▸
@@ -749,6 +800,16 @@ undoable setting.
 ---
 
 ## 10. What is not finished yet
+
+- **New in 1.6.0, limits by design** (identifiers and evidence in the
+  [1.6.0 release notes](docs/v1.6.0/RELEASE_NOTES_v1.6.0.md)): the routes that failed their predeclared calibration
+  are refused with the failed evidence attached (random a / b paths in multilevel mediation, GLMM predictive
+  validation, pooled alpha / ICC / variance components, pooled factor-loading inference, survey-design imputation;
+  OWN-160-09); MMRM / GEE pooling after imputation (OWN-160-17) and two-level imputation of categorical variables with
+  more than two categories (OWN-160-11) are refused with alternatives; confirmatory bifactor models are refused
+  (OWN-160-07); a smoothed correlation matrix is a sensitivity display only (OWN-160-19); four known estimator
+  properties are disclosed with the results (OWN-160-18). The short R code stays unavailable for AMD validation,
+  Statistical Screening (except count outcomes), internal stability summaries and R Console results (OWN-160-10).
 
 - **New in 1.5.0, limits by design** (details and identifiers in the
   [1.5.0 release notes](docs/v1.5.0/RELEASE_NOTES_v1.5.0.md)): multilevel, longitudinal and survey analyses cannot be

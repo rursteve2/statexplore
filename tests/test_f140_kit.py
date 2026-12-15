@@ -48,7 +48,7 @@ def test_stable_version_metadata_1_4_0_without_candidate_label():
     records no candidate label (`_build.json` "candidate": null)."""
     import statexplore
 
-    assert statexplore.__version__ in ("1.4.0", "1.5.0", "1.5.1") and statexplore.__candidate__ is None   # v1.5.0 / v1.5.1 successors
+    assert statexplore.__version__ in ("1.4.0", "1.5.0", "1.5.1", "1.6.0") and statexplore.__candidate__ is None   # v1.5.0 / v1.5.1 successors
     assert '"candidate": __candidate__' in (ROOT / "packaging/build.py").read_text(encoding="utf-8")
 
 

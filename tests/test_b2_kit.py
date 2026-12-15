@@ -42,7 +42,7 @@ def test_candidate_version_is_1_4_0_candidate_beta_2():
 
     # v1.5.0: the successor stable build (1.5.0, no candidate label) keeps this identity wiring
     assert (statexplore.__version__, statexplore.__candidate__) in (
-        ("1.4.0", "beta.2"), ("1.4.0", "beta.3"), ("1.4.0", None), ("1.5.0", None), ("1.5.1", None))
+        ("1.4.0", "beta.2"), ("1.4.0", "beta.3"), ("1.4.0", None), ("1.5.0", None), ("1.5.1", None), ("1.6.0", None))
     v = statexplore.__version__
     build = (ROOT / "packaging/build.py").read_text(encoding="utf-8")
     assert '"candidate": __candidate__' in build

@@ -315,7 +315,7 @@ def test_Q08_docs_release_notes_assets_and_pending_markers():
 def test_Q08_docs_readme_names_the_version_and_tagged_downloads():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     # v1.5.1 (INT-151-12): the stable successor README names 1.5.1 with its tagged downloads and keeps 1.5.0 linked
-    cur = "1.5.1" if "**Current version: 1.5.1**" in readme else "1.5.0"
+    cur = next((v for v in ("1.6.0", "1.5.1") if f"**Current version: {v}**" in readme), "1.5.0")   # v1.6.0 successor
     assert f"**Current version: {cur}**" in readme and "New in 1.5.0" in readme
     assert "releases/tag/v1.5.0" in readme and f"releases/tag/v{cur}" in readme
     for a in (f"StatExplore-{cur}-portable.zip", f"statexplore-{cur}-source.zip", f"StatExplore-{cur}-Acceptance-Kit.zip"):
