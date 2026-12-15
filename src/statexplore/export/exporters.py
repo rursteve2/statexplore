@@ -619,17 +619,17 @@ def _unescape(text: str) -> str:
 
 
 def write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path: Path,
-               include_code: bool = True) -> None:
+               include_code: bool = True, project: Project | None = None) -> None:
     """Word report in the export profile (numfmt.export_profile; v1.6.0 INT-160-01: X01 report profile by default,
     the v1.4 text only as the user's warned legacy choice, whose warning is written into the report)."""
     from ..core import numfmt
 
     with numfmt.export_profile() as warning:
-        _write_docx(results, artifacts, path, include_code, warning)
+        _write_docx(results, artifacts, path, include_code, warning, project)
 
 
 def _write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path: Path,
-                include_code: bool = True, warning: str | None = None) -> None:
+                include_code: bool = True, warning: str | None = None, project: Project | None = None) -> None:
     import io
 
     from docx import Document
@@ -736,6 +736,10 @@ def _write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path
                                      if not isinstance(v, str) else v)
             doc.add_paragraph("Definitions, interval methods, levels and sidedness as recorded; an unavailable "
                               "interval states its reason.").italic = True
+        from ..analysis import report_v160 as RV   # v1.6.0 (J): scientific report of the new kinds (others unchanged)
+
+        if RV.applies(r):
+            RV.docx_block(doc, r, project)
         if include_code:
             doc.add_heading("R code", 2)
             para = doc.add_paragraph()
@@ -748,7 +752,8 @@ def _write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path
 
 # ---- PDF --------------------------------------------------------------------------------
 
-def write_pdf(results: list[AnalysisResult], artifacts: dict[str, bytes], path: Path) -> None:
+def write_pdf(results: list[AnalysisResult], artifacts: dict[str, bytes], path: Path,
+              project: Project | None = None) -> None:
     """Rendered with Qt (no extra dependency); same HTML as the on-screen view."""
     from PySide6.QtGui import QPageSize, QPdfWriter, QTextDocument
 
@@ -764,7 +769,7 @@ def write_pdf(results: list[AnalysisResult], artifacts: dict[str, bytes], path: 
         for i, r in enumerate(results):
             if i:
                 parts.append("<p style='page-break-before: always'></p>")
-            parts.append(build_html(doc, r, artifacts, width=620, plots_first=None))
+            parts.append(build_html(doc, r, artifacts, width=620, plots_first=None, project=project))
     doc.setHtml("".join(parts))
     writer = QPdfWriter(str(path))
     writer.setPageSize(QPageSize(QPageSize.A4))
@@ -868,11 +873,11 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
         written.append(rel)
     if "docx" in formats and results:
         rel = "statexplore_report.docx"
-        write_docx(results, project.artifacts, tx.path(rel, "report"))
+        write_docx(results, project.artifacts, tx.path(rel, "report"), project=project)
         written.append(rel)
     if "pdf" in formats and results:
         rel = "statexplore_report.pdf"
-        write_pdf(results, project.artifacts, tx.path(rel, "report"))
+        write_pdf(results, project.artifacts, tx.path(rel, "report"), project=project)
         written.append(rel)
     if formats & {"R", "py"} and results:
         from .historical import Unverified, refusal_text, resolve

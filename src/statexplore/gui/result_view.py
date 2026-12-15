@@ -290,7 +290,7 @@ def eta2_interval_text(result: AnalysisResult) -> str:
 
 
 def build_html(doc: QTextDocument,result: AnalysisResult, artifacts: dict[str, bytes], width: int = 760,
-               plots_first: bool | None = None) -> str:
+               plots_first: bool | None = None, project=None) -> str:
     """HTML for a result; images are registered as resources on `doc` (shared by screen and PDF)."""
     if plots_first is None:
         plots_first = result.kind == "teaching_plot"
@@ -371,4 +371,8 @@ def build_html(doc: QTextDocument,result: AnalysisResult, artifacts: dict[str, b
         images.append(f"<p><img src='{url.toString()}' width='{min(width, img.width())}'></p>")
     tables = [table_html(t) for t in result.tables]
     parts.extend(images + tables if plots_first else tables + images)
+    from ..analysis import report_v160 as RV     # v1.6.0 (J): scientific report of the new kinds (others unchanged)
+
+    if RV.applies(result):
+        parts.append(RV.html_block(result, project))
     return "".join(parts)
