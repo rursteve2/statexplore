@@ -26,7 +26,7 @@ ALTERNATIVES = (("two.sided", "two-sided (H1: contrast != null)"), ("greater", "
 ADJUST = (("holm", "Holm (step-down, family-wise)"), ("bonferroni", "Bonferroni"), ("none", "none (unadjusted)"))
 MARGINS = (("", "no margin decision"), ("noninferiority", "noninferiority"), ("equivalence", "equivalence (TOST)"))
 COEF_KEYS = ("lm", "ancova", "lm_robust", "logistic", "glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma",
-             "anova_oneway", "anova_factorial", "ordinal_reg", "multinom_reg")
+             "anova_oneway", "anova_factorial", "ordinal_reg", "multinom_reg", "mixed_lmm", "mixed_glmm")
 
 
 def _spin(lo: float, hi: float, val: float, dec: int = 6, name: str = "") -> QDoubleSpinBox:

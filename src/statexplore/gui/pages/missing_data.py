@@ -665,6 +665,7 @@ class MissingDataPage(QWidget):
         self.refused_view.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
         self.refused_view.setFocusPolicy(Qt.TabFocus)
         v.addWidget(self.refused_view)
+        self._build_pooled_mixed(v)
         hr = QHBoxLayout()
         self.history = QComboBox()
         self.history.setAccessibleName("Stored pooled results")
@@ -686,6 +687,134 @@ class MissingDataPage(QWidget):
         self.slot_widgets: dict[str, Any] = {}
         self.option_widgets: dict[str, Any] = {}
         self._fill_analyses()
+
+    def _build_pooled_mixed(self, v: QVBoxLayout) -> None:
+        """v1.6.0 I04: a structured mixed model fitted in every completed dataset (two-level sets only)."""
+        box = QGroupBox("Pooled mixed model: fixed effects (I04; needs a two-level imputation set)")
+        f = QFormLayout(box)
+        self.mx_outcome = QComboBox()
+        self.mx_outcome.setAccessibleName("Mixed model outcome")
+        f.addRow("Outcome", self.mx_outcome)
+        self.mx_preds = QListWidget()
+        self.mx_preds.setAccessibleName("Mixed model fixed predictors")
+        self.mx_preds.setMaximumHeight(110)
+        f.addRow("Fixed predictors", self.mx_preds)
+        self.mx_group = QComboBox()
+        self.mx_group.setAccessibleName("Mixed model grouping factor")
+        f.addRow("Grouping factor", self.mx_group)
+        self.mx_slopes = QLineEdit()
+        self.mx_slopes.setPlaceholderText("random slopes (numeric predictors): x, time")
+        self.mx_slopes.setAccessibleName("Mixed model random slopes")
+        f.addRow("Random slopes", self.mx_slopes)
+        self.mx_family = QComboBox()
+        self.mx_family.setAccessibleName("Mixed model family")
+        for val, lab in (("gaussian", "Gaussian LMM (lmer)"), ("binomial", "binary GLMM, logit (glmer, Laplace)"),
+                         ("poisson", "Poisson GLMM, log (glmer, Laplace)")):
+            self.mx_family.addItem(lab, val)
+        f.addRow("Family", self.mx_family)
+        self.mx_method = QComboBox()
+        self.mx_method.setAccessibleName("Mixed model estimation method")
+        self.mx_method.addItem("REML", "REML")
+        self.mx_method.addItem("ML", "ML")
+        f.addRow("Method (Gaussian)", self.mx_method)
+        self.mx_btn = _button("Run pooled mixed model")
+        self.mx_btn.clicked.connect(self.run_pooled_mixed)
+        f.addRow(self.mx_btn)
+        self.mx_note = RefusalNote("Run pooled mixed model")
+        f.addRow(self.mx_note)
+        f.addRow(QLabel("Fixed effects pooled by Rubin's rules with the large-sample df (complete-data df infinite); "
+                        "variance components, ICC and likelihood criteria are not pooled."))
+        v.addWidget(box)
+
+    def _fill_mixed_form(self) -> None:
+        s = self._pool_set_obj()
+        keep_o, keep_g = self.mx_outcome.currentData(), self.mx_group.currentData()
+        checked = {self.mx_preds.item(i).data(Qt.UserRole) for i in range(self.mx_preds.count())
+                   if self.mx_preds.item(i).checkState() == Qt.Checked}
+        self.mx_outcome.clear()
+        self.mx_preds.clear()
+        self.mx_group.clear()
+        ds = self._ds()
+        if s is None or ds is None:
+            return
+        clusters = {t.get("cluster") for t in s.manifest["plan"]["targets"] if t.get("cluster")}
+        for v in s.variables:
+            n = v["name"]
+            label = ds.var(n).display_name if n in ds.variables else n
+            if n in clusters:
+                self.mx_group.addItem(label, n)
+                continue
+            self.mx_outcome.addItem(label, n)
+            it = QListWidgetItem(label)
+            it.setData(Qt.UserRole, n)
+            it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+            it.setCheckState(Qt.Checked if n in checked else Qt.Unchecked)
+            self.mx_preds.addItem(it)
+        for w, keep in ((self.mx_outcome, keep_o), (self.mx_group, keep_g)):
+            i = w.findData(keep) if keep is not None else -1
+            if i >= 0:
+                w.setCurrentIndex(i)
+
+    def mixed_spec(self):
+        """(MixedPoolSpec, set) from the form, or (None, reason)."""
+        from ...analysis.model_builder import guided
+        from ...mi.pooled_mixed import MixedPoolSpec
+
+        s = self._pool_set_obj()
+        y, g = self.mx_outcome.currentData(), self.mx_group.currentData()
+        preds = [self.mx_preds.item(i).data(Qt.UserRole) for i in range(self.mx_preds.count())
+                 if self.mx_preds.item(i).checkState() == Qt.Checked and self.mx_preds.item(i).data(Qt.UserRole) != y]
+        if s is None or not y or not g:
+            return None, "Choose a two-level imputation set, an outcome and its grouping factor."
+        slopes = [x.strip() for x in self.mx_slopes.text().split(",") if x.strip()]
+        fam = self.mx_family.currentData()
+        opts = dict(family=fam, method=self.mx_method.currentData() if fam == "gaussian" else "ML", inference="z")
+        if fam != "gaussian":
+            opts["approximation"] = "laplace"
+        m = guided(y, predictors=preds, groups=[{"group": [g], "slopes": slopes}], **opts)
+        return MixedPoolSpec(m, 0.95), s
+
+    def run_pooled_mixed(self) -> None:
+        from ...mi import pooled_mixed as PM, results
+
+        if self.running is not None:
+            return
+        spec, s = self.mixed_spec()
+        if spec is None:
+            self.mx_note.refuse("UI-MI-NO-ANALYSIS", s, self.mx_btn)
+            return
+        if not s.eligible_for_pooling:
+            from ...mi.capabilities import reason
+
+            self.mx_note.refuse("mi.store.incomplete", reason("mi.store.incomplete"), self.mx_btn)
+            return
+        bad = PM.validate(self._ds(), spec.model, s.manifest["plan"])
+        if bad:
+            from ...core.refusals import lookup
+
+            self.mx_note.refuse(bad[0], f"{lookup(bad[0]).reason}: {bad[1]}", self.mx_btn)
+            return
+        self.mx_note.allow(self.mx_btn)
+        self._start_mixed(spec, s)
+
+    def _start_mixed(self, spec, s) -> None:
+        from ...mi import pooled_mixed as PM, results
+
+        ds = self._ds()
+        ctx = isolation.capture(self.state)
+        self.running = {"cancel": threading.Event(), "ctx": ctx, "stale": False, "what": "pool"}
+        workdir = Path(self.state._workdir) / "mi_pool" / uuid.uuid4().hex[:12]
+        self.pooled_view.setHtml(_p("Running the pooled mixed model…"))
+        self._sync()
+
+        def job(session):
+            rec = PM.run(session.worker, ds, spec.model, s.completed_all(), results.set_identity(s),
+                         set_plan=s.manifest["plan"], level=spec.level, contrast_specs=spec.contrast_specs,
+                         joint_specs=spec.joint_specs, contrast_adjust=spec.contrast_adjust, workdir=workdir)
+            return results.pooled_result(rec, s, spec, ds, None)
+
+        self.state.run_r(job, isolation.bound(self.state, ctx, self._pooled_done, self._stale_done),
+                         isolation.bound(self.state, ctx, self._pooled_failed, self._stale_done))
 
     def _build_sensitivity(self) -> None:
         v = self._scroll_tab("Sensitivity")
@@ -1657,6 +1786,7 @@ class MissingDataPage(QWidget):
                 self.sets_table.selectRow(i)
         self.sets_table.blockSignals(False)
         self._fill_set_combos()
+        self._fill_mixed_form()
         self._set_selected()
 
     def _selected_set_id(self) -> str | None:
@@ -1976,6 +2106,7 @@ class MissingDataPage(QWidget):
             return None
 
     def _pool_set_changed(self) -> None:
+        self._fill_mixed_form()
         self._rebuild_analysis_form()
         self._sync()
 
@@ -2249,6 +2380,13 @@ class MissingDataPage(QWidget):
         if not self.con_editor.run_btn.isEnabled():
             return
         _r, s, _d = self._contrast_base()
+        bound = self.con_editor.bound_spec or {}
+        if bound.get("production_key") in ("mixed_lmm", "mixed_glmm"):     # I04 records: same locked model
+            from ...mi.pooled_mixed import MixedPoolSpec
+
+            cs, js, adj = self.con_editor.custom()
+            self._start_mixed(MixedPoolSpec(bound["model"], float(bound.get("level", 0.95)), cs, js, adj), s)
+            return
         spec, ds = self.contrast_spec(), self._ds()
         ctx = isolation.capture(self.state)
         self.running = {"cancel": threading.Event(), "ctx": ctx, "stale": False, "what": "pool"}

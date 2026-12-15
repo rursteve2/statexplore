@@ -116,6 +116,8 @@ def test_I01_gui_norm_button_refuses_without_plan_and_unknown_terms(window, qtbo
 
 
 def test_I03_gui_two_level_plan_run_and_refusal(window, qtbot, tmp_path):
+    from PySide6.QtCore import Qt
+
     from statexplore.core.project import Project
     from statexplore.gui.main_window import SECTIONS
     from tests.test_v160_mi_multilevel import frame, make_ds
@@ -149,8 +151,38 @@ def test_I03_gui_two_level_plan_run_and_refusal(window, qtbot, tmp_path):
     assert s is not None and s.is_complete
     for f in s.completed_all():
         assert (f.groupby(df.clinic.to_numpy())["w"].nunique() == 1).all()
+    # ---- I04: pooled mixed model on the two-level set, then a custom contrast on its fixed effects (I07) ----
+    from statexplore.mi import records
+
+    page._refresh_sets(select=s.set_id)
+    page.pool_set.setCurrentIndex(page.pool_set.findData(s.set_id))
+    page._fill_mixed_form()
+    assert page.mx_group.findData("clinic") >= 0 and page.mx_outcome.findData("clinic") < 0
+    page.mx_outcome.setCurrentIndex(page.mx_outcome.findData("y"))
+    page.mx_group.setCurrentIndex(page.mx_group.findData("clinic"))
+    for i in range(page.mx_preds.count()):
+        it = page.mx_preds.item(i)
+        it.setCheckState(Qt.Checked if it.data(Qt.UserRole) in ("x", "w") else Qt.Unchecked)
+    page.mx_slopes.setText("x")
+    page.mx_btn.click()
+    qtbot.waitUntil(lambda: page.running is None, timeout=240000)
+    rec = records.verify(page.current_result.values["mi_pooled"])
+    assert rec["status"] in ("ok", "warning"), rec.get("message")
+    assert rec["route_id"] == "MI-R12" and rec["df_com"] == "Inf" and {t["term"] for t in rec["terms"]} >= {"x", "w"}
+    ed = page.con_editor
+    assert "x" in ed.display
+    ed.set_weight("x", 1.0)
+    ed.set_weight("w", -1.0)
+    assert ed.add_contrast()
+    page._sync_contrasts()
+    ed.run_btn.click()
+    qtbot.waitUntil(lambda: page.running is None, timeout=240000)
+    rec2 = records.verify(page.current_result.values["mi_pooled"])
+    c = rec2["custom"]["contrasts"][0]
+    tx = {t["term"]: t["qbar"] for t in rec2["terms"]}
+    assert c["status"] == "ok" and c["qbar"] == pytest.approx(tx["x"] - tx["w"], abs=1e-12)
+    assert rec2["spec"]["model"] == rec["spec"]["model"]
     # OWN-160-11: a 3-category ordinal target in a two-level plan is refused with its id (visible, nothing planned)
-    from PySide6.QtCore import Qt
 
     page.var_select.set_selected(["clinic", "x", "grade"])
     page.freeze_btn.click()
