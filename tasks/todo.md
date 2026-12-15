@@ -1296,7 +1296,7 @@ ping owner for idle perf window; 2–3 agents at a time. Workstreams A–K in wo
 - [ ] A0 v1.5.1 closeout actions 1–7 (decision register, records reconciliation, INT-151-11 public derivative, closeout record)
 
 ## Phase 2 — implementation (2–3 workstreams at a time)
-- [ ] A infra: derived-variable DAG, questionnaire scoring, longitudinal inspector + reshape, centering (D01–D04); X01 precision; schema versioning
+- [x] A infra (merged 0843a50; X01 partial -> infra2): derived-variable DAG, questionnaire scoring, longitudinal inspector + reshape, centering (D01–D04); X01 precision; schema versioning
 - [ ] B reliability/scoring R01–R10 + scale assistant
 - [ ] C agreement A01–A09
 - [ ] D PCA/EFA F01–F09
