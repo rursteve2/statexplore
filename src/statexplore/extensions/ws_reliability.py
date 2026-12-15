@@ -116,8 +116,9 @@ _defs = {
 }
 REFUSALS = {k: (v[1], v[2]) for k, v in _defs.items()}
 
-GUI_PAGES = [PageEntry("Reliability", "statexplore.gui.pages.reliability:ReliabilityPage", after="Analysis Builder"),
-             PageEntry("Scale Development", "statexplore.gui.pages.scale_dev:ScaleDevelopmentPage", after="Reliability")]
+# The R10 Scale Development Assistant (gui/pages/scale_dev.py) is a tab of the single "Scale Development" workspace
+# registered by ws_infra (gui/pages/scale.py ScaleWorkspace), next to the D02 "Score definition" tab (integration).
+GUI_PAGES = [PageEntry("Reliability", "statexplore.gui.pages.reliability:ReliabilityPage", after="Analysis Builder")]
 
 
 def ANALYSIS_SPECS():

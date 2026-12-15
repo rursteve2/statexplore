@@ -272,7 +272,7 @@ class ScalePage(QWidget):
 
 class ScaleWorkspace(QWidget):
     """The Scale Development workspace (v1.6.0 D02; sidebar section registered through GUI_PAGES). Tabs: "Score
-    definition" (ScalePage). Further scale-development tabs of other workstreams register their own pages."""
+    definition" (ScalePage, D02) and "Development assistant" (ScaleDevelopmentPage, R10 Scale Development Assistant)."""
 
     def __init__(self, state: Any, parent: QWidget | None = None):
         super().__init__(parent)
@@ -282,6 +282,10 @@ class ScaleWorkspace(QWidget):
         title.setObjectName("pageTitle")
         lay.addWidget(title)
         self.tabs = QTabWidget()
+        from .scale_dev import ScaleDevelopmentPage
+
+        self.assistant_page = ScaleDevelopmentPage(state)
+        self.tabs.addTab(self.assistant_page, "Development assistant")
         self.score = ScalePage(state)
         self.tabs.addTab(self.score, "Score definition")
         lay.addWidget(self.tabs)

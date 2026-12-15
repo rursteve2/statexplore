@@ -190,7 +190,7 @@ def _open(window, path):
 def test_R01_R08_reliability_workspace_runs_and_shows_refusals(window, qtbot):
     from statexplore.gui.main_window import SECTIONS
 
-    assert SECTIONS.index("Reliability") == SECTIONS.index("Analysis Builder") + 1
+    assert SECTIONS.index("Reliability") > SECTIONS.index("Analysis Builder")   # anchored after it (other v1.6 pages share the anchor)
     _open(window, PF107 / "cong50.csv")
     page = window.pages["Reliability"]
     assert page.route.count() == 7
@@ -221,7 +221,7 @@ def test_R01_R08_reliability_workspace_runs_and_shows_refusals(window, qtbot):
 
 def test_R10_scale_development_workspace_confirmation_flow(window, qtbot):
     _open(window, PF105)
-    page = window.pages["Scale Development"]
+    page = window.pages["Scale Development"].assistant_page   # R10 tab of the integrated workspace
     page.pool.set_selected(ITEMS[:6])
     page.reverse.set_selected(["q03"])
     page._start()

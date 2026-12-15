@@ -60,7 +60,7 @@ def test_INT_160_02_D02_scale_development_workspace_and_explorer_shortcut(window
     assert SECTIONS.index("Scale Development") == SECTIONS.index("Exploratory Data Analysis") + 1
     ws = window.pages["Scale Development"]
     assert isinstance(ws, ScaleWorkspace) and isinstance(ws.score, ScalePage)
-    assert [ws.tabs.tabText(i) for i in range(ws.tabs.count())] == ["Score definition"]
+    assert [ws.tabs.tabText(i) for i in range(ws.tabs.count())] == ["Development assistant", "Score definition"]   # R10 + D02 (integration)
     explorer = window.pages["Dataset Explorer"]
     tabs = [explorer.tabs.tabText(i) for i in range(explorer.tabs.count())]
     assert tabs[-1] == "Scale scoring" and not explorer.findChildren(ScalePage)   # one editor only
