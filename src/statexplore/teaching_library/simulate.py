@@ -1080,3 +1080,10 @@ _RUNNERS: dict[str, Callable[..., SimResult]] = {
     "SIM01": _sim01, "SIM02": _sim02, "SIM03": _sim03, "SIM04": _sim04, "SIM05": _sim05, "SIM06": _sim06,
     "SIM07": _sim07, "SIM08": _sim08, "SIM09": _sim09, "SIM10": _sim10, "SIM11": _sim11,
 }
+
+# v1.6.0 workstream D (T02): SIM15 factor extraction / rotation lives in its own module (teaching_library/sim_factor.py);
+# its id comes from the extensions hook SIM_IDS (extensions/ws_efa.py).
+from . import sim_factor as _sim_factor  # noqa: E402
+
+CATALOG[_sim_factor.SIM_ID] = _sim_factor.spec()
+_RUNNERS[_sim_factor.SIM_ID] = _sim_factor.run
