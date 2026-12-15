@@ -3,7 +3,7 @@
 One check (or more) per correction, on SYNTHETIC data the case generates deterministically (bytes pinned in
 `contract.GENERATED_FIXTURES`, check A6.fixtures), real R fits through the application's own code, and pinned reference
 data embedded in the application (`a6_data.py`: a genuine alpha.5 typed record, rows of the external A6-MEQ-1 power
-campaign). The historical project is the pinned kit fixture StatExplore_Test50_Reproducibility.sxp (a copy is opened).
+campaign). The historical project is the pinned kit fixture StatExplore_Test50S_Reproducibility.sxp (SX-ACC-1.6.0-1; the sanitized 50, OWN-160-14) (a copy is opened).
 
   EXT-A4-07  binding: valid -> verified; missing / empty / absent script fingerprint -> unverifiable; changed -> mismatch;
              a historical project still loads, its results unverifiable
@@ -235,7 +235,7 @@ def _binding(ctx, lm, ds) -> None:
         back = Project.open(f).results
         st = [(r.id == h.id, bool(r.tables), r.tables == h.tables, B.verify_result(r).status) for r in back]
         old = ctx.dir("historical") / "fixture50_copy.sxp"
-        shutil.copy2(ctx.fx("StatExplore_Test50_Reproducibility.sxp"), old)
+        shutil.copy2(ctx.fx("StatExplore_Test50S_Reproducibility.sxp"), old)
         Project.open(old)
         ok = st == [(True, True, True, "unverifiable")]
     except Exception as e:      # noqa: BLE001

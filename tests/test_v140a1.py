@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FX4 = Path(__file__).parent / "fixtures" / "v134"
 FX5 = Path(__file__).parent / "fixtures" / "v135"
 FX6 = Path(__file__).parent / "fixtures" / "v136"
+FXS = Path(__file__).parent / "fixtures" / "v160" / "OWN160_14_sanitized"   # SX-ACC-1.6.0-1 (OWN-160-14)
 KIT = ROOT / "packaging" / "acceptance_kit"
 
 
@@ -813,7 +814,7 @@ def test_aud136_04_kit_manifest_equals_the_release_pin():
     entries, probs = parse_manifest((KIT / "fixtures_SHA256SUMS.txt").read_text(encoding="utf-8"))
     assert probs == [] and entries == PINNED_FIXTURES
     for name, sha in PINNED_FIXTURES.items():           # the repository copies (all but the 13.7 MB 54B file)
-        hits = [p for p in (FX4 / name, FX5 / name, FX6 / name) if p.is_file()]
+        hits = [p for p in (FX4 / name, FX5 / name, FX6 / name, FXS / name) if p.is_file()]
         if name != "StatExplore_Test54B_100K.csv":
             assert hits and all(hashlib.sha256(h.read_bytes()).hexdigest() == sha for h in hits), name
 

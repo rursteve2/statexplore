@@ -1,0 +1,50 @@
+case_id,check_id,sub,kind,table,column,row,ref,tol,description
+ATA-220,ATA-220.typed,alpha_feldt,typed,,,,EXACT:sx-typed-result/0.12|R01,exact,"R01 typed record: schema 0.12, capability R01, stored record verifies"
+ATA-220,ATA-220.n,alpha_feldt,n_used,,,,pf107_expected.json#cases|tau300|n,exact,listwise n = 294 (EXACT)
+ATA-220,ATA-220.alpha,alpha_feldt,number,Reliability coefficients,estimate,*,"pf107_expected.json#cases|tau300|raw_alpha,std_alpha",cf:1e-10,raw and standardized alpha vs numpy closed form (CF)
+ATA-220,ATA-220.alpha_native,alpha_feldt,number,Reliability coefficients,estimate,*,"pf107_reference_r.json#tau300|raw_alpha,std_alpha",cf:1e-12,raw and standardized alpha vs native psych::alpha
+ATA-220,ATA-220.feldt,alpha_feldt,number,Reliability coefficients,"ci_low,ci_high",0,pf107_expected.json#cases|tau300|feldt,cf:1e-10,R08 Feldt interval of raw alpha (CF)
+ATA-220,ATA-220.item_rest,alpha_feldt,number,Item statistics,item_rest_r,*,pf107_expected.json#cases|tau300|item_rest,cf:1e-10,R04 item-rest correlations (CF)
+ATA-220,ATA-220.if_deleted,alpha_feldt,number,Item statistics,alpha_if_deleted,*,pf107_expected.json#cases|tau300|alpha_if_deleted,cf:1e-10,R04 alpha if item deleted (CF)
+ATA-220,ATA-220.if_deleted_native,alpha_feldt,number,Item statistics,alpha_if_deleted,*,pf107_reference_r.json#tau300|alpha_drop,cf:1e-12,R04 alpha if deleted vs native psych::alpha
+ATA-220,ATA-220.refusal,kr_non_binary,refusal,,,,EXACT:r07.kr.non_binary,exact,"KR-20 on non-binary items refused before R with id, reason and supported alternative"
+ATA-221,ATA-221.kappa_route,kappa_nominal,route,,,,EXACT:A01.cohen.unweighted,exact,exact route id of the unweighted Cohen kappa
+ATA-221,ATA-221.kappa_typed,kappa_nominal,typed,,,,EXACT:sx-typed-result/0.12|A01,exact,A01 typed record
+ATA-221,ATA-221.kappa_n,kappa_nominal,number,Cohen's kappa,n,0,pf109_expected_numpy.csv#k2_nominal|kappa.none.n,exact,pairs analysed (EXACT)
+ATA-221,ATA-221.kappa_numpy,kappa_nominal,number,Cohen's kappa,kappa,0,pf109_expected_numpy.csv#k2_nominal|kappa.none.kappa,cf:1e-10,"kappa, SEs, p_o / p_e, interval, z vs numpy formulas (CF)"
+ATA-221,ATA-221.kappa_numpy,kappa_nominal,number,Cohen's kappa,se,0,pf109_expected_numpy.csv#k2_nominal|kappa.none.se,cf:1e-10,"kappa, SEs, p_o / p_e, interval, z vs numpy formulas (CF)"
+ATA-221,ATA-221.kappa_numpy,kappa_nominal,number,Cohen's kappa,se_null,0,pf109_expected_numpy.csv#k2_nominal|kappa.none.se0,cf:1e-10,"kappa, SEs, p_o / p_e, interval, z vs numpy formulas (CF)"
+ATA-221,ATA-221.kappa_numpy,kappa_nominal,number,Cohen's kappa,p_o,0,pf109_expected_numpy.csv#k2_nominal|kappa.none.po,cf:1e-10,"kappa, SEs, p_o / p_e, interval, z vs numpy formulas (CF)"
+ATA-221,ATA-221.kappa_numpy,kappa_nominal,number,Cohen's kappa,p_e,0,pf109_expected_numpy.csv#k2_nominal|kappa.none.pe,cf:1e-10,"kappa, SEs, p_o / p_e, interval, z vs numpy formulas (CF)"
+ATA-221,ATA-221.kappa_numpy,kappa_nominal,number,Cohen's kappa,ci_low,0,pf109_expected_numpy.csv#k2_nominal|kappa.none.ci_low,cf:1e-10,"kappa, SEs, p_o / p_e, interval, z vs numpy formulas (CF)"
+ATA-221,ATA-221.kappa_numpy,kappa_nominal,number,Cohen's kappa,ci_high,0,pf109_expected_numpy.csv#k2_nominal|kappa.none.ci_high,cf:1e-10,"kappa, SEs, p_o / p_e, interval, z vs numpy formulas (CF)"
+ATA-221,ATA-221.kappa_numpy,kappa_nominal,number,Cohen's kappa,z,0,pf109_expected_numpy.csv#k2_nominal|kappa.none.z,cf:1e-10,"kappa, SEs, p_o / p_e, interval, z vs numpy formulas (CF)"
+ATA-221,ATA-221.kappa_native,kappa_nominal,number,Cohen's kappa,kappa,0,pf109_expected_native.csv#k2_nominal|kappa.none.kappa,cf:1e-10,kappa vs native irr::kappa2
+ATA-221,ATA-221.kappa_native,kappa_nominal,number,Cohen's kappa,z,0,pf109_expected_native.csv#k2_nominal|kappa.none.z,cf:1e-10,null-variance z vs native irr::kappa2
+ATA-221,ATA-221.icc_route,icc_twoway_agreement,route,,,,EXACT:A05.icc.twoway_random.agreement.single,exact,"exact route id of ICC(A,1), random raters"
+ATA-221,ATA-221.icc_typed,icc_twoway_agreement,typed,,,,EXACT:sx-typed-result/0.12|A05,exact,A05 typed record
+ATA-221,ATA-221.icc_numpy,icc_twoway_agreement,number,Intraclass correlation,estimate,0,pf110_expected_numpy.csv#icc_balanced|icc.twoway.agreement.single.estimate,cf:1e-10,"ICC(A,1), F, approximate interval vs McGraw & Wong closed forms (CF; interval SF)"
+ATA-221,ATA-221.icc_numpy,icc_twoway_agreement,number,Intraclass correlation,F,0,pf110_expected_numpy.csv#icc_balanced|icc.twoway.agreement.single.F,cf:1e-10,"ICC(A,1), F, approximate interval vs McGraw & Wong closed forms (CF; interval SF)"
+ATA-221,ATA-221.icc_numpy,icc_twoway_agreement,number,Intraclass correlation,ci_low,0,pf110_expected_numpy.csv#icc_balanced|icc.twoway.agreement.single.lo,cf:1e-7,"ICC(A,1), F, approximate interval vs McGraw & Wong closed forms (CF; interval SF)"
+ATA-221,ATA-221.icc_numpy,icc_twoway_agreement,number,Intraclass correlation,ci_high,0,pf110_expected_numpy.csv#icc_balanced|icc.twoway.agreement.single.hi,cf:1e-7,"ICC(A,1), F, approximate interval vs McGraw & Wong closed forms (CF; interval SF)"
+ATA-221,ATA-221.icc_native,icc_twoway_agreement,number,Intraclass correlation,estimate,0,pf110_expected_native.csv#icc_balanced|icc.twoway.agreement.single.estimate,cf:1e-10,"ICC(A,1) and interval vs native psych::ICC"
+ATA-221,ATA-221.icc_native,icc_twoway_agreement,number,Intraclass correlation,ci_low,0,pf110_expected_native.csv#icc_balanced|icc.twoway.agreement.single.lo,cf:1e-7,"ICC(A,1) and interval vs native psych::ICC"
+ATA-221,ATA-221.icc_native,icc_twoway_agreement,number,Intraclass correlation,ci_high,0,pf110_expected_native.csv#icc_balanced|icc.twoway.agreement.single.hi,cf:1e-7,"ICC(A,1) and interval vs native psych::ICC"
+ATA-221,ATA-221.refusal,weights_on_nominal,refusal,,,,EXACT:a01.kappa.weights_nominal,exact,"weights on nominal ratings refused with id, reason and alternative"
+ATA-222,ATA-222.typed,pca_correlation,typed,,,,EXACT:sx-typed-result/0.12|F01,exact,F01 typed record
+ATA-222,ATA-222.n,pca_correlation,n_used,,,,pf111_expected.json#cases|cont12|n_listwise,exact,listwise n (EXACT)
+ATA-222,ATA-222.percent,pca_correlation,number,Eigenvalues and explained variance,percent,*,pf111_expected.json#cases|cont12|pct_R,cf:1e-10,explained variance % from an independent eigensystem (CF)
+ATA-222,ATA-222.cumulative,pca_correlation,number,Eigenvalues and explained variance,cumulative_percent,*,pf111_expected.json#cases|cont12|cum_pct_R,cf:1e-10,cumulative % (CF)
+ATA-222,ATA-222.refusal,efa_too_many_factors,refusal,,,,EXACT:f02.efa.too_many_factors,exact,ML EFA with more factors than identifiable refused before R
+ATA-223,ATA-223.crossed_typed,crossed_reml,typed,,,,EXACT:sx-typed-result/0.12|L01,exact,L01 typed record of the crossed LMM
+ATA-223,ATA-223.crossed_beta,crossed_reml,number,Fixed effects,estimate,*,"pf113_expected.json#cases|crossed_reml|beta|(Intercept),x",cf:1e-4,crossed REML fixed effects vs the direct Gaussian likelihood oracle (PAR)
+ATA-223,ATA-223.crossed_se,crossed_reml,number,Fixed effects,se,*,"pf113_expected.json#cases|crossed_reml|se|(Intercept),x",rel:1e-3,fixed-effect SEs (rel 1e-3)
+ATA-223,ATA-223.nb2_engine,nb2_ri_aghq,cell,Model fit,engine,0,EXACT:GLMMadaptive,exact,NB2 AGHQ route runs on the approved addition GLMMadaptive 0.9-9 (OWN-160-05)
+ATA-223,ATA-223.nb2_typed,nb2_ri_aghq,typed,,,,EXACT:sx-typed-result/0.12|L01,exact,typed record of the NB2 GLMM
+ATA-223,ATA-223.nb2_beta,nb2_ri_aghq,number,Fixed effects,estimate,*,pf114_expected.json#cases|nb2_ri_aghq|beta,cf:1e-4,NB2 AGHQ fixed effects vs the independent numpy quadrature optimum (PAR)
+ATA-223,ATA-223.refusal,free_form_refused,refusal,,,,EXACT:l01.editor.free_form,exact,free-form formula text refused before any R run
+ATA-224,ATA-224.typed,quadratic_ri_ml,typed,,,,EXACT:sx-typed-result/0.12|L06,exact,typed record of the longitudinal kind (capability as registered)
+ATA-224,ATA-224.n,quadratic_ri_ml,n_used,,,,pf115_expected_oracle.json#cases|G2_quadratic_ri_ml|n,exact,analysed rows (EXACT)
+ATA-224,ATA-224.beta,quadratic_ri_ml,number,Fixed effects,estimate,*,"pf115_expected_oracle.json#cases|G2_quadratic_ri_ml|beta|c0,c1,c2",cf:1e-4,centred quadratic growth coefficients vs the analytic oracle (PAR)
+ATA-224,ATA-224.se,quadratic_ri_ml,number,Fixed effects,se,*,"pf115_expected_oracle.json#cases|G2_quadratic_ri_ml|se|c0,c1,c2",rel:1e-3,growth coefficient SEs (rel 1e-3)
+ATA-224,ATA-224.refusal,units_undeclared,refusal,,,,EXACT:l07.time.undeclared,exact,"time without declared units refused with id, reason and alternative"

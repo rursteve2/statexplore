@@ -87,7 +87,21 @@ identity of text levels (AUD-005), one-sided pooled t vs native pool.scalar / pt
 (AUD-008), pooled TOST display (AUD-013), Tukey refusal (AUD-014), imputation-set round trip with user columns row_id /
 .imp / .id and the damaged-set replay status (AUD-020 ... -023), the SIM11 interval level vs native t.test (AUD-016),
 research-design recruitment counts at exact boundaries and the per-arm educational code (AUD-015 / SX151-TEACH-A01) and
-p text without '= <' (AUD-018) (408 checks, 12 measurements).
+p text without '= <' (AUD-018) (408 checks, 12 measurements). v1.6.0 (SX-ACC-1.6.0-1) is the contract of the v1.6.0
+feature candidate: every case, check id, measurement and threshold of SX-ACC-1.5.1-1 unchanged (408 checks, 12
+measurements) except the FIXTURE SET (OWN-160-14 repository privacy): the two identifier-bearing v1.3.4 projects
+StatExplore_Test50_Reproducibility.sxp and StatExplore_Test52D_Persistence.sxp are replaced by their sanitized derivatives
+StatExplore_Test50S_Reproducibility.sxp and StatExplore_Test52S_Persistence.sxp (new fixture ids; only the user-folder
+prefix of the stored import path differs, every other table row and meta key identical - tests/fixtures/v160/
+OWN160_14_sanitized/SANITIZATION_LEDGER.csv), consumed by cases 57, 59 and A6 under the SAME check ids (57.52D.*, 59.50.*
+keep their names: they name the historical fixture lineage, the asserted facts are unchanged); + one case V16 (module
+cases_v160, 31 checks, no measurement): the v1.6.0 route families (reliability, agreement, PCA / EFA, structured mixed incl.
+GLMMadaptive AGHQ, longitudinal) vs the independent PF107-PF115 references shared with ATA-CONTRACT-1.10.0 (embedded in
+v160_data), typed 0.12 records across save / reopen, refusals, reports, educational code; the seven new workspaces and
+an on-page refusal in a real window; D01 stale lineage; P06 power cancellation; the GLMMadaptive runtime;
+shipped-content pin TEACHING_LIBRARY_MANIFEST re-derived for the v1.6.0 teaching library (439 checks, 12 measurements).
+PENDING_CASES lists the reserved cases of workstreams not merged yet (never part of the inventory until
+their checks are added).
 
 - `PINNED_FIXTURES`: the release pin of the official fixture set (names and SHA-256). It is part of this package, so
   the digests cannot be replaced together with the fixtures they protect.
@@ -107,21 +121,43 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-CONTRACT_VERSION = "SX-ACC-1.5.1-1"     # v1.5.1: SX-ACC-1.5.0-1 unchanged (396) + X151 (12); v1.5.0: SX-ACC-1.4.0-1 (345) + C15 / P15 / R15 / T15 / M15 / G15 / N1 (51)
-FIXTURE_SET = "StatExplore acceptance fixtures 2026-11-28 (10 files; v1.3.6 kit, unchanged)"
+CONTRACT_VERSION = "SX-ACC-1.6.0-1"     # v1.6.0: SX-ACC-1.5.1-1 unchanged (408, fixture set 50 / 52D -> 50S / 52S, OWN-160-14) + V16 (31); v1.5.1: SX-ACC-1.5.0-1 unchanged (396) + X151 (12); v1.5.0: SX-ACC-1.4.0-1 (345) + C15 / P15 / R15 / T15 / M15 / G15 / N1 (51)
+FIXTURE_SET = "StatExplore acceptance fixtures 2026-12-15 (10 files; the v1.3.6 set with 50 / 52D replaced by the sanitized 50S / 52S, OWN-160-14)"
 
 PINNED_FIXTURES: dict[str, str] = {
     "AUD135_06_two_sheets.xlsx": "b22ed8f4b06dc3964b96413ca2bfa88863ed168db2bcd24747b5c204731ce02e",
     "StatExplore_Test48D_GEE.csv": "9ba50462f9ee7d758f8457972aa859a15e1982c4a66f875028438264b4cbe7cb",
     "StatExplore_Test50E_ModifiedValues.csv": "8b7d2a4fc8075c74791cc2498f9b1965037694366c43c0e55d1a0ee90269478c",
-    "StatExplore_Test50_Reproducibility.sxp": "2a1733cb0f1f60773a9856707b2fb93e496f1be53b39094acb1362251aa99ad4",
+    "StatExplore_Test50S_Reproducibility.sxp": "120f3e93f3f5aa2840725b5698030c2c08c28334cc2c6355daf761cd82dd6d9d",   # OWN-160-14 (was 50, 2a1733cb...)
     "StatExplore_Test51C_ThreeWayInteraction.csv": "04d6e34f47d2192a8f6e28d71f8d034e3051175b3b2b878c32923510660a63ce",
     "StatExplore_Test51F_Null_13.csv": "2975c585c995fa9c4bba52fd1b9e2214176b2be1366accaa29320e46b3ebef68",
-    "StatExplore_Test52D_Persistence.sxp": "2d7e6b80d26b135aaf4f66bd0f8a07747d86c702f9f81f1146c5dff73b743f89",
+    "StatExplore_Test52S_Persistence.sxp": "e2ed978d6628461f184511ec4a7b5aa19e5cdf1560709f139da9580dc5eda856",   # OWN-160-14 (was 52D, 2d7e6b80...)
     "StatExplore_Test53A_30Predictors.csv": "c5938ce4a8f50e26888299f1d01775ffc113191d6323168f3d5a78b1c340b879",
     "StatExplore_Test54B_100K.csv": "8a8dc4e4841d4381bb534f32309c49e0d708a00d9cdddea4aec7105ac48f6876",
     "StatExplore_Test55L_LegacyUnderflow.csv": "b9a5c11dfbaebc2cb7754e73b2401e75be8bed64f4effb71f0e867867f0b62a4",
 }
+
+# SX-ACC-1.6.0-1 (OWN-160-14): new fixture id -> (the historical id, its SHA-256) it replaces. The sanitized derivative differs
+# from its parent only in the user-folder prefix of the stored import path (SANITIZATION_LEDGER.csv); every check that consumed
+# the parent consumes the derivative under the same check id. `inherited_pins()` / `inherited_case_fixtures()` give the tables
+# with the substitution undone (the lineage digests of every earlier contract are computed over them).
+SUPERSEDED_FIXTURES: dict[str, tuple[str, str]] = {
+    "StatExplore_Test50S_Reproducibility.sxp": ("StatExplore_Test50_Reproducibility.sxp",
+                                                "2a1733cb0f1f60773a9856707b2fb93e496f1be53b39094acb1362251aa99ad4"),
+    "StatExplore_Test52S_Persistence.sxp": ("StatExplore_Test52D_Persistence.sxp",
+                                            "2d7e6b80d26b135aaf4f66bd0f8a07747d86c702f9f81f1146c5dff73b743f89"),
+}
+
+
+def inherited_pins() -> dict[str, str]:
+    """PINNED_FIXTURES with the OWN-160-14 substitution undone (the SX-ACC-1.5.1-1 fixture pins)."""
+    return {SUPERSEDED_FIXTURES.get(k, (k, v))[0]: SUPERSEDED_FIXTURES.get(k, (k, v))[1] for k, v in PINNED_FIXTURES.items()}
+
+
+def inherited_case_fixtures() -> dict[str, list[str]]:
+    """CASE_FIXTURES with the OWN-160-14 substitution undone."""
+    return {c: [SUPERSEDED_FIXTURES.get(n, (n,))[0] for n in v] for c, v in CASE_FIXTURES.items()}
+
 
 # A5 (alpha.5): synthetic fixtures GENERATED by the case (cases_a5.write_fixtures); the bytes must equal these digests
 # (the same files as the ATA adapter's ATA-CONTRACT-1.5.0 fixtures, qa/ata_adapter/reference/x15/fixtures)
@@ -293,6 +329,18 @@ INVENTORY: dict[str, list[str]] = {
              "X151.route.one_sided", "X151.route.group_imputed", "X151.route.tost_display", "X151.route.tukey_refused",
              "X151.store.reserved_names", "X151.store.damaged_status", "X151.teach.sim11_level",
              "X151.design.edu_recruitment", "X151.p_phrase"],
+    # ---- SX-ACC-1.6.0-1 (cases_v160) ----
+    "V16": ["V16.fixtures"] + [f"V16.{f}.{k}" for f in ("rel", "agree", "fa", "mixed", "long")
+                               for k in ("result", "typed", "refusal", "report", "edu")]
+           + ["V16.gui.workspaces", "V16.gui.fa_refusal", "V16.lineage.stale", "V16.power.cancel",
+              "V16.runtime.glmmadaptive"],
+}
+# SX-ACC-1.6.0-1: cases reserved for workstreams not merged when the contract was written. NOT part of INVENTORY / CASE_ORDER
+# (a reserved case can never be required or pass); a later contract revision adds the case module, its data and its ids.
+PENDING_CASES: dict[str, str] = {
+    "G16": "workstream G mediation / moderation (M01-M05): result vs native reference, refusals, GUI, education, report",
+    "I16": "workstream I multiple imputation extensions (I01-I08): two-level plans, pooled LMM, design-aware MI, refusals",
+    "A16": "workstream V AMD validation extensions (V01-V04): grouped CV, leakage adverse controls, refusals",
 }
 MEASUREMENTS: dict[str, list[str]] = {
     "60": ["60.cancel_latency_s"],
@@ -301,13 +349,16 @@ MEASUREMENTS: dict[str, list[str]] = {
     "B1": ["B1.replay_direct_s", "B1.replay_source_s"],
 }
 CASE_ORDER = ["D", "I", "55", "56", "57", "58", "59", "60", "61", "A3", "A5", "A6", "A7", "B1", "B2", "B3", "F1",
-              "C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151"]
+              "C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16"]
 # SX-ACC-1.5.0-1: cases that only a REAL Windows display can satisfy (offscreen: every check BLOCKED, never a PASS)
 REAL_DISPLAY_CASES = ["N1"]
 # SX-ACC-1.5.0-1 pins of shipped content (re-derived from the source tree by tests/test_v150_kit.py); SX-ACC-1.5.1-1:
 # the teaching library corrected in v1.5.1 (SX150-AUD-016 / -017, C01-C06 of docs/v1.5.1/WS_TEACH_NOTES.md); the v1.5.0
 # pin was 25ca19271260fa09655ca8f7db9874413a3884c88b47f6f63842f1623f70416f
-TEACHING_LIBRARY_MANIFEST = "3a05b2a6056388061627f5934133469e2e1123a7ce4f3f7c15bbd3a13f6e06ca"   # file_digest(manifest.json)
+# SX-ACC-1.6.0-1: the v1.6.0 teaching library (workstreams B-F, H lessons / exercises; ifix PF127 registry); the v1.5.1 pin was
+# 3a05b2a6056388061627f5934133469e2e1123a7ce4f3f7c15bbd3a13f6e06ca. RE-DERIVE (tests/test_v150_kit.py) whenever the library changes
+# before the freeze (workstreams G / I / V add lessons).
+TEACHING_LIBRARY_MANIFEST = "12006e9083688bf33fbc5ee7bb456ecbdb4d1b20365b1c468b5822921709dbb9"   # file_digest(manifest.json)
 SIM_REPLAY_SHA256 = "a5faf641b2ce252df7257ff1d4036f09dd674a12c2f038d68beb1afc2d119717"   # cases_v150.sim_digest()
 # which pinned fixtures each case consumes (explicit policy): a run verifies and stages exactly the union for the
 # requested cases - all ten for a full run - and a case can only open a fixture that was verified and staged
@@ -316,14 +367,14 @@ CASE_FIXTURES: dict[str, list[str]] = {
     "I": ["StatExplore_Test55L_LegacyUnderflow.csv"],
     "55": ["StatExplore_Test55L_LegacyUnderflow.csv", "StatExplore_Test51C_ThreeWayInteraction.csv"],
     "56": ["StatExplore_Test48D_GEE.csv"],
-    "57": ["StatExplore_Test52D_Persistence.sxp", "AUD135_06_two_sheets.xlsx"],
+    "57": ["StatExplore_Test52S_Persistence.sxp", "AUD135_06_two_sheets.xlsx"],
     "58": ["StatExplore_Test51F_Null_13.csv"],
-    "59": ["StatExplore_Test50_Reproducibility.sxp", "StatExplore_Test50E_ModifiedValues.csv"],
+    "59": ["StatExplore_Test50S_Reproducibility.sxp", "StatExplore_Test50E_ModifiedValues.csv"],
     "60": ["StatExplore_Test53A_30Predictors.csv", "StatExplore_Test55L_LegacyUnderflow.csv"],
     "61": ["StatExplore_Test54B_100K.csv"],
     "A3": ["StatExplore_Test54B_100K.csv"],
     "A5": [],                                  # generated in the case, pinned by GENERATED_FIXTURES
-    "A6": ["StatExplore_Test50_Reproducibility.sxp"],   # + data generated in the case (GENERATED_FIXTURES)
+    "A6": ["StatExplore_Test50S_Reproducibility.sxp"],   # + data generated in the case (GENERATED_FIXTURES)
     "A7": [],                                  # generated in the case, pinned by GENERATED_FIXTURES
     "B1": [],                                  # generated in the case, pinned by GENERATED_FIXTURES
     "B2": [],                                  # generated in the case, pinned by GENERATED_FIXTURES
@@ -337,6 +388,7 @@ CASE_FIXTURES: dict[str, list[str]] = {
     "G15": [],                                 # generated in the case (GENERATED_FIXTURES) + embedded v150_data
     "N1": [],                                  # generated by native_suite on the real display
     "X151": [],                                # synthetic data built in the case + V15-PF02 embedded in v150_data
+    "V16": [],                                 # PF107-PF115 inputs / references embedded in v160_data (pinned there)
 }
 
 

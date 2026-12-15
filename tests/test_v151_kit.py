@@ -16,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 V151 = ("X151",)
+V160 = ("V16",)   # v1.6.0: SX-ACC-1.6.0-1 = SX-ACC-1.5.1-1 + V16 (tests/test_v160_kit.py); left out here
 ACC_150_1_DIGEST = "11da249f67fe8cd7b534f51427807836300a0a69b0a3e53416070f5612e2d056"   # SX-ACC-1.5.0-1 at 241076d
 TEACHING_150 = "25ca19271260fa09655ca8f7db9874413a3884c88b47f6f63842f1623f70416f"       # the v1.5.0 pin (history)
 
@@ -25,19 +26,19 @@ def _digest(contract, drop: tuple[str, ...]) -> str:
     f = lambda d: {k: v for k, v in d.items() if k not in drop}                       # noqa: E731
     gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(tuple(c.lower() + "_" for c in drop))}
     return hashlib.sha256(json.dumps([f(contract.INVENTORY), f(contract.MEASUREMENTS),
-                                      [c for c in contract.CASE_ORDER if c not in drop], f(contract.CASE_FIXTURES),
-                                      contract.PINNED_FIXTURES, gen], sort_keys=True).encode()).hexdigest()
+                                      [c for c in contract.CASE_ORDER if c not in drop], f(contract.inherited_case_fixtures()),
+                                      contract.inherited_pins(), gen], sort_keys=True).encode()).hexdigest()
 
 
 def test_KIT151_contract_identity_inherited_396_unchanged():
     from statexplore.acceptance import contract
 
-    assert contract.CONTRACT_VERSION == "SX-ACC-1.5.1-1"
-    assert _digest(contract, V151) == ACC_150_1_DIGEST                # every inherited case / id / pin / order
-    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V151) == 396
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.5.1-1", "SX-ACC-1.6.0-1")   # v1.5.1, or its successor (+ V16)
+    assert _digest(contract, V151 + V160) == ACC_150_1_DIGEST                # every inherited case / id / pin / order
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V151 + V160) == 396
     assert sum(len(v) for v in contract.MEASUREMENTS.values()) == 12 and "X151" not in contract.MEASUREMENTS
-    assert len(contract.INVENTORY["X151"]) == 12 and sum(len(v) for v in contract.INVENTORY.values()) == 408
-    assert contract.CASE_ORDER[-1] == "X151" and contract.CASE_FIXTURES["X151"] == []
+    assert len(contract.INVENTORY["X151"]) == 12 and sum(len(v) for k, v in contract.INVENTORY.items() if k not in V160) == 408
+    assert [c for c in contract.CASE_ORDER if c not in V160][-1] == "X151" and contract.CASE_FIXTURES["X151"] == []
     assert contract.REAL_DISPLAY_CASES == ["N1"]
     assert not any(k.startswith("x151_") for k in contract.GENERATED_FIXTURES)          # no generated file
     inherited = {k for c, v in contract.INVENTORY.items() if c != "X151" for k in v}
@@ -46,7 +47,7 @@ def test_KIT151_contract_identity_inherited_396_unchanged():
     assert contract.verify(["X151"], [], [], ["X151"], ["X151"])             # an empty run never satisfies the contract
     assert contract.resolve({"X151"}) == (["X151"], [], "targeted")
     assert contract.resolve(None)[0] == contract.CASE_ORDER
-    assert "(408 checks, 12 measurements)" in contract.__doc__ and "SX-ACC-1.5.1-1" in contract.__doc__
+    assert "(408 checks, 12 measurements)" in contract.__doc__ and "SX-ACC-1.5.1-1" in contract.__doc__   # lineage kept by 1.6.0
     assert "(396 checks, 12 measurements)" in contract.__doc__                        # lineage kept
 
 
@@ -66,8 +67,9 @@ def test_KIT151_teaching_manifest_pin_is_the_shipped_library():
     from statexplore.acceptance import contract
 
     man = ROOT / "src/statexplore/teaching_library/data/manifest.json"
-    assert TL.file_digest(man) == contract.TEACHING_LIBRARY_MANIFEST == \
-        "3a05b2a6056388061627f5934133469e2e1123a7ce4f3f7c15bbd3a13f6e06ca"
+    # SX-ACC-1.6.0-1 re-derives the pin for the v1.6.0 library (tests/test_v160_kit.py); the v1.5.1 value stays recorded
+    assert TL.file_digest(man) == contract.TEACHING_LIBRARY_MANIFEST
+    assert "3a05b2a6056388061627f5934133469e2e1123a7ce4f3f7c15bbd3a13f6e06ca" in inspect.getsource(contract)
     assert contract.TEACHING_LIBRARY_MANIFEST != TEACHING_150 and TEACHING_150 in inspect.getsource(contract)
 
 
@@ -90,11 +92,11 @@ def test_KIT151_X151_native_pins_equal_the_oracle_record():
 def test_KIT151_kit_texts_name_the_v151_contract():
     kit = ROOT / "packaging/acceptance_kit"
     readme = (kit / "README.md").read_text(encoding="utf-8")
-    assert "SX-ACC-1.5.1-1" in readme and "408 mandatory checks" in readme and "| X151 |" in readme
+    assert "SX-ACC-1.5.1-1" in readme and "408 mandatory checks" in readme and "| X151 |" in readme   # lineage kept by 1.6.0
     assert "SX-ACC-1.5.0-1" in readme and "396 mandatory checks" in readme              # lineage kept
     for f in ("Run_Acceptance.cmd", "Run_Acceptance.ps1"):
         t = (kit / f).read_text(encoding="utf-8")
-        assert "SX-ACC-1.5.1-1" in t and "X151" in t, f
+        assert ("SX-ACC-1.5.1-1" in t or "SX-ACC-1.6.0-1" in t) and "X151" in t, f
     guide = (ROOT / "docs/v1.5.1/manual_acceptance_v1.5.1.md").read_text(encoding="utf-8")
     assert "SX-ACC-1.5.1-1" in guide and "408" in guide and "X151" in guide
     assert not re.search(r"\b[0-9a-f]{40}\b", guide)

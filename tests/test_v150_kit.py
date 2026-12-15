@@ -20,7 +20,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")
 ACC_140_1_DIGEST = "4262763eb6cf8ca1574d47b1fff1f69dc624c71a957d8a6bef115a483e9327f4"   # SX-ACC-1.4.0-1 at fa919a9
-V151 = ("X151",)   # v1.5.1: SX-ACC-1.5.1-1 = SX-ACC-1.5.0-1 unchanged + X151 (tests/test_v151_kit.py); left out here
+V151 = ("X151", "V16")   # v1.6.0: + V16 (tests/test_v160_kit.py); v1.5.1: SX-ACC-1.5.1-1 = SX-ACC-1.5.0-1 unchanged + X151 (tests/test_v151_kit.py); left out here
 
 
 def _digest(contract, drop: tuple[str, ...]) -> str:
@@ -28,15 +28,15 @@ def _digest(contract, drop: tuple[str, ...]) -> str:
     f = lambda d: {k: v for k, v in d.items() if k not in drop}                       # noqa: E731
     gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(tuple(c.lower() + "_" for c in drop))}
     return hashlib.sha256(json.dumps([f(contract.INVENTORY), f(contract.MEASUREMENTS),
-                                      [c for c in contract.CASE_ORDER if c not in drop], f(contract.CASE_FIXTURES),
-                                      contract.PINNED_FIXTURES, gen], sort_keys=True).encode()).hexdigest()
+                                      [c for c in contract.CASE_ORDER if c not in drop], f(contract.inherited_case_fixtures()),
+                                      contract.inherited_pins(), gen], sort_keys=True).encode()).hexdigest()
 
 
 # ---- contract identity ----------------------------------------------------------------------------------------------------
 def test_KIT150_contract_identity_inherited_345_unchanged():
     from statexplore.acceptance import contract
 
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1")   # v1.5.0, or its successor (+ X151)
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1", "SX-ACC-1.6.0-1")   # v1.5.0, or its successor (+ X151)
     assert _digest(contract, V15 + V151) == ACC_140_1_DIGEST                   # every inherited case / id / pin / order
     assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V15 + V151) == 345
     assert sum(len(v) for v in contract.MEASUREMENTS.values()) == 12 and not set(V15) & set(contract.MEASUREMENTS)
