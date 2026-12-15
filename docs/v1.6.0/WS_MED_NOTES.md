@@ -28,17 +28,20 @@ OWN-160-09 = a VERIFY route that fails its predeclared calibration ships as a ty
   Within indirect `a_w * b_w`; between indirect `a_b * b_b`. A product mixing levels (e.g. a single conflated
   coefficient of raw X or raw M) is refused (`m01.conflated_levels`); the route never forms it.
 - 1-1-1 random a/b paths: joint stacked model (Bauer, Preacher & Gil 2006): rows of M and Y stacked, dv-specific
-  intercepts and slopes, random `(0 + I_M + I_Y + I_M:X_w + I_Y:M_w | cluster)` unstructured 4 x 4, residual
-  `varIdent(~1 | dv)`, `nlme::lme` REML. Within indirect `E[a_j b_j] = a_w b_w + sigma_ab`; between indirect
+  intercepts and slopes, residual `varIdent(~1 | dv)`, `nlme::lme` REML. Random part (revised 2026-12-15 before any
+  calibration run, see 1.8): `pdBlocked(pdSymm(~0 + I_M:X_w + I_Y:M_w), pdDiag(~0 + I_M + I_Y))` - the random paths
+  covary (sigma_ab), the dv-specific intercepts are independent of each other and of the paths. Within indirect `E[a_j b_j] = a_w b_w + sigma_ab`; between indirect
   `a_b b_b` (fixed). Random paths from separate models are refused (`m01.random_slopes.separate_models`).
 - 2-1-1: M: `M ~ X + (1|cluster)`; Y: `Y ~ M_w + M_b + X + (1|cluster)`; indirect `a * b_b` (between level only;
   there is no within indirect effect because X has no within variance).
 - 2-2-1: a from the cluster-level regression `M_j ~ X_j` (one row per cluster), explicit weighting: `cluster` (OLS,
   every cluster once, default) or `observation` (WLS with weight n_j); b from `Y ~ M + X + (1|cluster)` (REML);
   indirect `a * b`.
-- Joint ("stacked") estimation for fixed paths (interval `mc_joint`): the same equations stacked with correlated
-  dv-specific random intercepts (`(0 + I_M + I_Y | cluster)`, unstructured), `varIdent(~1|dv)`, nlme REML. Point
-  estimates then come from the stacked model (labelled). Not offered for 2-2-1 (`m03.mc_joint_unavailable`).
+- Joint ("stacked") estimation for fixed paths (interval `mc_joint`): the same equations stacked, dv-specific random
+  intercepts independent (`pdDiag(~0 + I_M + I_Y)`, revised before any calibration run, 1.8), `varIdent(~1|dv)`,
+  nlme REML. With independent intercepts the stacked REML fit equals the two separate REML equations and the
+  cross-equation fixed-effect covariance is exactly 0, which is the justification of the independent draws made
+  explicit. Not offered for 2-2-1 (`m03.mc_joint_unavailable`).
 - Path inference: separate lmer equations: t with Satterthwaite df (lmerTest); cluster-level lm: t with n_clusters - p
   df; stacked nlme: Wald z from the model's fixed-effect covariance (labelled asymptotic).
 
@@ -117,3 +120,16 @@ OWN-160-09 = a VERIFY route that fails its predeclared calibration ships as a ty
 - Calibration (PF117, MC tier): bias |mean - theta| <= 3 MCSE and <= 0.02 (raw scale; DGP variables at unit level-
   specific scale), coverage |c - 0.95| <= 3 sqrt(.95 .05 / R). Conditions and R in `tests/fixtures/v160/PF117_mlmed/`
   (committed before the app is run).
+
+### 1.8 Revisions made before any calibration run (disclosed)
+- **Stacked random part.** The first PF117 oracle / native fits of the unstructured 4 x 4 random part (all four random
+  effects correlated, the Bauer et al. 2006 default) on `med111_rs.csv` gave a between b path of -0.54 (truth 0.3,
+  separate equations 0.32) with a Wald SE of 0.12: with the between component M_b in the Y equation, a free covariance
+  of the M and Y random intercepts is almost collinear with b_b (M_b is the M random intercept plus sampling error), so
+  b_b sits on a likelihood ridge (restricted model logLik only 2.2 lower) and its conditional SE is far too small. The
+  restricted structure in 1.2 was adopted on 2026-12-15 BEFORE any calibration run (only a 20-replicate convergence
+  smoke had been run); the original unstructured oracle values stay in `expected.json`, the restricted ones are in the
+  append-only `expected_addendum.json`.
+- **nlme iteration budget.** The 20-replicate convergence smoke (J = 30, random paths) stopped 7 of 20 fits at nlminb's
+  default `msMaxIter = 50` / singular convergence; the stacked fits use `lmeControl(msMaxIter = 500, msMaxEval = 2000,
+  maxIter = 500)` (same optimiser, larger budget; recorded deviation from the package default).

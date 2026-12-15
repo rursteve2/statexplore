@@ -182,3 +182,62 @@ def stacked(d: pd.DataFrame, mcols: dict, ycols: dict, random_slopes: tuple = ()
                      for s, a in random_slopes]
     return z, X, np.column_stack(Zc), np.r_[d.cluster.to_numpy(), d.cluster.to_numpy()], np.r_[np.zeros(n, int),
                                                                                                np.ones(n, int)], names
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Addendum (append-only, 2026-12-15): restricted random part of the stacked model (see README addendum)
+class BlockedClusterLMM(ClusterLMM):
+    """Stacked model with G = blockdiag(unstructured over the LAST `k_sym` random effects, diagonal over the first
+    q - k_sym). With stacked(..., random_slopes=(("M","xw"),("Y","mw"))) the random effects are ordered
+    (I_M, I_Y, I_M:xw, I_Y:mw): intercepts diagonal, paths (a_j, b_j) unstructured. k_sym = 0: all diagonal."""
+
+    def __init__(self, *a, k_sym: int = 2, **kw):
+        super().__init__(*a, **kw)
+        self.k_sym = k_sym
+        self.k_diag = self.q - k_sym
+
+    def unpack(self, th):
+        kd, ks = self.k_diag, self.k_sym
+        G = np.zeros((self.q, self.q))
+        G[np.arange(kd), np.arange(kd)] = np.exp(2 * np.asarray(th[:kd], float))
+        nsym = ks * (ks + 1) // 2
+        if ks:
+            L = np.zeros((ks, ks))
+            L[np.tril_indices(ks)] = th[kd:kd + nsym]
+            L[np.diag_indices(ks)] = np.exp(np.diag(L))
+            G[kd:, kd:] = L @ L.T
+        s2 = np.exp(2 * np.asarray(th[kd + nsym:], float))
+        return G, s2
+
+    def pack(self, G, s2):
+        kd, ks = self.k_diag, self.k_sym
+        out = list(0.5 * np.log(np.diag(G)[:kd]))
+        if ks:
+            L = np.linalg.cholesky(G[kd:, kd:])
+            L[np.diag_indices(ks)] = np.log(np.diag(L))
+            out += list(L[np.tril_indices(ks)])
+        return np.concatenate([out, 0.5 * np.log(s2)])
+
+    def natural(self, G, s2):
+        """nlme order for pdBlocked(list(pdSymm(paths), pdDiag(intercepts))): log SDs of the paths, z(cor), log SDs
+        of the intercepts, log variance ratio, log sigma."""
+        kd = self.k_diag
+        sdp = np.sqrt(np.diag(G)[kd:])
+        r = G[kd, kd + 1] / (sdp[0] * sdp[1])
+        sig = np.sqrt(s2)
+        return np.array(list(np.log(sdp)) + [np.log((1 + r) / (1 - r))] + list(0.5 * np.log(np.diag(G)[:kd]))
+                        + [np.log(sig[k] / sig[0]) for k in range(1, self.K)] + [np.log(sig[0])])
+
+    def from_natural(self, nat):
+        kd = self.k_diag
+        G = np.zeros((self.q, self.q))
+        sa, sb, r = np.exp(nat[0]), np.exp(nat[1]), np.tanh(nat[2] / 2)
+        G[kd:, kd:] = [[sa * sa, r * sa * sb], [r * sa * sb, sb * sb]]
+        G[np.arange(kd), np.arange(kd)] = np.exp(2 * nat[3:3 + kd])
+        k = 3 + kd
+        ratios = np.concatenate([[1.0], np.exp(nat[k:k + self.K - 1])])
+        return G, (np.exp(nat[k + self.K - 1]) * ratios) ** 2
+
+
+def sab_blocked(nat):
+    return np.exp(nat[0]) * np.exp(nat[1]) * np.tanh(nat[2] / 2)

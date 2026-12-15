@@ -36,3 +36,24 @@ a level-1 variable is its observed cluster mean, so the app's regression estiman
   boundary case is not used for df checks).
 
 App comparisons use the CONTRACTS.md 0.1 tiers declared in docs/v1.6.0/WS_MED_NOTES.md 1.7.
+
+## Addendum (append-only, 2026-12-15) - restricted stacked random part
+
+The original oracle / native fits of the stacked model used an unstructured 4 x 4 random part (`expected.json`,
+`reference_r.json`, kept unchanged). On `med111_rs.csv` that model put the between b path at -0.54 (truth 0.3; separate
+equations 0.32) with a Wald SE of 0.12: with M_b in the Y equation, a free covariance of the M and Y random intercepts
+is nearly collinear with b_b, so b_b lies on a likelihood ridge (the restricted model's REML logLik is only 2.2 lower).
+Before any calibration run the app adopted the restricted structure (WS_MED_NOTES 1.8): random paths (a_j, b_j)
+unstructured, dv-specific random intercepts independent of each other and of the paths; fixed-path stacked model with
+independent intercepts.
+
+| File | Produced by | Role |
+|---|---|---|
+| `expected_addendum.json` | expected_addendum.py + med_oracle.py `BlockedClusterLMM` (appended) | numpy REML of the restricted structures; numerical-Hessian covariance of the nlme natural parameters (pdBlocked order) |
+| `reference_addendum_r.json` | reference_addendum.R | native nlme fits of the same structures (`lmeControl(msMaxIter = 500, msMaxEval = 2000, maxIter = 500)`) |
+| `calibrate.py` | by hand | calibration driver: runs the app's own R helpers (`analysis/mlmed_r.py`) and equation specification on DGP replicates generated in R (`calibration_plan.json`); `summarize` writes `calibration_results.json` |
+
+Oracle vs native (restricted): random-path model beta abs <= 4.0e-7, SE rel <= 2.8e-6, oracle logLik 2.8e-9 above
+nlme, sigma_ab .0571515 vs .0571512, natural parameters abs <= 7.8e-5, Var(sigma_ab) (delta method, apVar vs
+numerical Hessian) rel 0.43 %; fixed-path stacked models beta abs <= 4.1e-8 and equal to the separate REML equations
+(abs 1.0e-9).
