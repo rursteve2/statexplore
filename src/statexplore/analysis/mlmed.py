@@ -550,6 +550,11 @@ def finalize_mediation(result: AnalysisResult, P: MedPlan | None = None) -> Anal
                                assumptions_rows(opts.get("identification", "none"), opts.get("order", "x_m_y")),
                                notes="Observational association is not causal mediation. The indirect estimate is "
                                      "causal only under all assumptions above."))
+    if P is not None:   # the fitted specification (used by 'Your analysis in R' and the workspace)
+        mm["plan"] = {"paths": P.paths, "mterms": P.mterms, "yterms": P.yterms, "m_cluster": P.m_cluster,
+                      "weight": P.weight, "stage": P.stage, "target_i": P.target_i, "wlevel": P.wlevel,
+                      "wuse": P.wuse, "int_of": P.int_of, "random": P.random, "estimation": P.estimation,
+                      "interval": P.interval, "B": P.B, "R": P.R, "seed": P.seed, "levels": P.levels}
     result.values["mlmed"] = mm
     result.values["routes"] = P.route_ids() if P else []
     flags = list(P.flags) if P else []
@@ -720,6 +725,8 @@ def build_moderation(ctx: Ctx) -> str:
 
 
 def finalize_moderation(result: AnalysisResult, P: ModPlan) -> AnalysisResult:
+    if result.status is Status.FAILED or not result.tables:
+        return result
     opts = (result.inputs or {}).get("options") or {}
     ct = next((t for t in result.tables if t.name == "Contrasts"), None)
     if ct is not None:
@@ -749,6 +756,7 @@ def finalize_moderation(result: AnalysisResult, P: ModPlan) -> AnalysisResult:
                            "within / between components to separate them.", "property of this estimator"],
         ["conditional_main_effects", "Lower-order coefficients are conditional on the other variable = 0.",
          "property of this estimator"]]))
+    result.values["model_spec"] = P.model.to_dict()
     result.values["moderation"] = {"kind": P.kind, "x_level": P.lx, "w_level": P.lw, "wvals": P.wvals,
                                    "rule": P.wvals_rule, "col_x": P.col_x, "col_xw": P.col_xw}
     result.values["routes"] = ["M05.moderation." + ("glmm" if opts.get("family") != "gaussian" else
@@ -805,6 +813,7 @@ def specs() -> list[AnalysisSpec]:
                 [("within_between", "Within and between components (required)"), ("none", "None (raw X and M)")]),
          *_common_opts(), CONF],
         ["lme4", "lmerTest", "nlme"], build_mediation, check=_med_check, many_levels_ok=("cluster",),
+        finalize=lambda r, ds, v, o: _finalize_med(r, ds, v, o),
         missing_data="Complete cases on Y, X, M, the cluster and the moderator (listwise).")
     mod = AnalysisSpec(
         KIND_MOD, FAMILY, "Multilevel moderation (within-level / cross-level)",
@@ -824,6 +833,7 @@ def specs() -> list[AnalysisSpec]:
          Option("identification", "Identification assumptions", "choice", "none", list(IDENT)),
          Option("note", "Report note / claim (checked for causal wording)", "text", ""), CONF],
         ["lme4", "lmerTest", "pbkrtest"], build_moderation, check=_mod_check, many_levels_ok=("cluster",),
+        finalize=lambda r, ds, v, o: _finalize_mod(r, ds, v, o),
         missing_data="Complete cases on Y, X, W and the cluster (listwise).")
     return [med, mod]
 
@@ -854,7 +864,7 @@ def run(session, ds, key: str, vars_: dict[str, list[str]], opts: dict[str, Any]
     spec = BY_KEY[key]
     try:
         clean = validate(spec, ds, vars_, opts or {})
-        P = plan(ds, vars_, clean) if key == KIND_MED else mod_plan(ds, vars_, clean)
+        plan(ds, vars_, clean) if key == KIND_MED else mod_plan(ds, vars_, clean)
         res, art = run_analysis(session, ds, spec, vars_, opts or {}, **kw)
     except Refused as e:
         return refused_result(key, vars_, opts, e), {}
@@ -865,11 +875,17 @@ def run(session, ds, key: str, vars_: dict[str, list[str]], opts: dict[str, Any]
                 return refused_result(key, vars_, opts, Refused(hit.group(1), hit.group(2)[:300])), {}
             except KeyError:
                 pass
-        return res, art
-    res.seed = P.seed if key == KIND_MED else None
-    if key == KIND_MED:
-        return finalize_mediation(res, P), art
-    return finalize_moderation(res, P), art
+    return res, art      # finalized by the spec's finalize hook inside run_analysis (every surface)
+
+
+def _finalize_med(result: AnalysisResult, ds, vars_, clean) -> AnalysisResult:
+    P = plan(ds, vars_, clean)
+    result.seed = P.seed
+    return finalize_mediation(result, P)
+
+
+def _finalize_mod(result: AnalysisResult, ds, vars_, clean) -> AnalysisResult:
+    return finalize_moderation(result, mod_plan(ds, vars_, clean))
 
 
 # --------------------------------------------------------------------------------------------- registry / typed

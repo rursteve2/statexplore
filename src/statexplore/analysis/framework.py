@@ -79,6 +79,10 @@ class AnalysisSpec:
     many_levels_ok: tuple[str, ...] = ()
     # Optional expensive check run by run_analysis only (the worker), never by the GUI's pre-run validation (AUD6-02)
     preflight: Callable[[Dataset, dict[str, list[str]], dict[str, Any]], None] | None = None
+    # v1.6.0 (workstream G): optional post-processing of a completed run (result, dataset, variables, cleaned options)
+    # -> result, applied by run_analysis on every surface (Analysis Builder, workspaces, worked examples) before the
+    # stored interpretation is formed; None = unchanged behaviour
+    finalize: Callable[[AnalysisResult, Dataset, dict[str, list[str]], dict[str, Any]], AnalysisResult] | None = None
 
 
 @dataclass
@@ -418,6 +422,8 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
             artifacts[key] = p.read_bytes()
             result.plots.append(key)
     result.messages = [_rename(m, names) for m in result.messages]
+    if spec.finalize is not None:
+        result = spec.finalize(result, ds, ctx.vars, clean)
     from .interpret import brief
 
     if result.status.value in ("ok", "warning"):
