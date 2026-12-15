@@ -173,3 +173,33 @@ def test_L01_design_round_trip_and_nonestimable_retained(r_session, tmp_path):
     assert fx.estimable.tolist() == [True, True, True, False]
     assert fx.estimate.isna().tolist() == [False, False, False, True]
     assert res.values["design"]["nonestimable"] == ["col:x3"]
+
+
+def test_L01_analysis_builder_route_and_typed_record_012(r_session, tmp_path):
+    """The same route through the Analysis Builder framework (formula text option) and its schema 0.12 record."""
+    from statexplore.analysis.builders import BY_KEY
+    from statexplore.analysis.framework import AnalysisInputError, run_analysis
+    from statexplore.core import typed_result as tr
+
+    ds = load(tmp_path, "crossed")
+    spec = BY_KEY["mixed_structured"]
+    opts = {"formula": "x + (1 | rater) + (1 | item)", "crossed": "rater x item", "family": "gaussian", "link": "",
+            "method": "REML", "inference": "satterthwaite", "approximation": "laplace", "nagq": 15, "conf": 0.95}
+    res, _ = run_analysis(r_session, ds, spec, {"outcome": ["y"]}, opts)
+    assert res.status.value in ("ok", "warning"), res.messages
+    fx = fixed(res)
+    e = EXP["crossed_reml"]
+    for nm, o in e["beta"].items():
+        assert abs(fx.loc[nm].estimate - o) <= 1e-4 * max(1, abs(o))
+    rec = tr.typed_record(res, origin="at_fit")
+    assert rec["schema"] == "sx-typed-result/0.12" and rec["capability_id"] == "L01"
+    assert [x["term_id"] for x in rec["effects"]] == ["(Intercept)", "fx:x"]
+    import json as _json
+    assert tr.verify_stored(_json.loads(_json.dumps(rec)), res)
+    bad = _json.loads(_json.dumps(rec))
+    bad["effects"][1]["estimate"] = 0.123
+    with pytest.raises(tr.TypedResultError):
+        tr.verify_stored(bad, res)
+    with pytest.raises((AnalysisInputError, Exception)) as ex:          # free-form text refused before any R run
+        run_analysis(r_session, ds, spec, {"outcome": ["y"]}, {**opts, "formula": "x + q(1) + (1 | rater)"})
+    assert "l01.editor.free_form" in str(ex.value)

@@ -941,7 +941,7 @@ def _pboot(session: Any, ds: Dataset, ms: MB.StructuredModel, ml: MB.StructuredM
     for tag, m in (("l", ml), ("s", ms)):
         for j, b in enumerate(m.random, 1):
             lines.append(f"sx_d$sx_{tag}{j} <- factor({_group_expr(ds, b.group, 'sx_d')})")
-        f, _ = MB.r_formula(m, a, {})
+        f, _ = MB.r_formula(m, a, {b.group: "" for b in m.random})
         rp = " + ".join(f"({' + '.join((['1'] if b.intercept else ['0']) + [MB._r_tok(s, a) for s in b.slopes])} "
                         f"{'|' if b.correlated else '||'} sx_{tag}{j})" for j, b in enumerate(m.random, 1))
         forms.append(f"{f} + {rp}")
@@ -960,3 +960,114 @@ def _pboot(session: Any, ds: Dataset, ms: MB.StructuredModel, ml: MB.StructuredM
     if raw is None:
         raise StructInputError("; ".join(res.messages))
     return {k: raw.get(k) for k in ("p", "LRT", "valid", "failed", "ref")}
+
+
+# ------------------------------------------------------------------------- registration (ws_mixed hooks)
+
+FAMILY_KEY = "Mixed & longitudinal"
+_TEXT_OPTS = ("formula", "crossed")
+
+
+def _ctx_model(ctx_ds: Dataset, vars_: dict, opts: dict) -> MB.StructuredModel:
+    y = vars_["outcome"][0]
+    text = f"{'`' + y + '`'} ~ {opts['formula']}"
+    crossed = []
+    for part in str(opts.get("crossed") or "").split(";"):
+        bits = [b.strip() for b in part.replace("×", "x").split(" x ") if b.strip()]
+        if len(bits) == 2:
+            crossed.append(tuple(bits))
+    fam = opts["family"]
+    return MB.parse_formula(text, set(ctx_ds.variables), family=fam, link=opts["link"] or None,
+                            method=opts["method"], inference=opts["inference"],
+                            approximation=opts["approximation"] if fam != "gaussian" else None,
+                            nagq=int(opts["nagq"]), crossed=crossed)
+
+
+def _spec_check(ds: Dataset, vars_: dict, opts: dict) -> None:
+    validate(ds, _ctx_model(ds, vars_, opts), StructOptions(conf=opts["conf"]))
+
+
+def _spec_build(ctx: Any) -> str:
+    m = _ctx_model(ctx.ds, ctx.vars, ctx.opts)
+    _, des, _ = validate(ctx.ds, m, StructOptions(conf=ctx.opts["conf"]))
+    body = build_script(ctx.ds, m, des, StructOptions(conf=ctx.opts["conf"]))
+    # the Analysis Builder shows an R-side refusal as a stopped run with its id (no tables)
+    return body + ("if (!is.null(sx_result$refusal)) stop(paste0(\"Refused [\", sx_result$refusal$id, \"]: \", "
+                   "sx_result$refusal$detail))\n")
+
+
+def specs() -> list:
+    from .framework import CONF, AnalysisSpec, Option, Slot
+
+    fams = [(k, v) for k, v in MB.FAMILY_TEXT.items()]
+    links = [("", "family default")] + [(k, k) for k in ("identity", "logit", "probit", "cloglog", "log")]
+    return [AnalysisSpec(
+        KIND, FAMILY_KEY, "Structured mixed model (formula editor)",
+        "Mixed model from a structured formula of registered variables: nested / crossed random intercepts, correlated "
+        "or independent random slopes, Gaussian / binomial / Poisson / NB2 / Gamma / ordinal families, Laplace or "
+        "adaptive quadrature; explicit estimation and inference. The full builder is in Structured Mixed Models.",
+        [Slot("outcome", "Outcome", "any", 1, 1)],
+        [Option("formula", "Model terms (e.g. x * time + (1 + time | person))", "text", ""),
+         Option("crossed", "Declared crossings (a x b; ...)", "text", ""),
+         Option("family", "Family", "choice", "gaussian", fams),
+         Option("link", "Link", "choice", "", links),
+         Option("method", "Estimation", "choice", "REML", [("REML", "REML"), ("ML", "ML")]),
+         Option("inference", "Inference", "choice", "satterthwaite", [(k, v) for k, v in MB.INFERENCE.items()]),
+         Option("approximation", "GLMM approximation", "choice", "laplace", list(APPROX_CHOICES)),
+         Option("nagq", "Quadrature nodes per dimension", "int", MB.DEFAULT_AGHQ, min=5, max=50), CONF],
+        ["lme4", "lmerTest", "GLMMadaptive", "ordinal"], _spec_build, check=_spec_check,
+        missing_data="Complete cases on every model variable (listwise).")]
+
+
+APPROX_CHOICES = (("laplace", "Laplace approximation"), ("aghq", "Adaptive Gauss-Hermite quadrature"))
+
+
+def capabilities() -> dict:
+    from ..core.effects import FeatureStatus
+    from ..core.registry import Capability, _ops
+
+    return {KIND: Capability(
+        "L01", KIND, FeatureStatus.IMPLEMENTED_UNVERIFIED, FAMILY_KEY,
+        design="observations nested in or crossed with declared grouping factors",
+        roles={"outcome": "continuous / binary / count / positive / ordinal"},
+        estimator="lme4 REML/ML; glmer / glmer.nb Laplace; glmer scalar-RI AGHQ; GLMMadaptive AGHQ; ordinal clmm",
+        engine="R lme4 / lmerTest / pbkrtest / GLMMadaptive / ordinal",
+        inference="t with Satterthwaite or Kenward-Roger df, or Wald z (GLMM: Wald z)",
+        interval="Wald on the link scale with the declared df",
+        estimand="conditional (subject-specific) fixed effects on the link scale; variance components",
+        sample_policy="listwise complete cases on every model variable", alternatives=("two.sided",),
+        packages=("lme4", "lmerTest", "pbkrtest", "GLMMadaptive", "ordinal"),
+        operations=_ops(ordinary=True, code=True), contract_id="CON-L01-L05",
+        reference_candidates=("PF113", "PF114", "PF118"),
+        limitations=("Gamma Laplace refused (l05.gamma.laplace_unverified)", "AGHQ: one grouping factor",
+                     "predictions: plug-in fixed-effect uncertainty only"))}
+
+
+def typed_body(result: AnalysisResult, cap: Any, opts: dict) -> dict:
+    """Schema 0.12 body from the numeric cells of the fixed-effects / variance tables (never display text)."""
+    from ..core.typed_result import TypedResultError
+
+    fx = [t for t in result.tables if t.name == "Fixed effects"]
+    if len(fx) != 1:
+        raise TypedResultError(f"{result.kind}: expected one 'Fixed effects' table")
+    t = fx[0]
+    rows = [dict(zip(t.columns, r)) for r in t.rows]
+    for r in rows:
+        if r["estimate"] is not None and not isinstance(r["estimate"], (int, float)):
+            raise TypedResultError(f"non-numeric estimate {r['estimate']!r}")
+    vc = next((x for x in result.tables if x.name.startswith("Random effects")), None)
+    return {"sample": {"n": result.n_used, "rule": "listwise complete cases on every model variable",
+                       "n_excluded": result.values.get("n_excluded", 0)},
+            "estimand": {"quantity": cap.estimand, "model": result.values.get("model_spec"),
+                         "approximation": result.values.get("approximation"),
+                         "engine": result.values.get("engine_choice")},
+            "effects": [{k: r.get(k) for k in ("column_id", "term_id", "estimate", "se", "df", "statistic", "p",
+                                               "ci_low", "ci_high", "estimable")} for r in rows],
+            "descriptives": {"variance_components": [dict(zip(vc.columns, r)) for r in vc.rows] if vc else []},
+            "diagnostics": [{"check": m} for m in result.messages if m.startswith("Check:")]}
+
+
+def typed_kinds() -> dict:
+    from ..core.typed_result import TypedKind
+
+    return {KIND: TypedKind(typed_body, {"estimand": ("quantity",)})}

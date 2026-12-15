@@ -172,3 +172,23 @@ REFUSALS = {
         "and no zero-inflated model was fitted",
         "report the descriptive comparison; a zero-inflated model is not offered in this release"),
 }
+
+NEW_KEYS = {"mixed_structured"}
+
+
+def ANALYSIS_SPECS():
+    from statexplore.analysis.mixed_struct import specs
+
+    return specs()
+
+
+def CAPABILITIES():
+    from statexplore.analysis.mixed_struct import capabilities
+
+    return capabilities()
+
+
+def TYPED_KINDS():
+    from statexplore.analysis.mixed_struct import typed_kinds
+
+    return typed_kinds()
