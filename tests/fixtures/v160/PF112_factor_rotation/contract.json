@@ -1,0 +1,40 @@
+{
+ "campaign": "PF112",
+ "routes": [
+  "F05.*",
+  "F06.*",
+  "F07.*",
+  "F08.*"
+ ],
+ "tiers": {
+  "CF": "|a-o| <= 1e-10*max(1,|o|); p as |log p_a - log p_o| <= 1e-8",
+  "PAR": "abs <= 1e-4*max(1,|o|)",
+  "OBJ": "oracle objective at app estimates rel 1e-9 of reported objective; ML |F_app - F_oracle|(n-1)/2 <= 1e-6; MINRES/PAF |F_app - F_oracle| <= 1e-6",
+  "ROT": "after sign/permutation alignment: loadings and Phi abs 1e-4; criterion rel 1e-6; congruence abs 1e-6",
+  "BOOTFIX": "identical regenerated draws/indices: CF for direct statistics, PAR/ROT for refits; quantile type 7",
+  "EXACT": "equality"
+ },
+ "keys": {
+  "rotation pattern/Phi/structure": "ROT",
+  "rotation criterion": "ROT (rel 1e-6)",
+  "PA null eigenvalues/quantiles": "BOOTFIX (CF)",
+  "PA suggested count": "EXACT",
+  "MAP": "CF (expected in PF111)",
+  "score weights given the loadings": "CF; vs native solution PAR after alignment",
+  "bootstrap stability": "BOOTFIX (counts EXACT, congruence PAR)"
+ },
+ "native_versions": {
+  "R": "4.6.2",
+  "psych": "2.6.9",
+  "GPArotation": "2026.8-2",
+  "polycor": "oracle library rlib_oracle (version in reference_r.json)",
+  "numpy/scipy": "project venv (versions in expected.json)"
+ },
+ "warning_policy": "as PF111",
+ "pinned_rng": {
+  "pa": "set.seed(seed, kind='Mersenne-Twister', normal.kind='Inversion', sample.kind='Rejection'); for b in 1..B: permutation: for j in 1..p idx=sample.int(n), x[idx,j]; normal: matrix(rnorm(n*p), n, p)",
+  "rotation_full_sample": "set.seed(1606, kind='Mersenne-Twister', normal.kind='Inversion'); identity + 50 x qr.Q(qr(matrix(rnorm(m*m), m)))",
+  "bootstrap": "RNGkind(\"L'Ecuyer-CMRG\", normal.kind='Inversion', sample.kind='Rejection'); set.seed(boot_seed); idx: B rows of sample.int(n, n, replace=TRUE); then for b in 1..B: 10 x qr.Q(qr(matrix(rnorm(m*m), m))) (identity prepended)"
+ },
+ "datasets": "../PF111_factor_matrices (cont12, cont24, null8, tiny5)"
+}

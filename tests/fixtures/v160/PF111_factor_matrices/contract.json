@@ -1,0 +1,35 @@
+{
+ "campaign": "PF111",
+ "routes": [
+  "F01.*",
+  "F02.*",
+  "F03.*",
+  "F04.*"
+ ],
+ "tiers": {
+  "CF": "|a-o| <= 1e-10*max(1,|o|); p as |log p_a - log p_o| <= 1e-8",
+  "PAR": "abs <= 1e-4*max(1,|o|)",
+  "OBJ": "oracle objective at app estimates rel 1e-9 of reported objective; ML |F_app - F_oracle|(n-1)/2 <= 1e-6; MINRES/PAF |F_app - F_oracle| <= 1e-6",
+  "ROT": "after sign/permutation alignment: loadings and Phi abs 1e-4; criterion rel 1e-6; congruence abs 1e-6",
+  "BOOTFIX": "identical regenerated draws/indices: CF for direct statistics, PAR/ROT for refits; quantile type 7",
+  "EXACT": "equality"
+ },
+ "keys": {
+  "eigen/PCA/KMO/Bartlett/SMC/MAP/correlation": "CF",
+  "ML/MINRES/PAF objective": "OBJ",
+  "communalities, uniquenesses, reproduced": "PAR",
+  "fit statistics (chi2, RMSEA+CI, TLI, BIC)": "CF given the objective (PAR on the fitted values)",
+  "polychoric thresholds": "CF",
+  "polychoric rho": "PAR",
+  "counts, n, ids, refusal ids, rank": "EXACT"
+ },
+ "native_versions": {
+  "R": "4.6.2",
+  "psych": "2.6.9",
+  "GPArotation": "2026.8-2",
+  "polycor": "oracle library rlib_oracle (version in reference_r.json)",
+  "numpy/scipy": "project venv (versions in expected.json)"
+ },
+ "warning_policy": "any R warning in the native reference is recorded in reference_r.json; the oracle has no warnings; an app R warning downgrades its status (CONTRACTS 0)",
+ "datasets": "see README.md; corr12_matrix n_obs = 490"
+}
