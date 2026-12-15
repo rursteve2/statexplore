@@ -221,3 +221,27 @@ refusals row-order / nesting / equidistant / invalid codings; datetime units and
 (persons, singletons, irregular gaps, missing visits, absent cells, reused local ids, nested key, duplicate cells and
 ties); crossed components. GUI test in `test_v160_infra_gui.py`. Existing: test_mixed + test_v136 reshape/structure
 selection 4 passed, test_alpha3_audit14 (MixedPage) 19 passed.
+
+## D04 — centring
+
+**Contract pinned.**
+- Ops (closed list, derived variables with lineage): `group_mean` (x̄_g), `center_within` (x − x̄_g),
+  `between_grand` (x̄_g − grand), `center_grand` (x − grand); params `group`, `eligible` (explicit filter conditions,
+  AND; [] = all rows), `weight` = `observation` (mean over eligible rows with x present) or `person` (mean of the group
+  means, each group weight 1) — the weighting must be declared for grand-mean ops.
+- Group means use the eligible rows with x present; outputs are defined on eligible rows only (missing elsewhere).
+  This is stricter than broadcasting a window mean to all rows; a window mean for all rows is obtained by deriving it
+  with eligibility = all rows. (Design choice, recorded here.)
+- Singletons: groups with one eligible observation are flagged `d04.center.singleton` in the node (`extra.flags`).
+- Group key with missing ids on eligible rows, or of several value types → `d04.center.mixed_ids`.
+- The node records `sample_digest` (eligible row ids). `require_current` refuses `d04.center.stale_sample` when the
+  eligible observations (x present) differ from the analysed rows' observations (current filters / holdout, x present);
+  complete-case dropping on other model variables is not a sample change.
+- R twin `sx_d04` (codegen); eligibility conditions are written with the same R condition text as row filters.
+
+**Tests** `tests/test_v160_infra_d04.py` (4 passed): all six variants × two eligibility rules vs PF106 oracle (CF),
+sample digest and singleton flag; stale sample refused in both directions and accepted when the samples match (also in
+`framework.validate`); mixed / missing group ids, undeclared weighting, missing group refused. R twin == Python in
+`test_v160_infra_d01.py::test_D01_R_twin_matches_python_for_v160_ops`.
+**GUI:** Dataset Explorer > New derived variable: D04 ops with group, weighting and "eligible rows = current row
+filters" (recorded); preview/confirm dialog shows the singleton flag; lineage panel shows status.
