@@ -147,9 +147,39 @@ inherited script returns `refusal`).
 
 (filled in from `E:\sx_v160_work\rel\mc\mc_*.json`; see the final message)
 
-## 6. Teaching (T01–T03, alpha/omega simulation)
+## 6. Teaching (T01–T03, alpha/omega simulation SIM12)
 
-(see the final message: produced by the teaching sub-worker in teaching_library; ids and tests listed there)
+- Lessons (version 1, four levels each, 3 reporting styles, refusal ids named for refused options, no universal
+  cutoffs, reliability ≠ validity / unidimensionality): `teaching_library/data/lessons/method.R01.json` (covers R04),
+  `method.R02`, `R03`, `R05`, `R06`, `R07`, `R08`; 11 exercises `data/exercises/groupR.json`; 15 references
+  `data/references/groupR.json`; 8 glossary terms appended (existing entries untouched).
+- Synthetic datasets `teaching_library/datasets_rel.py`: `ds.wellbeing6` (nursing), `ds.symptoms12`,
+  `ds.pain_ordinal5` (clinical; no empty bivariate cells), `ds.quiz8` (general); worked examples `examples_rel.py`
+  `ex.R01`–`ex.R08` run through the app and compared with an independent native R reference
+  (`tests/fixtures/v160/PF127_rel_teaching/examples_reference.R` → `examples_expected.json`, written before the app run).
+- SIM12 "Alpha and omega: number of items, correlation and multidimensionality" (`teaching_library/sim_reliability.py`,
+  registered through `simulate.py` additive dispatch + hook `SIM_IDS = ("SIM12",)`): sliders items, loading, loading
+  spread, factors, factor correlation, unreversed negative items, n, replications; population α, ω and ω_h by closed
+  forms (ω_h shown as not identified with 2 factors); explanation text depends on the settings (negative α, zero
+  loading, lower-bound case, "high α is not unidimensionality"); seed replay, cancel, 6 invalid-control refusals.
+  ROUTE_ROSTER assigns the SIM12–SIM17 catalog to workstream J: SIM12 is used here for alpha/omega (first roster row);
+  J must not reuse it.
+- Tests `tests/test_v160_rel_teach.py` (43): oracles are `tests/v160_rel_oracle.py` numpy formulas; SIM12 population
+  values vs an explicit-loop covariance construction over 7 settings, MC sample alpha vs the Feldt expectation
+  1 − (1−α)(n−1)/(n−3).
+- Manifest regenerated with `tools/teach_library_manifest.py` (157 files, 133 lessons); regenerate again at merge.
+
+Integrator issues from teaching:
+1. `tests/test_v150_teach_examples.py` (inherited, NOT edited): 5 failures —
+   `test_T06_dataset_generator_is_byte_pinned[ds.wellbeing6|ds.symptoms12|ds.quiz8|ds.pain_ordinal5]` and
+   `test_T06_shipped_expected_equals_native_R_reference` — because they look only in `tests/fixtures/v150/V15-PF14`, while
+   `test_T06_every_registry_analysis_has_a_worked_example` (same file) forces examples for the new `rel_*` keys. The
+   equivalent checks run against the v1.6 fixture (`test_T03_rel_datasets_byte_pinned_to_PF127`,
+   `test_T03_rel_shipped_expected_equals_PF127_native_R_reference`). Needs a superseded-test disposition (every
+   workstream adding analyses hits it).
+2. Inherited lesson `method.C52.json` and `unsupported.reliability_efa` still say omega / ordinal alpha / intervals are
+   "not implemented in this release": now stale for v1.6. Not edited (historical content; versioned update + read-time
+   notice needed — integrator / teaching owner).
 
 ## 7. Merge risk / files outside the workstream area
 
