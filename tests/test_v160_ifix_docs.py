@@ -61,6 +61,12 @@ def _live() -> set[str]:
             | {r.route_id for r in E.routes().values() if r.status == "NOT_AVAILABLE"})
 
 
+# OWN-160-10 (2026-12-14, implemented in the prefreeze workstream): 7 education-code routes that were NOT_AVAILABLE in
+# v1.5.x have a verified concise route in v1.6.0
+OWN16010_ROUTES = {"edu.mixed.mblogit", "edu.other.mixed_comparison", "edu.other.model_comparison",
+                   "edu.other.approach_comparison", "edu.other.count", "edu.eda.eda_plot", "edu.other.teaching_plot"}
+
+
 def _post_v151_ids() -> set[str]:
     pub = set(_ids((D151 / "capability_register_v1.5.1.csv").read_text(encoding="utf-8")))
     return _live() - pub
@@ -82,10 +88,12 @@ def test_V160_docs_v151_registers_are_history_not_regenerated(g151):
     assert differs == [cap], differs
     old = (D151 / cap).read_text(encoding="utf-8").splitlines()
     new = built[cap].splitlines()
-    assert not [x for x in old if x not in new]                      # no published row removed or altered
+    # no published row removed or altered, except the rows of the 7 education-code routes that OWN-160-10 made
+    # available in v1.6.0 (a v1.5.x register built from the live code no longer lists them as NOT_AVAILABLE)
+    assert sorted(x.split(",", 1)[0].strip('"') for x in old if x not in new) == sorted(OWN16010_ROUTES)
     added = sorted(_ids("\n".join([new[0], *[x for x in new if x not in old]])))
     post = _post_v151_ids()
-    assert post and added == sorted(post), (added, sorted(post))
+    assert post and added == sorted(post | OWN16010_ROUTES), (added, sorted(post))   # the 7 rows re-stated live
     assert any(i.startswith("mi_pool:agree_") for i in post)          # positive control: v1.6.0 keys are among them
 
 
@@ -96,7 +104,7 @@ def test_V160_docs_v150_registers_differ_by_v151_and_post_v151_ids_only(g150):
     assert differs == [cap], differs
     old = (D150 / cap).read_text(encoding="utf-8").splitlines()
     new = built[cap].splitlines()
-    assert not [x for x in old if x not in new]
+    assert sorted(x.split(",", 1)[0].strip('"') for x in old if x not in new) == sorted(OWN16010_ROUTES)   # see above
     added = sorted(x.split(",", 1)[0].strip('"') for x in new if x not in old)
     assert added == sorted(V151_NEW_LIVE_IDS | _post_v151_ids()), added
 

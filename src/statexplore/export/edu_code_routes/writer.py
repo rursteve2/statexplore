@@ -18,6 +18,8 @@ TESTED = {
     # v1.6.0 (integration ifix): packages of the v1.6.0 education-code routes; GLMMadaptive from the approved additions
     # library (r/packages_v160_additions.lock.json, OWN-160-05)
     "GPArotation": "2026.8-2", "mvtnorm": "1.4-2", "GLMMadaptive": "0.9-9",
+    # v1.6.0 (prefreeze, OWN-160-10): exploratory plots draw with ggplot2 as the production plot does
+    "ggplot2": "4.0.4",
 }
 BASE = ("stats", "graphics", "utils", "grDevices", "methods", "base")
 DATA_FILE = "analysis_data.csv"

@@ -140,6 +140,8 @@ class CodeDialog(QDialog):
         st = _owner_state(parent)
         self._state = st if st is not None and getattr(st, "project", None) is not None else None
         self._ctx = capture(self._state) if self._state is not None else None
+        # v1.6.0 (OWN-160-10): 'Your analysis in R' of a Compare approaches result is written from the project's fits
+        self._edu_project = project if project is not None else getattr(self._state, "project", None)
         if result is not None:
             title, script = result.title, result.script
             pk = ", ".join(f"{k} {v}" for k, v in result.engine.packages.items())

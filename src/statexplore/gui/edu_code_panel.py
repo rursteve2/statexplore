@@ -174,7 +174,7 @@ def install(dialog: Any, layout: QVBoxLayout, *, design: dict | None = None) -> 
                "correlation": "P06", "anova": "P07", "regression_overall": "P08", "regression_incremental": "P09",
                "chi_square": "P10"}.get((design.get("spec") or {}).get("design"), "P01")
     else:
-        edu = for_result(result)
+        edu = for_result(result, project=getattr(dialog, "_edu_project", None))   # v1.6.0: Compare approaches
         from ..export.edu_code_routes import route_key, routes
 
         r = routes().get(route_key(result)) if result is not None else None

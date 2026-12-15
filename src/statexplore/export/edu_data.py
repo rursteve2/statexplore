@@ -149,14 +149,15 @@ def export(edu: Any, result: Any, dataset: Any, parent: str | Path, *, include_d
     columns = list(edu.meta.get("data_columns") or [])
     data_name = edu.meta.get("data_file", "analysis_data.csv")
     frame = rv = None
+    src = edu.meta.get("data_record") or result     # v1.6.0: Compare approaches reads its first fit's data view
     scratch = Path(tempfile.mkdtemp(prefix="sx_edu_scratch_"))
     try:
         if columns:
             from .edu_code_routes.record import read
 
-            rv = read(result)
+            rv = read(src)
             if include_data:
-                frame, rv = prepared_frame(result, dataset, columns, scratch)
+                frame, rv = prepared_frame(src, dataset, columns, scratch)
                 if frame.shape[0] * max(1, frame.shape[1]) > max_cells:
                     raise ExportError(f"the prepared data have {frame.shape[0]:,} rows x {frame.shape[1]} columns, "
                                       f"more than the {max_cells:,} cells this export writes; export the code only")

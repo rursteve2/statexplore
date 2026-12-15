@@ -7,20 +7,35 @@ EX = "EXACT_EQUIVALENT"
 NA = "NOT_AVAILABLE"
 
 
+def _more(name):
+    def build(rv):
+        from . import more_v160
+
+        return getattr(more_v160, name)(rv)
+    build.__name__ = name
+    return build
+
+
+def _needs_project(rv):
+    raise RecordError("a Compare approaches result is written from its fits, which live in the project")
+
+
 def ROUTES(Route):
     return [
         Route("eda.describe", ("C51",), EX, describe, "C51"),
         Route("eda.frequencies", ("C51",), EX, frequencies, "C51"),
         Route("eda.crosstab", ("C51", "C23"), EX, crosstab, "C23"),
-        Route("eda.eda_plot", ("X11",), NA, None, "C51",
-              reason="an exploratory plot: its drawing code is the Visualization view / Full reproducibility code "
-                     "(no statistical model to teach; listed for owner review)"),
-        Route("other.model_comparison", ("X02",), NA, None, "C11",
-              reason="a model comparison runs several fitted models: open each model for its own code, or use the "
-                     "Full reproducibility code"),
-        Route("other.approach_comparison", ("X02",), NA, None, "C11",
-              reason="Compare approaches keeps each approach as its own result with its own educational code; the "
-                     "comparison itself runs no R code"),
+        # v1.6.0 (OWN-160-10): eda_plot, model / approach comparison, teaching plot and count screening have routes
+        Route("eda.eda_plot", ("X11",), EX, _more("eda_plot"), "C51",
+              configurations="histogram, density, boxplot, violin, scatter, correlation heat map, missingness and the "
+                             "categorical bar / percent / stacked / ordinal plots (pairs and mosaic: Full code)",
+              packages=("ggplot2",)),
+        Route("other.model_comparison", ("X02",), EX, _more("model_comparison"), "C11",
+              configurations="linear, binary logistic and ordinal models; common or own complete-case samples "
+                             "(multinomial: Full reproducibility code)"),
+        Route("other.approach_comparison", ("X02",), EX, _needs_project, "C11",
+              configurations="every fit of the roster written by its own route on one prepared data file; the status "
+                             "is the weakest of the fits' statuses"),
         Route("other.screening", ("X08",), NA, None, "C11",
               reason="Statistical Screening fits many models by design; the selected analyses have their own code, and "
                      "the exact screen is in the Full reproducibility code (listed for owner review)"),
@@ -28,12 +43,15 @@ def ROUTES(Route):
               reason="AMD validation reruns the whole search pipeline; the selected model's code is shown with that "
                      "model, the exact validation is in the Full reproducibility code (search / selection and "
                      "validation cannot be summarised as one short script)"),
-        Route("other.teaching_plot", ("X05",), NA, None, "C51",
-              reason="a Teaching Studio illustration: use the lesson's General template"),
+        Route("other.teaching_plot", ("X05",), EX, _more("teaching_plot"), "C51",
+              configurations="linear and binary logistic models: interaction test, coefficients and the plotted "
+                             "predictions with CIs (conditional slopes / Johnson-Neyman: Full code)"),
         Route("other.r_console", ("X06",), NA, None, "C51",
               reason="R Console results are your own code"),
-        Route("other.count", ("X08",), NA, None, "C43",
-              reason="count screening fits many models; open a selected model for its code"),
+        Route("other.count", ("X08",), EX, _more("count_screening"), "C43",
+              configurations="Statistical Screening of a declared count outcome on independent rows: Poisson / NB2 / "
+                             "quasi-Poisson one-predictor tests and the family's p.adjust() (survey design: Full code)",
+              packages=("MASS",)),
         Route("other.stable", ("X08",), NA, None, "C11", reason="an internal stability summary"),
     ]
 
