@@ -103,6 +103,11 @@ REFUSALS = {
     "l05.gamma.nonpositive": ("a Gamma model needs strictly positive outcomes",
                               "correct the data, or use a family that allows zeros (e.g. Gaussian on a transformed "
                               "scale)"),
+    "l05.gamma.laplace_unverified": (
+        "the Laplace Gamma GLMM (lme4::glmer) failed its predeclared verification: its log-likelihood does not equal "
+        "the Laplace approximation computed independently (dispersion handling), so its estimates and comparisons "
+        "are not offered (OWN-160-09)",
+        "use the Gamma GLMM with adaptive Gauss-Hermite quadrature (integrated ML, GLMMadaptive)"),
     "l05.gamma.link": ("the Gamma GLMM is offered with the log link only", "use the log link"),
     "l05.binary.separation": (
         "complete or quasi-complete separation in the fixed part (detectseparation): some coefficients are infinite "

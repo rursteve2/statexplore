@@ -674,6 +674,11 @@ def check(ds, m: StructuredModel) -> list[Flag]:
             raise Refused("l05.covariance.unsupported", "binary AGHQ with random slopes is not a verified route")
         if fam == "ordinal" and vector:
             raise Refused("l05.covariance.unsupported", "ordinal AGQ (clmm) integrates one scalar random intercept")
+    if fam == "gamma" and m.approximation == "laplace":
+        # OWN-160-09 conditional VERIFY failed (PF114 gamma_ri): lme4::glmer's Gamma logLik is not the Laplace
+        # likelihood (-490.56 vs independent Laplace -492.72 / glmmTMB -492.67) -> typed refusal with the evidence
+        raise Refused("l05.gamma.laplace_unverified", "PF114 gamma_ri: lme4 logLik -490.562 vs independent Laplace "
+                                                      "-492.723 (numpy) and -492.668 (glmmTMB)")
     if m.engine is not None and m.engine != engine_for(m):
         raise Refused("l04.family_substitution", f"engine {m.engine} requested; the {FAMILY_TEXT[fam]} "
                                                  f"{APPROXIMATIONS.get(m.approximation or '', 'LMM')} route uses "

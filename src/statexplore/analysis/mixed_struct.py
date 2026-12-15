@@ -301,8 +301,16 @@ def build_script(ds: Dataset, m: MB.StructuredModel, des: MB.Design, o: StructOp
         inner = " + ".join((["1"] if b.intercept else ["0"]) + [MB._r_tok(s, a) for s in b.slopes])
         famr = {"nb2": "GLMMadaptive::negative.binomial()", "gamma": "GLMMadaptive::Gamma.fam()",
                 "poisson": "stats::poisson()", "binomial": f"stats::binomial(link = {r_str(link)})"}[fam]
+        init = ""
+        if fam == "gamma":
+            # GLMMadaptive's own start (an unstarted glm) can fail for Gamma-log; the deterministic recorded start is
+            # the Gamma-log glm started at (log mean y, 0, ...): never chosen by agreement with any result
+            L.append("sx_glm0 <- function(d) stats::glm(sx_fixed, family = stats::Gamma(link = \"log\"), data = d, "
+                     "start = c(log(mean(stats::model.response(stats::model.frame(sx_fixed, d)))), "
+                     "rep(0, ncol(stats::model.matrix(sx_rhs, d)) - 1)))")
+            init = ", initial_values = list(betas = stats::coef(sx_glm0(d)))"
         call = (f"GLMMadaptive::mixed_model(fixed = sx_fixed, random = ~ {inner} {'|' if b.correlated else '||'} sx_g1, "
-                f"data = d, family = {famr}, nAGQ = {int(m.nagq)}L)")
+                f"data = d, family = {famr}, nAGQ = {int(m.nagq)}L{init})")
     else:  # clmm
         q = m.nagq if m.approximation == "aghq" else 1
         call = f"ordinal::clmm(sx_form, data = d, link = {r_str(link)}, nAGQ = {int(q)}L)"
@@ -750,3 +758,186 @@ def recommendation_action(action: str) -> None:
     if action == "claim_zero_inflation":
         raise Refused("l12.zero_inflation_claim", "requested from the zero-count diagnostic")
     raise ValueError(f"unknown action {action!r}")
+
+
+# ------------------------------------------------------------------------------------------- L11 comparison
+
+COMPARE_TESTS = {"lrt": "likelihood-ratio test (chi-square; ML refits for fixed effects)",
+                 "chibar": "boundary LRT: 50:50 mixture of chi-square(0) and chi-square(1) (Self & Liang 1987)",
+                 "pboot": "parametric bootstrap LRT (pbkrtest::PBmodcomp, seeded)",
+                 "naive": "ordinary chi-square LRT at the boundary (refused)", "ic": "AIC / BIC only"}
+
+
+def _same_likelihood(ma: MB.StructuredModel, mb: MB.StructuredModel) -> None:
+    if (ma.outcome, ma.trials, ma.offset) != (mb.outcome, mb.trials, mb.offset):
+        raise Refused("l11.compare.incompatible_likelihood", "different response, trials or exposure offset")
+    if (ma.family, ma.link_) != (mb.family, mb.link_):
+        raise Refused("l11.compare.incompatible_likelihood", f"{ma.family}/{ma.link_} vs {mb.family}/{mb.link_}")
+    if (ma.approximation, ma.selected_engine(), ma.nagq if ma.approximation == "aghq" else 0) != \
+            (mb.approximation, mb.selected_engine(), mb.nagq if mb.approximation == "aghq" else 0):
+        raise Refused("l04.compare.unlike_approximation",
+                      f"{ma.approximation_label()} ({ma.selected_engine()}) vs {mb.approximation_label()} "
+                      f"({mb.selected_engine()})")
+    if ma.method != mb.method:
+        raise Refused("l11.compare.incompatible_likelihood", f"{ma.method} vs {mb.method} likelihood")
+
+
+def compare_check(a: AnalysisResult, b: AnalysisResult) -> dict[str, Any]:
+    """Eligibility of two fitted structured results for a likelihood comparison or IC ranking (L11): same response,
+    rows, offset, family / link, engine and approximation, ML/REML; REML only with identical fixed effects."""
+    ma = MB.StructuredModel.from_dict(a.values["model_spec"])
+    mb = MB.StructuredModel.from_dict(b.values["model_spec"])
+    _same_likelihood(ma, mb)
+    ra, rb = (a.values.get("fit") or {}).get("rows"), (b.values.get("fit") or {}).get("rows")
+    if ra is None or rb is None or list(ra) != list(rb):
+        raise Refused("l11.compare.different_sample", "the analysed rows differ")
+    same_fixed = set(ma.fixed) == set(mb.fixed)
+    if ma.method == "REML" and not same_fixed:
+        raise Refused("l11.compare.reml_different_fixed", "REML fits with different fixed terms")
+    return {"same_fixed": same_fixed, "same_random": set(ma.random) == set(mb.random)}
+
+
+def _random_relation(small: MB.StructuredModel, large: MB.StructuredModel) -> tuple[str, int, int]:
+    """(kind, df, boundary variances): 'interior' (only covariances set to 0), 'boundary1' (one scalar variance
+    component removed), 'boundary' (more variance parameters on the boundary), 'not_nested'."""
+    s, l_ = list(small.random), list(large.random)
+    if not set(s) <= set(l_) or len(s) == len(l_):
+        # correlated -> independent version of the same block
+        if len(s) == len(l_):
+            diff = [(a, b) for a, b in zip(sorted(s, key=MB.RandomBlock.bid), sorted(l_, key=MB.RandomBlock.bid))
+                    if a != b]
+            df = 0
+            for a, b in diff:
+                if a.group == b.group and a.intercept == b.intercept and a.slopes == b.slopes and \
+                        (not a.correlated) and b.correlated:
+                    df += b.n_cov_params() - a.n_cov_params()
+                else:
+                    return "not_nested", 0, 0
+            return ("interior", df, 0) if df else ("not_nested", 0, 0)
+        return "not_nested", 0, 0
+    extra = [b for b in l_ if b not in s]
+    nvar = sum(b.n_effects() for b in extra)
+    df = sum(b.n_cov_params() for b in extra)
+    if nvar == 1 and df == 1:
+        return "boundary1", 1, 1
+    return "boundary", df, nvar
+
+
+def compare(session: Any, ds: Dataset, small: Any, large: Any, test: str = "lrt", B: int = 1000,
+            seed: int = 20261214) -> tuple[AnalysisResult, dict]:
+    """L11: compare two nested structured models on the same rows. Fixed-effect differences: LRT on ML fits (REML
+    specifications are refitted by ML, labelled). Random-effect differences (same fixed part): REML or ML as
+    specified; a variance on the boundary uses the 50:50 chi-bar mixture (one scalar component) or the parametric
+    bootstrap; the ordinary chi-square there is refused."""
+    from dataclasses import replace
+
+    ms, ml = model_of(small), model_of(large)
+    if test not in COMPARE_TESTS:
+        raise StructInputError(f"unknown test {test!r}")
+    _same_likelihood(ms, ml)
+    fs, fl = MB._frame(ds, ms), MB._frame(ds, ml)
+    if list(fs.index) != list(fl.index):
+        raise Refused("l11.compare.different_sample", f"{len(fs)} vs {len(fl)} analysed rows")
+    same_fixed = set(ms.fixed) == set(ml.fixed)
+    if not same_fixed:
+        if not set(ms.fixed) <= set(ml.fixed) or set(ms.random) != set(ml.random):
+            raise Refused("l11.compare.incompatible_likelihood", "the models are not nested (fixed part)")
+        if test in ("chibar", "naive"):
+            raise StructInputError("a fixed-effect comparison uses the ordinary LRT on ML fits")
+        relation, df, nb = "fixed", 0, 0
+        if ms.method == "REML":
+            ms, ml = replace(ms, method="ML"), replace(ml, method="ML")
+    else:
+        relation, df, nb = _random_relation(ms, ml)
+        if relation == "not_nested":
+            raise Refused("l11.compare.incompatible_likelihood", "the random parts are not nested")
+        if relation.startswith("boundary"):
+            if test in ("naive", "lrt"):
+                raise Refused("l11.compare.boundary_naive",
+                              f"{nb} variance parameter(s) on the boundary under the smaller model")
+            if test == "chibar" and relation != "boundary1":
+                raise Refused("l11.compare.boundary_naive", "the 50:50 mixture holds for one scalar variance "
+                                                            "component only; use the parametric bootstrap")
+        elif test in ("chibar",):
+            raise StructInputError("no parameter is on the boundary: use the ordinary LRT")
+    o = StructOptions(diagnostics=False)
+    ra, _ = run(session, ds, MB.with_options(ms), o)
+    rb, _ = run(session, ds, MB.with_options(ml), o)
+    out = AnalysisResult(kind=KIND_COMPARE, title="Structured mixed model comparison", engine=rb.engine,
+                         script=ra.script + "\n# ---- larger model ----\n" + rb.script,
+                         inputs={"small": ms.to_dict(), "large": ml.to_dict(), "test": test, "B": B, "seed": seed})
+    from ..core.schema import Table
+
+    for r in (ra, rb):
+        if r.status is Status.FAILED:
+            out.status = Status.FAILED
+            out.messages = ["A model could not be fitted: " + "; ".join(r.messages)]
+            return out, {}
+    lla, llb = ra.values["fit"]["logLik"], rb.values["fit"]["logLik"]
+    ka, kb = ra.values["fit"]["k"], rb.values["fit"]["k"]
+    T = max(0.0, 2 * (llb - lla))
+    from scipy import stats as st
+
+    if relation == "fixed":
+        df = kb - ka
+    p, method, extra = None, COMPARE_TESTS[test], {}
+    if test == "lrt":
+        p = float(st.chi2.sf(T, df))
+    elif test == "chibar":
+        p = 0.5 * float(st.chi2.sf(T, 1)) if T > 0 else 1.0
+    elif test == "pboot":
+        pb = _pboot(session, ds, ms, ml, B, seed)
+        p, extra = pb["p"], pb
+    fa, fb = (pd_row(ra), pd_row(rb))
+    rows = [["smaller", MB.formula_text(ms), lla, ka, fa["AIC"], fa["BIC"]],
+            ["larger", MB.formula_text(ml), llb, kb, fb["AIC"], fb["BIC"]]]
+    out.tables.append(Table(name="Models compared", columns=["model", "formula", "logLik", "parameters", "AIC", "BIC"],
+                            rows=rows, notes=f"Same {len(fl)} rows; {ms.approximation_label()}; AIC/BIC from the "
+                                             f"fitted objects (BIC_n = {fb['BIC_n']})."))
+    out.tables.append(Table(name="Likelihood-ratio test", columns=["statistic", "df", "p", "method", "relation"],
+                            rows=[[T, df, p, method, relation]] if test != "ic" else [],
+                            notes=("Fixed-effect comparison on ML fits." if relation == "fixed" else
+                                   "Random-effect comparison with identical fixed effects.")
+                                  + (f" Parametric bootstrap: B = {B}, seed {seed}, valid samples "
+                                     f"{extra.get('valid')}, failed {extra.get('failed')}." if test == "pboot" else "")))
+    out.values.update({"T": T, "df": df, "p": p, "relation": relation, "logLik": [lla, llb], "k": [ka, kb],
+                       "pboot": extra or None})
+    out.n_used = len(fl)
+    return out, {}
+
+
+def pd_row(res: AnalysisResult) -> dict[str, Any]:
+    t = next(t for t in res.tables if t.name == "Model fit")
+    return dict(zip(t.columns, t.rows[0]))
+
+
+def _pboot(session: Any, ds: Dataset, ms: MB.StructuredModel, ml: MB.StructuredModel, B: int, seed: int) -> dict:
+    """pbkrtest::PBmodcomp on the two lme4 fits (same rows); simulated LRTs and failures returned."""
+    eng = ml.selected_engine()
+    if eng not in ("lmer", "glmer"):
+        raise Refused("l11.compare.boundary_naive", f"the parametric bootstrap is offered for lme4 fits ({eng})")
+    a = _a(ds)
+    lines = [f"sx_used <- {r_vec([a(v) for v in ml.variables()])}", "sx_d <- sx_complete(dat, sx_used)"]
+    forms = []
+    for tag, m in (("l", ml), ("s", ms)):
+        for j, b in enumerate(m.random, 1):
+            lines.append(f"sx_d$sx_{tag}{j} <- factor({_group_expr(ds, b.group, 'sx_d')})")
+        f, _ = MB.r_formula(m, a, {})
+        rp = " + ".join(f"({' + '.join((['1'] if b.intercept else ['0']) + [MB._r_tok(s, a) for s in b.slopes])} "
+                        f"{'|' if b.correlated else '||'} sx_{tag}{j})" for j, b in enumerate(m.random, 1))
+        forms.append(f"{f} + {rp}")
+    if eng == "lmer":
+        fit = lambda f: f"lme4::lmer({f}, data = sx_d, REML = {'TRUE' if ml.method == 'REML' else 'FALSE'})"  # noqa
+    else:
+        famr = {"binomial": f"stats::binomial(link = {r_str(ml.link_)})", "poisson": "stats::poisson()"}[ml.family]
+        fit = lambda f: f"lme4::glmer({f}, data = sx_d, family = {famr})"  # noqa
+    lines += [f"sx_fl <- {fit(forms[0])}", f"sx_fs <- {fit(forms[1])}",
+              f"sx_pb <- pbkrtest::PBmodcomp(sx_fl, sx_fs, nsim = {int(B)}L, seed = {int(seed)}L)",
+              "sx_ref <- as.numeric(sx_pb$ref)",
+              "sx_result <- list(p = sx_pb$test[\"PBtest\", \"p.value\"], LRT = sx_pb$test[\"LRT\", \"stat\"], "
+              f"valid = sum(is.finite(sx_ref)), failed = {int(B)}L - sum(is.finite(sx_ref)), ref = sx_ref)"]
+    res, raw = session.run(ds, kind=KIND_COMPARE, title="parametric bootstrap", body="\n".join(lines) + "\n",
+                           packages=["lme4", "pbkrtest"], inputs={})
+    if raw is None:
+        raise StructInputError("; ".join(res.messages))
+    return {k: raw.get(k) for k in ("p", "LRT", "valid", "failed", "ref")}

@@ -267,14 +267,17 @@ def test_L05_refuse_gamma_nonpositive_and_link(tmp_path):
     d = counts()
     ds = load(tmp_path, d)
     names = set(ds.variables)
-    MB.check(ds, MB.parse_formula("pos ~ x + (1 | g)", names, family="gamma", **GL))
+    AQ = dict(GL, approximation="aghq")
+    MB.check(ds, MB.parse_formula("pos ~ x + (1 | g)", names, family="gamma", **AQ))
+    refused("l05.gamma.laplace_unverified", MB.check, ds, MB.parse_formula("pos ~ x + (1 | g)", names,
+                                                                         family="gamma", **GL))
     refused("l05.gamma.link", MB.check, ds, MB.parse_formula("pos ~ x + (1 | g)", names, family="gamma",
-                                                            link="inverse", **GL))
+                                                            link="inverse", **AQ))
     d2 = d.copy(); d2.loc[0, "pos"] = 0.0
     refused("l05.gamma.nonpositive", MB.check, load(tmp_path, d2, "z.csv"),
-            MB.parse_formula("pos ~ x + (1 | g)", names, family="gamma", **GL))
+            MB.parse_formula("pos ~ x + (1 | g)", names, family="gamma", **AQ))
     refused("l05.covariance.unsupported", MB.check, ds,
-            MB.parse_formula("pos ~ x + (1 + x + e | g)", names, family="gamma", **GL))
+            MB.parse_formula("y ~ x + (1 + x + e | g)", names, family="nb2", **GL))
 
 
 def test_L01_refusal_ids_are_declared_with_reason_and_alternative():
