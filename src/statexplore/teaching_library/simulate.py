@@ -1109,3 +1109,9 @@ _RUNNERS[_sim_factor.SIM_ID] = _sim_factor.run
 from . import sim_mixed as _sim_mixed  # noqa: E402  (SIM14, workstream E)
 
 _sim_mixed.register(CATALOG, _RUNNERS, _EXTRA_CHECKS, _EXTRA_DRAWS)
+
+# v1.6.0 workstream H (T02): SIM17 refitted power of a cluster-randomized design (teaching_library/sim_power.py);
+# its id comes from the extensions hook SIM_IDS (extensions/ws_power.py).
+from . import sim_power as _sim_power  # noqa: E402
+
+_sim_power.register(CATALOG, _RUNNERS, _EXTRA_CHECKS, _EXTRA_DRAWS)

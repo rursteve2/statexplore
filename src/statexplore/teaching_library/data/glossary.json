@@ -2020,5 +2020,83 @@
     "see": [
       "method.L04"
     ]
+  },
+  {
+    "term": "Refitted power simulation",
+    "definition": "Power estimated by simulating many datasets from a fully declared data-generating process and analysing EVERY dataset with the exact planned analysis, including the estimation of its variance components; power is the share of datasets in which the planned test rejects.",
+    "synonyms": [
+      "model-refitting power",
+      "simulation-based power",
+      "power by simulation"
+    ],
+    "see": [
+      "method.P01",
+      "method.P06"
+    ]
+  },
+  {
+    "term": "Unconditional power (simulation)",
+    "definition": "Rejections divided by ALL simulated attempts: a replicate whose fit failed counts as a non-rejection. The conditional power divides by the valid fits only and is reported next to it, labelled.",
+    "synonyms": [
+      "conditional power (simulation)",
+      "power with failed fits"
+    ],
+    "see": [
+      "method.P06",
+      "method.P01"
+    ]
+  },
+  {
+    "term": "Monte Carlo standard error",
+    "definition": "The standard error of a quantity estimated by simulation that comes from the finite number of replicates, e.g. sqrt(p (1 - p) / R) for a simulated power; it describes the simulation's precision, not uncertainty about the assumptions.",
+    "synonyms": [
+      "MCSE",
+      "Monte Carlo error"
+    ],
+    "see": [
+      "method.P06"
+    ]
+  },
+  {
+    "term": "Precision stopping rule",
+    "definition": "Adaptive rule that stops a power simulation after a completed batch once the Monte Carlo interval is narrow enough (default 95 % Wilson half-width at most 0.02, between 400 and 5000 replicates). It never looks at the power value; stopping when the power reaches a target is refused.",
+    "synonyms": [
+      "adaptive stopping",
+      "stop on precision"
+    ],
+    "see": [
+      "method.P06"
+    ]
+  },
+  {
+    "term": "Common random numbers",
+    "definition": "Using the same random-number seed (streams) for every point of a power curve so that differences between grid points are less affected by simulation noise; each point still has its own interval.",
+    "synonyms": [
+      "CRN"
+    ],
+    "see": [
+      "method.P06"
+    ]
+  },
+  {
+    "term": "Known-covariance control",
+    "definition": "A GLS z test computed with the TRUE covariance of the simulated design. It is a labelled control, not the planned analysis: it ignores that variances are estimated and overstates power with few clusters.",
+    "synonyms": [
+      "known-variance power",
+      "true-variance GLS"
+    ],
+    "see": [
+      "method.P01"
+    ]
+  },
+  {
+    "term": "Boundary replicate",
+    "definition": "A simulated dataset in which the refitted mixed model's variance estimate is at the boundary 0 (a singular fit). It is a valid fit, counted and reported; in a balanced cluster design the mixed model's test then differs from the cluster-level t test.",
+    "synonyms": [
+      "singular replicate"
+    ],
+    "see": [
+      "method.P01"
+    ]
   }
 ]

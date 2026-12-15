@@ -446,3 +446,11 @@ for _s in _EFA_SPECS:
     if _s.id in DATASETS:
         raise ValueError(f"duplicate teaching dataset {_s.id}")
     DATASETS[_s.id] = _s
+
+# v1.6.0 workstream H: power-planning pilot datasets (teaching_library/datasets_power.py)
+from .datasets_power import SPECS as _POWER_SPECS  # noqa: E402
+
+for _s in _POWER_SPECS:
+    if _s.id in DATASETS:
+        raise ValueError(f"duplicate teaching dataset {_s.id}")
+    DATASETS[_s.id] = _s

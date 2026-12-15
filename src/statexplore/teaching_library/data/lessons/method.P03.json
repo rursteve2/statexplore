@@ -1,0 +1,235 @@
+{
+  "id": "method.P03",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Recruitment and attrition: analysable, recruited, clusters and capacity per arm",
+  "summary": "Turning the analysable sample of a simulated design into a recruitment plan per arm with exact decimal rounding, and declaring dropout (MCAR or MAR) and intermittent missing visits in the simulation itself.",
+  "matrix_ids": [
+    "P03"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "simpower:recruitment",
+    "simpower:attrition"
+  ],
+  "options": {},
+  "synonyms": [
+    "recruitment plan",
+    "attrition",
+    "dropout",
+    "loss to follow-up",
+    "cluster capacity",
+    "inflate for attrition",
+    "missing visits"
+  ],
+  "browse": {
+    "objective": [
+      "plan_study",
+      "missing_data"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "planning",
+      "clustered",
+      "longitudinal"
+    ],
+    "family": "Study planning (power)"
+  },
+  "facts": {
+    "estimand": "Planning quantities per arm: analysable target n, recruited = smallest whole r with r (1 - attrition) >= n, clusters = ceil(recruited / capacity), planned capacity = clusters x capacity (four numbers, reported separately).",
+    "null": "not applicable: recruitment planning tests no hypothesis.",
+    "statistic": "not applicable: exact integer arithmetic on the entered decimal attrition.",
+    "interval": "not applicable: deterministic planning numbers (the simulation's power has its own MC interval)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How many people must I recruit, and how many wards do I need, so that enough people remain for the analysis? If 42 analysable patients per arm are needed and 30 % are expected to drop out, StatExplore recruits {{recruited}} per arm and needs {{clusters}} wards of 12 places."
+      },
+      {
+        "id": "four",
+        "heading": "Four different numbers",
+        "text": "Analysable (in the analysis), recruited (enrolled), clusters (wards) and planned capacity (places in those wards) are different numbers; StatExplore shows all four per arm."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Recruiting for the expected attrition does not make the missing data harmless: if dropout depends on the outcome, the analysis can be biased. A power calculation says nothing about whether the intervention works; a significant result of the finished study is an association under its design, and only randomisation supports a causal interpretation (no causal claim from the design alone)."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "rounding",
+        "heading": "Exact rounding",
+        "text": "recruited = smallest whole r with r (1 - attrition) >= analysable, computed in exact decimal arithmetic on the attrition you entered (inherited rule V151-C-08). Floating-point division gives 42 / (1 - 0.3) slightly above 60, so a naive ceiling gives {{naive_float}} instead of {{recruited}}."
+      },
+      {
+        "id": "per_arm",
+        "heading": "Per arm",
+        "text": "Every arm is planned separately (unequal allocation allowed). Arm 2 with 64 analysable: {{recruited_2}} recruited, {{clusters_2}} wards, capacity {{capacity_2}}. A declared maximum number of wards that cannot hold the recruitment is refused (p03.capacity_exceeded)."
+      },
+      {
+        "id": "attrition",
+        "heading": "Attrition inside the simulation",
+        "text": "The simulation draws dropout itself: a monotone dropout hazard per visit (MCAR), or a MAR hazard plogis(a + b y_previous) that depends on the last observed outcome, plus intermittent MCAR missing visits; the first visit is always observed. The planned analysis then uses the observed rows (no imputation). With hazard 0.1 and 5 % intermittent missingness, a participant with 4 visits contributes on average {{expected_rows}} observed rows."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "mar",
+        "heading": "MAR dropout and the planned model",
+        "text": "Under MAR dropout a likelihood-based mixed model on the observed rows remains valid when the model is correct, but power falls with the information lost; a complete-case summary would be biased. The simulation shows both effects for the declared mechanism only."
+      },
+      {
+        "id": "report",
+        "heading": "What the simulation reports",
+        "text": "Planned rows, recruited units and the mean analysable rows and units over replicates, next to the recruitment plan; the analysable numbers in the simulation are random, the plan is fixed."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "n_a analysable target of arm a, attrition q = u / v as an exact fraction, capacity c; hazard h_t, intermittent probability p."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "r_a = min{r in N: r (v - u) >= n_a v}; k_a = ceil(r_a / c); capacity_a = k_a c."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Expected observed rows per participant with T visits, MCAR hazard h and intermittent p: 1 + (1 - p) sum_{t=2..T} (1 - h)^(t - 1)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "n = 42, q = 0.3, c = 12: r = {{recruited}} (naive floating point {{naive_float}}), k = {{clusters}}, capacity {{capacity}}; n = 64: r = {{recruited_2}}, k = {{clusters_2}}, capacity {{capacity_2}}; h = 0.1, p = 0.05, T = 4: {{expected_rows}} rows."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Planning inputs only (no data).",
+    "r_check": "rec <- function(n, num, den) { r <- ceiling(n * den / (den - num)); while (r * (den - num) < n * den) r <- r + 1; r }\nr1 <- rec(42, 3, 10); r2 <- rec(64, 3, 10)\nh <- 0.1; p <- 0.05\nc(recruited = r1, naive_float = ceiling(42 / (1 - 0.3)), clusters = ceiling(r1 / 12), capacity = ceiling(r1 / 12) * 12,\n  recruited_2 = r2, clusters_2 = ceiling(r2 / 12), capacity_2 = ceiling(r2 / 12) * 12,\n  expected_rows = 1 + sum((1 - h)^(1:3) * (1 - p)))",
+    "values": {
+      "recruited": 60,
+      "naive_float": 61,
+      "clusters": 5,
+      "capacity": 60,
+      "recruited_2": 92,
+      "clusters_2": 8,
+      "capacity_2": 96,
+      "expected_rows": 3.31705
+    },
+    "kinds": {
+      "recruited": "count",
+      "naive_float": "count",
+      "clusters": "count",
+      "capacity": "count",
+      "recruited_2": "count",
+      "clusters_2": "count",
+      "capacity_2": "count",
+      "expected_rows": "estimate"
+    },
+    "text": "{{recruited}} recruited (not {{naive_float}}), {{clusters}} clusters."
+  },
+  "assumptions": [
+    "The attrition proportion is the expected proportion of recruited participants who are not analysable.",
+    "Cluster capacity is the same for every cluster of an arm.",
+    "The declared dropout mechanism (MCAR or MAR) is plausible for the study."
+  ],
+  "alternatives": [
+    {
+      "lesson": "power.P11",
+      "when": "Attrition adjustment of the inherited Research Design calculations."
+    },
+    {
+      "lesson": "method.P01",
+      "when": "The power of the planned analysis with attrition simulated."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Recruited = analysable x (1 + attrition).",
+      "right": "Recruited = analysable / (1 - attrition), rounded up exactly.",
+      "why": "Attrition is a proportion of the recruited participants: 42 x 1.3 = 54.6 is too few."
+    },
+    {
+      "wrong": "Report the number of wards as the sample size.",
+      "right": "Report analysable, recruited, wards and capacity per arm separately.",
+      "why": "They answer different planning questions."
+    }
+  ],
+  "limitations": [
+    "Expected attrition is a planning assumption; the realised attrition is random.",
+    "MAR dropout depends only on the previous outcome in the simulation; other mechanisms are not simulated."
+  ],
+  "inputs": [
+    "Analysable target per arm",
+    "Attrition (decimal)",
+    "Cluster capacity",
+    "Optional maximum clusters per arm",
+    "Dropout hazard or MAR parameters, intermittent missingness"
+  ],
+  "outputs": [
+    "Per arm: analysable, recruited, clusters, planned capacity, unused places",
+    "Totals"
+  ],
+  "code": {
+    "method_id": "plan_recruitment"
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.SP03.recruit",
+    "exr.SP03.clusters",
+    "exr.SP03.four_numbers"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Analysable, recruited, clusters and capacity per arm",
+      "Assumed attrition and its source",
+      "The dropout mechanism assumed in the power simulation"
+    ],
+    "examples": {
+      "apa7": "Allowing for 30 % attrition, {{recruited}} participants per arm will be recruited in {{clusters}} wards (capacity 12 each).",
+      "clinical": "Recruitment: {{recruited}} patients per arm ({{clusters}} wards of 12) to retain 42 analysable patients with 30 % expected attrition.",
+      "general": "Recruited per arm {{recruited}}; clusters {{clusters}} (analysable target 42, attrition 0.30)."
+    },
+    "not_to_write": [
+      "'With 60 recruited we will have 42 complete cases' (attrition is uncertain)."
+    ]
+  },
+  "valid_cases": [
+    "Cluster trial with expected loss to follow-up",
+    "Longitudinal study with monotone dropout"
+  ],
+  "invalid_cases": [
+    "Attrition of 1 or more (refused as input)",
+    "Too few available clusters (refused: p03.capacity_exceeded)"
+  ],
+  "tests": [
+    "tests/test_v160_power_teach.py::test_T01_power_routes_all_mapped_to_lessons",
+    "tests/test_v160_power_teach.py::test_T01_lessons_state_pinned_conventions",
+    "tests/test_v160_power_teach.py::test_T01_lesson_numbers_match_independent_formulas_and_app",
+    "tests/test_v160_power_teach.py::test_T01_no_rule_of_thumb_universal_threshold_or_causal_claim",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v160_power_teach.py::test_T03_exercise_answers_independent",
+    "tests/test_v160_power_educode.py::test_T04_planning_closed_forms_match_design_planning_SF"
+  ],
+  "references": [
+    "donner_klar_2000",
+    "eldridge_2006",
+    "little_rubin_2019",
+    "schulz_2010"
+  ],
+  "reviewed": "2026-12-15",
+  "notes": null
+}

@@ -1,0 +1,41 @@
+{
+  "arnold_2011": {
+    "citation": "Arnold, B. F., Hogan, D. R., Colford, J. M., & Hubbard, A. E. (2011). Simulation methods to estimate design power: an overview for applied research. BMC Medical Research Methodology, 11, 94.",
+    "doi": "10.1186/1471-2288-11-94",
+    "kind": "primary"
+  },
+  "landau_stahl_2013": {
+    "citation": "Landau, S., & Stahl, D. (2013). Sample size and power calculations for medical studies by simulation when closed form expressions are not available. Statistical Methods in Medical Research, 22(3), 324-345.",
+    "doi": "10.1177/0962280212439578",
+    "kind": "primary"
+  },
+  "morris_white_crowther_2019": {
+    "citation": "Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation studies to evaluate statistical methods. Statistics in Medicine, 38(11), 2074-2102.",
+    "doi": "10.1002/sim.8086",
+    "kind": "primary"
+  },
+  "bonett_2002_icc": {
+    "citation": "Bonett, D. G. (2002). Sample size requirements for estimating intraclass correlations with desired precision. Statistics in Medicine, 21(9), 1331-1335.",
+    "doi": "10.1002/sim.1108",
+    "kind": "primary"
+  },
+  "bonett_2002_alpha": {
+    "citation": "Bonett, D. G. (2002). Sample size requirements for testing and estimating coefficient alpha. Journal of Educational and Behavioral Statistics, 27(4), 335-340.",
+    "doi": "10.3102/10769986027004335",
+    "kind": "primary"
+  },
+  "walter_eliasziw_donner_1998": {
+    "citation": "Walter, S. D., Eliasziw, M., & Donner, A. (1998). Sample size and optimal designs for reliability studies. Statistics in Medicine, 17(1), 101-110.",
+    "kind": "primary"
+  },
+  "maccallum_1999": {
+    "citation": "MacCallum, R. C., Widaman, K. F., Zhang, S., & Hong, S. (1999). Sample size in factor analysis. Psychological Methods, 4(1), 84-99.",
+    "doi": "10.1037/1082-989X.4.1.84",
+    "kind": "primary"
+  },
+  "lecuyer_2002": {
+    "citation": "L'Ecuyer, P., Simard, R., Chen, E. J., & Kelton, W. D. (2002). An object-oriented random-number package with many long streams and substreams. Operations Research, 50(6), 1073-1075.",
+    "doi": "10.1287/opre.50.6.1073.358",
+    "kind": "primary"
+  }
+}

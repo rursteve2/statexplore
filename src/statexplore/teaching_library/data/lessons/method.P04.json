@@ -1,0 +1,254 @@
+{
+  "id": "method.P04",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Planning reliability and agreement studies: ICC, Cronbach's alpha, kappa and limits of agreement",
+  "summary": "Sample size for a precise ICC, alpha, kappa or Bland-Altman limit (expected confidence-interval width) and for testing an ICC against a null value, with exact or clearly labelled approximate methods.",
+  "matrix_ids": [
+    "P04"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "simpower:icc_precision",
+    "simpower:icc_power",
+    "simpower:alpha_precision",
+    "simpower:kappa_precision",
+    "simpower:loa_precision"
+  ],
+  "options": {},
+  "synonyms": [
+    "ICC sample size",
+    "reliability study sample size",
+    "alpha precision",
+    "kappa sample size",
+    "Bland-Altman sample size",
+    "limits of agreement precision",
+    "Bonett",
+    "Walter Eliasziw Donner"
+  ],
+  "browse": {
+    "objective": [
+      "plan_study",
+      "agreement_reliability"
+    ],
+    "variables": [
+      "continuous",
+      "binary"
+    ],
+    "design": [
+      "planning"
+    ],
+    "family": "Study planning (power)"
+  },
+  "facts": {
+    "estimand": "Planning quantities: the smallest n whose expected CI width is at most w (ICC, alpha, limit of agreement), the expected width of the kappa interval at n, or the smallest n whose power for H0: rho = rho0 against rho1 reaches the target.",
+    "null": "ICC power: H0 rho = rho0 vs rho1 > rho0 (one-sided F test). Precision planning tests no hypothesis.",
+    "statistic": "F = MS_between / MS_within (ICC), Feldt F (alpha), noncentral t (limit of agreement), FCE (1969) Wald interval (kappa).",
+    "interval": "Expected width of the route's default interval (exact F, Feldt, exact noncentral t, FCE)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How many subjects do I need so that the reliability or agreement estimate is precise enough? For an ICC of 0.6 with 3 raters and an interval no wider than 0.25, the exact calculation needs {{icc_n}} subjects."
+      },
+      {
+        "id": "precision",
+        "heading": "Precision, not significance",
+        "text": "Reliability studies usually aim at a precise estimate, not at rejecting ICC = 0. StatExplore plans the expected width of the same interval the analysis will report."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A precise ICC is not evidence of validity, and there is no universal ICC or kappa threshold for 'good' reliability. A power calculation says nothing about whether the intervention works; a significant result of the finished study is an association under its design, and only randomisation supports a causal interpretation (no causal claim from the design alone)."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "icc",
+        "heading": "ICC precision and power",
+        "text": "ICC(1) and ICC(C,1): the exact expected width of the F interval under the normal model, scanned over n ({{icc_n}} subjects, expected width {{icc_width}}); Bonett's (2002) large-sample formula is shown alongside ({{icc_bonett_n}}). Power to show rho > 0.4 when rho = 0.7 with 2 raters (Walter, Eliasziw & Donner 1998, exact): {{icc_power_n}} subjects give power {{icc_power}}. A planning ICC type different from the analysis type, or ICC(A,1), is refused (p04.icc_type_incompatible)."
+      },
+      {
+        "id": "alpha",
+        "heading": "Cronbach's alpha",
+        "text": "Exact expected width of the Feldt interval (compound-symmetric normal model): alpha 0.8, 10 items, width 0.1 needs {{alpha_n}} respondents (expected width {{alpha_width}}); Bonett's approximation gives {{alpha_bonett_n}}."
+      },
+      {
+        "id": "kappa",
+        "heading": "Cohen's kappa",
+        "text": "Two raters, binary ratings with prevalence 0.3 and true kappa 0.6 imply cell probabilities {{kappa_p11}} (both positive), {{kappa_p10}} (each discordant cell) and {{kappa_p00}} (both negative). StatExplore simulates the FCE interval's expected width at n and counts samples with an undefined kappa (all ratings in one category)."
+      },
+      {
+        "id": "loa",
+        "heading": "Limits of agreement",
+        "text": "Exact interval of one limit mu + 1.96 sigma (noncentral t; Carkeet 2015): with SD of the differences 1.5 and n = 40 the expected width is {{loa_width}}."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "approximations",
+        "heading": "Approximations are labelled",
+        "text": "Bonett's formulas are large-sample approximations; StatExplore reports them next to the exact scan, which can differ by a few subjects in either direction ({{icc_bonett_n}} vs {{icc_n}}; {{alpha_bonett_n}} vs {{alpha_n}})."
+      },
+      {
+        "id": "scan",
+        "heading": "Search",
+        "text": "Every n is found by scanning whole numbers from the smallest valid n; no monotonicity beyond the scan is assumed."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "n subjects, k raters / items, rho the ICC, theta = rho / (1 - rho), F_q(d1, d2) the F quantile."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "n* = min{n: E[width_n] <= w} or min{n: power_n >= target}."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "F_obs = (1 + k theta) F(n - 1, df2), df2 = n(k - 1) [ICC(1)] or (n - 1)(k - 1) [ICC(C,1)]; CI from F_L = F / F_{1-a/2}(d1, d2), F_U = F F_{1-a/2}(d2, d1). Power = P(F(d1, df2) > (1 + k theta0)/(1 + k theta1) F_{1-alpha}(d1, df2)). Feldt: E[width] = (1 - alpha)(n - 1)/(n - 3) (F_{1-a/2} - F_{a/2}). LoA: E[width] = sigma c4(n) (t_hi - t_lo) / sqrt(n), t from the noncentral t (n - 1, 1.96 sqrt(n)). Kappa cells: p11 = pi^2 + kappa pi(1 - pi), p10 = p01 = pi(1 - pi)(1 - kappa)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "ICC: n = {{icc_n}} (Bonett {{icc_bonett_n}}), width {{icc_width}}; power n = {{icc_power_n}}, power {{icc_power}}; alpha: n = {{alpha_n}} (Bonett {{alpha_bonett_n}}), width {{alpha_width}}; LoA width {{loa_width}}; kappa cells {{kappa_p11}}, {{kappa_p10}}, {{kappa_p00}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Planning inputs only (no data).",
+    "r_check": "z <- qnorm(0.975)\new_icc <- function(r, n, k) { d1 <- n - 1; d2 <- n * (k - 1); c0 <- 1 + k * r / (1 - r)\n  q1 <- qf(0.975, d1, d2); q2 <- qf(0.975, d2, d1)\n  g <- function(x) { F <- c0 * x; FL <- F / q1; FU <- F * q2; ((FU - 1) / (FU + k - 1) - (FL - 1) / (FL + k - 1)) * df(x, d1, d2) }\n  integrate(g, 0, Inf, rel.tol = 1e-12, subdivisions = 2000L)$value }\nn_w <- 3; while (ew_icc(0.6, n_w, 3) > 0.25) n_w <- n_w + 1\npw <- function(n) { d1 <- n - 1; d2 <- n; pf((1 + 2 * 0.4 / 0.6) / (1 + 2 * 0.7 / 0.3) * qf(0.95, d1, d2), d1, d2, lower.tail = FALSE) }\nn_p <- 3; while (pw(n_p) < 0.8) n_p <- n_p + 1\new_a <- function(n) { d1 <- n - 1; d2 <- (n - 1) * 9; 0.2 * (n - 1) / (n - 3) * (qf(0.975, d1, d2) - qf(0.025, d1, d2)) }\nn_a <- 4; while (ew_a(n_a) > 0.1) n_a <- n_a + 1\nn <- 40; c4 <- sqrt(2 / (n - 1)) * exp(lgamma(n / 2) - lgamma((n - 1) / 2))\nloa_w <- 1.5 * c4 * (qt(0.975, n - 1, z * sqrt(n)) - qt(0.025, n - 1, z * sqrt(n))) / sqrt(n)\nc(icc_bonett_n = ceiling(8 * z^2 * 0.4^2 * (1 + 2 * 0.6)^2 / (3 * 2 * 0.25^2) + 1), icc_n = n_w, icc_width = ew_icc(0.6, n_w, 3),\n  icc_power_n = n_p, icc_power = pw(n_p),\n  alpha_bonett_n = ceiling(8 * 10 / 9 * 0.2^2 * z^2 / 0.1^2 + 2), alpha_n = n_a, alpha_width = ew_a(n_a),\n  loa_width = loa_w, kappa_p11 = 0.3^2 + 0.6 * 0.21, kappa_p10 = 0.21 * 0.4, kappa_p00 = 0.7^2 + 0.6 * 0.21)",
+    "values": {
+      "icc_bonett_n": 65,
+      "icc_n": 64,
+      "icc_width": 0.2487628587130256,
+      "icc_power_n": 33,
+      "icc_power": 0.8032723010701226,
+      "alpha_bonett_n": 139,
+      "alpha_n": 142,
+      "alpha_width": 0.0999483992412034,
+      "loa_width": 1.657503867536417,
+      "kappa_p11": 0.216,
+      "kappa_p10": 0.084,
+      "kappa_p00": 0.6159999999999999
+    },
+    "kinds": {
+      "icc_bonett_n": "count",
+      "icc_n": "count",
+      "icc_power_n": "count",
+      "alpha_bonett_n": "count",
+      "alpha_n": "count",
+      "icc_power": "probability",
+      "kappa_p11": "probability",
+      "kappa_p10": "probability",
+      "kappa_p00": "probability",
+      "icc_width": "estimate",
+      "alpha_width": "estimate",
+      "loa_width": "estimate"
+    },
+    "text": "ICC: {{icc_n}} subjects; alpha: {{alpha_n}} respondents."
+  },
+  "assumptions": [
+    "Normal one-way / two-way consistency model (ICC); compound-symmetric items (alpha exact width).",
+    "The planning value (ICC, alpha, kappa, prevalence, SD of differences) is plausible; use a conservative value when a pilot is small.",
+    "The analysis will use the same interval / ICC type."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.P01",
+      "when": "Power of a clustered comparison (not a reliability estimate)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Plan an ICC(A,1) study with the ICC(1) formula.",
+      "right": "Plan with the ICC type of the analysis; for ICC(A,1) simulate the planned analysis.",
+      "why": "Different ICC types have different sampling distributions (p04.icc_type_incompatible)."
+    },
+    {
+      "wrong": "Use a fixed number of subjects 'because reliability studies usually use it'.",
+      "right": "Declare the planning value and the width you need, and compute n.",
+      "why": "The required n depends on the ICC, the number of raters and the width."
+    }
+  ],
+  "limitations": [
+    "Exact widths are exact under the stated normal models only.",
+    "Kappa precision is simulated (Monte Carlo SE shown).",
+    "No planning formula for ICC(A,1)."
+  ],
+  "inputs": [
+    "Planning ICC / alpha / kappa and prevalence / SD of differences",
+    "Raters or items",
+    "Target width or null and alternative ICC, alpha, target power"
+  ],
+  "outputs": [
+    "n (exact scan) and Bonett's approximation where defined",
+    "Expected width or power at n"
+  ],
+  "code": {
+    "method_id": "plan_icc_precision"
+  },
+  "examples": [
+    "ex.SP04"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.SP04.icc_power_n",
+    "exr.SP04.icc_type",
+    "exr.SP04.loa_width"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Planning value and its source",
+      "Interval / test and confidence level",
+      "Exact or approximate method",
+      "Resulting n"
+    ],
+    "examples": {
+      "apa7": "To estimate an ICC(1) of .60 with three raters and an expected 95% CI width of .25, {{icc_n}} subjects are required (exact F-interval width; Bonett's approximation: {{icc_bonett_n}}).",
+      "clinical": "Sample size: {{icc_n}} patients rated by 3 raters give an expected 95% CI width of 0.25 for an ICC of 0.6 (exact method; approximation {{icc_bonett_n}}).",
+      "general": "n = {{icc_n}} (exact; Bonett {{icc_bonett_n}}) for ICC(1) = 0.6, k = 3, width 0.25."
+    },
+    "not_to_write": [
+      "'An ICC above a fixed cutoff means the instrument is valid.'"
+    ]
+  },
+  "valid_cases": [
+    "Inter-rater reliability study of a clinical score",
+    "Method-comparison study (Bland-Altman)",
+    "Pilot-based planning of a new questionnaire's alpha"
+  ],
+  "invalid_cases": [
+    "ICC(A,1) planning with an ICC(1) formula (refused)",
+    "Kappa that is impossible at the given prevalence (refused as input)"
+  ],
+  "tests": [
+    "tests/test_v160_power_teach.py::test_T01_power_routes_all_mapped_to_lessons",
+    "tests/test_v160_power_teach.py::test_T01_lessons_state_pinned_conventions",
+    "tests/test_v160_power_teach.py::test_T01_lesson_numbers_match_independent_formulas_and_app",
+    "tests/test_v160_power_teach.py::test_T01_no_rule_of_thumb_universal_threshold_or_causal_claim",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v160_power_educode.py::test_T04_planning_closed_forms_match_design_planning_SF",
+    "tests/test_v160_power_educode.py::test_T04_kappa_exact_enumeration_vs_app_simulation_MC"
+  ],
+  "references": [
+    "bonett_2002_icc",
+    "bonett_2002_alpha",
+    "walter_eliasziw_donner_1998",
+    "feldt_1965",
+    "carkeet_2015",
+    "fleiss_cohen_everitt_1969",
+    "shrout_fleiss_1979",
+    "mcgraw_wong_1996"
+  ],
+  "reviewed": "2026-12-15",
+  "notes": null
+}

@@ -1,0 +1,305 @@
+[
+  {
+    "id": "exr.SP01.design_effect",
+    "type": "worked_numeric",
+    "objective": "Compute a design effect for repeated observations per cluster.",
+    "lessons": [
+      "method.P01"
+    ],
+    "mode": "numeric",
+    "prompt": "Each ward contributes 6 visits and the ICC is 0.08. What is the design effect 1 + (T - 1) ICC (three decimals)?",
+    "answer": 1.4,
+    "tolerance": 0.0005,
+    "r_check": "c(answer = 1 + 5 * 0.08)",
+    "hint": "T = 6.",
+    "rationale": "1 + 5 x 0.08 = 1.4. It is a planning approximation with known variances; the refitted simulation does not use it."
+  },
+  {
+    "id": "exr.SP01.known_variance",
+    "type": "concept_quiz",
+    "objective": "Explain why known-variance power overstates the power of the planned analysis.",
+    "lessons": [
+      "method.P01"
+    ],
+    "mode": "choice",
+    "prompt": "4 wards per arm, 5 visits per ward, ICC 0.1, effect 1 SD: the known-variance z power is 0.762, the exact power of the planned cluster-level test (equal to the refitted random-intercept model whenever its variance estimate is positive) is 0.609. Why the difference?",
+    "options": [
+      "The simulation is wrong because it disagrees with the formula.",
+      "The planned analysis estimates the variances from 8 wards (6 df); the z calculation treats them as known.",
+      "The z control uses fewer observations."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "The formula answers a different question (variances known).",
+      "Correct: estimating the variances from few clusters costs power; the control is labelled as such.",
+      "Both use the same observations."
+    ],
+    "rationale": "Known variances remove the small-sample uncertainty of the variance estimates."
+  },
+  {
+    "id": "exr.SP01.boundary",
+    "type": "concept_quiz",
+    "objective": "Recognise a boundary (singular) REML fit in a simulated replicate.",
+    "lessons": [
+      "method.P01"
+    ],
+    "mode": "choice",
+    "prompt": "In a simulated balanced cluster trial the between-cluster mean square is smaller than the within-cluster mean square. What does the REML random-intercept model do?",
+    "options": [
+      "It estimates the cluster variance as 0 (singular fit); its test then differs from the cluster-level t test.",
+      "It redraws the replicate.",
+      "It switches to a fixed-effects model silently."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: the boundary fit is valid, counted, and reported unchanged.",
+      "Replicates are never redrawn.",
+      "StatExplore never simplifies the model silently."
+    ],
+    "rationale": "The REML estimate of tau^2 is max(0, (MSB - MSW) / T) in this design."
+  },
+  {
+    "id": "exr.SP01.sim17",
+    "type": "simulation_prediction",
+    "objective": "Compute the exact power of the cluster-level test that SIM17 simulates.",
+    "lessons": [
+      "method.P01"
+    ],
+    "mode": "numeric",
+    "prompt": "SIM17 with 5 clusters per arm, 4 visits, ICC 0.1, effect 0.8 SD, alpha 0.05: what is the exact power of the cluster-level t test (three decimals)? Then run SIM17 and check that its interval covers it.",
+    "answer": 0.496,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round(power.t.test(n = 5, delta = 0.8, sd = sqrt(0.1 + 0.9 / 4), sig.level = 0.05, strict = TRUE)$power, 3))",
+    "hint": "SD of a cluster mean = sqrt(ICC + (1 - ICC) / T); power.t.test with n = J.",
+    "rationale": "The cluster means are the analysis units: n = 5 per group, sd = sqrt(0.1 + 0.9 / 4) = 0.570."
+  },
+  {
+    "id": "exr.SP03.recruit",
+    "type": "worked_numeric",
+    "objective": "Inflate an analysable target for attrition with exact rounding.",
+    "lessons": [
+      "method.P03"
+    ],
+    "mode": "numeric",
+    "prompt": "21 analysable participants per arm are needed and 30 % attrition is expected. How many must be recruited per arm?",
+    "answer": 30,
+    "tolerance": 0,
+    "r_check": "c(answer = ceiling(21 * 10 / 7))",
+    "hint": "Smallest r with r (1 - 0.3) >= 21.",
+    "rationale": "21 / 0.7 = 30 exactly; floating-point division gives 30.000000000000004 and a naive ceiling 31."
+  },
+  {
+    "id": "exr.SP03.clusters",
+    "type": "worked_numeric",
+    "objective": "Compute the number of clusters for a recruitment target.",
+    "lessons": [
+      "method.P03"
+    ],
+    "mode": "numeric",
+    "prompt": "92 participants must be recruited per arm and a ward holds 12. How many wards per arm?",
+    "answer": 8,
+    "tolerance": 0,
+    "r_check": "c(answer = ceiling(92 / 12))",
+    "hint": "Round up.",
+    "rationale": "92 / 12 = 7.67, so 8 wards with 96 places (4 unused)."
+  },
+  {
+    "id": "exr.SP03.four_numbers",
+    "type": "concept_quiz",
+    "objective": "Distinguish analysable, recruited, clusters and capacity.",
+    "lessons": [
+      "method.P03"
+    ],
+    "mode": "choice",
+    "prompt": "Which number is the one the power simulation's analysis needs?",
+    "options": [
+      "Recruited",
+      "Analysable",
+      "Planned capacity"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Recruited includes those expected to drop out.",
+      "Correct: power refers to the analysed data.",
+      "Capacity counts places, not participants."
+    ],
+    "rationale": "Power is computed for the analysable sample; recruitment inflates it for attrition."
+  },
+  {
+    "id": "exr.SP04.icc_power_n",
+    "type": "worked_numeric",
+    "objective": "Find n for testing an ICC against a null value (Walter et al. 1998).",
+    "lessons": [
+      "method.P04"
+    ],
+    "mode": "numeric",
+    "prompt": "H0: ICC(1) = 0.5 against 0.8 with 3 raters, alpha 0.05 (one-sided), target power 0.8. Smallest number of subjects?",
+    "answer": 15,
+    "tolerance": 0,
+    "r_check": "pw <- function(n) pf((1 + 3 * 1) / (1 + 3 * 4) * qf(0.95, n - 1, n * 2), n - 1, n * 2, lower.tail = FALSE)\nn <- 3; while (pw(n) < 0.8) n <- n + 1\nc(answer = n)",
+    "hint": "theta = rho / (1 - rho): 1 and 4.",
+    "rationale": "Scanning n from 3, power first reaches 0.8 at n = 15."
+  },
+  {
+    "id": "exr.SP04.icc_type",
+    "type": "spot_mistake",
+    "objective": "Match the planning ICC type to the analysis.",
+    "lessons": [
+      "method.P04"
+    ],
+    "mode": "choice",
+    "prompt": "The analysis will report ICC(A,1) (absolute agreement). What does StatExplore do with an ICC(1) planning formula?",
+    "options": [
+      "Uses it anyway",
+      "Refuses it (p04.icc_type_incompatible) and suggests simulating the planned analysis",
+      "Converts ICC(A,1) to ICC(1)"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "The coefficients differ.",
+      "Correct.",
+      "No silent conversion."
+    ],
+    "rationale": "Different ICC types have different sampling distributions."
+  },
+  {
+    "id": "exr.SP04.loa_width",
+    "type": "worked_numeric",
+    "objective": "Compute the expected width of the exact interval of a limit of agreement.",
+    "lessons": [
+      "method.P04"
+    ],
+    "mode": "numeric",
+    "prompt": "SD of the differences 1, n = 60: expected width of the exact 95 % interval of the upper limit of agreement (three decimals)?",
+    "answer": 0.889,
+    "tolerance": 0.0006,
+    "r_check": "n <- 60; c4 <- sqrt(2 / (n - 1)) * exp(lgamma(n / 2) - lgamma((n - 1) / 2)); z <- qnorm(0.975)\nc(answer = round(c4 * (qt(0.975, n - 1, z * sqrt(n)) - qt(0.025, n - 1, z * sqrt(n))) / sqrt(n), 3))",
+    "hint": "E[width] = sigma c4(n) (t_hi - t_lo) / sqrt(n) with noncentral t quantiles.",
+    "rationale": "Exact noncentral-t interval (Carkeet 2015) averaged over the SD's sampling distribution."
+  },
+  {
+    "id": "exr.SP05.congruence",
+    "type": "worked_numeric",
+    "objective": "Compute a Tucker congruence coefficient.",
+    "lessons": [
+      "method.P05"
+    ],
+    "mode": "numeric",
+    "prompt": "True loadings (0.8, 0.7, 0.6, 0) and estimated (0.75, 0.72, 0.5, 0.2): Tucker congruence (three decimals)?",
+    "answer": 0.982,
+    "tolerance": 0.0006,
+    "r_check": "a <- c(0.8, 0.7, 0.6, 0); b <- c(0.75, 0.72, 0.5, 0.2)\nc(answer = round(sum(a * b) / sqrt(sum(a^2) * sum(b^2)), 3))",
+    "hint": "a'b / sqrt(a'a b'b).",
+    "rationale": "1.404 / sqrt(1.49 x 1.3709) = 0.982; above the 0.95 criterion."
+  },
+  {
+    "id": "exr.SP05.ratio",
+    "type": "spot_mistake",
+    "objective": "Recognise a refused sample-size rule.",
+    "lessons": [
+      "method.P05"
+    ],
+    "mode": "choice",
+    "prompt": "A colleague sets n from a fixed number of respondents per item. What does StatExplore do?",
+    "options": [
+      "Accepts it",
+      "Refuses it (p05.universal_ratio) and asks for the expected loadings to simulate recovery",
+      "Doubles it"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Ratio rules ignore the factor structure.",
+      "Correct.",
+      "No arbitrary inflation."
+    ],
+    "rationale": "The n needed depends on loadings, communalities, factors and their correlation."
+  },
+  {
+    "id": "exr.SP06.wilson",
+    "type": "interpret_ci",
+    "objective": "Compute the Wilson lower bound of a simulated power.",
+    "lessons": [
+      "method.P06"
+    ],
+    "mode": "numeric",
+    "prompt": "160 of 200 simulated trials rejected. Lower bound of the 95 % Wilson interval (three decimals)?",
+    "answer": 0.739,
+    "tolerance": 0.0006,
+    "r_check": "z <- qnorm(0.975); k <- 160; N <- 200; ph <- k / N; den <- 1 + z^2 / N\nc(answer = round((ph + z^2 / (2 * N)) / den - z / den * sqrt(ph * (1 - ph) / N + z^2 / (4 * N^2)), 3))",
+    "hint": "Wilson score interval.",
+    "rationale": "p = 0.8 but the lower bound is 0.739: 200 replicates are not enough to claim 80 % power."
+  },
+  {
+    "id": "exr.SP06.search",
+    "type": "concept_quiz",
+    "objective": "Apply the sample-size search rule.",
+    "lessons": [
+      "method.P06"
+    ],
+    "mode": "choice",
+    "prompt": "Target 0.8. Grid: n = 10 (estimate 0.78, lower bound 0.74), n = 12 (0.84, 0.81), n = 14 (0.82, 0.79), n = 16 (0.90, 0.88). Which n is reported?",
+    "options": [
+      "10",
+      "12",
+      "14",
+      "16"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Its lower bound is below 0.8.",
+      "Correct: the smallest grid value whose lower bound reaches 0.8.",
+      "12 is smaller and qualifies; monotonicity is not assumed.",
+      "Not the smallest."
+    ],
+    "rationale": "Smallest grid value with lower bound >= target; no interpolation."
+  },
+  {
+    "id": "exr.SP06.stop",
+    "type": "spot_mistake",
+    "objective": "Recognise a refused stopping rule.",
+    "lessons": [
+      "method.P06"
+    ],
+    "mode": "choice",
+    "prompt": "Can the simulation stop as soon as the estimated power reaches 0.8?",
+    "options": [
+      "Yes",
+      "No: refused (p06.stop_on_power); stop on precision instead"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "That biases the estimate.",
+      "Correct."
+    ],
+    "rationale": "The precision rule depends only on the interval width, never on the power value."
+  },
+  {
+    "id": "exr.SP06.unconditional",
+    "type": "worked_numeric",
+    "objective": "Compute unconditional power with failed fits.",
+    "lessons": [
+      "method.P06"
+    ],
+    "mode": "numeric",
+    "prompt": "1000 attempts, 50 failed fits, 760 rejections. Unconditional power?",
+    "answer": 0.76,
+    "tolerance": 0.0005,
+    "r_check": "c(answer = 760 / 1000)",
+    "hint": "Failures are non-rejections.",
+    "rationale": "760 / 1000 = 0.76; conditional power 760 / 950 = 0.8 (labelled)."
+  }
+]

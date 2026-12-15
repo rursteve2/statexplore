@@ -1,0 +1,249 @@
+{
+  "id": "method.P06",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Monte Carlo precision of a simulated power: replicates, intervals, failures, stopping and power curves",
+  "summary": "How many replicates a power simulation needs, the Wilson / Clopper-Pearson interval of the estimate, unconditional vs conditional power with failures, precision-based adaptive stopping (never on the power value), common random numbers and the grid search for a sample size.",
+  "matrix_ids": [
+    "P06"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "simpower:failures",
+    "simpower:adaptive",
+    "simpower:curve",
+    "simpower:refuse.stop_on_power"
+  ],
+  "options": {},
+  "synonyms": [
+    "Monte Carlo error",
+    "MCSE",
+    "number of replicates",
+    "Wilson interval",
+    "adaptive stopping",
+    "power curve",
+    "sample size search",
+    "common random numbers",
+    "conditional power"
+  ],
+  "browse": {
+    "objective": [
+      "plan_study"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "planning"
+    ],
+    "family": "Study planning (power)"
+  },
+  "facts": {
+    "estimand": "The Monte Carlo estimate K / R of a power pi and its uncertainty; the smallest grid n whose lower 95 % bound reaches the target.",
+    "null": "not applicable: the Monte Carlo summary tests no hypothesis.",
+    "statistic": "K ~ Binomial(R, pi) for R completed replicates (failures count as non-rejections).",
+    "interval": "Wilson score interval (Clopper-Pearson when K = 0 or R); under adaptive stopping a fixed-n interval labelled 'descriptive under adaptive stopping'."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "A simulated power is itself an estimate: 330 rejections in 400 replicates give {{power}}, with a 95 % interval from {{lo}} to {{hi}}. More replicates make the interval narrower."
+      },
+      {
+        "id": "stop",
+        "heading": "Stopping when it is precise, not when it looks good",
+        "text": "StatExplore stops a run when the interval is narrow enough, never when the power reaches a hoped-for value: stopping on the value would bias the estimate (refused: p06.stop_on_power)."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A narrow Monte Carlo interval only means the simulation is precise for the declared assumptions; it does not make those assumptions true. A power calculation says nothing about whether the intervention works; a significant result of the finished study is an association under its design, and only randomisation supports a causal interpretation (no causal claim from the design alone)."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "interval",
+        "heading": "Interval and MCSE",
+        "text": "Wilson interval {{lo}} to {{hi}} (half-width {{half_width}}), MCSE sqrt(p(1 - p)/R) = {{mcse}}. With 0 rejections in 400 the Clopper-Pearson upper bound is {{cp_upper_zero}}: zero rejections is not zero uncertainty."
+      },
+      {
+        "id": "adaptive",
+        "heading": "Adaptive (precision) stopping",
+        "text": "Default: batches of 200, at least 400 and at most 5000 replicates; stop after a batch when the 95 % Wilson half-width is at most 0.02 (user overrides are recorded). At an estimated power of 0.5 this needs {{n_at_half}} replicates. The interval is a fixed-n interval, descriptive under adaptive stopping; its coverage was calibrated (PF120)."
+      },
+      {
+        "id": "failures",
+        "heading": "Failures",
+        "text": "1000 attempts, 120 failed fits, 700 rejections: unconditional power {{unconditional}} (failures are non-rejections), conditional power {{conditional}} (among valid fits). A failure rate of {{failure_rate}} exceeds 10 %: no validated recommendation (p06.excess_failures)."
+      },
+      {
+        "id": "curve",
+        "heading": "Power curves and the sample-size search",
+        "text": "A grid of cluster or participant numbers is simulated, every point with the same seed (common random numbers: differences between points are less noisy). The reported n is the smallest grid value whose lower 95 % bound reaches the target power; monotonicity is not assumed, nothing is interpolated, and 'no grid value qualifies' is a possible answer."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "streams",
+        "heading": "Reproducible streams",
+        "text": "Replicate i uses L'Ecuyer-CMRG stream i (the seed's stream advanced i times), so results do not depend on batch size or the number of worker processes; a cancelled run keeps its completed batches as a PARTIAL result (not final) and can resume only after the last stored replicate recomputes identically."
+      },
+      {
+        "id": "why_lower",
+        "heading": "Why the lower bound",
+        "text": "Taking the smallest n whose ESTIMATE reaches the target would choose too small an n about half the time when the true power is just at the target; the lower bound protects against Monte Carlo noise."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "R replicates, K rejections, p_hat = K / R, z = z_{0.975}."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "pi = P(reject); p_hat is unbiased for pi at fixed R."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Wilson: (p_hat + z^2/(2R)) / (1 + z^2/R) +/- z / (1 + z^2/R) sqrt(p_hat(1 - p_hat)/R + z^2/(4R^2)). Clopper-Pearson upper bound at K = 0: 1 - (0.025)^(1/R). MCSE = sqrt(p_hat(1 - p_hat)/R)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "K = 330, R = 400: p_hat = {{power}}, Wilson {{lo}} to {{hi}}, half-width {{half_width}}, MCSE {{mcse}}; K = 0: upper bound {{cp_upper_zero}}; half-width 0.02 at p_hat = 0.5: R = {{n_at_half}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Replicate counts only (no data).",
+    "r_check": "wil <- function(k, n) { z <- qnorm(0.975); ph <- k / n; den <- 1 + z^2 / n\n  (ph + z^2 / (2 * n)) / den + c(-1, 1) * z / den * sqrt(ph * (1 - ph) / n + z^2 / (4 * n^2)) }\nw <- wil(330, 400); hw <- function(n) diff(wil(n / 2, n)) / 2\nn_half <- 200; while (hw(n_half) > 0.02) n_half <- n_half + 200\nc(power = 330 / 400, lo = w[1], hi = w[2], half_width = diff(w) / 2, mcse = sqrt(0.825 * 0.175 / 400),\n  cp_upper_zero = 1 - 0.025^(1 / 400), n_at_half = n_half, unconditional = 700 / 1000, conditional = 700 / 880,\n  failure_rate = 120 / 1000)",
+    "values": {
+      "power": 0.825,
+      "lo": 0.7847212102757525,
+      "hi": 0.8590957984069546,
+      "half_width": 0.03718729406560106,
+      "mcse": 0.01899835519196333,
+      "cp_upper_zero": 0.009179804583665296,
+      "n_at_half": 2400,
+      "unconditional": 0.7,
+      "conditional": 0.7954545454545454,
+      "failure_rate": 0.12
+    },
+    "kinds": {
+      "power": "probability",
+      "lo": "probability",
+      "hi": "probability",
+      "half_width": "estimate",
+      "mcse": "se",
+      "cp_upper_zero": "probability",
+      "n_at_half": "count",
+      "unconditional": "probability",
+      "conditional": "probability",
+      "failure_rate": "probability"
+    },
+    "text": "Power {{power}} (95 % interval {{lo}} to {{hi}})."
+  },
+  "assumptions": [
+    "Replicates are independent draws of the declared process (separate RNG streams).",
+    "The binomial model for the number of rejections at a fixed number of replicates."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.P01",
+      "when": "What is simulated in every replicate."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Stop the simulation as soon as the estimated power reaches 0.8.",
+      "right": "Stop on precision (interval half-width) or use a fixed number of replicates.",
+      "why": "Stopping on a favourable value biases the estimate and invalidates its interval (refused)."
+    },
+    {
+      "wrong": "Report the smallest grid n whose estimated power is 0.8 or more.",
+      "right": "Report the smallest grid n whose lower 95 % bound reaches 0.8.",
+      "why": "The estimate is noisy; the lower bound accounts for Monte Carlo error."
+    },
+    {
+      "wrong": "Report the power among valid fits only.",
+      "right": "Report the unconditional power and, labelled, the conditional power with the failure counts.",
+      "why": "Failed fits are a real property of the planned analysis on such data."
+    }
+  ],
+  "limitations": [
+    "Monte Carlo intervals describe simulation error, not uncertainty about the assumptions.",
+    "Under adaptive stopping the fixed-n interval is descriptive (calibrated coverage >= 0.93 in PF120)."
+  ],
+  "inputs": [
+    "Fixed or adaptive mode; batch, minimum, maximum, half-width; confidence",
+    "Seed",
+    "Grid and target power"
+  ],
+  "outputs": [
+    "Power estimate, interval, MCSE, half-width",
+    "Stop reason; partial / final status",
+    "Curve points and the search result"
+  ],
+  "code": {
+    "method_id": "sim_power"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM17"
+  ],
+  "exercises": [
+    "exr.SP06.wilson",
+    "exr.SP06.search",
+    "exr.SP06.stop",
+    "exr.SP06.unconditional"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Number of replicates and stopping rule",
+      "Seed and RNG",
+      "Power with Monte Carlo interval",
+      "Failures by reason",
+      "Search rule for a grid"
+    ],
+    "examples": {
+      "apa7": "Power was estimated from 400 simulated trials as {{power}} (95% Wilson interval {{lo}} to {{hi}}; Monte Carlo SE {{mcse}}).",
+      "clinical": "Simulated power {{power}} (95% Monte Carlo interval {{lo}} to {{hi}}, Monte Carlo SE {{mcse}}, 400 replicates).",
+      "general": "Power {{power}} [{{lo}}, {{hi}}], MCSE {{mcse}}, R = 400."
+    },
+    "not_to_write": [
+      "'The simulation stopped when power reached 80 %.'"
+    ]
+  },
+  "valid_cases": [
+    "Any power simulation report",
+    "Choosing n from a power curve"
+  ],
+  "invalid_cases": [
+    "Stopping on the power value (refused)",
+    "A search that interpolates between grid points"
+  ],
+  "tests": [
+    "tests/test_v160_power_teach.py::test_T01_power_routes_all_mapped_to_lessons",
+    "tests/test_v160_power_teach.py::test_T01_lessons_state_pinned_conventions",
+    "tests/test_v160_power_teach.py::test_T01_lesson_numbers_match_independent_formulas_and_app",
+    "tests/test_v160_power_teach.py::test_T01_no_rule_of_thumb_universal_threshold_or_causal_claim",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v160_power_teach.py::test_T02_SIM17_interval_matches_pinned_mc_interval"
+  ],
+  "references": [
+    "wilson_1927",
+    "clopper_pearson_1934",
+    "morris_white_crowther_2019",
+    "lecuyer_2002",
+    "brown_cai_dasgupta_2001"
+  ],
+  "reviewed": "2026-12-15",
+  "notes": null
+}
