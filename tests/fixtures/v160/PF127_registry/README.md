@@ -21,6 +21,8 @@ Tests: `tests/test_v160_ifix_teach.py` (v1.6.0 replacement) and the historical c
 | rel | `Rscript --vanilla -e "setwd('<fixture>'); .libPaths('<repo>/r/library'); source('examples_reference.R')"` (stdout) | ba1f9cb0f9bf9920...0f6f90514 | byte-identical |
 | efa | `Rscript --vanilla -e ".libPaths('<repo>/r/library'); commandArgs <- function(trailingOnly = FALSE) '<copy dir>'; source('<fixture>/examples_reference.R')"` (writes `<copy dir>/examples_expected.json`, data copied) | a1476d5ac396adff...44578078 | byte-identical |
 | mixed | `Rscript --vanilla <fixture>/examples_reference.R <copy dir> <repo>/r/library` (data copied) | a01cb2e78f7f51a0...040fbe06 | byte-identical |
+| long (F) | `Rscript --vanilla -e ".libPaths('<repo>/r/library'); commandArgs <- function(trailingOnly = FALSE) '<copy dir>'; source('<fixture>/examples_reference.R')"` (data copied; 2026-12-15, round 2) | 10efc9b0484e189e...25ff0a4 | byte-identical |
+| power (H) | same pattern with the power fixture | e1307dfd544e9ba8...e616ba | byte-identical |
 | agree (new) | `Rscript --vanilla <fixture>/examples_reference.R <fixture> <oracle library> <repo>/r/library <PF109 folder> > examples_expected.json` | bd9660696b0f2e90...50e18 | is the committed file |
 
 The agreement reference (`PF127_agree_teaching`) was written and run BEFORE any application run on its datasets.
@@ -41,3 +43,7 @@ small-sample correction is wrong with more than two raters (nominal and interval
 computes alpha directly from Krippendorff (2011) and is validated on his published example before use (nominal .743,
 ordinal .815 within 5e-4); the application value was not used to build it. The irr value is not part of the
 expected file.
+
+**Round 2 (2026-12-15).** Workstreams F (long) and H (power) merged: their datasets and references are registered
+above. `key_map` (optional) maps a reference's own keys to the app's example ids: PF127_long_teaching keeps its
+original keys ex.L06-ex.L08 while the app registers ex.W06-ex.W08 (same values; see that fixture's README).

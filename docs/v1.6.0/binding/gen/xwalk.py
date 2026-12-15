@@ -1,8 +1,12 @@
 import csv, collections
-fin = list(csv.DictReader(open('/mnt/e/sx_v16_bind/docs/v1.5.1/capability_register_v1.5.1.csv', encoding='utf-8')))
+import os as _os
+# repository root of THIS worktree (gen/ -> binding -> v1.6.0 -> docs -> root); was the bind worktree's absolute path
+_ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..', '..', '..'))
+_R = lambda *p: _os.path.join(_ROOT, *p)  # noqa: E731
+fin = list(csv.DictReader(open(_R('docs', 'v1.5.1', 'capability_register_v1.5.1.csv'), encoding='utf-8')))
 snap = list(csv.DictReader(open('/mnt/e/sx_v160_work/in/References/v151_Build_Snapshot/capability_register_v1.5.1.csv', encoding='utf-8')))
 assert [r['id'] for r in fin] == [r['id'] for r in snap] and len(fin) == 299
-routes = {r['route_id'] for r in csv.DictReader(open('/mnt/e/sx_v16_bind/docs/v1.6.0/binding/ROUTE_ROSTER.csv', encoding='utf-8'))}
+routes = {r['route_id'] for r in csv.DictReader(open(_R('docs', 'v1.6.0', 'binding', 'ROUTE_ROSTER.csv'), encoding='utf-8'))}
 E, S = "EXTENDED_BY_ROUTE", "SUPERSEDED_CONDITIONAL"
 M = {
  "C-03": (E, "V04.transfer.spec_seed;V04.transfer.confirmation", "AMD transfer extended to new mixed/GLMM candidates"),
@@ -70,7 +74,7 @@ for f, s in zip(fin, snap):
     out.append(dict(inherited_id=f['id'], capability=f['capability'], inherited_status=f['status'], v151_final_status=f['v151_status'],
                     v151_final_qualification_pending=f['qualification_pending'], snapshot_v151_status=s['v151_status'],
                     v16_disposition=d, v16_route_ids=rs, note=note))
-w = csv.DictWriter(open('/mnt/e/sx_v16_bind/docs/v1.6.0/binding/INHERITED_CROSSWALK.csv', 'w', encoding='utf-8', newline=''), fieldnames=list(out[0]))
+w = csv.DictWriter(open(_R('docs', 'v1.6.0', 'binding', 'INHERITED_CROSSWALK.csv'), 'w', encoding='utf-8', newline=''), fieldnames=list(out[0]))
 w.writeheader(); w.writerows(out)
 print(len(out), collections.Counter(r['v16_disposition'] for r in out), collections.Counter(r['v151_final_status'] for r in out))
 print([k for k in M if k not in {r['id'] for r in fin}])

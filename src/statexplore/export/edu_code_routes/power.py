@@ -510,20 +510,23 @@ def _from_record(fn):
     return build
 
 
+# v1.6.0 requirement ids (matrix 08) P01-P06 collide with the v1.5 coverage-matrix (06) power ids P01-P12 (different
+# methods: one-sample t power is v1.5 P01); the routes therefore cite them qualified as "v1.6:Pnn" (integration
+# round 2; the v1.5 method-coverage record test compares every route claiming a v1.5 id with its published status).
 def routes(Route) -> list:
     return [
-        Route("sim_power", ("P01", "P02", "P03", "P06"), ILL, _from_record(sim_code), "",
+        Route("sim_power", ("v1.6:P01", "v1.6:P02", "v1.6:P03", "v1.6:P06"), ILL, _from_record(sim_code), "",
               configurations="two-level / three-level / crossed designs; Gaussian lmerTest (Satterthwaite, "
                              "Kenward-Roger, z), binomial / Poisson / NB2 glmer, ordinal clmm, GEE, known-covariance "
                              "GLS z control; fixed or adaptive (precision) replicate counts",
               packages=("lmerTest", "lme4", "pbkrtest", "detectseparation", "ordinal", "geepack")),
-        Route("plan_recruitment", ("P03",), EX, _from_record(recruitment_code), ""),
-        Route("plan_icc_precision", ("P04",), EX, _from_record(icc_precision_code), "",
+        Route("plan_recruitment", ("v1.6:P03",), EX, _from_record(recruitment_code), ""),
+        Route("plan_icc_precision", ("v1.6:P04",), EX, _from_record(icc_precision_code), "",
               configurations="ICC(1) and ICC(C,1); ICC(A,1) refused (p04.icc_type_incompatible)"),
-        Route("plan_icc_power", ("P04",), EX, _from_record(icc_power_code), ""),
-        Route("plan_alpha_precision", ("P04",), EX, _from_record(alpha_precision_code), ""),
-        Route("plan_loa_precision", ("P04",), EX, _from_record(loa_precision_code), ""),
-        Route("plan_kappa_precision", ("P04",), DIFF, _from_record(kappa_precision_code), "",
+        Route("plan_icc_power", ("v1.6:P04",), EX, _from_record(icc_power_code), ""),
+        Route("plan_alpha_precision", ("v1.6:P04",), EX, _from_record(alpha_precision_code), ""),
+        Route("plan_loa_precision", ("v1.6:P04",), EX, _from_record(loa_precision_code), ""),
+        Route("plan_kappa_precision", ("v1.6:P04",), DIFF, _from_record(kappa_precision_code), "",
               configurations="exact enumeration here; the application simulates (Monte Carlo SE shown)"),
     ]
 

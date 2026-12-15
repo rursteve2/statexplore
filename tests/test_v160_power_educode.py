@@ -63,7 +63,8 @@ def test_T04_routes_registered_with_contract_status():
             "plan_kappa_precision": "EQUIVALENT_ESTIMAND_DIFFERENT_METHOD"}
     for k, st in want.items():
         assert R[k].status == st and st in STATUSES and R[k].build is not None and R[k].method_ids, k
-    assert R["sim_power"].method_ids == ("P01", "P02", "P03", "P06")
+    # integration round 2: qualified v1.6 requirement ids (the bare P01-P06 are v1.5 coverage-matrix power ids)
+    assert R["sim_power"].method_ids == ("v1.6:P01", "v1.6:P02", "v1.6:P03", "v1.6:P06")
 
 
 # ------------------------------------------------------------------------------------------------ simulation loop

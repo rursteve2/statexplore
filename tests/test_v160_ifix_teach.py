@@ -34,9 +34,12 @@ REL, ABS = 1e-7, 1e-10
 
 
 def _ref(path: str) -> dict:
+    """A reference's entries under the app's example ids (optional key_map of the registry entry)."""
     d = json.loads((V160 / path).read_text(encoding="utf-8"))
     d.pop("_versions", None)
-    return d
+    km = REG["references"][path].get("key_map") or {}
+    assert set(km) <= set(d) and len(set(km.values())) == len(km)
+    return {km.get(k, k): v for k, v in d.items()}
 
 
 def test_T06_v160_registry_lists_exactly_the_new_datasets():

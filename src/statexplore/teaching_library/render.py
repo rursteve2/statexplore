@@ -180,6 +180,8 @@ def routes_for_result(result: Any) -> list[str]:
 
     if kind in ("mixed_structured", "mixed_struct_compare"):     # v1.6.0 (E): structured mixed models (ifix)
         return _mixed_structured_routes(kind, inputs)
+    if kind == "mixed_longitudinal" and isinstance(inputs.get("model"), dict):   # v1.6.0 (F) workspace result
+        return _mixed_longitudinal_routes(inputs)
     if kind in BY_KEY:
         out = [f"registry:{kind}"]
         opts = inputs.get("options") or {}
@@ -264,6 +266,30 @@ def _mixed_structured_routes(kind: str, inputs: dict) -> list[str]:
     if get("offset"):
         out.append("mixedstruct:offset")
     out.append("registry:mixed_structured")
+    return list(dict.fromkeys(out))
+
+
+def _mixed_longitudinal_routes(inputs: dict) -> list[str]:
+    """v1.6.0 (F): a Longitudinal Growth & Covariance workspace result (inputs.model = structured model with the
+    growth / residual / wb / level2 / nonlinear blocks): the specific component routes first (method.L06 within-between,
+    L07 growth, L08 residual covariance / nonlinear), then the structured-model family routes."""
+    m = inputs.get("model") or {}
+    out: list[str] = []
+    for d in m.get("wb") or []:
+        out.append("long:wb.mundlak" if d.get("param") == "mundlak" else "long:wb")
+    if m.get("level2"):
+        out.append("long:level2")
+    g = m.get("growth") or {}
+    if g.get("form"):
+        out.append(f"long:growth.form={g['form']}")
+    r = m.get("residual") or {}
+    if r.get("structure"):
+        out.append(f"long:resid={r['structure']}")
+    nl = m.get("nonlinear") or {}
+    if nl.get("model"):
+        out.append(f"long:nonlinear={nl['model']}")
+    out += [x.replace("registry:mixed_structured", "registry:mixed_longitudinal") if x.startswith("registry:") else x
+            for x in _mixed_structured_routes("mixed_structured", inputs)]
     return list(dict.fromkeys(out))
 
 
