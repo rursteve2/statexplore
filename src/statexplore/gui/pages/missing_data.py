@@ -360,6 +360,18 @@ class MissingDataPage(QWidget):
         self.subst_edit.setPlaceholderText("optional analysis terms to keep compatible: x*g; x^2")
         self.subst_edit.setAccessibleName("Substantive analysis terms (interactions / squares)")
         f.addRow("Analysis terms", self.subst_edit)
+        # v1.6.0 I03: design-aware two-level imputation (mice 2l methods; cluster = a declared cluster / id key)
+        self.cluster_combo = QComboBox()
+        self.cluster_combo.setAccessibleName("Cluster variable for two-level imputation")
+        f.addRow("Two-level: cluster", self.cluster_combo)
+        self.level2_edit = QLineEdit()
+        self.level2_edit.setPlaceholderText("level-2 (cluster-constant) targets: w, size")
+        self.level2_edit.setAccessibleName("Level-2 targets (imputed once per cluster)")
+        f.addRow("Two-level: level-2 targets", self.level2_edit)
+        self.slopes_edit = QLineEdit()
+        self.slopes_edit.setPlaceholderText("random slopes: y: x; b: x")
+        self.slopes_edit.setAccessibleName("Random slopes of the two-level imputation models")
+        f.addRow("Two-level: random slopes", self.slopes_edit)
         self.seed = QSpinBox()
         self.seed.setRange(1, 2147483647)
         self.seed.setValue(20261211)
@@ -993,9 +1005,15 @@ class MissingDataPage(QWidget):
             w.clear()
         self.outcome.clear()
         self.outcome.addItem("(none)", None)
+        self.cluster_combo.clear()
+        self.cluster_combo.addItem("none (single-level chained equations)", None)
         v = self.view
         if v is None:
             return
+        from ...mi.multilevel import cluster_vars
+
+        for c in cluster_vars(v):
+            self.cluster_combo.addItem(v.var(c).display_name, c)
         for x in v.variables:
             miss = int(v.missing_mask(x.name).sum())
             if x.measure == "continuous":
@@ -1077,9 +1095,24 @@ class MissingDataPage(QWidget):
                     raise ValueError(f"{part.strip()!r}: write name = expression")
                 k, e = part.split("=", 1)
                 passives[k.strip()] = parse_expr(e.strip(), self.view.names)
-            rec = PL.recommend(self.view, targets, self.purpose.currentData(), auxiliaries=aux, passives=passives,
-                               outcome=self.outcome.currentData(), seed=int(self.seed.value()),
-                               limits=self.limits, maxit=int(self.maxit.value()), donors=int(self.donors.value()))
+            kw = dict(auxiliaries=aux, passives=passives, outcome=self.outcome.currentData(),
+                      seed=int(self.seed.value()), limits=self.limits, maxit=int(self.maxit.value()),
+                      donors=int(self.donors.value()))
+            cluster = self.cluster_combo.currentData()
+            if cluster:                                 # v1.6.0 I03: two-level recommendation
+                from ...mi import multilevel as ML
+
+                level2 = [x.strip() for x in self.level2_edit.text().split(",") if x.strip()]
+                slopes: dict[str, list[str]] = {}
+                for part in [p for p in self.slopes_edit.text().split(";") if p.strip()]:
+                    if ":" not in part:
+                        raise ValueError(f"{part.strip()!r}: write target: slope variable(s)")
+                    k, vs = part.split(":", 1)
+                    slopes[k.strip()] = [x.strip() for x in vs.split(",") if x.strip()]
+                rec = ML.recommend(self.view, [t for t in targets if t != cluster], cluster,
+                                   purpose=self.purpose.currentData(), level2=level2, random_slopes=slopes, **kw)
+            else:
+                rec = PL.recommend(self.view, targets, self.purpose.currentData(), **kw)
         except MIRefusal as e:
             self.recommend_note.refuse(e.capability_id, f"{e.reason} {e.detail}".strip(), key="error")
             return
@@ -1133,8 +1166,9 @@ class MissingDataPage(QWidget):
             self.target_table.setItem(i, 0, it)
             combo = QComboBox()
             meas = self.view.var(t.name).measure
+            two_level = any(x.cluster is not None for x in plan.targets)
             for m, d in METHODS.items():
-                if meas in d["measures"]:
+                if meas in d["measures"] and (("level" in d) == two_level):
                     combo.addItem(f"{m} ({d['label']})", m)
             if combo.findData(t.method) < 0:
                 combo.addItem(t.method, t.method)
@@ -1196,7 +1230,11 @@ class MissingDataPage(QWidget):
                           and self.pred_table.item(i, j).checkState() == Qt.Checked)
             if method == "pmm" and donors is None:      # switching back to PMM: the plan's donor default, shown
                 donors = int(self.donors.value())
-            out.append(TargetSpec(name, method, preds, donors if method == "pmm" else None, bounds[0], bounds[1]))
+            old_t = next((t for t in self.plan.targets if t.name == name), None)
+            cl = old_t.cluster if old_t is not None else None
+            rnd = tuple(r for r in (old_t.random if old_t is not None else ()) if r in preds)
+            out.append(TargetSpec(name, method, preds, donors if method == "pmm" else None, bounds[0], bounds[1],
+                                  cl, rnd))
         return out
 
     def apply_changes(self) -> None:

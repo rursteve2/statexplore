@@ -19,6 +19,7 @@ EX = "EXACT_EQUIVALENT"
 DIFF = "EQUIVALENT_ESTIMAND_DIFFERENT_METHOD"
 MICE_METHODS = {"pmm", "norm", "norm.nob", "norm.boot", "norm.predict", "mean", "logreg", "logreg.boot", "polyreg",
                 "polr", "lda", "cart", "rf", "sample", "midastouch", "2l.norm", "2l.pan", "2lonly.norm", "2lonly.pmm",
+                "2l.lmer", "2l.bin",
                 "quadratic", "ri", ""}
 _FORMULA_TOKEN = re.compile(r"^[A-Za-z0-9_.()^*+\-/ :~]*$")
 
@@ -287,6 +288,13 @@ def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, 
         for tgt, prs in pm.items():
             if prs:
                 P.append(f"pred[{nm.q(tgt)}, {rvec_str([nm.r[p] for p in prs])}] <- 1")
+        for tgt, ml in (plan.get("multilevel") or {}).items():     # v1.6.0 I03: two-level codes
+            P.append(f"pred[{nm.q(tgt)}, {nm.q(ml['cluster'])}] <- -2   # cluster variable of the two-level model")
+            if ml.get("random"):
+                P.append(f"pred[{nm.q(tgt)}, {rvec_str([nm.r[x] for x in ml['random']])}] <- 2   # random slopes")
+        for c in dict.fromkeys(ml["cluster"] for ml in (plan.get("multilevel") or {}).values()):
+            P.insert(0, f"{nm.dollar('your_data', c)} <- as.integer(factor({nm.dollar('your_data', c)}))   "
+                        "# integer cluster codes for the 2l methods")
     else:
         P.append("pred <- mice::make.predictorMatrix(your_data)")
     args = ["your_data", f"m = {int(plan['m'])}", f"maxit = {int(plan['maxit'])}", "method = method",

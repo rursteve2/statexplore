@@ -133,6 +133,9 @@ def setup_script(plan: ImputationPlan, view: FrozenView, data_dir: str) -> str:
             cols.append(f"  {a} = as.numeric(sx_raw[[\"{a}\"]])")
     lines.append(",\n".join(cols) + ",")
     lines.append("  check.names = FALSE)")
+    # v1.6.0 I03: the cluster variable of two-level targets enters mice as an integer cluster code (identity kept)
+    for c in dict.fromkeys(t.cluster for t in plan.targets if t.cluster is not None):
+        lines.append(f"dat${alias[c]} <- as.integer(factor(dat${alias[c]}))   # cluster codes for the 2l methods")
     lines.append("where <- matrix(FALSE, nrow(dat), ncol(dat), dimnames = list(NULL, names(dat)))")
     for n in plan.visit_sequence():
         a = alias[n]
@@ -144,6 +147,11 @@ def setup_script(plan: ImputationPlan, view: FrozenView, data_dir: str) -> str:
         if t.predictors:
             ps = ", ".join(f"\"{alias[p]}\"" for p in t.predictors)
             lines.append(f"pred[\"{alias[t.name]}\", c({ps})] <- 1L")
+        if t.cluster is not None:                      # v1.6.0 I03: cluster -2, random slopes 2
+            lines.append(f"pred[\"{alias[t.name]}\", \"{alias[t.cluster]}\"] <- -2L")
+            if t.random:
+                rs = ", ".join(f"\"{alias[p]}\"" for p in t.random)
+                lines.append(f"pred[\"{alias[t.name]}\", c({rs})] <- 2L")
     visit = [names.index(n) + 1 for n in plan.visit_sequence()]
     lines.append(f"visit <- c({', '.join(f'{i}L' for i in visit)})")
     blots = []
@@ -238,11 +246,17 @@ def _verify(plan: ImputationPlan, view: FrozenView, res: dict[str, Any]) -> tupl
             continue                                   # nothing imputed: mice does not use the row
         i = order.index(t.name)
         got = {order[j] for j in range(len(order)) if pm[i, j]}
-        if got != set(t.predictors):
-            removed = set(t.predictors) - got
-            if got - set(t.predictors) or not res.get("logged"):
+        want = set(t.predictors) | ({t.cluster} if t.cluster is not None else set())
+        if t.cluster is not None:                      # v1.6.0 I03: the two-level codes must be exactly as planned
+            codes = {order[j]: int(pm[i, j]) for j in range(len(order)) if pm[i, j]}
+            plan_codes = {p: (2 if p in t.random else 1) for p in t.predictors} | {t.cluster: -2}
+            if codes != plan_codes:
+                return rec, "mi.engine.method_changed", (f"{t.name}: predictor codes {codes} != planned {plan_codes}")
+        if got != want:
+            removed = want - got
+            if got - want or not res.get("logged"):
                 return rec, "mi.engine.method_changed", (f"{t.name}: predictors {sorted(got)} != planned "
-                                                         f"{sorted(t.predictors)}")
+                                                         f"{sorted(want)}")
             # mice removed planned predictors and logged it: recorded, and the set needs explicit review
             rec.setdefault("predictors_removed", {})[t.name] = sorted(removed)
     rec["logged_events"] = [dict(e) for e in res.get("logged") or []]
@@ -294,6 +308,12 @@ def _verify(plan: ImputationPlan, view: FrozenView, res: dict[str, Any]) -> tupl
             known = np.all([~np.isnan(comp[s]) for s in src], axis=0)
             if not (ok | ~known).all() or (np.isnan(got) & known & ~(view.state(p.name) == CellState.STRUCTURAL)).any():
                 return rec, "mi.engine.invariant_failed", f"{p.name}: passive relation does not hold after imputation"
+    if any(t.cluster is not None for t in plan.targets):
+        from .multilevel import verify_level2
+
+        bad = verify_level2(plan, view, imputed)
+        if bad:
+            return rec, "mi.engine.invariant_failed", bad
     rec["imputed"] = imputed
     rec["trace"] = _trace(plan, view, res["trace"])
     return rec, "", ""

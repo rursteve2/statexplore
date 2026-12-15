@@ -113,3 +113,52 @@ def test_I01_gui_norm_button_refuses_without_plan_and_unknown_terms(window, qtbo
     assert page.plan is not None and page.guidance is None      # an unknown term gives no guidance, never a crash
     assert "[mi.view.unknown_variable]" in page.recommend_note.text() and "nope" in page.recommend_note.text()
     assert page.norm_btn.accessibleName() or page.norm_btn.text()
+
+
+def test_I03_gui_two_level_plan_run_and_refusal(window, qtbot, tmp_path):
+    from statexplore.core.project import Project
+    from statexplore.gui.main_window import SECTIONS
+    from tests.test_v160_mi_multilevel import frame, make_ds
+
+    df = frame()
+    window.state.set_project(Project(make_ds(df)))
+    window.sidebar.setCurrentRow(SECTIONS.index(SECTION))
+    page = window.pages[SECTION]
+    page.var_select.set_selected(["clinic", "x", "w", "y", "b"])
+    page.freeze_btn.click()
+    assert page.cluster_combo.findData("clinic") >= 0
+    page.cluster_combo.setCurrentIndex(page.cluster_combo.findData("clinic"))
+    page.level2_edit.setText("w")
+    page.slopes_edit.setText("y: x")
+    page.maxit.setValue(2)
+    page.recommend_btn.click()
+    assert page.plan is not None, page.recommend_note.text()
+    assert {t.name: t.method for t in page.plan.targets} == {"w": "2lonly.norm", "y": "2l.lmer", "b": "2l.bin"}
+    # the method editor offers only two-level methods for a two-level plan; an edit keeps cluster and slopes
+    row = [page.target_table.item(i, 0).data(0x0100) for i in range(page.target_table.rowCount())].index("y")
+    combo = page.target_table.cellWidget(row, 1)
+    assert combo.findData("pmm") < 0 and combo.findData("2l.norm") >= 0
+    combo.setCurrentIndex(combo.findData("2l.norm"))
+    page.m_spin.setValue(2)
+    page.apply_btn.click()
+    assert page.plan.target("y").method == "2l.norm" and page.plan.target("y").random == ("x",)
+    page.confirm_btn.click()
+    page.run_btn.click()
+    qtbot.waitUntil(lambda: page.running is None, timeout=240000)
+    s = page.current_set
+    assert s is not None and s.is_complete
+    for f in s.completed_all():
+        assert (f.groupby(df.clinic.to_numpy())["w"].nunique() == 1).all()
+    # OWN-160-11: a 3-category ordinal target in a two-level plan is refused with its id (visible, nothing planned)
+    from PySide6.QtCore import Qt
+
+    page.var_select.set_selected(["clinic", "x", "grade"])
+    page.freeze_btn.click()
+    page.cluster_combo.setCurrentIndex(page.cluster_combo.findData("clinic"))
+    page.level2_edit.setText("")
+    page.slopes_edit.setText("")
+    for i in range(page.target_list.count()):
+        it = page.target_list.item(i)
+        it.setCheckState(Qt.Checked if it.data(Qt.UserRole) == "grade" else Qt.Unchecked)
+    page.recommend_btn.click()
+    assert "[i03.multilevel_categorical]" in page.recommend_note.text()

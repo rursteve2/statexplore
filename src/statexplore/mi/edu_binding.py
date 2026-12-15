@@ -194,6 +194,9 @@ def edu_values(plan: Any, s: Any, spec: Any, ds: Any, record: dict[str, Any] | N
          "ordered": [n for n in names if variables[n]["measure"] == "ordinal"],
          "visitSequence": plan.visit_sequence(), "n_rows": int(s.manifest["n_rows"]),
          "plan_id": plan.plan_id}
+    ml = {t.name: {"cluster": t.cluster, "random": list(t.random)} for t in plan.targets if t.cluster is not None}
+    if ml:                                  # v1.6.0 I03: two-level predictor codes (cluster -2, random slopes 2)
+        p["multilevel"] = ml
     if len(donors) == 1:
         p["donors"] = donors[0]
     elif len(donors) > 1:          # mice's donors argument is global: per-target donors have no concise form
