@@ -1322,3 +1322,7 @@ ping owner for idle perf window; 2–3 agents at a time. Workstreams A–K in wo
 - [ ] (owner batch) P02 GEE null Type I 0.071 (3.05 MCSE, REVIEW_REQUIRED; sandwich small-sample, decisions = native geepack)
 - [ ] (flake watch) GUI teaching selection crashed once under load (pw1), passed on rerun (pw2 1239 passed); infra2 saw a discovery-tooltip timeout too
 - [ ] (roster) power ids p06.excess_failures/partial_result/resume_mismatch/too_many_processes, p03.capacity_exceeded, p01.known_cov_family; test_v160_power_teach glossary "last 7 terms" assumption -> lookup by term
+- [x] F long merged (08cffce); extension page anchoring in passes (8804d7d); ifix merged (7361dbb): T06 v1.6 registry, A08 MOVER PASS (0.953/0.956), historical binding, factor_score, roster 654, render routes, stale lessons
+- [ ] (owner batch) L08 nonlinear REML refused; L05 Gamma Laplace refused; optimizer stopping-rule tightening (glmer tolPwrss, GLMMadaptive, mmrm factr, nlmeControl) — integrator-accepted, disclose
+- [ ] test_a5_teach EXT_A4_08 slot inventory = BY_KEY (needs supersession); long/power keys into PF127 registry; long/power roster ids; SIM16/17 registered; C48/advanced_multilevel lessons after F/H
+- [ ] gen/xwalk.py, gen/pkgs.py absolute paths -> relative
