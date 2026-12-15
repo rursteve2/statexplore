@@ -272,6 +272,8 @@ def validate(sim_id: str, params: dict[str, Any] | None) -> dict[str, Any]:
 
 
 def _cross_checks(sim_id: str, p: dict[str, Any]) -> None:
+    if sim_id in _EXTRA_CHECKS:           # v1.6.0: simulations kept in their own modules (sim_reliability, ...)
+        _EXTRA_CHECKS[sim_id](p)
     if sim_id == "SIM09" and p["m0"] > p["m"]:
         raise SimError("True null hypotheses: cannot exceed the number of hypotheses")
     if sim_id == "SIM08" and p["mode"] == "cluster" and p["m"] < 2 and p["icc"] > 0:
@@ -285,6 +287,8 @@ def _cross_checks(sim_id: str, p: dict[str, Any]) -> None:
 
 
 def _draws(sim_id: str, p: dict[str, Any]) -> int:
+    if sim_id in _EXTRA_DRAWS:
+        return _EXTRA_DRAWS[sim_id](p)
     reps = p["reps"]
     if sim_id == "SIM08":
         per = 2 * p["clusters"] * (p["m"] + 1) if p["mode"] == "cluster" else 2 * p["n"]
@@ -1080,3 +1084,10 @@ _RUNNERS: dict[str, Callable[..., SimResult]] = {
     "SIM01": _sim01, "SIM02": _sim02, "SIM03": _sim03, "SIM04": _sim04, "SIM05": _sim05, "SIM06": _sim06,
     "SIM07": _sim07, "SIM08": _sim08, "SIM09": _sim09, "SIM10": _sim10, "SIM11": _sim11,
 }
+
+# v1.6.0: simulations implemented in separate modules register their spec, runner, cross-checks and draw budget here
+_EXTRA_CHECKS: dict[str, Callable[[dict[str, Any]], None]] = {}
+_EXTRA_DRAWS: dict[str, Callable[[dict[str, Any]], int]] = {}
+from . import sim_mixed as _sim_mixed  # noqa: E402  (SIM14, workstream E)
+
+_sim_mixed.register(CATALOG, _RUNNERS, _EXTRA_CHECKS, _EXTRA_DRAWS)
