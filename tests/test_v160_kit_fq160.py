@@ -18,7 +18,6 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 FQ = ROOT / "tools" / "fq160"
 sys.path.insert(0, str(FQ))
-import bind_f160 as B  # noqa: E402
 import check_junit as CJ  # noqa: E402
 import f160_rules as R  # noqa: E402
 import mk_runner as MR  # noqa: E402
@@ -70,16 +69,18 @@ def _contracts():
     from statexplore.acceptance import contract
 
     new = R.contract_from_module(contract)
-    inh = {"contract": "SX-ACC-1.5.1-1", "inventory": {c: v for c, v in new["inventory"].items() if c != "V16"},
+    inh = {"contract": "SX-ACC-1.5.1-1", "inventory": {c: v for c, v in new["inventory"].items() if c not in R.NEW_CASE_IDS},
            "measurements": dict(new["measurements"]), "fixtures": contract.inherited_pins(),
-           "case_fixtures": {c: v for c, v in contract.inherited_case_fixtures().items() if c != "V16"},
+           "case_fixtures": {c: v for c, v in contract.inherited_case_fixtures().items() if c not in R.NEW_CASE_IDS},
            "manual_fixtures": dict(new["manual_fixtures"])}
     return new, inh
 
 
 def test_F160_acceptance_rule_positive_and_red():
     new, inh = _contracts()
-    assert R.check_acceptance_contract(new, inh) == {"checks": 439, "measurements": 12, "inherited_checks": 408, "new": {"V16": 31}}
+    res = R.check_acceptance_contract(new, inh)
+    assert (res["checks"], res["measurements"], res["inherited_checks"]) == (408 + sum(map(len, R.NEW_CASE_IDS.values())), 12, 408)
+    assert res["new"] == {c: len(v) for c, v in R.NEW_CASE_IDS.items()}
     reds = []
     n = copy.deepcopy(new); n["inventory"]["57"][0] = "57.renamed"; reds.append(n)
     n = copy.deepcopy(new); n["inventory"]["V16"] = n["inventory"]["V16"][::-1]; reds.append(n)
@@ -88,7 +89,7 @@ def test_F160_acceptance_rule_positive_and_red():
     n = copy.deepcopy(new); n["fixtures"]["StatExplore_Test48D_GEE.csv"] = "0" * 64; reds.append(n)
     n = copy.deepcopy(new); n["fixtures"]["StatExplore_Test50S_Reproducibility.sxp"] = "1" * 64; reds.append(n)
     n = copy.deepcopy(new); n["case_fixtures"]["57"] = ["StatExplore_Test50S_Reproducibility.sxp", "AUD135_06_two_sheets.xlsx"]; reds.append(n)
-    n = copy.deepcopy(new); n["inventory"]["G16"] = ["G16.x"]; reds.append(n)
+    n = copy.deepcopy(new); n["inventory"]["I16"] = n["inventory"]["I16"][:-1]; reds.append(n)
     for n in reds:
         with pytest.raises(R.Refused, match="CONTRACT_MISMATCH"):
             R.check_acceptance_contract(n, inh)
@@ -99,7 +100,7 @@ def test_F160_acceptance_rule_against_the_sealed_f151_contract():
     assert sealed["status"] == "BOUND" and sealed["contract"] == "SX-ACC-1.5.1-1"
     new, _inh = _contracts()
     new.pop("case_fixtures")
-    assert R.check_acceptance_contract(new, sealed)["checks"] == 439
+    assert R.check_acceptance_contract(new, sealed)["checks"] == 408 + sum(map(len, R.NEW_CASE_IDS.values()))
 
 
 # ---- declared skips / JUnit reconciliation --------------------------------------------------------------------------------
@@ -202,26 +203,96 @@ def test_F160_roster_freeze_and_suite_of_record(tmp_path):
 
 
 # ---- binding / assembly ---------------------------------------------------------------------------------------------------
-def test_F160_binding_placeholders_and_rebind(tmp_path):
-    b = B.skeleton()
-    ph = B.placeholders(b)
-    assert ph and all(B.owner(p) for p in ph)
-    assert b["perf"]["disposition"]["status"] == b["offline"]["disposition"]["status"] == "REQUIRED"   # no deferral carries
-    B.put(b, "source_suites.total_nodes", 7600); B.put(b, "source_suites.total_nodes", 7600)          # same value: no-op
-    with pytest.raises(R.Refused, match="REBIND"):
-        B.put(b, "source_suites.total_nodes", 7601)
-    # acceptance subcommand on the candidate contract source (this tree) with the inherited contract derived from it
-    new, inh = _contracts()
-    p = tmp_path / "acceptance_f151.json"; p.write_text(json.dumps({"status": "BOUND", **inh}), encoding="utf-8")
-    old = B.HERE
-    try:
-        B.HERE = tmp_path; (tmp_path / "contracts").mkdir()
-        a = type("A", (), {"contract": ROOT / "src/statexplore/acceptance/contract.py", "inherited": p})
-        B.cmd_acceptance(b, a)
-    finally:
-        B.HERE = old
-    assert (b["acceptance_kit"]["checks"], b["acceptance_kit"]["measurements"]) == (439, 12)
-    assert json.loads((tmp_path / "contracts/acceptance_f160.json").read_text())["contract"] == "SX-ACC-1.6.0-1"
+@pytest.fixture(scope="module")
+def runner(tmp_path_factory):
+    """The assembled F160 runner (published F151 ZIP + overlay + port)."""
+    if not Path(F151_ZIP).is_file():
+        pytest.skip("declared skip: SX_F151_RUNNER_ZIP (published v1.5.1 runner) not available")
+    out = tmp_path_factory.mktemp("fq160")
+    assert MR.main([F151_ZIP, str(out)]) == 0
+    return out / MR.RUNNER_DIR
+
+
+def _py(runner, code):
+    return subprocess.run([sys.executable, "-B", "-c", code], cwd=runner, capture_output=True, text=True, timeout=300)
+
+
+def test_F160_port_modules_and_stage_lists(runner):
+    code = ("import sys, json; sys.path.insert(0, '.'); import f160, f160_stages as s, combined as c; "
+            "inv = json.load(open('contracts/stage_inventory_f160.json')); "
+            "print(json.dumps([f160.VERSION, f160.PREDECESSOR, c.Q1 == inv['Q1'], c.Q2 == inv['Q2'], "
+            "set(f160.V160_STAGES) <= set(s.SOURCE_SUITE_STAGES), sorted(f160.NEW_CASE_IDS), c.LABEL]))")
+    p = _py(runner, code)
+    assert p.returncode == 0, p.stderr[-2000:]
+    ver, pre, q1, q2, v160, new, label = json.loads(p.stdout.strip().splitlines()[-1])
+    assert (ver, pre, q1, q2, v160, label) == ("1.0.0-F160.0", "1.0.0-F151.0", True, True, True, "SX_F160")
+    assert set(new) == set(R.NEW_CASE_IDS)
+    diff = (runner / "binding_F160.diff").read_text(encoding="utf-8")
+    assert "+++ F160/f160.py" in diff and "+++ F160/f160_stages.py" in diff and "F160 new stages" not in diff[:10]
+    for f in ("f151.py", "BINDING_F151.json", "selftest_f151.py"):                 # the F151 originals stay (history)
+        assert (runner / f).is_file()
+
+
+def test_F160_port_refusals(runner):
+    """Unbound binding: every round refuses; a perf / offline deferral in an F160 binding is malformed (REQUIRED)."""
+    code = ("import sys, json, copy; sys.path.insert(0, '.'); import f160\n"
+            "out = []\n"
+            "for rnd in ('Q1', 'Q2', 'PERF', 'OFFLINE'):\n"
+            "    try: f160.require_bound(rnd); out.append('ran')\n"
+            "    except f160.Refused as e: out.append(e.reason)\n"
+            "b = copy.deepcopy(f160.B); b['perf']['disposition'] = {'status': 'DEFERRED_OWNER_APPROVED'}\n"
+            "try: f160.perf_deferred(b); out.append('deferred-accepted')\n"
+            "except f160.Refused as e: out.append(e.reason)\n"
+            "try: f160.check_suite_files({'suite_g1': ['tests/test_v160_rel_x.py']}); out.append('ok')\n"
+            "except f160.Refused as e: out.append(e.reason)\n"
+            "print(json.dumps(out))\n")
+    p = _py(runner, code)
+    assert p.returncode == 0, p.stderr[-2000:]
+    assert json.loads(p.stdout.strip().splitlines()[-1]) == ["UNBOUND_PLACEHOLDER"] * 4 + ["BINDING_MALFORMED", "CONTRACT_MISMATCH"]
+
+
+def test_F160_binding_layout_coverage_and_acceptance(runner):
+    b = json.loads((runner / "BINDING_F160.json").read_text(encoding="utf-8"))
+    assert b["type"] == "StatExplore final qualification binding" and b["runner"] == R.VERSION
+    assert b["candidate"]["baseline_build_commit"].startswith("2d8f5fde") and len(b["candidate"]["additional_ancestors"]) == 2
+    assert b["ata"]["cases"][-8:] == ["ATA-220", "ATA-221", "ATA-222", "ATA-223", "ATA-224", "ATA-225", "ATA-226", "ATA-227"]
+    assert len(b["ata"]["cases"]) == R.ATA_REFERENCE["cases"] and len(b["ata"]["gui_cases"]) == R.ATA_REFERENCE["gui_cases"]
+    assert b["inputs"]["pf017"]["sha256"].startswith("6ab3de15")                        # PF v0.17.0 unchanged, stays bound
+    assert "disposition" not in b["perf"] and "disposition" not in b["offline"]
+    p = subprocess.run([sys.executable, "-B", "bind_f160.py", "coverage"], cwd=runner, capture_output=True, text=True)
+    assert p.returncode == 0 and "0 without an owning subcommand" in p.stdout
+    p = subprocess.run([sys.executable, "-B", "bind_f160.py", "acceptance", "--contract", str(ROOT / "src/statexplore/acceptance/contract.py")],
+                       cwd=runner, capture_output=True, text=True)
+    assert p.returncode == 0, p.stdout + p.stderr
+    b2 = json.loads((runner / "BINDING_F160.json").read_text(encoding="utf-8"))
+    assert b2["acceptance_kit"]["checks"] == 408 + sum(map(len, R.NEW_CASE_IDS.values())) and b2["binding_status"] == "PARTIAL"
+    acc = json.loads((runner / "contracts/acceptance_f160.json").read_text(encoding="utf-8"))
+    assert acc["status"] == "BOUND" and acc["contract"] == "SX-ACC-1.6.0-1"
+    # a rebind with other bytes is refused (here: hashes cannot be rebound; acceptance is idempotent)
+    p = subprocess.run([sys.executable, "-B", "bind_f160.py", "acceptance", "--contract", str(ROOT / "src/statexplore/acceptance/contract.py")],
+                       cwd=runner, capture_output=True, text=True)
+    assert p.returncode == 0
+
+
+def test_F160_groups_contracts_from_a_collection(tmp_path):
+    import bind_f160 as BF
+
+    src = tmp_path / "src"; (src / "tests").mkdir(parents=True)
+    col = {}
+    for st in R.SOURCE_STAGES:
+        col[st] = {"exit": 0, "selected": [], "canonical": [], "excluded_real_data": [], "files": {}}
+    for f, st in (("tests/test_alpha.py", "suite_g1"), ("tests/test_v160_rel_refusals.py", "v160_rel"), ("tests/test_v160_med_calibration.py", "v160_med")):
+        (src / f).write_text("def test_a():\n    pass\n")
+        col[st]["files"][f] = R.sha(src / f); col[st]["canonical"].append(f + "::test_a"); col[st]["selected"].append(f + "::test_a")
+    decl = R.load_declared(_declared(tmp_path, [{"node": "tests/test_v160_rel_refusals.py::test_a", "category": "REAL_DISPLAY", "justification": "x", "max": 1}]))
+    groups, suites, total, skips = BF.groups_contracts(col, decl, src)
+    assert total == 3 and skips == 1 and groups["suite_g1"]["tests"] == 1
+    assert suites["suites"]["v160_rel"]["declared_skips"] == {"tests/test_v160_rel_refusals.py::test_a": "[REAL_DISPLAY] x"}
+    assert suites["suites"]["q2_v160_adversarial"]["synthetic_canonical"] == ["tests/test_v160_rel_refusals.py::test_a"]
+    assert suites["suites"]["q2_v160_independent_seeds"]["synthetic_canonical"] == ["tests/test_v160_med_calibration.py::test_a"]
+    bad = R.load_declared(_declared(tmp_path, [{"node": "tests/test_gone.py::test_x", "category": "REAL_DISPLAY", "justification": "x", "max": 1}]))
+    with pytest.raises(R.Refused, match="ROSTER_INVALID"):
+        BF.groups_contracts(col, bad, src)
 
 
 def test_F160_stage_inventory_q1_q2():

@@ -20,7 +20,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1")
 ACC_140_1_DIGEST = "4262763eb6cf8ca1574d47b1fff1f69dc624c71a957d8a6bef115a483e9327f4"   # SX-ACC-1.4.0-1 at fa919a9
-V151 = ("X151", "V16")   # v1.6.0: + V16 (tests/test_v160_kit.py); v1.5.1: SX-ACC-1.5.1-1 = SX-ACC-1.5.0-1 unchanged + X151 (tests/test_v151_kit.py); left out here
+V151 = ("X151", "V16", "G16", "I16", "A16", "W16")   # v1.6.0: + V16 (tests/test_v160_kit.py); v1.5.1: SX-ACC-1.5.1-1 = SX-ACC-1.5.0-1 unchanged + X151 (tests/test_v151_kit.py); left out here
 
 
 def _digest(contract, drop: tuple[str, ...]) -> str:

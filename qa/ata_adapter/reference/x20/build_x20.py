@@ -29,9 +29,7 @@ REPO = QA.parents[1]
 FX = REPO / 'tests/fixtures/v160'
 OUT = QA / 'reference/x20'
 
-PENDING = {'ATA-225': 'G mediation / moderation (M01-M05): reserved until workstream G is merged',
-           'ATA-226': 'I multiple imputation extensions (I01-I08): reserved until workstream I is merged',
-           'ATA-227': 'V AMD validation extensions (V01-V04): reserved until workstream V is merged'}
+PENDING: dict = {}          # round 2: ATA-225 (G), ATA-226 (I), ATA-227 (V) are now real cases
 
 REFS = {  # reference name -> campaign file (byte copy)
     'pf107_expected.json': 'PF107_reliability/expected.json',
@@ -44,9 +42,28 @@ REFS = {  # reference name -> campaign file (byte copy)
     'pf113_expected.json': 'PF113_struct_lmm/expected.json',
     'pf114_expected.json': 'PF114_glmm/expected.json',
     'pf115_expected_oracle.json': 'PF115_within_growth/expected_oracle.json',
+    'pf117_expected.json': 'PF117_mlmed/expected.json',
+    'pf124_expected.csv': 'PF124_mi_contrasts/expected.csv',
+    'pf125_folds_binary_cluster.csv': 'PF125_amd_group_time/folds_binary_cluster.csv',
 }
 
 CONT = 'continuous'
+MEDV = {'outcome': ['y'], 'predictor': ['x'], 'mediator': ['m'], 'cluster': ['cluster']}
+MEDBASE = dict(design='111', paths='fixed', interval='bootstrap', B=2000, R=20000, seed=1, weight='cluster', stage='none',
+               target='within', w_values='', estimand='product', decomposition='within_between', order='x_m_y',
+               identification='none', note='', conf=0.95)          # tests/test_v160_med_refusals.py BASE
+MILAB = {'grp': {'1': 'A', '2': 'B'}, 'arm3': {'1': 'Control', '2': 'Low', '3': 'High'}, 'ybin': {'0': 'No', '1': 'Yes'}}
+MIMEAS = {'grp': 'nominal', 'arm3': 'nominal', 'ybin': 'nominal', 'x1': CONT, 'x2': CONT, 'y': CONT}
+K1_CONTRASTS = [   # tests/test_v160_mi_contrasts.py K1 (the PF124 oracle configuration)
+    {'id': 'C1', 'label': 'High - Low', 'weights': {'arm3=High': 1, 'arm3=Low': -1}},
+    {'id': 'C2', 'label': 'High vs Control > 0.2', 'weights': {'arm3=High': 1}, 'null': 0.2, 'alternative': 'greater'},
+    {'id': 'C3', 'label': 'mean of active arms', 'weights': {'arm3=Low': 0.5, 'arm3=High': 0.5}, 'null': 1.5,
+     'alternative': 'less', 'margin': {'type': 'noninferiority', 'margin': -0.2, 'direction': 'higher_better', 'alpha': 0.025}},
+    {'id': 'C4', 'label': 'x1 slope', 'weights': {'x1': 1}, 'margin': {'type': 'equivalence', 'lower': 0.2, 'upper': 0.9, 'alpha': 0.05}}]
+K1_JOINT = [{'id': 'J1', 'method': 'D1', 'rows': ['C1', 'x1']}, {'id': 'J2', 'method': 'D2', 'rows': ['arm3=Low', 'arm3=High']},
+            {'id': 'J3', 'method': 'D1', 'rows': ['arm3=Low', 'arm3=High'], 'null': [0.3, 0.8]}]
+AMDMODEL = {'outcome': 'event', 'predictors': ['x'], 'groups': [{'group': ['clinic']}], 'family': 'binomial', 'link': 'logit',
+            'method': 'ML', 'inference': 'z', 'approximation': 'laplace'}
 CASES = {
     'ATA-220': {'family': 'reliability', 'campaign': 'PF107', 'datasets': {'tau300.csv': 'PF107_reliability/tau300.csv'},
                 'subs': [
@@ -97,6 +114,30 @@ CASES = {
          'variables': {'outcome': ['score'], 'time': ['week'], 'subject': ['sid']},
          'options': {'units': '', 'form': 'linear', 'random': 'intercept', 'residual': 'none', 'method': 'REML'},
          'measures': {'sid': 'nominal', 'arm': 'nominal', 'week': CONT, 'score': CONT}}]},
+    'ATA-225': {'family': 'multilevel mediation', 'campaign': 'PF117', 'datasets': {'med111_opp.csv': 'PF117_mlmed/med111_opp.csv'}, 'subs': [
+        {'sub': 'med111_fixed', 'dataset': 'med111_opp.csv', 'entry': 'mlmed', 'key': 'mlmed_mediation',
+         'variables': MEDV, 'options': {'interval': 'mc_independent', 'B': 200, 'R': 2000},
+         'measures': {'cluster': 'nominal', 'x': CONT, 'm': CONT, 'y': CONT}},
+        {'sub': 'conflated_levels', 'dataset': 'med111_opp.csv', 'entry': 'mlmed', 'key': 'mlmed_mediation',
+         'variables': MEDV, 'options': {**MEDBASE, 'decomposition': 'none'},
+         'measures': {'cluster': 'nominal', 'x': CONT, 'm': CONT, 'y': CONT}}]},
+    'ATA-226': {'family': 'MI custom contrasts', 'campaign': 'PF124',
+                'datasets': {'PF124_data.csv': 'PF124_mi_contrasts/PF124_data.csv', 'PF124_completions.csv': 'PF124_mi_contrasts/PF124_completions.csv'},
+                'subs': [
+        {'sub': 'K1_contrasts', 'dataset': 'PF124_data.csv', 'entry': 'mi_pooled', 'completions': 'PF124_completions.csv', 'm': 8,
+         'labels': MILAB, 'measures': MIMEAS,
+         'spec': {'production_key': 'lm', 'variables': {'dependent': ['y'], 'predictors': ['x1', 'x2', 'grp', 'arm3']},
+                  'contrast_specs': K1_CONTRASTS, 'joint_specs': K1_JOINT, 'contrast_adjust': 'holm'}},
+        {'sub': 'route_without_coefficients', 'dataset': 'PF124_data.csv', 'entry': 'mi_pooled', 'completions': 'PF124_completions.csv', 'm': 8,
+         'labels': MILAB, 'measures': MIMEAS,
+         'spec': {'production_key': 't_independent', 'variables': {'dependent': ['y'], 'group': ['grp']},
+                  'contrast_specs': [{'id': 'C', 'weights': {'difference': 1}}]}}]},
+    'ATA-227': {'family': 'structured AMD validation', 'campaign': 'PF125', 'datasets': {'clustered_binary.csv': 'PF125_amd_group_time/clustered_binary.csv'}, 'subs': [
+        {'sub': 'binary_cluster_parts', 'dataset': 'clustered_binary.csv', 'entry': 'amd_partitions',
+         'measures': {'clinic': 'nominal', 'event': 'nominal', 'x': CONT}, 'model': AMDMODEL,
+         'spec': {'target': 'cluster', 'k': 5, 'seed': 125}},
+        {'sub': 'row_split_refused', 'dataset': 'clustered_binary.csv', 'entry': 'amd_check',
+         'measures': {'clinic': 'nominal', 'event': 'nominal', 'x': CONT}, 'model': AMDMODEL, 'spec': {'target': 'rows'}}]},
 }
 
 # case_id, check_id, sub, kind, table, column, row, ref, tol, description
@@ -158,6 +199,37 @@ chk(A, 'n', 'quadratic_ri_ml', 'n_used', ref='pf115_expected_oracle.json#cases|G
 chk(A, 'beta', 'quadratic_ri_ml', 'number', 'Fixed effects', 'estimate', '*', 'pf115_expected_oracle.json#cases|G2_quadratic_ri_ml|beta|c0,c1,c2', 'cf:1e-4', 'centred quadratic growth coefficients vs the analytic oracle (PAR)')
 chk(A, 'se', 'quadratic_ri_ml', 'number', 'Fixed effects', 'se', '*', 'pf115_expected_oracle.json#cases|G2_quadratic_ri_ml|se|c0,c1,c2', 'rel:1e-3', 'growth coefficient SEs (rel 1e-3)')
 chk(A, 'refusal', 'units_undeclared', 'refusal', ref='EXACT:l07.time.undeclared', desc='time without declared units refused with id, reason and alternative')
+
+
+# ATA-225 multilevel mediation (M01 1-1-1 fixed paths; M01 refusal)
+A = 'ATA-225'
+chk(A, 'typed', 'med111_fixed', 'typed', ref='EXACT:sx-typed-result/0.12|M01', desc='M01 typed record')
+chk(A, 'routes', 'med111_fixed', 'value', column='values|routes|0', ref='EXACT:M01.med111.fixed.within', desc='exact route id (within)')
+chk(A, 'routes', 'med111_fixed', 'value', column='values|routes|1', ref='EXACT:M01.med111.fixed.between', desc='exact route id (between)')
+chk(A, 'paths_m', 'med111_fixed', 'number', 'Path coefficients', 'estimate', '0:3', 'pf117_expected.json#med111_opp|M|beta', 'cf:1e-4', 'mediator equation within / between paths vs the independent oracle (PAR)')
+chk(A, 'paths_y', 'med111_fixed', 'number', 'Path coefficients', 'estimate', '3:8', 'pf117_expected.json#med111_opp|Y|beta', 'cf:1e-4', 'outcome equation paths vs the independent oracle (PAR)')
+chk(A, 'se', 'med111_fixed', 'number', 'Path coefficients', 'se', '0:3', 'pf117_expected.json#med111_opp|M|se', 'rel:1e-3', 'SEs (rel 1e-3)')
+chk(A, 'indirect', 'med111_fixed', 'value', column='values|mlmed|quantities|ind.within', ref='pf117_expected.json#med111_opp|ind_within', tol='cf:1e-4', desc='level-specific indirect effects (PAR)')
+chk(A, 'indirect', 'med111_fixed', 'value', column='values|mlmed|quantities|ind.between', ref='pf117_expected.json#med111_opp|ind_between', tol='cf:1e-4', desc='level-specific indirect effects (PAR)')
+chk(A, 'n', 'med111_fixed', 'value', column='values|mlmed|n_obs', ref='pf117_expected.json#med111_opp|n_obs', desc='observations (EXACT)')
+chk(A, 'refusal', 'conflated_levels', 'refusal', ref='EXACT:m01.conflated_levels', desc='conflated within / between levels refused with id, reason and alternative')
+
+# ATA-226 MI custom contrasts (I07; pooled record sx-mi-pooled-result/1.1 and its reader)
+A = 'ATA-226'
+chk(A, 'schema', 'K1_contrasts', 'value', column='record|schema', ref='EXACT:sx-mi-pooled-result/1.1', desc='pooled record schema 1.1')
+chk(A, 'schema', 'K1_contrasts', 'value', column='record|reader|schema', ref='EXACT:sx-mi-pooled-result/1.1', desc='the 1.1 record seals and verifies with the reader')
+for cid in ('C1', 'C2', 'C3', 'C4'):
+    for k in ('qbar', 'ubar', 'b', 't', 'se', 'df', 'fmi', 'riv', 'lambda', 'stat'):
+        chk(A, 'contrasts', 'K1_contrasts', 'value', column=f'record|custom|contrasts|id={cid}|{k}', ref=f'pf124_expected.csv#K1.{cid}.{k}', tol='cf:1e-10', desc='custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)')
+    chk(A, 'holm', 'K1_contrasts', 'value', column=f'record|custom|contrasts|id={cid}|p_adjusted', ref=f'pf124_expected.csv#K1.{cid}.p_holm', tol='cf:1e-10', desc='Holm-adjusted p (CF)')
+chk(A, 'refusal', 'route_without_coefficients', 'value', column='record|custom|capability_id', ref='EXACT:i07.contrast.route', desc='a route without a coefficient vector: contrasts refused with its id')
+chk(A, 'refusal', 'route_without_coefficients', 'value', column='record|custom|status', ref='EXACT:refused', desc='status refused, no contrast value')
+
+# ATA-227 structured AMD validation (V02 grouped partitions; leakage refusal)
+A = 'ATA-227'
+for k in range(1, 6):
+    chk(A, 'partitions', 'binary_cluster_parts', 'value', column=f'record|parts|part={k}|test', ref=f'pf125_folds_binary_cluster.csv#part={k}|role=test|row_id', desc='cluster-grouped test rows of every part = the committed independent partition (EXACT)')
+chk(A, 'refusal', 'row_split_refused', 'refusal', ref='EXACT:v02.cv.leakage', desc='row-level split of clustered data refused (leakage) before any split')
 
 
 def sha(b):

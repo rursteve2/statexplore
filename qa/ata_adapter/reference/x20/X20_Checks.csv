@@ -48,3 +48,67 @@ ATA-224,ATA-224.n,quadratic_ri_ml,n_used,,,,pf115_expected_oracle.json#cases|G2_
 ATA-224,ATA-224.beta,quadratic_ri_ml,number,Fixed effects,estimate,*,"pf115_expected_oracle.json#cases|G2_quadratic_ri_ml|beta|c0,c1,c2",cf:1e-4,centred quadratic growth coefficients vs the analytic oracle (PAR)
 ATA-224,ATA-224.se,quadratic_ri_ml,number,Fixed effects,se,*,"pf115_expected_oracle.json#cases|G2_quadratic_ri_ml|se|c0,c1,c2",rel:1e-3,growth coefficient SEs (rel 1e-3)
 ATA-224,ATA-224.refusal,units_undeclared,refusal,,,,EXACT:l07.time.undeclared,exact,"time without declared units refused with id, reason and alternative"
+ATA-225,ATA-225.typed,med111_fixed,typed,,,,EXACT:sx-typed-result/0.12|M01,exact,M01 typed record
+ATA-225,ATA-225.routes,med111_fixed,value,,values|routes|0,,EXACT:M01.med111.fixed.within,exact,exact route id (within)
+ATA-225,ATA-225.routes,med111_fixed,value,,values|routes|1,,EXACT:M01.med111.fixed.between,exact,exact route id (between)
+ATA-225,ATA-225.paths_m,med111_fixed,number,Path coefficients,estimate,0:3,pf117_expected.json#med111_opp|M|beta,cf:1e-4,mediator equation within / between paths vs the independent oracle (PAR)
+ATA-225,ATA-225.paths_y,med111_fixed,number,Path coefficients,estimate,3:8,pf117_expected.json#med111_opp|Y|beta,cf:1e-4,outcome equation paths vs the independent oracle (PAR)
+ATA-225,ATA-225.se,med111_fixed,number,Path coefficients,se,0:3,pf117_expected.json#med111_opp|M|se,rel:1e-3,SEs (rel 1e-3)
+ATA-225,ATA-225.indirect,med111_fixed,value,,values|mlmed|quantities|ind.within,,pf117_expected.json#med111_opp|ind_within,cf:1e-4,level-specific indirect effects (PAR)
+ATA-225,ATA-225.indirect,med111_fixed,value,,values|mlmed|quantities|ind.between,,pf117_expected.json#med111_opp|ind_between,cf:1e-4,level-specific indirect effects (PAR)
+ATA-225,ATA-225.n,med111_fixed,value,,values|mlmed|n_obs,,pf117_expected.json#med111_opp|n_obs,exact,observations (EXACT)
+ATA-225,ATA-225.refusal,conflated_levels,refusal,,,,EXACT:m01.conflated_levels,exact,"conflated within / between levels refused with id, reason and alternative"
+ATA-226,ATA-226.schema,K1_contrasts,value,,record|schema,,EXACT:sx-mi-pooled-result/1.1,exact,pooled record schema 1.1
+ATA-226,ATA-226.schema,K1_contrasts,value,,record|reader|schema,,EXACT:sx-mi-pooled-result/1.1,exact,the 1.1 record seals and verifies with the reader
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C1|qbar,,pf124_expected.csv#K1.C1.qbar,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C1|ubar,,pf124_expected.csv#K1.C1.ubar,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C1|b,,pf124_expected.csv#K1.C1.b,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C1|t,,pf124_expected.csv#K1.C1.t,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C1|se,,pf124_expected.csv#K1.C1.se,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C1|df,,pf124_expected.csv#K1.C1.df,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C1|fmi,,pf124_expected.csv#K1.C1.fmi,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C1|riv,,pf124_expected.csv#K1.C1.riv,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C1|lambda,,pf124_expected.csv#K1.C1.lambda,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C1|stat,,pf124_expected.csv#K1.C1.stat,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.holm,K1_contrasts,value,,record|custom|contrasts|id=C1|p_adjusted,,pf124_expected.csv#K1.C1.p_holm,cf:1e-10,Holm-adjusted p (CF)
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C2|qbar,,pf124_expected.csv#K1.C2.qbar,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C2|ubar,,pf124_expected.csv#K1.C2.ubar,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C2|b,,pf124_expected.csv#K1.C2.b,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C2|t,,pf124_expected.csv#K1.C2.t,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C2|se,,pf124_expected.csv#K1.C2.se,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C2|df,,pf124_expected.csv#K1.C2.df,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C2|fmi,,pf124_expected.csv#K1.C2.fmi,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C2|riv,,pf124_expected.csv#K1.C2.riv,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C2|lambda,,pf124_expected.csv#K1.C2.lambda,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C2|stat,,pf124_expected.csv#K1.C2.stat,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.holm,K1_contrasts,value,,record|custom|contrasts|id=C2|p_adjusted,,pf124_expected.csv#K1.C2.p_holm,cf:1e-10,Holm-adjusted p (CF)
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C3|qbar,,pf124_expected.csv#K1.C3.qbar,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C3|ubar,,pf124_expected.csv#K1.C3.ubar,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C3|b,,pf124_expected.csv#K1.C3.b,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C3|t,,pf124_expected.csv#K1.C3.t,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C3|se,,pf124_expected.csv#K1.C3.se,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C3|df,,pf124_expected.csv#K1.C3.df,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C3|fmi,,pf124_expected.csv#K1.C3.fmi,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C3|riv,,pf124_expected.csv#K1.C3.riv,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C3|lambda,,pf124_expected.csv#K1.C3.lambda,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C3|stat,,pf124_expected.csv#K1.C3.stat,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.holm,K1_contrasts,value,,record|custom|contrasts|id=C3|p_adjusted,,pf124_expected.csv#K1.C3.p_holm,cf:1e-10,Holm-adjusted p (CF)
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C4|qbar,,pf124_expected.csv#K1.C4.qbar,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C4|ubar,,pf124_expected.csv#K1.C4.ubar,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C4|b,,pf124_expected.csv#K1.C4.b,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C4|t,,pf124_expected.csv#K1.C4.t,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C4|se,,pf124_expected.csv#K1.C4.se,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C4|df,,pf124_expected.csv#K1.C4.df,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C4|fmi,,pf124_expected.csv#K1.C4.fmi,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C4|riv,,pf124_expected.csv#K1.C4.riv,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C4|lambda,,pf124_expected.csv#K1.C4.lambda,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.contrasts,K1_contrasts,value,,record|custom|contrasts|id=C4|stat,,pf124_expected.csv#K1.C4.stat,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.holm,K1_contrasts,value,,record|custom|contrasts|id=C4|p_adjusted,,pf124_expected.csv#K1.C4.p_holm,cf:1e-10,Holm-adjusted p (CF)
+ATA-226,ATA-226.refusal,route_without_coefficients,value,,record|custom|capability_id,,EXACT:i07.contrast.route,exact,a route without a coefficient vector: contrasts refused with its id
+ATA-226,ATA-226.refusal,route_without_coefficients,value,,record|custom|status,,EXACT:refused,exact,"status refused, no contrast value"
+ATA-227,ATA-227.partitions,binary_cluster_parts,value,,record|parts|part=1|test,,pf125_folds_binary_cluster.csv#part=1|role=test|row_id,exact,cluster-grouped test rows of every part = the committed independent partition (EXACT)
+ATA-227,ATA-227.partitions,binary_cluster_parts,value,,record|parts|part=2|test,,pf125_folds_binary_cluster.csv#part=2|role=test|row_id,exact,cluster-grouped test rows of every part = the committed independent partition (EXACT)
+ATA-227,ATA-227.partitions,binary_cluster_parts,value,,record|parts|part=3|test,,pf125_folds_binary_cluster.csv#part=3|role=test|row_id,exact,cluster-grouped test rows of every part = the committed independent partition (EXACT)
+ATA-227,ATA-227.partitions,binary_cluster_parts,value,,record|parts|part=4|test,,pf125_folds_binary_cluster.csv#part=4|role=test|row_id,exact,cluster-grouped test rows of every part = the committed independent partition (EXACT)
+ATA-227,ATA-227.partitions,binary_cluster_parts,value,,record|parts|part=5|test,,pf125_folds_binary_cluster.csv#part=5|role=test|row_id,exact,cluster-grouped test rows of every part = the committed independent partition (EXACT)
+ATA-227,ATA-227.refusal,row_split_refused,refusal,,,,EXACT:v02.cv.leakage,exact,row-level split of clustered data refused (leakage) before any split

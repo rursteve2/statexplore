@@ -17,8 +17,12 @@ independent PF107 / PF109 / PF110 / PF111 / PF113 / PF114 / PF115 references; al
 | ATA-223 | structured mixed | L01 crossed REML, L04 NB2 AGHQ (engine GLMMadaptive), refusal `l01.editor.free_form` | direct likelihood / numpy quadrature optimum |
 | ATA-224 | longitudinal | L06 kind: centred quadratic growth (ML), refusal `l07.time.undeclared` | analytic oracle |
 
-Reserved (`x20.PENDING`, never planned): ATA-225 mediation (G), ATA-226 MI (I), ATA-227 AMD (V) - added by data rows when
-the workstreams merge. Power (H) has no typed kind; it is covered by the acceptance kit. The 1.10.0 cases are A1 only
+| ATA-225 | multilevel mediation | M01 typed, routes `M01.med111.fixed.within` / `.between`, refusal `m01.conflated_levels` | PF117 independent oracle |
+| ATA-226 | MI custom contrasts | pooled record `sx-mi-pooled-result/1.1` (+ reader), C1-C4 / Holm, refusal `i07.contrast.route` | PF124 native R |
+| ATA-227 | structured AMD validation | grouped partitions (5 parts), refusal `v02.cv.leakage` | PF125 committed partition |
+
+Round 2 (G / I / V merged): ATA-225 / 226 / 227 added BY DATA (new worker entries mlmed / mi_pooled / amd_partitions /
+amd_check, check kind `value` with record paths, row slices); `x20.PENDING` is empty. 51 planned cases. Power (H) has no typed kind; it is covered by the acceptance kit. The 1.10.0 cases are A1 only
 (`GUI_2XX_110 = GUI_2XX_19`); their GUI surfaces are acceptance-kit case V16. Run-manifest fields: `review._M0110` = 0.10.1
 fields + the three x20 digests.
 

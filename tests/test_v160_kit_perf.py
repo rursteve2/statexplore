@@ -323,7 +323,7 @@ def test_G4_A7_protocol_counts_and_ceilings_pinned():
 def test_G4_A7_session_cap_refusal():
     vs = [{"vid": "X/1", "allowance_s": 800.0, "protocol": None}]
     se = D.session_estimate("timing", vs, {})
-    assert se["total_s"] == pytest.approx(300 + 12 * (800 + 15))       # host build + (2 + 10) runs = 10080 s > 9000
+    assert se["total_s"] == pytest.approx(D.HOST_BUILD_S + 12 * (800 + D.PER_RUN_OVERHEAD_S))   # (2 + 10) runs > 9000 s
     assert not se["within_cap"]
     small = D.session_estimate("calibration", [{"vid": "X/1", "allowance_s": 30.0, "protocol": None}], {})
     assert small["within_cap"] and small["variants"][0]["runs"] == 7
@@ -342,12 +342,13 @@ def test_G4_A7_ceiling_flag_and_insufficient_reps():
         D.budgets_from_summary(s, [v])                               # never a budget from a flagged calibration
 
 
-def test_G4_A7_stubs_refuse_and_are_enabled_only_by_config(tmp_path):
-    vs = {v["wid"]: v for v in D.roster(D.load_config())}
+def test_G4_A7_gated_workloads_refuse_without_config_entry(tmp_path):
+    vs = {v["wid"]: v for v in D.roster({"stubs": {}})}                    # no config entry: the driver defaults
     assert D.stub_refusal(vs["MI-W11"]) == "NOT_AVAILABLE_UNTIL_MERGED"
     assert D.stub_refusal(vs["AM-W01"]) == "NOT_AVAILABLE_UNTIL_MERGED"
     assert D.stub_refusal(vs["ME-W01"]) == "PENDING_PROTOCOL_REVISION"
-    assert {v["wid"] for v in D.select(list(vs.values()), None)} == set(D.NEW_FUNCS)   # stubs never run by default
+    assert D.stub_refusal(vs["ME-W01"], smoke=True) == "PENDING_PROTOCOL_REVISION"   # no implementation entry
+    assert {v["wid"] for v in D.select(list(vs.values()), None)} == set(D.NEW_FUNCS)
     cfg = {"stubs": {"MI-W11": {"status": "ENABLED"}, "ME-W01": {"status": "ENABLED", "entry": "m:f"}}}
     vs2 = {v["wid"]: v for v in D.roster(cfg)}
     assert D.stub_refusal(vs2["MI-W11"]) == "STUB_ENABLED_WITHOUT_ENTRY"
@@ -359,6 +360,39 @@ def test_G4_A7_stubs_refuse_and_are_enabled_only_by_config(tmp_path):
     rec = json.loads((tmp_path / "o" / "inner.json").read_text())
     assert rc == 0 and rec["status"] == "refused" and rec["refusal"] == "NOT_AVAILABLE_UNTIL_MERGED"
     assert rec["metrics"] == {}
+
+
+def test_G4_A7_shipped_config_enables_mi_amd_and_gates_mediation(tmp_path):
+    cfg = D.load_config()
+    vs = {v["wid"]: v for v in D.roster(cfg)}
+    assert cfg["stubs"]["MI-W11"]["entry"] == "driver:wl_mi11" and D.stub_refusal(vs["MI-W11"]) is None
+    assert cfg["stubs"]["AM-W01"]["entry"] == "driver:wl_am01" and D.stub_refusal(vs["AM-W01"]) is None
+    assert D.resolve_entry("driver:wl_mi11") is D.wl_mi11 and D.resolve_entry("driver:wl_am01") is D.wl_am01
+    # ME-W01 (not in protocol A7): implemented, but calibration / timing refused until a dated revision id exists;
+    # only a SOURCE_SMOKE sizing run may execute it
+    assert cfg["stubs"]["ME-W01"]["protocol_revision"] is None
+    assert D.stub_refusal(vs["ME-W01"]) == "PENDING_PROTOCOL_REVISION"
+    assert D.stub_refusal(vs["ME-W01"], smoke=True) is None
+    sel = {v["wid"] for v in D.select(list(vs.values()), None)}
+    assert "MI-W11" in sel and "AM-W01" in sel and "ME-W01" not in sel   # never selected by default
+    rev = {"stubs": dict(cfg["stubs"], **{"ME-W01": dict(cfg["stubs"]["ME-W01"], status="ENABLED",
+                                                         protocol_revision="PERF-REV-2026-12-xx")})}
+    assert D.stub_refusal({v["wid"]: v for v in D.roster(rev)}["ME-W01"]) is None
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps({vs["ME-W01"]["vid"]: vs["ME-W01"]}))
+    D.main(["inner", "--vid", vs["ME-W01"]["vid"], "--spec", str(spec), "--out", str(tmp_path / "o"),
+            "--fixtures", str(tmp_path / "f"), "--harness", str(D.HARNESS_FILE)])     # not a smoke: refused
+    rec = json.loads((tmp_path / "o" / "inner.json").read_text())
+    assert rec["status"] == "refused" and rec["refusal"] == "PENDING_PROTOCOL_REVISION" and rec["metrics"] == {}
+
+
+def test_G4_A7_gated_variants_predeclared():
+    g = {w["id"]: w for w in D.STUB_WORKLOADS}
+    mi = g["MI-W11"]["variants"][0]["params"]
+    assert (mi["n"], mi["clusters"], mi["m"]) == (10000, 200, 20)                  # protocol A7 table
+    am = g["AM-W01"]["variants"][0]["params"]
+    assert (am["candidates"], am["folds"]) == (12, 5)
+    assert all(v["params"]["paths"] == "fixed" for v in g["ME-W01"]["variants"])   # random paths refused by the app
 
 
 def test_G4_A7_roster_covers_protocol_table():

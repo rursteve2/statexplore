@@ -1,9 +1,11 @@
 {
- "about": "Stub configuration of tools/perf_newwl_v160.py (SX-PERF-NEWWL-V160). A stub refuses until enabled HERE by data: set status ENABLED and entry 'module:function' (or 'path/file.py:function') taking the driver Ctx. ME-W01 additionally needs a dated protocol revision id (protocol A7 does not list mediation). Variants, parameters and metrics stay those predeclared in the driver.",
+ "about": "Gate configuration of tools/perf_newwl_v160.py (SX-PERF-NEWWL-V160). A gated workload runs only when its status here is ENABLED and it has an entry ('driver:function', 'module:function' or 'path/file.py:function'). Without an entry in this file the driver refuses it (NOT_AVAILABLE_UNTIL_MERGED / PENDING_PROTOCOL_REVISION). ME-W01 is not in protocol A7: it additionally needs a dated protocol revision id here; until then it may run only as a SOURCE_SMOKE sizing run, never as calibration or timing evidence. Variants, parameters and metrics are predeclared in the driver.",
  "stubs": {
-  "MI-W11": {"status": "NOT_AVAILABLE_UNTIL_MERGED", "workstream": "I", "requirement": "I03/I04", "entry": null},
-  "AM-W01": {"status": "NOT_AVAILABLE_UNTIL_MERGED", "workstream": "V", "requirement": "V01/V02", "entry": null},
-  "ME-W01": {"status": "PENDING_PROTOCOL_REVISION", "workstream": "G", "requirement": "M01-M05", "entry": null,
+  "MI-W11": {"status": "ENABLED", "workstream": "I", "requirement": "I03/I04", "entry": "driver:wl_mi11",
+             "enabled": "2026-12-15: workstream I merged into dev/v160 (mi.multilevel, mi.engine, mi.pooled_mixed)"},
+  "AM-W01": {"status": "ENABLED", "workstream": "V", "requirement": "V01/V02", "entry": "driver:wl_am01",
+             "enabled": "2026-12-15: workstream V merged into dev/v160 (discovery.amd16, discovery.amd16_cv)"},
+  "ME-W01": {"status": "PENDING_PROTOCOL_REVISION", "workstream": "G", "requirement": "M01-M05", "entry": "driver:wl_me01",
              "protocol_revision": null}
  }
 }

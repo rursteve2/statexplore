@@ -205,7 +205,13 @@ def test_B_contract_workflow_coverage_refs_resolve():
             else:
                 assert r in c['workload_steps']
     cases = off.kit_cases(c)
-    assert cases[:11] == 'D,I,A5,B1,F1,C15,P15,R15,T15,M15,G15'.split(',') and len(cases) == 21
+    assert cases[:11] == 'D,I,A5,B1,F1,C15,P15,R15,T15,M15,G15'.split(',')
+    assert len(cases) == 11 + len(c['kit']['v160_cases'])                          # synthetic ids: one per topic
+    # kit round 2: in the committed contract the v1.6 topics are pre-bound to SX-ACC-1.6.0-1 cases (several topics share
+    # a case; order kept, no duplicate)
+    real = off.load_contract(off.CONTRACT)
+    assert off.kit_cases(real)[11:] == ['V16', 'I16', 'G16', 'A16']
+    assert not any(str(v).startswith('@@UNBOUND') for v in real['kit']['v160_cases'].values())
 
 
 # ------------------------------------------------------------------------------------------------- rules

@@ -48,3 +48,30 @@ def test_KIT160_red_wrong_reference_fails_its_family_result_only(tmp_path, monke
     st = {r["check_id"]: r["status"] for r in ctx.rows}
     assert st["V16.agree.result"] == "FAIL"
     assert all(st[f"V16.{f}.result"] == "PASS" for f in ("rel", "fa", "mixed", "long"))
+
+
+@pytest.mark.parametrize("case", ["G16", "I16", "A16"])
+def test_KIT160_round2_cases_pass_on_this_tree(tmp_path, case):
+    """Workstreams G / I / V (round 2): every declared check recorded once and PASS."""
+    from statexplore.acceptance import cases_v160 as K
+    from statexplore.acceptance import contract
+
+    ctx = _ctx(tmp_path)
+    ctx.case = case
+    dict(K.CASES)[case](ctx)
+    assert sorted(r["check_id"] for r in ctx.rows) == sorted(contract.INVENTORY[case])
+    assert {r["check_id"]: r["status"] for r in ctx.rows} == {k: "PASS" for k in contract.INVENTORY[case]}, \
+        [(r["check_id"], r["expected"], r["actual"]) for r in ctx.rows if r["status"] != "PASS"]
+
+
+def test_KIT160_red_i16_old_reader_accepting_fails_reader_only(tmp_path, monkeypatch):
+    """A reader that ignores the schema (accepts anything) put back: I16.reader fails (the v1.5.1 reader must refuse 1.1)."""
+    from statexplore.acceptance import cases_v160 as K
+    from statexplore.mi import records as MR
+
+    real = MR.verify
+    monkeypatch.setattr(MR, "verify", lambda rec: {**rec} if MR.READABLE == ("sx-mi-pooled-result/1.0",) else real(rec))
+    ctx = _ctx(tmp_path); ctx.case = "I16"
+    K.case_i16(ctx)
+    st = {r["check_id"]: r["status"] for r in ctx.rows}
+    assert st.pop("I16.reader") == "FAIL" and set(st.values()) == {"PASS"}, st
