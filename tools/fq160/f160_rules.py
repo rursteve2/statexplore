@@ -118,7 +118,8 @@ V16_IDS = (['V16.fixtures'] + [f'V16.{f}.{k}' for f in ('rel', 'agree', 'fa', 'm
 NEW_CASE_IDS = {'V16': V16_IDS,
                 'G16': ['G16.result', 'G16.typed', 'G16.refusal', 'G16.report', 'G16.edu'],
                 'I16': ['I16.result', 'I16.reader', 'I16.display', 'I16.refusal'],
-                'A16': ['A16.partitions', 'A16.refusal']}
+                'A16': ['A16.partitions', 'A16.refusal'],
+                'W16': ["W16.fixtures", "W16.scale.score_confirm", "W16.scale.refusal", "W16.rel.alpha", "W16.rel.refusal", "W16.rel.edu_fresh", "W16.rel.switch_discards", "W16.agree.kappa", "W16.agree.icc_plot", "W16.agree.refusal", "W16.fa.pca", "W16.fa.efa_heatmap", "W16.fa.compare_select", "W16.mixed.guided_preview", "W16.mixed.fit", "W16.mixed.typed", "W16.mixed.free_form", "W16.long.fit", "W16.long.typed", "W16.long.refusal", "W16.power.planning", "W16.power.sim", "W16.power.cancel", "W16.power.refusal", "W16.power.code", "W16.med.within_between", "W16.med.refusal", "W16.amd.search", "W16.amd.refusal", "W16.amd.transfer", "W16.mi.contrast", "W16.mi.contrast_refusal", "W16.mi.contrast_switch"]}
 NEW_CASES = list(NEW_CASE_IDS)
 PENDING_CASES: list = []                          # nothing reserved any more
 FIXTURE_SUBSTITUTION = {   # OWN-160-14: new id -> (inherited id, inherited SHA-256); the new SHA-256 is bound from the kit
