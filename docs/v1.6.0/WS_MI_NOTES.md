@@ -108,8 +108,26 @@ replicate; addendum 1 (C4 invalid-fit rule) committed before any C4 result. Resu
 - Tests: `tests/test_v160_mi_teach.py` (3), `tests/test_v150_teach_library.py` (native-R check of the new lessons /
   exercises, 1040 pass).
 
-## 9. Calibration results (PF121-PF123; native R, `E:\sx_v160_work\mi\calib`)
-(filled from the calibration summary; see the end of this file)
+## 9. Calibration results (PF121-PF123; native R; scripts + RESULTS.md + summary.json in
+`tests/fixtures/v160/PF123_mi_calibration/`, raw per-replicate CSVs and logs in `E:\sx_v160_work\mi\calib\`)
+Run 06:31-09:45, full predeclared R, no seed changed or replicate redrawn.
+- C1 (I01): PASS. Flag rate TAIL 1.000, MCAR 0.034; norm in TAIL bias -0.005, coverage 0.954; MCAR pmm / norm pass.
+  pmm in TAIL (characterisation): bias -0.059, coverage 0.808 (V150-PF17-01 reconfirmed; the guidance + norm
+  alternative address it; PMM default unchanged per OWN-150-10).
+- C2 (I03 / I04 LMM, cells A-C): REVIEW_REQUIRED - one isolated check, cell C (random slope) coefficient of w
+  coverage 0.919 vs band 0.920 (z 3.14); 5 mice 2l.lmer failures ("non-conformable arguments") and 14 non-converged
+  analysis replicates in cell C, counted. Cells A, B PASS. GLMM cell D: PASS. Routes SHIP (an isolated REVIEW is not
+  FAIL under CONTRACTS 0.1); REVIEW item for the reviewer / owner: random-slope configuration.
+- C3 (I05): FAIL. alpha bias -0.0036 / -0.0086 (within delta but 5.5 / 8.8 MCSE; complete-data alpha already -0.002,
+  diagnostics.json); ICC bias -0.025 / -0.039, log sigma_b^2 bias -0.25 / -0.17, I1 withheld 7.8 %. Shipped as typed
+  refusal `i05.pool.calibration_failed` for alpha, ICC(1) and variance components (OWN-160-09 pre-approved); the code,
+  CF-verified algebra and GUI stay (gate `transformed.CALIBRATION`). Likely cause (unverified): the 2l.lmer imputation
+  model without the cluster mean of the auxiliary shrinks the between-cluster variance.
+- C4 (I06 pooled loading inference): FAIL (withheld 43 % from Heywood bootstrap fits; loading bias up to 6 MCSE).
+  Shipped as refusal `i06.efa.pooled_inference`; the aligned descriptive summary ships. The 5 % withheld limit for C4
+  is addendum 1 (committed before C4 results).
+- C5 (I08 survey): REVIEW_REQUIRED (mean coverage 0.914, z 3.70; slope passes). OWN-160-08 requires every check to
+  pass -> route stays refused (`mi.route.r14.refused`, gate `survey_mi.CALIBRATION = FAIL`).
 
 ## 10. Tests run (all pass unless stated)
 New: test_v160_mi_contrasts (34), _contrasts_gui (2), _pmm (6), _gui (4), _multilevel (7), _pooled_mixed (9),

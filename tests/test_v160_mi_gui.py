@@ -238,23 +238,8 @@ def test_I02_I05_I06_I08_gui_measurement_routes(window, qtbot, tmp_path):
         qtbot.waitUntil(lambda: page.running is None, timeout=240000)
         return records.verify(page.current_result.values["mi_pooled"])
 
-    rec = run("alpha", ITEMS)
-    assert rec["status"] == "ok" and rec["route_id"] == "I05.pool.alpha.transformed"
-    from statexplore.export.edu_code import EQUIVALENT_ESTIMAND_DIFFERENT_METHOD, for_result
-    from statexplore.mi.store import ExportConsent
-    from tests import v150_rcode_harness as H
-
-    edu = for_result(page.current_result)
-    assert edu.status == EQUIVALENT_ESTIMAND_DIFFERENT_METHOD, edu.reason
-    out = tmp_path / "edu_alpha"
-    out.mkdir()
-    (out / "analysis.R").write_bytes(edu.code.encode("utf-8"))
-    s.export_long(out / "imputations_long.csv", ExportConsent(row_level=True, include_original=True))
-    r_ = H.run_fresh(out, {"a": "alpha_app"})
-    assert r_.returncode == 0, r_.stderr[-2000:]
-    c = rec["terms"][0]["coefficient"]
-    assert r_.values["a"][:3] == pytest.approx([c["estimate"], c["ci_low"], c["ci_high"]], rel=1e-8)
-    assert "Calibration status" in " ".join(rec["notes"]) or rec["calibration"]["status"] == "PASS"
+    rec = run("alpha", ITEMS)                                  # C3 failed: shipped as a typed refusal (OWN-160-09)
+    assert rec["status"] == "refused" and rec["capability_id"] == "i05.pool.calibration_failed"
     rec = run("efa", ITEMS)                                   # 2 factors for 4 items: refused with its id
     assert rec["status"] == "refused" and rec["capability_id"] == "i06.efa.structure_mismatch"
     page.ms_factors.setValue(1)

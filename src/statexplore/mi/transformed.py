@@ -33,7 +33,7 @@ from . import routes as RT
 
 ROUTE_VERSION = "v1.6.0-transformed-1"
 # predeclared calibration verdicts (PF123 C3): "PASS" | "FAIL" | "NOT_RUN"; set from the evidence, never by hand-tuning
-CALIBRATION = {"alpha": "NOT_RUN", "icc1": "NOT_RUN", "vc_oneway": "NOT_RUN"}
+CALIBRATION = {"alpha": "FAIL", "icc1": "FAIL", "vc_oneway": "FAIL"}   # PF123 C3 (RESULTS.md): bias bands failed
 CALIBRATION_EVIDENCE = "tests/fixtures/v160/PF123_mi_calibration (C3)"
 KINDS = ("alpha", "icc1", "vc_oneway")
 

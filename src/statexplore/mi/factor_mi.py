@@ -32,7 +32,7 @@ from . import pooling as P
 from . import routes as RT
 
 ROUTE_VERSION = "v1.6.0-efa-mi-1"
-CALIBRATION = {"pooled_inference": "NOT_RUN"}     # PF123 C4 verdict: PASS | FAIL | NOT_RUN
+CALIBRATION = {"pooled_inference": "FAIL"}   # PF123 C4: withheld rate 0.43, loading bias     # PF123 C4 verdict: PASS | FAIL | NOT_RUN
 CALIBRATION_EVIDENCE = "tests/fixtures/v160/PF123_mi_calibration (C4)"
 MIN_CONGRUENCE = 0.90
 HEYWOOD = 0.005

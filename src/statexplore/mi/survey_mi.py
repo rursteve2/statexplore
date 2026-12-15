@@ -31,7 +31,7 @@ from . import pooling as P
 from . import routes as RT
 
 ROUTE_VERSION = "v1.6.0-survey-mi-feasibility-1"
-CALIBRATION = {"survey_feasibility": "NOT_RUN"}    # PF123 C5 verdict: PASS | FAIL | NOT_RUN
+CALIBRATION = {"survey_feasibility": "FAIL"}   # PF123 C5: mean coverage 0.914 (REVIEW); OWN-160-08 needs all    # PF123 C5 verdict: PASS | FAIL | NOT_RUN
 CALIBRATION_EVIDENCE = "tests/fixtures/v160/PF123_mi_calibration (C5)"
 
 

@@ -45,6 +45,22 @@ def _cf(a, o, key):
 ID = R.SetIdentity(set_id="PF123", m_planned=5)
 
 
+@pytest.fixture(autouse=True)
+def _algebra_gate(request, monkeypatch):
+    """The pooling algebra is checked with the release gate opened; the SHIPPED gate (C3 FAIL) is tested separately."""
+    if "shipped" not in request.node.name:
+        for k in T.KINDS:
+            monkeypatch.setitem(T.CALIBRATION, k, "PASS")
+
+
+def test_I05_shipped_state_is_typed_refusal_after_failed_calibration(tmp_path):
+    assert T.CALIBRATION == {"alpha": "FAIL", "icc1": "FAIL", "vc_oneway": "FAIL"}
+    ds, fr = _load(tmp_path, "items")
+    rec = T.run(ds, "alpha", fr, ID, items=[f"i{j}" for j in range(1, 6)])
+    assert rec["status"] == "refused" and rec["capability_id"] == "i05.pool.calibration_failed"
+    assert "PF123" in rec["message"]
+
+
 def test_I05_alpha_transformed_pooling_matches_oracle(tmp_path):
     ds, fr = _load(tmp_path, "items")
     rec = T.run(ds, "alpha", fr, ID, items=[f"i{j}" for j in range(1, 6)])
