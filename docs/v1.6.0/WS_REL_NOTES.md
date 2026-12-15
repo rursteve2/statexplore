@@ -145,7 +145,26 @@ inherited script returns `refusal`).
 
 ## 5. MC calibration results
 
-(filled in from `E:\sx_v160_work\rel\mc\mc_*.json`; see the final message)
+Evidence JSON: `E:\sx_v160_work\rel\evidence\mc_alpha.json`, `mc_cluster.json`, `mc_omega.json` (script
+`tests/fixtures/v160/PF107_reliability/mc_calibration.R`, helpers SHA-256 ec2c9cc2…beff2 = REL_R at the run).
+Population α = 0.813319, ω = 0.816864. Coverage criterion 3·√(.95·.05/R) = 0.0146 (R = 2000), 0.0207 (R = 1000),
+0.0292 (R = 500).
+
+| Check | n = 100 | n = 300 | Verdict |
+|---|---|---|---|
+| α BCa coverage (B = 2000, R = 2000) | 0.9430 | 0.9480 | PASS |
+| α percentile coverage | 0.9365 | 0.9470 | PASS (n = 100 at 2.8 MCSE) |
+| α Feldt coverage | 0.9505 | 0.9510 | PASS |
+| point bias of α̂ vs population α (≤ 3 MCSE and ≤ δ = 0.01) | −0.00404 (5.9 MCSE) | −0.00177 (4.7 MCSE) | **FAIL as predeclared** on the 3-MCSE part; within δ |
+| cluster bootstrap BCa coverage (G = 30, m = 10, ICC .2, R = 1000) | 0.932 (2.6 MCSE) | – | PASS (respondent bootstrap on the same data: 0.917, shows why clustering matters) |
+| ω BCa coverage (R = 500, B = 1000) | see final message | | |
+
+The α bias "failure": sample α is a biased estimator of population α; its exact expectation under the DGP is
+1 − (1 − α)(n − 1)/(n − 3) (Feldt 1965) = 0.809474 (n = 100) / 0.812063 (n = 300); the simulated means 0.809276 and
+0.811545 are within 0.29 and 1.38 MCSE of that expectation. The estimator is the contract's (unchanged); the
+predeclared criterion did not allow for the known finite-sample bias. Recorded as FAIL with this explanation, no rerun,
+no tolerance change: **integrator / owner disposition needed** (criterion vs estimator).
+
 
 ## 6. Teaching (T01–T03, alpha/omega simulation SIM12)
 
