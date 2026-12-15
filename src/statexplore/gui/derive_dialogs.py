@@ -27,7 +27,9 @@ class DeriveDialog(QDialog):
         self.label.setPlaceholderText("(optional — defaults to a description of the formula)")
         self.op = QComboBox()
         for key, text in DERIVE_OPS.items():
-            if key != "scale_score":             # scale scores come from a confirmed definition (Scale Development)
+            # scale scores come from a confirmed definition (Scale Development); factor scores from a stored EFA
+            # solution (Factor Analysis workspace, "Save scores as variables")
+            if key not in ("scale_score", "factor_score"):
                 self.op.addItem(text, key)
         self.measure = QComboBox()
         self.measure.addItems([m.value for m in Measure])

@@ -79,6 +79,10 @@ class AnalysisSpec:
     many_levels_ok: tuple[str, ...] = ()
     # Optional expensive check run by run_analysis only (the worker), never by the GUI's pre-run validation (AUD6-02)
     preflight: Callable[[Dataset, dict[str, list[str]], dict[str, Any]], None] | None = None
+    # v1.6.0 (F03 pairwise matrices): (option key, value) that declares pairwise deletion. When the request sets it, the
+    # shared per-variable checks use each variable's OWN available rows instead of the complete cases of all chosen
+    # variables (the spec's `check` then owns the per-pair rules). None (default): unchanged listwise validation.
+    pairwise_when: tuple[str, Any] | None = None
 
 
 @dataclass
@@ -192,10 +196,17 @@ def validate(spec: AnalysisSpec, ds: Dataset, vars_: dict[str, list[str]], opts:
 
     chosen_all = [n for names in vars_.values() for n in names]
     _require_current(ds, chosen_all, AnalysisInputError)     # D01 / D04: no stale derived input, no stale sample
+    pairwise = False
+    if spec.pairwise_when is not None:
+        pk, pv = spec.pairwise_when
+        default = next((o.default for o in spec.options if o.key == pk), None)
+        pairwise = opts.get(pk, default) == pv
     if chosen_all:
         frame = ds.analysis_frame(list(dict.fromkeys(chosen_all))).dropna()
         for slot in spec.slots:
             for n in vars_.get(slot.key, []):
+                if pairwise:          # each variable on its own available rows (pairwise deletion declared)
+                    frame = ds.analysis_frame([n]).dropna()
                 why = variable_problem(ds, n, frame, allow_many_levels=slot.key in ("id", "variables")
                                        or slot.key in spec.many_levels_ok,
                                        allow_constant=slot.key in spec.constant_ok)

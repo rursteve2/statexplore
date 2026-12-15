@@ -132,11 +132,19 @@ class FactorPage(QWidget):
             if key == "fa_efa":
                 form.addRow("Cluster (optional, bootstrap)", self.cluster)
             tl.addLayout(form)
+            if key == "fa_efa":     # v1.6.0 D01 x F08: stored scores -> derived variables (lineage, confirmation)
+                self.save_scores = QPushButton("Save factor scores as variables…")
+                self.save_scores.setToolTip("Adds one derived variable per factor, bound to this stored solution "
+                                            "(frozen weights and training means / SDs); you confirm each one.")
+                self.save_scores.setEnabled(False)
+                self.save_scores.clicked.connect(self._save_scores)
             btn = QPushButton({"fa_matrix": "Compute matrix, KMO, Bartlett", "fa_retention": "Show retention evidence",
                                "fa_pca": "Run PCA", "fa_efa": "Run EFA"}[key])
             btn.clicked.connect(lambda _=False, k=key: self._run(k))
             self.run_buttons[key] = btn
             tl.addWidget(btn)
+            if key == "fa_efa":
+                tl.addWidget(self.save_scores)
             tl.addStretch()
             self.tabs.addTab(tab, title)
         self.tabs.addTab(self._compare_tab(), "5 Compare & select")
@@ -352,6 +360,52 @@ class FactorPage(QWidget):
             return
         render(self.output, result, artifacts)
         self._show_heat()
+        from ...core.factor_scores import scores_block
+        self.save_scores.setEnabled(result.kind == "fa_efa" and isinstance(scores_block(result), dict))
+
+    def _save_scores(self) -> None:
+        """One confirmed derived variable per factor (core.factor_scores; op factor_score, D01 lineage)."""
+        from PySide6.QtWidgets import QDialog, QInputDialog
+
+        from ...core import factor_scores as FS
+        from ...core.dataset import DatasetError
+        from ..derive_dialogs import ConfirmDeriveDialog
+        from ..isolation import confirm_still
+
+        r, ctx = self.current, self._ctx
+        ds = self.state.dataset
+        if r is None or ds is None or not live(self.state, ctx):
+            return
+        try:
+            sol = FS.solution_from_result(r)
+        except Refused as e:
+            self._show_refusal(e.as_dict(), "fa_efa")
+            return
+        for f in sol["factors"]:
+            name, ok = QInputDialog.getText(self, "Save factor score", f"Name of the new variable for {f}:",
+                                            text=f"{f}_{sol['method']}_score")
+            if not ok or not confirm_still(self, "Save factor score", self.state, ctx, ds):
+                return
+            try:
+                spec = FS.factor_score_spec(r, f, name.strip())
+                values, _sample, flags = ds.preview_derived(spec)
+                FS.verify_against_result(ds, spec, r)
+            except (Refused, DatasetError) as e:
+                if isinstance(e, Refused):
+                    self._show_refusal(e.as_dict(), "fa_efa")
+                else:
+                    self.output.setHtml(f"<p>{html.escape(str(e))}</p>")
+                return
+            if ConfirmDeriveDialog(ds, spec, values, flags, self).exec() != QDialog.Accepted:
+                continue
+            if not confirm_still(self, "Save factor score", self.state, ctx, ds):
+                return
+            try:
+                FS.add_factor_score(ds, r, f, name.strip(), confirmed=True)
+            except (Refused, DatasetError) as e:
+                self.output.setHtml(f"<p>{html.escape(str(e))}</p>")
+                return
+        self.state.notify_metadata_changed()
 
     # ---- heat map --------------------------------------------------------------------------------------------------
     def heat_cells(self) -> tuple[list[str], list[str], list[list[float]], str]:

@@ -218,9 +218,15 @@ def test_F03_pairwise_matrix_per_pair_n_and_pd_check_cf(sess, tmp_path):
     """The fixture has no complete row (n_listwise 0): the shared input validation (framework.validate checks every
     variable on complete cases) refuses it before F03 runs -- documented limitation. Adding 5 complete rows (fixed seed)
     keeps the matrix non-PD; R and the per-pair n then match the oracle's pairwise computation exactly."""
+    # v1.6.0 integration (ifix, task 4; docs/v1.6.0/WS_IFIX_NOTES.md): the documented limitation is lifted by the
+    # spec-level pairwise-validation opt-out (AnalysisSpec.pairwise_when). Superseded assertion:
+    # `pytest.raises(AnalysisInputError)` on this fixture; it now runs and must match the oracle's pairwise matrix.
     d = ds("pairwise_npd")
-    with pytest.raises(AnalysisInputError):
-        run_analysis(None, d, BY_KEY["fa_matrix"], {"items": list(d.variables)}, {"matrix": "pearson_pairwise"})
+    r0 = run(sess, d, "fa_matrix", {"matrix": "pearson_pairwise"})
+    _n0, X0 = O.read_csv(FIX / "pairwise_npd.csv")
+    R0, N0 = O.pairwise_cor(X0)
+    cf(M(sup(r0)["matrix"]["R"]), R0)
+    assert np.array_equal(M(sup(r0)["pair_n"]), N0)
     df = pd.read_csv(FIX / "pairwise_npd.csv")
     extra = pd.DataFrame(np.round(np.random.default_rng(111).normal(size=(5, df.shape[1])), 6), columns=df.columns)
     p = tmp_path / "npd5.csv"
