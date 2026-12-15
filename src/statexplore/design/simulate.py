@@ -135,6 +135,10 @@ class Analysis:
     true_variance: bool = False            # refused in refitted routes (p01.true_variance_in_analysis)
     design_effect: bool = False            # refused (p01.design_effect_substitution)
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "target", tuple(sorted(self.target)))
+        object.__setattr__(self, "fixed", tuple(tuple(t) for t in self.fixed))
+
     @staticmethod
     def from_dict(d: dict[str, Any]) -> "Analysis":
         kw = {k: v for k, v in d.items() if k not in ("target_r",)}
@@ -644,7 +648,9 @@ def _known_cov_r(spec: SimSpec) -> str:
     g, a = spec.dgp, spec.analysis
     q = len(g.G)
     rhs = " + ".join(":".join(t) for t in a.fixed)
-    tgt = ":".join(a.target)
+    from itertools import permutations
+
+    tgt = "c(" + ", ".join(repr(":".join(p)) for p in permutations(a.target)) + ")"
     return "\n".join([
         "sx_pw_known <- function(gen) {",
         "  D <- sx_pw_des; ok <- !is.na(gen$y)",
@@ -655,7 +661,7 @@ def _known_cov_r(spec: SimSpec) -> str:
         "  same <- outer(u, u, \"==\")",
         f"  V <- (Z %*% G %*% t(Z)) * same + diag({r_num(g.sigma)}^2, sum(ok))",
         "  Vi <- solve(V); C <- solve(t(X) %*% Vi %*% X); b <- C %*% t(X) %*% Vi %*% y",
-        f"  k <- match({repr(tgt)}, colnames(X)); est <- b[k]; se <- sqrt(C[k, k])",
+        f"  k <- match({tgt}, colnames(X)); k <- k[!is.na(k)][1]; est <- b[k]; se <- sqrt(C[k, k])",
         "  list(estimate = est, p = 2 * stats::pnorm(abs(est / se), lower.tail = FALSE))",
         "}"])
 

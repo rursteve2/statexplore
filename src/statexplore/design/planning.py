@@ -122,7 +122,8 @@ def icc_expected_width(rho: float, n: int, k: int, conf: float = 0.95, icc_type:
         return ((FU - 1) / (FU + k - 1) - (FL - 1) / (FL + k - 1)) * fd.pdf(x, d1, d2)
 
     lo, hi = fd.ppf(1e-12, d1, d2), fd.ppf(1 - 1e-12, d1, d2)
-    val, _err = integrate.quad(w, lo, hi, limit=400, epsabs=1e-13, epsrel=1e-11, points=[fd.ppf(0.5, d1, d2)])
+    val, _err = integrate.quad(w, lo, hi, limit=500, epsabs=0.0, epsrel=1e-10,
+                               points=[float(fd.ppf(q, d1, d2)) for q in (1e-6, 0.01, 0.5, 0.99, 1 - 1e-6)])
     return float(val)
 
 
@@ -460,4 +461,4 @@ def factor_run(d: FactorDesign, settings: MCSettings | None = None, **kw: Any) -
 def _sim_validate_settings(s: MCSettings) -> None:
     from .simulate import DGP, Analysis, SimSpec
 
-    _sim_validate(SimSpec(DGP(), Analysis()), s)
+    _sim_validate(SimSpec(DGP(), Analysis(random=({"group": ["cluster"]},))), s)
