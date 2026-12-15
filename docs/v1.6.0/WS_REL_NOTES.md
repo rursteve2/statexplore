@@ -157,7 +157,9 @@ Population α = 0.813319, ω = 0.816864. Coverage criterion 3·√(.95·.05/R) =
 | α Feldt coverage | 0.9505 | 0.9510 | PASS |
 | point bias of α̂ vs population α (≤ 3 MCSE and ≤ δ = 0.01) | −0.00404 (5.9 MCSE) | −0.00177 (4.7 MCSE) | **FAIL as predeclared** on the 3-MCSE part; within δ |
 | cluster bootstrap BCa coverage (G = 30, m = 10, ICC .2, R = 1000) | 0.932 (2.6 MCSE) | – | PASS (respondent bootstrap on the same data: 0.917, shows why clustering matters) |
-| ω BCa coverage (R = 500, B = 1000) | see final message | | |
+| ω BCa coverage (R = 500, B = 1000; reduced, declared) | 0.938 (1.2 MCSE) | 0.932 (1.8 MCSE) | PASS (criterion 0.0292 for R = 500) |
+| ω point bias (secondary, not gated) | −0.0031 (2.3 MCSE) | −0.0004 (0.5 MCSE) | within δ |
+| ω invalid replicates (Heywood / nonconvergence) | 528 of 500 000 (0.11 %) | 0 | no interval withheld |
 
 The α bias "failure": sample α is a biased estimator of population α; its exact expectation under the DGP is
 1 − (1 − α)(n − 1)/(n − 3) (Feldt 1965) = 0.809474 (n = 100) / 0.812063 (n = 300); the simulated means 0.809276 and
@@ -217,7 +219,9 @@ Integrator issues from teaching:
    an owner may want "empty cells allowed in ML (no correction)" instead. Not changed.
 2. R03: no `bifactorQ` (oblique) route (no unique ω_h variance decomposition); no interval for ω_h.
 3. Omega MC calibration ran with R = 500 datasets and B = 1000 per n (run time), not R = 2000 / B = 2000; declared
-   before the run.
+   before the run (coverage MCSE ≈ 0.0097 instead of 0.0049). Passed at that precision; a full-size run is open.
+8. Alpha point-bias MC check FAIL as predeclared (known Feldt finite-sample bias of sample alpha; §5) — needs a
+   disposition of the criterion, not of the estimator.
 4. R06 BCa bootstrap is slow (jackknife re-estimates the polychoric matrix n times: ~4.5 min for n = 2000, B = 200);
    default interval for R06 is "none".
 5. Score definition step of R10 records the confirmed version and points to A's Score definition tool; direct
