@@ -36,3 +36,29 @@ def test_INT3_mi_inherited_pooled_record_routes_unchanged():
     assert render.routes_for_result(res) == ["mi:MI-R05", "mi:MI09", "mi:MI08"]
     res = NS(kind="mi_pooled", inputs={"production_key": "t_one_sample", "route_id": "MI-R01"})
     assert render.routes_for_result(res) == ["mi:MI-R01", "mi:MI09", "mi:MI08"]
+
+
+# ---------------------------------------------------------------------------------------------- task 1: AMD example
+
+def test_INT3_amd_worked_example_registered_with_the_independent_reference():
+    import hashlib
+    import json
+    from pathlib import Path
+
+    from statexplore.teaching_library import examples as X
+    from statexplore.teaching_library import examples_amd as XA
+    from statexplore.teaching_library import load
+
+    fx = Path(__file__).parent / "fixtures" / "v160"
+    reg = json.loads((fx / "PF127_registry" / "REGISTRY.json").read_text(encoding="utf-8"))
+    meta = reg["references"]["PF127_amd_teaching/examples_expected.json"]
+    raw = (fx / "PF127_amd_teaching" / "examples_expected.json").read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == meta["sha256"] and meta["examples"] == ["ex.V01"]
+    ref = json.loads(raw)["ex.V01"]
+    e = X.EXAMPLES["ex.V01"]
+    assert e.key == "amd_structured_search" and e.lesson == "method.V01" and e.dataset in reg["datasets"]
+    assert "ex.V01" in load().lesson("method.V01")["examples"]
+    assert X.expected()["ex.V01"] == ref and {c.name for c in X.checks("ex.V01")} == set(ref)
+    assert ref["selected"] == 4 and ref["n"] == 269                       # piecewise + random slope, all 269 rows
+    assert XA.SPEC["method"] == "ML" and XA.SPEC["rule"] == "AIC"
+    assert X.run_example.__module__ == X.__name__ and "ex.V01" in XA.RUN   # dispatched to the discovery route

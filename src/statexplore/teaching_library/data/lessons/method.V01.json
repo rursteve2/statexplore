@@ -185,7 +185,9 @@
   "code": {
     "method_id": null
   },
-  "examples": [],
+  "examples": [
+    "ex.V01"
+  ],
   "simulations": [],
   "exercises": [
     "exr.V01.delta",

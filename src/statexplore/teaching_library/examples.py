@@ -679,3 +679,20 @@ from .examples_med import register as _register_med  # noqa: E402
 
 _register_med(_add, _v, _steps, _CHECKS, TOLERANCE)
 EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})
+
+# v1.6.0 integration round 3 (ifix3): the Structured Model Discovery worked example (teaching_library/examples_amd.py);
+# ex.V01 runs discovery.amd16.run_search (examples_amd.run), every other example the route above.
+from .examples_amd import RUN as _AMD_RUN  # noqa: E402
+from .examples_amd import register as _register_amd  # noqa: E402
+from .examples_amd import run as _run_amd  # noqa: E402
+
+_register_amd(_add, _v, _steps, _CHECKS, TOLERANCE)
+EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})
+_run_example_v160 = run_example
+
+
+def run_example(e: WorkedExample, session: Any, folder: Any) -> Any:  # noqa: F811
+    """run_example of every surface above, plus the Structured Model Discovery example (``_AMD_RUN``)."""
+    if e.id in _AMD_RUN:
+        return _run_amd(e, session, folder)
+    return _run_example_v160(e, session, folder)

@@ -53,6 +53,10 @@
     "PF127_med_teaching/examples_expected.json": {
       "script": "PF127_med_teaching/examples_reference.R", "workstream": "G (med)",
       "examples": ["ex.M01", "ex.M05"],
-      "sha256": "de71953c82b6176d9ee0559efca21fcf4e2342cc2ef9d56e7d4d4187f5824b31"}
+      "sha256": "de71953c82b6176d9ee0559efca21fcf4e2342cc2ef9d56e7d4d4187f5824b31"},
+    "PF127_amd_teaching/examples_expected.json": {
+      "script": "PF127_amd_teaching/examples_reference.R", "workstream": "ifix3 (amd, V routes)",
+      "examples": ["ex.V01"],
+      "sha256": "8c033a5d7739da2dd25f373c863be834c4bbb0edde9d3da0f007437fd34a6d1d"}
   }
 }
