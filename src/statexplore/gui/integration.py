@@ -89,3 +89,58 @@ def attach(page: Any, title: str) -> ResultLinks | None:
     lay.addWidget(bar)
     page.result_links = bar
     return bar
+
+
+# ---- entry points from inherited workspaces (02 / 07 integration: Screening, Research Design, AMD) ----------------------
+# Each link only SHOWS the v1.6.0 workspace (nothing is transferred, preselected or fitted); the inherited page's own
+# controls and outputs are unchanged (the bar is added below them by the main window).
+RELATED = {
+    "Research Design": [("Simulation Power", "Power of a clustered / longitudinal analysis by refitting it to simulated "
+                         "data (Monte Carlo uncertainty, power curves), and precision planning for ICC, alpha, kappa and "
+                         "limits of agreement.")],
+    "Automated Model Discovery": [("Structured Model Discovery", "Compare a declared roster of random-effect, growth or "
+                                   "residual-covariance structures for mixed models on the same sample and likelihood, "
+                                   "with grouped / forward validation.")],
+    "Statistical Screening": [("Structured Mixed Models", "Screening tests each association on independent rows; for "
+                               "clustered or repeated outcomes (including counts and skewed positive outcomes) fit a "
+                               "structured mixed model instead.")],
+}
+
+
+class RelatedWorkspaces(QWidget):
+    def __init__(self, state: Any, origin: str, items: list[tuple[str, str]]) -> None:
+        from .widgets.layout import FlowLayout
+
+        super().__init__()
+        self.state, self.origin = state, origin
+        self.setObjectName("relatedWorkspaces")
+        outer = QHBoxLayout(self)
+        outer.setContentsMargins(0, 2, 0, 0)
+        holder = QWidget()
+        flow = FlowLayout(holder)
+        lab = QLabel("Related v1.6.0 workspace:")
+        lab.setObjectName("hint")
+        flow.addWidget(lab)
+        self.buttons: dict[str, QPushButton] = {}
+        for title, why in items:
+            b = QPushButton(f"Open {title}")
+            b.setToolTip(why + " Nothing is transferred or fitted.")
+            b.setAccessibleDescription(why)
+            b.clicked.connect(lambda _c=False, t=title: self.open(t))
+            self.buttons[title] = b
+            flow.addWidget(b)
+        outer.addWidget(holder, 1)
+
+    def open(self, title: str) -> None:
+        self.state.open_preconfigured.emit(title, {"page": title, "key": "", "estimator": ""})
+
+
+def attach_related(page: Any, origin: str, available: set[str]) -> RelatedWorkspaces | None:
+    items = [(t, why) for t, why in RELATED.get(origin, []) if t in available]
+    lay = page.layout() if hasattr(page, "layout") else None
+    if not items or not isinstance(lay, QBoxLayout):
+        return None
+    bar = RelatedWorkspaces(page.state, origin, items)
+    lay.addWidget(bar)
+    page.related_workspaces = bar
+    return bar
