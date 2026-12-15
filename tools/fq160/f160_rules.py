@@ -12,7 +12,7 @@ Contents
     test files later is a data change, not a rule change.
   * acceptance kit SX-ACC-1.6.0-1: the sealed SX-ACC-1.5.1-1 contract (408 checks, 12 measurements) unchanged with the
     OWN-160-14 fixture substitution (50 / 52D -> 50S / 52S, same check ids) + exactly one new case V16 (V16_IDS).
-  * ATA / runtime references of v1.6.0: adapter 0.11.0, ATA-CONTRACT-1.10.0 = 43 inherited cases + ATA-220..224 (48),
+  * ATA / runtime references of v1.6.0: adapter 0.11.0, ATA-CONTRACT-1.10.0 = 43 inherited cases + ATA-220..227 (51),
     2 refusal cases, 32 A3 routes, 55 anchors; runtime rule CANDIDATE_INVENTORY_1.6.0, 159 packages.
   * dispositions: performance and offline are REQUIRED (OWN-160-03 / -12, OWN-160-02); the v1.5.1 deferrals do not carry.
   * declared-skip rule: every skip of the suite of record must be a predeclared node id with a justification of an
@@ -114,8 +114,13 @@ INHERITED_CHECKS, INHERITED_MEASUREMENTS = 408, 12
 V16_IDS = (['V16.fixtures'] + [f'V16.{f}.{k}' for f in ('rel', 'agree', 'fa', 'mixed', 'long')
                                for k in ('result', 'typed', 'refusal', 'report', 'edu')]
            + ['V16.gui.workspaces', 'V16.gui.fa_refusal', 'V16.lineage.stale', 'V16.power.cancel', 'V16.runtime.glmmadaptive'])
-NEW_CASES = ['V16']
-PENDING_CASES = ['G16', 'I16', 'A16']             # reserved (contract.PENDING_CASES); never required while pending
+# round 2 (G / I / V merged): G16 / I16 / A16 (+ W16 workspace workflows when wired); ids exactly as below, in order
+NEW_CASE_IDS = {'V16': V16_IDS,
+                'G16': ['G16.result', 'G16.typed', 'G16.refusal', 'G16.report', 'G16.edu'],
+                'I16': ['I16.result', 'I16.reader', 'I16.display', 'I16.refusal'],
+                'A16': ['A16.partitions', 'A16.refusal']}
+NEW_CASES = list(NEW_CASE_IDS)
+PENDING_CASES: list = []                          # nothing reserved any more
 FIXTURE_SUBSTITUTION = {   # OWN-160-14: new id -> (inherited id, inherited SHA-256); the new SHA-256 is bound from the kit
     'StatExplore_Test50S_Reproducibility.sxp': ('StatExplore_Test50_Reproducibility.sxp',
                                                 '2a1733cb0f1f60773a9856707b2fb93e496f1be53b39094acb1362251aa99ad4'),
@@ -153,16 +158,17 @@ def check_acceptance_contract(new: dict, inherited: dict) -> dict:
         if cf != inherited['case_fixtures']:
             refuse('CONTRACT_MISMATCH', 'case fixture lists differ beyond the OWN-160-14 substitution')
     added = [c for c in inv if c not in inherited['inventory']]
-    if added != NEW_CASES:
+    if added != NEW_CASES:   # contract order
         refuse('CONTRACT_MISMATCH', f'new cases {added} differ from the predeclared {NEW_CASES}')
-    if list(inv['V16']) != V16_IDS:
-        refuse('CONTRACT_MISMATCH', f'V16 ids differ: missing {sorted(set(V16_IDS) - set(inv["V16"]))}, extra {sorted(set(inv["V16"]) - set(V16_IDS))}')
-    if meas.get('V16'):
-        refuse('CONTRACT_MISMATCH', 'V16 declares measurements (predeclared: none)')
+    for c, ids in NEW_CASE_IDS.items():
+        if list(inv[c]) != list(ids):
+            refuse('CONTRACT_MISMATCH', f'{c} ids differ: missing {sorted(set(ids) - set(inv[c]))}, extra {sorted(set(inv[c]) - set(ids))}')
+        if meas.get(c):
+            refuse('CONTRACT_MISMATCH', f'{c} declares measurements (predeclared: none)')
     if set(PENDING_CASES) & set(inv):
         refuse('CONTRACT_MISMATCH', 'a reserved case is in the inventory without a contract revision')
     return {'checks': sum(map(len, inv.values())), 'measurements': sum(map(len, meas.values())),
-            'inherited_checks': INHERITED_CHECKS, 'new': {'V16': len(V16_IDS)}}
+            'inherited_checks': INHERITED_CHECKS, 'new': {c: len(ids) for c, ids in NEW_CASE_IDS.items()}}
 
 
 def contract_from_module(contract) -> dict:
@@ -174,8 +180,8 @@ def contract_from_module(contract) -> dict:
 
 
 # ----------------------------------------------------------------------------------------------- ATA / runtime
-ATA_REFERENCE = {'adapter': '0.11.0', 'contract': 'ATA-CONTRACT-1.10.0', 'cases': 48, 'refusal_cases': ['ATA-R01', 'ATA-R02'],
-                 'gui_cases': 32, 'anchors': 55, 'new_cases': ['ATA-220', 'ATA-221', 'ATA-222', 'ATA-223', 'ATA-224'],
+ATA_REFERENCE = {'adapter': '0.11.0', 'contract': 'ATA-CONTRACT-1.10.0', 'cases': 51, 'refusal_cases': ['ATA-R01', 'ATA-R02'],
+                 'gui_cases': 32, 'anchors': 55, 'new_cases': ['ATA-220', 'ATA-221', 'ATA-222', 'ATA-223', 'ATA-224', 'ATA-225', 'ATA-226', 'ATA-227'],
                  'runtime_rule': 'CANDIDATE_INVENTORY_1.6.0', 'packages': 159, 'pilot_kit_dir': 'StatExplore-1.6.0-ATA-Pilot-Kit',
                  'inherited_configured_inventory': 429}
 RUNTIME_ADDITION = {'GLMMadaptive': '0.9-9'}       # the only new R package (OWN-160-05)

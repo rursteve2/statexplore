@@ -1,39 +1,30 @@
-"""Bind / seal runner 1.0.0-F160.0 to the frozen v1.6.0 candidate (successor of tools/bind_f151.py; same principles).
+"""Bind / seal runner 1.0.0-F160.0 to the frozen v1.6.0 candidate (run in the ASSEMBLED runner folder: mk_runner.py writes
+an UNBOUND BINDING_F160.json in the inherited F151 layout, which every ported stage reads).
 
-    python bind_f160.py <subcommand> [options]          (run in the assembled runner folder; BINDING_F160.json there)
+    python bind_f160.py <subcommand> [options]
 
-Principles (inherited): every value is computed from artifacts, cross-checked, then BINDING_F160.json is written ONCE at
-the end of a subcommand; a refusal prints REFUSED[<reason>] and writes nothing; a bound value is never replaced by a
-different one (that is a REBIND: start from a fresh runner copy and record why); re-running with the same artifacts
-changes nothing; the application is never run; git is read-only.
+Principles (inherited from bind_f151): values are computed from artifacts and cross-checked; BINDING_F160.json and any
+contract file are written ONCE at the end of a subcommand; a refusal prints REFUSED[<reason>] and writes nothing; a
+bound value is never replaced by a different one (REBIND refused: start from a fresh runner copy); git is read-only; the
+application is never run.
 
-Subcommands (dependency order; `coverage` lists placeholder -> subcommand):
-  coverage                     placeholder table; must end "N placeholders; 0 without an owning subcommand"
-  hashes     --source Z --portable Z --kit Z --ata Z [--pf018 Z --pf018-public Z]
-                               archive names (predeclared) + SHA-256, the exe / Rscript / _build.json members
-  provenance --source Z --portable Z --git <git command> --repo <repo>
-                               ZIP comment = build commit = _build.json commit; worker.R / packages.lock.json pins;
-                               ancestry: v1.5.1 2d8f5fd, v1.5.0 241076d, v1.4.0 fa919a9 are ancestors
-  acceptance --contract <candidate src/statexplore/acceptance/contract.py> --inherited <contracts/acceptance_f151.json>
-                               f160_rules.check_acceptance_contract; writes contracts/acceptance_f160.json (BOUND)
-  ata        --ata Z --pilot-run <ATA_Pilot_*.zip> --configured-recon <recon.json> --env-bat <private env.bat>
-                               adapter 0.11.0 / ATA-CONTRACT-1.10.0 / 48 cases / 2 refusals / 32 GUI / 55 anchors /
-                               CANDIDATE_INVENTORY_1.6.0; configured suite ACCOUNTED + RECONCILED (inherited 429 kept)
-  groups     --roster <roster.json> --declared <declared_skips.json>
-                               the frozen roster (roster_freeze.py) and the predeclared skips
-  perf       --session <session.json of sx_bench_frozen 1.1.0> --harness <tools/sx_bench_frozen.py>
-                               the 4 artifacts (official v1.4.0 / v1.5.0 / v1.5.1 hashes + this candidate), seed, blocks
-  offline    --contract <contracts/offline_f160.json bound copy>
-                               the program inventory of the candidate portable (f160_offline.py inventory)
-  seal                         SHA-256 of every contract file (refused while any has a placeholder)
-  evidence   --q1 <SX_F160_Q1_*.zip> --after-review
-                               the reviewed Q1 archive (Q2 then refuses any other)
-  status                       the remaining placeholders
+  coverage / status            remaining placeholders -> owning subcommand ("N placeholders; 0 without an owning subcommand")
+  hashes      --source Z --portable Z --kit Z --ata Z [--pf018 Z]
+  provenance  --source Z --portable Z --repo R [--git git]     ancestry 2d8f5fd (v1.5.1) + 241076d + fa919a9
+  inventory   --portable-dir D --ata-root <qa/ata_adapter of the candidate source> --a2-portable <Alpha.2 portable ZIP>
+  acceptance  --contract <candidate src/statexplore/acceptance/contract.py>
+  ata         --pilot-run <ATA_Pilot_*.zip> --configured-recon <recon.json> --env-bat <private env.bat>
+  groups      --collect <collect JSON of tools/collect_groups_f160.py> --declared <F160-SKIPS/1 JSON> --source-dir <src root>
+  recovery    --source-dir <candidate source root>
+  perf        --session <sx_bench_frozen 1.1.0 session.json> --source-dir <src root> --calibration <PERFNEW calibration JSON>
+  offline     --contract <bound offline_f160.json>
+  seal        contract files -> SHA-256
+  evidence    --q1 <SX_F160_Q1_*.zip> --after-review
 """
 from __future__ import annotations
 
 import argparse
-import ast
+import fnmatch
 import hashlib
 import json
 import subprocess
@@ -41,240 +32,289 @@ import sys
 import zipfile
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
 import f160_rules as R  # noqa: E402
 
 MARK = '@@UNBOUND'
-BINDING = HERE / 'BINDING_F160.json'
-OWNERS = {  # placeholder path prefix -> owning subcommand
-    'inputs.': 'hashes', 'runtime.': 'hashes', 'candidate.build_commit': 'provenance', 'candidate.src_digest': 'provenance',
-    'candidate.ancestry_checked': 'provenance', 'acceptance_kit.': 'acceptance', 'ata.': 'ata', 'source_suites.': 'groups',
-    'perf.': 'perf', 'offline.': 'offline', 'contract_files.': 'seal', 'evidence.': 'evidence'}
+BF = ROOT / 'BINDING_F160.json'
+TYPE = 'StatExplore final qualification binding'
+OWNERS = {'candidate.': 'provenance', 'inputs.pf018': 'hashes (--pf018)', 'inputs.': 'hashes', 'runtime.': 'hashes',
+          'runtime_inventory.portable_files': 'hashes', 'runtime_inventory.': 'inventory', 'acceptance_kit.': 'acceptance',
+          'ata.': 'ata', 'source_suites.of_record_note': 'groups', 'source_suites.total_nodes': 'groups',
+          'source_suites.developer_declared_skips': 'groups', 'source_suites.': 'seal', 'contract_files.': 'seal',
+          'perf.': 'perf', 'offline.': 'offline', 'evidence.': 'evidence'}
+FNV_NOTE = 'FNV-1a 64 over the node ids in UTF-16 order (= b3_extra.fnv)'
+Q2_SUITES = {   # predeclared file selections of the two Q2-only v1.6 stages (substrings of tests/test_v160_*.py names)
+    'q2_v160_adversarial': ('refus', 'leakage', 'adverse', 'boundary', 'privacy_gate'),
+    'q2_v160_independent_seeds': ('calibrat', 'power_engine', 'efa_rng', 'mi_pmm'),
+}
 
 
-def skeleton() -> dict:
-    u = lambda what: f'{MARK}: {what}'  # noqa: E731
-    return {
-        'type': 'SX-FQ-BINDING', 'runner': R.VERSION, 'predecessor_runner': R.PREDECESSOR, 'binding_status': 'UNBOUND',
-        'placeholder_rule': f'values starting with {MARK} are placeholders; every real stage refuses while one it needs remains',
-        'candidate': {'version': R.CANDIDATE_VERSION, 'candidate_label_in_build_json': None, 'source_root': R.SOURCE_ROOT,
-                      'build_commit': u('provenance'), 'src_digest': u('provenance'), 'ancestors': R.ANCESTORS,
-                      'ancestry_checked': u('provenance'), 'source_pins': R.SOURCE_PINS},
-        'inputs': {k: {'name': n, 'sha256': u('hashes')} for k, n in R.ARCHIVES.items()},
-        'runtime': {'StatExplore.exe': u('hashes'), 'R/bin/x64/Rscript.exe': u('hashes'), '_internal/statexplore/_build.json': u('hashes')},
-        'acceptance_kit': {'contract': R.ACCEPTANCE_CONTRACT, 'inherited_contract': R.INHERITED_ACCEPTANCE,
-                           'inherited_contract_file': 'contracts/acceptance_f151.json', 'checks': u('acceptance'),
-                           'measurements': u('acceptance'), 'new_cases': R.NEW_CASES, 'v16_ids': R.V16_IDS,
-                           'fixture_substitution': {k: list(v) for k, v in R.FIXTURE_SUBSTITUTION.items()}},
-        'ata': {**R.ATA_REFERENCE, 'kit_sha256': u('ata'), 'pilot_run_sha256': u('ata'), 'runtime_files_verified': u('ata'),
-                'configured_testcases': u('ata'), 'configured_subtests': u('ata'), 'configured_env_bat_sha256': u('ata')},
-        'source_suites': {'stages': R.SOURCE_STAGES + [R.ATA_SUITE_STAGE], 'roster_sha256': u('groups'), 'total_nodes': u('groups'),
-                          'tree_sha256': u('groups'), 'declared_skips_sha256': u('groups'), 'declared_skips': u('groups')},
-        'perf': {'disposition': R.DISPOSITIONS['perf'], 'harness': 'SX-BENCH-FROZEN 1.1.0', 'harness_sha256': u('perf'),
-                 'session_sha256': u('perf'), 'seed': 20261214, 'warmups': 2, 'repeats': 20, 'artifacts': u('perf')},
-        'offline': {'disposition': R.DISPOSITIONS['offline'], 'contract_sha256': u('offline'), 'programs': u('offline')},
-        'contract_files': {'contracts/acceptance_f160.json': u('seal'), 'contracts/stage_inventory_f160.json': u('seal'),
-                           'contracts/offline_f160.json': u('seal'), 'contracts/declared_skips_f160.json': u('seal')},
-        'evidence': {'q1_zip_name': u('evidence'), 'q1_zip_sha256': u('evidence')}}
+def refuse(reason: str, detail: str):
+    raise R.Refused(reason, detail)
 
 
-def placeholders(obj, prefix='') -> list[str]:
-    if isinstance(obj, dict):
-        return [p for k, v in obj.items() for p in placeholders(v, f'{prefix}{k}.')]
-    if isinstance(obj, list):
-        return [p for i, v in enumerate(obj) for p in placeholders(v, f'{prefix}{i}.')]
-    return [prefix[:-1]] if isinstance(obj, str) and obj.startswith(MARK) else []
+def need(ok, detail, reason='CONTRACT_MISMATCH'):
+    if not ok:
+        refuse(reason, detail)
 
 
-def owner(path: str) -> str | None:
-    return next((s for p, s in OWNERS.items() if path.startswith(p) or path == p), None)
+def placeholders(o, p='') -> list[str]:
+    if isinstance(o, dict):
+        return [x for k, v in o.items() for x in placeholders(v, f'{p}{k}.')]
+    if isinstance(o, list):
+        return [x for i, v in enumerate(o) for x in placeholders(v, f'{p}{i}.')]
+    return [p[:-1]] if isinstance(o, str) and o.startswith(MARK) else []
 
 
-def load(path=BINDING) -> dict:
-    if not path.is_file():
-        return skeleton()
-    b = json.loads(path.read_text(encoding='utf-8'))
-    if b.get('runner') != R.VERSION:
-        R.refuse('BINDING_MALFORMED', f'{path.name} is a binding of runner {b.get("runner")}, not {R.VERSION}')
+def owner(path: str):
+    return next((s for k, s in OWNERS.items() if path.startswith(k)), None)
+
+
+def load() -> dict:
+    need(BF.is_file(), f'{BF.name} missing (assemble the runner with mk_runner.py)', 'BINDING_MALFORMED')
+    b = json.loads(BF.read_text(encoding='utf-8'))
+    need(b.get('type') == TYPE and b.get('runner') == R.VERSION, f'{BF.name} is not an F160 binding', 'BINDING_MALFORMED')
     return b
 
 
 def put(b: dict, dotted: str, value):
-    """Set a placeholder; an already bound DIFFERENT value is a rebind (refused); the same value is a no-op."""
     keys = dotted.split('.'); d = b
     for k in keys[:-1]:
-        d = d[k]
-    old = d[keys[-1]]
-    if isinstance(old, str) and old.startswith(MARK):
+        d = d.setdefault(k, {})
+    old = d.get(keys[-1])
+    if old is None or (isinstance(old, str) and old.startswith(MARK)):
         d[keys[-1]] = value
     elif old != value:
-        R.refuse('REBIND', f'{dotted} is bound to {str(old)[:40]!r}; refusing {str(value)[:40]!r} (start from a fresh runner copy)')
+        refuse('REBIND', f'{dotted} is bound to {str(old)[:40]!r}; refusing {str(value)[:40]!r} (start from a fresh runner copy)')
 
 
-def save(b: dict, path=BINDING):
+def dump_bytes(o) -> bytes:
+    return (json.dumps(o, indent=1, sort_keys=True) + '\n').encode('utf-8')
+
+
+def commit(b: dict, files: dict | None = None):
+    """Write the contract files and the binding once (everything was computed before)."""
+    for rel, data in (files or {}).items():
+        p = ROOT / rel
+        if p.is_file() and MARK not in p.read_text(encoding='utf-8') and p.read_bytes() != data:
+            refuse('REBIND', f'{rel} is already bound with other bytes')
+    for rel, data in (files or {}).items():
+        (ROOT / rel).parent.mkdir(parents=True, exist_ok=True); (ROOT / rel).write_bytes(data)
     b['binding_status'] = 'BOUND' if not placeholders(b) else 'PARTIAL'
-    path.write_text(json.dumps(b, indent=1, sort_keys=False) + '\n', encoding='utf-8')
+    BF.write_text(json.dumps(b, indent=1) + '\n', encoding='utf-8')
 
 
-def zsha(z: zipfile.ZipFile, suffix: str) -> tuple[str, bytes]:
+def zmember(z, suffix):
     names = [n for n in z.namelist() if n.endswith(suffix)]
-    if len(names) != 1:
-        R.refuse('ARCHIVE_HASH_MISMATCH', f'{suffix}: {len(names)} members')
-    data = z.read(names[0]); return hashlib.sha256(data).hexdigest(), data
+    need(len(names) == 1, f'{suffix}: {len(names)} members', 'ARCHIVE_HASH_MISMATCH')
+    return z.read(names[0])
 
 
-# ------------------------------------------------------------------------------------------------ subcommands
+def fnv(ids):
+    h = 14695981039346656037
+    for byte in ('\n'.join(sorted(ids, key=lambda x: x.encode('utf-16-be', errors='surrogatepass'))) + '\n').encode('utf-8'):
+        h = ((h ^ byte) * 1099511628211) & ((1 << 64) - 1)
+    return f'{h:016x}'
+
+
+# ---------------------------------------------------------------------------------------------------- subcommands
 def cmd_hashes(b, a):
-    for key, p in (('source', a.source), ('portable', a.portable), ('kit', a.kit), ('ata', a.ata), ('pf018', a.pf018),
-                   ('pf018_public', a.pf018_public)):
+    for key, p in (('source', a.source), ('portable', a.portable), ('acceptance_fixtures', a.kit), ('ata', a.ata), ('pf018', a.pf018)):
         if p is None:
             continue
-        if p.name != R.ARCHIVES[key]:
-            R.refuse('ARCHIVE_HASH_MISMATCH', f'{p.name} is not the predeclared {R.ARCHIVES[key]}')
+        need(p.name == b['inputs'][key]['name'], f'{p.name} is not the predeclared {b["inputs"][key]["name"]}', 'ARCHIVE_HASH_MISMATCH')
         put(b, f'inputs.{key}.sha256', R.sha(p))
     with zipfile.ZipFile(a.portable) as z:
-        for member in ('StatExplore.exe', 'R/bin/x64/Rscript.exe', '_internal/statexplore/_build.json'):
-            h, data = zsha(z, 'StatExplore/' + member)
-            put(b, f'runtime.{member}', h)
-        bj = json.loads(data.decode('utf-8'))
-        if bj.get('version') != R.CANDIDATE_VERSION or bj.get('candidate') is not None or bj.get('clean') is not True:
-            R.refuse('CONTRACT_MISMATCH', f'_build.json version {bj.get("version")} candidate {bj.get("candidate")} clean {bj.get("clean")}')
+        for rel in [k for k in b['runtime'] if k != '_internal/statexplore/r/worker.R']:
+            put(b, f'runtime.{rel}', hashlib.sha256(zmember(z, 'StatExplore/' + rel)).hexdigest())
+        need(hashlib.sha256(zmember(z, 'StatExplore/_internal/statexplore/r/worker.R')).hexdigest() == b['runtime']['_internal/statexplore/r/worker.R'],
+             'bundled worker.R differs from the predeclared pin', 'RUNTIME_HASH_MISMATCH')
+        bj = json.loads(zmember(z, 'StatExplore/_internal/statexplore/_build.json'))
+        need(bj.get('version') == R.CANDIDATE_VERSION and bj.get('candidate') is None and bj.get('clean') is True,
+             f'_build.json version {bj.get("version")} candidate {bj.get("candidate")} clean {bj.get("clean")}')
+        put(b, 'runtime_inventory.portable_files', len([i for i in z.infolist() if not i.is_dir()]))
 
 
 def cmd_provenance(b, a):
     with zipfile.ZipFile(a.source) as z:
-        commit = z.comment.decode('ascii', 'replace').strip()
-        for rel, pre in R.SOURCE_PINS.items():
-            if not hashlib.sha256(z.read(f'{R.SOURCE_ROOT}/{rel}')).hexdigest().startswith(pre):
-                R.refuse('RUNTIME_HASH_MISMATCH', f'{rel} differs from its predeclared pin {pre}')
+        commit_id = z.comment.decode('ascii', 'replace').strip()
+        for rel, h in b['candidate']['source_pins'].items():
+            need(hashlib.sha256(z.read(f'{R.SOURCE_ROOT}/{rel}')).hexdigest() == h, f'{rel} differs from its predeclared pin', 'RUNTIME_HASH_MISMATCH')
     with zipfile.ZipFile(a.portable) as z:
-        bj = json.loads(z.read('StatExplore/_internal/statexplore/_build.json').decode('utf-8'))
-    if not commit or bj.get('commit', '')[:12] != commit[:12]:
-        R.refuse('CONTRACT_MISMATCH', f'source ZIP comment {commit[:12]!r} != _build.json commit {bj.get("commit", "")[:12]!r}')
-    full = subprocess.run(a.git.split() + ['-C', str(a.repo), 'rev-parse', commit], capture_output=True, text=True).stdout.strip()
-    for tag, anc in R.ANCESTORS.items():
-        rc = subprocess.run(a.git.split() + ['-C', str(a.repo), 'merge-base', '--is-ancestor', anc, full], capture_output=True).returncode
-        if rc != 0:
-            R.refuse('CONTRACT_MISMATCH', f'{tag} {anc[:12]} is not an ancestor of the build {full[:12]} (rc {rc})')
-    put(b, 'candidate.build_commit', full); put(b, 'candidate.src_digest', bj.get('src_digest'))
-    put(b, 'candidate.ancestry_checked', sorted(R.ANCESTORS))
+        bj = json.loads(zmember(z, 'StatExplore/_internal/statexplore/_build.json'))
+    need(len(commit_id) == 40 and bj.get('commit', '')[:12] == commit_id[:12], f'source ZIP comment {commit_id[:12]!r} != _build.json commit')
+    for anc in [b['candidate']['baseline_build_commit']] + list(b['candidate']['additional_ancestors']):
+        rc = subprocess.run(a.git.split() + ['-C', str(a.repo), 'merge-base', '--is-ancestor', anc, commit_id], capture_output=True).returncode
+        need(rc == 0, f'{anc[:12]} is not an ancestor of the build {commit_id[:12]}')
+    put(b, 'candidate.build_commit', commit_id); put(b, 'candidate.src_digest', bj.get('src_digest'))
+    put(b, 'candidate.src_digest_files', bj.get('src_files')); put(b, 'candidate.ancestry_checked', True)
 
 
-def _contract_module(path: Path):
-    import importlib.util
-    spec = importlib.util.spec_from_file_location('candidate_contract', path)
-    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)   # the contract module is data + stdlib only
-    return m
+def cmd_inventory(b, a):
+    sys.path.insert(0, str(a.ata_root))
+    from controller import runtime as RT
+    need(RT.RULE_CURRENT == b['runtime_inventory']['rule'] and RT.INVENTORY_BOUND_160 is True,
+         f'the candidate adapter rule {RT.RULE_CURRENT} / bound {RT.INVENTORY_BOUND_160} is not the bound 1.6.0 rule')
+    n = RT.verify_candidate(a.a2_portable, a.portable_dir / 'R/bin/x64/Rscript.exe', a.portable_dir / 'rlib', RT.RULE_CURRENT)
+    inv = RT.inventory(RT.RULE_CURRENT)
+    need(len(inv['packages']) == b['runtime_inventory']['packages'], f'{len(inv["packages"])} packages, predeclared {b["runtime_inventory"]["packages"]}')
+    put(b, 'runtime_inventory.files', n); put(b, 'runtime_inventory.sha256', RT.INVENTORY_PIN_160)
 
 
 def cmd_acceptance(b, a):
-    new = R.contract_from_module(_contract_module(a.contract))
-    inh = json.loads(a.inherited.read_text(encoding='utf-8'))
-    inh.setdefault('case_fixtures', None)
-    if inh.get('case_fixtures') is None:
-        inh.pop('case_fixtures'); new_cf = new.pop('case_fixtures')
-    else:
-        new_cf = None
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('candidate_contract', a.contract)
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    new = R.contract_from_module(m)
+    K = b['acceptance_kit']
+    need(R.sha(ROOT / K['inherited_contract_file']) == K['inherited_contract_sha256'], 'the inherited sealed SX-ACC-1.5.1-1 contract file changed')
+    inh = json.loads((ROOT / K['inherited_contract_file']).read_text(encoding='utf-8'))
+    cf = new.pop('case_fixtures'); new.pop('case_order', None)
     res = R.check_acceptance_contract(new, inh)
-    if new_cf is not None:
-        new['case_fixtures'] = new_cf
+    need(res['checks'] == K['expected_checks'], f'{res["checks"]} checks, predeclared {K["expected_checks"]}')
     put(b, 'acceptance_kit.checks', res['checks']); put(b, 'acceptance_kit.measurements', res['measurements'])
-    out = HERE / 'contracts' / 'acceptance_f160.json'
-    out.write_text(json.dumps({'status': 'BOUND', **new}, indent=1, sort_keys=True) + '\n', encoding='utf-8')
+    return {'contracts/acceptance_f160.json': dump_bytes({'status': 'BOUND', **new, 'case_fixtures': cf})}
 
 
 def cmd_ata(b, a):
-    A = R.ATA_REFERENCE
-    put(b, 'ata.kit_sha256', R.sha(a.ata)); put(b, 'ata.pilot_run_sha256', R.sha(a.pilot_run))
+    A = b['ata']
     with zipfile.ZipFile(a.pilot_run) as z:
         m = json.loads(z.read('run_manifest.json')); s = json.loads(z.read('summary.json'))
-    if (m['adapter'], m['contract'], m['runtime_rule'], m['mode']) != (A['adapter'], A['contract'], A['runtime_rule'], 'FROZEN_QA_PILOT_UNACCEPTED_HOST'):
-        R.refuse('CONTRACT_MISMATCH', f'pilot run {m["adapter"]} / {m["contract"]} / {m["runtime_rule"]} / {m["mode"]}')
-    ids = [x['case_id'] for x in s]
-    if len(ids) != A['cases'] or not set(A['new_cases']) <= set(ids):
-        R.refuse('CONTRACT_MISMATCH', f'pilot planned {len(ids)} cases')
-    st = {x['case_id']: x['status'] for x in s}
-    bad = [c for c, v in st.items() if v != ('REFUSAL_PASS' if c in A['refusal_cases'] else 'CONTRACT_PASS')]
-    gui = [x['case_id'] for x in s if x.get('gui', {}).get('status') == 'GUI_PASS']
-    if bad or len(gui) != A['gui_cases']:
-        R.refuse('CONTRACT_MISMATCH', f'pilot not all pass: {bad[:5]}; GUI_PASS {len(gui)}')
+    need((m['adapter'], m['contract'], m['runtime_rule'], m['mode']) == (A['adapter'], A['contract'], A['runtime_rule'], 'FROZEN_QA_PILOT_UNACCEPTED_HOST'),
+         f'pilot run {m["adapter"]} / {m["contract"]} / {m["runtime_rule"]} / {m["mode"]}')
+    need([x['case_id'] for x in s] == A['cases'], 'pilot case roster differs from the bound one')
+    bad = [x['case_id'] for x in s if x['status'] != ('REFUSAL_PASS' if x['case_id'] in A['refusal_cases'] else 'CONTRACT_PASS')]
+    gui = [x['case_id'] for x in s if (x.get('gui') or {}).get('status') == 'GUI_PASS']
+    need(not bad and gui == A['gui_cases'], f'pilot not all pass {bad[:5]} / GUI {len(gui)}')
+    need(m['runtime_files_verified'] == b['runtime_inventory']['files'], 'pilot runtime files != bound inventory')
     put(b, 'ata.runtime_files_verified', m['runtime_files_verified'])
     rec = json.loads(a.configured_recon.read_text(encoding='utf-8'))
-    if rec.get('status') not in ('ACCOUNTED', 'RECONCILED') or rec.get('testcases', 0) < A['inherited_configured_inventory']:
-        R.refuse('CONTRACT_MISMATCH', f'configured suite {rec.get("status")} {rec.get("testcases")} (inherited inventory {A["inherited_configured_inventory"]})')
-    put(b, 'ata.configured_testcases', rec['testcases']); put(b, 'ata.configured_subtests', rec.get('subtests', 0))
-    text = a.env_bat.read_text(encoding='utf-8', errors='replace')
-    if 'set ATA_REQUIRE_FROZEN=1' not in text.replace('\r', ''):
-        R.refuse('CONTRACT_MISMATCH', 'env.bat does not set ATA_REQUIRE_FROZEN=1')
+    need(rec.get('status') in ('ACCOUNTED', 'RECONCILED') and int(rec.get('testcases', 0)) >= R.ATA_REFERENCE['inherited_configured_inventory'],
+         f'configured suite {rec.get("status")} {rec.get("testcases")}')
+    need('set ATA_REQUIRE_FROZEN=1' in a.env_bat.read_text(encoding='utf-8', errors='replace').replace('\r', ''), 'env.bat without ATA_REQUIRE_FROZEN=1')
+    put(b, 'ata.configured_testcases', int(rec['testcases'])); put(b, 'ata.configured_subtests', int(rec.get('subtests', 0)))
     put(b, 'ata.configured_env_bat_sha256', R.sha(a.env_bat))
 
 
+def groups_contracts(col: dict, decl: dict, src: Path) -> tuple[dict, dict, int, int]:
+    """(b3_source_groups, source_suites, total nodes, declared skips) from a collect JSON (tools/collect_groups_f160.py:
+    {stage: {exit, selected, canonical, excluded_real_data, files: {path: sha}}}) and the F160-SKIPS/1 declarations."""
+    R.check_suite_files({g: list(c.get('files', {})) for g, c in col.items()})
+    allnodes = sorted({n for c in col.values() for n in c['canonical'] + c['excluded_real_data']})
+    hit = R.match_skips(allnodes, decl, set(allnodes))
+    declared = {n: f'[{r["category"]}] {r["justification"]}' for n, r in hit['declared'].items()}
+    unmatched = [r['node'] for r in decl['skips'] if r['node'] not in allnodes and not any(fnmatch.fnmatchcase(n, r['node']) for n in allnodes)]
+    need(not unmatched, f'declared skip(s) matching no collected node: {unmatched[:5]}', 'ROSTER_INVALID')
+    groups = {'_status': 'BOUND', '_rule': 'tests/test_*.py except tests/test_v150_* / v151_* / v160_*, sorted, round-robin into 8 groups'}
+    suites = {'status': 'BOUND', 'rule': 'f160_rules.suite_stage: v150_* / v151_* (inherited) and v160_<ws> (new); every collected '
+                                          'node accounted (canonical + excluded real-data = tests, ' + FNV_NOTE + '); declared skips F160-SKIPS/1',
+              'suites': {}}
+    total = skips = 0
+    for g in R.SOURCE_STAGES:
+        c = col[g]
+        need(c['exit'] == 0 and len(c['selected']) == len(set(c['selected'])), f'{g}: collection failed or duplicate nodes')
+        ids = c['canonical'] + c['excluded_real_data']
+        spec = {'tests': len(ids), 'collection_fnv64': fnv(ids), 'files': c['files'], 'synthetic_canonical': c['canonical'],
+                'excluded_real_data': c['excluded_real_data']}
+        mine = {n: v for n, v in declared.items() if n.split('::', 1)[0] in c['files']}
+        total += len(ids); skips += len(mine)
+        if g.startswith('suite_g'):
+            groups[g] = {**spec, 'developer_declared_skips': len(mine)}
+        else:
+            suites['suites'][g] = {'file_rule': f'f160_rules.suite_stage -> {g}', **spec, 'declared_skips': mine}
+    for q, pats in Q2_SUITES.items():
+        files = {f: R.sha(src / f) for st in R.V160_STAGES for f in col[st]['files'] if any(p in f for p in pats)}
+        ids = [n for st in R.V160_STAGES for n in col[st]['canonical'] if n.split('::', 1)[0] in files]
+        suites['suites'][q] = {'file_rule': 'tests/test_v160_*{' + ','.join(pats) + '}* (predeclared Q2 repeat selection)', 'tests': len(ids),
+                               'collection_fnv64': fnv(ids), 'files': files, 'synthetic_canonical': ids, 'excluded_real_data': [],
+                               'declared_skips': {n: v for n, v in declared.items() if n in ids}}
+    return groups, suites, total, skips
+
+
 def cmd_groups(b, a):
-    r = json.loads(a.roster.read_text(encoding='utf-8'))
-    if r.get('runner') != R.VERSION or r.get('collect_errors') or r.get('declarations_matching_nothing') or r.get('mandatory_stages_empty'):
-        R.refuse('ROSTER_INVALID', 'not a clean frozen roster')
-    if sorted(r['stages']) != sorted(R.SOURCE_STAGES + [R.ATA_SUITE_STAGE]):
-        R.refuse('CONTRACT_MISMATCH', 'roster stages differ from the predeclared ones')
-    R.check_suite_files({s: v['files'] for s, v in r['stages'].items() if s != R.ATA_SUITE_STAGE})
-    if R.sha(a.declared) != r['declared_skips_sha256']:
-        R.refuse('ROSTER_MISMATCH', 'declared skips differ from the frozen ones')
-    d = R.load_declared(a.declared)
-    put(b, 'source_suites.roster_sha256', R.sha(a.roster)); put(b, 'source_suites.total_nodes', r['total'])
-    put(b, 'source_suites.tree_sha256', r['tree_sha256']); put(b, 'source_suites.declared_skips_sha256', R.sha(a.declared))
-    put(b, 'source_suites.declared_skips', len(d['skips']))
-    (HERE / 'contracts' / 'declared_skips_f160.json').write_bytes(a.declared.read_bytes())
+    col = json.loads(a.collect.read_text(encoding='utf-8'))
+    groups, suites, total, skips = groups_contracts(col, R.load_declared(a.declared), a.source_dir)
+    put(b, 'source_suites.total_nodes', total); put(b, 'source_suites.developer_declared_skips', skips)
+    put(b, 'source_suites.developer_declared_skips_of_record', skips)
+    put(b, 'source_suites.of_record_note', f'F160-SKIPS/1 roster {R.sha(a.declared)[:16]}: {skips} declared skips of {total} collected nodes')
+    return {'contracts/b3_source_groups_f160.json': dump_bytes(groups), 'contracts/source_suites_f160.json': dump_bytes(suites),
+            'contracts/declared_skips_f160.json': a.declared.read_bytes()}
+
+
+def cmd_recovery(b, a):
+    sk = json.loads((ROOT / 'contracts/q2_recovery_f151.json').read_text(encoding='utf-8'))
+    out = {'status': 'BOUND', 'base_nodes': sk['base_nodes'], 'files': {}, 'inherited_files_v140': sk['inherited_files_v140']}
+    for f in sk['inherited_files_v140']:
+        need((a.source_dir / f).is_file(), f'recovery test file {f} absent in the candidate')
+        out['files'][f] = R.sha(a.source_dir / f)
+    return {'contracts/q2_recovery_f160.json': dump_bytes(out)}
 
 
 def cmd_perf(b, a):
     s = json.loads(a.session.read_text(encoding='utf-8'))
-    if 'SX-BENCH-FROZEN 1.1.0' not in json.dumps(s)[:2000] and s.get('harness') != 'SX-BENCH-FROZEN 1.1.0':
-        R.refuse('CONTRACT_MISMATCH', 'the session was not written by SX-BENCH-FROZEN 1.1.0')
-    put(b, 'perf.harness_sha256', R.sha(a.harness)); put(b, 'perf.session_sha256', R.sha(a.session))
-    put(b, 'perf.artifacts', s.get('artifacts'))
+    need(b['perf']['harness'] in json.dumps(s)[:4000], 'the session was not written by ' + b['perf']['harness'])
+    cal = json.loads(a.calibration.read_text(encoding='utf-8'))
+    need(bool(cal.get('budgets')) and not cal.get('flags'), 'the new-workload calibration has no budgets or carries flags')
+    put(b, 'perf.harness_sha256', R.sha(a.source_dir / b['perf']['harness_file'])); put(b, 'perf.session_sha256', R.sha(a.session))
+    put(b, 'perf.artifacts', s.get('artifacts')); put(b, 'perf.new_workload_driver_sha256', R.sha(a.source_dir / b['perf']['new_workload_driver']))
+    put(b, 'perf.new_workload_calibration_sha256', R.sha(a.calibration)); put(b, 'perf.new_workload_budgets_calibrated', True)
+    return {'contracts/perf_f160.json': dump_bytes({'status': 'BOUND', 'session_sha256': R.sha(a.session), 'budgets': cal['budgets']})}
 
 
 def cmd_offline(b, a):
-    c = json.loads(a.contract.read_text(encoding='utf-8'))
-    if placeholders(c) or any(isinstance(v, str) and v.startswith(MARK) for v in json.dumps(c).split('"')):
-        R.refuse('UNBOUND_PLACEHOLDER', 'the offline contract still has placeholders')
-    put(b, 'offline.contract_sha256', R.sha(a.contract)); put(b, 'offline.programs', c.get('programs'))
-    (HERE / 'contracts' / 'offline_f160.json').write_bytes(a.contract.read_bytes())
+    data = a.contract.read_bytes()
+    need(MARK.encode() not in data, 'the offline contract still has placeholders', 'UNBOUND_PLACEHOLDER')
+    put(b, 'offline.contract_sha256', hashlib.sha256(data).hexdigest()); put(b, 'offline.programs', json.loads(data).get('programs'))
+    return {'contracts/offline_f160.json': data}
 
 
 def cmd_seal(b, a):
+    import mk_runner
+    inv = dump_bytes(mk_runner.stage_inventory())
+    p = ROOT / 'contracts/stage_inventory_f160.json'
+    need(not p.is_file() or p.read_bytes() == inv, 'contracts/stage_inventory_f160.json differs from the predeclared stage inventory')
     for rel in list(b['contract_files']):
-        p = HERE / rel
-        if not p.is_file():
-            R.refuse('UNBOUND_PLACEHOLDER', f'{rel} missing')
-        if MARK in p.read_text(encoding='utf-8'):
-            R.refuse('UNBOUND_PLACEHOLDER', f'{rel} still has a placeholder')
-        put(b, f'contract_files.{rel}', R.sha(p))
+        q = ROOT / rel
+        need(q.is_file() and MARK not in q.read_text(encoding='utf-8'), f'{rel} missing or still a skeleton', 'UNBOUND_PLACEHOLDER')
+        put(b, f'contract_files.{rel}', R.sha(q))
+    for key, rel in (('b3_source_groups_f160_sha256', 'contracts/b3_source_groups_f160.json'), ('source_suites_f160_sha256', 'contracts/source_suites_f160.json'),
+                     ('q2_recovery_f160_sha256', 'contracts/q2_recovery_f160.json')):
+        put(b, f'source_suites.{key}', R.sha(ROOT / rel))
 
 
 def cmd_evidence(b, a):
-    if not a.after_review:
-        R.refuse('BINDING_MALFORMED', 'evidence binds only after the Q1 review (--after-review)')
-    if not a.q1.name.startswith('SX_F160_Q1_'):
-        R.refuse('CONTRACT_MISMATCH', f'{a.q1.name} is not a Q1 archive of this runner')
+    need(a.after_review, 'evidence binds only after the Q1 review (--after-review)', 'BINDING_MALFORMED')
+    need(a.q1.name.startswith('SX_F160_Q1_'), f'{a.q1.name} is not a Q1 archive of this runner')
     put(b, 'evidence.q1_zip_name', a.q1.name); put(b, 'evidence.q1_zip_sha256', R.sha(a.q1))
+
+
+CMDS = {'hashes': cmd_hashes, 'provenance': cmd_provenance, 'inventory': cmd_inventory, 'acceptance': cmd_acceptance, 'ata': cmd_ata,
+        'groups': cmd_groups, 'recovery': cmd_recovery, 'perf': cmd_perf, 'offline': cmd_offline, 'seal': cmd_seal, 'evidence': cmd_evidence}
 
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(); sp = p.add_subparsers(dest='cmd', required=True)
-    sp.add_parser('coverage'); sp.add_parser('status'); sp.add_parser('seal')
+    for n in ('coverage', 'status', 'seal'):
+        sp.add_parser(n)
     h = sp.add_parser('hashes')
     for k in ('source', 'portable', 'kit', 'ata'):
         h.add_argument('--' + k, type=Path, required=True)
-    h.add_argument('--pf018', type=Path); h.add_argument('--pf018-public', type=Path)
+    h.add_argument('--pf018', type=Path)
     v = sp.add_parser('provenance'); v.add_argument('--source', type=Path, required=True); v.add_argument('--portable', type=Path, required=True)
-    v.add_argument('--git', default='git'); v.add_argument('--repo', type=Path, required=True)
-    c = sp.add_parser('acceptance'); c.add_argument('--contract', type=Path, required=True); c.add_argument('--inherited', type=Path, required=True)
+    v.add_argument('--repo', type=Path, required=True); v.add_argument('--git', default='git')
+    i = sp.add_parser('inventory'); i.add_argument('--portable-dir', type=Path, required=True); i.add_argument('--ata-root', type=Path, required=True)
+    i.add_argument('--a2-portable', type=Path, required=True)
+    c = sp.add_parser('acceptance'); c.add_argument('--contract', type=Path, required=True)
     t = sp.add_parser('ata')
-    for k in ('ata', 'pilot-run', 'configured-recon', 'env-bat'):
+    for k in ('pilot-run', 'configured-recon', 'env-bat'):
         t.add_argument('--' + k, type=Path, required=True)
-    g = sp.add_parser('groups'); g.add_argument('--roster', type=Path, required=True); g.add_argument('--declared', type=Path, required=True)
-    f = sp.add_parser('perf'); f.add_argument('--session', type=Path, required=True); f.add_argument('--harness', type=Path, required=True)
+    g = sp.add_parser('groups'); g.add_argument('--collect', type=Path, required=True); g.add_argument('--declared', type=Path, required=True)
+    g.add_argument('--source-dir', type=Path, required=True)
+    rc = sp.add_parser('recovery'); rc.add_argument('--source-dir', type=Path, required=True)
+    f = sp.add_parser('perf'); f.add_argument('--session', type=Path, required=True); f.add_argument('--source-dir', type=Path, required=True)
+    f.add_argument('--calibration', type=Path, required=True)
     o = sp.add_parser('offline'); o.add_argument('--contract', type=Path, required=True)
     e = sp.add_parser('evidence'); e.add_argument('--q1', type=Path, required=True); e.add_argument('--after-review', action='store_true')
     a = p.parse_args(argv)
@@ -283,13 +323,11 @@ def main(argv=None) -> int:
         if a.cmd in ('coverage', 'status'):
             ph = placeholders(b); orphans = [x for x in ph if owner(x) is None]
             for x in ph:
-                print(f'{x:55s} -> {owner(x)}')
+                print(f'{x:60s} -> {owner(x)}')
             print(f'{len(ph)} placeholders; {len(orphans)} without an owning subcommand {orphans}')
             return 0 if not orphans else 1
-        fn = {'hashes': cmd_hashes, 'provenance': cmd_provenance, 'acceptance': cmd_acceptance, 'ata': cmd_ata, 'groups': cmd_groups,
-              'perf': cmd_perf, 'offline': cmd_offline, 'seal': cmd_seal, 'evidence': cmd_evidence}[a.cmd]
-        fn(b, a)
-        save(b)
+        files = CMDS[a.cmd](b, a)                    # computes everything; may refuse (nothing written)
+        commit(b, files or {})
     except R.Refused as e:
         print(e); return 1
     print(f'{a.cmd}: bound; {len(placeholders(b))} placeholders remain')
