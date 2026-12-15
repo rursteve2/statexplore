@@ -7,7 +7,7 @@ written. No test fixtures or registers were changed, and nothing was installed i
 
 | File | Content |
 |---|---|
-| `ROUTE_ROSTER.csv` | 626 production route rows covering all 84 matrix families. Refusals are rows of their own. 197 distinct refusal/flag ids. |
+| `ROUTE_ROSTER.csv` | 626 production route rows covering all 84 matrix families at binding (654 after the appended infra2 / integration rows, see the addendum). Refusals are rows of their own. 197 distinct refusal/flag ids at binding (232 now). |
 | `INHERITED_CROSSWALK.csv` | The 299 inherited registry rows: final v1.5.1 status, the v1.6 disposition and the route ids that touch each row |
 | `CONTRACTS.md` | Per-family contracts, predeclared tolerance tiers, decided conventions with citations, extension points |
 | `PACKAGE_REGISTER.csv`, `PACKAGES.md` | 38 package rows; 1 production addition; library plan; ATA impact |
@@ -189,3 +189,15 @@ was available here.
   exact ZIPs (SHA-256 in the register) for offline installation.
 - Route GUI surfaces for new workspaces (`gui/pages/reliability.py`, `factor.py`, `scale.py`, `mlmed.py`) are proposed
   file names, not existing pages.
+
+## Addendum (integration workstream ifix, 2026-12-15): roster rows appended after binding
+`gen/roster_b.py` appends rows LAST (every binding row keeps its position and bytes; the regenerated CSV's prefix is
+byte-identical to the previous file): infra2 +6 (workstream A, WS_INFRA2_NOTES section 4) and the integration +22
+(workstream column `INT`: refusal / flag ids that workstreams C, D, E and the integration declared outside the roster,
+including the OWN-160-16 A08 interval flags and the D01 factor-score ids). Current totals (`python3 -I gen/make.py`):
+**654 rows**, 232 distinct refusal / flag ids; IMPLEMENT 309, IMPLEMENT_CONDITIONAL 151, REFUSE_WITH_REASON 194;
+CORE 433 (299 / 16 / 118), VERIFY 221 (10 / 135 / 76). The tables in section 2 are the binding-time counts.
+Every id declared in an `extensions/ws_*.py` REFUSALS hook is now a roster row
+(`tests/test_v160_ifix_registry.py::test_INT_every_declared_refusal_id_is_a_roster_row`).
+Note: `gen/xwalk.py` and `gen/pkgs.py` still read and WRITE the bind worktree's absolute paths (not this copy); the
+crosswalk and package register are unaffected by appended rows.

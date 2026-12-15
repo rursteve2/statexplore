@@ -5,7 +5,7 @@ this file fixes every choice they leave open. A choice marked **NEEDS-OWNER** wa
 everything else is decided here. Implementation workstreams follow this file. If you must deviate, record the reason
 and an independent comparison in your WS notes **before** comparing against app outputs.
 
-Route IDs, configurations, dispositions and refusal ids: `ROUTE_ROSTER.csv` (626 rows). Packages: `PACKAGE_REGISTER.csv`.
+Route IDs, configurations, dispositions and refusal ids: `ROUTE_ROSTER.csv` (626 rows at binding; 654 after the appended rows of infra2 (+6) and the integration (+22), 2026-12-15). Packages: `PACKAGE_REGISTER.csv`.
 Fixtures: `PF_ALLOCATION.md`.
 
 ## 0. Conventions that apply to every family

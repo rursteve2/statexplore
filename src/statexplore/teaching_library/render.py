@@ -114,12 +114,16 @@ def render_lesson(lesson_id: str, level: str = S.DEFAULT_LEVEL, lib: Library | N
     secs = [Section(s["id"], s["heading"], fill(s["text"], vals, kinds), fill(s.get("detail", ""), vals, kinds))
             for s in les["levels"][level]]
     notices: list[str] = []
-    if les["status"] == "conditional":
+    if les["status"] == "conditional" and les.get("kind") == "mi":
         notices.append("Conditional lesson: it teaches a route whose availability depends on the missing-data / "
                        "multiple-imputation workspace of this build. Nothing here is a result of your data.")
+    elif les["status"] == "conditional":       # v1.6.0: conditional (VERIFY) analysis routes outside MI
+        notices.append("Conditional lesson: the route it teaches is available only under the conditions the lesson "
+                       "states (verification / calibration status of this build). Nothing here is a result of your "
+                       "data.")
     if les["status"] == "unsupported":
-        notices.append("Not implemented in StatExplore 1.5: this lesson explains the idea only; there is no analysis "
-                       "and no result for it in this release.")
+        notices.append("Not implemented in this StatExplore release: this lesson explains the idea only; there is no "
+                       "analysis and no result for it (any part added later is named in the lesson's update note).")
     if les["status"] == "generic":
         notices.append("Generic concept lesson (not tied to one analysis).")
     for o in lib.overlay_for(les.get("rev1_card")):
@@ -174,6 +178,8 @@ def routes_for_result(result: Any) -> list[str]:
     inputs = getattr(result, "inputs", None) or {}
     from ..analysis.builders import BY_KEY
 
+    if kind in ("mixed_structured", "mixed_struct_compare"):     # v1.6.0 (E): structured mixed models (ifix)
+        return _mixed_structured_routes(kind, inputs)
     if kind in BY_KEY:
         out = [f"registry:{kind}"]
         opts = inputs.get("options") or {}
@@ -223,6 +229,42 @@ def routes_for_result(result: Any) -> list[str]:
     if kind.startswith("mi_") or kind.startswith("pooled"):
         return ["mi:MI09"]
     return []
+
+
+def _mixed_structured_routes(kind: str, inputs: dict) -> list[str]:
+    """v1.6.0: routes of a stored structured mixed model (workspace: inputs.model = sx-structured-model/1; Analysis
+    Builder: inputs.options) -- the FAMILY first, so a Gaussian LMM reaches method.L02 and a GLMM method.L04; the
+    approximation applies to non-Gaussian families only. A comparison adds its test route (mixedstruct:compare=...)."""
+    if kind == "mixed_struct_compare":
+        model = inputs.get("large") or {}
+        opts: dict = {}
+        test = str(inputs.get("test") or "")
+        head = [f"mixedstruct:compare={test}"] if test else []
+    else:
+        model = inputs.get("model") or {}
+        opts = inputs.get("options") or {}
+        head = []
+    get = lambda k: model.get(k) if model.get(k) not in (None, "") else opts.get(k)   # noqa: E731
+    fam = str(get("family") or "gaussian")
+    out = head + [f"mixedstruct:family={fam}", f"registry:mixed_structured?family={fam}"]
+    axes = ["engine", "method", "inference"] + ([] if fam == "gaussian" else ["approximation"])
+    for ax in axes:
+        v = get(ax)
+        if v not in (None, ""):
+            out += [f"mixedstruct:{ax}={v}", f"registry:mixed_structured?{ax}={v}"]
+    if get("link") not in (None, ""):
+        out.append(f"registry:mixed_structured?link={get('link')}")
+    rnd = model.get("random") or []
+    if len(rnd) > 1:
+        out.append("mixedstruct:structure=crossed" if model.get("crossed") else "mixedstruct:structure=nested")
+    for b in rnd:
+        if b.get("slopes"):
+            out.append("mixedstruct:structure=" + ("random_slope" if b.get("correlated", True) else "independent_slopes"))
+            break
+    if get("offset"):
+        out.append("mixedstruct:offset")
+    out.append("registry:mixed_structured")
+    return list(dict.fromkeys(out))
 
 
 GENERIC_FALLBACK = "concept.estimands"

@@ -15,6 +15,9 @@ TESTED = {
     "detectseparation": "0.4.0", "psych": "2.6.9", "ppcor": "1.1", "lme4": "2.1-0", "lmerTest": "3.2-1",
     "nlme": "3.1-171", "mmrm": "0.3.19", "geepack": "1.3.13", "survey": "4.5", "mclogit": "0.9.15", "mice": "3.20.0",
     "pbkrtest": "0.5.5", "boot": "1.3-32", "effectsize": "1.0.3",
+    # v1.6.0 (integration ifix): packages of the v1.6.0 education-code routes; GLMMadaptive from the approved additions
+    # library (r/packages_v160_additions.lock.json, OWN-160-05)
+    "GPArotation": "2026.8-2", "mvtnorm": "1.4-2", "GLMMadaptive": "0.9-9",
 }
 BASE = ("stats", "graphics", "utils", "grDevices", "methods", "base")
 DATA_FILE = "analysis_data.csv"

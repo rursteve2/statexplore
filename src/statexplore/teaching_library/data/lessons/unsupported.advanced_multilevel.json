@@ -1,6 +1,6 @@
 {
   "id": "unsupported.advanced_multilevel",
-  "version": 1,
+  "version": 2,
   "kind": "unsupported",
   "status": "unsupported",
   "title": "Advanced multilevel models: within/between effects, crossed effects, count mixed models, mixed-model power (not in 1.5)",
@@ -55,7 +55,7 @@
       {
         "id": "status",
         "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Within/between (person-mean centred) decomposition, cross-classified (crossed) random effects, count mixed models (Poisson / negative binomial with random effects and exposure offsets) and simulation-based mixed-model power are not implemented in this release; they are planned for version 1.7 on the provisional roadmap. Linear mixed models, binary / ordinal / multinomial mixed models and GEE with participants optionally nested in clusters ARE available (method.C48, method.C49, method.C50)."
+        "text": "**Not available in StatExplore 1.5.** Within/between (person-mean centred) decomposition, cross-classified (crossed) random effects, count mixed models (Poisson / negative binomial with random effects and exposure offsets) and simulation-based mixed-model power are not implemented in this release; they are planned for version 1.7 on the provisional roadmap. **Update (StatExplore 1.6.0):** cross-classified (crossed) random effects and count mixed models (Poisson / negative binomial with random effects and exposure offsets) are available in the Structured Mixed Models workspace (method.L02, method.L04); the within/between decomposition models and simulation-based mixed-model power are not available in this build. Linear mixed models, binary / ordinal / multinomial mixed models and GEE with participants optionally nested in clusters ARE available (method.C48, method.C49, method.C50)."
       },
       {
         "id": "idea",
@@ -72,7 +72,7 @@
       {
         "id": "status",
         "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Within/between (person-mean centred) decomposition, cross-classified (crossed) random effects, count mixed models (Poisson / negative binomial with random effects and exposure offsets) and simulation-based mixed-model power are not implemented in this release; they are planned for version 1.7 on the provisional roadmap. Linear mixed models, binary / ordinal / multinomial mixed models and GEE with participants optionally nested in clusters ARE available (method.C48, method.C49, method.C50)."
+        "text": "**Not available in StatExplore 1.5.** Within/between (person-mean centred) decomposition, cross-classified (crossed) random effects, count mixed models (Poisson / negative binomial with random effects and exposure offsets) and simulation-based mixed-model power are not implemented in this release; they are planned for version 1.7 on the provisional roadmap. **Update (StatExplore 1.6.0):** cross-classified (crossed) random effects and count mixed models (Poisson / negative binomial with random effects and exposure offsets) are available in the Structured Mixed Models workspace (method.L02, method.L04); the within/between decomposition models and simulation-based mixed-model power are not available in this build. Linear mixed models, binary / ordinal / multinomial mixed models and GEE with participants optionally nested in clusters ARE available (method.C48, method.C49, method.C50)."
       },
       {
         "id": "within",
@@ -87,7 +87,7 @@
       {
         "id": "counts",
         "heading": "Count mixed models",
-        "text": "A Poisson GLMM uses log(mu_ij) = log(exposure_ij) + x_ijᵀβ + b_j; exp(β) is a rate ratio conditional on the random effect. Overdispersion beyond the random effect may call for a negative binomial GLMM. StatExplore 1.5 fits count GLMs without random effects (method.C43, method.C44, method.C45) and mixed models only for Gaussian, binary, ordinal and multinomial outcomes."
+        "text": "A Poisson GLMM uses log(mu_ij) = log(exposure_ij) + x_ijᵀβ + b_j; exp(β) is a rate ratio conditional on the random effect. Overdispersion beyond the random effect may call for a negative binomial GLMM. StatExplore 1.5 fits count GLMs without random effects (method.C43, method.C44, method.C45) and mixed models only for Gaussian, binary, ordinal and multinomial outcomes; from 1.6 count GLMMs are available (method.L04)."
       },
       {
         "id": "power",
@@ -99,7 +99,7 @@
       {
         "id": "status",
         "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Within/between (person-mean centred) decomposition, cross-classified (crossed) random effects, count mixed models (Poisson / negative binomial with random effects and exposure offsets) and simulation-based mixed-model power are not implemented in this release; they are planned for version 1.7 on the provisional roadmap. Linear mixed models, binary / ordinal / multinomial mixed models and GEE with participants optionally nested in clusters ARE available (method.C48, method.C49, method.C50)."
+        "text": "**Not available in StatExplore 1.5.** Within/between (person-mean centred) decomposition, cross-classified (crossed) random effects, count mixed models (Poisson / negative binomial with random effects and exposure offsets) and simulation-based mixed-model power are not implemented in this release; they are planned for version 1.7 on the provisional roadmap. **Update (StatExplore 1.6.0):** cross-classified (crossed) random effects and count mixed models (Poisson / negative binomial with random effects and exposure offsets) are available in the Structured Mixed Models workspace (method.L02, method.L04); the within/between decomposition models and simulation-based mixed-model power are not available in this build. Linear mixed models, binary / ordinal / multinomial mixed models and GEE with participants optionally nested in clusters ARE available (method.C48, method.C49, method.C50)."
       },
       {
         "id": "centering",
@@ -121,7 +121,7 @@
       {
         "id": "status",
         "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Within/between (person-mean centred) decomposition, cross-classified (crossed) random effects, count mixed models (Poisson / negative binomial with random effects and exposure offsets) and simulation-based mixed-model power are not implemented in this release; they are planned for version 1.7 on the provisional roadmap. Linear mixed models, binary / ordinal / multinomial mixed models and GEE with participants optionally nested in clusters ARE available (method.C48, method.C49, method.C50)."
+        "text": "**Not available in StatExplore 1.5.** Within/between (person-mean centred) decomposition, cross-classified (crossed) random effects, count mixed models (Poisson / negative binomial with random effects and exposure offsets) and simulation-based mixed-model power are not implemented in this release; they are planned for version 1.7 on the provisional roadmap. **Update (StatExplore 1.6.0):** cross-classified (crossed) random effects and count mixed models (Poisson / negative binomial with random effects and exposure offsets) are available in the Structured Mixed Models workspace (method.L02, method.L04); the within/between decomposition models and simulation-based mixed-model power are not available in this build. Linear mixed models, binary / ordinal / multinomial mixed models and GEE with participants optionally nested in clusters ARE available (method.C48, method.C49, method.C50)."
       },
       {
         "id": "formulas",
@@ -176,7 +176,7 @@
     },
     {
       "wrong": "Nurses work in several wards, so I nested nurses in their most frequent ward.",
-      "right": "Use a crossed model with random effects for nurse and ward (software outside StatExplore 1.5).",
+      "right": "Use a crossed model with random effects for nurse and ward (software outside StatExplore 1.5; from 1.6 the Structured Mixed Models workspace, method.L02).",
       "why": "Forcing a crossed structure into a nested one misrepresents the correlation between observations (Baayen et al. 2008)."
     },
     {
@@ -236,5 +236,5 @@
     "teaching_library_rev2",
     "statexplore_roadmap_v150"
   ],
-  "reviewed": "2026-12-11"
+  "reviewed": "2026-12-15"
 }

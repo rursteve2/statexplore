@@ -1,6 +1,6 @@
 {
   "id": "method.C48",
-  "version": 1,
+  "version": 2,
   "kind": "method",
   "status": "supported",
   "title": "Linear mixed and longitudinal models",
@@ -255,7 +255,7 @@
     },
     {
       "lesson": "unsupported.advanced_multilevel",
-      "when": "Within/between decomposition, cross-classified designs, count mixed models or mixed-model power (not in this release)."
+      "when": "Within/between decomposition, cross-classified designs, count mixed models or mixed-model power (not in StatExplore 1.5; cross-classified designs and count mixed models available from 1.6: method.L02, method.L04)."
     }
   ],
   "mistakes": [
@@ -375,7 +375,7 @@
     "r_core_2026",
     "teaching_library_rev1"
   ],
-  "reviewed": "2026-12-11",
+  "reviewed": "2026-12-15",
   "tests": [
     "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C48]",
     "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C48]",

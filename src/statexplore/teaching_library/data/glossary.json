@@ -545,7 +545,7 @@
   },
   {
     "term": "Intraclass correlation",
-    "definition": "The correlation between two observations from the same cluster, equal in a random-intercept model to the between-cluster variance over the total variance. Rater-agreement ICC forms (Shrout-Fleiss / McGraw-Wong) are not available in StatExplore 1.5.",
+    "definition": "The correlation between two observations from the same cluster, equal in a random-intercept model to the between-cluster variance over the total variance. Rater-agreement ICC forms (Shrout-Fleiss / McGraw-Wong) are not available in StatExplore 1.5; available from 1.6 in the Agreement workspace (method.A05, method.A06).",
     "synonyms": [
       "ICC"
     ],
@@ -1345,7 +1345,7 @@
   },
   {
     "term": "McDonald's omega",
-    "definition": "A model-based reliability coefficient computed from factor loadings and residual variances of a factor model. Not available in StatExplore 1.5.",
+    "definition": "A model-based reliability coefficient computed from factor loadings and residual variances of a factor model. Not available in StatExplore 1.5; available from 1.6 in the Reliability workspace (method.R02, method.R03).",
     "synonyms": [
       "omega total",
       "omega"
@@ -1357,7 +1357,7 @@
   },
   {
     "term": "Cohen's kappa",
-    "definition": "A chance-corrected agreement statistic for categorical ratings, kappa = (p_o - p_e) / (1 - p_e); weighted kappa credits partial agreement on ordered categories. Not available in StatExplore 1.5.",
+    "definition": "A chance-corrected agreement statistic for categorical ratings, kappa = (p_o - p_e) / (1 - p_e); weighted kappa credits partial agreement on ordered categories. Not available in StatExplore 1.5; available from 1.6 in the Agreement workspace (method.A01, method.A02).",
     "synonyms": [
       "kappa",
       "weighted kappa"

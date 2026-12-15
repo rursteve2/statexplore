@@ -1,6 +1,6 @@
 {
   "id": "method.C43",
-  "version": 1,
+  "version": 2,
   "kind": "method",
   "status": "supported",
   "title": "Poisson regression (log link)",
@@ -205,7 +205,7 @@
     },
     {
       "lesson": "unsupported.advanced_multilevel",
-      "when": "Counts are clustered or repeated within units: count mixed models are not in this release, and StatExplore's GEE supports only Gaussian and binary outcomes."
+      "when": "Counts are clustered or repeated within units: count mixed models were not in StatExplore 1.5 (available from 1.6: Poisson / NB2 GLMMs with offsets, method.L04), and StatExplore's GEE supports only Gaussian and binary outcomes."
     }
   ],
   "mistakes": [
@@ -302,7 +302,7 @@
     "r_core_2026",
     "teaching_library_rev1"
   ],
-  "reviewed": "2026-12-11",
+  "reviewed": "2026-12-15",
   "tests": [
     "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C43]",
     "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C43]",

@@ -62,6 +62,10 @@ def test_R05_tested_package_versions_match_the_pinned_library():
     from tests import v150_rcode_harness as H
 
     lock = json.loads((REPO / "r" / "packages.lock.json").read_text(encoding="utf-8"))["packages"]
+    # v1.6.0 (integration ifix): the approved additions library (OWN-160-05, GLMMadaptive) is pinned by its own lock;
+    # every package of the v1.5 lock is still checked exactly as before
+    lock = {**json.loads((REPO / "r" / "packages_v160_additions.lock.json").read_text(encoding="utf-8"))["packages"],
+            **lock}
     for p, v in TESTED.items():
         if p in ("stats", "graphics", "utils"):
             continue
