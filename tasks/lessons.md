@@ -395,3 +395,12 @@
 - Records cite evidence paths: before staging, check every cited `evidence/...` path is a member of the evidence ZIP
   (the first v1.5.1 package missed the workstream red / green folders the registers cite).
 - Do not state where a later tool lives "at the release tag" when the tag is on the build commit: say which commit.
+
+## Merging parallel teaching-library branches (v1.6.0)
+- After resolving teaching_library conflicts, run `tools/teach_library_manifest.py` and require "problems: 0" BEFORE
+  committing the merge: two branches can each add the same reference id with different text (Enders & Tofighi 2007,
+  long vs med), which the library refuses at load time. Never chain `&&` past the manifest tool without checking it.
+- Rewriting JSON with json.dumps changes number formatting of existing entries (17-digit floats); append new keys
+  textually (merge_teach.py) so pinned bytes and CRLF stay unchanged.
+- GUI_PAGES from parallel workstreams can collide (two "Scale Development" pages) or anchor on each other in
+  discovery order; run a MainWindow smoke test after every merge.
