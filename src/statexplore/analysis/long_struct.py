@@ -132,6 +132,7 @@ def build(ds, outcome: str, *, time: str, units: str, subject: str, form: str = 
     `random`: none | intercept | linear (random intercept and the linear time term) | all (every time column)."""
     if form not in FORMS:
         raise LongInputError(f"growth form must be one of {', '.join(FORMS)}")
+    _numeric_time(ds, time, "l07.time.undeclared")
     used = [outcome, time, subject] + list(covariates) + list(by)
     t = _analysed_times(ds, used, time) if time in ds.variables else None
     knots = [float(k) for k in knots]
@@ -1113,7 +1114,7 @@ def post(result, ds, m: MB.StructuredModel, des: MB.Design, o: Any) -> None:
     lo = getattr(o, "long", {}) or {}
     info: dict[str, Any] = result.values.setdefault("long", {}) or {}
     result.values["long"] = info
-    info["spec"] = {"growth": m.growth, "residual": m.residual, "wb": list(m.wb), "level2": [list(p) for p in m.level2],
+    info["spec"] = {"outcome": m.outcome, "growth": m.growth, "residual": m.residual, "wb": list(m.wb), "level2": [list(p) for p in m.level2],
                     "nonlinear": m.nonlinear, "engine": m.selected_engine(), "options": dict(lo)}
     f = _frame(ds, m)
     g = m.growth or m.residual or m.nonlinear

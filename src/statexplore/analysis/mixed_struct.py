@@ -109,6 +109,9 @@ def validate(ds: Dataset, s: Any, opts: StructOptions | None = None) -> tuple[MB
     if m.selected_engine() in ("mmrm", "gls", "lme", "nlme") and (o.predict or o.vpc or o.influence or o.contrasts):
         raise Refused("l08.option.unsupported", "predictions / VPC / influence refits / custom contrasts of this "
                                                 "workspace with the nlme / mmrm engines")
+    if m.growth or m.wb:                                 # L06 / L07 declared contrasts: checked before any fit
+        from . import long_struct as LS
+        LS.contrast_sets(ds, m, des, o.long or {})
     if o.interval_label != "fixed":
         raise Refused("l10.pred.unsupported_pi", "prediction intervals here contain fixed-effect uncertainty only")
     if o.predict:

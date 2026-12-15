@@ -5,9 +5,10 @@ docs/v1.6.0/WS_LONG_NOTES.md). Plain data at top level; application modules are 
 The l09.* ids are declared by workstream E (ws_mixed) and reused here."""
 from __future__ import annotations
 
-from statexplore.extensions import PageEntry  # noqa: F401
+from statexplore.extensions import PageEntry
 
-GUI_PAGES: list = []   # the Longitudinal Growth & Covariance page is registered once gui/pages/long_builder.py exists
+GUI_PAGES = [PageEntry("Longitudinal Growth & Covariance", "statexplore.gui.pages.long_builder:LongBuilderPage",
+                       after="Structured Mixed Models")]
 
 _RESID = ("compound symmetry / AR(1) / heterogeneous AR(1) / heterogeneous CS / Toeplitz / unstructured (mmrm, no random "
           "effects), continuous-time AR(1) (mmrm sp_exp without, nlme corCAR1 with a subject random block), "
@@ -124,3 +125,9 @@ def ANALYSIS_SPECS():
     from statexplore.analysis.long_struct import specs
 
     return specs()
+
+
+def VIZ_ADAPTERS():
+    from statexplore.viz.long_viz import ADAPTERS
+
+    return dict(ADAPTERS)
