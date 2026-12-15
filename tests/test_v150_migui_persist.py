@@ -16,7 +16,9 @@ from PySide6.QtCore import QSettings  # noqa: E402
 from tests.test_v150_migui_gui import SECTION, _freeze_and_plan, _open, _pooled_lm, _run  # noqa: E402
 
 pytestmark = pytest.mark.r
-FIX = Path(__file__).parent / "fixtures" / "v134" / "StatExplore_Test50_Reproducibility.sxp"
+# v1.6.0 OWN-160-14: the sanitized replacement of the v1.3.4 Test50 fixture (identical except the stored import
+# path prefix, which carried a third-party user-folder name)
+FIX = Path(__file__).parent / "fixtures" / "v160" / "OWN160_14_sanitized" / "StatExplore_Test50S_Reproducibility.sxp"
 
 
 def _sha(p: Path) -> str:

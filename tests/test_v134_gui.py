@@ -16,6 +16,10 @@ import pytest  # noqa: E402
 from statexplore.core.importers import import_file  # noqa: E402
 
 FX = Path(__file__).parent / "fixtures" / "v134"
+# v1.6.0 OWN-160-14: the v1.3.4 fixtures carry a third-party user-folder name in their stored import path;
+# this test reads the sanitized replacements (tests/fixtures/v160/OWN160_14_sanitized, identical except that
+# path prefix). The originals stay only for the acceptance-kit pins.
+SAN = Path(__file__).parent / "fixtures" / "v160" / "OWN160_14_sanitized"
 
 
 @pytest.fixture
@@ -42,7 +46,7 @@ def test_reopened_partial_search_shows_resume_and_reasons(window, tmp_path):
     """v1.3.5 (AUD134-03) supersedes the v1.3.4 expectation: the owner's 52D partial search was fitted under fit rules 3,
     so Resume is disabled WITH the reason and 'New search from this one' is offered instead."""
     src = tmp_path / "p52d.sxp"
-    shutil.copy(FX / "StatExplore_Test52D_Persistence.sxp", src)
+    shutil.copy(SAN / "StatExplore_Test52S_Persistence.sxp", src)
     window.open_project(str(src))
     pg = _page(window)
     pg.run = next(r for r in window.state.project.searches if r.id == "ea77ac2fedc4")
@@ -139,7 +143,7 @@ def test_resume_after_real_restart_two_processes(tmp_path):
     resumes that compatible partial with budget 10 through the Resume button and saves; process 3 reopens: the new
     search is 15/15 complete, every candidate exactly once; the original 52D search is byte-for-byte unchanged."""
     src = tmp_path / "p52d.sxp"
-    shutil.copy(FX / "StatExplore_Test52D_Persistence.sxp", src)
+    shutil.copy(SAN / "StatExplore_Test52S_Persistence.sxp", src)
     (tmp_path / "stage.py").write_text(STAGE, encoding="utf-8")
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
     for stage in ("restart", "resume", "check"):
@@ -234,7 +238,7 @@ def test_code_dialog_modes_and_find(window):
 
 def test_audit_button_writes_files(window, tmp_path):
     src = tmp_path / "p.sxp"
-    shutil.copy(FX / "StatExplore_Test52D_Persistence.sxp", src)
+    shutil.copy(SAN / "StatExplore_Test52S_Persistence.sxp", src)
     window.open_project(str(src))
     pg = _page(window)
     pg._quiet = True
