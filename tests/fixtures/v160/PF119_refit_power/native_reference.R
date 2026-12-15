@@ -107,14 +107,20 @@ fit_one <- function(d, A, fam) {
       list(status = "valid", singular = FALSE, est = co[tr, "Estimate"], p = stats::pchisq(co[tr, "Wald"], 1, lower.tail = FALSE))
     } else {
       fx <- paste(vapply(A$fixed, function(t) paste(unlist(t), collapse = ":"), ""), collapse = " + ")
+      # grouping factors as the pinned structured-model convention builds them (WS_MIXED_NOTES: one prepared factor
+      # per block from the ID labels as text; a nested block's factor is the path joined by " / "); the level order
+      # matters numerically for clmm / glmer (amendment A1, README)
       rr <- character()
       for (blk in A$random) {
         g <- unlist(blk$group); sl <- unlist(blk$slopes)
         inner <- paste(c("1", sl), collapse = " + ")
-        if (isTRUE(blk$nested)) { for (k in seq_along(g)) rr <- c(rr, sprintf("(%s | %s)", inner, paste(g[seq_len(k)], collapse = ":"))) }
-        else rr <- c(rr, sprintf("(%s | %s)", inner, g))
+        paths <- if (isTRUE(blk$nested)) lapply(seq_along(g), function(k) g[seq_len(k)]) else list(g)
+        for (pth in paths) {
+          nm <- paste0("g_", paste(pth, collapse = "_"))
+          d[[nm]] <- factor(do.call(paste, c(lapply(pth, function(v) as.character(d[[v]])), sep = " / ")))
+          rr <- c(rr, sprintf("(%s | %s)", inner, nm))
+        }
       }
-      for (v in c("cluster", "site", "subject", "item")) if (!is.null(d[[v]])) d[[v]] <- factor(d[[v]])
       off <- if (isTRUE(A$offset)) " + offset(log(exposure))" else ""
       f <- stats::as.formula(paste("y ~", fx, off, "+", paste(rr, collapse = " + ")))
       if (fam == "gaussian") {

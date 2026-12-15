@@ -21,3 +21,10 @@ Predeclared acceptance (CONTRACTS.md 0.1 MC tier, section 7):
 
 Replicate counts: Type I gates R = 2000 (Gaussian; MCSE 0.0049) or 1000 (GLMM / GEE, cost; MCSE 0.0069); identity-only
 scenarios 200-500 (they test identical decisions, not a rate).
+
+## Amendment A1 (before any app run on the PF119 seeds; before the native outputs were committed)
+A development smoke on different seeds (777) showed that `ordinal::clmm`'s Hessian check depends on the ORDER of the
+grouping-factor levels (numeric 1, 2, ..., 20 vs the text order "1", "10", "11", ...). The structured-model route builds
+its grouping factors from the ID labels as text (WS_MIXED_NOTES, pinned convention), so the native reference now builds
+each grouping factor the same documented way (`factor(as.character(id))`, nested paths joined by " / ") instead of
+`factor(numeric id)`. The model, data and test are unchanged; all native outputs were regenerated after the amendment.
