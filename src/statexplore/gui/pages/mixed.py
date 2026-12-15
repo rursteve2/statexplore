@@ -135,7 +135,9 @@ class MixedPage(QWidget):
         apply_btn.clicked.connect(self._apply_suggestion)
         reshape = QPushButton("Wide → long…")
         reshape.clicked.connect(self._reshape)
-        for b in (detect, apply_btn, reshape):
+        inspector = QPushButton("Inspect / long → wide…")      # v1.6.0 D03
+        inspector.clicked.connect(self._inspector)
+        for b in (detect, apply_btn, reshape, inspector):
             srow.addWidget(b)
         sl.addLayout(srow)
         ll.addWidget(sbox)
@@ -1036,6 +1038,27 @@ class MixedPage(QWidget):
                 return
             if self.state.dirty and QMessageBox.question(
                     self, "Restructure", "This opens the long dataset as a new, unsaved project. Continue? "
+                    "(Save the current project first if needed.)") != QMessageBox.Yes:
+                return
+            if not confirm_still(self, "Restructure", self.state, ctx, ds):
+                return
+            self.state.set_project(Project(dlg.result_dataset))
+            self.state.dirty = True
+
+    def _inspector(self) -> None:
+        """v1.6.0 D03: longitudinal inspector; a confirmed long -> wide dataset opens as a new, unsaved project."""
+        if self.state.dataset is None:
+            return
+        from ..isolation import confirm_still
+        from ..longitudinal_dialogs import LongitudinalInspectorDialog
+
+        ctx, ds = self.state.context(), self.state.dataset
+        dlg = LongitudinalInspectorDialog(ds, self)
+        if dlg.exec() == QDialog.Accepted and dlg.result_dataset is not None:
+            if not confirm_still(self, "Restructure", self.state, ctx, ds):
+                return
+            if self.state.dirty and QMessageBox.question(
+                    self, "Restructure", "This opens the wide dataset as a new, unsaved project. Continue? "
                     "(Save the current project first if needed.)") != QMessageBox.Yes:
                 return
             if not confirm_still(self, "Restructure", self.state, ctx, ds):

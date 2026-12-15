@@ -106,3 +106,38 @@ def test_D01_gui_explorer_has_lineage_and_scale_tab(qtbot):
     qtbot.addWidget(page)
     tabs = [page.tabs.tabText(i) for i in range(page.tabs.count())]
     assert tabs[-1] == "Scale scoring" and json.dumps(tabs)
+
+
+def test_D03_gui_inspector_and_long_to_wide(qtbot, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+
+    from statexplore.gui.longitudinal_dialogs import LongitudinalInspectorDialog
+
+    pf = Path(__file__).resolve().parent / "fixtures" / "v160" / "PF106_longitudinal"
+    df = pd.read_csv(pf / "long.csv", dtype={"site": str, "pid": str, "date": str})
+    ds = Dataset(df, [_infer_meta(i, c, df[c]) for i, c in enumerate(df.columns)], SourceInfo("long.csv", "csv"))
+    dlg = LongitudinalInspectorDialog(ds)
+    qtbot.addWidget(dlg)
+    dlg.person.setCurrentIndex(dlg.person.findData("pid"))
+    dlg.time.setCurrentIndex(dlg.time.findData("visit"))
+    dlg.kind.setCurrentIndex(dlg.kind.findData("ordered_visit"))
+    dlg.levels.setText("1, 2, 3, 4, 5")
+    for i in range(dlg.values.count()):
+        if dlg.values.item(i).data(Qt.UserRole) == "y":
+            dlg.values.item(i).setCheckState(Qt.Checked)
+    dlg.run_inspect()
+    assert "300 persons" in dlg.report.toPlainText() and "absent" in dlg.report.toPlainText()
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.Yes)
+    dlg.run_wide()
+    assert dlg.result_dataset is not None and len(dlg.result_dataset.raw) == 300
+    assert dlg.result_dataset.provenance[-1]["confirmed_by_user"]
+    dlg2 = LongitudinalInspectorDialog(ds)
+    qtbot.addWidget(dlg2)
+    dlg2.person.setCurrentIndex(dlg2.person.findData("local_id"))
+    dlg2.group.setCurrentIndex(dlg2.group.findData("site"))
+    dlg2.time.setCurrentIndex(dlg2.time.findData("visit"))
+    dlg2.values.item([dlg2.values.item(i).data(Qt.UserRole) for i in range(dlg2.values.count())].index("y")
+                     ).setCheckState(Qt.Checked)
+    dlg2.units.setText("visits")
+    dlg2.run_wide()
+    assert "d03.keys.ambiguous_nesting" in dlg2.report.toPlainText() and dlg2.result_dataset is None

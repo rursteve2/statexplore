@@ -19,6 +19,10 @@ Branch `v16/infra` from `dev/v160` e475285. Requirement ids: X04 (library wiring
   `score(defn, ds.analysis_column, subscale) -> ScoreResult(scores, audit, flags)`, `register_definition(ds, defn)`,
   `definition(ds, name, version)`, `score_to_variable(ds, defn, out_name, subscale=, confirmed=)`. R09/R10 (B) should
   consume stored definitions and their items/directions from here.
+- D03: `core.structure.TimeCoding(kind, units, origin, levels)`.encode(col), `LongToWideSpec`, `long_to_wide(ds,
+  spec, confirmed=)`, `restore_long(wide_ds)`, `ReshapeSpec(..., absent=, time_coding=)`; inspector
+  `analysis.structure_checks.inspect(ds, person, time, values, group=, nested=, coding=)`, `check_nesting`,
+  `connected_components(ds, a, b)` (E/F/C: use these for crossed designs and repeated-measures eligibility).
 - D04 ops (derived variables): `group_mean`, `center_grand`, `center_within`, `between_grand` with params
   `{group, eligible: [filter dicts], weight: observation|person}`; `reverse` `{min, max}`.
 
@@ -179,3 +183,41 @@ lineage binding (output digest = oracle `output_D5`); ordinal ids incl. NFD and 
 digest = oracle; structural-code/user-missing refusal; R twin == Python for all 8 definitions.
 `tests/test_v160_infra_gui.py` (4 passed): confirm preview installs nothing; lineage panel stale → re-derive v2;
 DeriveDialog D04 params; scale tab preview/confirm/refusal; explorer tab present.
+
+## D03 — longitudinal inspector and reshape
+
+**Contract pinned.**
+- Time coding is explicit: `numeric` (units required), `datetime` (units seconds/minutes/hours/days/weeks — months and
+  years refused as not fixed-length; ISO origin), `ordered_visit` (levels listed in order; numbers compared by value),
+  `occasion_index` (allowed only when the observed times are equally spaced, else `d03.time.equidistant_substitution`).
+  An empty / "row_order" time or empty `time_values` → `d03.time.row_order_inferred`.
+- long → wide: declared person key (composite allowed; with a group and reused local ids, nesting must be declared,
+  else `d03.keys.ambiguous_nesting`), time, values, optional time-constant `keep` (must be constant within person).
+  Rows without key or time are refused (`d03.reshape.invalid_spec`). Duplicate cells refused
+  (`d03.reshape.duplicate_cell`) unless aggregation mean/first/last is declared (recorded with the count). Uses the
+  analysed rows (filters applied; recorded as `source_filtered`). Persons in order of first appearance; time columns
+  sorted by the coding (ordered visits: every declared visit is a column, even if empty).
+- Missing visit = cell with a row and a missing value; absent = no row. Absent cells are recorded in the provenance and
+  `restore_long` / `wide_to_long(absent=...)` never recreate them → exact round trips both ways.
+- Provenance (`sx-reshape/1`): op, key, time, coding, values, keep, aggregation, column map, times, absent cells,
+  source row count, source content id, created (UTC), user confirmation; kept in `Dataset.provenance` and in the source
+  options; a dataset with provenance saves as project format 4.
+- Inspector reports only: key kind (globally unique / nested reused / reused undeclared + note), persons, local ids
+  reused, duplicate cells and ties, singletons, irregular gaps and range, empty declared visits, missing visits per
+  value, absent cells against the declared schedule, persons with ≥ 2 observed values; crossed components by
+  union-find.
+- Inherited `wide_to_long` output is unchanged except: empty `time_values` refused; optional `absent`; provenance added.
+
+**Implementation.** `core/structure.py` (TimeCoding, LongToWideSpec, long_to_wide, restore_long, wide_to_long
+extension), `analysis/structure_checks.py` (new), `gui/longitudinal_dialogs.py` (new), `gui/pages/mixed.py` (button
+"Inspect / long → wide…" + `_inspector`, same isolation pattern as the inherited reshape).
+**GUI:** Mixed & Longitudinal Models > Data structure > "Inspect / long → wide…": declare key/group/nesting, time and
+coding, values and duplicate policy; Inspect report; long → wide preview + confirmation → new unsaved project.
+
+**Tests** `tests/test_v160_infra_d03.py` (8 passed): long → wide vs oracle (cells, order, absent list); round trip
+long → wide → long identity (keys, times, values; missing kept, absent not recreated); wide → long (declared absent)
+→ wide identity and provenance persisted through format 4; duplicates refused / explicit mean (value and count);
+refusals row-order / nesting / equidistant / invalid codings; datetime units and origin; inspector counts vs oracle
+(persons, singletons, irregular gaps, missing visits, absent cells, reused local ids, nested key, duplicate cells and
+ties); crossed components. GUI test in `test_v160_infra_gui.py`. Existing: test_mixed + test_v136 reshape/structure
+selection 4 passed, test_alpha3_audit14 (MixedPage) 19 passed.
