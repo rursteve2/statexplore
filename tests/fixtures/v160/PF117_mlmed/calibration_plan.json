@@ -1,0 +1,228 @@
+{
+ "id": "PF117-calibration-1",
+ "status": "predeclared before any app or calibration run (2026-12-15)",
+ "tier": "CONTRACTS.md 0.1 MC: bias |mean - theta| <= 3 MCSE and <= delta; coverage |c - 0.95| <= 3 sqrt(0.95 0.05 / R); multiplicity rule: an isolated check between 3 and 4 MCSE = REVIEW_REQUIRED, any check beyond 4 MCSE or two or more failing checks in one route = FAIL",
+ "delta": 0.02,
+ "conf": 0.95,
+ "dgp": "manifest DGP (generate.py conventions): X_ij = xi_j + e_ij (both N(0,1)); within / between components are the observed decomposition; M = a_w X_w + a_b X_b + u_j + e (u ~ N(0, 0.5^2), e ~ N(0, 1)); Y = b_w M_w + b_b M_b + c_w X_w + c_b X_b + v_j + e (v ~ N(0, 0.5^2)); 2-1-1: X_j ~ N(0,1), M = a X_j + u_j + e, Y = b_w M_w + b_b M_b + c X_j + v_j + e; 2-2-1: X_j ~ N(0,1), M_j = a X_j + d_j (d ~ N(0,1)), Y = b M_j + c X_j + v_j + e; random paths: (a_j, b_j) bivariate normal; first-stage moderation: a_w(W) = a_w + a3 W, W_j ~ N(0,1). Cluster sizes n_j ~ uniform{5..15}. Data generated in R (L'Ecuyer-CMRG, seed 117100 + condition index, one stream per replicate via parallel::nextRNGStream). Second-stage moderation (K7): b_w(W) = b_w + b3 W with a level-2 W_j ~ N(0,1) (W main effect gW in Y).",
+ "conditions": {
+  "K1_111_null": {
+   "design": "111",
+   "truth": {
+    "a_w": 0.0,
+    "b_w": 0.4,
+    "a_b": 0.4,
+    "b_b": 0.0,
+    "c_w": 0.1,
+    "c_b": 0.1,
+    "ind.within": 0.0,
+    "ind.between": 0.0
+   }
+  },
+  "K2_111_opp": {
+   "design": "111",
+   "truth": {
+    "a_w": 0.4,
+    "b_w": 0.4,
+    "a_b": -0.5,
+    "b_b": 0.4,
+    "c_w": 0.1,
+    "c_b": 0.1,
+    "ind.within": 0.16,
+    "ind.between": -0.2
+   }
+  },
+  "K3_211": {
+   "design": "211",
+   "truth": {
+    "a": 0.5,
+    "b_w": 0.3,
+    "b_b": 0.4,
+    "c": 0.2,
+    "ind.between": 0.2
+   }
+  },
+  "K4_221": {
+   "design": "221",
+   "truth": {
+    "a": 0.5,
+    "b": 0.4,
+    "c": 0.1,
+    "ind.between": 0.2
+   }
+  },
+  "K5_111_rs": {
+   "design": "111",
+   "random": true,
+   "truth": {
+    "a_w": 0.4,
+    "b_w": 0.4,
+    "sd_a": 0.3,
+    "sd_b": 0.3,
+    "cor_ab": 0.5,
+    "sigma_ab": 0.045,
+    "a_b": 0.3,
+    "b_b": 0.3,
+    "c_w": 0.1,
+    "c_b": 0.1,
+    "ind.within": 0.205,
+    "ind.between": 0.09
+   }
+  },
+  "K6_modmed_first": {
+   "design": "111",
+   "stage": "first",
+   "wvals": [
+    -1,
+    0,
+    1
+   ],
+   "truth": {
+    "a_w": 0.3,
+    "a3": 0.2,
+    "b_w": 0.4,
+    "a_b": 0.2,
+    "b_b": 0.3,
+    "gW": 0.1,
+    "c_w": 0.1,
+    "c_b": 0.1,
+    "cond.1": 0.04,
+    "cond.2": 0.12,
+    "cond.3": 0.2,
+    "index": 0.08,
+    "contrast.1": 0.08,
+    "contrast.2": 0.08,
+    "ind.between": 0.06
+   }
+  },
+  "K7_modmed_second": {
+   "design": "111",
+   "stage": "second",
+   "wvals": [
+    -1,
+    0,
+    1
+   ],
+   "truth": {
+    "a_w": 0.5,
+    "b_w": 0.3,
+    "b3": 0.15,
+    "a_b": 0.2,
+    "b_b": 0.3,
+    "gW": 0.1,
+    "c_w": 0.1,
+    "c_b": 0.1,
+    "cond.1": 0.075,
+    "cond.2": 0.15,
+    "cond.3": 0.225,
+    "index": 0.075,
+    "contrast.1": 0.075,
+    "contrast.2": 0.075,
+    "ind.between": 0.06
+   }
+  }
+ },
+ "runs": [
+  {
+   "id": "S",
+   "method": "separate equations (lmerTest REML / cluster OLS), independent MC interval R_mc = 5000",
+   "conditions": [
+    "K1_111_null",
+    "K2_111_opp",
+    "K3_211",
+    "K4_221",
+    "K6_modmed_first",
+    "K7_modmed_second"
+   ],
+   "J": [
+    30,
+    100
+   ],
+   "R": 2000,
+   "K6_J": [
+    100
+   ],
+   "checks": "bias of paths and quantities; coverage of the mc_independent interval for every quantity",
+   "note_J": "K6 and K7 at J = 100 only"
+  },
+  {
+   "id": "J",
+   "method": "joint stacked model (nlme REML), joint MC interval R_mc = 5000",
+   "conditions": [
+    "K2_111_opp",
+    "K5_111_rs"
+   ],
+   "J": [
+    30,
+    100
+   ],
+   "R": 1000,
+   "checks": "bias of paths, quantities and sigma_ab (K5); coverage of the mc_joint interval; failed fits counted (errors, non-PD apVar)"
+  },
+  {
+   "id": "B",
+   "method": "cluster bootstrap percentile, B = 399 per replicate",
+   "conditions": [
+    "K2_111_opp",
+    "K4_221"
+   ],
+   "J": [
+    30
+   ],
+   "R": 400,
+   "checks": "coverage of the bootstrap interval of every quantity; invalid replicates counted; replicates with > 5 % invalid replicates count as NOT covering (interval withheld = no coverage claim)"
+  }
+ ],
+ "deviations": "Coverage replicate counts below the CONTRACTS default R = 2000 for the expensive runs (J: R = 1000, nlme refits; B: R = 400 with B = 399 bootstrap replicates, 160 000 lmer refits per condition) and MC draws R_mc = 5000 per replicate (app default 20000) - fixed here before any run for run-time reasons; the coverage band uses the actual R (3 sqrt(.95 .05 / R)).",
+ "route_mapping": {
+  "M01.med111.fixed.within": [
+   "S:K1_111_null",
+   "S:K2_111_opp",
+   "B:K2_111_opp"
+  ],
+  "M01.med111.fixed.between": [
+   "S:K1_111_null",
+   "S:K2_111_opp",
+   "B:K2_111_opp"
+  ],
+  "M01.med111.random_slopes.stacked": [
+   "J:K5_111_rs"
+  ],
+  "M02.med211.between": [
+   "S:K3_211"
+  ],
+  "M03.med221": [
+   "S:K4_221",
+   "B:K4_221"
+  ],
+  "M04.ci.cluster_bootstrap": [
+   "B:K2_111_opp",
+   "B:K4_221"
+  ],
+  "M04.ci.mc_joint": [
+   "J:K2_111_opp",
+   "J:K5_111_rs"
+  ],
+  "M04.ci.mc_independent_paths": [
+   "S:K1_111_null",
+   "S:K2_111_opp",
+   "S:K3_211",
+   "S:K4_221"
+  ],
+  "M04.modmed.first_stage": [
+   "S:K6_modmed_first"
+  ],
+  "M04.cond_indirect.at_values": [
+   "S:K6_modmed_first",
+   "S:K7_modmed_second"
+  ],
+  "M04.index_modmed": [
+   "S:K6_modmed_first",
+   "S:K7_modmed_second"
+  ],
+  "M04.modmed.second_stage": [
+   "S:K7_modmed_second"
+  ]
+ },
+ "decision": "A route passes when none of its mapped checks FAILs. OWN-160-09: a VERIFY route whose calibration fails ships as a typed refusal with this evidence."
+}
