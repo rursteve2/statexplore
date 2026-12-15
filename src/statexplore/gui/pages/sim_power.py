@@ -283,6 +283,15 @@ class SimPowerPage(QWidget):
         for b in (self.run_btn, self.curve_btn, self.cancel_btn, self.code_btn, self.plot_btn):
             row.addWidget(b)
         v.addLayout(row)
+        # v1.6.0 (J): on request, a finished curve becomes a project result (Studio, Reports); not stored otherwise
+        row2 = QHBoxLayout()
+        self.store_btn = QPushButton("Store curve in project")
+        self.store_btn.setToolTip("Keep the last power curve as a result of the open project (drawn in the Visualization "
+                                  "Studio from the stored points, exported in Reports); nothing is re-simulated")
+        self.store_btn.clicked.connect(self.store_curve)
+        row2.addWidget(self.store_btn)
+        row2.addStretch(1)
+        v.addLayout(row2)
         v.addStretch(1)
         return w
 
@@ -488,6 +497,7 @@ class SimPowerPage(QWidget):
             return
         wd = self._workdir()
         ratio, target = self.ratio.value(), self.ptarget.value()
+        self._curve_req = {"spec": spec.to_dict(), "settings": dict(s.__dict__), "grid": grid, "ratio": ratio}
         self._start("curve", lambda cancel, prog: S.curve(spec, grid, wd, s, ratio=ratio, target=target, cancel=cancel,
                                                           progress=prog))
 
@@ -683,8 +693,27 @@ class SimPowerPage(QWidget):
         self.out.setPlainText(code + "\n# ---- plot_data.csv ----\n" + data)
         self.status.setText("Renderer replay script (draws the stored curve; fits nothing) shown and copied.")
 
+    def store_curve(self):
+        """v1.6.0 (J): store the last power curve as a project result (analysis.power_store); returns it or None."""
+        from ...analysis.power_store import curve_result
+
+        if not self.last or self.last.get("what") != "curve":
+            self.status.setText("Run a power curve first; only a curve can be stored in the project.")
+            return None
+        if self.state.project is None:
+            self.status.setText("Open or create a project first: the curve is stored as a result of the open project.")
+            return None
+        req = getattr(self, "_curve_req", None) or {}      # the design / settings the curve was RUN with
+        res = curve_result(self.last["result"], req.get("spec"), req.get("settings"), req.get("grid"),
+                           req.get("ratio", 1.0), title="Simulated power curve")
+        self.state.add_result(res, {})
+        self.status.setText(f"Power curve stored in the project as result {res.id} (Visualization Studio, Reports).")
+        return res
+
     def _sync(self) -> None:
         busy = self.running is not None
         for b in (self.run_btn, self.curve_btn, self.fa_btn, self.plot_btn):
             b.setEnabled(not busy)
+        if hasattr(self, "store_btn"):
+            self.store_btn.setEnabled(not busy)
         self.cancel_btn.setEnabled(busy)

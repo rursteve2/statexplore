@@ -1197,3 +1197,10 @@ def _plot_lines(ds: Dataset, m: MB.StructuredModel, o: StructOptions) -> list[st
               "}, error = function(e) sx_plot_issues <<- c(sx_plot_issues, conditionMessage(e)))"]
     L.append("sx_vals$plot_data <- sx_pd")
     return L
+
+
+# v1.6.0 (J): the model accounts for repeated rows per participant / cluster itself: no "rows are not independent" check
+# (analysis.framework.independence_check), as for the agreement / mlmed routes.
+from .framework import HANDLES_REPEATED as _HR  # noqa: E402
+
+_HR.update({KIND})

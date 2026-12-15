@@ -677,8 +677,11 @@ class StudioPage(QWidget):
         p = self.state.project
         from ...viz import predict as PR
 
+        from ...viz import typed_viz as TV
+
         return [r for r in (p.results if p else []) if std.has_panels(r) or TB.has_table_panels(r)
-                or PR.has_prediction_basis(r)]      # alpha.7: ordinal / multinomial / mixed fits with a stored basis
+                or PR.has_prediction_basis(r)      # alpha.7: ordinal / multinomial / mixed fits with a stored basis
+                or TV.has_panels(r)]               # v1.6.0 (J): the new result kinds, from their verified typed records
 
     def _fill_results(self) -> None:
         keep = self.result_combo.currentData()
@@ -724,6 +727,10 @@ class StudioPage(QWidget):
         from ...analysis import plots as std
         from ...viz import tables as TB
 
+        from ...viz import typed_viz as TV
+
+        if TV.has_panels(r):           # v1.6.0 (J): verified typed record of the exact result (PayloadError otherwise)
+            return TV.payloads(r, self.state.project)
         return P.fitted_payloads(r) if std.has_panels(r) else TB.table_payloads(r)
 
     def _fill_panels(self) -> None:
@@ -732,8 +739,9 @@ class StudioPage(QWidget):
         self.panel_combo.blockSignals(True)
         self.panel_combo.clear()
         r = self._result(self.result_combo.currentData())
-        self.res_note.setText("Results with stored plot data (verified against the result before drawing) and survey "
-                              "/ validation results (drawn from their stored tables) are listed; nothing is refitted.")
+        self.res_note.setText("Results with stored plot data (verified against the result before drawing), survey "
+                              "/ validation results (drawn from their stored tables) and the v1.6.0 results (drawn "
+                              "from their verified typed records) are listed; nothing is refitted.")
         # B3-MAN-03: no reason of an earlier selection / project survives a change (set again below for THIS result)
         self.pred_note.clear()
         self.pred_note.setVisible(False)
@@ -742,10 +750,11 @@ class StudioPage(QWidget):
         if r is not None:
             from ...analysis import plots as std
             from ...viz import tables as TB
+            from ...viz import typed_viz as TV
 
             el = PR.assess(r)
             ok, why = el.ok, el.reason if el.ok else f"{el.reason} [{el.capability}]"
-            if std.has_panels(r) or TB.has_table_panels(r):
+            if std.has_panels(r) or TB.has_table_panels(r) or TV.has_panels(r):
                 try:
                     for i, p in enumerate(self._source_payloads(r)):
                         self.panel_combo.addItem(p.title or p.plot_type, i)

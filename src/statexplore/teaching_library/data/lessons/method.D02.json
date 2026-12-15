@@ -1,0 +1,235 @@
+{
+ "id": "method.D02",
+ "version": 1,
+ "kind": "method",
+ "status": "supported",
+ "title": "Questionnaire scale scoring (declared definition, reverse-keyed items, minimum answered)",
+ "summary": "A versioned scale definition declares the items, their valid ranges, the reverse-keyed items, the rule for missing answers and the aggregate (sum, mean or prorated sum); the scores are previewed with a row-level audit and stored as derived variables only after confirmation.",
+ "matrix_ids": [
+  "D02"
+ ],
+ "rev1_card": null,
+ "rev2_topic": null,
+ "routes": [
+  "scoring:definition",
+  "scoring:reverse",
+  "scoring:rule=complete",
+  "scoring:rule=min_answered",
+  "scoring:aggregate=sum",
+  "scoring:aggregate=mean",
+  "scoring:aggregate=prorated_sum",
+  "scoring:structural=count_as_missing",
+  "scoring:structural=exclude_from_denominator"
+ ],
+ "options": {},
+ "synonyms": [
+  "scale score",
+  "sum score",
+  "mean score",
+  "questionnaire scoring",
+  "reverse scoring",
+  "reverse-keyed item",
+  "prorated score",
+  "person-mean score",
+  "subscale score"
+ ],
+ "browse": {
+  "objective": [
+   "describe",
+   "agreement_reliability"
+  ],
+  "variables": [
+   "ordinal",
+   "continuous"
+  ],
+  "design": [
+   "any"
+  ],
+  "family": "Measurement"
+ },
+ "facts": {
+  "estimand": "Per respondent: the declared aggregate of the answered items after reverse-keying, x' = min + max - x for a reverse-keyed item with its DECLARED range: sum, mean of the answered items, or prorated sum (k / a times the sum of the a answered items); no score when the missing-answer rule is not met.",
+  "null": "not applicable: scoring computes scores, it tests nothing.",
+  "statistic": "not applicable: a deterministic transformation of the answers.",
+  "interval": "not applicable: a score has no sampling interval here (its reliability is a separate analysis)."
+ },
+ "levels": {
+  "beginner": [
+   {
+    "id": "question",
+    "heading": "What does it do?",
+    "text": "It turns the answers to several questionnaire items into one score per person, following rules you write down first: which items belong to the scale, which items are worded the other way round (reverse-keyed), and how many items a person must have answered to get a score."
+   },
+   {
+    "id": "reading",
+    "heading": "How to read the example",
+    "text": "Item 3 is reverse-keyed on a 1-5 scale, so an answer of 2 counts as 4. The first person's mean score is {{r1_mean}}; the second answered three of four items and gets the mean of those three, {{r2_mean}}. A person who answered only two items gets no score."
+   },
+   {
+    "id": "caution",
+    "heading": "Be careful",
+    "text": "The program never decides by itself that an item is reverse-keyed and never fills in missing answers: both are your declared choices, visible in the definition."
+   }
+  ],
+  "intermediate": [
+   {
+    "id": "rules",
+    "heading": "Rules of the definition",
+    "text": "Each item has a declared valid range (or an explicit category-to-score map for ordinal items); a value outside it is excluded and flagged, never clipped. The rule is either 'complete' (every applicable item answered) or 'minimum answered' (a count or a proportion). The aggregate is the sum, the mean of the answered items or the prorated sum."
+   },
+   {
+    "id": "example",
+    "heading": "Example",
+    "text": "Five respondents, four 1-5 items, item 3 reverse-keyed, at least three answered: {{n_scored}} respondents are scored; respondent 1 has sum {{r1_sum}} and mean {{r1_mean}}; respondent 3 (three answered) has a prorated sum of {{r3_prorated}}."
+   },
+   {
+    "id": "versions",
+    "heading": "Versions and audit",
+    "text": "Every change of the definition is a new version with its own digest; the derived score variables record the version they were computed with, and the preview shows the row-level audit (answered, missing, structural and out-of-range counts) before anything is stored."
+   }
+  ],
+  "advanced": [
+   {
+    "id": "missing",
+    "heading": "Missing answers",
+    "text": "A mean of the answered items (equivalently a prorated sum) assumes that the missing items behave like the answered ones for that person; with many missing items or items of different difficulty the score is biased. Item-level multiple imputation (Missing Data workspace, I02) is the principled alternative."
+   },
+   {
+    "id": "structural",
+    "heading": "Structural (not applicable) answers",
+    "text": "Structural codes can be counted as missing or excluded from the denominator k_i; the choice is declared and changes which respondents meet the rule."
+   },
+   {
+    "id": "weights",
+    "heading": "Weights",
+    "text": "Item weights are used only when declared for every item; unit weights are the default, and weights are never estimated from the data."
+   }
+  ],
+  "mathematical": [
+   {
+    "id": "notation",
+    "heading": "Notation",
+    "text": "x_ij answer of respondent i to item j in [m_j, M_j]; r_j = 1 for a reverse-keyed item; A_i the answered items, a_i = |A_i|; k_i the applicable items; w_j weights (default 1)."
+   },
+   {
+    "id": "estimand",
+    "heading": "Estimand",
+    "text": "x'_ij = m_j + M_j - x_ij if r_j = 1, else x_ij. Scored iff a_i = k_i > 0 (complete) or a_i >= c (count) or a_i >= ceil(p k_i) (proportion)."
+   },
+   {
+    "id": "formulas",
+    "heading": "Formulas",
+    "text": "sum: S_i = sum_{j in A_i} w_j x'_ij; mean: S_i / sum_{j in A_i} w_j; prorated: (sum_{j applicable} w_j / sum_{j in A_i} w_j) S_i."
+   },
+   {
+    "id": "numeric",
+    "heading": "Numeric example",
+    "text": "Respondent 1 (2 on reverse-keyed item 3 becomes {{item3_reversed_r1}}): S = {{r1_sum}}, mean {{r1_mean}}; respondent 3: prorated sum {{r3_prorated}}; scored respondents {{n_scored}} of 5."
+   }
+  ]
+ },
+ "numeric_example": {
+  "data": "5 synthetic respondents x 4 items scored 1-5; item 3 reverse-keyed; rule: at least 3 of 4 answered.",
+  "r_check": "x <- rbind(c(4, 5, 2, 4), c(3, NA, 3, 2), c(5, 4, 1, NA), c(2, 2, NA, NA), c(1, 2, 5, 1))\nrev <- c(FALSE, FALSE, TRUE, FALSE); lo <- 1; hi <- 5\nxr <- x; xr[, rev] <- lo + hi - x[, rev]\na <- rowSums(!is.na(xr)); k <- ncol(xr)\nok <- a >= 3\nmean_score <- ifelse(ok, rowSums(xr, na.rm = TRUE) / a, NA)\nprorated <- ifelse(ok, k / a * rowSums(xr, na.rm = TRUE), NA)\nc(r1_mean = mean_score[1], r2_mean = mean_score[2], r3_prorated = prorated[3], r1_sum = sum(xr[1, ]),\n  n_scored = sum(ok), item3_reversed_r1 = xr[1, 3])",
+  "values": {
+   "r1_mean": 4.25,
+   "r2_mean": 2.6666666666666665,
+   "r3_prorated": 18.666666666666668,
+   "r1_sum": 17.0,
+   "n_scored": 4.0,
+   "item3_reversed_r1": 4.0
+  },
+  "kinds": {
+   "n_scored": "count"
+  },
+  "text": "Mean score {{r1_mean}} (respondent 1), {{r2_mean}} (respondent 2, three answered); {{n_scored}} of 5 respondents scored."
+ },
+ "assumptions": [
+  "The items measure the same construct in the same direction after the declared reverse-keying.",
+  "The declared valid range of each item is correct (it defines the reverse-keying).",
+  "Missing answers within a person are ignorable for the chosen aggregate (mean / prorated)."
+ ],
+ "alternatives": [
+  {
+   "lesson": "method.R01",
+   "when": "Check internal consistency of the scored items."
+  },
+  {
+   "lesson": "method.F02",
+   "when": "Examine whether the items form one dimension before scoring."
+  },
+  {
+   "lesson": "mi.MI09",
+   "when": "Many item-level missing answers: impute items, then score."
+  }
+ ],
+ "mistakes": [
+  {
+   "wrong": "Reverse an item because it correlates negatively with the others.",
+   "right": "Reverse-keying is declared from the item wording and scoring manual.",
+   "why": "A negative correlation can reflect a different construct or a data error (d02.score.inferred_direction)."
+  },
+  {
+   "wrong": "Give a sum score to everyone, treating missing answers as 0.",
+   "right": "Apply a declared minimum-answered rule; use a mean or prorated sum, or impute items.",
+   "why": "Treating missing as 0 lowers the score of people who skipped items."
+  }
+ ],
+ "limitations": [
+  "No automatic reverse-keying, item removal or imputation (d02.score.auto_impute).",
+  "A mean / prorated score does not correct for item-specific missingness.",
+  "Scores are derived variables tied to one definition version; a changed definition is a new version."
+ ],
+ "inputs": [
+  "Numeric or ordinal item variables",
+  "A versioned scale definition (items, ranges, reverse flags, rule, aggregate)"
+ ],
+ "outputs": [
+  "Row-level audit preview",
+  "Derived score variable(s) with lineage",
+  "Flags with ids"
+ ],
+ "code": {
+  "method_id": null
+ },
+ "examples": [],
+ "simulations": [],
+ "exercises": [
+  "exr.D02.reverse",
+  "exr.D02.mean"
+ ],
+ "reporting": {
+  "what_to_report": [
+   "Items of each scale and the reverse-keyed items",
+   "Missing-answer rule and aggregate",
+   "Number of respondents scored and not scored",
+   "Definition version"
+  ],
+  "examples": {
+   "apa7": "Scale scores were the mean of the answered items (item 3 reverse-keyed; at least three of four answered); {{n_scored}} of 5 respondents were scored.",
+   "clinical": "Scores: mean of answered items (item 3 reversed, minimum three answered); {{n_scored}} of 5 patients scored.",
+   "general": "Mean score of answered items, item 3 reversed, rule at least 3 of 4; {{n_scored}} of 5 scored."
+  },
+  "not_to_write": [
+   "'Missing answers were replaced by zero.'"
+  ]
+ },
+ "valid_cases": [
+  "A 4-item Likert subscale with a declared reverse-keyed item and a minimum-answered rule",
+  "Ordinal items scored through an explicit category map"
+ ],
+ "invalid_cases": [
+  "Reverse-keying chosen from correlations (refused)",
+  "Imputing answers inside scoring (refused)"
+ ],
+ "tests": [
+  "tests/test_v160_integ2_teaching.py::test_J_T01_D02_scoring_lesson_matches_core_scoring"
+ ],
+ "references": [
+  "j_downey_king_1998",
+  "j_mazza_2015",
+  "g_schafer_graham_2002"
+ ],
+ "reviewed": "2026-12-15",
+ "notes": null
+}

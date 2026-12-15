@@ -1351,3 +1351,10 @@ def specs() -> list:
          Option("times", "Curve values at times (separate with ;)", "text", ""), CONF],
         ["lme4", "lmerTest", "mmrm", "nlme"], _spec_build, check=_spec_check,
         missing_data="Complete cases on every model variable (listwise).", many_levels_ok=("subject",))]
+
+
+# v1.6.0 (J): the model accounts for repeated rows per participant / cluster itself: no "rows are not independent" check
+# (analysis.framework.independence_check), as for the agreement / mlmed routes.
+from .framework import HANDLES_REPEATED as _HR  # noqa: E402
+
+_HR.update({KIND})

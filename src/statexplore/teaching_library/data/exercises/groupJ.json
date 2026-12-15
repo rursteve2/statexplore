@@ -1,0 +1,43 @@
+[
+ {
+  "id": "exr.D02.reverse",
+  "type": "concept_quiz",
+  "objective": "Know how a reverse-keyed item is scored.",
+  "lessons": [
+   "method.D02"
+  ],
+  "mode": "choice",
+  "prompt": "An item is reverse-keyed on a declared 1-5 range. A respondent answered 2. Which value enters the score?",
+  "options": [
+   "2",
+   "4",
+   "-2",
+   "It depends on the correlation with the other items."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "No: that is the unreversed answer.",
+   "Correct: x' = min + max - x = 1 + 5 - 2 = 4.",
+   "No: reverse-keying is not a sign change.",
+   "No: the direction is declared, never inferred from correlations."
+  ],
+  "rationale": "Reverse-keying uses the declared range: x' = min + max - x."
+ },
+ {
+  "id": "exr.D02.mean",
+  "type": "worked_numeric",
+  "objective": "Compute a mean score of the answered items.",
+  "lessons": [
+   "method.D02"
+  ],
+  "mode": "numeric",
+  "prompt": "Items 1-5 scored 1-5; item 3 is reverse-keyed. A respondent answered 3, (missing), 3, 2. With the rule 'at least 3 answered', what is the mean score (three decimals)?",
+  "answer": 2.667,
+  "tolerance": 0.0006,
+  "r_check": "x <- c(3, NA, 6 - 3, 2)\nc(answer = round(mean(x, na.rm = TRUE), 3))",
+  "hint": "Reverse item 3 first, then average the answered items.",
+  "rationale": "(3 + 3 + 2) / 3 = 2.667 (item 3: 1 + 5 - 3 = 3)."
+ }
+]
