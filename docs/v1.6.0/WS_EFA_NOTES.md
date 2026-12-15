@@ -179,13 +179,63 @@ Everything below follows CONTRACTS §4; where the binding left a choice open it 
 - MC recovery (PF112): congruence >= 0.95 in >= 95 % of replicates on the strong-loading DGP; delta in the PF112
   contract.
 
-## 3. Status per requirement (filled in as work completes)
-(pending)
+## 3. Status per requirement
+
+Files: `analysis/factor.py` (specs fa_matrix / fa_pca / fa_retention / fa_efa, checks, R builders, capabilities,
+typed kinds), `analysis/factor_r.py` (R helpers), `analysis/factor_compare.py` (F09), `analysis/route_refusals.py`
+(byte-identical copy of workstream B's file), `extensions/ws_efa.py`, `viz/factor_viz.py`, `gui/pages/factor.py`,
+`export/edu_code_routes/factor.py`, `teaching_library/sim_factor.py` (SIM15), `teaching_library/datasets_efa.py`,
+`examples_efa.py`, lessons `method.F01/F02/F03/F05/F07/F08/F09`, `exercises/groupEFA.json`,
+`references/groupEFA.json`, glossary entries. GUI: sidebar page "Factor Analysis" (tabs 1 Matrix & suitability,
+2 Number of factors, 3 PCA, 4 EFA, 5 Compare & select; heat map with pattern / structure toggle; R-drawn scree / PA,
+biplot and loading heat-map PNGs in the result).
+
+| Req | Status | Evidence (tests) |
+|---|---|---|
+| F01 PCA cor / cov, both loadings, scores, biplot alpha 0/1, varimax components, constant / matrix-only refusals, rank-deficient flag | DONE | test_v160_efa_pf111.py::test_F01_* (CF vs numpy oracle + native prcomp); test_v160_efa_refusals.py::test_F01_* |
+| F02 ML / PAF / MINRES, fit statistics, matrix input, Heywood / non-convergence / non-PD / too-many-factors / invalid-fit-test refusals | DONE | test_v160_efa_pf111.py::test_F02_* (OBJ + PAR vs scipy oracle, factanal); refusals tests |
+| F03 Pearson listwise / pairwise, polychoric, tetrachoric | DONE | test_F03_* (thresholds CF, rho PAR, per-pair n EXACT) |
+| F03 mixed (conditional) | DONE (conditional) | test_F03_mixed_matrix_par_adhoc_polyserial: psych::mixedCor = Olsson ad hoc polyserial (labelled); differs from two-step ML polyserial by up to 5e-3 (a different estimator) |
+| F03 consented smoothing (conditional) | PARTIAL | consent, original kept, sensitivity table, labelled; BUT psych::cor.smooth floors negative eigenvalues at 100 eps, so the smoothed matrix stays numerically singular under the pinned PD tolerance and KMO / Bartlett / extraction remain refused on it (test_F03_consented_smoothing_keeps_original_and_sensitivity). A usable smoothing would need a declared eigenvalue floor: NEEDS-OWNER/integrator decision |
+| F04 KMO / MSA / Bartlett with refusals | DONE | test_F03_F04_pearson_kmo_bartlett_cf; refusals tests (invalid matrix, n unknown, singular) |
+| F05 PA (PCA and SMC criteria, permutation / normal null, percentile / mean, seeded, stored draws), scree, polychoric PA (conditional, B cap 500), normal-null-for-polychoric and auto-select refusals | DONE | test_v160_efa_pf112.py::test_F05_* (BOOTFIX: identical regenerated draws, numpy and native) |
+| F06 MAP squared + fourth power, m = 0..p-1, singular refusal | DONE | test_F06_map_squared_and_fourth_cf_including_zero (incl. null8 argmin 0, native VSS) |
+| F07 varimax / quartimax / equamax / oblimin / promax, pattern / structure / Phi / reproduced / residual, attempts kept, non-convergence refusal | DONE | test_F07_F08_rotation_rot_tier, test_F07_promax_rot_tier, test_F07_reproduced_and_residual_correlations_cf (ROT vs numpy GPA and native GPArotation) |
+| F08 geomin Q/T, regression / Bartlett / ten Berge scores, bootstrap stability (respondent), refusals | DONE (VERIFY) | geomin in the rotation test; test_F08_factor_scores_weights_cf_and_par; test_F08_bootstrap_stability_bootfix_native |
+| F08 cluster bootstrap | PARTIAL | runs and labels the unit (test_F08_bootstrap_cluster_resampling_counts); no independent native cluster reference yet |
+| F08 scores as D01 derived variables | NOT DONE | scores are stored row-aligned in the result (rows, weights, frozen centre / scale) but no `factor_score` op exists in core/derive.py (workstream A authority): NEEDS-INTEGRATOR |
+| F09 same-sample comparison, alignment, diagnostics, explicit selection record, publication table, auto-delete refusal | DONE | test_v160_efa_compare.py; test_v160_efa_gui.py |
+| PF112 MC recovery | C1 PASS, C2 FAIL (recorded) | tests/fixtures/v160/PF112_factor_rotation/mc/PROTOCOL.md run log: recovery 500/500; factor-correlation attenuation -.006..-.011 at n = 500 (> 4 MCSE, < delta .02), shrinking at n = 2000: estimator finite-sample bias, not an implementation defect |
+| T01 four-level lessons | DONE | test_v160_efa_teach.py::test_T01_*; test_v150_teach_library.py (all lessons) |
+| T02 SIM15 extraction / rotation, pattern vs structure | DONE | test_T02_SIM15_* |
+| T03 examples, exercises, glossary | DONE | test_T03_F_* (numpy + native R PF127 reference, app worked examples) |
+| T04 concise R code | DONE | test_v160_efa_educode.py (10 routes EXACT_EQUIVALENT in fresh Rscript; bootstrap / pairwise / mixed / smoothing / matrix input -> NOT_AVAILABLE with reason) |
+
+Findings: (1) psych::fa ML on the PF111 heywood data ends at a different improper point (i02 at bound) than factanal
+and the numpy oracle (i01); both Heywood, same refusal. (2) PF112 MC attempt 1 exposed that `sx_fa_starts` reset the
+global RNG; fixed (restores the caller's stream), red/green in `E:\sx_v160_work\efa\redgreen\rng_*.txt`,
+test_v160_efa_rng.py. (3) Pairwise Pearson data without any complete row are refused by the shared
+`framework.validate` (it checks variables on complete cases) before F03 runs: NEEDS-INTEGRATOR spec-level opt-out.
+
+Merge risks / files outside my area: `analysis/framework.py` (identical hunk to v16/rel: typed refusal from R),
+`analysis/route_refusals.py` (identical to v16/rel), `teaching_library/simulate.py` (SIM15 append at end, like
+v16/agree), `teaching_library/datasets.py`, `examples.py` (append hooks, like v16/rel), `data/glossary.json`,
+`data/manifest.json` (regenerate at merge), `data/examples_expected.json`. tests/test_gui.py 19-section pin fails
+(20 sections) until infra2 supersedes it.
+
+Proposed kit / ATA / PF checks: PF111 / PF112 campaigns as committed; kit check that every fa_* refusal id renders in
+the Factor Analysis page; ATA adapters not needed (no inherited output shape changed).
 
 ## 4. Additional refusal ids (not in the roster; declared in ws_efa.py)
 - `f03.matrix.ordinal_unconfirmed` — Pearson on ordinal / binary codes without the explicit interval confirmation.
 - `f08.bootstrap.unstable` — more than 5 % invalid or unmatched bootstrap replicates (family `*.unstable_bootstrap`
   rule of CONTRACTS §0).
+- `f09.compare.different_samples` — side-by-side of solutions from different samples (labelled descriptive).
 
 ## 5. Integration with the Scale Development Assistant (workstream B)
-(pending)
+API: `analysis.factor_compare.FactorSelection` (explicit, reasoned, append-only, digest-checked, payload
+`sx-factor-selection/1`, stored in `project.settings["sx_factor_selection"]` by the workspace) and
+`scale_step_evidence(selection)` -> kwargs for `ScaleAssistant.attach("factor", **evidence)` (result id + selection
+summary; never removes items; the assistant still requires the user to confirm a new scale version).
+test_v160_efa_compare.py::test_F09_scale_assistant_api_integration_if_available skips on this branch and passed
+against a copy of v16/rel's scale_assistant.py. After merge, scale_dev.py's free-text "factor_ref" field can call it.
