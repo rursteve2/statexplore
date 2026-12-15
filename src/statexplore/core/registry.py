@@ -57,14 +57,28 @@ AMD_VALIDATION_DEFERRED: Mapping[str, str] = MappingProxyType({
 })
 
 
+# v1.6.0 (integration round 3): where the deferred configurations stand in the v1.6.0 Structured Model Discovery
+# workspace (workstream V, V02; calibration gate OWN-160-09). Appended to the inherited text, which stays unchanged.
+AMD_VALIDATION_V160_NOTE: Mapping[str, str] = MappingProxyType({
+    "amd.validation.family.glmm": "StatExplore 1.6: structured GLMM validation (Structured Model Discovery) failed its "
+                                  "predeclared calibration and is refused there too (v02.validation.glmm.uncalibrated).",
+    "amd.validation.family.clmm": "StatExplore 1.6: CLMM candidates can be validated for NEW clusters in the Structured "
+                                  "Model Discovery workspace (calibrated; method.V02); this page's CLMM validation "
+                                  "stays deferred.",
+    "amd.validation.mmrm": "StatExplore 1.6: mmrm candidates can be validated for NEW subjects in the Structured Model "
+                           "Discovery workspace (calibrated; method.V02); this page's mmrm validation stays deferred.",
+})
+
+
 def amd_validation_deferred_text(capability_id: str) -> str:
     """The stable user-facing refusal of a deferred AMD validation configuration (42A-02; fail closed)."""
     what = AMD_VALIDATION_DEFERRED.get(capability_id)
     if what is None:
         raise RegistryError(f"{capability_id!r} is not a deferred AMD validation configuration")
+    v160 = AMD_VALIDATION_V160_NOTE.get(capability_id)
     return (f"AMD validation of {what} is deferred from v1.4 ({AMD_VALIDATION_DEFERRAL}): it is not qualified in this "
             "release. This is a scope deferral, not a verified result and not a failed test; nothing is split or "
-            "fitted, and no other model or target is validated in its place.")
+            "fitted, and no other model or target is validated in its place." + (f" {v160}" if v160 else ""))
 
 
 # BETA1-AUD-05 (beta.2): estimands an otherwise ELIGIBLE AMD validation does not produce. The validation itself runs

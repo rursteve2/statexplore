@@ -41,7 +41,9 @@ class ValidationPanel(QWidget):
                                                       _REG.AMD_VALIDATION_DEFERRED.items()) + ". Unavailable "
             "estimands of otherwise eligible validations (BETA1-AUD-05; the validation runs, the estimand is not "
             "produced): " + "; ".join(f"bootstrap coefficient estimands - {what} [{cap}]" for cap, what in
-                                      _REG.AMD_VALIDATION_UNAVAILABLE_ESTIMANDS.items()) + ".")
+                                      _REG.AMD_VALIDATION_UNAVAILABLE_ESTIMANDS.items()) + ". StatExplore 1.6: "
+            "CLMM and mmrm candidates can be validated for new clusters / subjects in the Structured Model Discovery "
+            "workspace (calibrated); GLMM and survey validation stay refused there too.")
         self.deferred_note.setWordWrap(True)
         self.deferred_note.setObjectName("hint")
         lay.addWidget(self.deferred_note)

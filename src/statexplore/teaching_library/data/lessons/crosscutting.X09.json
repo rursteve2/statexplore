@@ -1,6 +1,6 @@
 {
   "id": "crosscutting.X09",
-  "version": 1,
+  "version": 2,
   "kind": "crosscutting",
   "status": "supported",
   "title": "AMD expansion (Automated Model Discovery)",
@@ -295,7 +295,7 @@
     "At most 40 variables and 6 predictors per model.",
     "No AICc, QAIC or Akaike weights.",
     "Quasi-Poisson and Gamma searches have no likelihood ranking.",
-    "Validation of GLMM, CLMM, mmrm and survey designs is deferred in this release (stable refusal ids).",
+    "Validation of GLMM, CLMM, mmrm and survey designs is deferred in the Validation page (stable refusal ids); from 1.6, Structured Model Discovery validates CLMM and mmrm candidates for new clusters (method.V02; GLMM and survey stay refused).",
     "Multinomial and count/Gamma longitudinal searches are refused.",
     "Stopping modes A and B make the search incomplete and adjusted p-values provisional."
   ],
@@ -379,5 +379,5 @@
     "benjamini_hochberg_1995",
     "r_core_2026"
   ],
-  "reviewed": "2026-12-11"
+  "reviewed": "2026-12-15"
 }

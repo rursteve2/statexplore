@@ -39,7 +39,10 @@ REFUSALS: Mapping[str, str] = MappingProxyType({
         "Validation (holdout / cross-validation / bootstrap / forecast) with multiple imputation is not available in this "
         "release: a leakage-free pipeline needs training-only imputation of held-out units, and mice's ignore= does not "
         "isolate every method (polr and polyreg fit on ignored rows; evidence V15-PF12). Alternative: the existing "
-        "original-data AMD validation (its v1.4 deferrals unchanged)."),
+        "original-data AMD validation (its v1.4 deferrals unchanged). StatExplore 1.6: the Structured Model Discovery "
+        "workspace validates a FIXED structured candidate with training-only imputation of continuous targets (pmm / "
+        "norm, test rows ignored) inside each part (method.V03); categorical targets and MI with the whole selection "
+        "pipeline stay refused there (v03.mi.ignore_categorical_leak, mi.route.r18.refused)."),
 })
 
 IGNORE_EVIDENCE: Mapping[str, str] = MappingProxyType({

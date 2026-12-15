@@ -1,6 +1,6 @@
 {
   "id": "method.C49",
-  "version": 1,
+  "version": 2,
   "kind": "method",
   "status": "supported",
   "title": "Non-Gaussian mixed models (binary, ordinal, multinomial)",
@@ -243,7 +243,7 @@
     "No residual correlation structures for these families.",
     "Adaptive quadrature only for a single random intercept; multinomial: random intercept per participant only, PQL approximation.",
     "Population-average probabilities are Monte Carlo approximations (4,000 draws).",
-    "No count mixed models in this release."
+    "No count mixed models in this route (not in StatExplore 1.5; available from 1.6: Poisson / NB2 GLMMs, method.L04)."
   ],
   "inputs": [
     "Outcome (binary / ordinal / nominal) and family",
@@ -323,7 +323,7 @@
     "r_core_2026",
     "teaching_library_rev1"
   ],
-  "reviewed": "2026-12-11",
+  "reviewed": "2026-12-15",
   "tests": [
     "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C49]",
     "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C49]",

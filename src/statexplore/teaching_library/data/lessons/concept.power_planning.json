@@ -1,6 +1,6 @@
 {
   "id": "concept.power_planning",
-  "version": 1,
+  "version": 2,
   "kind": "concept",
   "status": "generic",
   "title": "Power and sample-size planning: prospective, not post hoc",
@@ -101,7 +101,7 @@
       {
         "id": "complex",
         "heading": "Complex models",
-        "text": "For mixed models, GLMMs or many predictors, closed-form approximations may not apply; simulation-based power (refitting the planned model to simulated data) is the general approach and is planned for a later release (unsupported.advanced_multilevel)."
+        "text": "For mixed models, GLMMs or many predictors, closed-form approximations may not apply; simulation-based power (refitting the planned model to simulated data) is the general approach (not in StatExplore 1.5, where it was planned for a later release; available from 1.6: model-refitting simulation power, method.P01 / method.P06)."
       }
     ],
     "mathematical": [
@@ -248,5 +248,5 @@
     "cohen_1988",
     "r_core_2026"
   ],
-  "reviewed": "2026-12-11"
+  "reviewed": "2026-12-15"
 }

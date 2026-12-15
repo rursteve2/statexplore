@@ -426,3 +426,55 @@ def test_V160_capability_register_is_generated_and_has_every_live_id():
         assert have[k]["roster_disposition"] == want
     assert {"cap:amd_structured_search", "cap:mlmed_mediation", "cap:rel_alpha"} <= set(have)
     assert not any("PASS" in r["live_status"] or "PASS" in r["roster_disposition"] for r in rows)   # no G claims
+
+
+# ---------------------------------------------------------------------------------------------- task 6: stale texts
+
+STALE3 = {   # lesson -> (version now, a stale phrase that must be gone, the 1.6 pointer that must be there)
+    "mi.MI09": (3, None, "Update (StatExplore 1.6.0):** pooled fixed effects of linear and binomial / Poisson mixed"),
+    "concept.power_planning": (2, "is the general approach and is planned for a later release", "method.P01"),
+    "concept.repeated_data": (2, "(later release).", "method.L06"),
+    "crosscutting.VAL": (2, "(refused with a capability id)\"", "method.V02"),
+    "crosscutting.X09": (2, "is deferred in this release", "method.V02"),
+    "method.C47": (2, "with interactions are not in this release.", "method.M01"),
+    "method.C49": (2, "No count mixed models in this release.", "method.L04"),
+    "power.P12": (2, "does not implement (unsupported.advanced_multilevel).", "method.P01"),
+}
+
+
+@pytest.mark.parametrize("lid", sorted(STALE3))
+def test_INT3_stale_lessons_versioned_and_point_to_the_v160_routes(lid):
+    """RED on aa8e211: these inherited lessons said the method is planned / refused although v1.6.0 provides it."""
+    import json
+
+    from statexplore.teaching_library import load
+
+    ver, gone, there = STALE3[lid]
+    les = load().lesson(lid)
+    txt = json.dumps(les, ensure_ascii=False)
+    assert les["version"] == ver and les["reviewed"] == "2026-12-15"
+    assert there in txt and "1.6" in txt
+    if gone:
+        assert gone not in txt
+    if lid == "mi.MI09":                    # the v1.5 statement is kept (history) and qualified
+        assert "MI-R12 to MI-R16, MI-R18 to MI-R20 and MI-R22 are refused" in txt
+        assert "OWN-160-17" in txt and "mi.MI18" in txt and "mi.MI16" in txt and "MI-R15" in txt
+
+
+def test_INT3_inherited_amd_deferral_texts_point_to_structured_discovery():
+    from statexplore.core import registry as REG
+    from statexplore.mi import amd_mi
+
+    for cap in REG.AMD_VALIDATION_DEFERRED:
+        txt = REG.amd_validation_deferred_text(cap)
+        assert "42A-02" in txt and "scope deferral, not a verified result" in txt and "deferred from v1.4" in txt
+        if cap == "amd.validation.survey":
+            assert "StatExplore 1.6" not in txt                              # nothing changed for survey
+        else:
+            assert "StatExplore 1.6" in txt and "Structured" in txt
+    assert "NEW clusters" in REG.amd_validation_deferred_text("amd.validation.family.clmm")
+    assert "NEW subjects" in REG.amd_validation_deferred_text("amd.validation.mmrm")
+    assert "v02.validation.glmm.uncalibrated" in REG.amd_validation_deferred_text("amd.validation.family.glmm")
+    assert amd_mi.deferrals_unchanged()                                      # the deferral set itself is unchanged
+    _cap, why = amd_mi.refusal("validation")
+    assert "polr and polyreg" in why and "method.V03" in why and "v03.mi.ignore_categorical_leak" in why
