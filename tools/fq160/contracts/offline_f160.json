@@ -107,10 +107,12 @@
       "crossed_lmm": "V16",
       "nb2_glmm": "V16",
       "simulation_power_cancel": "V16",
-      "mi_2level": "@@UNBOUND: case id(s) for two-level multiple imputation (workstream I not merged; kit case I16 reserved)",
+      "mi_2level": "I16,G15",
       "edu_code_copy_export": "V16,R15",
       "viz_plot_export": "A5",
-      "project_save_reopen_replay": "V16,B1"
+      "project_save_reopen_replay": "V16,B1",
+      "mediation": "G16",
+      "structured_amd": "A16"
     },
     "command": [
       "--acceptance",
@@ -130,7 +132,7 @@
     "qt_platform_note": "inherited F151 (offscreen kit subset); set to 'real' at binding if a bound v1.6 case needs the real display / native dialogs",
     "results_glob": "StatExplore_*_Acceptance_Results_*.zip",
     "pass": "exit 0, exactly one results ZIP whose SHA256SUMS manifest verifies, verdict.overall == PASS, verdict.requested == inherited_subset + all v160_cases ids",
-    "v160_cases_note": "pre-bound by the kit workstream 2026-12-15 from SX-ACC-1.6.0-1 (V16 covers the merged families incl. NB2 AGHQ on GLMMadaptive and power Cancel; R15 = consented education export run in fresh R; A5 = Studio plot export; B1 = replay); mi_2level stays unbound until I16 exists"
+    "v160_cases_note": "pre-bound by the kit workstream (round 2, 2026-12-15) from SX-ACC-1.6.0-1: V16 covers the merged families incl. NB2 AGHQ on GLMMadaptive and power Cancel; G16 multilevel mediation; I16 MI pooled routes with custom contrasts (pooled record 1.1) and G15 the inherited MI workspace with real mice imputations; A16 structured AMD validation partitions; R15 = consented education export run in fresh R; A5 = Studio plot export; B1 = replay. Limitation: no kit case imputes with a two-level method (2l.norm / 2l.lmer) itself; the offline round covers two-level MI only through the source suite of record of workstream I, not the frozen kit"
   },
   "workflow_coverage": {
     "start": [
