@@ -61,7 +61,8 @@ WS150 = ('mi', 'pool', 'teach', 'rcode', 'prec', 'carry', 'migui')            # 
 WS151 = ('mcar', 'routes', 'store', 'teach', 'kit', 'evid')                    # F151 rule (inherited, unchanged)
 # F160: the v1.6.0 workstreams. Longest names first where one is a prefix of another (infra2 before infra).
 WS160 = ('infra2', 'infra', 'rel', 'agree', 'efa', 'mixed', 'long', 'power', 'ifix', 'close', 'kit',
-         'med', 'mi', 'amd')                                                   # med / mi / amd: G / I / V, declared now
+         'med', 'mi', 'amd',                                                   # med / mi / amd: G / I / V, declared now
+         'integ2', 'prefreeze')                                                # integration round 2 / pre-freeze (2026-12-15)
 PENDING_WS160 = ('med', 'mi', 'amd')                                           # may be empty until merged (not a refusal)
 V150_STAGES = [f'v150_{w}' for w in WS150] + ['v150_other']
 V151_STAGES = [f'v151_{w}' for w in WS151] + ['v151_other']

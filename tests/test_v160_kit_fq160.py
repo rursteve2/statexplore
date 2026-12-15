@@ -161,7 +161,7 @@ def _tree(root: Path):
     (root / "src/pkg/__init__.py").write_text("X = 1\n")
     (root / "tests/test_alpha.py").write_text("import pytest\n\ndef test_a():\n    pass\n\n@pytest.mark.parametrize('k', [1, 2])\ndef test_b(k):\n    pass\n")
     (root / "tests/test_v160_rel_x.py").write_text("import pytest\n\ndef test_R01():\n    pytest.skip('opt-in real-display test')\n")
-    for ws in ("infra2", "infra", "agree", "efa", "mixed", "long", "power", "ifix", "close", "kit"):
+    for ws in ("infra2", "infra", "agree", "efa", "mixed", "long", "power", "ifix", "close", "kit", "integ2", "prefreeze"):
         (root / f"tests/test_v160_{ws}_x.py").write_text("def test_ok():\n    pass\n")
     (root / "qa/ata_adapter/tests/test_q.py").write_text("def test_q():\n    pass\n")
 
@@ -171,7 +171,7 @@ def test_F160_roster_freeze_and_suite_of_record(tmp_path):
     decl = _declared(tmp_path, [{"node": "tests/test_v160_rel_x.py::test_R01", "category": "REAL_DISPLAY", "justification": "opt-in real-display test", "max": 1}])
     roster = RF.freeze(src, decl, tmp_path / "roster.json", sys.executable, tmp_path / "rw")
     assert roster["stages"]["suite_g1"]["nodes"] == ["tests/test_alpha.py::test_a", "tests/test_alpha.py::test_b[1]", "tests/test_alpha.py::test_b[2]"]
-    assert roster["stages"]["v160_rel"]["count"] == 1 and roster["stages"]["ata_configured"]["count"] == 1 and roster["total"] == 15
+    assert roster["stages"]["v160_rel"]["count"] == 1 and roster["stages"]["ata_configured"]["count"] == 1 and roster["total"] == 17
     # a declaration that matches nothing is refused (the roster is written for diagnosis, not frozen)
     bad = _declared(tmp_path, [{"node": "tests/test_alpha.py::test_gone", "category": "REAL_DISPLAY", "justification": "x", "max": 1}])
     with pytest.raises(R.Refused, match="ROSTER_INVALID"):
@@ -191,7 +191,7 @@ def test_F160_roster_freeze_and_suite_of_record(tmp_path):
     assert "setlocal" in bat and "--junitxml=" in bat and "check_junit.py" in bat and "tests\\test_v160_rel_x.py" in bat
     assert "QT_QPA_PLATFORM=offscreen" in bat and "OPENBLAS_NUM_THREADS=1" in bat and "v160_med EMPTY_STAGE" in bat
     man = json.loads((work / "suite_manifest.json").read_text(encoding="utf-8"))
-    assert man["expected_nodes"] == 15 and man["commit"].startswith("0123456789ab")
+    assert man["expected_nodes"] == 17 and man["commit"].startswith("0123456789ab")
     # a changed tree (a test file added after the freeze) refuses; a wrong commit refuses
     z2 = tmp_path / "z2" / "statexplore-1.6.0-source.zip"; z2.parent.mkdir()
     with zipfile.ZipFile(z) as a, zipfile.ZipFile(z2, "w") as b:
