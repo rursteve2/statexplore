@@ -1111,7 +1111,7 @@ def specs() -> list[AnalysisSpec]:
             missing_data="Complete rankings only: a subject missing any rater's rank is refused (a04.kendall.incomplete)."),
         AnalysisSpec(
             "agree_icc", FAMILY, "Intraclass correlation (balanced subjects x raters)",
-            "ICC from ANOVA mean squares with an explicit model (one-way / two-way), type (absolute agreement / "
+            "ICC from the subjects x raters mean squares with an explicit model (one-way / two-way), type (absolute agreement / "
             "consistency), unit (single / average) and rater universe (random / fixed), McGraw & Wong intervals. Also "
             "test-retest over fixed occasions.",
             [Slot("raters", "Raters or occasions (one column each)", "continuous", 2, 30)],
