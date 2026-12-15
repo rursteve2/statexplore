@@ -48,7 +48,15 @@ def g():
     return _gen()
 
 
+# v1.6.0 (historical binding, docs/v1.6.0/HISTORICAL_TEST_BINDING.md): the published v1.5.1 registers and the recorded
+# src_digest describe the v1.5.1 build. Three tests compare them with the LIVE code (which v1.6.0 extends), so they run
+# only on the v1.5.1 build tree (computed: src_digest of this tree == the build's); tests/test_v160_ifix_docs.py asserts
+# the fail-closed counterparts on every later tree. The v1.5.1 registers are never edited by v1.6.0 code changes.
+from tests.v160_binding import V151_BUILD_ONLY as V160_BINDING  # noqa: E402
+
+
 # ---- reproducibility, references, identity ------------------------------------------------------------------------
+@V160_BINDING
 def test_V151_docs_registers_are_reproducible(g):
     built = g.build()
     assert sorted(built) == sorted(REGS)
@@ -92,6 +100,7 @@ def test_V151_docs_reference_checker_refuses_what_does_not_exist(g):
     assert "not a tests/" in g.ref_problem("src/statexplore/mi/pooling.py")
 
 
+@V160_BINDING
 def test_V151_docs_src_digest_is_the_candidate_build(g):
     """The records describe the build commit: this tree's src/statexplore has the recorded digest (computed with the
     build rule), so the records commits did not change the built source."""
@@ -336,6 +345,7 @@ def test_V151_docs_run_register(g):
     assert runs["PERF"]["status"] == runs["OFFLINE"]["status"] == "DEFERRED_OWNER_APPROVED"
 
 
+@V160_BINDING
 def test_V151_docs_capability_register_has_every_live_id_and_carries_v150():
     from statexplore.core import registry as R
     from statexplore.export import edu_code_routes as E
