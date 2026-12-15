@@ -28,3 +28,5 @@ logLik abs 1e-5. nlme nonlinear REML (N3) returns the ML fixed effects with sigm
 (LME-step Jacobian at the random-effect modes, as nlme reports). expected.py had used the Jacobian at the population curve
 (found at the first app run: at t = 0 the curve is R0 exactly, and the app SE equals nlme's R0 SE while the original
 oracle SE did not); the original entries are kept unchanged and not used for these SEs.
+`expected_addendum2.py` -> `expected_oracle_addendum2.json`: the same with 5-point stencils (addendum 1 nested 2-point
+differences lost ~3 digits for the SSlogis derivative at t = 12: SE 0.014585 vs 0.014615); addendum 1 is kept, not used.
