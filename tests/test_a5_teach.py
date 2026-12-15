@@ -248,8 +248,15 @@ def test_EXT_A4_08_every_level_and_style_renders_for_every_analysis_kind(r_sessi
                          "grp": np.repeat(rng.choice(["p", "q"], 20), 3)})
     long["y"] = (rng.normal(0, 1, 20).repeat(3) + np.tile([0, 0.5, 1.0], 20) + rng.normal(0, 0.7, 60)).round(4)
     dl = _load(tmp_path, long, name="long.csv", measures={"id": "nominal"})
-    assert set(WIDE_SLOTS) | set(LONG_SLOTS) == set(BY_KEY), set(BY_KEY) ^ (set(WIDE_SLOTS) | set(LONG_SLOTS))
-    for key in BY_KEY:
+    # v1.6.0 (integration round 2, docs/v1.6.0/WS_IFIX_NOTES.md): the slot inventory is the HISTORICAL inherited subset
+    # (every analysis key not registered by a v1.6.0 extension module); every v1.6.0 kind is rendered at every level and
+    # style by tests/test_v160_ifix_report.py::test_EXT_A4_08_v160_every_level_and_style_renders_for_every_v160_kind.
+    from statexplore import extensions as _ext
+
+    added = {sp.key for _m, specs in _ext._values("ANALYSIS_SPECS") for sp in specs}
+    inherited = [k for k in BY_KEY if k not in added]
+    assert set(WIDE_SLOTS) | set(LONG_SLOTS) == set(inherited), set(inherited) ^ (set(WIDE_SLOTS) | set(LONG_SLOTS))
+    for key in inherited:
         d = dl if key in LONG_SLOTS else ds
         vars_ = (LONG_SLOTS | WIDE_SLOTS)[key]
         res = _run(r_session, d, key, _options(d, key), **vars_)

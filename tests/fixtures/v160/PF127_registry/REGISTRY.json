@@ -15,7 +15,12 @@
     "ds.ulcer_staging": "PF127_agree_teaching/data/ds.ulcer_staging.csv",
     "ds.wound_area": "PF127_agree_teaching/data/ds.wound_area.csv",
     "ds.mobility_raters_long": "PF127_agree_teaching/data/ds.mobility_raters_long.csv",
-    "ds.bp_devices_long": "PF127_agree_teaching/data/ds.bp_devices_long.csv"
+    "ds.bp_devices_long": "PF127_agree_teaching/data/ds.bp_devices_long.csv",
+    "ds.typing_wb": "PF127_long_teaching/data/ds.typing_wb.csv",
+    "ds.hip_mobility": "PF127_long_teaching/data/ds.hip_mobility.csv",
+    "ds.bp_visits": "PF127_long_teaching/data/ds.bp_visits.csv",
+    "ds.pilot_wards": "PF127_power_teaching/data/ds.pilot_wards.csv",
+    "ds.pilot_scale": "PF127_power_teaching/data/ds.pilot_scale.csv"
   },
   "references": {
     "PF127_rel_teaching/examples_expected.json": {
@@ -33,6 +38,15 @@
     "PF127_agree_teaching/examples_expected.json": {
       "script": "PF127_agree_teaching/examples_reference.R", "workstream": "ifix (agreement, C routes)",
       "examples": ["ex.A01", "ex.A02", "ex.A03", "ex.A04", "ex.A05", "ex.A06", "ex.A07", "ex.A08", "ex.A09", "ex.A09m"],
-      "sha256": "bd9660696b0f2e906dae5cf785ff1613804d66a21f65130211d0f740c6750e18"}
+      "sha256": "bd9660696b0f2e906dae5cf785ff1613804d66a21f65130211d0f740c6750e18"},
+    "PF127_long_teaching/examples_expected.json": {
+      "script": "PF127_long_teaching/examples_reference.R", "workstream": "F (long)",
+      "examples": ["ex.W06", "ex.W07", "ex.W08"],
+      "key_map": {"ex.L06": "ex.W06", "ex.L07": "ex.W07", "ex.L08": "ex.W08"},
+      "sha256": "10efc9b0484e189e1593a995dd009e0737af93f63c73673c2a90e32a325ff0a4"},
+    "PF127_power_teaching/examples_expected.json": {
+      "script": "PF127_power_teaching/examples_reference.R", "workstream": "H (power)",
+      "examples": ["ex.SP01", "ex.SP04"],
+      "sha256": "e1307dfd544e9ba85edfbdb7df2baab943bee9793de4f2ee731443e7ade616ba"}
   }
 }

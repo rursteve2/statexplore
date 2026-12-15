@@ -7,7 +7,7 @@ written. No test fixtures or registers were changed, and nothing was installed i
 
 | File | Content |
 |---|---|
-| `ROUTE_ROSTER.csv` | 626 production route rows covering all 84 matrix families at binding (654 after the appended infra2 / integration rows, see the addendum). Refusals are rows of their own. 197 distinct refusal/flag ids at binding (232 now). |
+| `ROUTE_ROSTER.csv` | 626 production route rows covering all 84 matrix families at binding (670 after the appended infra2 / integration rows, see the addenda). Refusals are rows of their own. 197 distinct refusal/flag ids at binding (248 now). |
 | `INHERITED_CROSSWALK.csv` | The 299 inherited registry rows: final v1.5.1 status, the v1.6 disposition and the route ids that touch each row |
 | `CONTRACTS.md` | Per-family contracts, predeclared tolerance tiers, decided conventions with citations, extension points |
 | `PACKAGE_REGISTER.csv`, `PACKAGES.md` | 38 package rows; 1 production addition; library plan; ATA impact |
@@ -199,5 +199,12 @@ including the OWN-160-16 A08 interval flags and the D01 factor-score ids). Curre
 CORE 433 (299 / 16 / 118), VERIFY 221 (10 / 135 / 76). The tables in section 2 are the binding-time counts.
 Every id declared in an `extensions/ws_*.py` REFUSALS hook is now a roster row
 (`tests/test_v160_ifix_registry.py::test_INT_every_declared_refusal_id_is_a_roster_row`).
-Note: `gen/xwalk.py` and `gen/pkgs.py` still read and WRITE the bind worktree's absolute paths (not this copy); the
-crosswalk and package register are unaffected by appended rows.
+Note (round 2): `gen/xwalk.py` and `gen/pkgs.py` now read and write relative to `gen/` (they used the bind worktree's
+absolute paths); regenerated in the integration worktree both reproduce the committed CSVs byte for byte.
+
+
+## Addendum 2 (integration round 2, 2026-12-15)
++16 rows (workstream `INT`) for the ids that workstreams F (long) and H (power) declared outside the roster
+(`l06.*`, `l07.time.undeclared`, `l08.*`, `p01.known_cov_family`, `p03.capacity_exceeded`, `p06.*`); prefix of the CSV
+byte-identical. Totals: **670 rows**, 248 distinct refusal / flag ids; IMPLEMENT 313, IMPLEMENT_CONDITIONAL 151,
+REFUSE_WITH_REASON 206; CORE 442, VERIFY 228.

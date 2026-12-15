@@ -438,8 +438,12 @@ def test_T03_glossary_terms_and_library_files_registered():
     terms = [g["term"] for g in LIB.glossary]
     new = ["Refitted power simulation", "Unconditional power (simulation)", "Monte Carlo standard error",
            "Precision stopping rule", "Common random numbers", "Known-covariance control", "Boundary replicate"]
-    assert terms[-7:] == new and len(set(terms)) == len(terms)
-    assert all(set(g["see"]) <= set(LESSONS) for g in LIB.glossary[-7:])
+    # v1.6.0 integration round 2: other workstreams' terms are appended after these at merge, so the block is looked
+    # up by name: all 7 present once, contiguous and in this order (was: the last 7 entries of the file)
+    assert len(set(terms)) == len(terms) and all(t in terms for t in new)
+    i = terms.index(new[0])
+    assert terms[i:i + 7] == new
+    assert all(set(g["see"]) <= set(LESSONS) for g in LIB.glossary[i:i + 7])
     files = LIB.manifest["files"]
     for f in ["lessons/method.P01.json", "lessons/method.P03.json", "lessons/method.P04.json", "lessons/method.P05.json",
               "lessons/method.P06.json", "exercises/groupSP.json", "references/groupSP.json"]:

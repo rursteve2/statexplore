@@ -1,5 +1,9 @@
 import csv, json
-lock = json.load(open('/mnt/e/sx_v16_bind/r/packages.lock.json'))['packages']
+import os as _os
+# repository root of THIS worktree (gen/ -> binding -> v1.6.0 -> docs -> root); was the bind worktree's absolute path
+_ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..', '..', '..'))
+_R = lambda *p: _os.path.join(_ROOT, *p)  # noqa: E731
+lock = json.load(open(_R('r', 'packages.lock.json')))['packages']
 SHA = dict(GLMMadaptive="66438956e8c20496e9ea0cfd726e61979b8cf1a176cf9459fdadd20f2a4d38fe", glmmTMB="44a8deb016d66daa365931a263391c24131a5457bc3ebd67c9398e8acbb3bfe9", RTMB="1c1e9d4c227efebc28197849fdf08f53ab35c0e493844481d673ebb556dbb2a4", TMB_1_9_27="0ead6346f072699838513dbbd80055bb47743cad1bd0667ebe79e81c963cfcab", lavaan="42e45e60316b8b5ade1254e461e18cb7c605f0a254d7255ba573be8d7b68ce26", pbivnorm="380f12a4b28c0d2e86e68a6848c2c50e737189215be7276769e219485268baa8", quadprog="1e0c2ec709e36b0e74e936185726d811956202f1f61a2bc1c6d2f1dc997540ea", jomo="1db3767571d383992fc1826e4ceb667fe57aab6b57527fbe46f8340b39097241", pan="58abb95592612fd7d3c7d5c6896bab8968bb47b9860f8415efcf0be0bdd225b3", mitml="b02f4026164baa572cf78c891b67c220812239ade20728bf581445537d444cb7", irr="bb3ed8d089194ae2c7b6ac23456fa243e2ab610904bfe7530a9b4e33d3698258", lpSolve="170c22d63535e71ec166ff33cbf8e3e52434b930e5fed906b09c16b41e16ba0e", irrCAC="3a7682c44ad96644f5f007e4824264372ee3b1939e1b623674c06831803fe993", polycor="224ce5dc8e4e9abb0303fc49e99b38a3cc6934893f84e46d40b1aaf06f654b49", admisc="bd208084af23a024d1b220e0155290339e356c27062ff5b8d4b0737efe7addc1", statmod="838d980ce4a8299f9c85a0e1f8d433cfe95dff8b1fa394a710eb7bb45e06f86c", haven="e748fe4557fc53db07d1395b2774434cc9850a02f51774911166adb12b5d3a09", hms="acd4203d57cf7292d27be801cee91a4ed2f054b28a0879b0a8940c4b68d37c1c")
 B = "BUNDLED_BASELINE (historical lock, unchanged)"
 BA = "BUNDLED_APPROVED_ADDITION_1.5.0 (unchanged)"
@@ -51,5 +55,5 @@ add = [
 ]
 for p, v, st, lic, red, deps, dll, h, routes, nec in add:
     out.append(dict(package=p, version=v, status=st, license_spdx=lic, redistribution_note=red, new_transitive_deps=deps, compiled_dll=dll, cran_win_binary_zip_sha256=h, routes=routes, necessity=nec))
-w = csv.DictWriter(open('/mnt/e/sx_v16_bind/docs/v1.6.0/binding/PACKAGE_REGISTER.csv', 'w', encoding='utf-8', newline=''), fieldnames=list(out[0]))
+w = csv.DictWriter(open(_R('docs', 'v1.6.0', 'binding', 'PACKAGE_REGISTER.csv'), 'w', encoding='utf-8', newline=''), fieldnames=list(out[0]))
 w.writeheader(); w.writerows(out); print(len(out))

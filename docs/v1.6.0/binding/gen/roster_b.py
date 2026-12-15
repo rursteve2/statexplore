@@ -214,3 +214,29 @@ for rid, conf, imp, orc, disp, ref, gui, pf in [
  ("L01.refuse.design_rank_deficient", "rank-deficient fixed-effect design with the integrated-likelihood engine", MX, "adverse aliased design", X, "l01.design.rank_deficient", G_MIX, "PF114"),
  ("L05.refuse.gamma_laplace_unverified", "Laplace Gamma GLMM failed its predeclared verification (OWN-160-09)", MX, "PF114 Gamma Laplace evidence (lme4 logLik vs Laplace)", X, "l05.gamma.laplace_unverified", G_MIX, "PF114"),
 ]: add(rid, SC[rid.split(".")[0]], conf, "-" if disp == X else "flag attached to the result; result still computed", imp, orc, disp, ref, gui, "INT", pf)
+
+# ---------------- v1.6.0 integration round 2 (ifix, 2026-12-15): ids of workstreams F (long; WS_LONG_NOTES open item 2)
+# and H (power; WS_POWER_NOTES integrator items) declared outside the roster. Workstream column "INT". Appended last.
+SC2 = {"L06": "CORE", "L07": "CORE", "L08": "VERIFY", "P01": "CORE", "P03": "CORE", "P06": "CORE"}
+LG = "analysis/long_struct.py + extensions/ws_long.py (workstream F)"
+PW = "design/simulate.py / planning.py + extensions/ws_power.py (workstream H)"
+G_LG = "new Longitudinal Growth & Covariance workspace (gui/pages/long_builder.py)"
+G_SP = "new Simulation Power workspace (gui/pages/sim_power.py)"
+for rid, conf, imp, orc, disp, ref, gui, pf in [
+ ("L06.refuse.wb_inconsistent", "within / between declaration does not match its derived variables (source, group, eligible rows)", LG, "adverse declarations", X, "l06.wb.inconsistent", G_LG, "PF115"),
+ ("L06.flag.wb_conditional", "within / between components inside interaction terms: effects conditional on the moderators (labelled)", LG, "route probe", I, "l06.wb.conditional", G_LG, "PF115"),
+ ("L07.refuse.time_undeclared", "time variable, units, origin or basis not declared (schedule never inferred)", LG, "adverse specs", X, "l07.time.undeclared", G_LG, "PF115"),
+ ("L08.refuse.resid_combo_unverified", "random effects + residual covariance combination that is not a verified route", LG, "adverse specs", X, "l08.resid.combo_unverified", G_LG, "PF116"),
+ ("L08.refuse.resid_sparse_occasion", "occasion-specific structure with fewer than 5 subjects observed at every occasion", LG, "adverse sparse data", X, "l08.resid.sparse_occasion", G_LG, "PF116"),
+ ("L08.refuse.resid_non_gaussian", "residual covariance structure requested for a non-Gaussian outcome", LG, "adverse specs", X, "l08.resid.non_gaussian", G_LG, "PF116"),
+ ("L08.flag.resid_not_pd", "fitted residual covariance not positive definite: fixed-effect inference withheld (flag)", LG, "adverse fit", I, "l08.resid.not_pd", G_LG, "PF116"),
+ ("L08.refuse.df_unavailable", "Satterthwaite / Kenward-Roger df requested for an nlme engine (no df invented)", LG, "adverse options", X, "l08.df.unavailable", G_LG, "PF116"),
+ ("L08.refuse.nonlinear_reml_unverified", "nonlinear growth REML failed its predeclared verification (OWN-160-09)", LG, "PF116 nonlinear REML evidence (sigma2 ratio N / (N - p))", X, "l08.nonlinear.reml_unverified", G_LG, "PF116"),
+ ("L08.refuse.option_unsupported", "structured-workspace post-fit option not offered for this longitudinal engine", LG, "adverse options", X, "l08.option.unsupported", G_LG, "PF116"),
+ ("P01.refuse.known_cov_family", "known-covariance GLS z control for a non-Gaussian family", PW, "adverse specs", X, "p01.known_cov_family", G_SP, "PF119"),
+ ("P03.refuse.capacity_exceeded", "recruitment per arm exceeds the declared clusters x capacity", PW, "adverse plans", X, "p03.capacity_exceeded", G_SP, "PF120"),
+ ("P06.flag.excess_failures", "more than 10 % failed replicates: power estimate flagged, not a validated recommendation", PW, "adverse designs", I, "p06.excess_failures", G_SP, "PF119"),
+ ("P06.flag.partial_result", "cancelled / stopped before the stopping rule: partial result flagged", PW, "cancel probe", I, "p06.partial_result", G_SP, "PF119"),
+ ("P06.refuse.resume_mismatch", "resume with a journal of another simulation (header, versions, last replicate)", PW, "tampered journal", X, "p06.resume_mismatch", G_SP, "PF119"),
+ ("P06.refuse.too_many_processes", "more than 2 R worker processes requested", PW, "option probe", X, "p06.too_many_processes", G_SP, "PF119"),
+]: add(rid, SC2[rid.split(".")[0]], conf, "-" if disp == X else "flag attached to the result; result still computed", imp, orc, disp, ref, gui, "INT", pf)

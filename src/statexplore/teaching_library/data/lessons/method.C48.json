@@ -255,7 +255,7 @@
     },
     {
       "lesson": "unsupported.advanced_multilevel",
-      "when": "Within/between decomposition, cross-classified designs, count mixed models or mixed-model power (not in StatExplore 1.5; cross-classified designs and count mixed models available from 1.6: method.L02, method.L04)."
+      "when": "Within/between decomposition, cross-classified designs, count mixed models or mixed-model power (not in StatExplore 1.5; available from 1.6: cross-classified designs and count mixed models, method.L02 / method.L04; within/between decomposition, method.L06; mixed-model power by simulation, method.P01 / method.P06)."
     }
   ],
   "mistakes": [

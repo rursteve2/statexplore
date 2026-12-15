@@ -116,5 +116,5 @@ simulation takes the next free id and adds a row here. Checked by
 | SIM13 | agree (C) | ICC / variance components | `teaching_library/sim_agreement.py` |
 | SIM14 | mixed (E) | random intercept / slope trajectories and covariance | `teaching_library/sim_mixed.py` |
 | SIM15 | efa (D) | factor extraction / rotation, pattern vs structure | `teaching_library/sim_factor.py` |
-| SIM16 | long (F) | reserved | — |
-| SIM17 | power (H) | reserved | — |
+| SIM16 | long (F) | within / between effects with sign reversal | `teaching_library/sim_long.py` |
+| SIM17 | power (H) | refitted power: cluster RCT with visits, REML boundary | `teaching_library/sim_power.py` |
