@@ -285,3 +285,13 @@ def test_T02_sim13_icc_simulation_truth_and_coverage():
     assert r2.empirical == r.empirical and r2.record() == r.record()          # seeded, deterministic
     low = S.run("SIM13", {"reps": 500, "n": 10, "k": 3, "var_subject": 0.05, "var_rater": 0.0, "var_error": 1.0})
     assert low.empirical["share_negative_agreement"]["estimate"] > 0.2        # negative estimates are shown, not clipped
+
+
+def test_A_gui_page_is_registered_in_the_main_window_sections():
+    from statexplore import extensions as ext
+
+    titles = [p.title for p in ext.pages()]
+    assert "Agreement" in titles
+    from statexplore.gui import main_window as MW
+
+    assert "Agreement" in MW.SECTIONS

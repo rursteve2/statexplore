@@ -794,3 +794,46 @@ def test_A_refusal_catalogue_covers_roster():
     assert ids and ids <= set(AG.REFUSALS), sorted(ids - set(AG.REFUSALS))
     for r in AG.REFUSALS.values():
         assert r.reason and r.alternative and r.kind in ("refusal", "flag")
+
+
+# ------------------------------------------------------------------------------------------------- declared additions
+
+def test_A02_refuse_degenerate_chance_and_A03_ratio_negative(r_session, tmp_path):
+    p = tmp_path / "one_cat.csv"
+    pd.DataFrame({"r1": [1] * 8, "r2": [1] * 8, "r3": [1] * 8}).to_csv(p, index=False)
+    ds = load(p, {"r1": "nominal", "r2": "nominal", "r3": "nominal"})
+    refused(run(r_session, ds, "agree_multi", {"raters": ["r1", "r2", "r3"]}), "a02.fleiss.degenerate_chance")
+    p = tmp_path / "neg.csv"
+    pd.DataFrame({"a": [-1.0, 2, 3, 4, 5], "b": [-1.5, 2, 3.5, 4, 6]}).to_csv(p, index=False)
+    ds = load(p, {"a": "continuous", "b": "continuous"})
+    refused(run(r_session, ds, "agree_kripp", {"raters": ["a", "b"]}, {"metric": "ratio"}), "a03.kripp.ratio_negative")
+    ok = run(r_session, ds, "agree_kripp", {"raters": ["a", "b"]}, {"metric": "interval", "bootstrap": False})
+    assert ok.status is Status.OK
+
+
+def test_A01_unstable_bootstrap_interval_withheld(r_session, tmp_path):
+    """Skewed tiny table: many replicates have p_e = 1 -> more than 5 % invalid -> interval withheld, counted (flag)."""
+    p = tmp_path / "tiny.csv"
+    pd.DataFrame({"r1": [1, 1, 1, 1, 1, 1, 2], "r2": [1, 1, 1, 1, 1, 1, 2]}).to_csv(p, index=False)
+    res = run(r_session, load(p, {"r1": "nominal", "r2": "nominal"}), "agree_kappa", {"raters": ["r1", "r2"]},
+              {"boot_b": 400, "seed": 3})
+    k = row(res, "Cohen's kappa")
+    boot = res.values["agreement"]["boot"]
+    draws = res.values["agreement_boot_draws"]
+    assert boot["invalid"] == sum(1 for d in draws if d is None) and boot["invalid"] > 0.05 * 400
+    assert boot["withheld"] is True and k["boot_ci_low"] is None and k["boot_ci_high"] is None
+    assert "a01.kappa.unstable_bootstrap" in res.values["agreement_flags"]
+    # the analytic (FCE Wald) interval is still reported
+    assert k["ci_low"] is not None
+
+
+def test_A08_negative_between_component_flagged_boundary(r_session, tmp_path):
+    """Identical subject mean differences: MSB = 0 < MSW, the between-subject component is negative -> set to its
+    boundary 0 (flagged); SD of a single difference = sqrt(MSW) (oracle: direct)."""
+    rows_ = [{"s": s, "A": 10.0 + s, "B": 10.0 + s + d} for s in range(1, 6) for d in (-1.0, 1.0, 0.0)]
+    p = tmp_path / "neg_comp.csv"
+    pd.DataFrame(rows_).to_csv(p, index=False)
+    res = run(r_session, load(p, {"A": "continuous", "B": "continuous"}), "agree_ba_repeated",
+              {"id": ["s"], "method_a": ["A"], "method_b": ["B"]}, {"future_target": "single", "boot_b": 200})
+    assert "a08.ba.negative_component" in res.values["agreement_flags"]
+    assert cf(res.values["agreement"]["sd"], 1.0)   # MSW = (1 + 1 + 0) / 2 per subject = 1
