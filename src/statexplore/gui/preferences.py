@@ -141,9 +141,34 @@ def save_display_policy(settings, policy) -> None:
 
 
 def apply_display_policy(settings):
-    """Load the saved policy and make it the application's display policy (start-up)."""
+    """Load the saved policy and make it the application's display policy (start-up); also restores the user's
+    acknowledged legacy export choice (INT-160-01)."""
     from ..core import numfmt
 
     pol = load_display_policy(settings)
     numfmt.set_policy(pol)
+    numfmt.set_export_legacy(load_export_legacy(settings), acknowledged=True)
     return pol
+
+
+# ---- v1.6.0 INT-160-01: warned legacy (v1.4) rendering of Word / PDF / report-text exports -------------------------
+# Kept outside the display Policy (whose fields are pinned by ATA-219). Stored only after the user acknowledged
+# numfmt.LEGACY_WARNING; every legacy export carries that warning. Missing / damaged -> off (the report profile).
+EXPORT_LEGACY_KEY = "display/export_legacy"
+EXPORT_LEGACY_SCHEMA = "sx-export-legacy/1"
+
+
+def load_export_legacy(settings) -> bool:
+    raw = settings.value(EXPORT_LEGACY_KEY, "") if settings is not None else ""
+    try:
+        doc = json.loads(raw) if isinstance(raw, str) and raw else {}
+    except ValueError:
+        return False
+    return isinstance(doc, dict) and doc.get("schema") == EXPORT_LEGACY_SCHEMA and doc.get("legacy_v14") is True \
+        and doc.get("acknowledged") is True
+
+
+def save_export_legacy(settings, on: bool) -> None:
+    settings.setValue(EXPORT_LEGACY_KEY, json.dumps({"schema": EXPORT_LEGACY_SCHEMA, "legacy_v14": bool(on),
+                                                     "acknowledged": bool(on)}))
+    settings.sync()

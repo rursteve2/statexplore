@@ -3,6 +3,7 @@ analysis history. Exported R scripts are self-contained: they read the exported 
 write their result to JSON so the analysis can be checked outside StatExplore (Test O)."""
 from __future__ import annotations
 
+import html
 import json
 import re
 from pathlib import Path
@@ -612,28 +613,37 @@ def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str
 
 # ---- Word -------------------------------------------------------------------------------
 
+def _unescape(text: str) -> str:
+    """The inherited (v1.4) un-escaping of a cell (legacy rendering only)."""
+    return text.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+
+
 def write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path: Path,
                include_code: bool = True) -> None:
-    """A11: an inherited exported text artifact: v1.4 number text unless the user opted in (numfmt.export_profile)."""
+    """Word report in the export profile (numfmt.export_profile; v1.6.0 INT-160-01: X01 report profile by default,
+    the v1.4 text only as the user's warned legacy choice, whose warning is written into the report)."""
     from ..core import numfmt
 
-    with numfmt.export_profile():
-        _write_docx(results, artifacts, path, include_code)
+    with numfmt.export_profile() as warning:
+        _write_docx(results, artifacts, path, include_code, warning)
 
 
 def _write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path: Path,
-                include_code: bool = True) -> None:
+                include_code: bool = True, warning: str | None = None) -> None:
     import io
 
     from docx import Document
     from docx.shared import Inches, Pt
 
-    from ..gui.result_view import fmt_cell, is_p_column
+    from ..core import numfmt
+    from ..gui.result_view import MERGED_NOTE, fmt_cell, is_p_column, table_cells
 
     doc = Document()
     doc.add_heading("StatExplore report", 0)
     doc.add_paragraph("Exploratory analyses. Statistical significance in exploratory searches is not reliable "
                       "evidence; see each result's notes.")
+    if warning:
+        doc.add_paragraph().add_run(warning).bold = True
     for r in results:
         doc.add_heading(r.title, 1)
         doc.add_paragraph(f"Status: {r.status.value} · {r.engine.version} · n used = {r.n_used} · run {r.created_at}")
@@ -670,10 +680,25 @@ def _write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path
             for i, c in enumerate(rows.columns):
                 table.rows[0].cells[i].text = str(c)
             pcols = [is_p_column(str(c)) for c in rows.columns]
-            for rec in rows.itertuples(index=False):
-                cells = table.add_row().cells
-                for i, v in enumerate(rec):
-                    cells[i].text = fmt_cell(v, pcols[i]).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+            if numfmt.v14_active():          # warned legacy rendering: the inherited v1.4 cells, byte for byte
+                for rec in rows.itertuples(index=False):
+                    cells = table.add_row().cells
+                    for i, v in enumerate(rec):
+                        cells[i].text = _unescape(fmt_cell(v, pcols[i]))
+            else:
+                # INT-160-01: the same cells as the result view / PDF (column kinds, interval groups, recorded
+                # alpha; a missing cell stays '—' because the stored rows are used, not the NaN-filled frame)
+                texts, ok = table_cells([str(c) for c in t.columns], [list(x) for x in t.rows[:60]])
+                for i, row_texts in enumerate(texts):
+                    cells = table.add_row().cells
+                    off = 0
+                    if t.row_names:
+                        cells[0].text = t.row_names[i] if i < len(t.row_names) else ""
+                        off = 1
+                    for j, txt in enumerate(row_texts):
+                        cells[off + j].text = html.unescape(txt)
+                if not ok:
+                    doc.add_paragraph(MERGED_NOTE).italic = True
             if len(df) > 60:
                 doc.add_paragraph(f"(first 60 of {len(df)} rows; the Excel export has all rows)")
             if t.notes:
@@ -733,7 +758,9 @@ def write_pdf(results: list[AnalysisResult], artifacts: dict[str, bytes], path: 
 
     doc = QTextDocument()
     parts = ["<h1>StatExplore report</h1><p>Exploratory analyses; see each result's notes and messages.</p>"]
-    with numfmt.export_profile():    # A11: inherited export: v1.4 number text unless the user opted in
+    with numfmt.export_profile() as warning:    # INT-160-01: X01 report profile unless the user chose otherwise
+        if warning:
+            parts.append(f"<p><b>{html.escape(warning)}</b></p>")
         for i, r in enumerate(results):
             if i:
                 parts.append("<p style='page-break-before: always'></p>")

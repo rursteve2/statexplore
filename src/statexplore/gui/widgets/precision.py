@@ -43,13 +43,20 @@ class PrecisionSettings(QWidget):
         self.decimals.setRange(0, 15)
         self.decimals.setPrefix("decimals ")
         self.exports = QCheckBox("Use in Word / PDF / report exports")
-        self.exports.setToolTip("Off (default): exported Word / PDF results and report text keep the v1.4 number format. "
-                                "Exact exports (CSV, Excel, typed results, Copy tables) always keep full precision.")
+        self.exports.setToolTip("Off (default): exported Word / PDF results and report text use the report precision "
+                                f"profile ({numfmt.REPORT_PROFILE}: never p = 0, never rounded onto or across a "
+                                "significance level). Exact exports (CSV, Excel, typed results, Copy tables) always "
+                                "keep full precision.")
+        self.legacy = QCheckBox("Legacy v1.4 numbers in exports (not recommended)")
+        self.legacy.setToolTip("INT-160-01: the StatExplore 1.4 number format for Word / PDF / report exports, for "
+                               "compatibility only. " + numfmt.LEGACY_WARNING + " Every such export carries this "
+                               "warning.")
+        self.legacy.setAccessibleName("Legacy v1.4 number format in exports")
         self.mode.setToolTip("How numbers are shown in results, reports and plots. Adaptive: at least 4 significant "
                              "digits (and at least 3 decimals), more where needed to keep estimates, interval ends, "
                              "thresholds and bounds (0, 1) apart. Display only: stored values, decisions and sorting "
                              "always use the full-precision values (View > Exact values shows them).")
-        for w in (self.mode, self.sig, self.decimals, self.exports):
+        for w in (self.mode, self.sig, self.decimals, self.exports, self.legacy):
             lay.addWidget(w)
         lay.addStretch()
         self._load(numfmt.get_policy())
@@ -57,6 +64,25 @@ class PrecisionSettings(QWidget):
         self.sig.valueChanged.connect(self._changed)
         self.decimals.valueChanged.connect(self._changed)
         self.exports.toggled.connect(self._changed)
+        self.legacy.toggled.connect(self._legacy_toggled)
+
+    def confirm_legacy(self) -> bool:
+        """The explicit acknowledgment of numfmt.LEGACY_WARNING (tests replace this method)."""
+        from PySide6.QtWidgets import QMessageBox
+
+        return QMessageBox.warning(self, "Legacy export numbers", numfmt.LEGACY_WARNING + "\n\nUse the legacy format "
+                                   "anyway?", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes
+
+    def _legacy_toggled(self, on: bool) -> None:
+        if on and not self.confirm_legacy():
+            self.legacy.blockSignals(True)
+            self.legacy.setChecked(False)
+            self.legacy.blockSignals(False)
+            return
+        numfmt.set_export_legacy(on, acknowledged=on)
+        if self.settings is not None:
+            preferences.save_export_legacy(self.settings, on)
+        self._sync_enabled()
 
     def _load(self, pol: numfmt.Policy) -> None:
         for w in (self.mode, self.sig, self.decimals, self.exports):
@@ -65,6 +91,9 @@ class PrecisionSettings(QWidget):
         self.sig.setValue(pol.sig)
         self.decimals.setValue(pol.decimals)
         self.exports.setChecked(pol.apply_to_exports)
+        self.legacy.blockSignals(True)
+        self.legacy.setChecked(numfmt.export_legacy())
+        self.legacy.blockSignals(False)
         for w in (self.mode, self.sig, self.decimals, self.exports):
             w.blockSignals(False)
         self._sync_enabled()
@@ -73,6 +102,7 @@ class PrecisionSettings(QWidget):
         fixed = self.mode.currentData() == "fixed"
         self.decimals.setEnabled(fixed)
         self.sig.setEnabled(not fixed)
+        self.exports.setEnabled(not self.legacy.isChecked())     # the legacy choice wins over the opt-in
 
     def policy(self) -> numfmt.Policy:
         sig = self.sig.value()

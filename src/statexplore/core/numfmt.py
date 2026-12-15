@@ -16,8 +16,9 @@ Rules that hold for every implementation of this API:
   (up to ``Policy.max_sig``), else the result carries a warning;
 - ``raw()`` is the exact view / copy (shortest round-trip repr).
 
-Text that is STORED with a result or written to an inherited export keeps the v1.4 text profile: wrap it in
-``v14_profile()`` (stored text) or ``export_profile()`` (exports; the user may opt in to the display policy).
+Text that is STORED with a result keeps the v1.4 text profile: wrap it in ``v14_profile()``. Word / PDF / HTML /
+report-text exports use ``export_profile()``: since v1.6.0 (INT-160-01) the X01 report profile by default, the user's
+display policy on opt-in, and the v1.4 text only as an explicitly chosen, warned legacy rendering.
 
 Signatures are frozen for v1.5; the precision workstream may change internals and add keyword arguments with defaults.
 """
@@ -64,6 +65,15 @@ _EXACT_VIEW = False
 _LISTENERS: list[Callable[[], None]] = []
 _V14 = contextvars.ContextVar("sx_numfmt_v14", default=False)
 _EXPORT = contextvars.ContextVar("sx_numfmt_export", default=False)
+_REPORT = contextvars.ContextVar("sx_numfmt_report", default=None)    # v1.6.0 X01: Policy override of a report
+_EXPORT_LEGACY = False      # v1.6.0 INT-160-01: user chose the warned v1.4 export rendering (not part of Policy)
+
+
+def _active() -> "Policy":
+    """The policy formatting uses now: the report profile's fixed default inside ``report_profile()``, else the
+    user's display policy."""
+    o = _REPORT.get()
+    return o if o is not None else _POLICY
 
 
 def validate(policy: Policy) -> None:
@@ -148,16 +158,58 @@ def v14_active() -> bool:
 
 
 @contextlib.contextmanager
+def report_profile():
+    """v1.6.0 X01 report profile (``REPORT_PROFILE``) for a whole rendering: the default Policy, never the user's
+    display preference, the exact view or the v1.4 text (new report bytes do not depend on presentation settings)."""
+    t_rep, t_exp, t_v14 = _REPORT.set(Policy()), _EXPORT.set(True), _V14.set(False)
+    try:
+        yield
+    finally:
+        _V14.reset(t_v14)
+        _EXPORT.reset(t_exp)
+        _REPORT.reset(t_rep)
+
+
+def set_export_legacy(on: bool, *, acknowledged: bool = False) -> None:
+    """INT-160-01: choose the warned v1.4 rendering for Word / PDF / HTML / report-text exports. Turning it on needs
+    the explicit acknowledgment of ``LEGACY_WARNING``; every legacy export then carries that warning."""
+    global _EXPORT_LEGACY
+    if on and not acknowledged:
+        raise ValueError("legacy (v1.4) export rendering needs an explicit acknowledgment of its warning")
+    changed = bool(on) != _EXPORT_LEGACY
+    _EXPORT_LEGACY = bool(on)
+    if changed:
+        _notify()
+
+
+def export_legacy() -> bool:
+    return _EXPORT_LEGACY
+
+
+def export_profile_id() -> str:
+    """The profile the next export uses: ``REPORT_PROFILE`` (default), ``LEGACY_PROFILE`` (warned) or
+    ``DISPLAY_EXPORT_PROFILE`` (the user's display policy, opt-in ``Policy.apply_to_exports``)."""
+    if _EXPORT_LEGACY:
+        return LEGACY_PROFILE
+    return DISPLAY_EXPORT_PROFILE if _POLICY.apply_to_exports else REPORT_PROFILE
+
+
+@contextlib.contextmanager
 def export_profile():
-    """The profile of an inherited export: v1.4 text unless the user opted in (``Policy.apply_to_exports``); the
+    """The profile of a Word / PDF / HTML / report-text export (v1.6.0 INT-160-01): the X01 report profile by default;
+    the user's display policy when opted in (``Policy.apply_to_exports``); the v1.4 text only when the user chose the
+    warned legacy rendering (``set_export_legacy``). Yields the warning the export must carry (legacy) or None. The
     exact view never applies to an export."""
     tok = _EXPORT.set(True)
     try:
-        if _POLICY.apply_to_exports:
-            yield
-        else:
+        if _EXPORT_LEGACY:
             with v14_profile():
-                yield
+                yield LEGACY_WARNING
+        elif _POLICY.apply_to_exports:
+            yield None
+        else:
+            with report_profile():
+                yield None
     finally:
         _EXPORT.reset(tok)
 
@@ -320,7 +372,7 @@ def fmt_num(x, *, kind: str = "estimate", policy: Policy | None = None, unit: st
     x = _plain(x)
     if isinstance(x, bool):
         return "yes" if x else "no"
-    pol = policy or _POLICY
+    pol = policy or _active()
     if kind == "p":
         return fmt_p(x, policy=pol, refs=refs)
     sp = _special(x)
@@ -369,7 +421,7 @@ def _many(values: Sequence, kind: str, pol: Policy, expand: bool, **kw) -> tuple
 def fmt_many(values: Sequence, *, kind: str = "estimate", policy: Policy | None = None, **kw) -> list[str]:
     """A column / set of related values: in adaptive mode digits expand (to ``max_sig``) until distinct unrounded
     values display distinctly."""
-    pol = policy or _POLICY
+    pol = policy or _active()
     return _many(list(values), kind, pol, pol.mode == "adaptive", **kw)[0]
 
 
@@ -377,7 +429,7 @@ def fmt_many_checked(values: Sequence, *, kind: str = "estimate", policy: Policy
                      **kw) -> tuple[list[str], str | None]:
     """``fmt_many`` plus a warning when distinct values still look equal (significant / fixed modes, or beyond
     ``max_sig``)."""
-    pol = policy or _POLICY
+    pol = policy or _active()
     out, ok = _many(list(values), kind, pol, pol.mode == "adaptive", **kw)
     return out, None if ok else VALUES_MERGED
 
@@ -387,7 +439,7 @@ def fmt_group(values: Sequence, kinds: Sequence[str], *, policy: Policy | None =
     """Related values of possibly different kinds (an estimate with its interval ends) formatted with one common
     expansion step (at least ``extra``); ``ok`` is False when distinct values still look equal. p values are not
     expanded."""
-    pol = policy or _POLICY
+    pol = policy or _active()
     vals = list(values)
 
     def run(k: int) -> list[str]:
@@ -409,7 +461,7 @@ def fmt_group(values: Sequence, kinds: Sequence[str], *, policy: Policy | None =
 def expansion(values: Sequence, *, kind: str = "estimate", policy: Policy | None = None) -> int:
     """The common expansion step ``fmt_many`` applies to ``values`` (0 outside adaptive mode); per-cell views use
     ``fmt_num(v, kind=kind, extra=expansion(column))`` to show exactly the ``fmt_many`` text."""
-    pol = policy or _POLICY
+    pol = policy or _active()
     vals = list(values)
     if pol.mode != "adaptive" or kind == "p":
         return 0
@@ -438,7 +490,7 @@ def fmt_interval(est, lo, hi, *, policy: Policy | None = None, kind: str = "esti
     """Estimate and interval ends with digits expanded until distinct unrounded values display distinctly (rounding is
     monotone, so the displayed order then matches the unrounded order). Unbounded ends are ``−∞`` / ``∞``; a stored
     interval with lower > upper is shown as stored, with a warning."""
-    pol = policy or _POLICY
+    pol = policy or _active()
     vals = [_plain(est), _plain(lo), _plain(hi)]
     shown, ok = _many(vals, kind, pol, pol.mode == "adaptive", unit=unit, refs=refs)
     warn = None if ok else INTERVAL_MERGED
@@ -516,7 +568,7 @@ def p_phrase(p, *, log10_p: float | None = None, policy: Policy | None = None, r
 def fmt_p(p, *, log10_p: float | None = None, policy: Policy | None = None, refs: Iterable[float] = ()) -> str:
     """A p-value (section 5): never 0 for a nonzero p; underflow shows the bound ``< 1e-300`` and the log-tail when
     known. The convention (4 decimals / 2-decimal mantissa) does not depend on the mode."""
-    pol = policy or _POLICY
+    pol = policy or _active()
     p = _plain(p)
     lg = _plain(log10_p)
     try:
@@ -606,6 +658,7 @@ def kind_of_column(name: str) -> str:
 # explicitly acknowledged legacy rendering that carries LEGACY_WARNING.
 REPORT_PROFILE = "sx-report-precision/1.6.0"
 LEGACY_PROFILE = "sx-report-precision/1.4"
+DISPLAY_EXPORT_PROFILE = "sx-display-precision/1"     # export opt-in: the user's display policy (v1.5.0 A11)
 LEGACY_WARNING = ("Legacy number rendering (StatExplore 1.4 profile) was requested: p values may be rounded onto or "
                   "across the significance level (for example p = 0.0499996 shown as 0.0500). Use the default "
                   "report profile for reporting.")

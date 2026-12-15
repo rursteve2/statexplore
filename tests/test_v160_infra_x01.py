@@ -135,11 +135,19 @@ def test_X01_legacy_rendering_only_with_warning():
 
 
 def test_X01_inherited_export_profile_unchanged():
-    """INT-151-07: the inherited Word / PDF export profile keeps its v1.4 bytes (corrections go to the new profile)."""
+    """INT-151-07: the v1.4 export profile keeps its v1.4 bytes -- since INT-160-01 only as the explicit, warned
+    legacy choice (the default is the report profile: tests/test_v160_infra2_x01_export.py)."""
     from statexplore.analysis.reporting import fmt_p_text
 
-    with numfmt.export_profile():
-        assert fmt_p_text(0.0499996) == "p = 0.0500" and fmt_p_text(3e-7) == "p = 3.00e-07"
+    numfmt.set_export_legacy(True, acknowledged=True)
+    try:
+        with numfmt.export_profile() as warning:
+            assert fmt_p_text(0.0499996) == "p = 0.0500" and fmt_p_text(3e-7) == "p = 3.00e-07"
+        assert warning == numfmt.LEGACY_WARNING
+    finally:
+        numfmt.set_export_legacy(False)
+    with numfmt.export_profile() as warning:
+        assert fmt_p_text(0.0499996) == "p = 0.0499996" and warning is None
 
 
 def test_X01_stored_projects_bytes_and_notices():
