@@ -2,6 +2,8 @@
 workspaces. Plain data only at top level (this module is imported while shared modules load)."""
 from __future__ import annotations
 
+from statexplore.extensions import PageEntry
+
 REFUSALS = {
     # D01 derived-variable lineage
     "d01.derive.cycle": ("the derivation would make the variable depend on itself (a cycle in the derived-variable "
@@ -68,3 +70,9 @@ REFUSALS = {
     "d04.center.mixed_ids": ("the group key has missing or mixed-type ids", "clean the group key (one type, no "
                                                                             "missing ids) or filter those rows"),
 }
+
+# v1.6.0 D02 (roster gui_surface "new Scale Development workspace: Score definition tab"), promoted from the Dataset
+# Explorer tab once the inherited 19-section inventory pins were superseded (INT-160-02, workstream infra2). The
+# Dataset Explorer keeps a "Scale scoring" tab as a shortcut to this workspace.
+GUI_PAGES = [PageEntry("Scale Development", "statexplore.gui.pages.scale:ScaleWorkspace",
+                       after="Exploratory Data Analysis")]

@@ -1,8 +1,9 @@
 """v1.6.0 D02: scale scoring workspace (Score definition): declare a versioned scale definition, preview the
 row-level audit, confirm, and store the scores as D01 derived variables.
 
-Shown as the "Scale scoring" tab of the Dataset Explorer; it can be promoted to its own workspace with one GUI_PAGES
-entry (statexplore.extensions) once the integrator updates the inherited 19-section inventory tests."""
+Since INT-160-02 (workstream infra2) the "Score definition" tab of the registered Scale Development workspace
+(``ScaleWorkspace``, GUI_PAGES in extensions/ws_infra.py); the Dataset Explorer keeps a "Scale scoring" tab that is
+only a shortcut to it (``ScaleShortcut``), so there is one editor and one preview per project."""
 from __future__ import annotations
 
 from typing import Any
@@ -10,7 +11,7 @@ from typing import Any
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QMessageBox, QPushButton, QSpinBox, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QMessageBox, QPushButton, QSpinBox, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from ...core import numfmt, scoring
@@ -18,6 +19,7 @@ from ...core.dataset import DatasetError
 from ...core.derive import DeriveRefused
 from ...core.variables import Storage
 
+WORKSPACE_TITLE = "Scale Development"
 ITEM_COLS = ["Item", "Min", "Max", "Reverse", "Weight", "Structural codes", "Category map (id=score; …)"]
 
 
@@ -266,3 +268,38 @@ class ScalePage(QWidget):
             return
         self.state.notify_metadata_changed()
         self.message.setText(f"Created {', '.join(made)} from {stored.name} v{stored.version}.")
+
+
+class ScaleWorkspace(QWidget):
+    """The Scale Development workspace (v1.6.0 D02; sidebar section registered through GUI_PAGES). Tabs: "Score
+    definition" (ScalePage). Further scale-development tabs of other workstreams register their own pages."""
+
+    def __init__(self, state: Any, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.state = state
+        lay = QVBoxLayout(self)
+        title = QLabel(WORKSPACE_TITLE)
+        title.setObjectName("pageTitle")
+        lay.addWidget(title)
+        self.tabs = QTabWidget()
+        self.score = ScalePage(state)
+        self.tabs.addTab(self.score, "Score definition")
+        lay.addWidget(self.tabs)
+
+
+class ScaleShortcut(QWidget):
+    """Dataset Explorer > "Scale scoring": a shortcut to the Scale Development workspace (no second editor)."""
+
+    def __init__(self, state: Any, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.state = state
+        lay = QVBoxLayout(self)
+        note = QLabel("Scale scoring (versioned scale definitions, row-level audit preview, confirmed scores as derived "
+                      f"variables) is in the {WORKSPACE_TITLE} workspace > Score definition.")
+        note.setWordWrap(True)
+        lay.addWidget(note)
+        self.open_btn = QPushButton(f"Open {WORKSPACE_TITLE}")
+        self.open_btn.setAccessibleName(f"Open the {WORKSPACE_TITLE} workspace")
+        self.open_btn.clicked.connect(lambda: state.open_preconfigured.emit(WORKSPACE_TITLE, {}))
+        lay.addWidget(self.open_btn)
+        lay.addStretch()
