@@ -22,3 +22,9 @@ independent LB: logLik 3.1e-8 / 8.8e-7, fixed effects <= 6.7e-7. Declared app co
 optimised objective exists for LB): PAR vs the LB oracle (fixed abs 1e-4 max(1,|o|), SD abs 1e-3, SE rel 1e-3) and
 logLik abs 1e-5. nlme nonlinear REML (N3) returns the ML fixed effects with sigma^2 x N/(N-p): refused
 (l08.nonlinear.reml_unverified, OWN-160-09).
+
+## Addendum (append-only)
+`expected_addendum.py` -> `expected_oracle_addendum.json`: nonlinear curve / derivative SEs with the Lindstrom-Bates covariance
+(LME-step Jacobian at the random-effect modes, as nlme reports). expected.py had used the Jacobian at the population curve
+(found at the first app run: at t = 0 the curve is R0 exactly, and the app SE equals nlme's R0 SE while the original
+oracle SE did not); the original entries are kept unchanged and not used for these SEs.
