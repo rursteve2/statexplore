@@ -5,7 +5,7 @@ source(a[1])
 tr <- jsonlite::fromJSON(a[2])
 Sigma <- tr$Sigma; Pst <- tr$P_star; Phst <- tr$Phi_star
 R_rep <- if (length(a) >= 4) as.integer(a[4]) else 500L
-n <- 500L; p <- 12L; m <- 3L
+n <- if (length(a) >= 5) as.integer(a[5]) else 500L; p <- 12L; m <- 3L
 set.seed(112001, kind = "Mersenne-Twister", normal.kind = "Inversion")
 C <- chol(Sigma)
 perms <- sx_fa_perms(m)

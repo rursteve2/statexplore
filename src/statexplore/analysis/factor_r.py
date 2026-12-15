@@ -184,7 +184,12 @@ sx_fa_fit_ml <- function(R, L, psi, n, conf = 0.90) {
        null_chi2 = chi0, null_df = df0, tli = tli, bic = if (df > 0) chi - df * log(n) else NA_real_, n = n)
 }
 # ---- rotation ----------------------------------------------------------------------------------------------------
+# The caller's RNG state (kind and stream) is restored afterwards: the starts never disturb another random process.
 sx_fa_starts <- function(m, k, seed) {
+  old_kind <- RNGkind(); had <- exists(".Random.seed", envir = globalenv())
+  if (had) old_seed <- get(".Random.seed", envir = globalenv())
+  on.exit({ RNGkind(old_kind[1], old_kind[2], old_kind[3])
+    if (had) assign(".Random.seed", old_seed, envir = globalenv()) else rm(".Random.seed", envir = globalenv()) })
   set.seed(seed, kind = "Mersenne-Twister", normal.kind = "Inversion")
   c(list(diag(m)), lapply(seq_len(k), function(i) qr.Q(qr(matrix(stats::rnorm(m * m), m)))))
 }
