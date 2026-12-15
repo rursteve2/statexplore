@@ -117,7 +117,18 @@ class AssistantPage(QWidget):
         lay = QVBoxLayout(self)
         lay.addWidget(title)
         lay.addWidget(intro)
-        lay.addWidget(split, 1)
+        # v1.6.0 (J): a second, separately versioned rule set for the new method families; the inherited questions
+        # (rule set c07-2) are the first tab, unchanged
+        from PySide6.QtWidgets import QTabWidget
+
+        from .assistant_v160 import V160AssistantPanel
+
+        self.v160 = V160AssistantPanel(state)
+        self.tabs = QTabWidget()
+        self.tabs.addTab(split, "General analysis questions")
+        self.tabs.addTab(self.v160, "Measurement, planning & multilevel (v1.6.0)")
+        lay.addWidget(self.tabs, 1)
+        self.supplement_buttons: list = []
         self._refresh()
 
     # ---- answers ------------------------------------------------------------------------------------------
@@ -169,12 +180,29 @@ class AssistantPage(QWidget):
             self.rlay.addWidget(self._text(html.escape(adv.reason)))
         for r in adv.recommendations:
             self.rlay.addWidget(self._card(r))
+        self._supplements(adv)
         if adv.status != "incomplete":
             why = "".join(f"<li>{html.escape(x)}</li>" for x in adv.rationale)
             self.rlay.addWidget(self._text(f"<b>Why</b><ul>{why}</ul>"))
         cav = "".join(f"<li>{html.escape(x)}</li>" for x in adv.caveats)
         self.rlay.addWidget(self._text(f"<b>What the assistant does not do</b><ul>{cav}</ul><i>{html.escape(adv.manual)}</i>"))
         self.rlay.addStretch()
+
+    def _supplements(self, adv) -> None:
+        """v1.6.0 (J): a v1.6.0 workspace for a question the c07-2 rules leave unsupported (advice unchanged)."""
+        from ...analysis import assistant_v160 as AV
+        from .assistant_v160 import card, learn, open_target
+
+        sups = AV.supplements(self.answers(), adv) if hasattr(self, "v160") else []
+        holder = type("H", (), {"open_buttons": [], "learn_buttons": []})()
+        if sups:
+            self.rlay.addWidget(self._text("<b>Available since v1.6.0</b> (outside the rule set above, which is kept "
+                                           "unchanged): the following workspace handles this question."))
+        for r in sups:
+            self.rlay.addWidget(card(holder, r, lambda t: open_target(
+                self, self.state, t, {"goal": "mixed", "outcome": self.answers().get("outcome")}, None),
+                                     lambda t, ti: learn(self.state, t, ti)))
+        self.supplement_buttons = holder.open_buttons
 
     @staticmethod
     def _text(rich: str) -> QLabel:

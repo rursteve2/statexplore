@@ -9,7 +9,7 @@ checks while the other checks of the same step still pass.
 """
 from __future__ import annotations
 
-V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) successor cases (v1.5.0 kit): not part of this contract
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) successor cases (v1.5.0 kit): not part of this contract
 
 import hashlib
 import inspect
@@ -27,8 +27,8 @@ def _digest(contract, drop: tuple[str, ...]) -> str:
     f = lambda d: {k: v for k, v in d.items() if k not in drop}                       # noqa: E731
     gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(tuple(c.lower() + "_" for c in drop))}
     return hashlib.sha256(json.dumps([f(contract.INVENTORY), f(contract.MEASUREMENTS),
-                                      [c for c in contract.CASE_ORDER if c not in drop], f(contract.CASE_FIXTURES),
-                                      contract.PINNED_FIXTURES, gen], sort_keys=True).encode()).hexdigest()
+                                      [c for c in contract.CASE_ORDER if c not in drop], f(contract.inherited_case_fixtures()),
+                                      contract.inherited_pins(), gen], sort_keys=True).encode()).hexdigest()
 
 
 # ---- version and contract identity ----------------------------------------------------------------------------------------
@@ -59,7 +59,7 @@ def test_acceptance_kit_b1_identity_with_unchanged_a7_inventory():
     # the b1-1 digest); B2 is left out here
     # beta.3 (WS-KIT, intended): SX-ACC-1.4.0b3-1 = b2-1 unchanged + case B3 (tests/test_b3_kit.py); B3 is left out too;
     # v1.4.0 final: SX-ACC-1.4.0-1 = b3-1 unchanged + case F1 (tests/test_f140_kit.py); F1 is left out as well
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1")
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1", "SX-ACC-1.6.0-1")
     assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in ("B2", "B3", "F1") + V15) == 276 \
         and len(contract.INVENTORY["B1"]) == 21
     assert sum(len(v) for k, v in contract.MEASUREMENTS.items() if k not in ("B2", "B3", "F1") + V15) == 12

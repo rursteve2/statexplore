@@ -162,8 +162,15 @@ class MainWindow(QMainWindow):
             "Reports": ReportsPage(self.state),
             "Settings": SettingsPage(self.state),
         }
+        from .integration import attach as _attach_links
+
         for entry in _ext.pages():                        # v1.6.0 extension workspaces
             pages[entry.title] = entry.make(self.state)
+            _attach_links(pages[entry.title], entry.title)   # J: "Learn about this…" / Studio for the shown result
+        from .integration import RELATED, attach_related
+
+        for origin in RELATED:                            # J: entry points from inherited workspaces (show only)
+            attach_related(pages[origin], origin, set(pages))
         for name in SECTIONS:
             page = pages.get(name) or PlannedPage(name, *PLANNED[name])
             self.stack.addWidget(page)

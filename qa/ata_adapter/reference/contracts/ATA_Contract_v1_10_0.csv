@@ -1,0 +1,37 @@
+case_id,check_id,oracle,policy,description
+ATA-220,ATA-220.typed,EXACT:sx-typed-result/0.12|R01,exact,"R01 typed record: schema 0.12, capability R01, stored record verifies"
+ATA-220,ATA-220.n,REF:pf107_expected.json,exact,listwise n = 294 (EXACT)
+ATA-220,ATA-220.alpha,REF:pf107_expected.json,cf:1e-10,raw and standardized alpha vs numpy closed form (CF)
+ATA-220,ATA-220.alpha_native,REF:pf107_reference_r.json,cf:1e-12,raw and standardized alpha vs native psych::alpha
+ATA-220,ATA-220.feldt,REF:pf107_expected.json,cf:1e-10,R08 Feldt interval of raw alpha (CF)
+ATA-220,ATA-220.item_rest,REF:pf107_expected.json,cf:1e-10,R04 item-rest correlations (CF)
+ATA-220,ATA-220.if_deleted,REF:pf107_expected.json,cf:1e-10,R04 alpha if item deleted (CF)
+ATA-220,ATA-220.if_deleted_native,REF:pf107_reference_r.json,cf:1e-12,R04 alpha if deleted vs native psych::alpha
+ATA-220,ATA-220.refusal,EXACT:r07.kr.non_binary,exact,"KR-20 on non-binary items refused before R with id, reason and supported alternative"
+ATA-221,ATA-221.kappa_route,EXACT:A01.cohen.unweighted,exact,exact route id of the unweighted Cohen kappa
+ATA-221,ATA-221.kappa_typed,EXACT:sx-typed-result/0.12|A01,exact,A01 typed record
+ATA-221,ATA-221.kappa_n,REF:pf109_expected_numpy.csv,exact,pairs analysed (EXACT)
+ATA-221,ATA-221.kappa_numpy,REF:pf109_expected_numpy.csv,cf:1e-10,"kappa, SEs, p_o / p_e, interval, z vs numpy formulas (CF)"
+ATA-221,ATA-221.kappa_native,REF:pf109_expected_native.csv,cf:1e-10,kappa vs native irr::kappa2
+ATA-221,ATA-221.icc_route,EXACT:A05.icc.twoway_random.agreement.single,exact,"exact route id of ICC(A,1), random raters"
+ATA-221,ATA-221.icc_typed,EXACT:sx-typed-result/0.12|A05,exact,A05 typed record
+ATA-221,ATA-221.icc_numpy,REF:pf110_expected_numpy.csv,cf:1e-10,"ICC(A,1), F, approximate interval vs McGraw & Wong closed forms (CF; interval SF)"
+ATA-221,ATA-221.icc_native,REF:pf110_expected_native.csv,cf:1e-10,"ICC(A,1) and interval vs native psych::ICC"
+ATA-221,ATA-221.refusal,EXACT:a01.kappa.weights_nominal,exact,"weights on nominal ratings refused with id, reason and alternative"
+ATA-222,ATA-222.typed,EXACT:sx-typed-result/0.12|F01,exact,F01 typed record
+ATA-222,ATA-222.n,REF:pf111_expected.json,exact,listwise n (EXACT)
+ATA-222,ATA-222.percent,REF:pf111_expected.json,cf:1e-10,explained variance % from an independent eigensystem (CF)
+ATA-222,ATA-222.cumulative,REF:pf111_expected.json,cf:1e-10,cumulative % (CF)
+ATA-222,ATA-222.refusal,EXACT:f02.efa.too_many_factors,exact,ML EFA with more factors than identifiable refused before R
+ATA-223,ATA-223.crossed_typed,EXACT:sx-typed-result/0.12|L01,exact,L01 typed record of the crossed LMM
+ATA-223,ATA-223.crossed_beta,REF:pf113_expected.json,cf:1e-4,crossed REML fixed effects vs the direct Gaussian likelihood oracle (PAR)
+ATA-223,ATA-223.crossed_se,REF:pf113_expected.json,rel:1e-3,fixed-effect SEs (rel 1e-3)
+ATA-223,ATA-223.nb2_engine,EXACT:GLMMadaptive,exact,NB2 AGHQ route runs on the approved addition GLMMadaptive 0.9-9 (OWN-160-05)
+ATA-223,ATA-223.nb2_typed,EXACT:sx-typed-result/0.12|L01,exact,typed record of the NB2 GLMM
+ATA-223,ATA-223.nb2_beta,REF:pf114_expected.json,cf:1e-4,NB2 AGHQ fixed effects vs the independent numpy quadrature optimum (PAR)
+ATA-223,ATA-223.refusal,EXACT:l01.editor.free_form,exact,free-form formula text refused before any R run
+ATA-224,ATA-224.typed,EXACT:sx-typed-result/0.12|L06,exact,typed record of the longitudinal kind (capability as registered)
+ATA-224,ATA-224.n,REF:pf115_expected_oracle.json,exact,analysed rows (EXACT)
+ATA-224,ATA-224.beta,REF:pf115_expected_oracle.json,cf:1e-4,centred quadratic growth coefficients vs the analytic oracle (PAR)
+ATA-224,ATA-224.se,REF:pf115_expected_oracle.json,rel:1e-3,growth coefficient SEs (rel 1e-3)
+ATA-224,ATA-224.refusal,EXACT:l07.time.undeclared,exact,"time without declared units refused with id, reason and alternative"

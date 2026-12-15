@@ -233,6 +233,11 @@ def routes_for_result(result: Any) -> list[str]:
         return ["mi:MI-R21", "mi:MI11"] if inputs.get("kind") == "delta" else ["mi:MI10"]
     if kind.startswith("mi_") or kind.startswith("pooled"):
         return ["mi:MI09"]
+    if kind == "sim_power_curve":       # v1.6.0 (J): a stored simulation power curve (analysis.power_store)
+        sp = inputs.get("spec") or {}
+        fam = str((sp.get("dgp") or {}).get("family") or (sp.get("analysis") or {}).get("family") or "")
+        return ["simpower:curve", "simpower:adaptive"] + (["simpower:refit_glmm"] if fam not in ("", "gaussian")
+                                                          else ["simpower:refit_lmm"])
     return []
 
 

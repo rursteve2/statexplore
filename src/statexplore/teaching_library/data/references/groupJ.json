@@ -1,0 +1,10 @@
+{
+ "j_downey_king_1998": {
+  "citation": "Downey, R. G., & King, C. V. (1998). Missing data in Likert ratings: A comparison of replacement methods. The Journal of General Psychology, 125(2), 175-191.",
+  "kind": "primary"
+ },
+ "j_mazza_2015": {
+  "citation": "Mazza, G. L., Enders, C. K., & Ruehlman, L. S. (2015). Addressing item-level missing data: A comparison of proration and full information maximum likelihood estimation. Multivariate Behavioral Research, 50(5), 504-519.",
+  "kind": "primary"
+ }
+}

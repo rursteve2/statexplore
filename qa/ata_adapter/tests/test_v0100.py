@@ -29,6 +29,8 @@ ARCHIVES_090 = {'4a563e0d5ac95f5cc48da5fffc060429435b69892eebd4108ad935721f516bd
 # every .csv / .json file under reference/ of adapter 0.9.0 (51 files; the 1.9.0 additions excluded), path + SHA-256
 INHERITED_DIGEST = (51, 'e9079dcecd111012167a7cf3891579a0f8f15f8c5dfdbc3594d9c9209dbe05c3')
 NEW_DATA = ('contracts/ATA_Contract_v1_9_0.csv', 'runtime/Candidate_Runtime_Inventory_1.5.0.json', 'runtime/Approved_R_Package_Additions_1.5.0.csv')
+# adapter 0.11.0 (v1.6.0) additions, excluded like the 1.9.0 ones (pinned in test_v0110)
+NEW_DATA_110 = ('contracts/ATA_Contract_v1_10_0.csv', 'runtime/Candidate_Runtime_Inventory_1.6.0.json', 'runtime/Approved_R_Package_Additions_1.6.0.csv')
 CONTRACT_PINS = {'ATA_Contract_v1.csv': '7d3f03370e0434fe8d2152430cfb0a4011bac73e8a0da9fc63db34af6c5504a8',
                  'ATA_Contract_v1_4.csv': 'a702c4edf3e40ae24af60c268a924105ece74c717561143d22535e8ed71aab8d',
                  'ATA_Contract_v1_4_1.csv': 'd105b65ccd4a153b0fa0918c7efaa04517b576cf51cf0c07c721226786030ab3',
@@ -47,7 +49,7 @@ def _inherited_digest(root=ROOT / 'reference'):
     h = hashlib.sha256(); n = 0
     for f in sorted((p for p in root.rglob('*') if p.is_file() and p.suffix in ('.csv', '.json')), key=lambda p: p.relative_to(root).as_posix()):
         rel = f.relative_to(root).as_posix()
-        if rel.startswith('x19/') or rel in NEW_DATA:
+        if rel.startswith(('x19/', 'x20/')) or rel in NEW_DATA or rel in NEW_DATA_110:
             continue
         h.update(rel.encode() + b'\0' + hashlib.sha256(f.read_bytes()).hexdigest().encode() + b'\n'); n += 1
     return n, h.hexdigest()
@@ -57,18 +59,19 @@ class Pure0100(unittest.TestCase):
     def test_versions(self):
         # adapter 0.10.1 (v1.5.1, test_v0101) moved 0.10.0 to --legacy: its candidate rule (1.5.0) and contract (1.9.0) are
         # kept; the current versions are pinned in test_v0101
-        self.assertEqual((x19.VERSION, review.CONTRACT_VERSION, review.LEGACY['0.10.0']['contract']), ('ATA-CONTRACT-1.9.0',) * 3)
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION},
+        self.assertEqual((x19.VERSION, review.LEGACY['0.10.0']['contract']), ('ATA-CONTRACT-1.9.0',) * 2)   # current: test_v0110
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.10.1')},   # 0.10.1 / 0.11.0: test_v0101 / test_v0110
                          {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                           '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0',
                           '0.10.0': '1.5.0'})
         # the inherited name A.IDS keeps the 39 cases of ATA-CONTRACT-1.8.0 (inherited application tests pin it); a current
         # run plans A.PLANNED = A.IDS_19 = the 39 + ATA-216 ... ATA-219
         self.assertEqual(A.IDS, A.IDS_18); self.assertEqual(A.IDS_V15, x19.IDS)
-        self.assertEqual(A.PLANNED, A.IDS_19); self.assertEqual(A.IDS_19, A.IDS_18 + x19.IDS)
-        self.assertEqual((len(A.IDS), len(A.PLANNED)), (39, 43))         # the 39 cases of 1.8.0 preserved, 4 added
+        # adapter 0.11.0 (test_v0110): a current run plans A.IDS_110 = A.IDS_19 + ATA-220 ... ATA-224; the 1.9.0 plan is A.IDS_19
+        self.assertEqual(A.PLANNED[:43], A.IDS_19); self.assertEqual(A.IDS_19, A.IDS_18 + x19.IDS)
+        self.assertEqual((len(A.IDS), len(A.IDS_19)), (39, 43))         # the 39 cases of 1.8.0 preserved, 4 added
         self.assertEqual(x19.IDS, ['ATA-216', 'ATA-217', 'ATA-218', 'ATA-219'])
-        self.assertEqual(len([c for c in A.PLANNED if c in A.REFUSAL or c in x14.REFUSAL]), 2)
+        self.assertEqual(len([c for c in A.IDS_19 if c in A.REFUSAL or c in x14.REFUSAL]), 2)
         self.assertEqual(set(review._M0100) - set(review._M090), set(x19.FILES))   # + the 1.9.0 contract and case-map digests
 
     def test_inherited_contract_files_byte_identical(self):
@@ -116,7 +119,7 @@ class Pure0100(unittest.TestCase):
             self.assertEqual(A.gui_planned(c), A.gui_planned(c, '0.9.0'), c)        # 0.10.0 plans what 0.9.0 planned
         for c in x19.IDS:
             self.assertFalse(A.gui_planned(c)); self.assertFalse(A.gui_planned(c, '0.9.0'))   # the 1.9.0 cases are A1 only
-        self.assertEqual(len([c for c in A.PLANNED if A.gui_planned(c)]), 32)            # the 32 A3 routes
+        self.assertEqual(len([c for c in A.IDS_19 if A.gui_planned(c)]), 32)            # the 32 A3 routes
 
     def test_x19_worker_is_a_separate_file(self):
         # the inherited pin: pilot_worker.py is the application's seam module byte for byte; the 1.9.0 cases run in a new file
@@ -125,17 +128,17 @@ class Pure0100(unittest.TestCase):
             self.assertEqual(app.read_bytes(), (ROOT / 'worker/pilot_worker.py').read_bytes())
         self.assertNotIn('ATA-216', (ROOT / 'worker/pilot_worker.py').read_text(encoding='utf-8'))
         src = (ROOT / 'controller/adapter.py').read_text(encoding='utf-8')
-        self.assertIn("'worker/pilot_worker_x19.py' if c in x19.IDS", src); self.assertIn("'--ata-pilot-x19' if c in x19.IDS", src)
+        self.assertIn("('--ata-pilot-x19','worker/pilot_worker_x19.py') if c in x19.IDS", src)   # adapter 0.11.0: one seam table (x19 / x20)
 
     def test_kit_texts_and_builder(self):
         # adapter 0.10.1: the kit texts / names are those of v1.5.1 (pinned in test_v0101); the 1.9.0 content stays
         ps1 = (ROOT / 'launcher/Run_ATA_Pilot.ps1').read_text(encoding='utf-8')
         self.assertIn("'--candidate-runtime'", ps1)
         kit = (ROOT / 'launcher/README_KIT.txt').read_text(encoding='utf-8')
-        self.assertIn('ATA-CONTRACT-1.9.0', kit); self.assertIn('43 cases', kit)
-        self.assertIn('158 R packages', kit); self.assertIn('mice', kit)
+        self.assertIn('ATA-CONTRACT-1.9.0', kit); self.assertIn('43 cases', kit)               # adapter 0.11.0: still described
+        self.assertIn('mice', kit)
         bk = (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8')
-        self.assertIn('if not runtime.INVENTORY_BOUND_150:', bk)
+        self.assertIn('if not runtime.INVENTORY_BOUND_160:', bk)                                   # adapter 0.11.0: the current guard
         self.assertIn('# StatExplore Application Testing Adapter v0.10.0', (ROOT / 'README.md').read_text(encoding='utf-8'))   # its section is kept
         spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')
         for f in [x19.CONTRACT, x19.CASE_MAP, runtime.INVENTORY_150, runtime.ADDITIONS_150, runtime.INVENTORY] + \
@@ -144,8 +147,8 @@ class Pure0100(unittest.TestCase):
         self.assertIn('"controller.x19"', spec)
 
     def test_kit_builder_refuses_a_provisional_runtime(self):
-        if runtime.INVENTORY_BOUND_150:                                                # bound by the integrator: the guard stays
-            self.assertIn('if not runtime.INVENTORY_BOUND_150:', (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8'))
+        if runtime.INVENTORY_BOUND_160:                                                # adapter 0.11.0: the current guard (1.6.0)
+            self.assertIn('if not runtime.INVENTORY_BOUND_160:', (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8'))
             return
         with tempfile.TemporaryDirectory() as tmp:
             p = subprocess.run([sys.executable, str(ROOT / 'launcher/build_kit.py'), '--qa-dir', tmp, '--out', tmp], capture_output=True, text=True, timeout=120)
@@ -154,31 +157,30 @@ class Pure0100(unittest.TestCase):
 
 
 class Runtime150(unittest.TestCase):
-    """CANDIDATE_INVENTORY_1.5.0 (runtime.RULE_CURRENT): historical lock + the 13 alpha.6 additions + mice 3.20.0; the alpha.7
+    """CANDIDATE_INVENTORY_1.5.0 (runtime.RULE_CANDIDATE_150; RULE_CURRENT until adapter 0.11.0, test_v0110): historical lock + the 13 alpha.6 additions + mice 3.20.0; the alpha.7
     rule keeps its generic names, file and pin (inherited application tests pin them)."""
     def test_rule_table(self):
-        self.assertEqual((runtime.CANDIDATE_150, runtime.RULE_CANDIDATE_150, runtime.RULE_CURRENT),
-                         ('1.5.0', 'CANDIDATE_INVENTORY_1.5.0', 'CANDIDATE_INVENTORY_1.5.0'))
-        self.assertEqual(runtime.RULES, (runtime.RULE_ACCEPTED, runtime.RULE_CANDIDATE, runtime.RULE_CANDIDATE_A6, runtime.RULE_CANDIDATE_150))
+        self.assertEqual((runtime.CANDIDATE_150, runtime.RULE_CANDIDATE_150), ('1.5.0', 'CANDIDATE_INVENTORY_1.5.0'))
+        self.assertEqual(runtime.RULES[:4], (runtime.RULE_ACCEPTED, runtime.RULE_CANDIDATE, runtime.RULE_CANDIDATE_A6, runtime.RULE_CANDIDATE_150))
         self.assertEqual((runtime.RULE_CANDIDATE, runtime.INVENTORY_PIN, runtime.ADDITIONS_PIN),
                          ('CANDIDATE_INVENTORY_1.4.0-alpha.7', '622b2490f1cda22cce9602183562986c0405d0686ba298c1468ebe3fc5cf7720',
                           '21ac8fef26b723c9178d4481c22f9add316e537867ef675adb6192ab0148461a'))
-        self.assertEqual(runtime.rule_files(runtime.RULE_CURRENT)[1:],
+        self.assertEqual(runtime.rule_files(runtime.RULE_CANDIDATE_150)[1:],
                          (runtime.INVENTORY_150, runtime.INVENTORY_PIN_150, runtime.ADDITIONS_150, runtime.ADDITIONS_PIN_150))
         self.assertIn('rule=runtime.RULE_CURRENT if a.candidate_runtime', (ROOT / 'controller/adapter.py').read_text(encoding='utf-8'))
 
     def test_additions(self):
         self.assertEqual(runtime.ADDITIONS_PIN_150, '757d5909f360dfb07e01a212038e8abf90d2384212adfbf65fda27a08d32b936')
-        a7, a15 = runtime.approved_additions(), runtime.approved_additions(runtime.RULE_CURRENT)
+        a7, a15 = runtime.approved_additions(), runtime.approved_additions(runtime.RULE_CANDIDATE_150)
         self.assertEqual(a15, {**a7, 'mice': '3.20.0'}); self.assertEqual(len(a7), 13)
         self.assertTrue(runtime.ADDITIONS_150.read_bytes().startswith(runtime.ADDITIONS.read_bytes()))   # alpha.6 list + one row
-        exp = runtime.expected_packages(runtime.RULE_CURRENT)
+        exp = runtime.expected_packages(runtime.RULE_CANDIDATE_150)
         self.assertEqual((len(exp['packages']), exp['packages']['mice']), (158, '3.20.0'))
-        self.assertEqual(runtime.pins_for(runtime.RULE_CURRENT), exp)
+        self.assertEqual(runtime.pins_for(runtime.RULE_CANDIDATE_150), exp)
         self.assertNotIn('mice', runtime.pins_for(runtime.RULE_CANDIDATE)['packages'])   # a 1.4.0 run never accepts mice
 
     def test_provisional_inventory(self):
-        inv = runtime.inventory(runtime.RULE_CURRENT)
+        inv = runtime.inventory(runtime.RULE_CANDIDATE_150)
         self.assertEqual(runtime.sha_file(runtime.INVENTORY_150), runtime.INVENTORY_PIN_150)
         self.assertEqual(runtime.INVENTORY_PIN_150, '51e78a3991b27e45f711e49cedd2cbd8b0794368a0e8a398c3650521a9006e66')
         self.assertEqual((inv['candidate'], len(inv['packages']), len(inv['files'])), ('1.5.0', 158, 8866))
@@ -193,9 +195,11 @@ class Runtime150(unittest.TestCase):
         self.assertIs(runtime.INVENTORY_BOUND_150, True)
 
     def test_reviewer_accepts_only_the_current_rules(self):
+        # adapter 0.11.0: the current rule is 1.6.0 (its pins); the structure of the check is unchanged (test_v0110 adds 1.5.0 refused)
         inv = runtime.inventory(runtime.RULE_CURRENT)
-        ok = {'runtime_rule': runtime.RULE_CURRENT, 'runtime_files_verified': len(inv['files']), 'runtime_inventory_sha256': runtime.INVENTORY_PIN_150,
-              'approved_additions_sha256': runtime.ADDITIONS_PIN_150, 'rscript_sha256': inv['rscript_sha256']}
+        _c, _i, inv_pin, _a, add_pin = runtime.rule_files(runtime.RULE_CURRENT)
+        ok = {'runtime_rule': runtime.RULE_CURRENT, 'runtime_files_verified': len(inv['files']), 'runtime_inventory_sha256': inv_pin,
+              'approved_additions_sha256': add_pin, 'rscript_sha256': inv['rscript_sha256']}
         review._check_runtime_fields(ok)
         review._check_runtime_fields({'runtime_rule': runtime.RULE_ACCEPTED, 'runtime_files_verified': 1, 'runtime_inventory_sha256': None,
                                       'approved_additions_sha256': None, 'rscript_sha256': 'x'})

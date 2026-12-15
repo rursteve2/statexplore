@@ -1312,9 +1312,10 @@ def test_acceptance_runner_source_mode_writes_evidence_zip(tmp_path):
 
     fx = tmp_path / "fixtures"
     fx.mkdir()
-    for name in ("StatExplore_Test52D_Persistence.sxp", "StatExplore_Test50_Reproducibility.sxp",
-                 "StatExplore_Test50E_ModifiedValues.csv"):
-        shutil.copy(FX4 / name, fx / name)
+    san = Path(__file__).parent / "fixtures" / "v160" / "OWN160_14_sanitized"     # SX-ACC-1.6.0-1: 50S / 52S (OWN-160-14)
+    for src in (san / "StatExplore_Test52S_Persistence.sxp", san / "StatExplore_Test50S_Reproducibility.sxp",
+                FX4 / "StatExplore_Test50E_ModifiedValues.csv"):
+        shutil.copy(src, fx / src.name)
     shutil.copy(WORKBOOK, fx / WORKBOOK.name)
     shutil.copy(Path(__file__).resolve().parents[1] / "packaging" / "acceptance_kit" / "fixtures_SHA256SUMS.txt", fx)
     # v1.4.0-alpha.1: run() returns (zip, verdict); the targeted run needs exactly the pinned fixtures of its cases

@@ -766,13 +766,19 @@ def test_audit_record_roundtrip_and_refusals(tmp_path):
     with pytest.raises(AuditError):
         validate_record({"schema": "other"})
     assert write_audit(run, p.dataset, tmp_path)[0].read_text(encoding="utf-8").count('"id": "ea77ac2fedc4"') == 1
-    # the inherited check, unchanged, on the ORIGINAL v1.3.4 fixture (kept for the kit pins): the user folder of its
-    # stored import path is not in the audit text (the folder name is read from the fixture, never written here)
-    p0 = Project.open(FX / "StatExplore_Test52D_Persistence.sxp")
-    user = PureWindowsPath(p0.dataset.source.path).parts[2]
-    assert len(user) >= 3 and user.lower() != "users"
-    run0 = next(r for r in p0.searches if r.id == "ea77ac2fedc4")
-    assert user not in write_audit(run0, p0.dataset, tmp_path)[0].read_text(encoding="utf-8")
+    # v1.6.0 kit workstream (OWN-160-14): the ORIGINAL v1.3.4 fixture is removed from the tree (ledger
+    # docs/v1.6.0/closeout/privacy/REMOVED_FROM_TREE_FIXTURES.csv); the inherited check runs on its private copy when
+    # SX_OWN16014_PARENTS names it (the user folder of its stored import path is not in the audit text)
+    import os
+
+    orig = Path(os.environ.get("SX_OWN16014_PARENTS", FX)) / "StatExplore_Test52D_Persistence.sxp"
+    assert not (FX / "StatExplore_Test52D_Persistence.sxp").exists()
+    if orig.is_file():
+        p0 = Project.open(orig)
+        user = PureWindowsPath(p0.dataset.source.path).parts[2]
+        assert len(user) >= 3 and user.lower() != "users"
+        run0 = next(r for r in p0.searches if r.id == "ea77ac2fedc4")
+        assert user not in write_audit(run0, p0.dataset, tmp_path)[0].read_text(encoding="utf-8")
 
 
 # ---- V134-014: educational code --------------------------------------------------------------------------------------

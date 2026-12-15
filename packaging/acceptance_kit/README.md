@@ -1,4 +1,4 @@
-# StatExplore 1.5.1 — consolidated acceptance kit (v1.4 Milestones A–D + v1.5.0 + v1.5.1, contract SX-ACC-1.5.1-1)
+# StatExplore 1.6.0 — consolidated acceptance kit (v1.4 Milestones A–D + v1.5.0 + v1.5.1 + v1.6.0, contract SX-ACC-1.6.0-1)
 
 One unattended run covers the automatable part of owner tests 55–61, the owner's R diagnostic (NUM/ID/SEL/SUM) on the
 verifier this build generates, the realized analysis-view identity case (AUD136-01) and the Alpha.3 case A3 (new
@@ -16,23 +16,28 @@ workspace) and N1 (native Windows file dialogs, real
 display only) - all unchanged from `SX-ACC-1.5.0-1` - and the v1.5.1 corrective case X151 (the corrections of the
 post-release audit of v1.5.0: MCAR invariance, category identity, one-sided / group / TOST / Tukey MI routes,
 imputation-set storage with reserved column names and damaged archives, the SIM11 interval level, research-design
-recruitment counts, p text).
+recruitment counts, p text) - all unchanged from `SX-ACC-1.5.1-1` - and the v1.6.0 case V16 (reliability, agreement,
+PCA / EFA, structured mixed models incl. adaptive-quadrature GLMMs, longitudinal growth against independent references;
+typed records across save / reopen; refusals; reports; educational R code; the seven new workspaces in a real window;
+stale derived-variable lineage; simulation-power cancellation; the bundled GLMMadaptive runtime). Fixture set: the two
+v1.3.4 projects 50 / 52D are replaced by their sanitized derivatives 50S / 52S (OWN-160-14, identical except the
+stored import-path folder), consumed by cases 57, 59 and A6 under the same check ids.
 Run it once ON THE REAL DISPLAY (`-RealDisplay`, see below) and upload one ZIP.
 This kit belongs to ONE build: `expected_build.json` names its version, build commit and the SHA-256 of its
 `StatExplore.exe`.
 
 ## Run
 
-1. Extract `StatExplore-1.5.1-portable.zip` (1.5.1 metadata; no candidate label) into its own folder (the portable application is the primary
-   acceptance target; no installation is needed). (v1.5.0 kits named `StatExplore-1.5.0-portable.zip`, v1.4.0 kits `StatExplore-1.4.0-portable.zip`.)
+1. Extract `StatExplore-1.6.0-portable.zip` (1.6.0 metadata; no candidate label) into its own folder (the portable application is the primary
+   acceptance target; no installation is needed). (v1.5.1 kits named `StatExplore-1.5.1-portable.zip`, v1.5.0 kits `StatExplore-1.5.0-portable.zip`, v1.4.0 kits `StatExplore-1.4.0-portable.zip`.)
 2. Extract this kit anywhere (paths with spaces or non-ASCII letters are fine).
-3. Run `Run_Acceptance.cmd "D:\path\StatExplore.exe" -RealDisplay` (a full acceptance of `SX-ACC-1.5.1-1` passes only
+3. Run `Run_Acceptance.cmd "D:\path\StatExplore.exe" -RealDisplay` (a full acceptance of `SX-ACC-1.6.0-1` passes only
    on the real Windows display: offscreen, the nine N1 checks are BLOCKED and the run is not a PASS), or double-click
    **`Run_Acceptance.cmd`** and select `StatExplore.exe` inside the extracted portable folder for an offscreen run. Add `-Quick` for 3 instead of 20 51C bootstrap draws (labelled as
    NOT a full release acceptance).
 4. Wait (about 17 minutes on the developer's 4-core machine; quick about 10; case B2 alone about 1 minute, case B3 about 1 minute, case F1 about 2 minutes). Progress:
    `results\acceptance_live_*.log`.
-5. Upload `results\StatExplore_v1.5.1_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
+5. Upload `results\StatExplore_v1.6.0_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
 
 The launcher runs exactly the executable you give it: an invalid path is an error (exit 2), never a fallback to an
 installed or other copy; an executable whose SHA-256 is not the one in `expected_build.json` is refused (exit 3); a
@@ -49,7 +54,9 @@ The run uses the R that ships with StatExplore. It installs nothing, needs no ne
   and observed SHA-256 in `fixture_preflight.json`. The run works on hashed copies in a private folder; the files in
   `fixtures\` are never changed.
 - **Coverage is predeclared.** Every check has a stable id (`case`, `check_id`) in a versioned inventory
-  (`SX-ACC-1.5.1-1`, 408 mandatory checks + 12 measurements: the 396 mandatory checks and 12 measurements of
+  (`SX-ACC-1.6.0-1`, 439 mandatory checks + 12 measurements: the 408 mandatory checks and 12 measurements of
+  `SX-ACC-1.5.1-1` (v1.5.1) unchanged - every id, threshold and semantic; the fixture set follows OWN-160-14 (50S / 52S) -
+  + the 31 checks of the v1.6.0 case V16 (no measurement); `SX-ACC-1.5.1-1` = 408 mandatory checks + 12 measurements: the 396 mandatory checks and 12 measurements of
   `SX-ACC-1.5.0-1` (v1.5.0) unchanged - every id, threshold and semantic; only the pin of the shipped teaching library
   follows the corrected v1.5.1 library - + the 12 checks of the v1.5.1 case X151 (no R, no measurement);
   `SX-ACC-1.5.0-1` = 396 mandatory checks + 12 measurements: the 345 mandatory checks and 12 measurements of
@@ -114,6 +121,7 @@ logic without R; **script-R** a script exported by the application, run in a fre
 | G15 | v1.5.0 Missing Data & Imputation workspace (new in SX-ACC-1.5.0-1) | Synthetic data generated in the case (bytes pinned: G15.fixtures) on a real main window (offscreen): Run refused [UI-MI-UNCONFIRMED] until the plan is confirmed and the confirmed plan id is the set manifest's; max m 20 -> [mi.plan.budget_exceeded], the smaller plan recorded as an unconfirmed override, m = 1 refused [mi.plan.m_one]; a real mice run and a pooled MI-R03 lm whose sealed record verifies and survives save / reopen (format 3); delta grid locked with its plan hash shown before results and stored, 3 distinct scenario hashes; export refused without consent, .imp / .id first, .imp = 0 only when opted in; delete with a dependent result needs confirmation and the result reads Replay unavailable [mi.store.deleted]; cancel mid-run -> incomplete set, pooling refused [mi.store.incomplete]; a project switch during a run discards it; mann_whitney refused [mi.route.r22.refused] and the refused-route panel lists r12 / r13 / r14 / r18 / r19 / r20; the V15-PF15 MI-R01a..R05 educational scripts with the consented long export in a FRESH Rscript agree with the record (kind script-R) |
 | N1 | v1.5.0 native Windows file dialogs (new in SX-ACC-1.5.0-1; real display only) | The nine checks of the native file-dialog suite (below) inside the full run: Import dataset, Save project as, Open project, Reports > Export to folder, each also cancelled, every dialog operated from a separate UI Automation process; offscreen every N1 check is BLOCKED (never a PASS) |
 | X151 | v1.5.1 corrections (new in SX-ACC-1.5.1-1) | No R; synthetic data built in the case and the V15-PF02 reference input embedded in the application (SHA-256 verified). Little's MCAR on V15-PF02 shifted by 1e8 and with x1 x 2^20 = the native tight reference (predeclared tolerance), a constant column refused mi.mcar.singular_covariance (SX150-AUD-001 / -002); text levels '01' / '1' distinct (closed-form proportions; declaring '01' missing keeps '1') (AUD-005); pooled one-sample t greater / less / two-sided p and bound = native mice::pool.scalar + pt / qt, labelled columns (AUD-007); imputed group membership refused mi.option.group_imputed before R (AUD-008); pooled TOST table on the standard display, one-sided p = native (AUD-013); MI ANOVA Tukey refused mi.option.posthoc_tukey and not offered (AUD-014); a set with user columns row_id / .imp / .id round-trips exactly and exports with collision-free metadata names (AUD-020 / -021); a damaged set archive is not advertised for replay (mi.store.integrity), the intact copy is (AUD-022 / -023); SIM11 at alpha 0.1 = the native 80% t.test interval, labelled 80% (AUD-016); research-design counts at exact whole-number boundaries = independent integer arithmetic and per-arm educational code (AUD-015 / SX151-TEACH-A01); p text never '= <' (AUD-018) |
+| V16 | v1.6.0 route families (new in SX-ACC-1.6.0-1) | R + real window. Inputs and independent references (PF107-PF115, shared with ATA-CONTRACT-1.10.0) embedded in the application (SHA-256 verified). Per family (reliability, agreement, PCA / EFA, structured mixed incl. NB2 AGHQ on GLMMadaptive, longitudinal growth): every number / count / route id vs the numpy / exact-formula oracle and the separate native R reference (declared tolerance tiers), the schema 0.12 typed record identical after save / reopen, the refusal control with id / reason / alternative, Word + Excel report, educational R code available without unsafe calls; the seven new workspaces open in a real window; the Factor Analysis page refuses too many ML factors before R; a stale derived variable is detected, refused and explicitly re-derived; simulation-power Cancel gives a PARTIAL, not-final result without stray R; GLMMadaptive 0.9-9 loads |
 | 61 | 54B 100k and sorting | identity budget, 15 fits on 100,000 rows, 2 BH-significant, planted pair = independent lm oracle, ordered by the adjusted log-tail field, adjusted log p = independent BH, family-specific raw vs adjusted order, no literal 0; wall time and memory measured |
 
 ## Fixture for a manual step only
