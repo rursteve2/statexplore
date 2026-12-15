@@ -32,3 +32,9 @@ Tolerance tiers (CONTRACTS.md 0.1), declared before any comparison with the appl
 Disclosure: before this folder was committed, a pipeline smoke run of the application (growth search and
 new-subject / forecast validation on long_gauss.csv) was made to check that the route runs; no reference existed
 yet and nothing was compared or tuned.
+
+Addendum 1 (append-only): `reference_addendum.R` -> `reference_addendum_r.json`. The first V01 count-roster
+comparison found the application's NB2 log-likelihoods 7.5e-6 / 9.9e-6 ABOVE the native values of `reference.R`
+(lme4's default PIRLS tolerance 1e-7 stops short of the Laplace optimum; the structured route declares 1e-12,
+mixed_struct.GLMER_CONTROL). The addendum refits the same four count models natively with that declared tolerance;
+the OBJ comparison (abs 1e-6) uses it; the default-tolerance values stay in reference_r.json, unchanged.
