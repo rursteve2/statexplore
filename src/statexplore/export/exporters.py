@@ -647,6 +647,10 @@ def _write_docx(results: list[AnalysisResult], artifacts: dict[str, bytes], path
     for r in results:
         doc.add_heading(r.title, 1)
         doc.add_paragraph(f"Status: {r.status.value} · {r.engine.version} · n used = {r.n_used} · run {r.created_at}")
+        from ..teaching_library.render import mi_disclosure   # v1.6.0 (J): pooled results state m, methods, rule
+
+        if mi_disclosure(r):
+            doc.add_paragraph().add_run(mi_disclosure(r)).italic = True
         if r.values.get("interpretation"):
             p = doc.add_paragraph()
             p.add_run("Interpretation. ").bold = True

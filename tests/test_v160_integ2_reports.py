@@ -212,3 +212,28 @@ def test_J_R_mixed_longitudinal_has_no_false_independence_warning(r_session, tmp
     repeated rows themselves."""
     _ds, res = run_key("mixed_longitudinal", r_session, tmp_path)
     assert not any("are not independent" in m for m in res.messages)
+
+
+def test_J_R_pooled_mi_reports_state_m_methods_and_pooling_rule(tmp_path, qtbot):
+    """A pooled MI result (inherited kind mi_pooled) states m (and the planned m), the imputation methods and the
+    pooling rule in the Word report and in the PDF / on-screen HTML, read from its SEALED record only."""
+    from docx import Document
+    from PySide6.QtGui import QTextDocument
+
+    from statexplore.core.schema import AnalysisResult, EngineInfo, Status
+    from statexplore.export.exporters import write_docx
+    from statexplore.gui.result_view import build_html
+
+    sealed = {"m": 5, "identity": {"m_planned": 5, "method_summary": "y: pmm, x: norm"},
+              "df_convention": "Barnard-Rubin", "pooling_version": "sx-mi-pooling/1"}
+    res = AnalysisResult("mi_pooled", "Pooled MI: lm (MI-R01, m = 5)", EngineInfo("R", "R 4.6.2"), "", {},
+                         Status.OK, 100, values={"mi_pooled": sealed})
+    write_docx([res], {}, tmp_path / "r.docx")
+    text = "\n".join(p.text for p in Document(str(tmp_path / "r.docx")).paragraphs)
+    html = build_html(QTextDocument(), res, {})
+    for t in (text, html):
+        assert "m = 5 completed data sets" in t and "y: pmm, x: norm" in t and "Rubin" in t and "Barnard-Rubin" in t
+    # no MI line for other kinds
+    other = AnalysisResult("describe", "d", EngineInfo("R", "R"), "", {}, Status.OK, 3)
+    write_docx([other], {}, tmp_path / "o.docx")
+    assert "completed data sets" not in "\n".join(p.text for p in Document(str(tmp_path / "o.docx")).paragraphs)

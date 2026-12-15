@@ -320,6 +320,10 @@ def build_html(doc: QTextDocument,result: AnalysisResult, artifacts: dict[str, b
         parts.append(f"<p style='color:#8d6e00'><b>{html.escape(note)}</b></p>")
     if result.missing_data:
         parts.append(f"<p class='note'>Missing data: {html.escape(result.missing_data)}</p>")
+    from ..teaching_library.render import mi_disclosure     # v1.6.0 (J): a pooled result states m, methods and rule
+
+    if mi_disclosure(result):
+        parts.append(f"<p class='note'>{html.escape(mi_disclosure(result))}</p>")
     flow_line = sample_flow_text(result)
     if flow_line:
         parts.append(f"<p class='note'>Sample: {html.escape(flow_line)}</p>")
