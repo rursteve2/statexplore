@@ -227,13 +227,27 @@ def routes_for_result(result: Any) -> list[str]:
         return [f"validation:{sch}"] if sch else ["validation:kfold"]
     if kind == "mi_pooled":             # v1.5 MI workspace (statexplore.mi.results): the stored route id first
         rid = str(inputs.get("route_id") or "")
-        out = [f"mi:{rid}"] if rid.startswith("MI-R") else []
+        out = _mi_v160_routes(inputs) + ([f"mi:{rid}"] if rid.startswith("MI-R") else [])
         return out + (["mi:MI14"] if rid == "MI-R17" else ["mi:MI09"]) + ["mi:MI08"]
     if kind == "mi_sensitivity":
         return ["mi:MI-R21", "mi:MI11"] if inputs.get("kind") == "delta" else ["mi:MI10"]
     if kind.startswith("mi_") or kind.startswith("pooled"):
         return ["mi:MI09"]
     return []
+
+
+_MI_V160_KEYS = {"mixed_lmm": "mi:I04.pooled_mixed", "mixed_glmm": "mi:I04.pooled_mixed", "mi_alpha": "mi:I05.bounded",
+                 "mi_icc1": "mi:I05.bounded", "mi_vc_oneway": "mi:I05.bounded", "mi_efa": "mi:I06.efa",
+                 "mi_survey_glm": "mi:I08.survey_feasibility"}
+
+
+def _mi_v160_routes(inputs: dict) -> list[str]:
+    """v1.6.0 (I; integration round 3): the v1.6.0 MI routes of a stored pooled record, from its recorded production key
+    and spec, ahead of the v1.5 route id (a pooled mixed model is recorded as MI-R12 / MI-R13) and lesson mi.MI09."""
+    spec = inputs.get("spec") if isinstance(inputs.get("spec"), dict) else {}
+    out = ["mi:I07.custom_contrast"] if spec.get("custom") else []
+    r = _MI_V160_KEYS.get(str(inputs.get("production_key") or ""))
+    return out + ([r] if r else [])
 
 
 def _mixed_structured_routes(kind: str, inputs: dict) -> list[str]:

@@ -20,7 +20,9 @@
     "ds.hip_mobility": "PF127_long_teaching/data/ds.hip_mobility.csv",
     "ds.bp_visits": "PF127_long_teaching/data/ds.bp_visits.csv",
     "ds.pilot_wards": "PF127_power_teaching/data/ds.pilot_wards.csv",
-    "ds.pilot_scale": "PF127_power_teaching/data/ds.pilot_scale.csv"
+    "ds.pilot_scale": "PF127_power_teaching/data/ds.pilot_scale.csv",
+    "ds.ward_strain": "PF127_med_teaching/data/ds.ward_strain.csv",
+    "ds.overtime_support": "PF127_med_teaching/data/ds.overtime_support.csv"
   },
   "references": {
     "PF127_rel_teaching/examples_expected.json": {
@@ -47,6 +49,10 @@
     "PF127_power_teaching/examples_expected.json": {
       "script": "PF127_power_teaching/examples_reference.R", "workstream": "H (power)",
       "examples": ["ex.SP01", "ex.SP04"],
-      "sha256": "e1307dfd544e9ba85edfbdb7df2baab943bee9793de4f2ee731443e7ade616ba"}
+      "sha256": "e1307dfd544e9ba85edfbdb7df2baab943bee9793de4f2ee731443e7ade616ba"},
+    "PF127_med_teaching/examples_expected.json": {
+      "script": "PF127_med_teaching/examples_reference.R", "workstream": "G (med)",
+      "examples": ["ex.M01", "ex.M05"],
+      "sha256": "de71953c82b6176d9ee0559efca21fcf4e2342cc2ef9d56e7d4d4187f5824b31"}
   }
 }

@@ -240,3 +240,48 @@ for rid, conf, imp, orc, disp, ref, gui, pf in [
  ("P06.refuse.resume_mismatch", "resume with a journal of another simulation (header, versions, last replicate)", PW, "tampered journal", X, "p06.resume_mismatch", G_SP, "PF119"),
  ("P06.refuse.too_many_processes", "more than 2 R worker processes requested", PW, "option probe", X, "p06.too_many_processes", G_SP, "PF119"),
 ]: add(rid, SC2[rid.split(".")[0]], conf, "-" if disp == X else "flag attached to the result; result still computed", imp, orc, disp, ref, gui, "INT", pf)
+
+# ---------------- v1.6.0 integration round 3 (ifix3, 2026-12-15): ids of workstreams G (med; WS_MED_NOTES section 11,
+# 14 ids), V (amd; WS_AMD_NOTES integrator item 1, 5 ids) and I (mi; extensions/ws_mi.py REFUSALS) declared outside the
+# roster. Workstream column "INT". Appended last: earlier rows unchanged.
+SC3 = {"M01": "VERIFY", "M03": "VERIFY", "M04": "VERIFY", "M05": "CORE", "V02": "VERIFY", "V03": "VERIFY",
+       "I02": "VERIFY", "I03": "VERIFY", "I04": "VERIFY", "I05": "VERIFY", "I07": "CORE"}
+MD = "analysis/mlmed.py + extensions/ws_med.py (workstream G)"
+AM = "discovery/amd16_cv.py + extensions/ws_amd.py (workstream V)"
+MI = "mi/*.py + extensions/ws_mi.py (workstream I)"
+G_SMD = "new Structured Model Discovery workspace (gui/pages/amd_structured.py)"
+for rid, conf, imp, orc, disp, ref, gui, pf in [
+ ("M01.refuse.no_within_variance", "a level-1 variable (X, M or Y) constant within every cluster on the analysed rows", MD, "adverse level data", X, "m01.no_within_variance", G_MED, "PF117"),
+ ("M01.refuse.random_slopes_design", "random a / b paths requested for a 2-1-1 / 2-2-1 design", MD, "adverse specs", X, "m01.random_slopes.design", G_MED, "PF117"),
+ ("M01.refuse.random_slopes_unverified", "random a / b paths (stacked model) failed the PF117 calibration (OWN-160-09)", MD, "PF117 calibration_results.json (K5)", X, "m01.random_slopes.unverified", G_MED, "PF117"),
+ ("M01.refuse.random_slopes_bootstrap", "cluster bootstrap of the stacked random-path model (run time)", MD, "option probe", X, "m01.random_slopes.bootstrap", G_MED, "PF117"),
+ ("M03.flag.few_clusters", "10-29 clusters: between-level paths and bootstrap intervals imprecise (flag)", MD, "few_clusters fixture", I, "m03.few_clusters", G_MED, "PF117"),
+ ("M03.refuse.collinear_paths", "rank-deficient mediation equation (a path not identified)", MD, "adverse collinear data", X, "m03.collinear_paths", G_MED, "PF117"),
+ ("M03.refuse.mc_joint_unavailable", "joint (stacked) Monte Carlo interval requested for 2-2-1 mediation", MD, "option probe", X, "m03.mc_joint_unavailable", G_MED, "PF117"),
+ ("M04.flag.concurrent", "X, M, Y declared concurrent: association only, temporal order not established (flag)", MD, "route probe", I, "m04.concurrent", G_MED, "PF117"),
+ ("M04.refuse.moderator_level", "level-1 moderator on a between-cluster path", MD, "adverse specs", X, "m04.moderator_level", G_MED, "PF117"),
+ ("M04.refuse.modmed_random", "moderated mediation with random a / b paths", MD, "adverse specs", X, "m04.modmed_random", G_MED, "PF117"),
+ ("M04.flag.mc_cov_unavailable", "stacked-model variance-parameter covariance not PD: Monte Carlo interval withheld (flag)", MD, "adverse fit", I, "m04.mc_cov_unavailable", G_MED, "PF117"),
+ ("M04.flag.unstable_bootstrap", "more than 5 % failed bootstrap replicates: interval withheld, counts shown (flag)", MD, "adverse resamples", I, "m04.unstable_bootstrap", G_MED, "PF117"),
+ ("M05.flag.uncentred_level1", "level-1 interaction variable that also varies between clusters (flag)", MD, "route probe", I, "m05.uncentred_level1", G_MED, "PF117"),
+ ("M05.refuse.moderator_values", "declared moderator values not finite numbers / repeated", MD, "adverse input", X, "m05.moderator_values", G_MED, "PF117"),
+ ("V02.refuse.forecast_unsupported_engine", "forecast target for an engine without conditional random-effect modes (mmrm, nlme)", AM, "option probe", X, "v02.forecast.unsupported_engine", G_SMD, "PF125"),
+ ("V02.refuse.validation_glmm_uncalibrated", "GLMM validation failed its predeclared calibration (OWN-160-09)", AM, "PF125 CALIBRATION.md evidence", X, "v02.validation.glmm.uncalibrated", G_SMD, "PF125"),
+ ("V02.refuse.validation_clmm_uncalibrated", "CLMM validation outside the calibrated target (new clusters only)", AM, "PF125 CALIBRATION.md evidence", X, "v02.validation.clmm.uncalibrated", G_SMD, "PF125"),
+ ("V02.refuse.validation_mmrm_uncalibrated", "mmrm validation outside the calibrated target (new subjects only)", AM, "PF125 CALIBRATION.md evidence", X, "v02.validation.mmrm.uncalibrated", G_SMD, "PF125"),
+ ("V03.refuse.preprocess_full_data_learned", "a model variable scaled / scored with parameters learned on all rows (leak)", AM, "PF126 red control", X, "v03.preprocess.full_data_learned", G_SMD, "PF126"),
+ ("I02.refuse.score_definition", "scale definition not scorable after imputation (item not imputed / not in the set)", MI, "adverse definitions", X, "i02.score.definition", G_MI, "PF121"),
+ ("I03.refuse.level2_inconsistent", "declared level-2 variable varies within a cluster", MI, "adverse data", X, "i03.level2_inconsistent", G_MI, "PF121;PF122"),
+ ("I03.refuse.cluster_invalid", "cluster identifier missing / imputed / not usable", MI, "adverse data", X, "i03.cluster_invalid", G_MI, "PF121;PF122"),
+ ("I03.refuse.method_level", "two-level method that does not match the variable's level or type", MI, "adverse plans", X, "i03.method_level", G_MI, "PF121;PF122"),
+ ("I04.refuse.unsupported_model", "pooled model outside lme4 LMM / binomial-Poisson Laplace GLMM with one grouping factor (MMRM, GEE, CLMM, AGHQ, several factors; OWN-160-17)", MI, "route probe", X, "i04.pool.unsupported_model", G_MI, "PF122;PF123"),
+ ("I04.refuse.imputation_design", "mixed model pooled on a single-level set or a set with another cluster", MI, "adverse sets", X, "i04.pool.imputation_design", G_MI, "PF122;PF123"),
+ ("I05.refuse.calibration_failed", "pooled alpha / ICC(1) / variance components failed the PF123 calibration (OWN-160-09)", MI, "PF123 RESULTS.md (C3)", X, "i05.pool.calibration_failed", G_MI, "PF123"),
+ ("I07.refuse.contrast_invalid_spec", "custom contrast not a valid linear combination", MI, "adverse specs", X, "i07.contrast.invalid_spec", G_MI, "PF124"),
+ ("I07.refuse.contrast_unknown_term", "contrast weight on a coefficient the route does not estimate", MI, "adverse specs", X, "i07.contrast.unknown_term", G_MI, "PF124"),
+ ("I07.refuse.contrast_basis", "coefficient basis differs from the one the contrast was written for", MI, "adverse specs", X, "i07.contrast.basis", G_MI, "PF124"),
+ ("I07.refuse.contrast_route", "custom contrast on a route without a pooled coefficient vector", MI, "adverse routes", X, "i07.contrast.route", G_MI, "PF124"),
+ ("I07.refuse.joint_invalid", "joint test not defined (no / duplicated / unknown rows)", MI, "adverse specs", X, "i07.joint.invalid", G_MI, "PF124"),
+ ("I07.refuse.joint_rank_deficient", "linearly dependent joint-test rows", MI, "adverse specs", X, "i07.joint.rank_deficient", G_MI, "PF124"),
+ ("I07.refuse.joint_d2_quasi", "D2 joint test for quasi / Gamma (Pearson-scaled) routes", MI, "adverse routes", X, "i07.joint.d2_quasi", G_MI, "PF124"),
+]: add(rid, SC3[rid.split(".")[0]], conf, "-" if disp == X else "flag attached to the result; result still computed", imp, orc, disp, ref, gui, "INT", pf)
