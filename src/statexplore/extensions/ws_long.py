@@ -106,7 +106,7 @@ REFUSALS = {
 }
 
 NEW_KEYS = {"mixed_longitudinal"}
-# SIM16 (within / between sign reversal) is registered once teaching_library/sim_long.py exists
+SIM_IDS = ("SIM16",)      # teaching simulation: within / between effects with sign reversal (teaching_library/sim_long.py)
 
 
 def CAPABILITIES():
@@ -131,3 +131,23 @@ def VIZ_ADAPTERS():
     from statexplore.viz.long_viz import ADAPTERS
 
     return dict(ADAPTERS)
+
+
+# ---- teaching (T01-T04, workstream F): lesson routes of the longitudinal workspace and 'Your analysis in R' ----
+def TEACHING_ROUTES():
+    """Route ids of the Longitudinal Growth & Covariance workspace (derived from long_struct's declared choices); the
+    Analysis Builder spec adds its own registry:mixed_longitudinal?... routes. Lessons method.L06-L08 map them."""
+    from statexplore.analysis import long_struct as LS
+
+    out = ["long:wb", "long:wb.mundlak", "long:wb.centred_between", "long:level2", "long:derivative", "long:curve",
+           "long:profile_difference", "long:traces", "long:resid.random_ar1"]
+    out += [f"long:growth.form={k}" for k in LS.FORMS]
+    out += [f"long:resid={k}" for k in LS.STRUCTURES]
+    out += [f"long:nonlinear={k}" for k in LS.NONLINEAR]
+    return out
+
+
+def EDU_CODE_ROUTES(Route):
+    from statexplore.export.edu_code_routes.long_struct import routes
+
+    return routes(Route)
