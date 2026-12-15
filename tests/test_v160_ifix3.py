@@ -238,3 +238,124 @@ def test_OWN_160_17_gui_shows_the_typed_refusal(qtbot, tmp_path, fam):
         w.state.dirty = False
         w.state.shutdown_r()
         w.close()
+
+
+# ---------------------------------------------------------------------------------------------- task 4: OWN-160-18
+
+def test_OWN_160_18_every_known_property_is_in_its_lesson_and_the_document():
+    import json
+    import re
+    from pathlib import Path
+
+    from statexplore.core import known_properties as K
+    from statexplore.teaching_library import load
+
+    root = Path(__file__).resolve().parents[1]
+    doc = (root / "docs" / "v1.6.0" / "KNOWN_ESTIMATOR_PROPERTIES.md").read_text(encoding="utf-8")
+    assert set(K.PROPERTIES) == {"P4-R08-ALPHA-BIAS", "P4-PF112-C2-PHI", "P4-P02-GEE-NULL", "P4-I03-RANDOM-SLOPE"}
+    lib = load()
+    for pid, p in K.PROPERTIES.items():
+        assert re.search(rf"^\| {re.escape(pid)} \|", doc, re.M), pid            # one table row per property
+        assert f"**{pid}:**" in doc                                             # and its evidence paragraph
+        for lid in p["lessons"]:
+            assert K.note(pid) in lib.lesson(lid)["limitations"], (pid, lid)
+    # the evidence files inside the repository exist (raw E: evidence is packaged by the integrator)
+    for rel in re.findall(r"`(tests/fixtures/v160/[^`]+?)`", doc):
+        base = rel.split(" ")[0]
+        assert (root / base).exists() or (root / "tests/fixtures/v160/PF112_factor_rotation/mc" / base).exists(), rel
+    # the four owner-decision numbers are stated (no tolerance changed: the texts only disclose)
+    txt = json.dumps({k: K.note(k) for k in K.PROPERTIES})
+    for num in ("-0.004", "0.006 to 0.011", "0.071", "0.919"):
+        assert num in txt
+
+
+@pytest.mark.r
+def test_OWN_160_18_alpha_and_phi_disclosed_in_result_notes(r_session, tmp_path):
+    from statexplore.core import known_properties as K
+    from statexplore.teaching_library import examples as X
+
+    def notes(res, prefix):
+        t = [t for t in res.tables if t.name.startswith(prefix)]
+        return t[0].notes if t else None
+
+    a = X.run_example(X.EXAMPLES["ex.R01"], r_session, tmp_path / "a")
+    assert K.note("P4-R08-ALPHA-BIAS") in notes(a, "Reliability coefficients")
+    ob = X.run_example(X.EXAMPLES["ex.F02"], r_session, tmp_path / "b")                 # oblimin: Phi table
+    assert K.note("P4-PF112-C2-PHI") in notes(ob, "Factor correlations (Phi)")
+    vm = X.run_example(X.EXAMPLES["ex.F08"], r_session, tmp_path / "c")                 # varimax: no Phi table
+    assert notes(vm, "Factor correlations (Phi)") is None
+    assert not any(K.note("P4-PF112-C2-PHI") in (t.notes or "") for t in vm.tables)    # adverse: not misplaced
+    assert not any(K.LEAD in (t.notes or "") for t in a.tables if not t.name.startswith("Reliability coefficients"))
+
+
+@pytest.mark.r
+def test_OWN_160_18_gee_power_and_random_slope_pooling_disclosed(tmp_path, r_worker):
+    import json
+    from pathlib import Path
+
+    from statexplore.core import known_properties as K
+    from statexplore.design import simulate as S
+    from statexplore.mi import pooled_mixed as PM
+    from statexplore.mi import routes as R
+    from tests.test_v160_mi_pooled_mixed import PLAN_2L, _completed, _ds, _model
+
+    des = json.loads((Path(__file__).parent / "fixtures" / "v160" / "PF119_refit_power" / "designs.json").read_text())
+    for name, want in (("gee_bin_null", True), ("bin_null", False)):
+        sc = des["scenarios"][name]
+        r = S.run(S.SimSpec(S.DGP.from_dict(sc["dgp"]), S.Analysis.from_dict(sc["analysis"])), tmp_path / name,
+                  S.MCSettings(mode="fixed", replicates=10, batch=10, seed=sc["seed"]))
+        assert (K.note("P4-P02-GEE-NULL") in r.messages) is want, (name, r.messages)
+    ds = _ds(tmp_path)
+    comp = _completed(ds)
+    ident = R.SetIdentity(set_id="x", plan_id="fixture", m_planned=6)
+    slope = PM.run(r_worker, ds, _model("REML"), comp, ident, set_plan=PLAN_2L, workdir=tmp_path / "s")   # (1 + x | g)
+    flat = PM.run(r_worker, ds, _model("ML"), comp, ident, set_plan=PLAN_2L, workdir=tmp_path / "f")      # (1 | g)
+    assert slope["status"] in ("ok", "warning") and K.note("P4-I03-RANDOM-SLOPE") in slope["notes"]
+    assert flat["status"] in ("ok", "warning") and K.note("P4-I03-RANDOM-SLOPE") not in flat["notes"]
+
+
+# ---------------------------------------------------------------------------------------------- task 4: OWN-160-19
+
+@pytest.mark.r
+def test_OWN_160_19_smoothed_matrix_downstream_refusals_state_sensitivity_only(r_session, tmp_path):
+    """OWN-160-19: consented smoothing is a sensitivity display only; KMO / Bartlett / EFA on the smoothed matrix stay
+    refused with a clear reason. RED on aa8e211: the smoothed run said 'Nothing was smoothed.' and the EFA refusal told
+    the user to consent to smoothing (which they had done and which cannot enable extraction)."""
+    from pathlib import Path
+
+    import numpy as np
+    import pandas as pd
+
+    from statexplore.analysis.builders import BY_KEY
+    from statexplore.analysis.framework import run_analysis
+    from statexplore.core.importers import import_file
+    from statexplore.core.refusals import lookup
+    from statexplore.core.schema import Status
+
+    fx = Path(__file__).parent / "fixtures" / "v160" / "PF111_factor_matrices"
+    df = pd.read_csv(fx / "pairwise_npd.csv")
+    extra = pd.DataFrame(np.round(np.random.default_rng(111).normal(size=(5, df.shape[1])), 6), columns=df.columns)
+    p = tmp_path / "npd5s.csv"
+    p.write_bytes(pd.concat([df, extra]).to_csv(index=False, lineterminator="\n").encode())
+    d = import_file(p)
+    items = {"items": list(d.variables)}
+    smooth = {"matrix": "pearson_pairwise", "smooth": "eigen_consented", "smooth_consent": True}
+    key = "sensitivity display only (owner decision OWN-160-19)"
+    res = run_analysis(r_session, d, BY_KEY["fa_matrix"], items, dict(smooth))[0]
+    f = res.values["supplement"]["factor"]
+    assert f["matrix"]["smoothed"] is True
+    ref = {r["id"]: r["detail"] for r in f["refusals"]}
+    assert list(ref) == ["f04.kmo.singular"] and key in ref["f04.kmo.singular"]
+    assert any(key in m and "[f04.kmo.singular]" in m for m in res.messages)
+    assert not any("Nothing was smoothed" in m for m in res.messages)              # no contradictory statement
+    assert {t.name for t in res.tables} >= {"Smoothing sensitivity", "Original (unsmoothed) matrix"}   # display kept
+    assert "Sampling adequacy (KMO)" not in {t.name for t in res.tables}
+    efa = run_analysis(r_session, d, BY_KEY["fa_efa"], items, dict(smooth, n_factors=1, method="minres"))[0]
+    assert efa.status is Status.INVALID and efa.values["refusal"]["id"] == "f02.efa.non_pd"
+    assert key in efa.values["refusal"]["detail"]
+    alt = lookup("f02.efa.non_pd").alternative
+    assert "does not enable factor extraction" in alt and "OWN-160-19" in alt
+    # control: the same matrix without smoothing keeps the inherited wording (scripts byte-identical)
+    plain = run_analysis(r_session, d, BY_KEY["fa_matrix"], items, {"matrix": "pearson_pairwise"})[0]
+    assert any("Nothing was smoothed" in m for m in plain.messages)
+    assert not any("OWN-160-19" in m for m in plain.messages)

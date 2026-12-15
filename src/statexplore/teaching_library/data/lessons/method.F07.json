@@ -191,7 +191,8 @@
   ],
   "limitations": [
     "Starts and criteria as recorded; geomin conditional.",
-    "Rotations of one factor are not applicable (stated)."
+    "Rotations of one factor are not applicable (stated).",
+    "Known estimator property (P4, OWN-160-18): rotated factor correlations (Phi) are slightly attenuated in finite samples: in the v1.6.0 calibration (ML extraction, oblique quartimin rotation, n = 500) the mean factor correlations were 0.006 to 0.011 below the population values, and the attenuation shrank at n = 2000; Phi is reported without an interval."
   ],
   "inputs": [
     "An extracted solution with m >= 2"
@@ -254,6 +255,6 @@
     "browne_2001",
     "bernaards_jennrich_2005"
   ],
-  "reviewed": "2026-12-14",
+  "reviewed": "2026-12-15",
   "notes": null
 }

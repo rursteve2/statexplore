@@ -389,5 +389,9 @@ def assemble(ds: Any, m: Any, raw: dict[str, Any], identity: Any, n_imp: int, le
                                  + " (see per-imputation records).")
     base["notes"].append("Fixed effects pooled by Rubin's rules with the large-sample (Rubin 1987) df; random effects, "
                          "variance components, ICC, likelihood and information criteria are not pooled.")
+    if any(b.slopes for b in m.random):     # OWN-160-18: known estimator property (P4) of random-slope designs
+        from ..core.known_properties import note
+
+        base["notes"].append(note("P4-I03-RANDOM-SLOPE"))
     base.update(status=status, reason=vp.reason, message="" if vp.ok else "; ".join(vp.notes))
     return base

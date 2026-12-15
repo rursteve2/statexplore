@@ -1092,8 +1092,13 @@ def run(spec: SimSpec, workdir: str | Path, settings: MCSettings | None = None, 
                 known_cov=spec.analysis.engine == "known_cov",
                 analysis_label=KNOWN_COV_LABEL if spec.analysis.engine == "known_cov" else "planned analysis refitted "
                 "to every replicate (variance components estimated)")
+    messages = list(ex.messages)
+    if spec.analysis.engine == "gee":       # OWN-160-18: known estimator property (P4) of the planned GEE analysis
+        from ..core.known_properties import note
+
+        messages.append(note("P4-P02-GEE-NULL"))
     return SimResult(ex.status, ex.status == "complete", spec.to_dict(), asdict(s), summ, ex.rows,
-                     [f.as_dict() for f in flags], info, ex.messages)
+                     [f.as_dict() for f in flags], info, messages)
 
 
 def _recruited_units(g: DGP) -> dict[str, int]:

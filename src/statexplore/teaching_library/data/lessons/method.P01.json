@@ -204,7 +204,8 @@
     "Power is conditional on the declared parameters; it is not a property of the real population.",
     "Monte Carlo error: the estimate has an interval that narrows only with more replicates.",
     "GLMM / NB2 / ordinal / GEE routes are conditional VERIFY routes (OWN-160-09).",
-    "The known-covariance control is defined for Gaussian two-level designs only (p01.known_cov_family)."
+    "The known-covariance control is defined for Gaussian two-level designs only (p01.known_cov_family).",
+    "Known estimator property (P4, OWN-160-18): the GEE robust (sandwich) Wald test is anti-conservative with few clusters: in the v1.6.0 calibration (binary outcome, 50 clusters, R = 1000) its Type I error was 0.071 at the nominal 0.05 (3.05 MCSE above), so the simulated power of a GEE analysis includes this excess rejection rate."
   ],
   "inputs": [
     "Declared DGP: arms, clusters / participants, sizes or visit schedule, fixed effects, G, residual SD, family, attrition",
