@@ -149,3 +149,16 @@ def test_F160_roster_freeze_accepts_exact_parametrized_ids():
     node = "tests/test_v140a2.py::test_aud140a1_01_auditor_probe_numpy_alias[cow-off]"
     assert not fnmatch.fnmatchcase(node, node)                         # why the exact id must be tried first
     assert fnmatch.fnmatchcase(node, node.replace("[", "[[]"))         # the escaped pattern used by the frozen run
+
+
+def test_F160_suite_of_record_uses_the_candidate_R_runtime_when_given():
+    """6. (after the freeze commit; the frozen run used a wrapper setting the same variables) the generated suite of
+    record had no R runtime: the clean extract has no r/library, so the R worker could not start."""
+    import mk_suite_of_record as MS
+    bat = MS.render_bat(Path("E:/s"), Path("E:/w"), "py", {"suite_g1": ["tests/test_a.py"]}, None, Path("E:/app"))
+    app = str(Path("E:/app"))
+    for k in (f"STATEXPLORE_RSCRIPT={app}\\R\\bin\\x64\\Rscript.exe", f"STATEXPLORE_R_LIB={app}\\rlib",
+              f"STATEXPLORE_R_LIB_EXTRA={app}\\rlib", f"R_LIBS_USER={app}\\rlib"):
+        assert k in bat, k
+    assert bat.index("STATEXPLORE_RSCRIPT") < bat.index("-m pytest")
+    assert "STATEXPLORE_RSCRIPT" not in MS.render_bat(Path("E:/s"), Path("E:/w"), "py", {"a": ["tests/test_a.py"]}, None)
