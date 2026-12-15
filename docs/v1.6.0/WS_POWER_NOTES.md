@@ -137,6 +137,68 @@ permutation maximising the summed |Tucker congruence|, signs from the congruence
 seq_along(X)) (17 digits). PA here: B = 100 default, multivariate-normal null, PCA eigenvalues (planning
 simplification of F05, labelled); ordinal designs report no retention.
 
-## 2. Status
+## 2. Implementation
 
-(filled in at the end)
+- `src/statexplore/design/simulate.py` (new): DGP / Analysis / MCSettings / SimSpec, `validate` (input domain +
+  roster refusals), `prepare` (template dataset of the design imported like any file; planned analysis = unchanged
+  `mixed_struct.build_script` body or inherited `mixed.build` GEE body, each wrapped as `function(dat)`; data prepared
+  by the unchanged `codegen.data_load_parts` prepare part), `generator_r` (pinned draw order, constants as exact hex
+  doubles), `batch_script`, generic batch engine `execute(Job, ...)` (<= 2 dedicated RWorker processes, contiguous-prefix
+  stopping, journal CSV + JSON header, verified resume, cancel = kill process trees), `run`, `summarize`,
+  `interval` / `wilson` / `clopper_pearson`, `adaptive_stop`, `curve` / `search` / `with_units` (exact ratio rounding via
+  inherited `design.power.n2_exact`), `known_cov_power` (PF054 closed form, numpy).
+- `src/statexplore/design/planning.py` (new): P03 `recruitment_plan` (inherited `design.power.inflate` / `entered`), P04
+  ICC / alpha / kappa / LoA functions, P05 `FactorDesign`, `factor_script`, `factor_run` (through `execute`).
+- GUI: new sidebar workspace **"Simulation Power"** after "Research Design" (`gui/pages/sim_power.py`, GUI_PAGES hook)
+  with tabs Refitted power / Planning / Recruitment, background runs via `AppState.run_io` with progress, Cancel,
+  power curve widget with MC interval bars, typed refusal line (id + reason + alternative), "Your analysis in R" and
+  "Curve plot code" (Visualization Studio renderer replay of the `power_curve` payload, `viz/power_viz.py`, VIZ_ADAPTERS).
+  DEVIATION: the roster names a "Simulation power" TAB on the Research Design page; a separate registered workspace was
+  used to avoid editing the inherited page (zero merge risk on research_design.py). The inherited Research Design page
+  and `design/power.py` are unchanged.
+- Registration: `extensions/ws_power.py` (REFUSALS, GUI_PAGES, SIM_IDS SIM17, VIZ_ADAPTERS, TEACHING_ROUTES,
+  EDU_CODE_ROUTES). Additional ids beyond the roster: `p06.excess_failures` (flag), `p06.partial_result` (flag),
+  `p06.resume_mismatch`, `p06.too_many_processes`, `p03.capacity_exceeded`, `p01.known_cov_family` (integrator to add to
+  the roster / kit).
+
+## 3. Evidence (tests, oracles, results)
+
+All runs on R 4.6.2 with the app's pinned library; evidence JSON in `E:\sx_v160_work\power\evidence\`.
+
+| Req | Tests | Oracle | Result |
+|---|---|---|---|
+| P01 | `tests/test_v160_power_pf119.py::test_P01_refit_power_identical_to_native[*]` (9 scenarios: RI, RI+KR, RS with MCAR attrition, irregular times + unequal arms + AR(1) + MAR dropout, tiny design with failures, crossed, 3-level), `::test_P01_failed_fits_counted_never_redrawn`, `::test_P01_control_known_cov_closed_form_vs_PF054[12]`, `::test_P01_control_known_cov_mc_replay_matches_closed_form`, refusal tests | PF119 `native_reference.R` (independent generator + direct lmerTest fits, same seeds); PF054 v0.17.0 `actual_R.csv` | full run (`SX_PF119_FULL=1`, 16 min, 2 R processes): every dataset identity EXACT, 0 decision differences in all 17 scenarios (0 optimiser ties); Type I ri_null 0.0495 (R 2000, PASS), rs_null 0.0525 (PASS); known-cov SE / power CF (|diff| ~1e-15); MC replay within 3 MCSE |
+| P02 (VERIFY) | `::test_P02_glmm_gee_power_identical_to_native[*]` (binary logit, Poisson offset null/alt, NB2, ordinal clmm, GEE null/alt), `::test_P02_refuse_rare_outcome` | same native reference | identity EXACT, 0 decision differences; Type I bin_null 0.055 (PASS), pois_offset_null 0.064 (z 2.03, PASS), **gee_bin_null 0.071 (z 3.05: REVIEW_REQUIRED)**; ordinal: 23/200 failed fits (18 vcov errors "Hessian not PD", 5 non-convergence, identical to native) -> `p06.excess_failures` flag shown |
+| P03 | `test_v160_power_planning.py::test_P03_*` (exact rational oracle, 21/0.7 boundary, capacity refusal), `test_v160_power_pf119.py::test_P03_*` (planned vs analysable rows, unequal allocation exact ratio), GUI recruitment test | fractions; native n_obs | pass |
+| P04 (VERIFY) | `test_v160_power_planning.py::test_P04_*` (ICC Bonett + exact width scan, quadrature width, MC width check, Walter power + n, ICC type refusal, alpha Bonett + exact Feldt width + MC check, LoA exact width + n, kappa simulation vs full enumeration) | PF120 `p04_reference.R` (integrate, pf, qt(ncp), enumeration) | all SF / EXACT / MC checks pass |
+| P05 (VERIFY) | `::test_P05_efa_recovery_replay_vs_native[strong2/weak2/ordinal1]`, `::test_P05_universal_ratio_refused` | PF120 `factor_reference.R` (independent replay, psych::fa) | identity EXACT, status / Heywood / recovery / retention identical (0 differences); strong2 recovery lower bound >= 0.95; weak2 shows 95/200 Heywood |
+| P06 | `tests/test_v160_power_engine.py` (22): Wilson / CP vs statsmodels, CP at 0 / all, stopping rule, PF120 adaptive calibration, refusals (`p06.stop_on_power`, `p06.too_many_processes`), streams identical for batch 4 / 6 / 3 and 1 vs 2 workers, cancel -> PARTIAL + no stray Rscript (tasklist), verified resume identical to uninterrupted run, resume mismatch (seed, tampered row), adaptive labels / overrides / resource estimate, curve CRN | statsmodels; known truth; schedule identity | pass. Adaptive calibration coverage: 0.972 (p .05), 0.954 (.5), 0.940 (.8), 0.956 (.95), all >= 0.93 |
+| GUI | `tests/test_v160_power_gui.py` (11) | - | pass (refusals with id/reason/alternative, background run, cancel -> PARTIAL, curve + renderer data identical to stored bounds) |
+
+Commands: `cmd.exe /c 'E:\sx_v160_work\t_power.bat <lbl> tests\test_v160_power_engine.py'` (22 passed),
+`... tests\test_v160_power_planning.py` (33 passed), `... tests\test_v160_power_pf119.py` (37 passed default; 37 passed
+with SX_PF119_FULL=1 via `E:\sx_v160_work\power\full119.bat`), `... tests\test_v160_power_gui.py` (11 passed).
+Inherited tests run: test_v160_infra_hooks.py, test_w1_07_design.py, test_v151_teach_design.py (89 passed).
+
+## 4. Residual limitations / open issues
+
+- `gee_bin_null` Type I 0.071 (R = 1000, 3.05 MCSE above 0.05) = REVIEW_REQUIRED (isolated, < 4 MCSE). Investigation:
+  the app's decisions equal the native geepack refits replicate by replicate, so the engine is exact; the excess is the
+  known small-sample anti-conservativeness of the robust sandwich SE with 50 clusters (Mancl & DeRouen 2001) - the
+  simulation reports the planned analysis' real Type I error, which is its purpose. No rerun, no widening.
+- LRT inference option for the refitted LMM (roster "KR/LRT options") is NOT implemented (Satterthwaite, KR, z are).
+- P05 rotation uses psych::fa's single GPArotation start, PA with a normal null and B = 100 (labelled planning
+  simplifications of F05/F07); ordinal designs report no retention accuracy.
+- Visualization Studio: the curve is a registered `power_curve` payload drawn by the Studio renderer (script + data
+  verified), but simulation results are not stored project results, so they are not listed in the Studio's result
+  picker.
+- BASELINE DEFECT (not mine): dev/v160 29ec016 registers two GUI pages titled "Scale Development" (ws_infra and
+  ws_reliability) -> `ExtensionError` on `gui.main_window` import; `tests/test_v160_infra2_gui_inventory.py` and every
+  test importing the main window error. Consequently the window-size test (test_a6_gui) could not be run for the new
+  page.
+- Kit / ATA: no inherited table changed. Proposed checks: PF119 full comparison (17 scenarios), PF120 P04/P05 and the
+  adaptive calibration; kit rows for the additional ids above.
+
+## 5. Files touched outside new modules (merge risk)
+- `extensions/ws_power.py` (new), teaching registration lines appended at the end of `teaching_library/examples.py`,
+  `datasets.py`, `simulate.py`; append-only `glossary.json`, `examples_expected.json`; regenerated `manifest.json`.
