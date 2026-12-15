@@ -1,0 +1,283 @@
+{
+  "id": "method.P01",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Model-refitting power: simulating the planned mixed model (LMM, GLMM, GEE) and the known-covariance control",
+  "summary": "Power of a clustered or longitudinal study by simulation: data are generated from a fully declared model and EVERY simulated dataset is analysed by the exact planned analysis, with its variance components estimated (lmerTest / lme4 / ordinal / geepack). Type I error under a null design, the labelled known-covariance GLS control, and why a fixed design effect or the true variances must not replace the refitted model.",
+  "matrix_ids": [
+    "P01",
+    "P02"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "simpower:refit_lmm",
+    "simpower:refit_glmm",
+    "simpower:gee",
+    "simpower:known_cov",
+    "simpower:type1",
+    "simpower:refuse.design_effect",
+    "simpower:refuse.true_variance"
+  ],
+  "options": {},
+  "synonyms": [
+    "simulation power",
+    "power by simulation",
+    "refitted power",
+    "mixed model power",
+    "cluster trial power",
+    "simr",
+    "power for multilevel models",
+    "GLMM power",
+    "Type I error simulation",
+    "Monte Carlo power"
+  ],
+  "browse": {
+    "objective": [
+      "plan_study"
+    ],
+    "variables": [
+      "continuous",
+      "binary",
+      "count",
+      "ordinal"
+    ],
+    "design": [
+      "planning",
+      "clustered",
+      "longitudinal"
+    ],
+    "family": "Study planning (power)"
+  },
+  "facts": {
+    "estimand": "Power = P(the planned test rejects H0 at alpha | the declared data-generating process), estimated as the share of simulated datasets in which the refitted planned analysis rejects (unconditional: rejections / attempts; conditional: rejections / valid fits).",
+    "null": "The planned test's H0 for the tested fixed effect (e.g. beta_trt = 0 or beta_trt:time = 0); under a null data-generating process the same rejection rate estimates the Type I error.",
+    "statistic": "The planned analysis's own test in every replicate: t with Satterthwaite or Kenward-Roger df (LMM), Wald z (GLMM, z option), robust Wald chi-square (GEE); the known-covariance control uses a GLS z test with the true covariance.",
+    "interval": "Monte Carlo interval of the power estimate: Wilson score (Clopper-Pearson when 0 or all replicates reject), with the Monte Carlo SE."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How likely is my planned study to detect the effect I expect, when the data are clustered (patients in wards) or repeated (visits per patient)? StatExplore invents many studies from your assumptions, analyses each one exactly as you will analyse the real data, and counts how often the result is significant."
+      },
+      {
+        "id": "why",
+        "heading": "Why simulate?",
+        "text": "With clusters and repeated visits, a simple formula needs strong shortcuts. A simulation uses the real planned analysis, including the estimation of the variance between wards in every simulated study. In a trial with {{df_cluster}} df for the ward comparison (8 wards per arm, 4 visits, ICC 0.05, effect 0.5 SD) the exact power of the planned test is {{power_t}}, while a calculation that treats the variances as known gives {{power_z}}."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The result is only as good as the assumptions: a different ICC or effect gives a different power. The power estimate also has Monte Carlo error, shown as an interval. A power calculation says nothing about whether the intervention works; a significant result of the finished study is an association under its design, and only randomisation supports a causal interpretation (no causal claim from the design alone)."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "dgp",
+        "heading": "Declared data-generating process",
+        "text": "Everything is declared: arms and clusters (or participants), cluster sizes or the visit schedule, fixed effects (intercept, trt, time, trt x time, covariate), the random-effect covariance G (intercept, optional time slope), residual SD and AR(1) correlation, family (Gaussian, binary, Poisson with exposure offset, NB2, ordinal) and attrition (MCAR or MAR dropout, intermittent missing visits). The draw order is pinned, so a replicate can be rebuilt from the seed."
+      },
+      {
+        "id": "refit",
+        "heading": "Every replicate fits the planned analysis",
+        "text": "Each simulated dataset is analysed by the planned model exactly as StatExplore analyses a real dataset: lmerTest::lmer (REML, Satterthwaite or Kenward-Roger df, or z), lme4::glmer (Laplace or adaptive quadrature), glmer.nb, ordinal::clmm, or the inherited GEE route (robust Wald). The variance components are ESTIMATED in every replicate. Using the true variances inside a refitted analysis is refused (p01.true_variance_in_analysis); a fixed design effect 1 + (m - 1) ICC instead of the refitted model is refused (p01.design_effect_substitution)."
+      },
+      {
+        "id": "known_cov",
+        "heading": "The known-covariance control",
+        "text": "A separate, labelled control route computes the GLS z test with the TRUE covariance (P01.control.known_cov, PF054). It is not the planned analysis: it ignores that variances are estimated, so it overstates power when there are few clusters. For 20 + 20 participants with 5 visits (G intercept 0.5, slope 0.1, covariance 0.05, residual 1) and a slope difference of 0.25 per visit, its SE is {{kc_se}} and its power {{kc_power}}."
+      },
+      {
+        "id": "type1",
+        "heading": "Type I error",
+        "text": "With the tested effect set to 0 the same simulation estimates the Type I error of the planned analysis (labelled Type I error). For few clusters or a GLMM with Wald z tests it can exceed alpha; the simulation shows it with its Monte Carlo interval."
+      },
+      {
+        "id": "glmm",
+        "heading": "Binary, count and ordinal outcomes (conditional VERIFY)",
+        "text": "GLMM, NB2, ordinal and GEE power routes are conditional VERIFY routes (OWN-160-09): a family that fails its predeclared calibration ships as a typed refusal with the evidence. Rare outcomes (fewer than 1 expected event per cluster in an arm) are refused before running (p02.rare_outcome)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "equivalence",
+        "heading": "When a formula and the refitted model agree",
+        "text": "For a balanced cluster design with treatment at the cluster level and no missing visits, the REML random-intercept test equals the pooled t test on the cluster means (df 2J - 2 = {{df_cluster}}) WHENEVER the REML cluster variance is positive. When the between-cluster mean square does not exceed the within-cluster mean square the estimate is on the boundary 0 (singular fit) and the two tests differ; here that happens with probability {{p_boundary}}. SIM17 counts these replicates."
+      },
+      {
+        "id": "failures",
+        "heading": "Failures are counted, not redrawn",
+        "text": "A replicate whose fit errors, does not converge, is refused (e.g. separation) or has a non-finite p is a failure: it counts as a non-rejection in the unconditional power and is reported by reason. More than 10 % failures means no validated recommendation (p06.excess_failures)."
+      },
+      {
+        "id": "design_effect",
+        "heading": "Why not the design effect",
+        "text": "The design effect {{design_effect}} turns the clustered design into an equivalent number of independent observations and assumes known variances, equal cluster sizes and no attrition. In the 8-wards example it predicts power {{power_z}}; the exact power of the planned test is {{power_t}}."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Replicate r = 1..R: data Y_r ~ DGP(theta) drawn from L'Ecuyer-CMRG stream r; planned test phi(Y_r) in {0, 1} (1 = reject at alpha) or a failure; K = number of rejections."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "pi(theta) = P_theta(phi(Y) = 1). Unconditional estimate pi_hat = K / R (failures count as 0); conditional estimate K / R_valid. Under a null theta_0, pi(theta_0) is the Type I error."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Cluster-level t test of a balanced design: ncp = delta / sqrt(2 (ICC + (1 - ICC) / T) / J), power = P(|t'(2J - 2, ncp)| > t_{1 - alpha/2, 2J - 2}). Known-variance (design-effect) approximation: Phi(|ncp| - z_{1 - alpha/2}) + Phi(-|ncp| - z_{1 - alpha/2}), DE = 1 + (T - 1) ICC. P(boundary) = P(F(2J - 2, 2J(T - 1)) <= 1 / (1 + T ICC / (1 - ICC))). Known-covariance GLS: Var(beta_hat) = (sum_i X_i' V_i^-1 X_i)^-1, V_i = Z_i G Z_i' + sigma^2 I."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "J = 8 clusters per arm, T = 4, ICC = 0.05, delta = 0.5, alpha = 0.05: exact t power {{power_t}}, known-variance z power {{power_z}}, DE {{design_effect}}, P(boundary) {{p_boundary}}. Known-covariance control (40 participants, 5 visits): SE {{kc_se}}, power {{kc_power}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Population values only (no data): balanced cluster-randomized design and a longitudinal known-covariance design (see text).",
+    "r_check": "J <- 8; Tv <- 4; icc <- 0.05; d <- 0.5; a <- 0.05\nsdm <- sqrt(icc + (1 - icc) / Tv)\nncp <- d / (sdm * sqrt(2 / J)); z <- qnorm(1 - a / 2)\ntt <- 0:4; G <- matrix(c(0.5, 0.05, 0.05, 0.1), 2, 2); Z <- cbind(1, tt)\nVi <- solve(Z %*% G %*% t(Z) + diag(5))\nM <- matrix(0, 4, 4)\nfor (g in 0:1) { X <- cbind(1, g, tt, g * tt); M <- M + 20 * t(X) %*% Vi %*% X }\nse <- sqrt(solve(M)[4, 4])\nc(power_t = power.t.test(n = J, delta = d, sd = sdm, sig.level = a, strict = TRUE)$power,\n  power_z = pnorm(ncp - z) + pnorm(-ncp - z), design_effect = 1 + (Tv - 1) * icc,\n  p_boundary = pf(1 / (1 + Tv * icc / (1 - icc)), 2 * J - 2, 2 * J * (Tv - 1)),\n  df_cluster = 2 * J - 2, kc_se = se, kc_power = pnorm(0.25 / se - z) + pnorm(-0.25 / se - z))",
+    "values": {
+      "power_t": 0.41194736585683345,
+      "power_z": 0.4622409290977899,
+      "design_effect": 1.15,
+      "p_boundary": 0.3617401108079494,
+      "df_cluster": 14,
+      "kc_se": 0.1414213562373095,
+      "kc_power": 0.42389054125442555
+    },
+    "kinds": {
+      "power_t": "probability",
+      "power_z": "probability",
+      "p_boundary": "probability",
+      "kc_power": "probability",
+      "df_cluster": "df",
+      "kc_se": "se",
+      "design_effect": "estimate"
+    },
+    "text": "Exact power {{power_t}} vs known-variance approximation {{power_z}}."
+  },
+  "assumptions": [
+    "The declared data-generating process (effects, variance components, family, cluster sizes, visit schedule, attrition) describes the planned study.",
+    "The planned analysis in the simulation is the analysis that will be run on the real data.",
+    "Enough replicates for the required Monte Carlo precision (see method.P06)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "power.P12",
+      "when": "A quick approximate cluster calculation for a simple two-group comparison (design effect), labelled as an approximation."
+    },
+    {
+      "lesson": "method.P06",
+      "when": "Monte Carlo precision, stopping rules and power curves."
+    },
+    {
+      "lesson": "method.P03",
+      "when": "Recruitment and attrition planning."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Plug the true variance components into the test of every simulated dataset.",
+      "right": "Refit the planned model so the variances are estimated in every replicate; the true-variance GLS is only a labelled control.",
+      "why": "Known variances remove the small-sample uncertainty and overstate power (refused: p01.true_variance_in_analysis)."
+    },
+    {
+      "wrong": "Multiply the n of a t test by the design effect and call it the power of the mixed model.",
+      "right": "Simulate the planned mixed model, or label the design-effect result as an approximation.",
+      "why": "The design effect assumes known variances, equal clusters and no attrition (p01.design_effect_substitution)."
+    },
+    {
+      "wrong": "Drop the replicates whose model failed and report the power of the rest only.",
+      "right": "Report the unconditional power (failures count as non-rejections) and the conditional power, with the failures by reason.",
+      "why": "Failures are part of what the planned analysis does with such data."
+    }
+  ],
+  "limitations": [
+    "Power is conditional on the declared parameters; it is not a property of the real population.",
+    "Monte Carlo error: the estimate has an interval that narrows only with more replicates.",
+    "GLMM / NB2 / ordinal / GEE routes are conditional VERIFY routes (OWN-160-09).",
+    "The known-covariance control is defined for Gaussian two-level designs only (p01.known_cov_family)."
+  ],
+  "inputs": [
+    "Declared DGP: arms, clusters / participants, sizes or visit schedule, fixed effects, G, residual SD, family, attrition",
+    "Planned analysis: fixed terms, random blocks, estimation, df method, tested term, alpha",
+    "Monte Carlo settings: seed, fixed or adaptive replicates"
+  ],
+  "outputs": [
+    "Attempts, valid fits, rejections, failures by reason, singular fits",
+    "Unconditional and conditional power with Wilson / Clopper-Pearson interval and MCSE",
+    "Per-replicate dataset identity and decision (journal)"
+  ],
+  "code": {
+    "method_id": "sim_power"
+  },
+  "examples": [
+    "ex.SP01"
+  ],
+  "simulations": [
+    "SIM17"
+  ],
+  "exercises": [
+    "exr.SP01.design_effect",
+    "exr.SP01.known_variance",
+    "exr.SP01.boundary",
+    "exr.SP01.sim17"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The full data-generating process and where each value came from (pilot, literature)",
+      "The planned analysis exactly as it will be run (model, estimation, df method, alpha)",
+      "Number of replicates, seed and stopping rule",
+      "Power with its Monte Carlo interval; unconditional and conditional; failures by reason"
+    ],
+    "examples": {
+      "apa7": "Power was estimated by simulation: each simulated trial was analysed with the planned random-intercept model (REML, Satterthwaite df). With 8 wards per arm the planned test had power {{power_t}}; a known-variance calculation would have suggested {{power_z}}.",
+      "clinical": "Sample size: with 8 wards per arm, 4 assessments per ward, ICC 0.05 and a difference of 0.5 SD, the planned mixed-model analysis has power {{power_t}} (simulation with the model refitted to every simulated trial; the design-effect approximation gives {{power_z}}).",
+      "general": "Refitted-model power {{power_t}} (known-variance approximation {{power_z}}) for 8 + 8 clusters, T = 4, ICC 0.05, effect 0.5 SD."
+    },
+    "not_to_write": [
+      "'The study has 80 % power' without the assumptions and the Monte Carlo interval.",
+      "'A power analysis showed that the intervention will be effective.'"
+    ]
+  },
+  "valid_cases": [
+    "Ward-randomized trial with repeated patient assessments",
+    "Longitudinal trial testing a treatment x time interaction with dropout",
+    "Binary outcome per patient within clinics (GLMM, conditional VERIFY)"
+  ],
+  "invalid_cases": [
+    "True variances used in the analysis of each replicate (refused)",
+    "A fixed design effect presented as the refitted power (refused)",
+    "Fewer than 1 expected event per cluster in an arm (refused: p02.rare_outcome)"
+  ],
+  "tests": [
+    "tests/test_v160_power_teach.py::test_T01_power_routes_all_mapped_to_lessons",
+    "tests/test_v160_power_teach.py::test_T01_lessons_state_pinned_conventions",
+    "tests/test_v160_power_teach.py::test_T01_lesson_numbers_match_independent_formulas_and_app",
+    "tests/test_v160_power_teach.py::test_T01_no_rule_of_thumb_universal_threshold_or_causal_claim",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v160_power_teach.py::test_T02_SIM17_lmer_equivalence_and_boundary_PF127",
+    "tests/test_v160_power_educode.py::test_T04_sim_code_reproduces_app_datasets_and_decisions"
+  ],
+  "references": [
+    "arnold_2011",
+    "landau_stahl_2013",
+    "green_macleod_2016",
+    "kuznetsova_2017_lmertest",
+    "bates_2015_lme4",
+    "halekoh_2006_geepack",
+    "donner_klar_2000",
+    "eldridge_2006",
+    "morris_white_crowther_2019"
+  ],
+  "reviewed": "2026-12-15",
+  "notes": null
+}

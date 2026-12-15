@@ -66,3 +66,21 @@ REFUSALS = {
 GUI_PAGES = [PageEntry("Simulation Power", "statexplore.gui.pages.sim_power:SimPowerPage", after="Research Design",
                        panel=(-1, 0.5, (440,)))]
 
+
+def VIZ_ADAPTERS():
+    from statexplore.viz.power_viz import ADAPTERS
+
+    return dict(ADAPTERS)
+
+
+
+def TEACHING_ROUTES():
+    from statexplore.teaching_library.sim_power import teaching_routes
+
+    return teaching_routes()
+
+
+def EDU_CODE_ROUTES(Route):
+    from statexplore.export.edu_code_routes.power import routes
+
+    return routes(Route)

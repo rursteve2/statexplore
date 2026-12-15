@@ -644,3 +644,9 @@ from .examples_mixed import register as _register_mixed  # noqa: E402
 
 _register_mixed(_add, _v, _steps, _CHECKS, TOLERANCE)
 EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})
+
+# v1.6.0 workstream H: power-planning worked examples (teaching_library/examples_power.py)
+from .examples_power import register as _register_power  # noqa: E402
+
+_register_power(_add, _v, _steps, _CHECKS, TOLERANCE)
+EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})
