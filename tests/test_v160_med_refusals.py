@@ -83,6 +83,14 @@ def test_M03_refuse_too_few_clusters(tmp_path):
     assert rec["detail"].startswith("8 clusters")
 
 
+def test_M03_refuse_collinear_cluster_level_paths(tmp_path):
+    df = pd.read_csv(FIX / "med221.csv")
+    rec = refused(tmp_path, "med221_col", "m03.collinear_paths", df=df.assign(m=2 * df.x + 1), design="221")
+    assert "Y equation" in rec["detail"] or "M equation" in rec["detail"]
+    ds = load(tmp_path, "med221")
+    MED.plan(ds, V, dict(BASE, design="221"))                       # the real data: full rank, accepted
+
+
 def test_M03_refuse_mc_joint_for_221(tmp_path):
     refused(tmp_path, "med221", "m03.mc_joint_unavailable", design="221", interval="mc_joint")
 

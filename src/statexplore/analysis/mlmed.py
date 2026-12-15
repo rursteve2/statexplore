@@ -305,6 +305,7 @@ def plan(ds, vars_: dict[str, list[str]], opts: dict[str, Any]) -> MedPlan:
     eq = equations(design, stage, o.get("target", "within"), wlevel)
     paths, mterms, yterms, target_i, wuse, int_of = (eq[k] for k in ("paths", "mterms", "yterms", "target_i", "wuse",
                                                                       "int_of"))
+    _rank_check(fr, {"y": y, "x": x, "m": m, "g": g, "w": w}, design, mterms, yterms, int_of, wuse, wlevel)
     estimation = "stacked" if (random or interval == "mc_joint") else "separate"
     return MedPlan(design=design, paths=paths, mterms=mterms, yterms=yterms, m_cluster=design == "221",
                    weight=o.get("weight", "cluster"), stage=stage, target_i=target_i, wlevel=wlevel, wuse=wuse,
@@ -312,6 +313,42 @@ def plan(ds, vars_: dict[str, list[str]], opts: dict[str, Any]) -> MedPlan:
                    B=int(o["B"]), R=int(o["R"]), seed=int(o["seed"]), conf=float(o["conf"]), order=o["order"],
                    identification=o["identification"], levels=lev, n_obs=len(fr), n_clusters=J, flags=flags,
                    wvals_rule=rule)
+
+
+def _rank_check(fr, names: dict[str, Any], design: str, mterms: list[str], yterms: list[str], int_of, wuse,
+                wlevel) -> None:
+    """M03 adverse (collinearity): the fixed designs of both equations must have full column rank on the analysed rows
+    (decomposed exactly as the R script does; 2-2-1 a path on the cluster rows). A rank-deficient design would make R
+    drop a path silently, so it is refused before any fit (m03.collinear_paths)."""
+    import pandas as pd
+
+    g = fr[names["g"]].astype(str).to_numpy()
+    cols: dict[str, np.ndarray] = {}
+    for k in ("x", "m", "w"):
+        if names.get(k) is None:
+            continue
+        v = np.asarray(fr[names[k]], float)
+        gm = pd.Series(v).groupby(g).transform("mean").to_numpy()
+        cols[k] = v
+        cols[k + "w"] = v - gm
+        cols[k + "b"] = gm - pd.Series(v).groupby(g).mean().mean()
+    if int_of:
+        cols["int"] = cols[int_of] * cols[wuse]
+
+    def rank_ok(X: np.ndarray) -> bool:
+        sv = np.linalg.svd(X / np.maximum(np.linalg.norm(X, axis=0), 1e-300), compute_uv=False)
+        return bool(sv.min() > 1e-7 * sv.max())
+
+    Xy = np.column_stack([np.ones(len(g))] + [cols[t] for t in yterms])
+    if design == "221":
+        first = pd.Series(np.arange(len(g))).groupby(g).first().to_numpy()
+        Xm = np.column_stack([np.ones(len(first))] + [cols[t][first] for t in mterms])
+    else:
+        Xm = np.column_stack([np.ones(len(g))] + [cols[t] for t in mterms])
+    for eq, X, terms in (("M", Xm, mterms), ("Y", Xy, yterms)):
+        if not rank_ok(X):
+            raise RouteRefusal("m03.collinear_paths", f"the {eq} equation's terms {', '.join(terms)} are collinear "
+                                                      "on the analysed rows")
 
 
 # --------------------------------------------------------------------------------------------- mediation R body

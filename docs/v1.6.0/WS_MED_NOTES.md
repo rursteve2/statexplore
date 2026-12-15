@@ -130,6 +130,8 @@ OWN-160-09 = a VERIFY route that fails its predeclared calibration ships as a ty
   restricted structure in 1.2 was adopted on 2026-12-15 BEFORE any calibration run (only a 20-replicate convergence
   smoke had been run); the original unstructured oracle values stay in `expected.json`, the restricted ones are in the
   append-only `expected_addendum.json`.
-- **nlme iteration budget.** The 20-replicate convergence smoke (J = 30, random paths) stopped 7 of 20 fits at nlminb's
-  default `msMaxIter = 50` / singular convergence; the stacked fits use `lmeControl(msMaxIter = 500, msMaxEval = 2000,
-  maxIter = 500)` (same optimiser, larger budget; recorded deviation from the package default).
+- **nlme iteration budget.** In the convergence smoke (J = 30, random paths, unstructured model) 2 of the first 3 fits
+  stopped at nlminb's default iteration limit (`msMaxIter = 50`); the stacked fits use `lmeControl(msMaxIter = 500,
+  msMaxEval = 2000, maxIter = 500)` (same optimiser, larger budget; recorded deviation from the package default). With
+  that budget the unstructured model still failed 7 / 20 (singular convergence) at J = 30 and 8 / 20 at J = 50; the
+  restricted model converged 20 / 20 at J = 30. Evidence: `E:\sx_v160_work\med\redgreen\M01_stacked_random_part.md`.

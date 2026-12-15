@@ -47,6 +47,10 @@ REFUSALS = {
     "m03.few_clusters": (
         "only 10-29 clusters: between-level paths and cluster-bootstrap intervals are imprecise and may undercover",
         "interpret the between-level estimates cautiously; more clusters improve them"),
+    "m03.collinear_paths": (
+        "the terms of a mediation equation are collinear on the analysed rows (e.g. the cluster-level M is an exact "
+        "function of X), so a path is not identified and R would drop it silently",
+        "check the variables (M must carry information beyond X at its level), or drop the redundant variable"),
     "m03.mc_joint_unavailable": (
         "the joint (stacked) model is not offered for 2-2-1 mediation: the a path is a cluster-level regression with "
         "one row per cluster",
