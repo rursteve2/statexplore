@@ -192,3 +192,30 @@ def TYPED_KINDS():
     from statexplore.analysis.mixed_struct import typed_kinds
 
     return typed_kinds()
+
+
+# ---- teaching (T01-T04, workstream E): SIM14, lesson routes of the structured workspace, 'Your analysis in R' ----
+SIM_IDS = ("SIM14",)      # teaching simulation (teaching_library/sim_mixed.py)
+
+
+def TEACHING_ROUTES():
+    """Route ids of the Structured Mixed Models workspace (derived from model_builder's declared choices); the Analysis
+    Builder spec adds its own registry:mixed_structured?... routes. Lessons method.L02 / method.L04 map them."""
+    from statexplore.analysis import model_builder as MB
+
+    out = ["mixedstruct:builder", "mixedstruct:editor", "mixedstruct:offset", "mixedstruct:predict",
+           "mixedstruct:vpc", "mixedstruct:contrast", "mixedstruct:diagnostics", "mixedstruct:influence"]
+    out += [f"mixedstruct:family={k}" for k in MB.FAMILY_LINKS]
+    out += [f"mixedstruct:engine={k}" for k in MB.ENGINES]
+    out += [f"mixedstruct:approximation={k}" for k in MB.APPROXIMATIONS]
+    out += [f"mixedstruct:method={k}" for k in MB.METHODS]
+    out += [f"mixedstruct:inference={k}" for k in MB.INFERENCE]
+    out += [f"mixedstruct:structure={k}" for k in ("nested", "crossed", "random_slope", "independent_slopes")]
+    out += [f"mixedstruct:compare={k}" for k in ("lrt", "chibar", "pboot", "ic")]
+    return out
+
+
+def EDU_CODE_ROUTES(Route):
+    from statexplore.export.edu_code_routes.mixed_struct import routes
+
+    return routes(Route)
