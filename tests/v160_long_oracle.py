@@ -402,3 +402,25 @@ class LindstromBates:
         self.beta, self.b, self.th, self.Phi, self.ll = beta, b, th, Phi, ll
         return {"beta": beta.tolist(), "beta_lme": bh.tolist(), "sigma2_asym": math.exp(2 * th[0]),
                 "sigma2": math.exp(2 * th[1]), "logLik": float(ll), "se": np.sqrt(np.diag(Phi)).tolist()}
+
+
+def loglik_explicit(model: Gauss, *, R=None, car1=None, G=None):
+    """The oracle's (RE)ML log-likelihood (profiled over the fixed effects) at explicit covariance values: R = residual
+    covariance over the T occasions, car1 = (sigma2, phi), G = random-effect covariance."""
+    def Sigma(th, idx):
+        if car1 is not None:
+            t = model.times[idx]
+            S = car1[0] * car1[1] ** np.abs(np.subtract.outer(t, t))
+        else:
+            o = model.occ[idx] if model.occ is not None else np.zeros(len(idx), int)
+            S = np.asarray(R, float)[np.ix_(o, o)] if np.ndim(R) == 2 else float(R) * np.eye(len(idx))
+        if G is not None:
+            Zi = model.Z[idx]
+            S = S + Zi @ np.asarray(G, float) @ Zi.T
+        return S
+    orig = model.Sigma
+    model.Sigma = Sigma
+    try:
+        return model.gls(None)
+    finally:
+        model.Sigma = orig
