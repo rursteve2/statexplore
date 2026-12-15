@@ -55,7 +55,8 @@ DISPLAY_TABLES = (("pooled", "Pooled estimates (Rubin's rules)"), ("variance", "
                   # v1.6.0 I07 (schema 1.1 records only; older records give exactly the tables above)
                   ("term_identities", "Coefficient identities and coding"),
                   ("custom_contrasts", "Custom pooled contrasts"), ("margin_decisions", "Margin decisions (contrasts)"),
-                  ("custom_joint_tests", "Custom joint tests"))
+                  ("custom_joint_tests", "Custom joint tests"),
+                  ("efa_loadings", "Aligned factor loadings after MI (descriptive)"))
 
 
 def _tables(disp: dict[str, Any]) -> list[Table]:

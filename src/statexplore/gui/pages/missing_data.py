@@ -666,6 +666,7 @@ class MissingDataPage(QWidget):
         self.refused_view.setFocusPolicy(Qt.TabFocus)
         v.addWidget(self.refused_view)
         self._build_pooled_mixed(v)
+        self._build_pooled_measure(v)
         hr = QHBoxLayout()
         self.history = QComboBox()
         self.history.setAccessibleName("Stored pooled results")
@@ -725,6 +726,168 @@ class MissingDataPage(QWidget):
         f.addRow(QLabel("Fixed effects pooled by Rubin's rules with the large-sample df (complete-data df infinite); "
                         "variance components, ICC and likelihood criteria are not pooled."))
         v.addWidget(box)
+
+    MEASURE_KINDS = (("score", "Scale score from imputed items (I02; pooled mean of the score)"),
+                     ("alpha", "Cronbach's alpha (I05; pooled on ln(1 - alpha))"),
+                     ("icc1", "ICC(1), balanced one-way design (I05; pooled on Fisher's z)"),
+                     ("vc_oneway", "Variance components, balanced one-way design (I05; pooled on log scale)"),
+                     ("efa", "Exploratory factor analysis after MI (I06; aligned summary, gated inference)"),
+                     ("survey", "Survey-weighted regression (I08 feasibility route; gated)"))
+
+    def _build_pooled_measure(self, v: QVBoxLayout) -> None:
+        """v1.6.0 I02 / I05 / I06 / I08: routes that are not production analysis keys."""
+        box = QGroupBox("Pooled measurement and survey routes (I02, I05, I06, I08)")
+        f = QFormLayout(box)
+        self.ms_kind = QComboBox()
+        self.ms_kind.setAccessibleName("Measurement / survey route")
+        for k, lab in self.MEASURE_KINDS:
+            self.ms_kind.addItem(lab, k)
+        f.addRow("Route", self.ms_kind)
+        self.ms_vars = QListWidget()
+        self.ms_vars.setAccessibleName("Items / predictors of the route")
+        self.ms_vars.setMaximumHeight(110)
+        f.addRow("Items / predictors", self.ms_vars)
+        self.ms_outcome = QComboBox()
+        self.ms_outcome.setAccessibleName("Outcome / score variable of the route")
+        f.addRow("Outcome / score variable", self.ms_outcome)
+        self.ms_cluster = QComboBox()
+        self.ms_cluster.setAccessibleName("Cluster variable of the route")
+        f.addRow("Cluster", self.ms_cluster)
+        self.ms_scale = QComboBox()
+        self.ms_scale.setAccessibleName("Confirmed scale definition")
+        f.addRow("Scale definition (I02)", self.ms_scale)
+        self.ms_factors = QSpinBox()
+        self.ms_factors.setRange(1, 5)
+        self.ms_factors.setValue(2)
+        self.ms_factors.setAccessibleName("Number of factors")
+        f.addRow("Factors (I06)", self.ms_factors)
+        self.ms_inference = QCheckBox("pooled loading inference (released only if its calibration passed)")
+        f.addRow(self.ms_inference)
+        self.ms_design = {}
+        for k in ("weight", "psu", "strata"):
+            c = QComboBox()
+            c.setAccessibleName(f"Survey design {k}")
+            self.ms_design[k] = c
+            f.addRow(f"Survey {k} (I08)", c)
+        self.ms_btn = _button("Run pooled route")
+        self.ms_btn.clicked.connect(self.run_pooled_measure)
+        f.addRow(self.ms_btn)
+        self.ms_note = RefusalNote("Run pooled route")
+        f.addRow(self.ms_note)
+        v.addWidget(box)
+
+    def _fill_measure_form(self) -> None:
+        s = self._pool_set_obj()
+        ds = self._ds()
+        keep = {w: w.currentData() for w in (self.ms_outcome, self.ms_cluster, self.ms_scale, *self.ms_design.values())}
+        checked = {self.ms_vars.item(i).data(Qt.UserRole) for i in range(self.ms_vars.count())
+                   if self.ms_vars.item(i).checkState() == Qt.Checked}
+        for w in keep:
+            w.clear()
+        self.ms_vars.clear()
+        if s is None or ds is None:
+            return
+        for vv in s.variables:
+            n = vv["name"]
+            label = ds.var(n).display_name if n in ds.variables else n
+            it = QListWidgetItem(label)
+            it.setData(Qt.UserRole, n)
+            it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+            it.setCheckState(Qt.Checked if n in checked else Qt.Unchecked)
+            self.ms_vars.addItem(it)
+            for w in (self.ms_outcome, self.ms_cluster, *self.ms_design.values()):
+                w.addItem(label, n)
+        if "total" not in [self.ms_outcome.itemData(i) for i in range(self.ms_outcome.count())]:
+            for n in ds.names():
+                if n not in [vv["name"] for vv in s.variables]:
+                    self.ms_outcome.addItem(f"{ds.var(n).display_name} (score variable)", n)
+        for name, versions in (getattr(ds, "scales", {}) or {}).items():
+            for d in versions:
+                self.ms_scale.addItem(f"{name} v{d.version}" + ("" if d.confirmed_by_user else " (unconfirmed)"),
+                                      (name, d.version))
+        for w, k in keep.items():
+            i = w.findData(k) if k is not None else -1
+            if i >= 0:
+                w.setCurrentIndex(i)
+
+    def run_pooled_measure(self) -> None:
+        """Dispatch the I02 / I05 / I06 / I08 routes on the selected set (R thread for the R-based ones)."""
+        from ...mi import factor_mi as FM, items as IT, results, routes as RT, survey_mi as SM, transformed as T
+
+        if self.running is not None:
+            return
+        s, ds = self._pool_set_obj(), self._ds()
+        if s is None or ds is None:
+            self.ms_note.refuse("UI-MI-NO-SET", "Choose a complete imputation set first.", self.ms_btn)
+            return
+        if not s.eligible_for_pooling:
+            from ...mi.capabilities import reason
+
+            self.ms_note.refuse("mi.store.incomplete", reason("mi.store.incomplete"), self.ms_btn)
+            return
+        kind = self.ms_kind.currentData()
+        sel = [self.ms_vars.item(i).data(Qt.UserRole) for i in range(self.ms_vars.count())
+               if self.ms_vars.item(i).checkState() == Qt.Checked]
+        y, cl = self.ms_outcome.currentData(), self.ms_cluster.currentData()
+        design = {k: c.currentData() for k, c in self.ms_design.items()}
+        if (kind in ("alpha", "efa") and len(sel) < 2) or (kind in ("icc1", "vc_oneway") and not (y and cl)) or \
+                (kind == "survey" and not (y and sel)) or (kind == "score" and not (y and self.ms_scale.currentData())):
+            self.ms_note.refuse("UI-MI-NO-ANALYSIS", "Choose the variables this route needs.", self.ms_btn)
+            return
+        self.ms_note.allow(self.ms_btn)
+        ident = results.set_identity(s)
+        ctx = isolation.capture(self.state)
+        self.running = {"cancel": threading.Event(), "ctx": ctx, "stale": False, "what": "pool"}
+        workdir = Path(self.state._workdir) / "mi_pool" / uuid.uuid4().hex[:12]
+        self.pooled_view.setHtml(_p("Running the pooled route…"))
+        self._sync()
+        level = 0.95
+
+        class _Spec:      # duck-typed fixed analysis for results.pooled_result (stored with the record)
+            def __init__(self, rec):
+                d = rec.get("spec") or {}
+                self.production_key = rec.get("production_key", d.get("production_key", kind))
+                self.variables = {k: list(v) for k, v in (d.get("variables") or {}).items()}
+                self.options = dict(d.get("options") or {})
+                self._d = d
+
+            def to_dict(self):
+                return dict(self._d)
+
+        scale = self.ms_scale.currentData()
+
+        def job(session):
+            frames = s.completed_all()
+            if kind == "score":
+                from ...core.scoring import definition
+
+                defn = definition(ds, scale[0], scale[1])
+                try:
+                    from ...mi.engine import plan_from_manifest
+
+                    IT.check_plan(plan_from_manifest(s.manifest), defn, y)
+                    fr = IT.score_frames(defn, frames, y)
+                    rec = RT.run(session.worker, ds, RT.MIAnalysisSpec("t_one_sample", {"dependent": [y]}),
+                                 fr, ident, workdir=workdir)
+                    rec.setdefault("notes", []).append(f"Score {y} computed by {defn.name} v{defn.version} in every "
+                                                       "completed dataset from its imputed items (I02).")
+                except Exception as e:  # noqa: BLE001 - typed refusals are shown as records
+                    rid = getattr(e, "capability_id", "i02.score.definition")
+                    rec = {"schema": RT.RESULT_SCHEMA_V11, "status": "refused", "capability_id": rid, "reason": rid,
+                           "message": str(e), "m": s.m, "spec": {"production_key": "mi_score"}}
+            elif kind in ("alpha", "icc1", "vc_oneway"):
+                rec = T.run(ds, kind, frames, ident, items=sel, outcome=y or "", cluster=cl or "", level=level)
+            elif kind == "efa":
+                rec = FM.run(session.worker, ds, sel, int(self.ms_factors.value()), frames, ident,
+                             inference=self.ms_inference.isChecked(), workdir=workdir)
+            else:
+                rec = SM.run(session.worker, ds, design, y, [x for x in sel if x != y], frames, ident,
+                             set_plan=s.manifest["plan"] | {"variables": [v_["name"] for v_ in s.variables]},
+                             workdir=workdir)
+            return results.pooled_result(rec, s, _Spec(rec), ds, None)
+
+        self.state.run_r(job, isolation.bound(self.state, ctx, self._pooled_done, self._stale_done),
+                         isolation.bound(self.state, ctx, self._pooled_failed, self._stale_done))
 
     def _fill_mixed_form(self) -> None:
         s = self._pool_set_obj()
@@ -1787,6 +1950,7 @@ class MissingDataPage(QWidget):
         self.sets_table.blockSignals(False)
         self._fill_set_combos()
         self._fill_mixed_form()
+        self._fill_measure_form()
         self._set_selected()
 
     def _selected_set_id(self) -> str | None:
@@ -2107,6 +2271,7 @@ class MissingDataPage(QWidget):
 
     def _pool_set_changed(self) -> None:
         self._fill_mixed_form()
+        self._fill_measure_form()
         self._rebuild_analysis_form()
         self._sync()
 
@@ -2470,7 +2635,8 @@ class MissingDataPage(QWidget):
                          ("term_identities", "Coefficient identities and coding"),
                          ("custom_contrasts", "Custom pooled contrasts"),
                          ("margin_decisions", "Margin decisions (custom contrasts)"),
-                         ("custom_joint_tests", "Custom joint tests")):
+                         ("custom_joint_tests", "Custom joint tests"),
+                         ("efa_loadings", "Aligned factor loadings after MI (descriptive)")):
             t = disp.get(key)
             if t:
                 parts.append(_table(t["columns"], t["rows"], cap))

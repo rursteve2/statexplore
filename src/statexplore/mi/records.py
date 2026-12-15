@@ -159,6 +159,13 @@ def _extra_tables(record: dict[str, Any]) -> dict[str, Any]:
         out["pairwise"] = {"columns": ["factor", "contrast", "estimate", "SE", f"{lvl} CI", "df", "p (unadjusted)",
                                        "p (adjusted)", "adjustment", "status"], "rows": rows}
     out.update(_custom_tables(record))
+    al = record.get("aligned_summary")           # v1.6.0 I06 (descriptive aligned summary of EFA after MI)
+    if isinstance(al, dict) and al.get("loadings"):
+        ref = (record.get("reference") or {}).get("loadings") or {}
+        out["efa_loadings"] = {"columns": ["item:factor", "aligned mean loading (descriptive)", "between-imputation SD",
+                                           "reference (average correlation matrix)"],
+                               "rows": [[k, numfmt.fmt_num(v), numfmt.fmt_num(al["between_sd"].get(k)),
+                                         numfmt.fmt_num(ref.get(k))] for k, v in al["loadings"].items()]}
     preds = record.get("predictions") or []
     if isinstance(preds, list) and preds:
         rows = []

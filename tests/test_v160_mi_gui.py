@@ -194,3 +194,61 @@ def test_I03_gui_two_level_plan_run_and_refusal(window, qtbot, tmp_path):
         it.setCheckState(Qt.Checked if it.data(Qt.UserRole) == "grade" else Qt.Unchecked)
     page.recommend_btn.click()
     assert "[i03.multilevel_categorical]" in page.recommend_note.text()
+
+
+def test_I02_I05_I06_I08_gui_measurement_routes(window, qtbot, tmp_path):
+    from PySide6.QtCore import Qt
+
+    from statexplore.core.project import Project
+    from statexplore.core.scoring import ScaleDefinition, register_definition
+    from statexplore.gui.main_window import SECTIONS
+    from statexplore.mi import records
+    from tests.test_v160_mi_items import DEF, ITEMS, _data, _ds
+
+    ds = _ds(_data())
+    register_definition(ds, ScaleDefinition.from_simple("wellbeing", DEF, confirmed=True))
+    window.state.set_project(Project(ds))
+    window.sidebar.setCurrentRow(SECTIONS.index(SECTION))
+    page = window.pages[SECTION]
+    page.var_select.set_selected(ITEMS + ["age"])
+    page.freeze_btn.click()
+    page.maxit.setValue(2)
+    page.recommend_btn.click()
+    page.m_spin.setValue(2)
+    page.apply_btn.click()
+    page.confirm_btn.click()
+    page.run_btn.click()
+    qtbot.waitUntil(lambda: page.running is None, timeout=240000)
+    s = page.current_set
+    assert s is not None and s.is_complete
+    page._refresh_sets(select=s.set_id)
+    page.pool_set.setCurrentIndex(page.pool_set.findData(s.set_id))
+    page._fill_measure_form()
+
+    def run(kind, sel=(), outcome=None):
+        page.ms_kind.setCurrentIndex(page.ms_kind.findData(kind))
+        for i in range(page.ms_vars.count()):
+            it = page.ms_vars.item(i)
+            it.setCheckState(Qt.Checked if it.data(Qt.UserRole) in sel else Qt.Unchecked)
+        if outcome:
+            page.ms_outcome.setCurrentIndex(page.ms_outcome.findData(outcome))
+        page.ms_btn.click()
+        qtbot.waitUntil(lambda: page.running is None, timeout=240000)
+        return records.verify(page.current_result.values["mi_pooled"])
+
+    rec = run("alpha", ITEMS)
+    assert rec["status"] == "ok" and rec["route_id"] == "I05.pool.alpha.transformed"
+    assert "Calibration status" in " ".join(rec["notes"]) or rec["calibration"]["status"] == "PASS"
+    rec = run("efa", ITEMS)                                   # 2 factors for 4 items: refused with its id
+    assert rec["status"] == "refused" and rec["capability_id"] == "i06.efa.structure_mismatch"
+    page.ms_factors.setValue(1)
+    rec = run("efa", ITEMS)
+    assert rec["route_id"] == "I06.efa.aligned_summary" and "Aligned factor loadings" in page.pooled_view.toPlainText()
+    page.ms_design["weight"].setCurrentIndex(page.ms_design["weight"].findData("age"))
+    rec = run("survey", ["i1"], outcome="i2")
+    assert rec["status"] == "refused"                         # gated (calibration) or design refusal, with its id
+    assert rec["capability_id"] in ("mi.route.r14.refused", "i08.survey.unsupported_design")
+    page.ms_scale.setCurrentIndex(0)
+    rec = run("score", (), outcome="total")
+    assert rec["status"] in ("ok", "warning"), rec.get("message")
+    assert any("computed by wellbeing v1" in n for n in rec["notes"])
