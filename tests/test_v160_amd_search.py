@@ -238,3 +238,36 @@ def test_V04_stale_after_data_view_change(tmp_path, growth_search):
     with pytest.raises(Refused) as e:
         A.check_transfer(tr, ds2)
     assert e.value.rid == "v04.stale_fit"
+
+
+@pytest.mark.r
+def test_V01_covariance_roster_mmrm_matches_native(r_session, tmp_path):
+    """V01.amd.covariance: residual covariance structures ranked within the mmrm engine (ML, no random effects) vs an
+    independent native mmrm call (fresh Rscript, not the application's script)."""
+    import subprocess
+
+    ds = gauss(tmp_path)
+    s = A.SearchSpec(roster="growth", outcome="y", subject="subj", time="time", units="visits", covariates=("trt", "w"),
+                     forms=("linear",), random=("none",), residuals=("cs", "ar1", "toep"), method="ML")
+    res, _ = A.run_search(r_session, ds, s)
+    rec = res.values["search"]
+    assert [r["engine"] for r in rec["roster"]] == ["mmrm"] * 3 and rec["counts"]["fitted"] + rec["counts"]["warning"] == 3
+    script = tmp_path / "mmrm.R"
+    script.write_text(
+        ".libPaths('E:/sx_v16_amd/r/library'); suppressPackageStartupMessages(library(mmrm))\n"
+        f"g <- read.csv('{(FIX / 'long_gauss.csv').as_posix()}'); g$trt <- factor(g$trt); g$subj <- factor(g$subj)\n"
+        "g$occ <- factor(paste0('o', g$time + 1), levels = paste0('o', 1:6))\n"
+        "f <- list(cs = y ~ time + trt + w + cs(occ | subj), ar1 = y ~ time + trt + w + ar1(occ | subj),\n"
+        "          toep = y ~ time + trt + w + toep(occ | subj))\n"
+        "for (k in names(f)) { m <- mmrm(f[[k]], data = g, reml = FALSE)\n"
+        "  cat(k, sprintf('%.17g', as.numeric(logLik(m))), attr(logLik(m), 'df'), '\\n') }\n")
+    out = subprocess.run([r"C:\Program Files\R\R-4.6.2\bin\x64\Rscript.exe", "--vanilla", str(script)],
+                         capture_output=True, text=True, timeout=600)
+    nat = {ln.split()[0]: (float(ln.split()[1]), int(ln.split()[2])) for ln in out.stdout.strip().splitlines()}
+    assert set(nat) == {"cs", "ar1", "toep"}, out.stderr[-500:]
+    for row in rec["roster"]:
+        ll, df = nat[row["axes"]["residual"]]
+        assert abs(row["logLik"] - ll) <= 1e-6, (row["axes"], row["logLik"] - ll)     # OBJ
+        assert row["k"] == df
+    order = sorted(nat, key=lambda k: (-2 * nat[k][0] + 2 * nat[k][1], ["cs", "ar1", "toep"].index(k)))
+    assert [rec["roster"][o["idx"] - 1]["axes"]["residual"] for o in rec["ranking"]["order"]] == order
