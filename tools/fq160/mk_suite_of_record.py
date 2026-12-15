@@ -76,8 +76,7 @@ def runtime_lines(app: Path, work: Path) -> list[str]:
     the same variables as the F151 suite stages / collect_groups."""
     return [f'set "STATEXPLORE_RSCRIPT={app}\\R\\bin\\x64\\Rscript.exe"', f'set "STATEXPLORE_R_LIB={app}\\rlib"',
             f'set "STATEXPLORE_R_LIB_EXTRA={app}\\rlib"', f'set "R_LIBS_USER={app}\\rlib"', f'set "R_LIBS_SITE={app}\\rlib"',
-            f'set "R_PROFILE_USER={work}\\no_Rprofile"', f'set "R_ENVIRON_USER={work}\\no_Renviron"',
-            f'set "STATEXPLORE_HRS={work}\\NO_REAL_DATA.sav"']
+            f'set "R_PROFILE_USER={work}\\no_Rprofile"', f'set "R_ENVIRON_USER={work}\\no_Renviron"']   # the HRS test file stays the locally authorized default (tests/conftest.py)
 
 
 def main(argv=None) -> int:
