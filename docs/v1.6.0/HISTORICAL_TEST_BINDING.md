@@ -44,7 +44,7 @@ binding predicate is true there, so all four bound tests ran and passed. Raw out
 ## v1.6.0 capability register (integration round 3, 2026-12-15)
 
 The v1.6.0 successor of the bound capability-register check:
-`tests/test_v160_ifix3.py::test_V160_capability_register_is_generated_and_has_every_live_id`. The register
+`tests/test_v160_ifix_round3.py::test_V160_capability_register_is_generated_and_has_every_live_id`. The register
 `docs/v1.6.0/capability_register_v1.6.0.csv` is written ONLY by `docs/v1.6.0/make_capability_register.py` (run with the
 application's Python; `--check` compares) and the test requires the committed bytes to equal the generator's output.
 Content: every row of the published v1.5.1 register carried (its v1.5.1 text and status kept as history columns), every

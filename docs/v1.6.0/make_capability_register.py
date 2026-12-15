@@ -3,7 +3,7 @@ Run from the repository root with the application's Python:
 
     python docs/v1.6.0/make_capability_register.py [--check]
 
-(--check: compare with the committed file and exit 1 on any difference; tests/test_v160_ifix3.py does the same.)
+(--check: compare with the committed file and exit 1 on any difference; tests/test_v160_ifix_round3.py does the same.)
 
 Rows (one per id; sorted v1.5.1 order first, then the new ids by family and id):
 - every row of the published docs/v1.5.1/capability_register_v1.5.1.csv, carried (id, capability, status,

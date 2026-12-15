@@ -4,7 +4,7 @@ ship; each property is disclosed - with the same text - in the result notes of t
 docs/v1.6.0/KNOWN_ESTIMATOR_PROPERTIES.md (raw evidence paths). No tolerance was changed.
 
 Single authority: the disclosure texts live here; result builders append `note(pid)`, the lessons carry the same text
-(tests/test_v160_ifix3.py checks both, and that the document lists every id).
+(tests/test_v160_ifix_round3.py checks both, and that the document lists every id).
 """
 from __future__ import annotations
 

@@ -215,3 +215,186 @@ byte-identical).
 (8 failed). Remaining for the next round: workstreams G (med), I (mi), V (amd) - their ids, datasets / examples and
 kinds will need the same registry / routing / EXT-A4-08 coverage (the tests fail closed when a new key, id or dataset is
 not registered).
+
+## Round 3 (2026-12-15, ws `ifix3`; branch `v16/ifix3` from dev/v160 aa8e211, all feature workstreams merged)
+
+Baseline (`E:\sx_v160_work\logs\merge3_46def8d.txt`, before the MI merge): 6 failed (registry 2, teach 3, test_a6_gui
+fit [1093-614-1.25]). Red / green evidence: `E:\sx_v160_work\ifix3\redgreen\`. New tests: `tests/test_v160_ifix_round3.py`
+(32; named `ifix_round3` so the kit's FQ160 stage rule maps it to stage v160_ifix). Owner decisions applied: OWN-160-09, -10, -17, -18, -19.
+
+| Task | Status | Commit |
+|---|---|---|
+| 1 roster ids (med 14, amd 5, mi 14), MI lesson routing, PF127 med, AMD worked example | DONE | 03463e7, 4470af9 |
+| 2 test_a6_gui fit 1093 x 614 @ 1.25 | DONE (Mlmed page) | 01fa50d |
+| 3 typed 0.12 records of amd_structured_search / _validation; MI 1.1 kit note | DONE | 0238e0b |
+| 4 OWN-160-17 / -18 / -19 | DONE | 10352ac, a99c94e |
+| 5 v1.6.0 capability register generator + test (v1.5.1 test already bound) | DONE | e87bada |
+| 6 stale inherited texts (MI09, AMD deferrals, 7 other lessons, MI-R19 text) | DONE | 230d1c5 |
+| 7 broad runner | see "Round 3 result" | |
+| J1 `agree_ba_repeated` typed record ("non-numeric value 'interval_method'") | DONE | 7c0f0dc (after merge c194497) |
+| J2 readable growth-basis term labels (mixed_longitudinal) | DONE | 7c0f0dc |
+| K2 typed records of Structured Mixed / Longitudinal PAGE fits (kit W16.mixed.typed / W16.long.typed) | DONE | 1d9b31a (after merge ab272e3) |
+
+### 1. Registration, routing, PF127
+- **Roster:** `gen/roster_b.py` round-3 block (workstream `INT`, appended; CSV prefix byte-identical): 33 rows = WS_MED 14
+  (`m01.no_within_variance`, `m01.random_slopes.{design,unverified,bootstrap}`, `m03.{few_clusters,collinear_paths,
+  mc_joint_unavailable}`, `m04.{concurrent,moderator_level,modmed_random,mc_cov_unavailable,unstable_bootstrap}`,
+  `m05.{uncentred_level1,moderator_values}`; flags = I, the rest REFUSE_WITH_REASON), WS_AMD item 1 (5), WS_MI new ids
+  (14: `i02.score.definition`, `i03.{level2_inconsistent,cluster_invalid,method_level}`, `i04.pool.{unsupported_model,
+  imputation_design}`, `i05.pool.calibration_failed`, `i07.contrast.{invalid_spec,unknown_term,basis,route}`,
+  `i07.joint.{invalid,rank_deficient,d2_quasi}`). 703 rows, 281 distinct ids (CONTRACTS.md, WS_BIND_NOTES addendum 3).
+  `tests/test_v160_ifix_registry.py`: `INT_IDS_R3`, counts 71 INT / 703 rows.
+- **Learn about this:** mlmed kinds already reached method.M01 / M05 (KIND_LESSON extended). New: MI pooled records of
+  the v1.6.0 routes (recorded production key: `mixed_lmm` / `mixed_glmm` (route id MI-R12 / MI-R13) -> mi.MI18,
+  `mi_alpha` / `mi_icc1` / `mi_vc_oneway` / `mi_efa` / `mi_survey_glm` -> mi.MI18, any spec with a `custom` block ->
+  mi.MI16) now list the v1.6.0 lesson first (`render._mi_v160_routes`); inherited records route unchanged. The two
+  AMD kinds route to method.V01 / V02 (render branch of workstream V; now asserted with their stored specs).
+  Tests `::test_INT3_mi_v160_pooled_records_reach_the_v160_lessons_first[*]` (red `mi_routing_red_aa8e211.txt`),
+  `::test_INT3_mi_inherited_pooled_record_routes_unchanged`.
+- **PF127:** datasets ds.ward_strain / ds.overtime_support and reference PF127_med_teaching (ex.M01, ex.M05) registered;
+  a fresh `Rscript --vanilla` run reproduced the committed output byte for byte (SHA-256 de71953c…). MI worked examples:
+  not added (MI flows are not registry analyses; the registry test does not require them; WS_MI_NOTES T01-T04).
+- **AMD worked example ex.V01** (lesson method.V01, `teaching_library/examples_amd.py`): growth roster on ds.hip_mobility
+  (linear / piecewise knot 4 x random intercept / + correlated slope, ML, AIC) through `discovery.amd16.run_search`
+  (surface "mixed", dispatched by id like ex.W06). Independent native-R reference `tests/fixtures/v160/PF127_amd_teaching/
+  examples_reference.R` (four lme4 formulas written from the definitions, bobyqa rhoend 1e-12) run BEFORE the app;
+  tolerance relative 1e-6 (objective tier; k, n, selected index exact) declared before the app run; two fresh runs
+  identical (8c033a5d…). Selected: candidate 4 (piecewise + random slope), dAIC 36.3. Inherited
+  `test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.V01]` passes;
+  `::test_INT3_amd_worked_example_registered_with_the_independent_reference`.
+
+### 2. Window fit at 1093 x 614 @ 1.25
+Cause: the merged Multilevel Mediation & Moderation page (minimum width 806 = settings column 420 + PathDiagram minimum
+360 + frames) pushed the window to 1100 px. PathDiagram minimum width 360 -> 320 (the drawing scales with the width;
+the a / b labels are now drawn beside the M box so they never overlap it at the minimum width; screenshots
+`redgreen\pathdiagram_320.png` / `_360.png`). Widest page now the Visualization Studio (776); window 1093. Test
+unchanged: `tests/test_a6_gui.py::test_ext_a5_05_every_page_fits_and_results_keep_their_width[1093-614-1.25]` green
+(`redgreen\a6_fit_green.txt`, 25 passed with test_v160_med_gui); red = baseline log.
+
+### 3. Typed 0.12 records of the Structured Model Discovery kinds
+- `core/typed_result.py`: `TypedKind(capability=..., request_keys=...)` for WORKSPACE kinds (no Analysis Builder spec,
+  hence no core.registry row: the registry / builder parity of the inherited kinds is kept). The record uses that
+  Capability; the request identity (test ID) includes the stored inputs named by `request_keys` (search: spec;
+  validation: spec + models). Inherited kinds and every other 0.12 kind: unchanged code path.
+- `discovery/amd16_typed.py`: capabilities V01 / V02 (IMPLEMENTED_UNVERIFIED, no operations) and the record bodies from
+  the stored numeric payloads (roster: logLik / k / AIC / BIC / n / status / refusal per candidate, ranking, counts,
+  rows digest; validation: per-part and pooled metrics (NaN -> None), partition digest, seed, counts, failed parts).
+  Registered by `extensions/ws_amd.py` TYPED_KINDS.
+- `discovery/amd16.search_provenance`: the search result now carries `analysis_provenance` built from its candidates'
+  own provenance when every fitted candidate analysed the identical synchronized data (content / view / input SHA-256 /
+  load script); `script_sha256` = SHA-256 of the search result's recorded script (the candidates' scripts in roster
+  order), candidate fingerprints listed. Otherwise no provenance (no test ID, the result stays untyped and says so).
+  The validation result already had provenance (session.run).
+- Tests: `::test_INT3_V01_V02_typed_kinds_are_workspace_kinds_outside_the_builder_registry`,
+  `::test_INT3_V01_search_typed_record_012_native_values_verified_and_tamper_refused` (PF125 native lme4 reference:
+  logLik OBJ 1e-6, k exact, AIC / BIC 2e-6, ranking = native argmin; verify_stored; edited AIC refused; another rule ->
+  another test ID and the stored record refused as stale; no provenance -> no record),
+  `::test_INT3_V02_validation_typed_record_012_verified_and_tamper_refused` (pooled RMSE recomputed from the stored
+  predictions and the CSV, 1e-12; tamper / other seed refused). Red `amd_typed_red_aa8e211.txt` (3 failed), green
+  `amd_typed_green.txt`. Inherited typed suites (test_w1_03_typed, test_w1_02_typed_more, med / rel typed) pass.
+- **Kit / ATA note (MI pooled schema `sx-mi-pooled-result/1.1`):** records with a `custom` block (I07) and every I02-I08
+  record are schema 1.1; specs without custom content still write 1.0 byte-identically. A v1.5.1 reader refuses 1.1
+  ("preserved, not interpreted"). The kit / ATA adapter needs a 1.1 reader entry: read `custom.contrasts`,
+  `custom.joint_tests`, `custom.margin_decisions`, `custom.identities`, the I04 fields (`route_id` MI-R12 / MI-R13 with
+  `production_key` mixed_lmm / mixed_glmm, `df_com` "Inf", `notes`), I05 (`terms` with `scale`, back-transformed
+  `ratio`), I06 (`I06.efa.*` route ids), I08 (`mi.route.r14.refused` while the gate is FAIL); no inherited 1.0 shape
+  changed (WS_MI_NOTES 7 / 12). Proposed kit check: a 1.1 record round trip (read, verify, refuse in a v1.5.1 reader).
+  For the typed 0.12 AMD records: an ATA case per kind (record present at fit, verify_stored, tamper refused).
+
+### 4. Owner decisions
+- **OWN-160-17:** `mi/pooled_mixed.REFUSED_MODELS` (mmrm, gee) -> `i04.pool.unsupported_model` with detail naming the
+  model and OWN-160-17; `validate()` refuses an MMRM / residual-covariance StructuredModel explicitly (was reaching
+  "exactly one grouping factor"). GUI: the Pooled mixed model family list shows "MMRM (residual covariance) - not
+  available after MI" and "GEE (marginal model) - not available after MI"; Run shows "Unavailable: <reason>: <detail>.
+  Supported alternative: use the LMM / GLMM route with a two-level imputation, or the complete-case analysis in the
+  mixed-model workspace [i04.pool.unsupported_model]" before any set check or fit. Tests
+  `::test_OWN_160_17_I04_mmrm_gee_pooling_is_a_typed_refusal_with_lmm_glmm_alternative`,
+  `::test_OWN_160_17_gui_shows_the_typed_refusal[mmrm|gee]`; red `own17_red_0238e0b.txt` (3 failed).
+- **OWN-160-18:** single authority `core/known_properties.py` (4 ids, one disclosure text each) ->
+  result notes: rel_alpha "Reliability coefficients" table notes (spec finalize), fa_efa "Factor correlations (Phi)"
+  notes (oblique only), simulation messages of every GEE design (`design/simulate.run`), pooled-record notes of every
+  I04 model with a random slope; lessons (limitations): method.R01, method.F07, method.P01 (the P02 GEE route is taught
+  there), mi.MI18; document `docs/v1.6.0/KNOWN_ESTIMATOR_PROPERTIES.md` (evidence paths per property). No tolerance /
+  band / seed changed. Tests `::test_OWN_160_18_*` (3; adverse controls: varimax has no Phi note, a non-GEE design and a
+  random-intercept pooled model carry no note).
+- **OWN-160-19:** with consented smoothing the KMO refusal detail, the check message and the EFA `f02.efa.non_pd` detail
+  now say "the consented smoothing is a sensitivity display only (owner decision OWN-160-19): KMO, Bartlett and factor
+  extraction are never computed on the smoothed matrix ..." (the smoothed run used to say "Nothing was smoothed." and the
+  alternative told the user to consent to smoothing). Emitted only into scripts that request consented smoothing: every
+  other fa_matrix / fa_efa script is byte-identical (checked; both changed scripts parsed in R). `f02.efa.non_pd`
+  alternative reworded. Test `::test_OWN_160_19_smoothed_matrix_downstream_refusals_state_sensitivity_only`; red
+  `own18_19_red_10352ac.txt` (4 failed with OWN-160-18).
+
+### 5. Capability register v1.6.0
+`test_v151_docs.py::test_V151_docs_capability_register_has_every_live_id_and_carries_v150` was already bound (round 1).
+New generator `docs/v1.6.0/make_capability_register.py` -> `docs/v1.6.0/capability_register_v1.6.0.csv` (652 rows:
+299 carried v1.5.1 rows, 263 v1.6.0 refusal / flag ids, 27 capabilities incl. the 2 AMD workspace kinds, 32 extension
+education routes, 25 mi_pool rows, 3 UI ids, 2 MI capabilities, 1 new NOT_AVAILABLE route). Roster disposition per id
+(refusal / flag) or per family (capabilities); no G0-G6 claims. Test
+`::test_V160_capability_register_is_generated_and_has_every_live_id` (bytes = generator output; live ids recomputed
+independently; dispositions recomputed from the roster; v1.5.1 rows carried; adverse control). HISTORICAL_TEST_BINDING
+section added.
+
+### 6. Stale inherited texts (versioned, v1.5.1 precedent: version + 1, reviewed 2026-12-15, history kept and qualified)
+mi.MI09 v3 (update sentence: MI-R12 / MI-R13 for lme4 models via I04, MMRM / GEE refused OWN-160-17, contrasts and
+transformed / factor routes in mi.MI16 / mi.MI18; R14 / R15 / R16 remainder, R18-R20, R22 still refused),
+concept.power_planning v2 (P01 / P06), concept.repeated_data v2 (L06, L02), crosscutting.VAL v2 and crosscutting.X09 v2
+(CLMM / mmrm for new clusters in Structured Model Discovery, V02), method.C47 v2 (multilevel moderated mediation M01),
+method.C49 v2 (L04), power.P12 v2 (P01). Inherited AMD deferral texts: `registry.AMD_VALIDATION_V160_NOTE` appended to
+`amd_validation_deferred_text` (CLMM: new clusters, mmrm: new subjects in Structured Model Discovery; GLMM: refused
+there too; survey unchanged; the inherited wording and the deferral set are unchanged) and the Validation panel note;
+`mi.route.r19.refused` text points to V03 training-only MI. Tests `::test_INT3_stale_lessons_*[*]` (8),
+`::test_INT3_inherited_amd_deferral_texts_point_to_structured_discovery`; red `stale_red_e87bada.txt` (9 failed).
+Not changed (still true or not reachable): `mi.design.weights_clusters` (declared, never raised; part of the frozen
+v1.5.1 capability text set), mi.MI12 (conditional lesson describing the v1.5 contract), mi.MI14 (MI-R15 still refused),
+method.R02 "CFA v1.8", lessons stating intervals not in this release (still true).
+
+### Extra items (coordinator, after the kit / integ2 merges)
+- **J1:** the A08 MOVER change of round 1 added a text field `interval_method` (and a text `withheld` flag id) to the
+  agreement payload; `agreement.typed_body` refused every text field it did not list. Both are now listed (record
+  builds; numeric fields still checked). Test `::test_INT3_agree_ba_repeated_typed_record_builds_and_verifies` (ex.A08:
+  record, verify_stored, edited label refused); red `a08_typed_red_c194497.txt`.
+- **J2:** `long_basis.readable_tables(result, tfs)` replaces each `sx_B_<hash>(<var>)` in TEXT cells with the documented
+  token text (`long_basis.text`, e.g. "(week − 4)₊", "ns2(week; knots 4)"); applied by the Analysis Builder spec
+  (`finalize`) and `long_struct.run` (workspace). column_id / term_id (token codes) and numbers unchanged; the typed
+  record does not carry the label. Test `::test_INT3_mixed_longitudinal_fixed_effects_show_readable_basis_terms` (ex.W07;
+  no `sx_B_` in any table, label = `long_basis.text` of the stored token); red `long_terms_red_c194497.txt`.
+- **K2:** page fits store `StructOptions` (diagnostics, plots, influence, vpc, contrasts, long, ...) as options; the 0.12
+  path passed them to `registry.configured`, which refused them as undeclared. `TypedKind(presentation_options=...)`
+  (core/typed_result.py): these keys (mixed_struct.PAGE_OPTIONS = every StructOptions field except conf) are left out of
+  the CONFIGURATION check only, unless the spec declares them; they remain in the request identity (test ID); any other
+  undeclared key is still refused. Used by mixed_structured and mixed_longitudinal. `tests/test_v160_kit_gui.py`: OPEN
+  emptied (W16.mixed.typed / W16.long.typed must PASS). Test `::test_INT3_workspace_structured_results_get_typed_records
+  [mixed_structured|mixed_longitudinal]`; red `w16_typed_red_ab272e3.txt` (the exact "undeclared option(s)" refusal).
+
+- **Studio (follows J1):** with the A08 record now typed, `test_v160_integ2_studio.py::test_J_V_every_kind_drawn_or_refused_
+  with_its_typed_reason` requires a Studio payload: `viz/typed_viz._agreement` gained an A08 branch (bias and limits of
+  agreement with their stored interval rows, none when withheld; interval label = the stored `interval_method`).
+
+### Files touched outside new files (merge risk)
+`core/typed_result.py` (TypedKind fields, test_identity workspace keys, 0.12 capability source), `core/registry.py`
+(AMD_VALIDATION_V160_NOTE), `discovery/amd16.py` (search_provenance), `extensions/ws_amd.py` (TYPED_KINDS),
+`extensions/ws_efa.py` (f02.efa.non_pd alternative), `analysis/factor.py` (OWN-160-19 text, Phi finalize),
+`analysis/reliability.py` (alpha finalize), `design/simulate.py` (GEE note), `mi/pooled_mixed.py`, `mi/amd_mi.py`,
+`gui/pages/missing_data.py` (two family entries + refusal), `analysis/agreement.py` (typed text fields), `analysis/long_basis.py` / `long_struct.py` (labels, finalize, presentation options), `analysis/mixed_struct.py` (PAGE_OPTIONS), `viz/typed_viz.py` (A08 payload), `gui/pages/mlmed.py` (PathDiagram), `gui/widgets/
+validation_panel.py`, `teaching_library/{render.py,examples.py,data/examples_expected.json,manifest.json}`, 13 lessons;
+docs/v1.6.0/binding gen + CSV + CONTRACTS / WS_BIND_NOTES, HISTORICAL_TEST_BINDING.md; tests
+`test_v160_ifix_registry.py` (own round-1 test: R3 ids, counts, KIND_LESSON), `test_v160_kit_gui.py` (OPEN emptied, as instructed); runner `E:\sx_v160_work\runifix3.bat`.
+
+### Open issues / for the integrator
+- `tests/test_v160_kit_fq160.py::test_F160_stage_rules_new_and_inherited` fails on dev/v160 itself since the integ2
+  merge: the kit's predeclared FQ160 stage rule (`tools/fq160/f160_rules.WS160`) has no `integ2` workstream, so the six
+  `tests/test_v160_integ2_*.py` files fall into `v160_other`. Adding `integ2` also needs the synthetic tree of
+  `::test_F160_roster_freeze_and_suite_of_record` (an empty stage is refused): kit-owned, not changed here.
+- Flaky on this shared machine (not caused here): `tests/test_v160_power_engine.py::test_P06_cancel_partial_not_final_
+  and_no_stray_r` counts every Rscript.exe; the stray pid in the failing runs was another agent's kit ATA worker
+  (`E:\sx_v160_work\kit\ata\emu160\...Rscript.exe`, evidence `redgreen\P06_stray_is_kit_ata_rscript.txt`); passes
+  when no other job starts R. `tests/test_v160_mi_factor.py::test_I06_pooled_inference_gated_by_calibration_and_invalid_
+  bootstrap` failed once in the first broad run (invalid-bootstrap counts) and passed alone (3/3) and in the second run.
+- OWN-160-10 says 7 of the 11 v1.5.1 NOT_AVAILABLE education-code routes are added in v1.6.0; in this tree all 11 are
+  still NOT_AVAILABLE (capability register: every carried `edu.*` row live_status NOT_AVAILABLE). Not in this scope.
+- Final records: list the four P4 properties (release notes, defect register) from KNOWN_ESTIMATOR_PROPERTIES.md; list
+  OWN-160-17 (I04 MMRM / GEE) and OWN-160-09 refusals (m01.random_slopes.unverified, v02.validation.glmm.uncalibrated,
+  i05.pool.calibration_failed, i06.efa.pooled_inference, mi.route.r14.refused) with their evidence.
+- Proposed kit / PF: PF127_amd_teaching as part of the PF127 campaign; kit GUI checks "MI pooled mixed model: MMRM /
+  GEE refusal line" and "consented smoothing: sensitivity-only refusal text"; MI 1.1 reader (section 3).

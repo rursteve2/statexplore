@@ -6,7 +6,7 @@ finite-sample property of the estimator, not an implementation defect. The route
 tolerance, band, seed or replicate was changed and nothing was rerun to obtain a pass.
 
 Single source of the disclosure texts: `src/statexplore/core/known_properties.py` (`PROPERTIES`, `note(id)`).
-Test: `tests/test_v160_ifix3.py::test_OWN_160_18_*` (every id below is listed here, its text is in the lesson's
+Test: `tests/test_v160_ifix_round3.py::test_OWN_160_18_*` (every id below is listed here, its text is in the lesson's
 limitations and in the route's result notes; positive / adverse controls).
 
 | Id | Route | Calibration check (predeclared) | Result | Why it is an estimator property | Disclosed in |
