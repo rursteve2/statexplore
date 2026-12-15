@@ -135,3 +135,113 @@ OWN-160-09 = a VERIFY route that fails its predeclared calibration ships as a ty
   msMaxEval = 2000, maxIter = 500)` (same optimiser, larger budget; recorded deviation from the package default). With
   that budget the unstructured model still failed 7 / 20 (singular convergence) at J = 30 and 8 / 20 at J = 50; the
   restricted model converged 20 / 20 at J = 30. Evidence: `E:\sx_v160_work\med\redgreen\M01_stacked_random_part.md`.
+- **m03.collinear_paths** (added): a rank-deficient equation design (e.g. 2-2-1 with M an exact function of X) would make
+  R drop a path silently; it is refused before any fit (M03 adverse "collinearity").
+
+## 2. Implementation
+
+| Piece | Files / functions |
+|---|---|
+| Registration | `src/statexplore/extensions/ws_med.py`: REFUSALS (all ids below), NEW_KEYS `mlmed_mediation`, `mlmed_moderation`, GUI_PAGES "Multilevel Mediation & Moderation" (after "Survey Analysis"), ANALYSIS_SPECS / CAPABILITIES / TYPED_KINDS / EDU_CODE_ROUTES callables |
+| Mediation route (M01-M04) | `analysis/mlmed.py`: `equations()` (pinned equations), `plan()` (every pre-fit rule, typed refusals, level detection, default W values, rank check), `build_mediation()` (R body), `finalize_mediation()` (labelled level-specific table, replicate / draw table, design table, assumptions, flags, interval refusal, interpretation, stored plan), `verify_aligned()` (m04.unaligned_draws), `run()` |
+| R helpers | `analysis/mlmed_r.py` `MLMED_R`: decomposition (D04 twins), separate fits, stacked nlme fit, quantities, cluster bootstrap (index SHA-256), independent / joint MC, path rows |
+| Moderation route (M05) | `analysis/mlmed.py`: `mod_plan()`, `_mod_model()` (E's `model_builder.guided`), `mod_contrasts()` (E's L09 contrasts), `build_moderation()` (E's `mixed_struct.build_script`), `finalize_moderation()` |
+| Causal guard | `mlmed.causal_guard()` / `causal_terms()` (m05.causal_language) |
+| Typed records | `mlmed.typed_body()` / `typed_kinds()` (schema 0.12) |
+| Your analysis in R (T04) | `export/edu_code_routes/mlmed.py`: `mediation()`, `moderation()` (reuses E's `mixed_struct.structured`) |
+| Workspace | `gui/pages/mlmed.py`: `MlmedPage` (form generated from the specs, refusal label with id / reason / alternative), `PathDiagram` (per-level X -> M -> Y with stored estimates; W on the moderated path), `estimand_html()` |
+| Teaching (T01-T03) | `teaching_library/datasets_med.py`, `examples_med.py`, lessons `method.M01.json` / `method.M05.json`, `exercises/groupM.json`, `references/groupM.json`, glossary (8 terms appended), `examples_expected.json` (appended, CRLF kept), manifest regenerated; registration blocks appended at the end of `examples.py` / `datasets.py`; fixture `PF127_med_teaching` |
+
+All surfaces (workspace, Analysis Builder, worked examples) produce the same finalized result: the AnalysisSpec gained an
+optional `finalize` hook that `framework.run_analysis` applies (see section 9).
+
+## 3. GUI surfaces
+- New sidebar workspace "Multilevel Mediation & Moderation" (GUI_PAGES, anchored after "Survey Analysis"; anchoring
+  after "Mixed & Longitudinal Models" would have pushed E's "Structured Mixed Models" off its pinned position). Tabs:
+  Result (exact tables, recorded script), Path diagram, Estimands (level, estimand, W, estimate, interval, method,
+  observations / clusters, assumptions). Refused configurations show "Refused: reason: detail [id]. Supported
+  alternative: ..." and nothing is computed.
+- Analysis Builder: both specs (family "Multilevel mediation & moderation"), same validation and finalized result.
+
+## 4. Tests (node ids; all run on this branch)
+| File | Content | Oracle |
+|---|---|---|
+| `tests/test_v160_med_mediation.py` (13) | M01 paths / SE / Satterthwaite df / products (`test_M01_within_between_paths_and_products_vs_oracle`), decomposition = D04 twin (`test_M01_decomposition_helper_equals_D04_twin`), stacked fixed = separate (`test_M01_stacked_fixed_paths_equal_separate_equations`), random paths beta / SDs / sigma_ab / E[ab] / Var(sigma_ab) (`test_M01_random_paths_stacked_vs_oracle`), BOOTFIX joint MC / independent MC / cluster bootstrap (`test_M04_mc_joint_bootfix_draws_regenerated_in_native_R`, `test_M04_mc_independent_bootfix`, `test_M04_cluster_bootstrap_bootfix`), 2-1-1 (`test_M02_211_between_path_vs_oracle`), 2-2-1 cluster vs observation weighting incl. informative cluster sizes (`test_M03_221_cluster_vs_observation_weighting[med221|med221_ics]`), moderated mediation first / second stage (`test_M04_first_stage_conditional_indirect_index_contrasts`, `test_M04_second_stage_level1_moderator`), assumptions / no causal claims (`test_M05_report_assumptions_and_no_causal_claims`) | PF117 numpy REML / stacked GLS / OLS (`expected.json`, `expected_addendum.json`), native lme4 / nlme (`reference*_r.json`), index / draw regeneration in a fresh native Rscript, numpy refits of bootstrap replicates |
+| `tests/test_v160_med_moderation.py` (4) | cross-level, within-level, GLMM link scale, typed body | numpy REML + PF113 Satterthwaite oracle, native lmerTest contest1D / glmer, CF from stored beta / V |
+| `tests/test_v160_med_refusals.py` (18) | every refusal id + flags (no R) | EXACT ids; reason / alternative present |
+| `tests/test_v160_med_integration.py` (2) | typed record 0.12 + verify_stored, registry, Analysis Builder surface finalized | - |
+| `tests/test_v160_med_gui.py` (3) | workspace run, diagram labels, estimand table, refusals, screenshot | stored result |
+| `tests/test_v160_med_educode.py` (11) | T04 EXACT_EQUIVALENT replay in a fresh Rscript, 8 mediation + 2 moderation configurations, content | REPLAY tier (difference 0) |
+| `tests/test_v160_med_teach.py` (14) | T01 / T03 lessons, exercises, datasets, worked examples | numpy in the test; PF127 native R reference |
+
+Positive controls: opposite-sign within / between (med111_opp), correlated random paths (med111_rs), null within
+(calibration K1). Adverse: wrong level (l09.l2_varies_within, m01.no_within_variance), informative cluster sizes
+(med221_ics), invalid time order (m04.time_order), too few clusters (few_clusters.csv), collinearity, binary mediator,
+causal wording, unaligned draws.
+
+## 5. Red / green and evidence
+No inherited defect was corrected. `E:\sx_v160_work\med\redgreen\M01_stacked_random_part.md`: unstructured vs
+restricted stacked random part (1.8). Calibration raw replicates: `E:\sx_v160_work\med\calib\*.jsonl`, manifest
+`E:\sx_v160_work\med\calib_manifest.txt` (pinned snapshot of commit dcc965a under `E:\sx_v160_work\med\snap`).
+
+## 6. PF117 calibration results (plan PF117-calibration-1, predeclared; `calibration_results.json`)
+Run on the pinned snapshot dcc965a (R helpers unchanged since), 2026-12-15 05:28-09:10. Bias: every path and
+quantity within 3 MCSE and 0.02 in all runs except K5 at J = 30. Coverage (95 %; band 3 sqrt(.95 .05 / R)):
+
+| Run | Coverage |
+|---|---|
+| S (separate, independent MC), R = 2000 | K1 null J30 .948 / .948, J100 .961 / .950; K2 opposite J30 .952 / .953, J100 .950 / .946; K3 2-1-1 J30 .938, J100 .942; K4 2-2-1 J30 .939, J100 .940; K6 first stage cond .946 / .942 / .945, index .946; K7 second stage cond .937 / .941 / .950, index .945 |
+| J (stacked, joint MC), R = 1000 | K2 J30 .958 / .951, J100 .951 / .947; **K5 random paths J30 .817 / .796 (15.6 % fits without PD apVar, SD(b_j) bias -0.014 = 4.9 MCSE), J100 .945 / .921 (between FAIL, 1.6 % without apVar)** |
+| B (cluster bootstrap B = 399), R = 400 | K2 J30 .953 / .933; K4 J30 .943; invalid replicates 19 / 159 600 and 6 / 159 600 (counted, excluded), singular replicates kept and counted |
+
+Disposition: all mapped routes PASS except `M01.med111.random_slopes.stacked` -> FAIL -> shipped as typed refusal
+`m01.random_slopes.unverified` (OWN-160-09; `mlmed.RANDOM_PATHS_VERIFIED = False`; implementation kept and verified
+against the oracles in the tests as developer evidence). `M04.ci.mc_joint` fails only through K5; with random paths
+refused it is offered for fixed paths, where K2 passes (fixed-path joint MC equals the independent draws, 1.2).
+Test: `tests/test_v160_med_calibration.py`.
+
+## 7. Per-requirement status
+| Id | Status | Note |
+|---|---|---|
+| M01 | PARTIAL | fixed-path 1-1-1 within / between DONE (oracles + calibration PASS); random a/b paths REFUSED-with-reason (failed calibration, OWN-160-09); conflated products refused |
+| M02 | DONE | 2-1-1 between path; calibration PASS |
+| M03 | DONE | 2-2-1 with cluster / observation weighting; too-few-clusters, collinearity refusals; calibration PASS |
+| M04 | DONE (random-path MC refused with M01) | cluster bootstrap, independent and joint MC, first / second stage moderated mediation, conditional indirect, index, contrasts; unaligned-draw, nonlinear, time-order refusals |
+| M05 | DONE | within / cross-level / GLMM moderation via E's structured model + L09 contrasts; assumptions and causal-language guard |
+| T01-T04 | DONE | lessons method.M01 / M05, ex.M01 / ex.M05, groupM exercises, datasets, EXACT_EQUIVALENT R code |
+
+## 8. Residual limitations
+- Manifest (observed) cluster means only; latent-mean MSEM deferred (v1.8). Covariates other than X / M / W not offered.
+- Random a/b paths refused (above). Moderated mediation only with fixed paths; one moderator, one stage.
+- Bootstrap B = 2000 on large data (thousands of rows) may exceed the 300 s analysis time limit of the R session;
+  the user can lower B (>= 200). Informative cluster sizes are shown for 2-2-1 (weighting) only.
+- Bootstrap coverage calibrated with B = 399 and R = 400 (declared deviation, plan); MC draws 5000 per replicate.
+
+## 9. Files touched outside the new modules (merge risk)
+- `src/statexplore/analysis/framework.py`: new optional `AnalysisSpec.finalize` field (default None) applied in
+  `run_analysis` before the stored interpretation. Inherited runs unchanged (tests below).
+- `teaching_library/examples.py`, `datasets.py` (blocks appended at the end), `data/examples_expected.json`,
+  `data/glossary.json` (appended), `data/manifest.json` (regenerated: re-generate at merge).
+
+## 10. Inherited tests run
+test_v150_teach_library (1006 + new), test_v151_teach_content 6, test_v160_mixed_teach 37, test_v160_rel_teach 43,
+test_v160_efa_teach 38, test_v151_teach_report 43, test_teaching 15, test_v150_rcode_static 114, test_v150_rcode_routes
++ test_v151_routes (234 passed / 1 skipped superseded), test_v160_infra_hooks + test_w1_registry + test_w1_03_typed +
+test_w1_02_typed_more 36, test_analyses + test_backward_compat 26, test_a4_viz / test_v150_pool_refusals /
+test_v151_fix2 / test_w1_01_contracts / test_w1_08_reporting (passed).
+Pre-existing failures (not caused here): `test_a5_teach.py::test_EXT_A4_08_every_level_and_style_renders_for_every_analysis_kind`
+(inventory pin lacks all v1.6.0 keys: agree_*, rel_*, mlmed_*), `test_v150_teach_examples.py` T06 byte-pin /
+V15-PF14 tests (same superseded-test issue E reported) and `::test_T06_every_registry_analysis_has_a_worked_example`
+(now only agree_*), and every MainWindow test on dev/v160 29ec016: `ExtensionError: GUI_PAGES 'Scale Development'
+from ws_reliability collides with ws_infra` (blocks test_v160_infra2_gui_inventory, test_v160_mixed_gui,
+test_a4_assistant GUI, test_a6_gui). The workspace page is therefore tested standalone (test_v160_med_gui.py).
+
+## 11. Proposed kit / ATA / PF checks; integrator items
+- PF117: oracle/native agreement (README), calibration_results.json verdicts; PF127_med_teaching.
+- ATA: no inherited table changed; new kinds need adapter cases (Level-specific indirect estimates / Conditional
+  effects numeric cells). Kit: route rows for the extra ids (m01.no_within_variance, m01.random_slopes.design,
+  m01.random_slopes.bootstrap, m01.random_slopes.unverified, m03.few_clusters, m03.collinear_paths,
+  m03.mc_joint_unavailable, m04.concurrent, m04.moderator_level, m04.modmed_random, m04.mc_cov_unavailable,
+  m04.unstable_bootstrap, m05.moderator_values, m05.uncentred_level1).
+- Final record: OWN-160-09 application for M01 random paths (evidence above).
+- `unsupported.advanced_multilevel.json` still says within/between effects are unavailable (versioned update).
