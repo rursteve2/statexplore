@@ -121,7 +121,7 @@ ICC description made the Analysis Builder's effect-size search list the ICC; des
 | MC-A07-AP20 / AP50 (info) | 0.9385–0.9440 | informational |
 | MC-A05-A1 (ICC(A,1) approximate CI) | 0.9535 | PASS |
 | MC-A05-C1 (ICC(C,1) exact CI) | 0.9505 | PASS |
-| MC-A08-FULL (true_varies upper limit, R = 2000) | see §8 | see §8 |
+| MC-A08-FULL (true_varies upper limit, cluster bootstrap percentile, 24 subjects, B = 300, R = 2000) | 0.8900 (MCSE 0.0049, z = -12.3; 0 withheld; raw `mc/full_a08.csv`) | **FAIL** (under-coverage) |
 | MC-A06-FULL (crossed ICC_vc(A,1) bootstrap, R = 2000) | see §8 | see §8 |
 
 ## 6. Education code (T04) status per route
@@ -144,8 +144,17 @@ seeded bootstrap / bootMer / cluster-bootstrap intervals. Exception: A07 exact l
 - **Registers / docs:** `tests/test_v150_docs.py::test_V151_docs_v150_registers_are_history_not_regenerated` and the
   `tests/test_v151_docs.py` register / src-digest tests fail for ANY source change (also on `v16/infra`); the integrator
   regenerates the registers.
-- **A06 / A08 VERIFY gates (OWN-160-09):** see §8 for the full MC results; if a route fails, it ships as the typed
-  refusal with the evidence (route-level switch needed in the registry by the integrator).
+- **A08 interval calibration FAILED — NEEDS-OWNER.** The A08 point estimates (bias, SD, limits) match the
+  independent oracles, but the cluster-bootstrap percentile interval of the limits under-covers (0.890 for a nominal 0.95
+  at 24 subjects, z = -12.3). A08 is not in the OWN-160-09 pre-approved list, so the fallback is an owner decision.
+  Options: (a) ship the A08 point estimates and withhold the limit intervals with a typed flag
+  (recommended short term); (b) replace the interval method (e.g. BCa, or an MOVER / delta-method interval for the
+  variance components), then run a new predeclared calibration; (c) ship A08 as a typed refusal. Nothing has been
+  changed yet: the route still reports the percentile interval, and its lesson is marked "conditional".
+- **A06 VERIFY gate (OWN-160-09):** MC-A06-FULL (R = 2000) was still running when this report was written: a
+  pinned-source snapshot of commit 9d13e7f, with output in `E:\sx_v160_work\agree\mc_full\full_a06.csv` and the log
+  `mc_full_a06.log`. If it fails, A06 unbalanced ships as the typed refusal with the evidence. That needs a route-level
+  switch in the registry, made by the integrator.
 - `unsupported.reliability_efa` lesson still says agreement is "not in 1.5"; workstream J (or the integrator) should
   update it once B, C and D land (shared lesson).
 - `simulate.py` registration of SIM13 (6 lines) and the SIM id choice `SIM13` (B uses SIM12) — check at merge.
