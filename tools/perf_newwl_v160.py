@@ -70,8 +70,9 @@ PROTOCOL = {"calibration": {"reps": 5, "warmup": 2}, "timing": {"reps": 10, "war
 CALIBRATION_RULE = {"multiplier": 1.5, "absolute_floor": {"_ms": 50.0, "_mb": 50.0, "_s": 1.0}, "significant": 2}
 CEILINGS = {"cancel_latency_s": 5.0, "ui_latency_p95_ms": 250.0, "peak_commit_mb": 4096.0, "peak_tree_rss_mb": 4096.0}
 SESSION_CAP_S = 2.5 * 3600
-HOST_BUILD_S = 300.0                 # predeclared allowance: bytecode host build once per session
-PER_RUN_OVERHEAD_S = 15.0            # predeclared allowance: process start, imports, R worker start, load checks
+HOST_BUILD_S = 120.0                 # bytecode host build + estimate once per session (dry run: 5-10 s + ~15 s)
+PER_RUN_OVERHEAD_S = 5.0             # load checks at start / end + spawn (measured ~3 s, 2026-12-15); the
+#                                      process start / imports / R start are inside the measured run walls below
 MAX_ATTEMPTS = 3                     # per measured repetition (F151 rule): a LOADED run is rerun at most twice
 CORE = ["wall_s", "cpu_s", "peak_commit_mb", "temp_disk_mb"]
 
@@ -81,54 +82,68 @@ def V(vid, params, allowance_s, smoke, timeout_s=7200.0):
 
 
 # ---- new v1.6.0 workloads (protocol A7 table; variants fixed 2026-12-15, before any candidate exists) ------------------
+# allowance_s (3rd field) = the per-run estimate used ONLY for the printed session estimate and the 2.5 h refusal:
+# 1.25 x the full-size SOURCE_SMOKE process wall of 2026-12-15 (BELOW_NORMAL priority, loaded developer machine),
+# rounded up to 5 s. Not a budget and not a threshold; budgets come from the candidate calibration only.
 NEW_WORKLOADS = [
     {"id": "SC-W01", "op": "Scale scoring + lineage (D02)", "metrics": CORE,
-     "variants": [V("SC-W01/n10k", {"n": 10000, "items": 50, "subscales": 5, "missing": 0.10}, 30.0,
+     "variants": [V("SC-W01/n10k", {"n": 10000, "items": 50, "subscales": 5, "missing": 0.10}, 10.0,
                     {"n": 300, "items": 10, "subscales": 2, "missing": 0.10}),
-                  V("SC-W01/n100k", {"n": 100000, "items": 50, "subscales": 5, "missing": 0.10}, 150.0,
+                  V("SC-W01/n100k", {"n": 100000, "items": 50, "subscales": 5, "missing": 0.10}, 30.0,
                     {"n": 500, "items": 10, "subscales": 2, "missing": 0.10})]},
     {"id": "SC-W02", "op": "Reshape long<->wide + inspector (D03)", "metrics": CORE + ["to_long_s", "inspect_s", "to_wide_s"],
-     "variants": [V("SC-W02/p100k_w10", {"persons": 100000, "waves": 10}, 240.0, {"persons": 200, "waves": 4})]},
+     "variants": [V("SC-W02/p100k_w10", {"persons": 100000, "waves": 10}, 25.0, {"persons": 200, "waves": 4})]},
     {"id": "RE-W01", "op": "alpha + omega with BCa bootstrap B = 2000 (R01/R02/R08)", "metrics": CORE + ["alpha_s", "omega_s"],
-     "variants": [V("RE-W01/n2000_k10", {"n": 2000, "k": 10, "boot": 2000}, 90.0, {"n": 200, "k": 5, "boot": 200}),
-                  V("RE-W01/n2000_k30", {"n": 2000, "k": 30, "boot": 2000}, 240.0, {"n": 200, "k": 6, "boot": 200})]},
+     "variants": [V("RE-W01/n2000_k10", {"n": 2000, "k": 10, "boot": 2000}, 40.0, {"n": 200, "k": 5, "boot": 200}),
+                  V("RE-W01/n2000_k30", {"n": 2000, "k": 30, "boot": 2000}, 110.0, {"n": 200, "k": 6, "boot": 200})]},
     {"id": "RE-W02", "op": "Polychoric matrix + ordinal omega (R06/F03)", "metrics": CORE + ["matrix_s", "ordinal_s"],
-     "variants": [V("RE-W02/p20_n2000_c5", {"p": 20, "n": 2000, "cats": 5}, 120.0, {"p": 5, "n": 600, "cats": 4})]},
+     "variants": [V("RE-W02/p20_n2000_c5", {"p": 20, "n": 2000, "cats": 5}, 15.0, {"p": 5, "n": 600, "cats": 4})]},
     {"id": "AG-W01", "op": "Agreement (kappa, Fleiss, Krippendorff with bootstrap, Kendall W) and ICC (A01-A05)",
      "metrics": CORE,
-     "variants": [V("AG-W01/s500_r6", {"subjects": 500, "raters": 6, "cats": 5, "boot": 2000}, 180.0,
+     "variants": [V("AG-W01/s500_r6", {"subjects": 500, "raters": 6, "cats": 5, "boot": 2000}, 10.0,
                     {"subjects": 60, "raters": 3, "cats": 3, "boot": 200})]},
     {"id": "FA-W01", "op": "EFA ML + oblimin (50 starts) + parallel analysis B = 1000 permutation (F02/F05/F07)",
      "metrics": CORE + ["efa_s", "pa_s"],
-     "variants": [V("FA-W01/p60_n5000", {"p": 60, "n": 5000, "factors": 6, "pa_B": 1000}, 420.0,
+     "variants": [V("FA-W01/p60_n5000", {"p": 60, "n": 5000, "factors": 6, "pa_B": 1000}, 55.0,
                     {"p": 9, "n": 300, "factors": 2, "pa_B": 20})]},
     {"id": "FA-W02", "op": "EFA bootstrap stability B = 500 (F08)", "metrics": CORE,
-     "variants": [V("FA-W02/p24_n1000_B500", {"p": 24, "n": 1000, "factors": 3, "boot_B": 500}, 420.0,
+     "variants": [V("FA-W02/p24_n1000_B500", {"p": 24, "n": 1000, "factors": 3, "boot_B": 500}, 25.0,
                     {"p": 6, "n": 200, "factors": 1, "boot_B": 20})]},
     {"id": "LM-W01", "op": "Crossed LMM (L02)", "metrics": CORE,
-     "variants": [V("LM-W01/n50k_500x200", {"n": 50000, "a": 500, "b": 200}, 600.0, {"n": 600, "a": 20, "b": 10})]},
+     "variants": [V("LM-W01/n50k_500x200", {"n": 50000, "a": 500, "b": 200}, 20.0, {"n": 600, "a": 20, "b": 10})]},
     {"id": "LM-W02", "op": "NB2 GLMM AGHQ with offset (L04, GLMMadaptive)", "metrics": CORE,
-     "variants": [V("LM-W02/n20k_k1000_rirs", {"n": 20000, "clusters": 1000}, 900.0, {"n": 600, "clusters": 30})]},
+     "variants": [V("LM-W02/n20k_k1000_rirs", {"n": 20000, "clusters": 1000}, 350.0, {"n": 600, "clusters": 30})]},
     {"id": "LM-W03", "op": "Marginalised GLMM predictions, 2-D quadrature (L10)", "metrics": CORE + ["fit_s", "fit_predict_s"],
-     "variants": [V("LM-W03/grid200", {"n": 5000, "clusters": 200, "grid": 200}, 300.0, {"n": 400, "clusters": 20, "grid": 10})]},
+     "variants": [V("LM-W03/grid200", {"n": 5000, "clusters": 200, "grid": 200}, 15.0, {"n": 400, "clusters": 20, "grid": 10})]},
     {"id": "PW-W01", "op": "Simulation power, lmer refits (P01/P06)", "metrics": CORE + ["cancel_latency_s"],
-     "variants": [V("PW-W01/fixed_R1000", {"mode": "fixed", "replicates": 1000}, 600.0, {"mode": "fixed", "replicates": 20}),
-                  V("PW-W01/adaptive_cap", {"mode": "adaptive", "min_reps": 400, "max_reps": 2000, "half_width": 0.02},
-                    1200.0, {"mode": "adaptive", "min_reps": 20, "max_reps": 40, "half_width": 0.02}),
-                  V("PW-W01/cancel", {"mode": "cancel", "replicates": 1000}, 60.0, {"mode": "cancel", "replicates": 40})]},
+     "variants": [V("PW-W01/fixed_R1000", {"mode": "fixed", "replicates": 1000}, 70.0, {"mode": "fixed", "replicates": 20}),
+                  V("PW-W01/adaptive_cap", {"mode": "adaptive", "min_reps": 400, "max_reps": 2000, "half_width": 0.015},
+                    130.0, {"mode": "adaptive", "min_reps": 20, "max_reps": 40, "half_width": 0.015}),
+                  V("PW-W01/cancel", {"mode": "cancel", "replicates": 1000}, 15.0, {"mode": "cancel", "replicates": 40})]},
     {"id": "ED-W01", "op": "Concise R code generation and export for all new routes (T04)", "metrics": CORE + ["export_s"],
-     "variants": [V("ED-W01/all", {"n": 400}, 300.0, {"n": 400})]},
+     "variants": [V("ED-W01/all", {"n": 400}, 15.0, {"n": 400})]},
 ]
+# GATED workloads: refused until enabled by data in perf_newwl_v160_config.json (status ENABLED + entry). The driver's
+# own default (no config entry) stays refused, so a missing / older config never runs them.
 STUB_WORKLOADS = [
-    {"id": "MI-W11", "op": "2-level imputation 2l.norm/2l.lmer + pooled LMM (I03/I04)", "metrics": CORE,
+    {"id": "MI-W11", "op": "2-level imputation 2l.norm/2l.lmer + pooled LMM (I03/I04)", "metrics": CORE + ["impute_s", "pool_s"],
      "default_status": "NOT_AVAILABLE_UNTIL_MERGED", "workstream": "I",
-     "variants": [V("MI-W11/n10k_k200_m20", {"n": 10000, "clusters": 200, "m": 20}, 1800.0, {"n": 300, "clusters": 10, "m": 2})]},
-    {"id": "AM-W01", "op": "AMD mixed candidate search + grouped CV (V01/V02)", "metrics": CORE,
+     "variants": [V("MI-W11/n10k_k200_m20", {"n": 10000, "clusters": 200, "m": 20, "maxit": 5}, 170.0,
+                    {"n": 300, "clusters": 10, "m": 2, "maxit": 2})]},
+    {"id": "AM-W01", "op": "AMD structured mixed candidate search + grouped CV (V01/V02)", "metrics": CORE + ["search_s", "cv_s"],
      "default_status": "NOT_AVAILABLE_UNTIL_MERGED", "workstream": "V",
-     "variants": [V("AM-W01/c12_f5", {"candidates": 12, "folds": 5}, 1800.0, {"candidates": 2, "folds": 2})]},
-    {"id": "ME-W01", "op": "Mediation (workstream G, M01-M05): not in the protocol A7 table", "metrics": CORE,
-     "default_status": "PENDING_PROTOCOL_REVISION", "workstream": "G",
-     "variants": [V("ME-W01/pending", {}, 0.0, {})]},
+     "variants": [V("AM-W01/c12_f5", {"subjects": 400, "visits": 6, "candidates": 12, "folds": 5}, 40.0,
+                    {"subjects": 40, "visits": 4, "candidates": 12, "folds": 2})]},
+    # ME-W01 is NOT in the protocol A7 table: its variants below are a PROPOSAL for the dated protocol revision
+    {"id": "ME-W01", "op": "Multilevel mediation 1-1-1 (workstream G, M01-M05): NOT in the protocol A7 table",
+     "metrics": CORE, "default_status": "PENDING_PROTOCOL_REVISION", "workstream": "G",
+     "variants": [V("ME-W01/111_fixed_boot2000", {"n": 5000, "clusters": 200, "paths": "fixed", "interval": "bootstrap",
+                                                  "B": 2000}, 195.0,
+                    {"n": 400, "clusters": 20, "paths": "fixed", "interval": "bootstrap", "B": 200}),
+                  # random a / b paths are refused by the app (m01.random_slopes.unverified, OWN-160-09): fixed paths only
+                  V("ME-W01/111_fixed_mc20000", {"n": 5000, "clusters": 200, "paths": "fixed",
+                                                 "interval": "mc_independent", "R": 20000}, 10.0,
+                    {"n": 400, "clusters": 20, "paths": "fixed", "interval": "mc_independent", "R": 2000})]},
 ]
 
 
@@ -225,12 +240,15 @@ def roster(config: dict, runner: Path | None = None, smoke: bool = False) -> lis
     return out
 
 
-def stub_refusal(v: dict) -> str | None:
-    """Refusal id of a stub variant (None = runnable)."""
+def stub_refusal(v: dict, smoke: bool = False) -> str | None:
+    """Refusal id of a gated variant (None = runnable). A PENDING_PROTOCOL_REVISION variant with an implementation
+    entry may run ONLY in SOURCE_SMOKE (sizing, never evidence); calibration / timing need the dated revision id."""
     st = v.get("status")
     if st == "NOT_AVAILABLE_UNTIL_MERGED":
         return "NOT_AVAILABLE_UNTIL_MERGED"
     if st == "PENDING_PROTOCOL_REVISION":
+        if smoke and v.get("entry") and v.get("source") == "V160-STUB":
+            return None
         return "PENDING_PROTOCOL_REVISION"
     if st == "ENABLED" and v.get("source") == "V160-STUB":
         if not v.get("entry"):
@@ -989,14 +1007,162 @@ def wl_ed01(ctx: Ctx) -> None:
     ctx.rec["status"] = "ok" if not errors and codes else "failed"
 
 
+def wl_mi11(ctx: Ctx) -> None:
+    """MI-W11 (I03 / I04): two-level imputation of the Missing Data page (multilevel.recommend: z by 2l.norm, y by
+    2l.lmer, cluster = clinic as key, x auxiliary; m = 20) run by mi.engine.run (the page's job body), then the
+    Pooled Analyses mixed-model route exactly as the page calls it (pooled_mixed.validate + run on the session worker,
+    edu binding, pooled_result): LMM y ~ x + z + (1 | clinic), REML, z inference."""
+    import numpy as np
+    from statexplore.analysis.model_builder import guided
+    from statexplore.core.variables import Role
+    from statexplore.mi import defaults as Dm, edu_binding, engine as E, multilevel as ML, pooled_mixed as PM, results
+    from statexplore.mi.missingness import freeze_view
+
+    p = ctx.params
+    n, J, m = int(p["n"]), int(p["clusters"]), int(p["m"])
+    rng = _rng(ctx, "MI-W11", n, J)
+    clinic = rng.integers(1, J + 1, size=n)
+    u = rng.normal(scale=0.6, size=J + 1)[clinic]
+    x = rng.normal(size=n)
+    z = 0.4 * x + 0.5 * u + rng.normal(size=n)
+    y = 1 + 0.5 * x + 0.3 * z + u + rng.normal(size=n)
+    lg = 1 / (1 + np.exp(-(-1.4 + 0.8 * x)))
+    z = np.where(rng.uniform(size=n) < lg, np.nan, z)
+    y = np.where(rng.uniform(size=n) < 1 / (1 + np.exp(-(-1.6 + 0.6 * x))), np.nan, y)
+    ds = write_dataset(ctx, f"mi11_n{n}_k{J}", {"clinic": clinic, "x": np.round(x, 6), "z": np.round(z, 6),
+                                                "y": np.round(y, 6)}, {"x": "continuous", "z": "continuous",
+                                                                       "y": "continuous"})
+    ds.set_variable_field("clinic", "role", Role.CLUSTER)
+    limits = Dm.ResourceLimits(max_m=Dm.M_MAX)
+    view = freeze_view(ds, ["clinic", "x", "z", "y"])
+    rec = ML.recommend(view, ["z", "y"], "clinic", auxiliaries=["x"], methods={"z": "2l.norm", "y": "2l.lmer"},
+                       seed=SEED, maxit=int(p["maxit"]), limits=limits)
+    plan = rec.plan if rec.plan.m == m else rec.plan.with_m(m, recommended=rec.plan.m)
+    ctx.I["methods"] = {t.name: t.method for t in plan.targets}
+    model = guided("y", predictors=["x", "z"], groups=[{"group": ["clinic"]}], family="gaussian", method="REML",
+                   inference="z")
+    from statexplore.mi.pooled_mixed import MixedPoolSpec
+    spec = MixedPoolSpec(model, 0.95)
+    with r_session(ctx) as sess:
+        with ctx.phase("total", disk=[ctx.out / "run"]) as ph:
+            t0 = time.perf_counter()
+            s = E.run(plan, view, ctx.out / "run", ds=ds, options=E.RunOptions(limits=limits))
+            ctx.M["impute_s"] = round(time.perf_counter() - t0, 4)
+            if not s.eligible_for_pooling:
+                raise RuntimeError(f"imputation set not eligible for pooling (status {s.status})")
+            bad = PM.validate(ds, model, s.manifest["plan"])
+            if bad:
+                raise RuntimeError(f"pooled mixed model refused: {bad}")
+            t0 = time.perf_counter()
+            prec = PM.run(sess.worker, ds, model, s.completed_all(), results.set_identity(s),
+                          set_plan=s.manifest["plan"], level=0.95, workdir=ctx.out / "pool")
+            edu = edu_binding.edu_values(E.plan_from_manifest(s.manifest), s, spec, ds, prec)
+            res = results.pooled_result(prec, s, spec, ds, edu)
+            ctx.M["pool_s"] = round(time.perf_counter() - t0, 4)
+    ctx.core(ph)
+    ctx.I["set_status"], ctx.I["m"] = s.status, s.m
+    ctx.I["completed_sha256"] = digest([r.get("completed_sha256") for r in s.manifest.get("imputations", [])])
+    ctx.I["pooled_status"] = prec.get("status")
+    ctx.I["pooled_sha256"] = digest(prec.get("terms") or prec)
+    ctx.I["result_tables_sha256"] = _tables_digest(res)
+    ctx.rec["status"] = "ok" if prec.get("status") in ("ok", "warning") else "failed"
+
+
+def wl_am01(ctx: Ctx) -> None:
+    """AM-W01 (V01 / V02): Structured Model Discovery growth roster of 12 candidates in ONE engine group (nlme lme:
+    forms linear / quadratic / piecewise x random intercept / linear x residual AR(1) / continuous-time AR(1); ML,
+    AIC) by amd16.run_search, then grouped (subject) 5-fold cross-validation of the WHOLE search pipeline (every
+    candidate refitted and the rule applied inside each training part) by amd16_cv.run_validation. A 12-candidate
+    lme4 roster does not exist (growth forms are linear / quadratic / piecewise, random none / intercept / linear /
+    all: at most 9 lme4 candidates); the lme roster is the only comparable 12-candidate one with a calibrated
+    grouped CV (lme validation = the 'mmrm' kind, calibration PASSED)."""
+    import numpy as np
+    from statexplore.discovery import amd16 as A, amd16_cv as CV
+
+    p = ctx.params
+    S, T, K = int(p["subjects"]), int(p["visits"]), int(p["folds"])
+    rng = _rng(ctx, "AM-W01", S, T)
+    b0, b1 = rng.normal(scale=0.8, size=S), rng.normal(scale=0.3, size=S)
+    trt = rng.integers(0, 2, size=S)
+    rows = {"subj": [], "time": [], "trt": [], "w": [], "y": []}
+    for i in range(S):
+        for t in range(T):
+            w = float(rng.normal())
+            rows["subj"].append(i + 1)
+            rows["time"].append(t)
+            rows["trt"].append(int(trt[i]))
+            rows["w"].append(round(w, 6))
+            rows["y"].append(round(float(1 + b0[i] + (0.5 + 0.2 * trt[i] + b1[i]) * t - 0.04 * t * t + 0.3 * w
+                                         + rng.normal(scale=0.7)), 6))
+    ds = write_dataset(ctx, f"am01_s{S}_t{T}", rows, {"subj": "nominal", "trt": "nominal", "time": "continuous",
+                                                       "w": "continuous", "y": "continuous"})
+    spec = A.SearchSpec(roster="growth", outcome="y", subject="subj", time="time", units="visits",
+                        covariates=("trt", "w"), forms=("linear", "quadratic", "piecewise"),
+                        knots=((T - 1) / 2.0,), random=("intercept", "linear"), residuals=("ar1", "car1"))
+    with r_session(ctx) as sess:
+        with ctx.phase("total") as ph:
+            t0 = time.perf_counter()
+            search, _ = A.run_search(sess, ds, spec)
+            ctx.M["search_s"] = round(time.perf_counter() - t0, 4)
+            t0 = time.perf_counter()
+            val, _ = CV.run_validation(sess, ds, search, CV.ValidationSpec(target="cluster", k=K, seed=SEED,
+                                                                         pipeline="pipeline"))
+            ctx.M["cv_s"] = round(time.perf_counter() - t0, 4)
+    ctx.core(ph)
+    srec = (search.values or {}).get("search") or {}
+    ctx.I["roster_size"] = len(srec.get("roster") or [])
+    ctx.I["search_counts"] = srec.get("counts")
+    ctx.I["validation_counts"] = ((val.values or {}).get("validation") or {}).get("counts")
+    ctx.I["search_tables_sha256"], ctx.I["cv_tables_sha256"] = _tables_digest(search), _tables_digest(val)
+    ok = search.status.value in ("ok", "warning") and val.status.value in ("ok", "warning")
+    ctx.rec["status"] = "ok" if ok and ctx.I["roster_size"] == int(p["candidates"]) else "failed"
+
+
+def wl_me01(ctx: Ctx) -> None:
+    """ME-W01 (workstream G, M01-M05; gated PENDING_PROTOCOL_REVISION): Multilevel Mediation 1-1-1 route
+    (analysis.mlmed.run, KIND_MED), fixed a / b paths, cluster bootstrap or independent Monte Carlo interval."""
+    import numpy as np
+    from statexplore.analysis import mlmed as MED
+
+    p = ctx.params
+    n, J = int(p["n"]), int(p["clusters"])
+    rng = _rng(ctx, "ME-W01", n, J, p["paths"])
+    c = rng.integers(1, J + 1, size=n)
+    ua, ub = rng.normal(scale=0.2, size=J + 1)[c], rng.normal(scale=0.2, size=J + 1)[c]
+    u0 = rng.normal(scale=0.5, size=J + 1)[c]
+    x = rng.normal(size=n)
+    m = (0.4 + ua) * x + 0.5 * u0 + rng.normal(size=n)
+    y = (0.3 + ub) * m + 0.2 * x + u0 + rng.normal(size=n)
+    ds = write_dataset(ctx, f"me01_n{n}_k{J}_{p['paths']}", {"cluster": [f"C{v}" for v in c], "x": np.round(x, 6),
+                                                              "m": np.round(m, 6), "y": np.round(y, 6)},
+                       {"cluster": "nominal", "x": "continuous", "m": "continuous", "y": "continuous"})
+    opts = {"design": "111", "paths": p["paths"], "interval": p["interval"], "seed": SEED}
+    opts.update({k: int(p[k]) for k in ("B", "R") if k in p})
+    with r_session(ctx) as sess:
+        with ctx.phase("total") as ph:
+            res, _ = MED.run(sess, ds, MED.KIND_MED, dict(outcome=["y"], predictor=["x"], mediator=["m"],
+                                                          cluster=["cluster"]), opts)
+    ctx.core(ph)
+    ctx.I["status"], ctx.I["tables_sha256"] = res.status.value, _tables_digest(res)
+    if res.status.value not in ("ok", "warning"):
+        ctx.I["messages"] = list(res.messages or [])[:3]
+        ctx.I["refusal"] = (res.values or {}).get("refusal")
+    ctx.rec["status"] = "ok" if res.status.value in ("ok", "warning") else "failed"
+
+
+GATED_FUNCS = {"wl_mi11": wl_mi11, "wl_am01": wl_am01, "wl_me01": wl_me01}
+
+
 NEW_FUNCS = {"SC-W01": wl_sc01, "SC-W02": wl_sc02, "RE-W01": wl_re01, "RE-W02": wl_re02, "AG-W01": wl_ag01,
              "FA-W01": wl_fa01, "FA-W02": wl_fa02, "LM-W01": wl_lm01, "LM-W02": wl_lm02, "LM-W03": wl_lm03,
              "PW-W01": wl_pw01, "ED-W01": wl_ed01}
 
 
 def resolve_entry(entry: str):
-    """`module:function` or `path/to/file.py:function` (a configured stub implementation)."""
+    """`driver:function` (implemented in this driver), `module:function` or `path/to/file.py:function`."""
     mod, _, fn = entry.rpartition(":")
+    if mod == "driver":
+        return GATED_FUNCS[fn]
     m = load_module(Path(mod), "sx_stub_impl") if mod.endswith(".py") else importlib.import_module(mod)
     return getattr(m, fn)
 
@@ -1030,7 +1196,9 @@ def cmd_inner(a) -> int:
         else:
             v = allspec[a.vid]
             rec["params"], rec["wid"] = v["params"], v["wid"]
-            ref = stub_refusal(v)
+            ref = stub_refusal(v, smoke=bool(a.source_smoke))
+            if v.get("status") == "PENDING_PROTOCOL_REVISION" and not ref:
+                rec["gate"] = "PENDING_PROTOCOL_REVISION: SOURCE_SMOKE sizing run only, never evidence"
             if ref:
                 rec["status"], rec["refusal"] = "refused", ref
             else:
@@ -1054,9 +1222,9 @@ def cmd_inner(a) -> int:
 
 
 # ================================================================================================== controller
-def select(vars_: list[dict], ids: str | None) -> list[dict]:
+def select(vars_: list[dict], ids: str | None, smoke: bool = False) -> list[dict]:
     if not ids:
-        return [v for v in vars_ if not stub_refusal(v)]
+        return [v for v in vars_ if not stub_refusal(v)]       # gated variants only when named explicitly
     want = set(ids.split(","))
     out = [v for v in vars_ if v["vid"] in want or v["wid"] in want]
     if not out:
@@ -1093,7 +1261,7 @@ def cmd_session(a) -> int:
     config = load_config(Path(a.config) if a.config else CONFIG_FILE)
     runner = Path(a.f151_runner) if a.f151_runner else default_f151_dir()
     vars_ = select(roster(config, runner, smoke=(mode == "smoke" and not a.full_params)), a.ids)
-    refused = [(v["vid"], stub_refusal(v)) for v in vars_ if stub_refusal(v)]
+    refused = [(v["vid"], stub_refusal(v, mode == "smoke")) for v in vars_ if stub_refusal(v, mode == "smoke")]
     work = Path(a.work).resolve()
     work.mkdir(parents=True, exist_ok=True)
     if mode == "smoke":
@@ -1139,6 +1307,8 @@ def cmd_session(a) -> int:
         print(f"{row['vid']:28} {row['runs']:>4} {row['run_s']:>9} {row['setup_s']:>8} {row['session_s']:>10}")
     print(f"ESTIMATED SESSION WALL TIME ({mode}): {se['total_s']:.0f} s = {se['total_s'] / 3600:.2f} h "
           f"(cap {SESSION_CAP_S / 3600:.2f} h)", flush=True)
+    if a.estimate_only:
+        return 0 if se["within_cap"] else 3
     if not se["within_cap"] and mode != "smoke":
         raise SystemExit(f"REFUSED: estimated {se['total_s']:.0f} s exceeds the session cap {SESSION_CAP_S:.0f} s; "
                          "split the variants with --ids; no run was started")
@@ -1233,6 +1403,7 @@ def main(argv=None) -> int:
     s.add_argument("--f151-runner", help="extracted v1.5.1 Qualification Runner (perf_newwl_f151.py + contract)")
     s.add_argument("--full-params", action="store_true",
                    help="smoke only: the predeclared full-size parameters (to size the allowances; still SOURCE_SMOKE)")
+    s.add_argument("--estimate-only", action="store_true", help="print the session estimate and stop (no run)")
     s.add_argument("--attested", help="owner attestation record (perf_new_block.bat: time the owner confirmed)")
     i = sp.add_parser("inner")
     for k in ("vid", "spec", "out", "fixtures", "harness"):

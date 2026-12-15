@@ -7,7 +7,7 @@ pin, a wrong screening adjustment - fail their own check ids.
 """
 from __future__ import annotations
 
-V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) successor cases (v1.5.0 kit): not part of this contract
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) successor cases (v1.5.0 kit): not part of this contract
 
 import inspect
 import re

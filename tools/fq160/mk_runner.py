@@ -23,14 +23,15 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import bind_f160  # noqa: E402
+import port_f160  # noqa: E402
 import f160_rules as R  # noqa: E402
 
 F151_ZIP_SHA256 = '9a83d3fec89065abe0e2a4b400782e4b03126432a03707c2dc669353cf452a1a'   # official v1.5.1 release asset
 F151_ROOT = 'StatExplore-1.5.1-Qualification-Runner'
 RUNNER_DIR = 'StatExplore-1.6.0-Qualification-Runner'
 OVERLAY = ['f160_rules.py', 'roster_freeze.py', 'mk_suite_of_record.py', 'check_junit.py', 'mk_declared_skips.py',
-           'bind_f160.py', 'f160_offline.py', 'Run_Offline_F160.cmd', 'mk_runner.py']
+           'f160_offline.py', 'Run_Offline_F160.cmd', 'mk_runner.py', 'port_f160.py', 'perf_round_f160.py', 'bind_f160.py',
+           'Run_Performance_F160.bat']
 OVERLAY_DIRS = ['offline', 'contracts']
 
 # Q1 / Q2 per handoff 11 §Q1 / Q2: Q1 = full statistical source and native reference suite, frozen real display, all new
@@ -44,13 +45,14 @@ INHERITED_Q2 = ['frozen_acceptance', 'ata', 'ata_adverse', 'ata_timeout', 'porta
                 'matched_power', 'd14_oracle_diagnostic', 'aud23_03', 'b3_independent_stats', 'a6_boundaries', 'typed_history',
                 'native_prediction', 'stress_native', 'suite_g1', 'suite_g2', 'suite_g4', 'suite_g5', 'suite_g6', 'suite_g8',
                 'native_dialogs', 'pf017', 'pf042_044', 'v150_mi', 'v150_pool', 'v151_mcar', 'v151_routes']
+Q2_V160 = ('v160_rel', 'v160_agree', 'v160_efa', 'v160_mixed', 'v160_long', 'v160_power', 'v160_med', 'v160_mi', 'v160_amd')
 NEW_STAGES = {
     'identity_g0': {'rounds': ['Q1'], 'what': 'G0: source / portable / exe / runtime / PF / roster / runner manifests, ancestry 2d8f5fd / 241076d / fa919a9, clean _build.json, no stale PENDING identity (bind_f160 hashes + provenance re-checked at run time)'},
     'route_registry_crosswalk': {'rounds': ['Q1'], 'what': 'G1 / 11 §Regression: every prior 299 registry row and every new production route (docs/v1.6.0/binding/ROUTE_ROSTER.csv, INHERITED_CROSSWALK.csv) mapped to evidence; CORE / VERIFY dispositions'},
     'pf018': {'rounds': ['Q1', 'Q2'], 'what': 'PF v0.18.0 private archive manifest + comparator re-execution of PF105-PF130, the public-1 derivative proven (exclusion / changed-member ledger); PF v0.17.0 stage kept (pf017)'},
     'q2_v160_adversarial': {'rounds': ['Q2'], 'what': 'numerical extremes / boundary / adverse controls of the v1.6 families (the workstreams\' *_refusals / boundary tests re-run on independent seeds)'},
     'q2_v160_independent_seeds': {'rounds': ['Q2'], 'what': 'independent seeds / datasets for the simulation-based v1.6 routes (bootstrap, PA, power, MC calibrations): re-run with seeds declared in contracts/q2_seeds_f160.json'},
-    **{s: {'rounds': ['Q1'] + (['Q2'] if s in ('v160_rel', 'v160_agree', 'v160_efa', 'v160_mixed', 'v160_long', 'v160_power') else []),
+    **{s: {'rounds': ['Q1'] + (['Q2'] if s in Q2_V160 else []),
            'what': f'source suite of record, stage {s} (f160_rules.suite_stage); empty until merged for med / mi / amd' if s[5:] in R.PENDING_WS160
            else f'source suite of record, stage {s} (f160_rules.suite_stage)'} for s in R.V160_STAGES},
 }
@@ -71,15 +73,24 @@ SEPARATE_ROUNDS = {
 
 
 def stage_inventory() -> dict:
-    q1 = INHERITED_Q1 + [s for s in NEW_STAGES if 'Q1' in NEW_STAGES[s]['rounds']]
-    q2 = INHERITED_Q2 + [s for s in NEW_STAGES if 'Q2' in NEW_STAGES[s]['rounds']]
+    # the order of the ported f160_stages.Q1_NEW / Q2_NEW (combined.py appends them to the inherited lists)
+    q1 = INHERITED_Q1 + R.V160_STAGES + ['identity_g0', 'route_registry_crosswalk', 'pf018']
+    q2 = INHERITED_Q2 + ['pf018'] + list(Q2_V160) + ['q2_v160_adversarial', 'q2_v160_independent_seeds']
     return {'runner': R.VERSION, 'predecessor': R.PREDECESSOR, 'Q1': q1, 'Q2': q2,
             'stages': {**{s: {'kind': 'inherited unchanged' if s not in REBOUND else 'rebound', 'change': REBOUND.get(s, 'code, roster, assertions and tolerances unchanged since F151.0 (identities from BINDING_F160.json)')}
                           for s in dict.fromkeys(INHERITED_Q1 + INHERITED_Q2)},
                        **{s: {'kind': 'new', **v} for s, v in NEW_STAGES.items()}},
             'separate_rounds': SEPARATE_ROUNDS, 'dispositions': R.DISPOSITIONS,
-            'q2_subset_rule': 'Q2 = the F151 Q2 list unchanged + pf018 + the v1.6 method stages (rel, agree, efa, mixed, long, power) + the two Q2-only v1.6 stages; Q2 refuses unless the newest SX_F160_Q1_*.zip is the pinned, reviewed archive (bind_f160.py evidence --after-review)',
+            'q2_subset_rule': 'Q2 = the F151 Q2 list unchanged + pf018 + the v1.6 method stages (rel, agree, efa, mixed, long, power, med, mi, amd) + the two Q2-only v1.6 stages; Q2 refuses unless the newest SX_F160_Q1_*.zip is the pinned, reviewed archive (bind_f160.py evidence --after-review)',
             'summary': {'Q1': len(q1), 'Q2': len(q2), 'Q1_new': len(q1) - len(INHERITED_Q1), 'Q2_new': len(q2) - len(INHERITED_Q2)}}
+
+
+def ata_reference() -> dict:
+    """The ATA-CONTRACT-1.10.0 plan of THIS repository's adapter (the case roster and A3 routes the binding predeclares)."""
+    qa = HERE.parents[1] / 'qa' / 'ata_adapter'
+    sys.path.insert(0, str(qa))
+    from controller import adapter as A
+    return {'cases': list(A.PLANNED), 'gui_cases': [c for c in A.PLANNED if A.gui_planned(c)]}
 
 
 def main(argv) -> int:
@@ -103,10 +114,14 @@ def main(argv) -> int:
                 (dest / d / p.relative_to(HERE / d)).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(p, dest / d / p.relative_to(HERE / d))
     (dest / 'contracts' / 'stage_inventory_f160.json').write_text(json.dumps(stage_inventory(), indent=1, sort_keys=True) + '\n', encoding='utf-8')
-    (dest / 'BINDING_F160.json').write_text(json.dumps(bind_f160.skeleton(), indent=1) + '\n', encoding='utf-8')
+    (dest / 'binding_F160.diff').write_text(port_f160.diff(dest), encoding='utf-8')   # review diff F151 -> F160 (before the in-place port)
+    ported = port_f160.port(dest, dest)                          # F151 modules -> their F160 counterparts (token + patch port)
+    f151b = json.loads((dest / 'BINDING_F151.json').read_text(encoding='utf-8'))
+    (dest / 'BINDING_F160.json').write_text(json.dumps(port_f160.make_binding(f151b, ata_reference()), indent=1) + '\n', encoding='utf-8')
     rows = sorted(p.relative_to(dest).as_posix() for p in dest.rglob('*') if p.is_file() and p.name != 'RUNNER_SHA256SUMS_F160.txt')
     (dest / 'RUNNER_SHA256SUMS_F160.txt').write_text(''.join(f'{hashlib.sha256((dest / r).read_bytes()).hexdigest()}  {r}\n' for r in rows), encoding='utf-8')
     inv = stage_inventory()['summary']
+    print(f'ported: {", ".join(ported)}')
     print(f'RUNNER ASSEMBLED: {dest} ({len(rows)} files); Q1 {inv["Q1"]} stages ({inv["Q1_new"]} new), Q2 {inv["Q2"]} ({inv["Q2_new"]} new); BINDING_F160.json UNBOUND')
     return 0
 

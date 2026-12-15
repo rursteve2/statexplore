@@ -30,7 +30,7 @@ B1_1_DIGEST = "71e100365d8576a397a3f1da5d30555fb8a5be2f55dcf075d0a46956bace8889"
 SXP = "beta2_multinomial_ill_scaled.sxp"
 SXP_SHA = "32987487fc74f6ba3fd6d04954f51a9842101242c2c3f26aab39da63ca028a35"
 GUIDE = ROOT / "docs" / "v1.4.0" / "manual_acceptance_v1.4.0.md"
-V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) successor cases (tests/test_v150_kit.py)
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) successor cases (tests/test_v150_kit.py)
 
 
 def _digest(contract, drop: tuple[str, ...]) -> str:

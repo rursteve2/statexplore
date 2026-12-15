@@ -99,7 +99,10 @@ cases_v160, 31 checks, no measurement): the v1.6.0 route families (reliability, 
 GLMMadaptive AGHQ, longitudinal) vs the independent PF107-PF115 references shared with ATA-CONTRACT-1.10.0 (embedded in
 v160_data), typed 0.12 records across save / reopen, refusals, reports, educational code; the seven new workspaces and
 an on-page refusal in a real window; D01 stale lineage; P06 power cancellation; the GLMMadaptive runtime;
-shipped-content pin TEACHING_LIBRARY_MANIFEST re-derived for the v1.6.0 teaching library (439 checks, 12 measurements).
+shipped-content pin TEACHING_LIBRARY_MANIFEST re-derived for the v1.6.0 teaching library (439 checks after V16);
+round 2 (workstreams G / I / V merged): + G16 (5: multilevel mediation vs PF117), I16 (4: MI custom contrasts, pooled record
+1.1 and its reader vs PF124), A16 (2: structured AMD validation partitions vs PF125) and W16 (33: every new workspace through
+its real widgets, module cases_v160_gui, references embedded in v160_gui_data) (483 checks, 12 measurements).
 PENDING_CASES lists the reserved cases of workstreams not merged yet (never part of the inventory until
 their checks are added).
 
@@ -334,14 +337,24 @@ INVENTORY: dict[str, list[str]] = {
                                for k in ("result", "typed", "refusal", "report", "edu")]
            + ["V16.gui.workspaces", "V16.gui.fa_refusal", "V16.lineage.stale", "V16.power.cancel",
               "V16.runtime.glmmadaptive"],
+    # round 2 (workstreams G / I / V merged): same data source as ATA-225 / 226 / 227
+    "G16": ["G16.result", "G16.typed", "G16.refusal", "G16.report", "G16.edu"],
+    "I16": ["I16.result", "I16.reader", "I16.display", "I16.refusal"],
+    "A16": ["A16.partitions", "A16.refusal"],
+    # the v1.6.0 workspaces through their real widgets (cases_v160_gui; real display for the kit of record)
+    "W16": ["W16.fixtures", "W16.scale.score_confirm", "W16.scale.refusal", "W16.rel.alpha",
+            "W16.rel.refusal", "W16.rel.edu_fresh", "W16.rel.switch_discards", "W16.agree.kappa",
+            "W16.agree.icc_plot", "W16.agree.refusal", "W16.fa.pca", "W16.fa.efa_heatmap",
+            "W16.fa.compare_select", "W16.mixed.guided_preview", "W16.mixed.fit", "W16.mixed.typed",
+            "W16.mixed.free_form", "W16.long.fit", "W16.long.typed", "W16.long.refusal",
+            "W16.power.planning", "W16.power.sim", "W16.power.cancel", "W16.power.refusal",
+            "W16.power.code", "W16.med.within_between", "W16.med.refusal", "W16.amd.search",
+            "W16.amd.refusal", "W16.amd.transfer", "W16.mi.contrast", "W16.mi.contrast_refusal",
+            "W16.mi.contrast_switch"],
 }
 # SX-ACC-1.6.0-1: cases reserved for workstreams not merged when the contract was written. NOT part of INVENTORY / CASE_ORDER
 # (a reserved case can never be required or pass); a later contract revision adds the case module, its data and its ids.
-PENDING_CASES: dict[str, str] = {
-    "G16": "workstream G mediation / moderation (M01-M05): result vs native reference, refusals, GUI, education, report",
-    "I16": "workstream I multiple imputation extensions (I01-I08): two-level plans, pooled LMM, design-aware MI, refusals",
-    "A16": "workstream V AMD validation extensions (V01-V04): grouped CV, leakage adverse controls, refusals",
-}
+PENDING_CASES: dict[str, str] = {}     # round 2: G16 / I16 / A16 are real cases (workstreams G / I / V merged)
 MEASUREMENTS: dict[str, list[str]] = {
     "60": ["60.cancel_latency_s"],
     "61": ["61.load_s", "61.identity_cold_s", "61.identity_warm_ms", "61.search_wall_s", "61.peak_memory_mb"],
@@ -349,7 +362,7 @@ MEASUREMENTS: dict[str, list[str]] = {
     "B1": ["B1.replay_direct_s", "B1.replay_source_s"],
 }
 CASE_ORDER = ["D", "I", "55", "56", "57", "58", "59", "60", "61", "A3", "A5", "A6", "A7", "B1", "B2", "B3", "F1",
-              "C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16"]
+              "C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16"]
 # SX-ACC-1.5.0-1: cases that only a REAL Windows display can satisfy (offscreen: every check BLOCKED, never a PASS)
 REAL_DISPLAY_CASES = ["N1"]
 # SX-ACC-1.5.0-1 pins of shipped content (re-derived from the source tree by tests/test_v150_kit.py); SX-ACC-1.5.1-1:
@@ -358,7 +371,8 @@ REAL_DISPLAY_CASES = ["N1"]
 # SX-ACC-1.6.0-1: the v1.6.0 teaching library (workstreams B-F, H lessons / exercises; ifix PF127 registry); the v1.5.1 pin was
 # 3a05b2a6056388061627f5934133469e2e1123a7ce4f3f7c15bbd3a13f6e06ca. RE-DERIVE (tests/test_v150_kit.py) whenever the library changes
 # before the freeze (workstreams G / I / V add lessons).
-TEACHING_LIBRARY_MANIFEST = "12006e9083688bf33fbc5ee7bb456ecbdb4d1b20365b1c468b5822921709dbb9"   # file_digest(manifest.json)
+# round 2 (G / I / V merged, 2026-12-15): re-derived again; the round-1 v1.6 pin was 12006e9083688bf33fbc5ee7bb456ecbdb4d1b20365b1c468b5822921709dbb9
+TEACHING_LIBRARY_MANIFEST = "0b74b935768c29c5e600bda065e563163a6a2037b6e02f51557df578142b6c4d"   # file_digest(manifest.json)
 SIM_REPLAY_SHA256 = "a5faf641b2ce252df7257ff1d4036f09dd674a12c2f038d68beb1afc2d119717"   # cases_v150.sim_digest()
 # which pinned fixtures each case consumes (explicit policy): a run verifies and stages exactly the union for the
 # requested cases - all ten for a full run - and a case can only open a fixture that was verified and staged
@@ -389,6 +403,10 @@ CASE_FIXTURES: dict[str, list[str]] = {
     "N1": [],                                  # generated by native_suite on the real display
     "X151": [],                                # synthetic data built in the case + V15-PF02 embedded in v150_data
     "V16": [],                                 # PF107-PF115 inputs / references embedded in v160_data (pinned there)
+    "G16": [],                                 # PF117 embedded in v160_data
+    "I16": [],                                 # PF124 embedded in v160_data
+    "A16": [],                                 # PF125 embedded in v160_data
+    "W16": [],                                 # PF105-PF125 extracts embedded in v160_gui_data + v160_data; MI data generated (g15)
 }
 
 

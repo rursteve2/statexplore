@@ -35,3 +35,17 @@ ATA-224,ATA-224.n,REF:pf115_expected_oracle.json,exact,analysed rows (EXACT)
 ATA-224,ATA-224.beta,REF:pf115_expected_oracle.json,cf:1e-4,centred quadratic growth coefficients vs the analytic oracle (PAR)
 ATA-224,ATA-224.se,REF:pf115_expected_oracle.json,rel:1e-3,growth coefficient SEs (rel 1e-3)
 ATA-224,ATA-224.refusal,EXACT:l07.time.undeclared,exact,"time without declared units refused with id, reason and alternative"
+ATA-225,ATA-225.typed,EXACT:sx-typed-result/0.12|M01,exact,M01 typed record
+ATA-225,ATA-225.routes,EXACT:M01.med111.fixed.within,exact,exact route id (within)
+ATA-225,ATA-225.paths_m,REF:pf117_expected.json,cf:1e-4,mediator equation within / between paths vs the independent oracle (PAR)
+ATA-225,ATA-225.paths_y,REF:pf117_expected.json,cf:1e-4,outcome equation paths vs the independent oracle (PAR)
+ATA-225,ATA-225.se,REF:pf117_expected.json,rel:1e-3,SEs (rel 1e-3)
+ATA-225,ATA-225.indirect,REF:pf117_expected.json,cf:1e-4,level-specific indirect effects (PAR)
+ATA-225,ATA-225.n,REF:pf117_expected.json,exact,observations (EXACT)
+ATA-225,ATA-225.refusal,EXACT:m01.conflated_levels,exact,"conflated within / between levels refused with id, reason and alternative"
+ATA-226,ATA-226.schema,EXACT:sx-mi-pooled-result/1.1,exact,pooled record schema 1.1
+ATA-226,ATA-226.contrasts,REF:pf124_expected.csv,cf:1e-10,"custom contrasts: pooled estimate, variances, df, FMI, statistic vs the native oracle (CF)"
+ATA-226,ATA-226.holm,REF:pf124_expected.csv,cf:1e-10,Holm-adjusted p (CF)
+ATA-226,ATA-226.refusal,EXACT:i07.contrast.route,exact,a route without a coefficient vector: contrasts refused with its id
+ATA-227,ATA-227.partitions,REF:pf125_folds_binary_cluster.csv,exact,cluster-grouped test rows of every part = the committed independent partition (EXACT)
+ATA-227,ATA-227.refusal,EXACT:v02.cv.leakage,exact,row-level split of clustered data refused (leakage) before any split
