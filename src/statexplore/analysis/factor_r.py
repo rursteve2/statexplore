@@ -126,11 +126,11 @@ sx_fa_projgrad <- function(f, psi, R, m, h = 1e-6, lower = 0.005) {
     (f(a, R, m) - f(b, R, m)) / (2 * h) }, numeric(1))
   if (all(is.na(g))) 0 else max(abs(g), na.rm = TRUE)
 }
-sx_fa_extract <- function(R, m, fm, n) {
+sx_fa_extract <- function(R, m, fm, n, max_iter = 1000) {
   p <- ncol(R)
   args <- list(r = R, nfactors = m, n.obs = if (is.na(n)) NA else n, fm = fm, rotate = "none", SMC = TRUE,
                warnings = TRUE, scores = "none")
-  if (fm == "pa") { args$min.err <- 1e-6; args$max.iter <- 1000 }
+  if (fm == "pa") { args$min.err <- 1e-6; args$max.iter <- max_iter }
   q <- sx_fa_quiet(do.call(psych::fa, args))
   f <- q$value
   L <- unclass(f$loadings); L <- matrix(as.numeric(L), p, m)
@@ -139,7 +139,7 @@ sx_fa_extract <- function(R, m, fm, n) {
   if (fm == "pa") {
     iters <- length(f$communality.iterations)
     if (any(grepl("maximum iteration exceeded", q$messages, fixed = TRUE))) {
-      conv <- FALSE; why <- sprintf("principal-axis iterations reached the limit (1000) before the change of the sum of communalities fell below 1e-6")
+      conv <- FALSE; why <- sprintf("principal-axis iterations reached the limit (%d) before the change of the sum of communalities fell below 1e-6", max_iter)
     }
     res <- R - L %*% t(L); obj <- sum(res[lower.tri(res)]^2)
   } else {
@@ -193,7 +193,7 @@ sx_fa_reorient <- function(P, Phi) {
   o <- order(-colSums(P^2)); P <- P[, o, drop = FALSE]; Phi <- Phi[o, o, drop = FALSE]
   list(P = P, Phi = Phi, signs = s, order = o)
 }
-sx_fa_rotate <- function(L, method, seed = 1606, n_starts = 50, starts = NULL) {
+sx_fa_rotate <- function(L, method, seed = 1606, n_starts = 50, starts = NULL, maxit = 2000) {
   m <- ncol(L); p <- nrow(L)
   if (m < 2 || method == "none") {
     ro <- sx_fa_reorient(L, diag(m))
@@ -217,8 +217,8 @@ sx_fa_rotate <- function(L, method, seed = 1606, n_starts = 50, starts = NULL) {
   if (is.null(starts)) starts <- sx_fa_starts(m, n_starts, seed)
   att <- lapply(seq_along(starts), function(i) {
     q <- tryCatch(sx_fa_quiet(if (spec[[3]])
-      GPArotation::GPFRSoblq(L, Tmat = starts[[i]], normalize = TRUE, method = spec[[1]], methodArgs = spec[[2]])
-      else GPArotation::GPFRSorth(L, Tmat = starts[[i]], normalize = TRUE, method = spec[[1]], methodArgs = spec[[2]])),
+      GPArotation::GPFRSoblq(L, Tmat = starts[[i]], normalize = TRUE, method = spec[[1]], methodArgs = spec[[2]], maxit = maxit)
+      else GPArotation::GPFRSorth(L, Tmat = starts[[i]], normalize = TRUE, method = spec[[1]], methodArgs = spec[[2]], maxit = maxit)),
       error = function(e) NULL)
     if (is.null(q)) return(list(start = i - 1, f = NA_real_, converged = FALSE, iterations = NA_integer_, fit = NULL,
                                 note = "error"))
