@@ -926,7 +926,17 @@ def _resid_lines(ds, m: MB.StructuredModel, des: MB.Design, o: Any, eng: str) ->
               "sx_conv <- sx_conv_nlme(sx_fit)", "sx_bic_n <- nrow(sx_d)"]
     else:  # lme
         b = m.random[0]
-        inner = " + ".join(["1"] + [MB._r_tok(sl, a) for sl in b.slopes])
+        # nlme does not evaluate function calls of the random formula in the formula's environment: growth-basis
+        # slopes enter as prepared columns (sx_rs<k>) and the random-effect names are restored afterwards
+        rcols, rnames = [], ["(Intercept)"]
+        for k_, sl in enumerate(b.slopes, 1):
+            if LB.is_growth(sl.tf):
+                L.append(f"sx_d$sx_rs{k_} <- {MB._r_tok(sl, lambda v: 'sx_d$' + a(v))}")
+                rcols.append(f"sx_rs{k_}")
+            else:
+                rcols.append(MB._r_tok(sl, a))
+            rnames.append(MB._r_tok(sl, a))
+        inner = " + ".join(["1"] + rcols)
         if b.slopes and not b.correlated:
             rf = f"list(sx_g1 = nlme::pdDiag(~ {inner}))"
         else:
@@ -937,7 +947,7 @@ def _resid_lines(ds, m: MB.StructuredModel, des: MB.Design, o: Any, eng: str) ->
               "sx_fit <- sx_fit_fun(sx_d)",
               "sx_beta <- nlme::fixef(sx_fit); sx_V <- as.matrix(stats::vcov(sx_fit))",
               "sx_Gm <- unclass(nlme::getVarCov(sx_fit)); sx_Gm <- matrix(as.numeric(sx_Gm), nrow(sx_Gm), "
-              "dimnames = list(colnames(sx_Gm), colnames(sx_Gm))); sx_G <- list(sx_Gm)",
+              f"dimnames = list({r_vec(rnames)}, {r_vec(rnames)})); sx_G <- list(sx_Gm)",
               "sx_sigma2 <- sx_fit$sigma^2",
               "sx_phi <- as.numeric(stats::coef(sx_fit$modelStruct$corStruct, unconstrained = FALSE))",
               ("sx_S <- sx_sigma2 * sx_phi^abs(outer(seq_along(sx_tlev), seq_along(sx_tlev), \"-\"))" if s == "ar1" else
