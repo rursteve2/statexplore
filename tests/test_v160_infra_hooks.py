@@ -92,6 +92,18 @@ def test_HOOKS_gui_sections_insert_after_anchor(fake_modules):
         ext.sections(base)
 
 
+def test_HOOKS_gui_page_may_anchor_after_a_page_of_a_later_module(fake_modules):
+    # integration (v16/long + v16/mixed): ws_long anchors after ws_mixed's page although ws_long is discovered first
+    P = ext.PageEntry
+    fake_modules(_mod("ws_a", GUI_PAGES=[P("Child", "x:y", "Parent")]),
+                 _mod("ws_b", GUI_PAGES=[P("Parent", "x:y", "Analysis Builder")]))
+    base = ["Dashboard", "Analysis Builder", "Reports"]
+    assert ext.sections(base) == ["Dashboard", "Analysis Builder", "Parent", "Child", "Reports"]
+    fake_modules(_mod("ws_a", GUI_PAGES=[P("X", "x:y", "Y")]), _mod("ws_b", GUI_PAGES=[P("Y", "x:y", "X")]))
+    with pytest.raises(ext.ExtensionError, match="unknown section"):
+        ext.sections(base)                        # a cycle is never placed
+
+
 def test_HOOKS_real_consumers_include_extension_refusals():
     # every D01-D04 refusal / flag id of the roster (workstream A) is declared and resolvable through the registry
     import csv

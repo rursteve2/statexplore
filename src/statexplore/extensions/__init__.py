@@ -150,17 +150,27 @@ def pages() -> list[PageEntry]:
 
 
 def sections(base: list[str]) -> list[str]:
-    """`base` workspace titles with every extension page inserted after its anchor (in module order)."""
+    """`base` workspace titles with every extension page inserted after its anchor (in module order). A page may anchor
+    after another extension page: pages are placed in passes, each pass in module order, until all are placed."""
     out = list(base)
-    for p in pages():
-        if p.title in out:
-            raise ExtensionError(f"GUI_PAGES: page {p.title!r} collides with an existing section")
-        if p.after not in out:
+    titles = {q.title for q in pages()}
+    pending = list(pages())
+    while pending:
+        placed = []
+        for p in pending:
+            if p.title in out:
+                raise ExtensionError(f"GUI_PAGES: page {p.title!r} collides with an existing section")
+            if p.after not in out:
+                continue
+            i = out.index(p.after) + 1
+            while i < len(out) and out[i] in titles and out[i] != p.title:
+                i += 1                                # several pages after one anchor keep their placement order
+            out.insert(i, p.title)
+            placed.append(p)
+        if not placed:
+            p = pending[0]
             raise ExtensionError(f"GUI_PAGES: page {p.title!r} anchors after unknown section {p.after!r}")
-        i = out.index(p.after) + 1
-        while i < len(out) and out[i] in {q.title for q in pages()} and out[i] != p.title:
-            i += 1                                    # several pages after one anchor keep their module order
-        out.insert(i, p.title)
+        pending = [p for p in pending if p not in placed]
     return out
 
 
