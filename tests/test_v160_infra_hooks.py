@@ -98,7 +98,10 @@ def test_HOOKS_real_consumers_include_extension_refusals():
     roster = ROOT / "docs/v1.6.0/binding/ROUTE_ROSTER.csv"
     ids = {r["refusal_or_flag_id"] for r in csv.DictReader(roster.open(encoding="utf-8"))
            if r["workstream"] == "A" and r["refusal_or_flag_id"] and r["family_id"].startswith("D")}
-    assert len(ids) == 20
+    # 20 roster D-ids + the 6 ids infra introduced, appended to the roster by infra2 (docs/v1.6.0/WS_INFRA2_NOTES.md)
+    added = {"d01.derive.unknown_source", "d01.derive.cancelled", "d02.score.invalid_definition",
+             "d02.score.inconsistent_scoring", "d02.score.all_missing_item", "d03.reshape.invalid_spec"}
+    assert len(ids) == 26 and added <= ids
     for rid in ids:
         assert reg.refusal_id(rid) == rf.lookup(rid).reason and rf.lookup(rid).alternative
     with pytest.raises(reg.RegistryError):

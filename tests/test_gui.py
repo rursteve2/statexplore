@@ -26,7 +26,12 @@ def window(qtbot, tmp_path, monkeypatch):
 
 
 def test_sidebar_sections(window):
-    assert window.sidebar.count() == len(SECTIONS) == 19   # v1.5: + Missing Data & Imputation (migui), + Teaching Studio 2.0; v1.1: + Survey Analysis, R Console; alpha.3: + Research Design; alpha.4: + Guided Assistant, Visualization Studio, Statistical Screening
+    # v1.6.0 INT-160-02: the "== 19" pin is superseded by tests/test_v160_infra2_gui_inventory.py; kept here as the
+    # historical check of the inherited subset (19 sections, unchanged, in order) next to the registered workspaces.
+    from statexplore import extensions as _ext
+    _registered = {p.title for p in _ext.pages()}
+    assert window.sidebar.count() == len(SECTIONS) == 19 + len(_registered)
+    assert len([s for s in SECTIONS if s not in _registered]) == 19   # v1.5: + Missing Data & Imputation (migui), + Teaching Studio 2.0; v1.1: + Survey Analysis, R Console; alpha.3: + Research Design; alpha.4: + Guided Assistant, Visualization Studio, Statistical Screening
     for i, name in enumerate(SECTIONS):
         window.sidebar.setCurrentRow(i)
         assert window.stack.currentIndex() == i

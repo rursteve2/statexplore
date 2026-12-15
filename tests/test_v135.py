@@ -25,6 +25,10 @@ from statexplore.core.importers import import_file
 
 FX = Path(__file__).parent / "fixtures" / "v135"
 FX4 = Path(__file__).parent / "fixtures" / "v134"
+# v1.6.0 OWN-160-14: the v1.3.4 fixtures carry a third-party user-folder name in their stored import path;
+# this test reads the sanitized replacements (tests/fixtures/v160/OWN160_14_sanitized, identical except that
+# path prefix). The originals stay only for the acceptance-kit pins.
+SAN = Path(__file__).parent / "fixtures" / "v160" / "OWN160_14_sanitized"
 LN10 = math.log(10)
 
 
@@ -295,7 +299,7 @@ def test_gui_table_sorts_adjusted_p_and_log10_by_log_tail(qtbot):
 def _52d():
     from statexplore.core.project import Project
 
-    p = Project.open(FX4 / "StatExplore_Test52D_Persistence.sxp")
+    p = Project.open(SAN / "StatExplore_Test52S_Persistence.sxp")
     return p, next(r for r in p.searches if r.id == "ea77ac2fedc4")
 
 
@@ -795,7 +799,7 @@ def test_scope_edge_cases():
 def _p50():
     from statexplore.core.project import Project
 
-    p = Project.open(FX4 / "StatExplore_Test50_Reproducibility.sxp")
+    p = Project.open(SAN / "StatExplore_Test50S_Reproducibility.sxp")
     return p, p.searches[0]
 
 

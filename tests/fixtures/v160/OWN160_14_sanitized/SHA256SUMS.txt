@@ -1,0 +1,2 @@
+120f3e93f3f5aa2840725b5698030c2c08c28334cc2c6355daf761cd82dd6d9d  ./StatExplore_Test50S_Reproducibility.sxp
+e2ed978d6628461f184511ec4a7b5aa19e5cdf1560709f139da9580dc5eda856  ./StatExplore_Test52S_Persistence.sxp

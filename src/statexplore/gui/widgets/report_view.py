@@ -122,15 +122,17 @@ class ReportDialog(QDialog):
         return self.report.text() if k == self.ALL else self.report.sections.get(k, "")
 
     def export_text(self) -> str:
-        """The exported text: the same sections, rendered in the export profile (A11: v1.4 number text unless the user
-        opted in to the display precision for exports; never the exact view)."""
+        """The exported text: the same sections, rendered in the export profile (v1.6.0 INT-160-01: the X01 report
+        profile by default; the v1.4 text only as the user's warned legacy choice, warning first; never the exact
+        view)."""
         from ...core import numfmt
 
-        with numfmt.export_profile():
+        with numfmt.export_profile() as warning:
             rep_x = rep.render(self.result, self.level.currentData(), self.style_box.currentData(),
                                typed=self.typed, dataset=self.dataset)
         k = self.section.currentText()
-        return rep_x.text() if k == self.ALL else f"{k}\n\n{rep_x.sections.get(k, '')}"
+        body = rep_x.text() if k == self.ALL else f"{k}\n\n{rep_x.sections.get(k, '')}"
+        return f"{warning}\n\n{body}" if warning else body
 
     def _show_section(self, *_) -> None:
         self.text.setPlainText(self.shown_text())

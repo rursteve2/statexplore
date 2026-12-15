@@ -90,6 +90,11 @@ IMPLEMENT roster row with an id) is `core.refusals.Flag(id, detail)` attached to
 `PageEntry.factory` is called with the `AppState`. The page appears in the sidebar and Go menu after its anchor;
 `SECTIONS.index(title)` works as for built-in pages. Pages follow the inherited patterns: capture
 `AppState.context()` at request time and drop stale completions; disabled controls show `refusal_note` lines with ids.
+The GUI inventory is versioned (INT-160-02): `tests/test_v160_infra2_gui_inventory.py` requires the inherited 19
+sections unchanged and in order plus exactly the GUI_PAGES titles at their anchors, so a registered page needs no
+test edit. Do not anchor right after "Dataset Explorer" (an inherited test pins "Guided Assistant" directly after it).
+Registered so far: "Scale Development" (infra, after "Exploratory Data Analysis"). Every page sits in the main stack,
+so its minimum width counts for the window: run `tests/test_a6_gui.py` (window must fit 1093 x 614 at 125 %).
 
 ## Still shared (coordinate through the integrator)
 

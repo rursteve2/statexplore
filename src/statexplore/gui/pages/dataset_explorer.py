@@ -53,10 +53,10 @@ class DatasetExplorerPage(QWidget):
         self.tabs.addTab(self._build_derived(), "Derived && Filters")
         self.missing_view = QTextBrowser()
         self.tabs.addTab(self.missing_view, "Missing data")
-        from .scale import ScalePage           # v1.6.0 D02 scale scoring (definition, audit preview, confirm)
+        from .scale import ScaleShortcut       # v1.6.0 D02: shortcut to the Scale Development workspace (INT-160-02)
 
-        self.scale_page = ScalePage(state)
-        self.tabs.addTab(self.scale_page, "Scale scoring")
+        self.scale_shortcut = ScaleShortcut(state)
+        self.tabs.addTab(self.scale_shortcut, "Scale scoring")
         layout = QVBoxLayout(self)
         self.title = QLabel("No dataset loaded")
         self.title.setObjectName("pageTitle")

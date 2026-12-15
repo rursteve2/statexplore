@@ -13,7 +13,7 @@ import os
 import shutil
 import subprocess
 from itertools import combinations
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import numpy as np
 import pandas as pd
@@ -25,6 +25,10 @@ from statexplore.core.importers import import_file
 
 FX = Path(__file__).parent / "fixtures" / "v134"
 REF = FX / "reference"
+# v1.6.0 OWN-160-14: the v1.3.4 fixtures carry a third-party user-folder name in their stored import path;
+# this test reads the sanitized replacements (tests/fixtures/v160/OWN160_14_sanitized, identical except that
+# path prefix). The originals stay only for the acceptance-kit pins.
+SAN = Path(__file__).parent / "fixtures" / "v160" / "OWN160_14_sanitized"
 
 
 def fx(name: str):
@@ -626,7 +630,7 @@ def test_52d_partial_search_resumable_with_reason_states():
     from statexplore.core.derive import FilterSpec
 
     work = Path(os.environ.get("TEMP", "."))
-    p = Project.open(FX / "StatExplore_Test52D_Persistence.sxp")
+    p = Project.open(SAN / "StatExplore_Test52S_Persistence.sxp")
     run = next(r for r in p.searches if r.id == "ea77ac2fedc4")
     # v1.3.5 (AUD134-03): its rows were fitted under fit rules 3, so it is no longer resumable (reason shown)
     assert run.status == "partial" and run.n_done == 5 and run.total == 15 and not run.resumable
@@ -654,7 +658,7 @@ def test_52d_resume_continues_same_search_to_15(tmp_path):
     from statexplore.discovery import engine
 
     src = tmp_path / "p.sxp"
-    shutil.copy(FX / "StatExplore_Test52D_Persistence.sxp", src)
+    shutil.copy(SAN / "StatExplore_Test52S_Persistence.sxp", src)
     p = Project.open(src)
     run = next(r for r in p.searches if r.id == "ea77ac2fedc4")
     first5 = {r["idx"]: (r["loglik"], r["p"]) for r in run.rows}
@@ -739,7 +743,7 @@ def test_audit_record_roundtrip_and_refusals(tmp_path):
     from statexplore.core.project import Project
     from statexplore.export.audit import AuditError, read_audit, validate_record, write_audit
 
-    p = Project.open(FX / "StatExplore_Test52D_Persistence.sxp")
+    p = Project.open(SAN / "StatExplore_Test52S_Persistence.sxp")
     run = next(r for r in p.searches if r.id == "ea77ac2fedc4")
     files = write_audit(run, p.dataset, tmp_path)
     rec = read_audit(files[0])
@@ -749,7 +753,11 @@ def test_audit_record_roundtrip_and_refusals(tmp_path):
     assert len(rec["candidates"]) == 5
     assert rec["data"]["current_context"]["source_file"] == "StatExplore_Test51F_Null_13.csv"
     txt = files[0].read_text(encoding="utf-8")
-    assert "vivi_" not in txt and "NaN" not in txt and "Infinity" not in txt
+    # OWN-160-14: the identifier literal is gone from this file and the fixture is the sanitized copy; the privacy
+    # check is now that no folder of the stored import path (read from the fixture) reaches the audit, raw or escaped
+    folder = str(PureWindowsPath(p.dataset.source.path).parent)
+    assert len(folder) > 3 and folder not in txt and folder.replace("\\", "\\\\") not in txt
+    assert "NaN" not in txt and "Infinity" not in txt
     assert "audit report" in files[1].read_text(encoding="utf-8")
     bad = dict(rec)
     del bad["candidates"]
@@ -758,6 +766,13 @@ def test_audit_record_roundtrip_and_refusals(tmp_path):
     with pytest.raises(AuditError):
         validate_record({"schema": "other"})
     assert write_audit(run, p.dataset, tmp_path)[0].read_text(encoding="utf-8").count('"id": "ea77ac2fedc4"') == 1
+    # the inherited check, unchanged, on the ORIGINAL v1.3.4 fixture (kept for the kit pins): the user folder of its
+    # stored import path is not in the audit text (the folder name is read from the fixture, never written here)
+    p0 = Project.open(FX / "StatExplore_Test52D_Persistence.sxp")
+    user = PureWindowsPath(p0.dataset.source.path).parts[2]
+    assert len(user) >= 3 and user.lower() != "users"
+    run0 = next(r for r in p0.searches if r.id == "ea77ac2fedc4")
+    assert user not in write_audit(run0, p0.dataset, tmp_path)[0].read_text(encoding="utf-8")
 
 
 # ---- V134-014: educational code --------------------------------------------------------------------------------------
@@ -787,9 +802,9 @@ def test_v133_projects_open_as_labelled_history(tmp_path):
     from statexplore.core.project import Project
     from statexplore.discovery import engine
 
-    for name in ("StatExplore_Test50_Reproducibility.sxp", "StatExplore_Test52D_Persistence.sxp"):
+    for name in ("StatExplore_Test50S_Reproducibility.sxp", "StatExplore_Test52S_Persistence.sxp"):
         src = tmp_path / name
-        shutil.copy(FX / name, src)
+        shutil.copy(SAN / name, src)
         p = Project.open(src)
         assert p.searches and all(r.grammar == 2 for r in p.searches)
         for r in p.searches:
@@ -799,5 +814,5 @@ def test_v133_projects_open_as_labelled_history(tmp_path):
         q = Project.open(src)
         assert [r.id for r in q.searches] == [r.id for r in p.searches]
         assert [len(r.rows) for r in q.searches] == [len(r.rows) for r in p.searches]
-    p50 = Project.open(tmp_path / "StatExplore_Test50_Reproducibility.sxp")
+    p50 = Project.open(tmp_path / "StatExplore_Test50S_Reproducibility.sxp")
     assert p50.searches[0].signature.startswith("86f2c8977182b627")

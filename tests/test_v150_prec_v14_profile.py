@@ -28,6 +28,7 @@ def _restore():
     yield
     nf.set_policy(old)
     nf.set_exact_view(False)
+    nf.set_export_legacy(False)
 
 
 @pytest.fixture(scope="module")
@@ -81,16 +82,21 @@ def test_A11_v14_profile_build_html_and_report_text(qapp, pol):
 
 @pytest.mark.parametrize("pol", POLICIES)
 def test_A11_word_export_text_unchanged_by_display_policy(qapp, tmp_path, pol):
+    # Superseded default (v1.6.0 INT-160-01): the v1.4 golden is now the reference of the explicit, warned LEGACY
+    # rendering; the new default is tests/test_v160_infra2_x01_export.py::test_X01_INT_160_01_word_default_is_report_profile_golden.
+    # Only change here: the legacy choice is made explicitly and its warning paragraph is the one added paragraph.
     from docx import Document
 
     from statexplore.export import exporters
 
     nf.set_policy(pol)
     nf.set_exact_view(True)
+    nf.set_export_legacy(True, acknowledged=True)
     p = tmp_path / "x.docx"
     exporters.write_docx(_synthetic(), {}, p)
     doc = Document(str(p))
-    assert [para.text for para in doc.paragraphs] == GOLD["docx_paragraphs"]
+    assert [para.text for para in doc.paragraphs] == \
+        GOLD["docx_paragraphs"][:2] + [nf.LEGACY_WARNING] + GOLD["docx_paragraphs"][2:]
     assert [[c.text for c in row.cells] for t in doc.tables for row in t.rows] == GOLD["docx_cells"]
 
 
@@ -108,10 +114,13 @@ def test_A11_word_export_opt_in_uses_display_policy(qapp, tmp_path):
 
 
 def test_A11_pdf_export_uses_v14_html(qapp, tmp_path, monkeypatch):
+    # Superseded default (v1.6.0 INT-160-01): v1.4 HTML only under the explicit, warned legacy choice; the new default
+    # is tests/test_v160_infra2_x01_export.py::test_X01_INT_160_01_pdf_html_and_report_text_default.
     from statexplore.export import exporters
     from statexplore.gui import result_view
 
     nf.set_policy(Policy(mode="fixed", decimals=1))     # first: a policy change re-renders other live views
+    nf.set_export_legacy(True, acknowledged=True)
     seen = []
     real = result_view.build_html
 

@@ -109,10 +109,28 @@ def test_docx_and_pdf(project_with_results, tmp_path, qtbot):
     assert "Interpretation." in text and "Linear regression" in text
     cells = [c.text for t in doc.tables for row in t.rows for c in row.cells]
     est = next(t for t in proj.results[0].tables if t.name == "Coefficients").rows[0][1]
-    assert f"{est:.3f}" in cells
+    # v1.6.0 INT-160-01 superseded the v1.4 default pin: the default is the X01 report profile (the cell states the
+    # stored estimate within half a unit of its last digit, exact decimal check); the v1.4 text f"{est:.3f}" is
+    # asserted unchanged below for the explicit, warned legacy rendering.
+    from decimal import Decimal
+
+    coef = next(t for t in doc.tables if [c.text for c in t.rows[0].cells][:2] == ["term", "estimate"])
+    shown = coef.rows[1].cells[1].text
+    unit = Decimal(10) ** Decimal(shown).as_tuple().exponent
+    assert abs(Decimal(shown) - Decimal(est)) <= unit / 2
     assert len(doc.inline_shapes) >= 1
     pdf = (folder / "statexplore_report.pdf").read_bytes()
     assert pdf[:4] == b"%PDF" and len(pdf) > 20_000
+    from statexplore.core import numfmt
+
+    numfmt.set_export_legacy(True, acknowledged=True)
+    try:
+        folder = exporters.export(proj, [r.id for r in proj.results], tmp_path / "legacy", {"docx"})[-1].parent
+    finally:
+        numfmt.set_export_legacy(False)
+    doc = Document(str(folder / "statexplore_report.docx"))
+    assert f"{est:.3f}" in [c.text for t in doc.tables for row in t.rows for c in row.cells]
+    assert numfmt.LEGACY_WARNING in [p.text for p in doc.paragraphs]
 
 
 @pytest.mark.r

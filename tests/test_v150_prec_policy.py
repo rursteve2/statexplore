@@ -333,8 +333,16 @@ def test_A11_v14_profile_and_export_profile_flags():
     with nf.v14_profile():
         assert nf.v14_active() is True
     assert nf.v14_active() is False
+    # Superseded default (v1.6.0 INT-160-01): export_profile() gives the v1.4 text only under the explicit, warned
+    # legacy choice (new default: tests/test_v160_infra2_x01_export.py); the opt-in assertion below is unchanged.
+    nf.set_export_legacy(True, acknowledged=True)
+    try:
+        with nf.export_profile():
+            assert nf.v14_active() is True
+    finally:
+        nf.set_export_legacy(False)
     with nf.export_profile():
-        assert nf.v14_active() is True
+        assert nf.v14_active() is False
     nf.set_policy(replace(DEF, apply_to_exports=True))
     with nf.export_profile():
         assert nf.v14_active() is False

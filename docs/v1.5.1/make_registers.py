@@ -1486,9 +1486,15 @@ OWNER_RATIFICATION = {
                    "PARTIAL: new separately versioned derivatives built and independently verified, not yet published "
                    "(docs/v1.6.0/closeout/privacy/); the tracked repository fixtures, the source ZIPs and git history "
                    "still carry the identifier (owner decision needed, " + CLOSEOUT + ")"),
-    "INT-151-12": ("NOT_COVERED_BY_DIRECTIVE", "-", "PROPOSED_PENDING_OWNER_RATIFICATION (the 2026-12-14 directive "
-                   "does not name it)"),
+    "INT-151-12": ("ACCEPTED", "Ratified as recorded (OWN-151-07, 2026-12-14; not named in the OWN-151-06 "
+                   "directive).", "none: README version identity after publication as recorded (SUPERSEDED_TESTS.md)"),
 }
+# OWN-151-07 (owner decision in chat, 2026-12-14): the four items the OWN-151-06 directive did not name are ratified as
+# recorded. Items ratified by a decision other than OWN-151-06 name it here (evidence column).
+OWN_151_07_SOURCE = ("owner decision given in chat on 2026-12-14, recorded as OWN-151-07 in "
+                     "docs/v1.6.0/OWNER_DECISIONS_CHAT.md")
+RATIFIED_BY = {"INT-151-12": "OWN-151-07"}
+OWN_151_07_ITEMS = ("INT-151-12", "SX151-PRIV-OBS-01", "SX151-KL-01", "SX151-KL-02")
 OWNER_RATIFICATION_EXTRA = [   # defect-register items ratified by the directive (decision register rows of their own)
     ("SX151-EVID-A02", "Evidence packaging deviation (sanitizer 1.0.1 after the build commit)",
      "CONDITIONALLY_ACCEPTED", "Preserve 1.0.1 sanitizer version/ledger, excluded synthetic sample hashes, private "
@@ -1498,6 +1504,17 @@ OWNER_RATIFICATION_EXTRA = [   # defect-register items ratified by the directive
      "PARTIAL: tool identity and the distinction build source / post-build tooling recorded in " + CLOSEOUT + "; "
      "every-depth manifest re-verification of the public derivatives in the closeout privacy verification; private "
      "originals not re-audited member by member (verification limit)"),
+    ("SX151-PRIV-OBS-01", "Owner-derived example in the v1.5.1 build's sanitizer docstring", "ACCEPTED",
+     "Ratified as recorded (accepted as disclosed; fixed after the build: the example is neutral on dev/v151 since "
+     "809c160; no released bytes change).", "none", "OWN-151-07"),
+    ("SX151-KL-01", "v1.5.0 frozen view with a collapsed text level set keeps its descriptor", "ACCEPTED",
+     "Ratified as recorded (known limitation; history immutable).",
+     "none for v1.5.1; v1.6.0 shows a version-aware read-time notice (X01 / CF-27, Missing Data workspace)",
+     "OWN-151-07"),
+    ("SX151-KL-02", "Project table status column outside the MI trust root", "ACCEPTED",
+     "Ratified as recorded (known limitation; availability and displayed status come from the verified manifest).",
+     "none for v1.5.1; v1.6.0 option choice carried forward (CF-28, docs/v1.6.0/closeout/CARRY_FORWARD.md)",
+     "OWN-151-07"),
 ]
 OWNER_DECISIONS = [   # id, date, topic, decision, alternatives / impact, requirement ids, defect ids, evidence
     ("OWN-151-01", "2026-12-13", "Matched performance (G4)",
@@ -1543,6 +1560,12 @@ OWNER_DECISIONS = [   # id, date, topic, decision, alternatives / impact, requir
      "outstanding_status column and docs/v1.6.0/closeout/CLOSEOUT_RECORD_v1.5.1.md). No independent human "
      "certification implied.", "Q06; Q07; Q08", "SX151-EVID-A02; V150-PF17-01; V150-MIGUI-02",
      RATIFICATION_SOURCE),
+    ("OWN-151-07", "2026-12-14", "Ratification of the v1.5.1 items not named in OWN-151-06",
+     "INT-151-12, SX151-PRIV-OBS-01, SX151-KL-01 and SX151-KL-02 are ratified as recorded (per-item dispositions in "
+     "the owner_disposition / owner_conditions columns).",
+     "Records only: no released bytes, tags or assets change; the defect register keeps the publication-time status "
+     "of the three disclosures and names this decision.", "Q08", "SX151-PRIV-OBS-01; SX151-KL-01; SX151-KL-02",
+     OWN_151_07_SOURCE),
 ]
 INTEGRATOR_DEFAULTS = [   # id, topic, decision, alternatives / impact, requirement ids, defect ids, evidence
     ("INT-151-01", "MI set archive schema",
@@ -1839,10 +1862,15 @@ def build_defects(junit) -> list[dict]:
                      "root_cause_id": d["root_cause_id"], "counted_as": d["counted_as"],
                      "adjacent_routes_checked": d["adjacent"], "fix": d["fix"], "regression_tests": J(tests),
                      "independent_oracle": d["oracle"], "red_evidence": d["red"], "green_evidence": d["green"],
-                     "positive_controls": d["positive_controls"], "status": st, "decision_ids": d["decisions"],
+                     "positive_controls": d["positive_controls"], "status": st,
+                     "decision_ids": J(x for x in (d["decisions"], "OWN-151-07" if d["id"] in OWN_151_07_ITEMS else "")
+                                       if x),
                      "residual": d["residual"], "requirement_ids": REQS.get(d["id"], ("", ""))[0],
                      "qualification_pending": (pending(d["stages"]) if st in FIXED_STATES else
-                                               "owner review of the disclosure" if st == "DISCLOSED_PENDING_OWNER_REVIEW"
+                                               "none (owner-ratified as recorded, OWN-151-07, 2026-12-14)"
+                                               if st == "DISCLOSED_PENDING_OWNER_REVIEW" and d["id"] in OWN_151_07_ITEMS
+                                               else "owner review of the disclosure"
+                                               if st == "DISCLOSED_PENDING_OWNER_REVIEW"
                                                else "fix or disposition first" if st in OPEN_STATES else "none"),
                      "source_suite_outcome": outcome(tests, junit)[0], "notes": d["notes"]})
     old = {r["id"]: r for r in read(V150 / "defect_register_v1.5.0.csv")}
@@ -1908,15 +1936,17 @@ def build_decisions() -> list[dict]:
         dated = disp != "NOT_COVERED_BY_DIRECTIVE"
         rows.append({"decision_id": i, "date": DATE, "kind": "INTEGRATOR_DEFAULT", "topic": topic, "decision": dec,
                      "alternatives_and_impact": alt, "requirement_ids": reqs, "defect_ids": dfs,
-                     "evidence": ev + ("; ratification: OWN-151-06" if dated else ""),
+                     "evidence": ev + (f"; ratification: {RATIFIED_BY.get(i, 'OWN-151-06')}" if dated else ""),
                      "status": "PROPOSED_PENDING_OWNER_RATIFICATION", "owner_disposition": disp,
                      "owner_disposition_date": RATIFICATION_DATE if dated else "", "owner_conditions": cond,
                      "outstanding_status": outst})
-    for (i, topic, disp, cond, outst) in OWNER_RATIFICATION_EXTRA:
+    for (i, topic, disp, cond, outst, *by) in OWNER_RATIFICATION_EXTRA:
+        by = by[0] if by else "OWN-151-06"
         rows.append({"decision_id": i, "date": RATIFICATION_DATE, "kind": "OWNER_RATIFICATION (defect register item)",
                      "topic": topic, "decision": "owner disposition of the defect-register item " + i,
                      "alternatives_and_impact": "-", "requirement_ids": "Q08", "defect_ids": i,
-                     "evidence": "OWN-151-06; " + RATIFICATION_SOURCE, "status": disp,
+                     "evidence": f"{by}; " + (RATIFICATION_SOURCE if by == "OWN-151-06" else OWN_151_07_SOURCE),
+                     "status": disp,
                      "owner_disposition": disp, "owner_disposition_date": RATIFICATION_DATE,
                      "owner_conditions": cond, "outstanding_status": outst})
     old = {r["decision_id"]: r for r in read(V150 / "decision_register_v1.5.0.csv")}

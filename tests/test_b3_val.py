@@ -355,8 +355,9 @@ def test_b2_val_o01_generated_r_parses(tmp_path):
 
 @pytest.mark.parametrize("fixture", ["b2_val/beta1_multinomial_bootstrap_validation.sxp",
                                      "pb_val/a7_workflow_b_mmrm_validation.sxp",
-                                     "v134/StatExplore_Test50_Reproducibility.sxp",
-                                     "v134/StatExplore_Test52D_Persistence.sxp"])
+                                     # OWN-160-14: sanitized replacements of the v1.3.4 fixtures (same records)
+                                     "v160/OWN160_14_sanitized/StatExplore_Test50S_Reproducibility.sxp",
+                                     "v160/OWN160_14_sanitized/StatExplore_Test52S_Persistence.sxp"])
 def test_b2_val_o01_historical_records_unchanged_and_pass_the_ledger_and_budget_checks(fixture, tmp_path):
     """Records written by earlier versions (beta.1 / alpha.7 / v1.3.4 producers) are read unchanged and the new
     ledger-status and fit-budget consistency checks raise nothing on them (no execution ledger = nothing to compare)."""

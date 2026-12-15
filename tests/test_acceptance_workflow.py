@@ -44,7 +44,12 @@ def test_final_acceptance_workflow(qtbot, tmp_path, hrs_path, monkeypatch, r_wor
     try:
         step(1, f"PASS: window '{w.windowTitle()}', {w.sidebar.count()} sections")
         from statexplore import __version__
-        assert w.windowTitle() == f"StatExplore {__version__}" and w.sidebar.count() == len(SECTIONS) == 19  # v1.5: + Teaching Studio 2.0, + Missing Data & Imputation (migui)
+        # v1.6.0 INT-160-02: "== 19" superseded by tests/test_v160_infra2_gui_inventory.py; the inherited subset is
+        # still exactly 19 sections (historical check), the rest are GUI_PAGES-registered workspaces.
+        from statexplore import extensions as _ext
+        _registered = {p.title for p in _ext.pages()}
+        assert len([s for s in SECTIONS if s not in _registered]) == 19
+        assert w.windowTitle() == f"StatExplore {__version__}" and w.sidebar.count() == len(SECTIONS) == 19 + len(_registered)  # v1.5: + Teaching Studio 2.0, + Missing Data & Imputation (migui)
 
         w.import_path(str(hrs_path))
         qtbot.waitUntil(lambda: w.state.dataset is not None, timeout=60000)

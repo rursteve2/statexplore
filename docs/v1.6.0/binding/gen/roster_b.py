@@ -166,3 +166,16 @@ Xr("X04.packages_pinned", "new packages pinned, hashed, licensed (PACKAGE_REGIST
 Xr("X04.offline_no_network", "no network/telemetry; offline install-free", "OFFLINE round", I, "", "PF130", "K")
 for g, conf in [("G01", "source/fixture provenance"), ("G02", "cumulative regression vs independent oracles"), ("G03", "real-display frozen GUI, ATA, recovery"), ("G04", "matched performance + new workloads"), ("G05", "actual offline (firewall block, positive control)"), ("G06", "Q1/Q2 exact candidate, separate reviewer"), ("G07", "owner-side review; publication per OWN-160-01"), ("G08", "roadmap/platform boundary (v1.8)")]:
     add(f"{g}.gate", "CORE", conf, "-", "qualification runner F160 / kits", "gate evidence", I, "", "Qualification (no app GUI)", "K", "PF130")
+# ---------------- v1.6.0 infra2 (2026-12-14): refusal / flag ids introduced by workstream A (WS_INFRA_NOTES.md
+# "Refusal / flag ids added beyond the roster"; declared in src/statexplore/extensions/ws_infra.py). Appended last so
+# every earlier row keeps its position.
+from roster_a import G_DER, G_SCALE, G_LONG
+for rid, conf, imp, orc, disp, ref, gui, pf in [
+ ("D01.derive.refuse.unknown_source", "a declared source variable does not exist in the dataset", "core/dataset.py _prepare_derived / core/derive.py", "adverse: unknown source name", X, "d01.derive.unknown_source", G_DER, "PF105"),
+ ("D01.derive.refuse.cancelled", "derivation cancelled (cancel() polled after computing, before installing)", "core/dataset.py add_derived(cancel=)", "cancel probe: no variable or lineage node installed", X, "d01.derive.cancelled", G_DER, "PF105"),
+ ("D02.refuse.invalid_definition", "incomplete or inconsistent scale definition (items, ranges, rule, minimum)", "core/scoring.py ScaleDefinition validation", "adverse definitions", X, "d02.score.invalid_definition", G_SCALE, "PF105"),
+ ("D02.flag.inconsistent_scoring", "items of one scale with inconsistent declared ranges / category sets", "core/scoring.py score() flags", "adverse definitions vs hand-scoring oracle flags", I, "d02.score.inconsistent_scoring", G_SCALE, "PF105"),
+ ("D02.flag.all_missing_item", "an item missing for every respondent", "core/scoring.py score() flags", "adverse rows vs hand-scoring oracle flags", I, "d02.score.all_missing_item", G_SCALE, "PF105"),
+ ("D03.refuse.invalid_spec", "invalid reshape or time-coding spec (rows without key or time, absent-cell declarations that do not match, missing units / origin, unknown time coding)", "core/structure.py long_to_wide / wide_to_long", "adverse specs", X, "d03.reshape.invalid_spec", G_LONG, "PF106"),
+]: add(rid, "CORE", conf, "-" if disp == X else "flag in the audit; result still computed", imp, orc, disp, ref, gui, "A", pf)
+

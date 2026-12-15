@@ -20,7 +20,9 @@ for r in rows:
     out.append(dict(route_id=r[0], family_id=fam, scope=r[1], configuration=r[2], estimand=r[3], primary_r_implementation=r[4], independent_oracle_plan=r[5], planned_disposition=pdisp, refusal_or_flag_id=r[7], gui_surface=r[8], workstream=r[9], pf_campaign=r[10]))
 missing = set(matrix) - covered
 assert not missing, missing
-w = csv.DictWriter(open('/mnt/e/sx_v16_bind/docs/v1.6.0/binding/ROUTE_ROSTER.csv', 'w', encoding='utf-8', newline=''), fieldnames=list(out[0]))
+# output next to gen/ (was the bind worktree's absolute path; infra2 made it relative so any worktree regenerates its own copy)
+OUT = __import__('os').path.join(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))), 'ROUTE_ROSTER.csv')
+w = csv.DictWriter(open(OUT, 'w', encoding='utf-8', newline=''), fieldnames=list(out[0]))
 w.writeheader(); w.writerows(out)
 c = collections.Counter
 print('rows', len(out), 'families', len(covered))
