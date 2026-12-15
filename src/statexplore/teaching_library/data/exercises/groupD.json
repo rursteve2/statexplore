@@ -475,7 +475,7 @@
     "feedback": [
       "No: alpha is not a test of unidimensionality.",
       "Correct: alpha concerns the consistency of the summed items only.",
-      "No: inter-rater agreement is a different question (kappa / ICC, not in this release).",
+      "No: inter-rater agreement is a different question (kappa / ICC: not in StatExplore 1.5; available from 1.6, method.A01 / method.A05).",
       "No: there is no universal threshold, and alpha does not evaluate single items' content."
     ],
     "rationale": "Sijtsma (2009); Cortina (1993): alpha depends on the number of items and inter-item correlations."

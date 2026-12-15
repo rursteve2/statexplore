@@ -184,3 +184,32 @@ predeclared invalid-replicate rule), MCSE 0.0049, z = -0.11 against nominal 0.95
 variance-component ICC ships as implemented (no OWN-160-09 refusal). Raw evidence committed:
 `tests/fixtures/v160/PF110_icc_ba/mc/full_a06.csv` and `mc_full_a06.log` (source snapshot per
 `E:\sx_v160_work\agree\mc_full_commit.txt`).
+
+## Addendum (integration workstream ifix, 2026-12-15): A08 interval, OWN-160-16 — MOVER calibrated, PASS
+- **Decision implemented:** OWN-160-16 (implement a MOVER interval with a new predeclared calibration; ship it if it
+  passes). The variant is pinned in `tests/fixtures/v160/PF110_icc_ba/mc/PROTOCOL.md` amendment 2, committed (c0d215a)
+  BEFORE the production code (7c39fc7) and before the run: Zou (2013), Stat Methods Med Res 22(6):630-642, MOVER
+  (Zou & Donner 2008) applied to the UNCHANGED Bland & Altman (2007) 'true value varies' estimates (bias = mean of all
+  paired differences; sigma2 = max(s2_b, 0) + MSW). Bias t(n - 1) with SE^2 = max(s2_b, 0) sum m_i^2 / N^2 + MSW / N;
+  variance by MOVER of MSB / lambda (chi-square n - 1, approximate for unequal m_i) and (1 - 1/lambda) MSW (chi-square
+  N - n); exact chi-square interval of MSW at the boundary; limits by MOVER of the bias and z SD. Identical to Zou's
+  subject-mean formulation in balanced designs (tested).
+- **Calibration MC-A08-MOVER** (design identical to MC-A08-FULL: 24 subjects, 1-4 paired replicates, seeds 1608001 + r,
+  application route through the R worker from a pinned source snapshot of 7c39fc7, R = 2000, one R process):
+  upper limit coverage **0.9530** (MCSE 0.0049, z = +0.62), lower limit **0.9560** (z = +1.23), 0 withheld ->
+  **PASS** (criterion: both within 3 MCSE, <= 5 % withheld). Informational: bias coverage 0.9450 (z = -1.03); misses
+  split 55 / 39 (upper) and 39 / 49 (lower) below / above. Raw: `mc/full_a08_mover.csv`, log `mc/mc_full_a08_mover.log`.
+- **Shipped:** option `interval` of `agree_ba_repeated`: `mover` (default) | `cluster_bootstrap` (still available,
+  every result flagged `a08.ci.bootstrap_uncalibrated` and the table note says NOT CALIBRATED). MOVER is calibrated only
+  for true_varies: with true_constant / lmm and `interval = mover` the interval is withheld with flag
+  `a08.mover.unverified_method` (point estimates shown); no replicates (N - n < 1) or lambda < 1 -> withheld,
+  `a08.mover.undefined`. New flag ids declared in `extensions/ws_agreement.py`. `values.agreement.interval_method`
+  records the method. Capability text, education code (`edu.agree_ba_repeated`: MOVER code verified in a fresh R at
+  CF 1e-10), lesson `method.A08` (version 2, status supported, Zou references) updated.
+- **Tests:** `tests/test_v160_ifix_a08.py` (numpy oracle of the pinned formulas, Zou balanced formulation, boundary
+  exact chi-square, withheld / flag cases, bootstrap label, fresh-R education code, MC re-scoring from the raw file).
+  Red on dev/v160 884d4d4 (`E:\sx_v160_work\ifix\redgreen\red_baseline_884d4d4.txt`), green on the branch.
+- **Workstream test adjusted (documented):** `tests/test_v160_agree.py::test_A08_cluster_bootstrap_bootfix` now selects
+  `interval = "cluster_bootstrap"` explicitly so its BOOTFIX check keeps covering the bootstrap (the default changed by
+  the owner decision); assertion unchanged. `test_v160_agree_integration.py::test_T04_agreement_route_agrees_in_fresh_R
+  [ba_repeated_varies]` unchanged: with the new default it now verifies the MOVER education code.

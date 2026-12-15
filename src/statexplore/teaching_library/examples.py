@@ -667,3 +667,9 @@ def run_example(e: WorkedExample, session: Any, folder: Any) -> Any:  # noqa: F8
     if e.id in _LONG_DERIVE:
         return _run_long(e, session, folder)
     return _run_example_inherited(e, session, folder)
+
+# v1.6.0 integration (ifix): agreement worked examples (teaching_library/examples_agree.py)
+from .examples_agree import register as _register_agree  # noqa: E402
+
+_register_agree(_add, _v, _steps, _CHECKS, TOLERANCE)
+EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})

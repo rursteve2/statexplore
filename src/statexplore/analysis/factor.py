@@ -876,7 +876,7 @@ def specs() -> list[AnalysisSpec]:
                      "(eigenvalues, positive definiteness), Kaiser-Meyer-Olkin sampling adequacy and Bartlett's "
                      "sphericity test where valid.",
                      [ITEMS], list(COMMON), ["psych"], _build_matrix, check=_matrix_check, constant_ok=("items",),
-                     missing_data=_MISSING),
+                     missing_data=_MISSING, pairwise_when=("matrix", "pearson_pairwise")),
         AnalysisSpec("fa_pca", FAMILY, "Principal component analysis (PCA)",
                      "Eigendecomposition of the correlation or covariance matrix: eigenvalues, explained variance, "
                      "loadings (eigenvectors and variable-component correlations), scores and a biplot with explicit "
@@ -895,7 +895,7 @@ def specs() -> list[AnalysisSpec]:
                          Option("biplot_alpha", "Biplot scaling (with scores)", "choice", 1,
                                 [(1, "alpha = 1: row principal (form)"), (0, "alpha = 0: column principal (covariance)")]),
                      ], ["psych", "GPArotation"], _build_pca, check=_pca_check, constant_ok=("items",), n_plots=2,
-                     missing_data=_MISSING),
+                     missing_data=_MISSING, pairwise_when=("matrix", "pearson_pairwise")),
         AnalysisSpec("fa_retention", FAMILY, "Number of factors: scree, parallel analysis and MAP",
                      "Descriptive retention evidence: eigenvalues (PCA and common-factor criteria), parallel analysis "
                      "with a seeded permutation or normal null, and Velicer's MAP (squared and fourth power). The "
@@ -913,7 +913,7 @@ def specs() -> list[AnalysisSpec]:
                          Option("map", "Velicer MAP", "bool", True),
                          Option("auto_select", "Choose the number of factors automatically (refused)", "bool", False),
                      ], ["psych"], _build_retention, check=_retention_check, constant_ok=("items",), n_plots=1,
-                     missing_data=_MISSING),
+                     missing_data=_MISSING, pairwise_when=("matrix", "pearson_pairwise")),
         AnalysisSpec("fa_efa", FAMILY, "Exploratory factor analysis (EFA)",
                      "Common-factor model with ML, principal-axis or MINRES extraction, explicit rotation (pattern, "
                      "structure, factor correlations), reproduced and residual correlations, ML fit statistics where "
@@ -936,7 +936,7 @@ def specs() -> list[AnalysisSpec]:
                          Option("boot_seed", "Bootstrap seed", "int", 1, min=1, max=2**31 - 1),
                          Option("average_unaligned", "Average unaligned bootstrap loadings (refused)", "bool", False),
                      ], ["psych", "GPArotation"], _build_efa, check=_efa_check, constant_ok=("items",), n_plots=1,
-                     missing_data=_MISSING),
+                     missing_data=_MISSING, pairwise_when=("matrix", "pearson_pairwise")),
     ]
 
 

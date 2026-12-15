@@ -1,10 +1,10 @@
 {
   "id": "method.A08",
-  "version": 1,
+  "version": 2,
   "kind": "method",
-  "status": "conditional",
+  "status": "supported",
   "title": "Bland-Altman limits with repeated measurements",
-  "summary": "Limits of agreement when each subject is measured several times by both methods: Bland & Altman (2007) variance decomposition for a true value that is constant or varies within the subject, or a linear mixed model on the paired differences (Parker et al. 2016), with cluster (subject) bootstrap intervals. The future comparison must be declared. Calibration verification is pending, so the lesson is conditional.",
+  "summary": "Limits of agreement when each subject is measured several times by both methods: Bland & Altman (2007) variance decomposition for a true value that is constant or varies within the subject, or a linear mixed model on the paired differences (Parker et al. 2016). The future comparison must be declared. For 'true value varies' the bias and both limits get a MOVER interval (Zou 2013), calibrated by simulation (MC-A08-MOVER: coverage 0.953 / 0.956 for the upper / lower limit at nominal 0.95, 24 subjects); the cluster bootstrap stays selectable but is labelled not calibrated (it covered only 0.890).",
   "matrix_ids": [
     "A08"
   ],
@@ -18,7 +18,9 @@
     "registry:agree_ba_repeated?paired=true",
     "registry:agree_ba_repeated?paired=false",
     "registry:agree_ba_repeated?future_target=undeclared",
-    "registry:agree_ba_repeated?future_target=single"
+    "registry:agree_ba_repeated?future_target=single",
+    "registry:agree_ba_repeated?interval=mover",
+    "registry:agree_ba_repeated?interval=cluster_bootstrap"
   ],
   "options": {
     "registry:agree_ba_repeated?method=true_constant": "Bland & Altman (2007), true value constant within a subject (e.g. replicate readings within minutes): differences of the subject means plus the within-subject variances of each method, Var(single difference) = Var(d_i) + (1 - mean(1/m_A)) s2_wA + (1 - mean(1/m_B)) s2_wB. Replicates need not be paired and their numbers may differ.",
@@ -27,7 +29,9 @@
     "registry:agree_ba_repeated?paired=true": "Each row is a simultaneous A / B pair, so within-row differences are meaningful (required by 'true value varies' and the LMM).",
     "registry:agree_ba_repeated?paired=false": "Replicates of A and B were not taken in simultaneous pairs; only the 'true value constant' method is valid, the others are refused (a08.ba.unpaired_replicates).",
     "registry:agree_ba_repeated?future_target=undeclared": "The future comparison is not declared: refused (a08.ba.target_undeclared), because the limits depend on what will be compared later.",
-    "registry:agree_ba_repeated?future_target=single": "The limits refer to a single future measurement by each method on a new subject, the usual clinical use."
+    "registry:agree_ba_repeated?future_target=single": "The limits refer to a single future measurement by each method on a new subject, the usual clinical use.",
+    "registry:agree_ba_repeated?interval=mover": "Default. MOVER (method of variance estimates recovery; Zou 2013) applied to the Bland & Altman (2007) 'true value varies' estimates: a t interval for the bias, an interval for the variance of a single difference from the two ANOVA mean squares (chi-square based), combined into one interval per limit. Calibrated only for 'true value varies'; for the other two methods the interval is withheld (a08.mover.unverified_method), and it is withheld when no subject has replicates (a08.mover.undefined).",
+    "registry:agree_ba_repeated?interval=cluster_bootstrap": "Cluster (subject) bootstrap percentile interval: whole subjects are resampled. NOT calibrated: in MC-A08-FULL it covered 0.890 instead of 0.95, so every result carries the flag a08.ci.bootstrap_uncalibrated."
   },
   "synonyms": [
     "repeated measures Bland-Altman",
@@ -54,7 +58,7 @@
     "estimand": "Bias and limits bias +/- z SD for the difference between a single future measurement by each method on a new subject, where SD includes between- and within-subject variation of the differences.",
     "null": "not applicable: no test is reported.",
     "statistic": "not applicable: estimation only.",
-    "interval": "Cluster (subject) bootstrap: whole subjects are resampled with all their rows; percentile interval for the bias and each limit, default B = 2000, seeded; withheld when more than 5 % of replicates are invalid."
+    "interval": "MOVER (Zou 2013) for 'true value varies': bias t(n - 1); limits by recovering the variance of the bias and of z SD from their own confidence limits; calibrated (MC-A08-MOVER). Optional cluster bootstrap percentile interval, labelled not calibrated."
   },
   "levels": {
     "beginner": [
@@ -71,7 +75,7 @@
       {
         "id": "caution",
         "heading": "Status",
-        "text": "This route is conditional: its interval calibration is still being verified. You must declare what the limits are for (a single future measurement by each method)."
+        "text": "The MOVER interval of the limits passed its simulation calibration for 'true value varies'. You must declare what the limits are for (a single future measurement by each method)."
       }
     ],
     "intermediate": [
@@ -88,12 +92,12 @@
       {
         "id": "interval",
         "heading": "Interval",
-        "text": "Subjects are resampled with all their rows (cluster bootstrap), never individual rows; percentile intervals for the bias and both limits with B, seed and the number of invalid replicates."
+        "text": "Default: MOVER (Zou 2013) for 'true value varies' - the interval of each limit combines the bias interval with the interval of the SD, both from the subjects, never from rows treated as independent. The cluster bootstrap (whole subjects resampled) is available but labelled not calibrated (MC-A08-FULL coverage 0.890)."
       },
       {
         "id": "refusals",
         "heading": "Refusals and flags",
-        "text": "Undeclared future comparison (a08.ba.target_undeclared); unpaired replicates with a paired method (a08.ba.unpaired_replicates). Flags: negative between-subject component set to 0 (a08.ba.negative_component); interval withheld when more than 5 % of replicates fail (a08.unstable_bootstrap)."
+        "text": "Undeclared future comparison (a08.ba.target_undeclared); unpaired replicates with a paired method (a08.ba.unpaired_replicates). Flags: negative between-subject component set to 0 (a08.ba.negative_component); interval withheld when more than 5 % of bootstrap replicates fail (a08.unstable_bootstrap); MOVER withheld for the constant / LMM methods (a08.mover.unverified_method) or without replicates (a08.mover.undefined); bootstrap labelled not calibrated (a08.ci.bootstrap_uncalibrated)."
       }
     ],
     "advanced": [
@@ -196,7 +200,7 @@
     }
   ],
   "limitations": [
-    "Conditional route: interval calibration is still being verified.",
+    "The MOVER interval is calibrated only for 'true value varies'; with unequal replicate numbers MSB is treated as approximately chi-square (Satterthwaite-type).",
     "Only the single-measurement future comparison is supported.",
     "Normal-theory limits; no regression-based limits for repeated data."
   ],
@@ -204,7 +208,7 @@
     "Subject identifier and methods A and B (continuous), long format with replicates"
   ],
   "outputs": [
-    "Repeated-measures bias and limits with cluster-bootstrap CIs",
+    "Repeated-measures bias and limits with MOVER intervals (or the labelled cluster bootstrap)",
     "Variance decomposition of the differences"
   ],
   "code": {
@@ -221,7 +225,7 @@
       "Method (true value constant, varies, LMM) and why it fits the design",
       "Subjects and replicates per subject",
       "Declared future comparison",
-      "Bias and limits with the cluster-bootstrap intervals (B, seed)",
+      "Bias and limits with their intervals (MOVER, or the cluster bootstrap with B and seed, stated as not calibrated)",
       "Variance components, including any boundary value"
     ],
     "examples": {
@@ -252,15 +256,19 @@
     "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.A08]",
     "tests/test_v160_agree.py::test_A08_repeated_measures_loa",
     "tests/test_v160_agree.py::test_A08_cluster_bootstrap_bootfix",
-    "tests/test_v160_agree.py::test_A08_refusals"
+    "tests/test_v160_agree.py::test_A08_refusals",
+    "tests/test_v160_ifix_a08.py::test_A08_mover_matches_numpy_oracle_unbalanced",
+    "tests/test_v160_ifix_a08.py::test_A08_MC_mover_calibration_rescored_from_raw_output"
   ],
   "references": [
     "bland_altman_2007",
     "bland_altman_1999",
+    "zou_2013",
+    "zou_donner_2008",
     "parker_2016",
     "bates_2015_lme4",
     "davison_hinkley_1997",
     "r_core_2026"
   ],
-  "reviewed": "2026-12-14"
+  "reviewed": "2026-12-15"
 }

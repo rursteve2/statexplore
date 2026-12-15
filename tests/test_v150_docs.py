@@ -36,6 +36,7 @@ RECORDS = ["RELEASE_NOTES_v1.5.0.md", "Final_Acceptance_Record_v1.5.0.md", "Fina
 # (computed: src_digest of this tree == the build's); test_V151_docs_v150_registers_are_history_not_regenerated asserts
 # the fail-closed counterpart on every later tree. The v1.5.0 registers are never edited.
 from tests.v151_binding import V150_BUILD_ONLY, on_v150_build  # noqa: E402
+from tests.v160_binding import V151_BUILD_ONLY as V151_BUILD_ONLY_V160  # noqa: E402
 
 
 def _gen(name="make_registers_v150_docs"):
@@ -401,6 +402,9 @@ V150_CAPABILITY_REGISTER_SHA256 = "65922be5a1d5f6c612d67fac879e3d3f16b60c3dddf7a
 V151_NEW_LIVE_IDS = {"mi.option.group_imputed", "mi.option.posthoc_tukey"}   # SX150-AUD-008 / SX150-AUD-014 (WS routes)
 
 
+# v1.6.0: this v1.5.1 counterpart is itself true only on the v1.5.1 build tree (exactly the two v1.5.1 live ids);
+# bound there (docs/v1.6.0/HISTORICAL_TEST_BINDING.md); tests/test_v160_ifix_docs.py is its v1.6.0 counterpart.
+@V151_BUILD_ONLY_V160
 def test_V151_docs_v150_registers_are_history_not_regenerated(g):
     """On a tree that is not the v1.5.0 build, the v1.5.0 generator must NOT certify the live code: rebuilding gives a
     capability register that differs from the published one by exactly the live ids added after v1.5.0 (no other row,

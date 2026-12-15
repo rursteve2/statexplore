@@ -330,6 +330,11 @@ def _derived_r(ds: Dataset, spec) -> str:
                f"weight = {r_str(p.get('weight') or 'observation')})")
     elif spec.op == "scale_score":
         rhs = _scale_score_r(ds, spec)
+    elif spec.op == "factor_score":
+        sol, j = p["solution"], p["solution"]["factors"].index(p["factor"])
+        num = lambda xs: "c(" + ", ".join(r_num(x) for x in xs) + ")"
+        rhs = (f"sx_factor_score(dat[, {r_vec(src)}, drop = FALSE], center = {num(sol['center'])}, "
+               f"scale = {num(sol['scale'])}, w = {num(r[j] for r in sol['weights'])})")
     else:
         fn = {"log": "sx_log", "sqrt": "sx_sqrt", "zscore": "sx_z", "center": "sx_center"}[spec.op]
         rhs = f"{fn}(dat${src[0]})"
@@ -386,6 +391,16 @@ sx_scale_score <- function(cols, mins, maxs, rev, w, struct, omap, rule, count, 
   s <- switch(aggregate, sum = swx, mean = swx / swa, prorated_sum = swp / swa * swx)
   s[!ok | a == 0 | ki == 0] <- NA_real_
   s
+}
+"""
+
+
+# v1.6.0 D01 x F08: twin of core.factor_scores.compute_scores (emitted only when a factor_score variable exists)
+V160_FACTOR_SCORE_HELPER = r"""sx_factor_score <- function(X, center, scale, w) {
+  out <- rep(0, nrow(X))
+  for (i in seq_len(ncol(X))) out <- out + (as.numeric(X[[i]]) - center[i]) / scale[i] * w[i]
+  out[rowSums(is.na(X)) > 0] <- NA_real_
+  out
 }
 """
 
@@ -472,6 +487,8 @@ def data_load_parts(ds: Dataset, csv_path: str) -> tuple[str, str]:
         lines.append("# Derived variables (computed on numeric codes, before filters)")
         if any(spec.op in V160_OPS for spec in ds.derived.values()):
             lines.append(V160_DERIVE_HELPERS.rstrip("\n"))
+        if any(spec.op == "factor_score" for spec in ds.derived.values()):
+            lines.append(V160_FACTOR_SCORE_HELPER.rstrip("\n"))
         lines.extend(_derived_r(ds, spec) for spec in ds.derived.values())
     if ds.filters:
         lines.append("# Row filters")

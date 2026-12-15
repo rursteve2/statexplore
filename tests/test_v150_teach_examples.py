@@ -20,8 +20,27 @@ from statexplore.teaching_library import examples as X
 FIX = Path(__file__).parent / "fixtures" / "v150" / "V15-PF14"
 REL, ABS = 1e-7, 1e-10
 
+# v1.6.0 (integration ifix, documented in docs/v1.6.0/WS_IFIX_NOTES.md): the three tests below were tied to the
+# immutable V15-PF14 fixture and to the whole registry, so every v1.6.0 dataset / analysis failed them. They are kept
+# as HISTORICAL checks of the v1.5.0 subset (the V15-PF14 datasets, examples and inherited registry keys, unchanged);
+# the v1.6.0 additions are checked against tests/fixtures/v160/PF127_registry by tests/test_v160_ifix_teach.py.
+V15_DATASETS = ("ds.education", "ds.invalid_coding", "ds.invalid_leakage", "ds.invalid_sparse", "ds.invalid_structural",
+                "ds.missing", "ds.mobility_long", "ds.mobility_wide", "ds.pain_prepost", "ds.scale_items",
+                "ds.staff_survey", "ds.wards")
 
-@pytest.mark.parametrize("ds_id", sorted(D.DATASETS))
+
+def _v15_ref() -> dict:
+    return json.loads((FIX / "examples_expected.json").read_text(encoding="utf-8"))
+
+
+def _inherited_spec_keys() -> list[str]:
+    from statexplore import extensions as _ext
+
+    added = {s.key for _, specs in _ext._values("ANALYSIS_SPECS") for s in specs}
+    return [s.key for s in SPECS if s.key not in added]
+
+
+@pytest.mark.parametrize("ds_id", V15_DATASETS)
 def test_T06_dataset_generator_is_byte_pinned(ds_id):
     assert D.DATASETS[ds_id].csv_text().encode("utf-8") == (FIX / "data" / f"{ds_id}.csv").read_bytes()
 
@@ -49,14 +68,15 @@ def test_T06_nursing_and_general_examples_present():
 
 
 def test_T06_shipped_expected_equals_native_R_reference():
-    ref = json.loads((FIX / "examples_expected.json").read_text(encoding="utf-8"))
-    assert X.expected() == ref
-    assert set(ref) == set(X.EXAMPLES)
+    ref = _v15_ref()
+    assert {k: v for k, v in X.expected().items() if k in ref} == ref        # historical: v1.5.0 subset unchanged
+    assert set(ref) <= set(X.EXAMPLES)
 
 
 def test_T06_every_registry_analysis_has_a_worked_example():
-    keyed = {e.key for e in X.EXAMPLES.values() if e.surface == "registry"}
-    missing = [s.key for s in SPECS if s.key not in keyed]
+    ref = _v15_ref()
+    keyed = {e.key for e in X.EXAMPLES.values() if e.surface == "registry" and e.id in ref}
+    missing = [k for k in _inherited_spec_keys() if k not in keyed]           # historical: inherited keys, V15-PF14
     assert missing == []
 
 

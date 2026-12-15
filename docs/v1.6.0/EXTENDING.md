@@ -103,3 +103,18 @@ so its minimum width counts for the window: run `tests/test_a6_gui.py` (window m
   regenerate it at merge time with the library's authoring tool instead of hand-merging.
 - `teaching_library/simulate.py` `CATALOG`: SIM ids come from the hook; the simulation implementations still live in
   the catalog (owner: J/H).
+
+## Teaching simulation ids (allocation, integration 2026-12-15)
+
+`SIM_IDS` of the registry modules must be unique (start-up refuses a repeat) and follow this allocation; a new
+simulation takes the next free id and adds a row here. Checked by
+`tests/test_v160_ifix_registry.py::test_INT_sim_id_allocation_table_is_unique_and_matches_the_hooks`.
+
+| SIM id | Workstream | Simulation | Module |
+|---|---|---|---|
+| SIM12 | rel (B) | alpha and omega: items, loadings, multidimensionality | `teaching_library/sim_reliability.py` |
+| SIM13 | agree (C) | ICC / variance components | `teaching_library/sim_agreement.py` |
+| SIM14 | mixed (E) | random intercept / slope trajectories and covariance | `teaching_library/sim_mixed.py` |
+| SIM15 | efa (D) | factor extraction / rotation, pattern vs structure | `teaching_library/sim_factor.py` |
+| SIM16 | long (F) | reserved | — |
+| SIM17 | power (H) | reserved | — |

@@ -31,10 +31,12 @@ DERIVE_OPS: dict[str, str] = {
     "center_grand": "Grand-mean centring over the eligible rows",
     "center_within": "Within-group centring (value - group mean)",
     "between_grand": "Between-group component (group mean - grand mean)",
+    # v1.6.0 D01 x F08 (integration): factor scores of a stored EFA solution (core.factor_scores)
+    "factor_score": "Factor score from a stored EFA solution (frozen weights, training means / SDs)",
 }
 MULTI_SOURCE_OPS = {"mean_items", "sum_items"}
 # D02: one or more items; D04: one source plus a declared grouping key / eligible rows / weighting
-MULTI_OR_ONE_OPS = {"scale_score"}
+MULTI_OR_ONE_OPS = {"scale_score", "factor_score"}
 GROUP_OPS = {"group_mean", "center_within", "between_grand"}
 SAMPLE_OPS = {"group_mean", "center_grand", "center_within", "between_grand"}
 WEIGHTS = ("observation", "person")
@@ -173,6 +175,12 @@ def validate_derived(spec: DerivedSpec, n_sources_available: Callable[[str], boo
                                 "in definition order")
         if set(p) - {"definition", "subscale"}:
             raise DeriveRefused("d02.score.auto_impute", f"unexpected settings {sorted(set(p) - {'definition', 'subscale'})}")
+    if spec.op == "factor_score":
+        from .factor_scores import check_solution
+
+        if set(p) != {"solution", "solution_digest", "factor"}:
+            raise DeriveRefused("d01.derive.factor_solution_mismatch", f"unexpected settings {sorted(p)}")
+        check_solution(p["solution"], p["solution_digest"], spec.sources, p["factor"])
 
 
 def _validate_sample_params(spec: "DerivedSpec") -> None:
@@ -303,6 +311,10 @@ def compute(spec: DerivedSpec, get: Callable[[str], pd.Series]) -> pd.Series:
         return (p["min"] + p["max"] - x).where(inside)
     if spec.op in SAMPLE_OPS:
         return _sample_compute(spec, get, x)
+    if spec.op == "factor_score":
+        from .factor_scores import compute_scores
+
+        return compute_scores(p["solution"], p["factor"], cols)
     if spec.op == "scale_score":
         from .scoring import ScaleDefinition, score
 

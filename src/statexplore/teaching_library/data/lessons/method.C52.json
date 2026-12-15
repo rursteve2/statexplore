@@ -1,6 +1,6 @@
 {
   "id": "method.C52",
-  "version": 1,
+  "version": 2,
   "kind": "method",
   "status": "supported",
   "title": "Scale reliability: Cronbach's alpha",
@@ -103,7 +103,7 @@
       {
         "id": "ordinal",
         "heading": "Ordinal items",
-        "text": "Items with few categories are treated as interval scores (their codes). Polychoric-based 'ordinal alpha' refers to latent responses, not the observed sum, and is not offered."
+        "text": "Items with few categories are treated as interval scores (their codes). Polychoric-based 'ordinal alpha' refers to latent responses, not the observed sum, and is not offered by this route; from 1.6 it is a separate, labelled route (method.R06)."
       },
       {
         "id": "uncertainty",
@@ -163,7 +163,7 @@
   "alternatives": [
     {
       "lesson": "unsupported.reliability_efa",
-      "when": "Omega, inter-rater agreement (kappa, ICC) or exploratory factor analysis (not in this release)."
+      "when": "Omega, inter-rater agreement (kappa, ICC) or exploratory factor analysis (not in StatExplore 1.5; available from 1.6: method.R02, method.A01, method.A05, method.F02)."
     },
     {
       "lesson": "method.C15",
@@ -192,12 +192,12 @@
     },
     {
       "wrong": "Reporting alpha as the agreement between two raters.",
-      "right": "Inter-rater agreement needs kappa or an ICC (not in this release).",
+      "right": "Inter-rater agreement needs kappa or an ICC (not in StatExplore 1.5; available from 1.6: method.A01, method.A05).",
       "why": "Alpha concerns items of one scale, not raters."
     }
   ],
   "limitations": [
-    "Cronbach's alpha only (no omega, no kappa / ICC, no factor analysis).",
+    "Cronbach's alpha only in StatExplore 1.5 (no omega, no kappa / ICC, no factor analysis); available from 1.6: omega (method.R02, method.R03), ordinal alpha (method.R06), kappa / ICC (method.A01, method.A05), factor analysis (method.F02).",
     "No confidence interval for alpha.",
     "No automatic reverse-keying.",
     "Complete cases on all items; nominal or text items refused."
@@ -259,7 +259,7 @@
     "r_core_2026",
     "teaching_library_rev1"
   ],
-  "reviewed": "2026-12-11",
+  "reviewed": "2026-12-15",
   "tests": [
     "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C52]",
     "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C52]",

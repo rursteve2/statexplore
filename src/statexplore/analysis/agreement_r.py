@@ -220,4 +220,28 @@ sx_ag_ccc <- function(x, y, conf) {
   list(n = n, ccc = ccc, r = r, cb = if (is.finite(r) && r != 0) ccc / r else NA_real_, u = u, var_z = vz,
        lo = ci[1], hi = ci[2], mx = mx, my = my, sx2 = sx2, sy2 = sy2, sxy = sxy)
 }
+# MOVER interval (Zou 2013, Stat Methods Med Res 22:630-642; Zou & Donner 2008) for the bias and the limits of
+# agreement of the Bland & Altman (2007) 'true value varies' estimates (est: bias, sd, msb, msw, lambda, s2_between, n,
+# N); sm2 = sum of squared replicate numbers. Returns a 2 x 3 matrix (rows lower / upper bound; columns bias, lower
+# limit, upper limit) or NULL when undefined (N - n < 1 or lambda < 1). Pinned in PF110 mc/PROTOCOL.md amendment 2.
+sx_ag_mover_tv <- function(est, sm2, conf, z) {
+  n <- est[["n"]]; N <- est[["N"]]; lam <- est[["lambda"]]; msb <- est[["msb"]]; msw <- est[["msw"]]
+  if (!is.finite(lam) || N - n < 1 || n < 2 || lam < 1) return(NULL)
+  a <- 1 - conf; bias <- est[["bias"]]; sb <- max(est[["s2_between"]], 0)
+  se <- sqrt(sb * sm2 / N^2 + msw / N); tq <- stats::qt(1 - a / 2, n - 1)
+  lb <- bias - tq * se; ub <- bias + tq * se
+  c1lo <- stats::qchisq(1 - a / 2, n - 1); c1hi <- stats::qchisq(a / 2, n - 1)
+  c2lo <- stats::qchisq(1 - a / 2, N - n); c2hi <- stats::qchisq(a / 2, N - n)
+  if (est[["s2_between"]] >= 0) {
+    t1 <- msb / lam; t2 <- (1 - 1 / lam) * msw; v <- t1 + t2
+    lv <- v - sqrt((t1 * (1 - (n - 1) / c1lo))^2 + (t2 * (1 - (N - n) / c2lo))^2)
+    uv <- v + sqrt((t1 * ((n - 1) / c1hi - 1))^2 + (t2 * ((N - n) / c2hi - 1))^2)
+  } else {
+    v <- msw; lv <- (N - n) * msw / c2lo; uv <- (N - n) * msw / c2hi
+  }
+  s <- sqrt(v); ls <- sqrt(max(lv, 0)); us <- sqrt(uv)
+  up <- bias + z * s; lo <- bias - z * s
+  rbind(c(lb, lo - sqrt((bias - lb)^2 + z^2 * (us - s)^2), up - sqrt((bias - lb)^2 + z^2 * (s - ls)^2)),
+        c(ub, lo + sqrt((ub - bias)^2 + z^2 * (s - ls)^2), up + sqrt((ub - bias)^2 + z^2 * (us - s)^2)))
+}
 """

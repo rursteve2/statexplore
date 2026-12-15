@@ -1,8 +1,8 @@
 {
   "id": "unsupported.reliability_efa",
-  "version": 1,
+  "version": 2,
   "kind": "unsupported",
-  "status": "unsupported",
+  "status": "generic",
   "title": "Reliability beyond alpha, agreement and exploratory factor analysis (not in 1.5)",
   "summary": "Omega, kappa, ICC, Bland-Altman agreement and exploratory factor analysis: what they estimate and why StatExplore 1.5 does not compute them (Cronbach's alpha is supported).",
   "matrix_ids": [],
@@ -51,7 +51,7 @@
       {
         "id": "status",
         "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Omega, agreement statistics (Cohen's kappa, weighted kappa, intraclass correlation, Bland-Altman limits) and exploratory factor analysis are not implemented in this release; they are planned for version 1.6 on the provisional roadmap. Cronbach's alpha IS available (lesson method.C52)."
+        "text": "**Not available in StatExplore 1.5.** Omega, agreement statistics (Cohen's kappa, weighted kappa, intraclass correlation, Bland-Altman limits) and exploratory factor analysis are not implemented in this release; they are planned for version 1.6 on the provisional roadmap. **Update (StatExplore 1.6.0): now available.** Omega total / hierarchical (method.R02, method.R03), ordinal alpha (method.R06), agreement and measurement error (Cohen's / Fleiss' kappa, Krippendorff's alpha, ICC, Bland-Altman limits, CCC, SEM: method.A01 to method.A09) and PCA / exploratory factor analysis (method.F01 to method.F09) have their own lessons; confirmatory factor analysis and SEM remain unavailable (unsupported.sem). The rest of this lesson is the StatExplore 1.5 overview. Cronbach's alpha IS available (lesson method.C52)."
       },
       {
         "id": "idea",
@@ -73,7 +73,7 @@
       {
         "id": "status",
         "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Omega, agreement statistics (Cohen's kappa, weighted kappa, intraclass correlation, Bland-Altman limits) and exploratory factor analysis are not implemented in this release; they are planned for version 1.6 on the provisional roadmap. Cronbach's alpha IS available (lesson method.C52)."
+        "text": "**Not available in StatExplore 1.5.** Omega, agreement statistics (Cohen's kappa, weighted kappa, intraclass correlation, Bland-Altman limits) and exploratory factor analysis are not implemented in this release; they are planned for version 1.6 on the provisional roadmap. **Update (StatExplore 1.6.0): now available.** Omega total / hierarchical (method.R02, method.R03), ordinal alpha (method.R06), agreement and measurement error (Cohen's / Fleiss' kappa, Krippendorff's alpha, ICC, Bland-Altman limits, CCC, SEM: method.A01 to method.A09) and PCA / exploratory factor analysis (method.F01 to method.F09) have their own lessons; confirmatory factor analysis and SEM remain unavailable (unsupported.sem). The rest of this lesson is the StatExplore 1.5 overview. Cronbach's alpha IS available (lesson method.C52)."
       },
       {
         "id": "omega",
@@ -93,14 +93,14 @@
       {
         "id": "now",
         "heading": "What to do now",
-        "text": "Use method.C52 for alpha and report item count, n and the alpha metric. Report rater correlations only as association. For agreement or factor structure, use dedicated software outside StatExplore 1.5 and report the exact form, design and estimator used."
+        "text": "Use method.C52 for alpha and report item count, n and the alpha metric. Report rater correlations only as association. For agreement or factor structure, use dedicated software outside StatExplore 1.5 (from 1.6: the Reliability, Agreement and Factor Analysis workspaces) and report the exact form, design and estimator used."
       }
     ],
     "advanced": [
       {
         "id": "status",
         "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Omega, agreement statistics (Cohen's kappa, weighted kappa, intraclass correlation, Bland-Altman limits) and exploratory factor analysis are not implemented in this release; they are planned for version 1.6 on the provisional roadmap. Cronbach's alpha IS available (lesson method.C52)."
+        "text": "**Not available in StatExplore 1.5.** Omega, agreement statistics (Cohen's kappa, weighted kappa, intraclass correlation, Bland-Altman limits) and exploratory factor analysis are not implemented in this release; they are planned for version 1.6 on the provisional roadmap. **Update (StatExplore 1.6.0): now available.** Omega total / hierarchical (method.R02, method.R03), ordinal alpha (method.R06), agreement and measurement error (Cohen's / Fleiss' kappa, Krippendorff's alpha, ICC, Bland-Altman limits, CCC, SEM: method.A01 to method.A09) and PCA / exploratory factor analysis (method.F01 to method.F09) have their own lessons; confirmatory factor analysis and SEM remain unavailable (unsupported.sem). The rest of this lesson is the StatExplore 1.5 overview. Cronbach's alpha IS available (lesson method.C52)."
       },
       {
         "id": "reliability",
@@ -122,7 +122,7 @@
       {
         "id": "status",
         "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Omega, agreement statistics (Cohen's kappa, weighted kappa, intraclass correlation, Bland-Altman limits) and exploratory factor analysis are not implemented in this release; they are planned for version 1.6 on the provisional roadmap. Cronbach's alpha IS available (lesson method.C52)."
+        "text": "**Not available in StatExplore 1.5.** Omega, agreement statistics (Cohen's kappa, weighted kappa, intraclass correlation, Bland-Altman limits) and exploratory factor analysis are not implemented in this release; they are planned for version 1.6 on the provisional roadmap. **Update (StatExplore 1.6.0): now available.** Omega total / hierarchical (method.R02, method.R03), ordinal alpha (method.R06), agreement and measurement error (Cohen's / Fleiss' kappa, Krippendorff's alpha, ICC, Bland-Altman limits, CCC, SEM: method.A01 to method.A09) and PCA / exploratory factor analysis (method.F01 to method.F09) have their own lessons; confirmatory factor analysis and SEM remain unavailable (unsupported.sem). The rest of this lesson is the StatExplore 1.5 overview. Cronbach's alpha IS available (lesson method.C52)."
       },
       {
         "id": "formulas",
@@ -201,8 +201,8 @@
   "reporting": {
     "what_to_report": [
       "For alpha (supported): number of items, n, raw or standardized alpha, item coding and reversal decisions",
-      "For agreement (outside StatExplore): statistic and its exact form, rater design, weights, bias and limits of agreement, intervals and their method",
-      "For EFA (outside StatExplore): correlation basis, extraction, rotation, retention rule, loadings, uniquenesses and factor correlations"
+      "For agreement (outside StatExplore 1.5; in StatExplore from 1.6): statistic and its exact form, rater design, weights, bias and limits of agreement, intervals and their method",
+      "For EFA (outside StatExplore 1.5; in StatExplore from 1.6): correlation basis, extraction, rotation, retention rule, loadings, uniquenesses and factor correlations"
     ],
     "examples": {},
     "not_to_write": [
@@ -230,5 +230,5 @@
     "teaching_library_rev2",
     "statexplore_roadmap_v150"
   ],
-  "reviewed": "2026-12-11"
+  "reviewed": "2026-12-15"
 }

@@ -698,8 +698,10 @@ def test_A08_repeated_measures_loa(r_session, method):
 
 
 def test_A08_cluster_bootstrap_bootfix(r_session, tmp_path):
+    # v1.6.0 OWN-160-16 (integration ifix): the default interval is now MOVER; the cluster bootstrap is selected
+    # explicitly so this BOOTFIX check keeps covering it (MOVER: tests/test_v160_ifix_a08.py).
     res = run(r_session, _rep(), "agree_ba_repeated", {"id": ["subject"], "method_a": ["A"], "method_b": ["B"]},
-              {"future_target": "single", "boot_b": 300, "seed": 21})
+              {"future_target": "single", "boot_b": 300, "seed": 21, "interval": "cluster_bootstrap"})
     d = pd.read_csv(P110 / "ba_replicates.csv"); d["d"] = d.B - d.A
     subj = sorted(d.subject.unique(), key=lambda s: str(s))      # R sorts the subject labels as character
     groups = [d.d[d.subject == s].to_numpy() for s in subj]

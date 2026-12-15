@@ -179,3 +179,38 @@ for rid, conf, imp, orc, disp, ref, gui, pf in [
  ("D03.refuse.invalid_spec", "invalid reshape or time-coding spec (rows without key or time, absent-cell declarations that do not match, missing units / origin, unknown time coding)", "core/structure.py long_to_wide / wide_to_long", "adverse specs", X, "d03.reshape.invalid_spec", G_LONG, "PF106"),
 ]: add(rid, "CORE", conf, "-" if disp == X else "flag in the audit; result still computed", imp, orc, disp, ref, gui, "A", pf)
 
+
+# ---------------- v1.6.0 integration (ifix, 2026-12-15): refusal / flag ids introduced by workstreams B-E and the
+# integration outside the roster (WS_AGREE_NOTES "added" ids + OWN-160-16 A08 interval flags, WS_EFA_NOTES section 4,
+# WS_MIXED_NOTES L01 / L05 ids, D01 factor-score ids of extensions/ws_ifix.py). Workstream column "INT" (registered by
+# the integration; the owning module is named in the implementation column). Appended last: earlier rows unchanged.
+from roster_a import G_AGR, G_FA
+SC = {"A01": "CORE", "A02": "CORE", "A03": "VERIFY", "A05": "CORE", "A06": "VERIFY", "A08": "VERIFY", "F03": "CORE",
+      "F08": "VERIFY", "F09": "CORE", "D01": "CORE", "L01": "CORE", "L05": "VERIFY"}
+AG = "analysis/agreement.py + extensions/ws_agreement.py (workstream C)"
+FA = "analysis/factor.py / factor_compare.py + extensions/ws_efa.py (workstream D)"
+MX = "analysis/model_builder.py / mixed_struct.py + extensions/ws_mixed.py (workstream E)"
+for rid, conf, imp, orc, disp, ref, gui, pf in [
+ ("A01.flag.unstable_bootstrap", "more than 5 % degenerate kappa bootstrap replicates: bootstrap interval withheld", AG, "adverse: degenerate resamples counted", I, "a01.kappa.unstable_bootstrap", G_AGR, "PF109"),
+ ("A02.refuse.fleiss_degenerate_chance", "chance agreement 1 (all ratings in one category)", AG, "adverse one-category data", X, "a02.fleiss.degenerate_chance", G_AGR, "PF109"),
+ ("A02.flag.unstable_bootstrap", "more than 5 % degenerate bootstrap replicates: interval withheld", AG, "adverse resamples", I, "a02.unstable_bootstrap", G_AGR, "PF109"),
+ ("A03.refuse.kripp_ratio_negative", "ratio distance with negative values", AG, "adverse negative values", X, "a03.kripp.ratio_negative", G_AGR, "PF109"),
+ ("A03.flag.unstable_bootstrap", "more than 5 % undefined alpha bootstrap replicates: interval withheld", AG, "adverse resamples", I, "a03.unstable_bootstrap", G_AGR, "PF109"),
+ ("A05.flag.icc_negative", "negative ICC estimate kept and flagged (never truncated)", AG, "PF110 icc_negative case vs numpy", I, "a05.icc.negative", G_AGR, "PF110"),
+ ("A06.flag.unstable_bootstrap", "more than 5 % failed parametric bootstrap refits: interval withheld", AG, "adverse refits counted", I, "a06.icc.vc.unstable_bootstrap", G_AGR, "PF110"),
+ ("A08.flag.negative_component", "negative between-subject variance of the differences set to the boundary 0", AG, "direct oracle (MSB < MSW)", I, "a08.ba.negative_component", G_AGR, "PF110"),
+ ("A08.flag.unstable_bootstrap", "more than 5 % invalid cluster bootstrap replicates: interval withheld", AG, "adverse resamples", I, "a08.unstable_bootstrap", G_AGR, "PF110"),
+ ("A08.flag.bootstrap_uncalibrated", "explicitly chosen cluster-bootstrap percentile interval labelled not calibrated (MC-A08-FULL 0.890; OWN-160-16)", AG, "MC-A08-FULL raw evidence", I, "a08.ci.bootstrap_uncalibrated", G_AGR, "PF110"),
+ ("A08.flag.mover_unverified_method", "MOVER interval withheld for true_constant / LMM (calibrated only for true_varies, MC-A08-MOVER)", AG, "route probe", I, "a08.mover.unverified_method", G_AGR, "PF110"),
+ ("A08.flag.mover_undefined", "MOVER interval withheld without replicates (N - n < 1) or lambda < 1", AG, "adverse single-pair data", I, "a08.mover.undefined", G_AGR, "PF110"),
+ ("F03.refuse.ordinal_unconfirmed", "Pearson matrix of ordinal / binary codes without the explicit interval confirmation", FA, "adverse ordinal items", X, "f03.matrix.ordinal_unconfirmed", G_FA, "PF111"),
+ ("F08.flag.bootstrap_unstable", "more than 5 % invalid or unmatched bootstrap replicates: loading intervals withheld", FA, "adverse resamples", I, "f08.bootstrap.unstable", G_FA, "PF112"),
+ ("F09.flag.different_samples", "side-by-side of solutions from different samples, labelled descriptive", FA, "different-n stored results", I, "f09.compare.different_samples", G_FA, "PF111"),
+ ("D01.refuse.factor_solution_mismatch", "factor-score derived variable whose solution block / digest / data do not match the stored EFA solution", "core/factor_scores.py + core/derive.py op factor_score (extensions/ws_ifix.py)", "edited digest, changed data, unknown factor", X, "d01.derive.factor_solution_mismatch", G_FA + " > Save factor scores as variables", "PF105"),
+ ("D01.refuse.factor_scores_unavailable", "save factor scores from a result without stored scores (other kind, scores = none, matrix input)", "core/factor_scores.py (extensions/ws_ifix.py)", "PCA / scores = none results", X, "d01.derive.factor_scores_unavailable", G_FA + " > Save factor scores as variables", "PF105"),
+ ("L01.refuse.family_unsupported", "outcome type / family combination not offered for structured mixed models", MX, "adverse specs", X, "l01.family.unsupported", G_MIX, "PF113"),
+ ("L01.refuse.transform_domain", "transform not defined for the variable (log of non-positive, square of non-numeric)", MX, "adverse specs", X, "l01.transform.domain", G_MIX, "PF113"),
+ ("L01.refuse.terms_hierarchy", "interaction / squared term without its lower-order terms", MX, "adverse specs", X, "l01.terms.hierarchy", G_MIX, "PF113"),
+ ("L01.refuse.design_rank_deficient", "rank-deficient fixed-effect design with the integrated-likelihood engine", MX, "adverse aliased design", X, "l01.design.rank_deficient", G_MIX, "PF114"),
+ ("L05.refuse.gamma_laplace_unverified", "Laplace Gamma GLMM failed its predeclared verification (OWN-160-09)", MX, "PF114 Gamma Laplace evidence (lme4 logLik vs Laplace)", X, "l05.gamma.laplace_unverified", G_MIX, "PF114"),
+]: add(rid, SC[rid.split(".")[0]], conf, "-" if disp == X else "flag attached to the result; result still computed", imp, orc, disp, ref, gui, "INT", pf)

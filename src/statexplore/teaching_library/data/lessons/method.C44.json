@@ -1,6 +1,6 @@
 {
   "id": "method.C44",
-  "version": 1,
+  "version": 2,
   "kind": "method",
   "status": "supported",
   "title": "Negative binomial (NB2) regression",
@@ -198,7 +198,7 @@
     },
     {
       "lesson": "unsupported.advanced_multilevel",
-      "when": "Counts are clustered or repeated (count mixed models are not in this release)."
+      "when": "Counts are clustered or repeated (count mixed models: not in StatExplore 1.5; available from 1.6, method.L04)."
     }
   ],
   "mistakes": [
@@ -288,7 +288,7 @@
     "r_core_2026",
     "teaching_library_rev1"
   ],
-  "reviewed": "2026-12-11",
+  "reviewed": "2026-12-15",
   "tests": [
     "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C44]",
     "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C44]",
