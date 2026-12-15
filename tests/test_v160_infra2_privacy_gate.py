@@ -4,7 +4,9 @@ current tree.
 Controls use a SYNTHETIC identifier. The real-identifier checks read the private identity file named by the environment
 variable SX_PRIVACY_IDENTITY_FILE (kept outside the repository; the identifier is never written to any committed file
 or report) and are a declared skip without it. Independent oracle for the fixtures: sqlite3 table-by-table comparison
-with the v1.3.4 parents (no app code)."""
+with the v1.3.4 parents (no app code). v1.6.0 kit workstream: the two parents are removed from the tree (OWN-160-14,
+ledger docs/v1.6.0/closeout/privacy/REMOVED_FROM_TREE_FIXTURES.csv); the parent comparisons read them from the private
+folder named by SX_OWN16014_PARENTS (declared skip without it) and the current tree has NO residual."""
 from __future__ import annotations
 
 import hashlib
@@ -20,11 +22,23 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SAN = ROOT / "tests" / "fixtures" / "v160" / "OWN160_14_sanitized"
-V134 = ROOT / "tests" / "fixtures" / "v134"
+V134 = Path(os.environ.get("SX_OWN16014_PARENTS", ROOT / "tests" / "fixtures" / "v134"))   # private parents (removed from the tree)
 PAIRS = [("StatExplore_Test50_Reproducibility.sxp", "StatExplore_Test50S_Reproducibility.sxp"),
          ("StatExplore_Test52D_Persistence.sxp", "StatExplore_Test52S_Persistence.sxp")]
-RESIDUAL = [f"tests/fixtures/v134/{a}" for a, _ in PAIRS]       # kept only for the acceptance-kit pins (kit workstream)
+RESIDUAL: list[str] = []          # v1.6.0 kit workstream: the kit uses 50S / 52S, the two parents are removed from the tree
 REMOVED = ROOT / "docs" / "v1.6.0" / "closeout" / "privacy" / "REMOVED_FROM_TREE.csv"
+REMOVED_FX = ROOT / "docs" / "v1.6.0" / "closeout" / "privacy" / "REMOVED_FROM_TREE_FIXTURES.csv"
+
+
+def _parents():
+    """The private copies of the removed parents (SHA-256 = the ledger), or a declared skip."""
+    import csv
+
+    rows = {r["path"].rsplit("/", 1)[-1]: r["sha256"] for r in csv.DictReader(REMOVED_FX.open(encoding="utf-8"))}
+    if not all((V134 / a).is_file() for a, _ in PAIRS):
+        pytest.skip("declared skip: SX_OWN16014_PARENTS (private copies of the removed v1.3.4 parents) not set")
+    for a, _ in PAIRS:
+        assert hashlib.sha256((V134 / a).read_bytes()).hexdigest() == rows[a], a
 
 
 def _gate():
@@ -87,6 +101,7 @@ def _tables(p: Path) -> dict:
 
 @pytest.mark.parametrize("parent,child", PAIRS)
 def test_OWN_160_14_sanitized_fixture_differs_only_in_import_path_prefix(parent, child):
+    _parents()
     a, b = _tables(V134 / parent), _tables(SAN / child)
     assert list(a) == list(b)
     for t in a:
@@ -105,6 +120,8 @@ def test_OWN_160_14_sanitized_fixture_differs_only_in_import_path_prefix(parent,
 
 def test_OWN_160_14_sanitized_fixtures_open_with_the_same_history():
     from statexplore.core.project import Project
+
+    _parents()
 
     for parent, child in PAIRS:
         p, q = Project.open(V134 / parent), Project.open(SAN / child)
@@ -126,10 +143,29 @@ def test_OWN_160_14_current_tree_has_the_identifier_only_in_the_declared_kit_ori
     assert len(files) > 1000
     rep = g.run_gate(tok, [(p, p.relative_to(ROOT).as_posix()) for p in files if p.is_file()], set(RESIDUAL))
     assert rep["verdict"] == "PASS", (rep["unexpected_hit_assets"], rep["declared_residual_without_hit"], rep["errors"])
-    assert sorted({h["asset"] for h in rep["hits"]}) == sorted(RESIDUAL)
+    assert sorted({h["asset"] for h in rep["hits"]}) == sorted(RESIDUAL) == []        # v1.6.0: no residual left
+    if all((V134 / a).is_file() for a, _ in PAIRS):                               # positive control: the parents ARE found
+        rp = g.run_gate(tok, [(V134 / a, a) for a, _ in PAIRS], {a for a, _ in PAIRS})
+        assert rp["verdict"] == "PASS" and sorted({h["asset"] for h in rp["hits"]}) == sorted(a for a, _ in PAIRS)
     for rel in ("tests/test_v134.py", "tests/fixtures/v160/OWN160_14_sanitized/StatExplore_Test50S_Reproducibility.sxp",
                 "tests/fixtures/v160/OWN160_14_sanitized/StatExplore_Test52S_Persistence.sxp"):
         assert any(a["asset"] == rel and a["hits"] == 0 for a in rep["per_asset"]), rel
+
+
+def test_OWN_160_14_removed_kit_fixtures_are_ledgered():
+    """v1.6.0 kit workstream: the two v1.3.4 parents are gone from the tree, ledgered with their SHA-256 and replaced in the
+    kit pin (SX-ACC-1.6.0-1) by the sanitized 50S / 52S."""
+    import csv
+
+    from statexplore.acceptance import contract
+
+    rows = list(csv.DictReader(REMOVED_FX.open(encoding="utf-8")))
+    assert [r["path"].rsplit("/", 1)[-1] for r in rows] == [a for a, _ in PAIRS]
+    for r, (a, b) in zip(rows, PAIRS):
+        assert r["action"] == "REMOVED_FROM_TREE" and not (ROOT / r["path"]).exists()
+        assert contract.SUPERSEDED_FIXTURES[b] == (a, r["sha256"]) and b in contract.PINNED_FIXTURES and a not in contract.PINNED_FIXTURES
+    note = ROOT / "tests" / "fixtures" / "v134" / "FIXTURES_REMOVED_OWN-160-14.txt"
+    assert all(r["sha256"] in note.read_text(encoding="utf-8") for r in rows)
 
 
 def test_OWN_160_14_removed_alpha_archives_are_ledgered():

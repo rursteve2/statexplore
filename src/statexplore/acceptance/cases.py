@@ -570,7 +570,7 @@ def case_57(ctx) -> None:
     from ..discovery import engine
     from ..discovery.history import context
 
-    src = ctx.fx("StatExplore_Test52D_Persistence.sxp")
+    src = ctx.fx("StatExplore_Test52S_Persistence.sxp")
     p = Project.open(src)
     old = next(r for r in p.searches if r.id == "ea77ac2fedc4")
     before = json.dumps(old.rows, sort_keys=True, default=str)
@@ -683,7 +683,7 @@ def case_59(ctx) -> None:
     from ..export.audit import read_audit, write_audit
     from ..export.exporters import export
 
-    p = Project.open(ctx.fx("StatExplore_Test50_Reproducibility.sxp"))
+    p = Project.open(ctx.fx("StatExplore_Test50S_Reproducibility.sxp"))
     run = p.searches[0]
     fa = write_audit(run, p.dataset, ctx.dir("audit"))
     a = read_audit(fa[0])
@@ -1402,3 +1402,7 @@ CASES.extend(_V150)
 from .cases_v151 import CASES as _V151  # noqa: E402  (v1.5.1: X151, SX-ACC-1.5.1-1)
 
 CASES.extend(_V151)
+
+from .cases_v160 import CASES as _V160  # noqa: E402  (v1.6.0: V16, SX-ACC-1.6.0-1)
+
+CASES.extend(_V160)

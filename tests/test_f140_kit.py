@@ -30,7 +30,7 @@ B1_1_DIGEST = "71e100365d8576a397a3f1da5d30555fb8a5be2f55dcf075d0a46956bace8889"
 SXP = "beta2_multinomial_ill_scaled.sxp"
 SXP_SHA = "32987487fc74f6ba3fd6d04954f51a9842101242c2c3f26aab39da63ca028a35"
 GUIDE = ROOT / "docs" / "v1.4.0" / "manual_acceptance_v1.4.0.md"
-V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) successor cases (tests/test_v150_kit.py)
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) successor cases (tests/test_v150_kit.py)
 
 
 def _digest(contract, drop: tuple[str, ...]) -> str:
@@ -38,8 +38,8 @@ def _digest(contract, drop: tuple[str, ...]) -> str:
     f = lambda d: {k: v for k, v in d.items() if k not in drop}                       # noqa: E731
     gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(tuple(c.lower() + "_" for c in drop))}
     return hashlib.sha256(json.dumps([f(contract.INVENTORY), f(contract.MEASUREMENTS),
-                                      [c for c in contract.CASE_ORDER if c not in drop], f(contract.CASE_FIXTURES),
-                                      contract.PINNED_FIXTURES, gen], sort_keys=True).encode()).hexdigest()
+                                      [c for c in contract.CASE_ORDER if c not in drop], f(contract.inherited_case_fixtures()),
+                                      contract.inherited_pins(), gen], sort_keys=True).encode()).hexdigest()
 
 
 # ---- version and contract identity ----------------------------------------------------------------------------------------
@@ -56,7 +56,7 @@ def test_acceptance_kit_f1_identity_with_unchanged_b3_inventory():
     from statexplore.acceptance import contract
 
     # SX-ACC-1.4.0-1, or its successor SX-ACC-1.5.0-1 (= 1.4.0-1 unchanged + the v1.5.0 cases, tests/test_v150_kit.py)
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1")
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1", "SX-ACC-1.6.0-1")
     assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V15) == 345 and len(contract.INVENTORY["F1"]) == 15
     assert sum(len(v) for k, v in contract.MEASUREMENTS.items() if k not in V15) == 12 and "F1" not in contract.MEASUREMENTS
     # every case, check id, measurement and pin of SX-ACC-1.4.0b3-1 unchanged (digest of the b3-1 tables) ...

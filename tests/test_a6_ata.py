@@ -8,7 +8,7 @@ red / green record in the application's suite. R / runtime tests skip without th
 """
 from __future__ import annotations
 
-V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) successor cases (v1.5.0 kit): not part of this contract
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) successor cases (v1.5.0 kit): not part of this contract
 
 import hashlib
 import importlib.util
@@ -129,14 +129,14 @@ def test_acceptance_kit_a6_identity_with_unchanged_inventory():
     # v1.4.0 final: SX-ACC-1.4.0-1 = b3-1 unchanged + case F1 (tests/test_f140_kit.py); F1 is left out as well
     assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0a6-1", "SX-ACC-1.4.0a7-1", "SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1",
                                          "SX-ACC-1.4.0b3-1",
-                                         "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1")
+                                         "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1", "SX-ACC-1.6.0-1")
     a6 = {k: v for k, v in contract.INVENTORY.items() if k not in ("A7", "B1", "B2", "B3", "F1") + V15}
     assert sum(len(v) for v in a6.values()) == 232 and len(contract.INVENTORY["A6"]) == 23
     # every case, check id, measurement and pin of SX-ACC-1.4.0a5-1 unchanged (digest of the a5-1 tables without A6 / A7)
     a5 = lambda d: {k: v for k, v in d.items() if k not in ("A6", "A7", "B1", "B2", "B3", "F1") + V15}          # noqa: E731
     gen = {k: v for k, v in contract.GENERATED_FIXTURES.items() if not k.startswith(("a6_", "a7_", "b1_", "b2_", "b3_", "f1_", "g15_"))}
     digest = hashlib.sha256(json.dumps([a5(contract.INVENTORY), a5(contract.MEASUREMENTS), [c for c in contract.CASE_ORDER if c not in ("A6", "A7", "B1", "B2", "B3", "F1") + V15],
-                                        a5(contract.CASE_FIXTURES), contract.PINNED_FIXTURES, gen], sort_keys=True).encode()).hexdigest()
+                                        a5(contract.inherited_case_fixtures()), contract.inherited_pins(), gen], sort_keys=True).encode()).hexdigest()
     assert digest == "941adfeb9958983b21d22838b7e15b429de0d00a2c18b6108d72c38095366d52"
     assert [c for c in contract.CASE_ORDER if c not in ("A7", "B1", "B2", "B3", "F1") + V15][-1] == "A6" and "A6" not in contract.MEASUREMENTS
 
@@ -182,10 +182,10 @@ def _run_a6(tmp_path):
 
     from statexplore.acceptance import Ctx, cases_a6, contract
 
-    name = "StatExplore_Test50_Reproducibility.sxp"
+    name = "StatExplore_Test50S_Reproducibility.sxp"        # SX-ACC-1.6.0-1: the sanitized 50 (OWN-160-14)
     staged = tmp_path / "staged"
     staged.mkdir(parents=True)
-    shutil.copy2(ROOT / "tests/fixtures/v134" / name, staged / name)
+    shutil.copy2(ROOT / "tests/fixtures/v160/OWN160_14_sanitized" / name, staged / name)
     ctx = Ctx(tmp_path / "fx", tmp_path / "work", quick=True, staged={name: staged / name})
     ctx.case = "A6"
     cases_a6.case_a6(ctx)
