@@ -129,7 +129,7 @@ def test_I04_refusals(runs, r_worker, tmp_path):
     ident = R.SetIdentity(set_id="x", m_planned=6)
     flat = {"targets": [{"name": "y", "method": "pmm"}]}
     rec = PM.run(r_worker, ds, _model("REML"), comp, ident, set_plan=flat, workdir=tmp_path / "a")
-    assert rec["status"] == "refused" and rec["capability_id"] == "i04.pool.imputation_design"
+    assert rec["status"] == "refused" and rec["capability_id"] == "i03.flatten_grouped"
     other = {"targets": [{"name": "y", "method": "2l.lmer", "cluster": "arm"}]}
     assert PM.run(r_worker, ds, _model("REML"), comp, ident, set_plan=other,
                   workdir=tmp_path / "b")["capability_id"] == "i04.pool.imputation_design"

@@ -53,8 +53,9 @@ replicate; addendum 1 (C4 invalid-fit rule) committed before any C4 result. Resu
   codes verified after each chain, level-2 constant-within-cluster check. Refusals `i03.multilevel_categorical`
   (OWN-160-11), `i03.crossed`, `i03.three_level`, `i03.level2_inconsistent`, `i03.cluster_invalid`, `i03.method_level`,
   `i03.irregular_time_wide` (`check_wide_schedule`; wide plans themselves are ordinary single-level plans).
-  `i03.flatten_grouped`: enforced at pooling time as `i04.pool.imputation_design` (the plan-time
-  `mi.plan.single_level_fcs` warning is unchanged); the id is declared but not raised separately — integrator may map.
+  `i03.flatten_grouped`: raised at pooling time when a mixed model is pooled on a set whose analysis variables were
+  imputed single-level (the plan-time `mi.plan.single_level_fcs` warning is unchanged); a 2l set with another cluster
+  gives `i04.pool.imputation_design`.
 - GUI: Plan tab cluster / level-2 / random-slope fields; method editor lists only 2l methods for a two-level plan.
 - Tests: `tests/test_v160_mi_multilevel.py` (7; native replay bit-identical for 2lonly.norm + 2l.lmer with random
   slope + 2l.bin; broadcast; refusals; edu code), GUI test in `test_v160_mi_gui.py`.
@@ -128,7 +129,6 @@ v1.6.0 capability register).
 - I06 pooled loading inference / I05 / I08 release status follows section 9 (OWN-160-09 / OWN-160-08).
 - Lesson mi.MI09 (v1.5 text) still says MI-R12-R16 are refused; true outside the new routes, but the integrator may
   want a versioned lesson update (not edited here: inherited bytes).
-- `i03.flatten_grouped` declared, enforced via `i04.pool.imputation_design` (no separate raise).
 
 ## 12. Files touched outside `mi/` (merge risk)
 `gui/pages/missing_data.py` (new groups, editor wiring, plan fields), `gui/pages/mi_contrast_editor.py` (new),

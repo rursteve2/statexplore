@@ -118,10 +118,11 @@ def validate(ds: Any, m: Any, set_plan: dict[str, Any] | None) -> tuple[str, str
             t = methods.get(v)
             if t is None:
                 continue
+            if not t.get("cluster"):                 # flat single-level FCS of clustered data (I03.refuse.flatten)
+                return "i03.flatten_grouped", f"{v} was imputed by {t['method']} (single-level); the model groups by {g}"
             if t.get("cluster") != g:
-                return "i04.pool.imputation_design", (f"{v} was imputed by {t['method']}"
-                                                      + (f" with cluster {t.get('cluster')}" if t.get("cluster")
-                                                         else " (single-level)") + f"; the model groups by {g}")
+                return "i04.pool.imputation_design", (f"{v} was imputed by {t['method']} with cluster "
+                                                      f"{t.get('cluster')}; the model groups by {g}")
         if g in methods:
             return "i04.pool.imputation_design", f"the grouping factor {g} was imputed"
     return None
