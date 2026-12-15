@@ -73,6 +73,9 @@ class StructOptions:
     trajectory_x: str | None = None         # numeric fixed predictor for the trajectory view (L12.plot.trajectory)
     plot_paths: list[str] = field(default_factory=list)   # filled by run()
     contrasts: list[dict[str, Any]] = field(default_factory=list)  # L09: {"label", "weights": {column id: w}}
+    # v1.6.0 L06-L08 (workstream F, analysis.long_struct): {"times": [...], "profiles": [{var: value}],
+    # "derivative_at": [...], "traces": n subjects in the trace data}
+    long: dict[str, Any] = field(default_factory=dict)
 
 
 class StructInputError(ValueError):
@@ -103,6 +106,12 @@ def validate(ds: Dataset, s: Any, opts: StructOptions | None = None) -> tuple[MB
     if des.nonestimable and m.selected_engine() == "GLMMadaptive":
         raise Refused("l01.design.rank_deficient", ", ".join(des.nonestimable))
     o = opts or StructOptions()
+    if m.selected_engine() in ("mmrm", "gls", "lme", "nlme") and (o.predict or o.vpc or o.influence or o.contrasts):
+        raise Refused("l08.option.unsupported", "predictions / VPC / influence refits / custom contrasts of this "
+                                                "workspace with the nlme / mmrm engines")
+    if m.growth or m.wb:                                 # L06 / L07 declared contrasts: checked before any fit
+        from . import long_struct as LS
+        LS.contrast_sets(ds, m, des, o.long or {})
     if o.interval_label != "fixed":
         raise Refused("l10.pred.unsupported_pi", "prediction intervals here contain fixed-effect uncertainty only")
     if o.predict:
@@ -237,6 +246,9 @@ def _newdata(ds: Dataset, m: MB.StructuredModel, rows: list[dict[str, Any]], nam
 def build_script(ds: Dataset, m: MB.StructuredModel, des: MB.Design, o: StructOptions) -> str:
     a = _a(ds)
     eng = m.selected_engine()
+    if eng in ("mmrm", "gls", "lme", "nlme"):          # L08 engines (workstream F)
+        from . import long_struct as LS
+        return LS.build_script(ds, m, des, o)
     fam, link = m.family, m.link_
     y_internal = fam == "ordinal" or (fam == "binomial" and not m.trials)
     aa = (lambda n: "sx_y" if (n == m.outcome and y_internal) else a(n))
@@ -250,8 +262,12 @@ def build_script(ds: Dataset, m: MB.StructuredModel, des: MB.Design, o: StructOp
     rhs_only = "~ " + fixed_f.split("~", 1)[1].replace(f" + offset(log({a(m.offset)}))", "") if m.offset else \
         "~ " + fixed_f.split("~", 1)[1]
     used = [a(v) for v in m.variables()]
+    from . import long_struct as LS
+    long_active = LS.active(m)
     L = ["sx_refusal <- NULL", f"sx_used <- {r_vec(used)}", "sx_d <- sx_complete(dat, sx_used)",
          "sx_n_excl <- nrow(dat) - nrow(sx_d)", "sx_rows <- as.integer(rownames(sx_d))"]
+    if long_active:                                      # L07 / L08 growth basis functions (workstream F)
+        L = LS.prelude_lines(m) + L
     for j, b in enumerate(m.random, 1):
         L.append(f"sx_d$sx_g{j} <- factor({_group_expr(ds, b.group, 'sx_d')})")
     if fam == "binomial" and not m.trials:
@@ -342,6 +358,10 @@ def build_script(ds: Dataset, m: MB.StructuredModel, des: MB.Design, o: StructOp
     L += _vc_fit_lines(m, eng)
     if o.contrasts:
         L += _contrast_lines(des, o, m)
+    if long_active:                                      # L06 / L07 contrasts and trace data (workstream F)
+        L += LS.contrast_lines(ds, m, des, o, eng)
+        if (o.long or {}).get("traces", 12):
+            L += LS.trace_lines(ds, m, eng, int((o.long or {}).get("traces", 12)))
     if o.predict:
         L += _newdata(ds, m, o.predict, "sx_nd") + _predict_lines(m, "sx_nd", "Predictions")
     if o.vpc:
@@ -353,7 +373,9 @@ def build_script(ds: Dataset, m: MB.StructuredModel, des: MB.Design, o: StructOp
     if o.plots and o.plot_paths:
         L += _plot_lines(ds, m, o)
     L += _recommend_lines(m, eng)
-    return STRUCT_R + "sx_main <- function() {\n  " + "\n  ".join("\n".join(L).split("\n")) + "\n}\nsx_result <- sx_main()\n"
+    long_r = __import__("statexplore.analysis.long_struct_r", fromlist=["LONG_R"]).LONG_R if long_active else ""
+    return STRUCT_R + long_r + "sx_main <- function() {\n  " + "\n  ".join("\n".join(L).split("\n")) + \
+        "\n}\nsx_result <- sx_main()\n"
 
 
 def _extract_lines(m: MB.StructuredModel, eng: str) -> list[str]:
@@ -718,12 +740,23 @@ def run(session: Any, ds: Dataset, s: Any, opts: StructOptions | None = None) ->
         raise StructInputError("The trajectory variable must be a numeric fixed predictor of the model.")
     body = build_script(ds2, m, des, o)
     eng = m.selected_engine()
-    pk = ENGINE_PACKAGES[eng] + (["pbkrtest"] if m.inference == "kenward_roger" else []) + \
+    from . import long_struct as LS
+    long_active = LS.active(m)
+    pk = (ENGINE_PACKAGES.get(eng) or LS.ENGINE_PACKAGES[eng]) + (["lmerTest"] if long_active and eng == "lmer"
+                                                                    else []) + \
+        (["splines"] if m.growth and m.growth.get("form") in ("ns", "bs") else []) + (["pbkrtest"] if m.inference == "kenward_roger" else []) + \
         (["detectseparation"] if m.family == "binomial" else []) + (["ggplot2"] if o.plots else [])
     title = f"Structured mixed model: {MB.FAMILY_TEXT[m.family]} ({m.approximation_label()})"
-    inputs = {"analysis": KIND, "model": m.to_dict(), "options": o.__dict__,
+    kind = LS.KIND if long_active else KIND
+    if long_active:
+        title = "Longitudinal model: " + ", ".join(
+            x for x in ((f"{m.growth['form']} growth" if m.growth else ""),
+                        (f"residual {m.residual['structure']}" if m.residual else ""),
+                        ("within-between" if m.wb else ""),
+                        (f"nonlinear {m.nonlinear['model']}" if m.nonlinear else "")) if x) + f" ({eng})"
+    inputs = {"analysis": kind, "model": m.to_dict(), "options": o.__dict__,
               "formula": MB.formula_text(m), "filters": [f.describe() for f in ds2.filters]}
-    result, raw = session.run(ds2, kind=KIND, title=title, body=body, packages=pk, inputs=inputs)
+    result, raw = session.run(ds2, kind=kind, title=title, body=body, packages=pk, inputs=inputs)
     result.missing_data = ("Complete cases on every model variable (listwise); likelihood-based estimates are valid "
                            "under MAR given the model, an assumption the data cannot verify.")
     result.seed = o.seed
@@ -776,6 +809,8 @@ def run(session: Any, ds: Dataset, s: Any, opts: StructOptions | None = None) ->
             result.values["flags"].append(Flag("l02.singular", "boundary fit").as_dict())
         if "[l04.nb2.poisson_boundary]" in c:
             result.values["flags"].append(Flag("l04.nb2.poisson_boundary", c).as_dict())
+    if long_active:
+        LS.post(result, ds2, m, des, o)
     result.messages = [_rename(x, names) for x in result.messages]
     from pathlib import Path
 

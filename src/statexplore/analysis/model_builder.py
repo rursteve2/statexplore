@@ -49,11 +49,15 @@ DEFAULT_AGHQ = 15
 RANK_TOL = 1e-7
 
 
+_LONG_FIELDS = ("growth", "residual", "wb", "level2", "nonlinear")
+
+
 # ------------------------------------------------------------------------------------------------- structure
 
 @dataclass(frozen=True, order=True)
 class Tok:
-    """One model token: a registered variable, optionally transformed (squared, log)."""
+    """One model token: a registered variable, optionally transformed (squared, log, or a v1.6.0 L07/L08 growth basis
+    column whose code carries its constants, see analysis.long_basis)."""
     var: str
     tf: str = ""
 
@@ -62,6 +66,9 @@ class Tok:
 
     def text(self, name: Any = None) -> str:
         n = name(self.var) if name else self.var
+        if self.tf not in TRANSFORMS:
+            from .long_basis import text
+            return text(self.tf, n)
         return TRANSFORMS[self.tf].format(v=n)
 
 
@@ -122,6 +129,12 @@ class StructuredModel:
     crossed: tuple = ()                     # declared crossings: ((a, b), ...) -- same ID = same unit
     engine: str | None = None               # None = rule-based engine choice (recorded); a forced engine is checked
     formula_offset: bool = False            # the offset came from offset(log(e)) in the editor text
+    # ---- v1.6.0 workstream F (L06-L08; analysis.long_struct): omitted from to_dict() at their defaults ----
+    growth: Any = None                      # {"time", "units", "origin", "form", "knots", "boundary", "degree", ...}
+    residual: Any = None                    # {"structure", "subject", "time"}: Gaussian residual covariance
+    wb: tuple = ()                          # within-between declarations ({"x", "within", "between", "group", ...})
+    level2: tuple = ()                      # declared level-2 predictors ((variable, group), ...)
+    nonlinear: Any = None                   # {"model": SSasymp | SSlogis, "time", "units", "subject", "random"}
 
     # ---- serialisation (MixedSpec.structured) ----
     def to_dict(self) -> dict[str, Any]:
@@ -130,6 +143,11 @@ class StructuredModel:
         d["random"] = [{"group": list(b.group), "intercept": b.intercept, "slopes": [asdict(s) for s in b.slopes],
                         "correlated": b.correlated} for b in self.random]
         d["crossed"] = [list(p) for p in self.crossed]
+        d["wb"] = [dict(x) for x in self.wb]
+        d["level2"] = [list(p) for p in self.level2]
+        for k in _LONG_FIELDS:              # stored layouts of models without these fields are unchanged
+            if not d[k]:
+                d.pop(k)
         d["schema"] = "sx-structured-model/1"
         return d
 
@@ -143,8 +161,11 @@ class StructuredModel:
                                 tuple(Tok(**s) for s in b.get("slopes", [])), bool(b.get("correlated", True)))
                     for b in d.pop("random", []))
         crossed = tuple(tuple(p) for p in d.pop("crossed", []))
+        wb = tuple(dict(x) for x in d.pop("wb", []) or [])
+        level2 = tuple(tuple(p) for p in d.pop("level2", []) or [])
         known = set(cls.__dataclass_fields__)
-        return cls(fixed=fixed, random=rnd, crossed=crossed, **{k: v for k, v in d.items() if k in known})
+        return cls(fixed=fixed, random=rnd, crossed=crossed, wb=wb, level2=level2,
+                   **{k: v for k, v in d.items() if k in known})
 
     # ---- derived ----
     @property
@@ -160,6 +181,10 @@ class StructuredModel:
         out += [k.var for t in self.fixed for k in t]
         for b in self.random:
             out += list(b.group) + [s.var for s in b.slopes]
+        for g in (self.growth, self.residual, self.nonlinear):     # L07 / L08: declared time and subject
+            if g:
+                out += [g[k] for k in ("time", "subject") if g.get(k)]
+        out += [p[1] for p in self.level2]
         return list(dict.fromkeys(out))
 
     def fixed_ordered(self) -> list[Term]:
@@ -196,6 +221,11 @@ class StructuredModel:
 
 def engine_for(m: StructuredModel) -> str:
     """The engine that implements the requested estimator (never a substitute): see CONTRACTS.md section 5 L04/L05."""
+    if m.residual or m.nonlinear:            # L08 (workstream F): nlme / mmrm engines
+        from .long_struct import engine_for as long_engine
+        eng = long_engine(m)
+        if eng:
+            return eng
     if m.family == "gaussian":
         return "lmer"
     if m.family == "ordinal":
@@ -482,7 +512,23 @@ def r_formula(m: StructuredModel, a: Any, group_cols: dict[tuple[str, ...], str]
 
 
 def _r_tok(k: Tok, a: Any) -> str:
+    if k.tf not in TRANSFORMS:               # L07 / L08 growth basis: a script-defined function (long_basis)
+        from .long_basis import fname
+        return f"{fname(k.tf)}({a(k.var)})"
     return {"": "{v}", "sq": "I({v}^2)", "log": "log({v})"}[k.tf].format(v=a(k.var))
+
+
+def tf_values(tf: str, xs: Any) -> Any:
+    """Numeric values of a transformed token (numpy array in, numpy array out)."""
+    import numpy as np
+    if tf == "sq":
+        return xs ** 2
+    if tf == "log":
+        return np.log(xs)
+    if tf:
+        from .long_basis import values
+        return values(tf, xs)
+    return xs
 
 
 # ------------------------------------------------------------------------------------------- data checks
@@ -535,9 +581,9 @@ def check(ds, m: StructuredModel) -> list[Flag]:
                                                               "approximation applies")
         if m.inference == "kenward_roger" and m.method != "REML":
             raise Refused("l11.kr.ml", "Kenward-Roger requested with ML estimation")
-    if not m.random:
+    if not m.random and not m.residual:      # L08: a marginal model with a residual covariance structure
         raise Refused("l01.editor.free_form", "a mixed model needs at least one random-effect block")
-    if m.engine is not None and m.engine not in ENGINES:
+    if m.engine is not None and m.engine not in ENGINES + ("mmrm", "gls", "lme", "nlme"):
         raise Refused("l04.family_substitution", f"engine {m.engine!r}")
     # ---- outcome ----
     f = _frame(ds, m)
@@ -638,6 +684,9 @@ def check(ds, m: StructuredModel) -> list[Flag]:
                     xs = xs ** 2
                 elif s.tf == "log":
                     xs = xs.map(lambda z: __import__("math").log(z))
+                elif s.tf:
+                    xs = xs.copy()
+                    xs[:] = tf_values(s.tf, xs.to_numpy(float))
                 varies = ((xs.groupby(g).max() - xs.groupby(g).min()) > 0).any()
             if not varies:
                 raise Refused("l03.slope.non_varying", f"{s.text(lambda v: ds.var(v).display_name)} is constant "
@@ -690,6 +739,9 @@ def check(ds, m: StructuredModel) -> list[Flag]:
     if m.is_glmm and m.approximation == "laplace" and fam in ("nb2", "gamma") and \
             sum(b.n_effects() for b in m.random) > 2:
         raise Refused("l05.covariance.unsupported", "more than two random-effect dimensions for NB2 / Gamma")
+    if m.growth or m.residual or m.wb or m.level2 or m.nonlinear:    # L06-L08 (workstream F)
+        from .long_struct import check as long_check
+        flags += long_check(ds, m)
     return flags
 
 
@@ -760,8 +812,7 @@ def design_matrix(ds, m: StructuredModel) -> Design:
                                 f"{v.display_name} = {ds.level_label(k.var, c)}", (x == c).to_numpy(float))
                                for c in lev[1:]])
             else:
-                xs = x.to_numpy(float)
-                xs = xs ** 2 if k.tf == "sq" else np.log(xs) if k.tf == "log" else xs
+                xs = tf_values(k.tf, x.to_numpy(float))
                 pieces.append([(k.tid(), _r_tok(k, a), k.text(lambda n: ds.var(n).display_name), xs)])
         # R: first factor varies fastest
         for combo in product(*reversed(pieces)):

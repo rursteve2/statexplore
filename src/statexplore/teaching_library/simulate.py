@@ -1115,3 +1115,7 @@ _sim_mixed.register(CATALOG, _RUNNERS, _EXTRA_CHECKS, _EXTRA_DRAWS)
 from . import sim_power as _sim_power  # noqa: E402
 
 _sim_power.register(CATALOG, _RUNNERS, _EXTRA_CHECKS, _EXTRA_DRAWS)
+
+from . import sim_long as _sim_long  # noqa: E402  (SIM16, workstream F)
+
+_sim_long.register(CATALOG, _RUNNERS, _EXTRA_CHECKS, _EXTRA_DRAWS)

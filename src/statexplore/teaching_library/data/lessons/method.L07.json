@@ -1,0 +1,287 @@
+{
+  "id": "method.L07",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Growth curves: linear, centred quadratic, continuous piecewise and spline time with explicit time coding",
+  "summary": "Change over time in a mixed model with an explicitly declared numeric time (units, origin) and growth basis: linear, centred quadratic, continuous piecewise with declared knots (slope before / after, change at the knot), natural or B-splines with stored knots; derivatives of the fixed curve and curve values at declared times inside the observed range.",
+  "matrix_ids": [
+    "L07"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "long:growth.form=linear",
+    "long:growth.form=quadratic",
+    "long:growth.form=piecewise",
+    "long:growth.form=ns",
+    "long:growth.form=bs",
+    "long:derivative",
+    "long:curve",
+    "long:profile_difference",
+    "long:traces",
+    "registry:mixed_longitudinal",
+    "registry:mixed_longitudinal?form=linear",
+    "registry:mixed_longitudinal?form=quadratic",
+    "registry:mixed_longitudinal?form=piecewise",
+    "registry:mixed_longitudinal?form=ns",
+    "registry:mixed_longitudinal?form=bs",
+    "registry:mixed_longitudinal?random=intercept",
+    "registry:mixed_longitudinal?random=linear",
+    "registry:mixed_longitudinal?random=all",
+    "registry:mixed_longitudinal?random=none",
+    "registry:mixed_longitudinal?method=REML",
+    "registry:mixed_longitudinal?method=ML",
+    "registry:mixed_longitudinal?inference=satterthwaite",
+    "registry:mixed_longitudinal?inference=kenward_roger",
+    "registry:mixed_longitudinal?inference=z"
+  ],
+  "options": {
+    "registry:mixed_longitudinal": "Analysis Builder entry of the longitudinal growth / residual covariance model: outcome, numeric time (units, origin), subject, covariates and time-varying effects; growth form and knots; random part; residual covariance; estimation and inference; curve values at declared times.",
+    "registry:mixed_longitudinal?form=linear": "Linear growth (t - origin): intercept at the origin, slope per time unit.",
+    "registry:mixed_longitudinal?form=quadratic": "Centred quadratic growth (t - o) and (t - o)^2; default origin o = mean analysed time to 6 significant digits (AUD19-04); derivative b1 + 2 b2 (t - o).",
+    "registry:mixed_longitudinal?form=piecewise": "Continuous piecewise-linear growth: (t - o) and (t - k)_+ per declared knot; slope after a knot = slope before + its hinge coefficient.",
+    "registry:mixed_longitudinal?form=ns": "Natural cubic spline splines::ns with the declared interior knots and boundary knots (default: analysed range), stored with the model.",
+    "registry:mixed_longitudinal?form=bs": "B-spline splines::bs (degree 3) with the declared knots and boundary knots stored with the model.",
+    "registry:mixed_longitudinal?random=intercept": "Random intercept per subject.",
+    "registry:mixed_longitudinal?random=linear": "Random intercept and random slope of the linear time term (correlated).",
+    "registry:mixed_longitudinal?random=all": "Random intercept and a random coefficient for every time column of the growth basis.",
+    "registry:mixed_longitudinal?random=none": "No random effects: a marginal model with a residual covariance structure (method.L08).",
+    "registry:mixed_longitudinal?method=REML": "REML (default) for the variance parameters.",
+    "registry:mixed_longitudinal?method=ML": "Maximum likelihood (needed to compare different fixed parts).",
+    "registry:mixed_longitudinal?inference=satterthwaite": "t tests with Satterthwaite df (lmerTest::contest1D for lme4 fits, mmrm::df_1d for mmrm fits).",
+    "registry:mixed_longitudinal?inference=kenward_roger": "t tests with Kenward-Roger df and adjusted covariance (REML only; Refused with ML: l11.kr.ml).",
+    "registry:mixed_longitudinal?inference=z": "Asymptotic Wald z (the only inference of the nlme engines gls / lme / nlme: l08.df.unavailable otherwise)."
+  },
+  "synonyms": [
+    "growth curve",
+    "growth model",
+    "piecewise growth",
+    "spline growth",
+    "trajectory",
+    "slope after knot",
+    "rate of change",
+    "latent growth (mixed model)",
+    "time coding"
+  ],
+  "browse": {
+    "objective": [
+      "repeated_change",
+      "explain_outcome"
+    ],
+    "variables": [
+      "continuous",
+      "time"
+    ],
+    "design": [
+      "longitudinal",
+      "repeated_measures"
+    ],
+    "family": "Mixed and longitudinal"
+  },
+  "facts": {
+    "estimand": "The fixed (population) curve mu(t) = x(t)' b of the declared basis, its derivative d mu / dt = (dx(t)/dt)' b, segment slopes and changes at knots, and curve values at declared times and covariate profiles; variance components of the subject random effects.",
+    "null": "Per contrast H0: L b = 0 (e.g. change in slope at the knot = 0).",
+    "statistic": "t = L b / sqrt(L V L') with Satterthwaite / Kenward-Roger contrast df (Wald z where declared).",
+    "interval": "L b +/- t(df) sqrt(L V L'): a confidence interval for the mean curve, not a prediction interval."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How does an outcome change over time on average, and how fast at a given time? Mobility after surgery may improve quickly at first and slowly later: a piecewise curve with a knot describes that, here {{slope_before}} points per week before week 4 and {{slope_after}} afterwards."
+      },
+      {
+        "id": "time",
+        "heading": "Time is declared",
+        "text": "You declare which variable is time, its units and where time zero (the origin) is. Visits can be irregular; the schedule comes from the time values, never from the order of the rows."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The curve is fitted inside the observed time range: values or slopes outside it are refused (l07.extrapolation). A growth curve describes change; a difference between groups' curves is causal only with randomisation (no causal claim from the design alone)."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "forms",
+        "heading": "Forms",
+        "text": "Linear (t - o); centred quadratic (t - o), (t - o)^2 with default origin = mean analysed time to 6 significant digits (AUD19-04); continuous piecewise (t - o), (t - k)_+ for each declared knot; natural cubic spline splines::ns or B-spline splines::bs with knots and boundary knots stored in the model and never recomputed at prediction."
+      },
+      {
+        "id": "knots",
+        "heading": "Knots",
+        "text": "Knots must lie strictly inside the analysed time range (l07.knot_outside_range). The piecewise curve is continuous at each knot; the slope after a knot = slope before + its hinge coefficient: {{slope_before}} + (-3) = {{slope_after}} in the example, and the mean at week 12 is {{mean_t12}}."
+      },
+      {
+        "id": "derivative",
+        "heading": "Rate of change",
+        "text": "The derivative of the fixed curve at a declared time is an exact linear contrast: b1 + 2 b2 (t - o) for the quadratic ({{deriv_t8}} at t = 8 for b1 = 0.5, b2 = -0.05, o = 5; the curve peaks at t = {{t_peak}}). At a knot of a piecewise curve the derivative is reported from both sides."
+      },
+      {
+        "id": "rules",
+        "heading": "Rules",
+        "text": "Duplicate times within a subject are refused (l07.duplicate_time); the time variable must be numeric with units (l07.time.undeclared); every time column of the basis enters complete, also in interactions (l01.terms.hierarchy)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "random",
+        "heading": "Random growth",
+        "text": "A random slope of the linear time term lets subjects differ in their rate of change; random coefficients for every basis column are possible but rarely identified with few visits. The fixed curve is the curve of a subject with random effects 0; for an identity link it is also the population-average curve."
+      },
+      {
+        "id": "splines",
+        "heading": "Spline coefficients",
+        "text": "Spline coefficients depend on the basis and are not interpretable one by one; report curve values and derivatives at declared times. REML log-likelihoods of different spline bases differ by a constant; compare spline models by ML."
+      },
+      {
+        "id": "profiles",
+        "heading": "Profiles",
+        "text": "With covariates or time-by-group interactions, curves and slopes are given at declared profiles (categorical predictors at declared levels, numeric ones at declared values, visible in the builder); differences between profiles at the same time are explicit contrasts."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "y_ij = x(t_ij)' b + z(t_ij)' u_i + e_ij, u_i ~ N(0, G), e_ij ~ N(0, sigma^2); x(t) the declared basis (with covariates and interactions)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "mu(t) = x(t)' b; d mu / dt = x'(t)' b; piecewise: slope on segment s = b_t + sum of the hinge coefficients of the knots before it."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Piecewise with one knot k: mu(t) = b0 + b1 (t - o) + b2 (t - k)_+; slope before b1, after b1 + b2. Quadratic: mu(t) = b0 + b1 (t - o) + b2 (t - o)^2, derivative b1 + 2 b2 (t - o), turning point o - b1 / (2 b2)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "b0 = 20, b1 = 4, hinge -3 at week 4: mean at week 4 {{mean_t4}}, at week 12 {{mean_t12}}, slope after the knot {{slope_after}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Piecewise curve b0 = 20, b1 = 4 per week, hinge coefficient -3 at week 4; quadratic b1 = 0.5, b2 = -0.05, origin 5.",
+    "r_check": "b0 <- 20; b1 <- 4; h <- -3; k <- 4\nmu <- function(t) b0 + b1 * t + h * pmax(t - k, 0)\nq1 <- 0.5; q2 <- -0.05; o <- 5\nc(slope_before = b1, slope_after = b1 + h, mean_t4 = mu(4), mean_t12 = mu(12),\n  deriv_t8 = q1 + 2 * q2 * (8 - o), t_peak = o - q1 / (2 * q2))",
+    "values": {
+      "slope_before": 4.0,
+      "slope_after": 1.0,
+      "mean_t4": 36.0,
+      "mean_t12": 44.0,
+      "deriv_t8": 0.19999999999999996,
+      "t_peak": 10.0
+    },
+    "text": "Slope {{slope_before}} before and {{slope_after}} after the knot; mean at week 12 {{mean_t12}}."
+  },
+  "assumptions": [
+    "The declared basis describes the mean change over the observed range.",
+    "Normal random effects and residuals; residuals independent given the random effects (or the declared residual structure, method.L08).",
+    "Visit timing unrelated to the outcome given the model; missing data missing at random."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.L08",
+      "when": "Residual covariance structures, marginal models and nonlinear growth."
+    },
+    {
+      "lesson": "method.L02",
+      "when": "General structured linear mixed models."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Use the row order as the time variable.",
+      "right": "Declare the numeric time with units and origin.",
+      "why": "Irregular visits would silently become equally spaced (d03.time.row_order_inferred)."
+    },
+    {
+      "wrong": "Predict the curve at week 20 from data up to week 12.",
+      "right": "Report values inside the observed range.",
+      "why": "Extrapolation is refused (l07.extrapolation)."
+    },
+    {
+      "wrong": "Interpret each spline coefficient as a slope.",
+      "right": "Report curve values and derivatives at declared times.",
+      "why": "Spline coefficients depend on the chosen basis."
+    }
+  ],
+  "limitations": [
+    "Knots are declared, not searched.",
+    "Curves and slopes only inside the analysed range.",
+    "Gaussian growth with lme4 (random part) or mmrm / nlme (residual structures)."
+  ],
+  "inputs": [
+    "continuous outcome; numeric time with units and origin; subject identifier; optional covariates and time-varying effects"
+  ],
+  "outputs": [
+    "Fixed effects",
+    "Growth: slopes and derivatives",
+    "Growth: fixed curve at declared times",
+    "Growth: profile differences at declared times",
+    "Random effects (variance components)",
+    "Individual trajectories and fixed curve (plot from stored values)"
+  ],
+  "code": {
+    "method_id": "mixed_longitudinal"
+  },
+  "examples": [
+    "ex.W07"
+  ],
+  "simulations": [
+    "SIM14"
+  ],
+  "exercises": [
+    "exr.L07.slope_after",
+    "exr.L07.derivative",
+    "exr.L07.extrapolation",
+    "exr.L07.schedule"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Time variable, units and origin; growth form and knots",
+      "Random part and residual structure",
+      "Slopes / derivatives and curve values at declared times with CIs and df method",
+      "Numbers of subjects and observations, visit schedule"
+    ],
+    "examples": {
+      "apa7": "Mobility improved by {{slope_before}} points per week until week 4 and by {{slope_after}} points per week afterwards; the model-based mean at week 12 was {{mean_t12}}.",
+      "clinical": "Recovery slope {{slope_before}} points/week before and {{slope_after}} points/week after week 4; mean mobility at week 12 {{mean_t12}} points.",
+      "general": "Piecewise growth: slope {{slope_before}} before, {{slope_after}} after the knot; mean at t = 12 {{mean_t12}}."
+    },
+    "not_to_write": [
+      "'The spline coefficient 2.5 is the weekly improvement.'",
+      "'At week 20 mobility will be ...' (beyond the data)."
+    ]
+  },
+  "valid_cases": [
+    "Recovery after surgery with irregular visits",
+    "Symptom trajectories in a trial",
+    "Learning curves"
+  ],
+  "invalid_cases": [
+    "Knot outside the observed time range (refused)",
+    "Duplicate times within a subject (refused)",
+    "Curve values beyond the last visit (refused)"
+  ],
+  "tests": [
+    "tests/test_v160_long_teach.py::test_T01_lessons_state_pinned_conventions",
+    "tests/test_v160_long_teach.py::test_T01_lesson_numeric_examples_match_independent_numpy",
+    "tests/test_v160_long_fit.py::test_L07_L08_growth_vs_oracle_and_native",
+    "tests/test_v160_long_fit.py::test_L07_piecewise_continuity_and_slopes_identity"
+  ],
+  "references": [
+    "singer_willett_2003",
+    "fitzmaurice_2011",
+    "curran_bauer_2011",
+    "bates_2015_lme4",
+    "kuznetsova_2017_lmertest",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-15",
+  "notes": null
+}

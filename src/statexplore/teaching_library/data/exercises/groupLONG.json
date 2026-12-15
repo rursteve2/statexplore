@@ -1,0 +1,289 @@
+[
+  {
+    "id": "exr.L06.contextual",
+    "type": "worked_numeric",
+    "objective": "Compute the contextual effect.",
+    "lessons": [
+      "method.L06"
+    ],
+    "mode": "numeric",
+    "prompt": "A within-between model gives a within-typist effect of speed on errors of 0.15 per wpm and a between-typist effect of -0.10 per wpm of the typist's mean speed. What is the contextual effect (two decimals)?",
+    "answer": -0.25,
+    "tolerance": 0.006,
+    "r_check": "c(answer = round(-0.10 - 0.15, 2))",
+    "hint": "Contextual = between - within.",
+    "rationale": "-0.10 - 0.15 = -0.25."
+  },
+  {
+    "id": "exr.L06.pooled",
+    "type": "worked_numeric",
+    "objective": "Compute the pooled slope.",
+    "lessons": [
+      "method.L06"
+    ],
+    "mode": "numeric",
+    "prompt": "Population: within effect 1, between effect -1, SD of the person means of x 0.5, within-person SD of x 2. What is the pooled single-level slope (three decimals)?",
+    "answer": 0.882,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round((1 * 2^2 + (-1) * 0.5^2) / (2^2 + 0.5^2), 3))",
+    "hint": "Pooled slope = (beta_w s_w^2 + beta_b s_b^2) / (s_w^2 + s_b^2).",
+    "rationale": "(4 - 0.25) / 4.25 = 0.882: almost the within effect, although persons with higher x have lower y."
+  },
+  {
+    "id": "exr.L06.sim16",
+    "type": "worked_numeric",
+    "objective": "Predict the attenuation of observed person means.",
+    "lessons": [
+      "method.L06"
+    ],
+    "mode": "numeric",
+    "prompt": "SIM16 with beta_w = 1, beta_b = -1, s_b = 0.5, s_w = 2 and m = 2 observations per person: what is the population slope of the person means (three decimals)? Check it with the simulation's reference.",
+    "answer": 0.778,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round(((-1) * 0.25 + 1 * 4 / 2) / (0.25 + 4 / 2), 3))",
+    "hint": "(beta_b s_b^2 + beta_w s_w^2 / m) / (s_b^2 + s_w^2 / m).",
+    "rationale": "1.75 / 2.25 = 0.778: with two observations the person means are dominated by within-person noise and their slope even has the within effect's sign."
+  },
+  {
+    "id": "exr.L06.causal",
+    "type": "interpret_coefficient",
+    "objective": "Interpret a within-person effect.",
+    "lessons": [
+      "method.L06"
+    ],
+    "mode": "choice",
+    "prompt": "Nurses' daily stress (above their own usual level) is associated with 0.3 h less sleep that night (within-person effect, observational diary). Which statement is justified?",
+    "options": [
+      "Reducing a nurse's stress by 1 point will add 0.3 h of sleep.",
+      "On days when a nurse's stress was 1 point above her own usual level, she slept on average 0.3 h less.",
+      "Nurses with more stress sleep 0.3 h less than nurses with less stress.",
+      "Stress explains 30 % of sleep."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: a within-person association in observational data is not a causal effect (day-level confounders remain).",
+      "Correct: the within-person association, stated as an association.",
+      "No: that is a between-person comparison, a different estimand.",
+      "No: a slope is not a share of variance."
+    ],
+    "rationale": "Within-person effects remove stable person differences, not day-level confounding."
+  },
+  {
+    "id": "exr.L06.recentre",
+    "type": "spot_mistake",
+    "objective": "Recognise silent recentring.",
+    "lessons": [
+      "method.L06"
+    ],
+    "mode": "choice",
+    "prompt": "You centred stress within nurses on all days, then added a filter that keeps only weekdays and refit. What does StatExplore do?",
+    "options": [
+      "Recomputes the means on weekdays silently.",
+      "Refuses the fit (l06.wb.recentered_subset) until the variables are re-derived for the new rows or the filter is removed.",
+      "Fits with the old means and a warning only.",
+      "Drops the between component."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the means are never recomputed silently.",
+      "Correct.",
+      "No: the centred variable no longer matches the analysed rows; the fit is refused.",
+      "No: the model is never changed automatically."
+    ],
+    "rationale": "The decomposition's eligible rows are recorded; a mismatch is refused, never repaired silently."
+  },
+  {
+    "id": "exr.L07.slope_after",
+    "type": "worked_numeric",
+    "objective": "Read a piecewise growth model.",
+    "lessons": [
+      "method.L07"
+    ],
+    "mode": "numeric",
+    "prompt": "Piecewise growth with a knot at week 4: slope before the knot 4 points per week, hinge coefficient -3. What is the slope after the knot (points per week)?",
+    "answer": 1.0,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = 4 + (-3))",
+    "hint": "Slope after = slope before + hinge coefficient.",
+    "rationale": "4 - 3 = 1 point per week."
+  },
+  {
+    "id": "exr.L07.derivative",
+    "type": "worked_numeric",
+    "objective": "Compute a derivative of a growth curve.",
+    "lessons": [
+      "method.L07"
+    ],
+    "mode": "numeric",
+    "prompt": "Centred quadratic growth with origin 5: b1 = 0.5, b2 = -0.05. What is the rate of change d mu / dt at t = 2 (two decimals)?",
+    "answer": 0.8,
+    "tolerance": 0.006,
+    "r_check": "c(answer = round(0.5 + 2 * (-0.05) * (2 - 5), 2))",
+    "hint": "d mu / dt = b1 + 2 b2 (t - o).",
+    "rationale": "0.5 + 2 (-0.05)(-3) = 0.8."
+  },
+  {
+    "id": "exr.L07.extrapolation",
+    "type": "concept_quiz",
+    "objective": "Know the extrapolation rule.",
+    "lessons": [
+      "method.L07"
+    ],
+    "mode": "choice",
+    "prompt": "Visits ran from week 0 to week 12. You ask for the fitted mean at week 16. What happens?",
+    "options": [
+      "The value is computed from the curve.",
+      "It is refused (l07.extrapolation): curve values are given inside the analysed time range.",
+      "The last value is repeated.",
+      "A spline is refitted."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: beyond the data the curve is not supported.",
+      "Correct.",
+      "No: nothing is imputed.",
+      "No: the model is never changed."
+    ],
+    "rationale": "Curves and slopes are reported only where data exist."
+  },
+  {
+    "id": "exr.L07.schedule",
+    "type": "identify_design",
+    "objective": "Choose the time coding.",
+    "lessons": [
+      "method.L07"
+    ],
+    "mode": "choice",
+    "prompt": "Patients were seen at irregular weeks. Which time variable should the growth model use?",
+    "options": [
+      "The visit number 1, 2, 3, ...",
+      "The actual week of each visit, with units and origin declared",
+      "The row order in the file",
+      "The calendar date as text"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: equal spacing would be assumed.",
+      "Correct.",
+      "No: the schedule is never taken from row order.",
+      "No: time must be numeric with declared units (convert dates explicitly)."
+    ],
+    "rationale": "Irregular schedules keep their actual times."
+  },
+  {
+    "id": "exr.L08.ar1_cov",
+    "type": "worked_numeric",
+    "objective": "Compute an AR(1) covariance.",
+    "lessons": [
+      "method.L08"
+    ],
+    "mode": "numeric",
+    "prompt": "AR(1) residuals with variance 25 and correlation 0.5 between adjacent occasions: what is the covariance between occasions three apart (three decimals)?",
+    "answer": 3.125,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round(25 * 0.5^3, 3))",
+    "hint": "Cov(lag k) = sigma^2 rho^k.",
+    "rationale": "25 x 0.125 = 3.125."
+  },
+  {
+    "id": "exr.L08.car1",
+    "type": "worked_numeric",
+    "objective": "Use the continuous-time AR(1).",
+    "lessons": [
+      "method.L08"
+    ],
+    "mode": "numeric",
+    "prompt": "Continuous-time AR(1) with phi = 0.8 per week: what is the residual correlation between two visits 1.5 weeks apart (three decimals)?",
+    "answer": 0.716,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round(0.8^1.5, 3))",
+    "hint": "corr = phi^|t - s|.",
+    "rationale": "0.8^1.5 = 0.716."
+  },
+  {
+    "id": "exr.L08.irregular",
+    "type": "concept_quiz",
+    "objective": "Choose a structure for irregular times.",
+    "lessons": [
+      "method.L08"
+    ],
+    "mode": "choice",
+    "prompt": "Diary entries were made at irregular times. Which residual structure does StatExplore offer for serial correlation?",
+    "options": [
+      "AR(1) on the entry number",
+      "Continuous-time AR(1) on the actual times",
+      "Toeplitz on the entry number",
+      "Unstructured on the entry number"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Refused: l08.resid.ar1_irregular.",
+      "Correct.",
+      "Refused: lag structures need equally spaced occasions.",
+      "No: occasions would be arbitrary and sparse."
+    ],
+    "rationale": "Irregular times need the continuous-time AR(1)."
+  },
+  {
+    "id": "exr.L08.identified",
+    "type": "spot_mistake",
+    "objective": "Recognise an unidentified combination.",
+    "lessons": [
+      "method.L08"
+    ],
+    "mode": "choice",
+    "prompt": "Which model is refused as not identified?",
+    "options": [
+      "Random intercept + AR(1) residuals",
+      "Random intercept + compound-symmetry residuals",
+      "Unstructured residuals without random effects",
+      "Continuous-time AR(1) without random effects"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "Identified (nlme lme).",
+      "Correct: both describe one constant correlation (l08.resid.unidentified_combo).",
+      "Identified (mmrm us).",
+      "Identified (mmrm sp_exp)."
+    ],
+    "rationale": "A random intercept and CS residuals are confounded."
+  },
+  {
+    "id": "exr.L08.nonlinear",
+    "type": "concept_quiz",
+    "objective": "Know the nonlinear route's limits.",
+    "lessons": [
+      "method.L08"
+    ],
+    "mode": "choice",
+    "prompt": "You request REML for the asymptotic growth model (SSasymp, random asymptote). What happens?",
+    "options": [
+      "It is fitted by REML.",
+      "It is refused (l08.nonlinear.reml_unverified); ML (Lindstrom-Bates) is offered.",
+      "It is fitted by ML without telling you.",
+      "Any nonlinear formula can be typed instead."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: nlme's nonlinear REML only rescales sigma^2 and failed its verification.",
+      "Correct.",
+      "No: nothing is substituted silently.",
+      "No: arbitrary nonlinear code is refused (l08.nonlinear.generic)."
+    ],
+    "rationale": "Only verified nonlinear routes are offered."
+  }
+]

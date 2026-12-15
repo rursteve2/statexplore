@@ -1,0 +1,258 @@
+{
+  "id": "method.L06",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Within-person and between-person effects, the contextual effect and person-mean centring",
+  "summary": "Decompose a time-varying predictor into the deviation from the person's own mean (within) and the person mean (between) with recorded eligible rows and weighting; estimate the within, between and contextual (between - within) effects with their full covariance; keep level-2 predictors constant within persons.",
+  "matrix_ids": [
+    "L06",
+    "L09"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "long:wb",
+    "long:wb.mundlak",
+    "long:wb.centred_between",
+    "long:level2"
+  ],
+  "options": {},
+  "synonyms": [
+    "within-between",
+    "within-person effect",
+    "between-person effect",
+    "contextual effect",
+    "person-mean centring",
+    "centering within cluster",
+    "CWC",
+    "Mundlak",
+    "hybrid model",
+    "ecological fallacy"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "repeated_change",
+      "association"
+    ],
+    "variables": [
+      "continuous",
+      "time"
+    ],
+    "design": [
+      "clustered",
+      "longitudinal",
+      "repeated_measures"
+    ],
+    "family": "Mixed and longitudinal"
+  },
+  "facts": {
+    "estimand": "beta_within (effect of x_it - xbar_i), beta_between (effect of the person mean xbar_i) and the contextual effect beta_between - beta_within, from a linear (or generalized) mixed model with a random intercept per person; xbar_i is the mean over the explicitly recorded eligible rows (D04 derived variables).",
+    "null": "H0: beta_within = 0, H0: beta_between = 0, H0: beta_between - beta_within = 0 (each an explicit contrast L b).",
+    "statistic": "t = L b / sqrt(L V L') with the model's df method (Satterthwaite or Kenward-Roger contrast df; Wald z for GLMMs).",
+    "interval": "L b +/- t(df) sqrt(L V L') (z for GLMMs), using the full fixed-effect covariance V."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "When the same people are measured repeatedly, a predictor such as stress or typing speed differs both between people (some are usually higher) and within people (some days higher than their own usual). The two can be associated with the outcome differently - even with opposite signs. Splitting the predictor answers both questions separately."
+      },
+      {
+        "id": "example",
+        "heading": "Opposite signs",
+        "text": "In the simulated population of SIM16 the within-person effect is {{within}} and the between-person effect is {{between}}: the contextual effect is {{contextual}}. One slope over all rows would be {{pooled}} - it describes neither."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Within- and between-person effects are associations. A within-person association removes stable differences between people but not changes that happen together on the same day; no causal claim follows from the decomposition alone. There is no universal threshold for how large a contextual effect must be."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "decomposition",
+        "heading": "The decomposition",
+        "text": "x_w = x_it - xbar_i (within) and xbar_i (between) are created as derived variables (D04) over explicitly recorded eligible rows (a filter or time window) and stored with their lineage. A centred between component xbar_i - grand mean needs a declared weighting: person-weighted (each person 1) or observation-weighted. The analysis never recentres silently: if the analysed rows change after centring (a filter added), the fit is refused (l06.wb.recentered_subset, from d04.center.stale_sample) until the variables are re-derived explicitly."
+      },
+      {
+        "id": "parameterizations",
+        "heading": "Two parameterizations",
+        "text": "Entering x_w and xbar_i gives beta_within and beta_between; the contextual effect is the contrast between - within. Entering x and xbar_i (Mundlak) gives beta_within as the coefficient of x and the contextual effect as the coefficient of xbar_i; between = the sum. Both give the same three estimates with the same full-covariance SE."
+      },
+      {
+        "id": "level2",
+        "heading": "Level-2 predictors",
+        "text": "A predictor declared at the person level must be exactly constant within each person on the analysed rows (tolerance 0); otherwise the fit is refused (l06.l2_not_constant, or l09.l2_varies_within when it moderates an interaction). Use its person mean as the level-2 predictor."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "Report the three effects with their CIs and df method, the eligible rows and weighting of the decomposition, and the number of persons and observations. If x_w or xbar_i are in interactions, their effects are conditional on the moderators at 0 / the reference level (flag l06.wb.conditional). No causal claim from the design alone; no universal threshold."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "attenuation",
+        "heading": "Observed means are fallible",
+        "text": "With m observations per person the sample mean xbar_i contains within-person noise (reliability s_b^2 / (s_b^2 + s_w^2 / m) = {{reliability}} in the SIM16 example with m = 5), so the slope of the person means is {{between_means}} rather than {{between}}: the between and contextual estimates based on observed means are biased towards the within effect when m is small (Ludtke et al. 2008). Latent-mean models are not offered in this release."
+      },
+      {
+        "id": "glmm",
+        "heading": "Binary and count outcomes",
+        "text": "The same decomposition in a GLMM gives conditional link-scale effects (log odds / log rate per unit) with Wald z inference; they are conditional on the person's random effect, not population averages."
+      },
+      {
+        "id": "slopes",
+        "heading": "Random within slopes",
+        "text": "A random slope of x_w lets the within-person effect vary between persons; beta_within is then the average within-person slope. A near-zero slope variance gives a boundary (singular) fit, reported unchanged (l02.singular)."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "y_it = b0 + beta_W (x_it - xbar_i) + beta_B xbar_i + gamma' z_i + u_i + e_it, u_i ~ N(0, tau^2), e_it ~ N(0, sigma^2); xbar_i = mean of x over the eligible rows of person i."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "beta_W, beta_B and the contextual effect beta_B - beta_W = L b with L = (0, -1, 1, 0, ...); Var(L b) = L V L' with V the full fixed-effect covariance."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Population slopes with x_it = mu_i + w_it (Var mu = s_b^2, Var w = s_w^2): pooled slope (beta_W s_w^2 + beta_B s_b^2) / (s_w^2 + s_b^2); slope of person means with m observations (beta_B s_b^2 + beta_W s_w^2 / m) / (s_b^2 + s_w^2 / m). Mundlak: y = b0 + beta_W x_it + (beta_B - beta_W) xbar_i + ..."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "beta_W = 0.6, beta_B = -0.8, s_b = 1.5, s_w = 1, m = 5: contextual {{contextual}}, pooled slope {{pooled}}, slope of person means {{between_means}} (reliability of the means {{reliability}})."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Population values of the SIM16 default setting: beta_w = 0.6, beta_b = -0.8, s_b = 1.5, s_w = 1, m = 5.",
+    "r_check": "bw <- 0.6; bb <- -0.8; vb <- 1.5^2; vw <- 1; m <- 5\nc(within = bw, between = bb, contextual = bb - bw, pooled = (bw * vw + bb * vb) / (vw + vb),\n  between_means = (bb * vb + bw * vw / m) / (vb + vw / m), reliability = vb / (vb + vw / m))",
+    "values": {
+      "within": 0.6,
+      "between": -0.8,
+      "contextual": -1.4,
+      "pooled": -0.3692307692307693,
+      "between_means": -0.6857142857142857,
+      "reliability": 0.9183673469387754
+    },
+    "text": "Within {{within}}, between {{between}}, contextual {{contextual}}, pooled {{pooled}}."
+  },
+  "assumptions": [
+    "The decomposition group is the person (cluster) of the random intercept; the eligible rows are declared.",
+    "Linear (or link-linear) effects of the within and between components.",
+    "Normal random intercepts independent of the person mean of x (the between component absorbs person-level confounding of x only through xbar_i).",
+    "Missing data missing at random given the model (complete cases on the model variables)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.L02",
+      "when": "Structured linear mixed models without a decomposition."
+    },
+    {
+      "lesson": "method.L07",
+      "when": "Change over time (growth curves)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Report one slope of y on x over all observations as 'the effect of x'.",
+      "right": "Report the within-person and between-person effects (and their difference) separately.",
+      "why": "The pooled slope mixes the two and can have the sign of either."
+    },
+    {
+      "wrong": "Within persons, higher stress causes less sleep.",
+      "right": "On days when a person's stress is above their own usual level, sleep was shorter (within-person association).",
+      "why": "Removing stable person differences does not remove day-level confounding; no causal claim from the design alone."
+    },
+    {
+      "wrong": "Recompute the person means on the filtered rows and refit without telling anyone.",
+      "right": "Re-derive the within / between variables explicitly for the new rows (recorded) or remove the filter.",
+      "why": "Silent recentring changes the predictor's definition; StatExplore refuses it (l06.wb.recentered_subset)."
+    }
+  ],
+  "limitations": [
+    "Observed person means only (no latent-mean / measurement-error correction).",
+    "Within-between in GLMMs: conditional link-scale effects, Wald z.",
+    "Level-2 constancy is checked exactly on the analysed rows."
+  ],
+  "inputs": [
+    "continuous (or binary / count) outcome; time-varying predictor x; person (cluster) identifier; optional covariates and level-2 predictors"
+  ],
+  "outputs": [
+    "Within-between and contextual effects",
+    "Fixed effects",
+    "Random effects (variance components)",
+    "Model fit",
+    "Within / between plot panels drawn from the stored values"
+  ],
+  "code": {
+    "method_id": "mixed_longitudinal"
+  },
+  "examples": [
+    "ex.W06"
+  ],
+  "simulations": [
+    "SIM16"
+  ],
+  "exercises": [
+    "exr.L06.contextual",
+    "exr.L06.pooled",
+    "exr.L06.sim16",
+    "exr.L06.causal",
+    "exr.L06.recentre"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Eligible rows and weighting of the decomposition",
+      "Within, between and contextual effects with CIs and the df method",
+      "Numbers of persons and observations",
+      "That the effects are associations within and between persons"
+    ],
+    "examples": {
+      "apa7": "The within-person association was {{within}} per unit and the between-person association {{between}} per unit; the contextual effect (between - within) was {{contextual}}.",
+      "clinical": "Within patients the outcome changed by {{within}} per unit of the predictor above their own mean; between patients by {{between}} per unit of the patient mean (contextual effect {{contextual}}).",
+      "general": "Within {{within}}, between {{between}}, contextual {{contextual}} (linear mixed model, person random intercept)."
+    },
+    "not_to_write": [
+      "'x reduces y' from a within-person association in observational data.",
+      "'The pooled slope shows the effect of x.'"
+    ]
+  },
+  "valid_cases": [
+    "Daily stress and sleep in nurses",
+    "Session typing speed and errors",
+    "Repeated symptom ratings and activity"
+  ],
+  "invalid_cases": [
+    "A level-2 predictor that varies within persons (refused)",
+    "Person means recomputed on a filtered subset (refused)",
+    "Decomposition group different from the random-intercept group (refused)"
+  ],
+  "tests": [
+    "tests/test_v160_long_teach.py::test_T01_long_routes_all_mapped_to_L06_L08",
+    "tests/test_v160_long_teach.py::test_T01_lessons_state_pinned_conventions",
+    "tests/test_v160_long_teach.py::test_T01_lesson_numeric_examples_match_independent_numpy",
+    "tests/test_v160_long_fit.py::test_L06_within_between_vs_oracle_and_native"
+  ],
+  "references": [
+    "hoffman_stawski_2009",
+    "curran_bauer_2011",
+    "ludtke_2008",
+    "mundlak_1978",
+    "enders_tofighi_2007",
+    "snijders_bosker_2012",
+    "kuznetsova_2017_lmertest",
+    "bates_2015_lme4"
+  ],
+  "reviewed": "2026-12-15",
+  "notes": null
+}

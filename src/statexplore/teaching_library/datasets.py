@@ -454,3 +454,11 @@ for _s in _POWER_SPECS:
     if _s.id in DATASETS:
         raise ValueError(f"duplicate teaching dataset {_s.id}")
     DATASETS[_s.id] = _s
+
+# v1.6.0 workstream F: longitudinal teaching datasets (teaching_library/datasets_long.py)
+from .datasets_long import SPECS as _LONG_SPECS  # noqa: E402
+
+for _s in _LONG_SPECS:
+    if _s.id in DATASETS:
+        raise ValueError(f"duplicate teaching dataset {_s.id}")
+    DATASETS[_s.id] = _s
