@@ -470,3 +470,11 @@ for _s in _AGREE_SPECS:
     if _s.id in DATASETS:
         raise ValueError(f"duplicate teaching dataset {_s.id}")
     DATASETS[_s.id] = _s
+
+# v1.6.0 workstream G: multilevel mediation / moderation teaching datasets (teaching_library/datasets_med.py)
+from .datasets_med import SPECS as _MED_SPECS  # noqa: E402
+
+for _s in _MED_SPECS:
+    if _s.id in DATASETS:
+        raise ValueError(f"duplicate teaching dataset {_s.id}")
+    DATASETS[_s.id] = _s

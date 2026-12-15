@@ -673,3 +673,9 @@ from .examples_agree import register as _register_agree  # noqa: E402
 
 _register_agree(_add, _v, _steps, _CHECKS, TOLERANCE)
 EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})
+
+# v1.6.0 workstream G: multilevel mediation / moderation worked examples (teaching_library/examples_med.py)
+from .examples_med import register as _register_med  # noqa: E402
+
+_register_med(_add, _v, _steps, _CHECKS, TOLERANCE)
+EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})

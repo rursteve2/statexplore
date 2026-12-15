@@ -83,6 +83,10 @@ class AnalysisSpec:
     # shared per-variable checks use each variable's OWN available rows instead of the complete cases of all chosen
     # variables (the spec's `check` then owns the per-pair rules). None (default): unchanged listwise validation.
     pairwise_when: tuple[str, Any] | None = None
+    # v1.6.0 (workstream G): optional post-processing of a completed run (result, dataset, variables, cleaned options)
+    # -> result, applied by run_analysis on every surface (Analysis Builder, workspaces, worked examples) before the
+    # stored interpretation is formed; None = unchanged behaviour
+    finalize: Callable[[AnalysisResult, Dataset, dict[str, list[str]], dict[str, Any]], AnalysisResult] | None = None
 
 
 @dataclass
@@ -429,6 +433,8 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
             artifacts[key] = p.read_bytes()
             result.plots.append(key)
     result.messages = [_rename(m, names) for m in result.messages]
+    if spec.finalize is not None:
+        result = spec.finalize(result, ds, ctx.vars, clean)
     from .interpret import brief
 
     if result.status.value in ("ok", "warning"):

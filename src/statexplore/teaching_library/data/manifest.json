@@ -1,6 +1,6 @@
 {
   "files": {
-    "examples_expected.json": "12e1ce3817f75f2b347df8903d08e64f89fc488d7b0e4673b4bad2a9e5d69983",
+    "examples_expected.json": "01a5a4dfa5f22493c94e3659e490b2400de2c28cca3d4d621e5b2cfc3b05077f",
     "exercises/agreement.json": "2cb29de63b207a2f530df85fc02707a073c6b32ff35499934f72b5be94bfec5f",
     "exercises/groupA.json": "890f99836938f7351268bc48290790b00a639a915bf89746867278b5cb0dde9c",
     "exercises/groupAMD.json": "0178f78f39332d0dc3c4ea2d8eed8a8215e3122e053532f68dd871c88e9c6288",
@@ -14,11 +14,12 @@
     "exercises/groupH.json": "22a3e2c501ba15c3cee1adfdcb887a04877e638ae3e43f1b6a669936e9ff0e93",
     "exercises/groupL.json": "79aeed0e2ed6d2cd92179865042960b881b87822e0f47ba90104a8496878bcaf",
     "exercises/groupLONG.json": "25d78b4bb727dd7149925e4ee69b9ef437450fab53837cab2b824c624a49e4a5",
+    "exercises/groupM.json": "41c081a9ebf4ecd971a80c92682d23f0880d6bf21023f308f5eb2ad573eebc18",
     "exercises/groupR.json": "1dcc36bf47b7f015d04e189d9933cfc86232a350f141aed1b41ce57895d1122b",
     "exercises/groupSP.json": "385d0c5437d620079623d38c7013b1eb32f6bb5d8b2385b11fde7ce380a03aee",
     "exercises/ttests.json": "3e5c8476e1df055f9aafac80de898113e2996b90273434b3669db9a337695637",
     "formula.json": "4fe1e61ae725457aeef069a60efb100e27056ae01824432ed7816c4e04a31500",
-    "glossary.json": "2ae566e7d794c058599bdb278b1dc01a2b5e1575b3c86e0257d0735907cefa68",
+    "glossary.json": "1f3481c7191c5ae289ace65efd05ee2525928ccc7025ce4d17fd8d6c18b56130",
     "lessons/concept.association_causation.json": "304a44070af03ab0df6595b4da8b0facf2d313735a924026e62bedbf060ef2b0",
     "lessons/concept.assumption_checks.json": "414aef41fbed792ef91f0de05d3315c38e1b3892b87e0fb2e0dc5262b9706558",
     "lessons/concept.ci.json": "88e7892e3bfd5485433046a2c1ae8d6376f01b34989383fcb9a7e197ca05b7ef",
@@ -129,6 +130,8 @@
     "lessons/method.L06.json": "3415d311aa709f19cf9deab55895e2da0336c70a06d769f1f42958681ff8d031",
     "lessons/method.L07.json": "066f67e6825c7c297005ff484ec2c26f870e8861f5cbe35322440247b9042685",
     "lessons/method.L08.json": "e95a685c4471c9d6b7912c53826d16e720e06d4108e5eb0cffeb9142750b0f0d",
+    "lessons/method.M01.json": "14fdf90c2bd24dd23fe37bd999ecaa7e7601dc8b807a4a087b1baeab3a0f7a17",
+    "lessons/method.M05.json": "2c8bfd51cf2b68bcbf02169cc6b4c2c85f8f15a0309b94dee622ba14a05589a4",
     "lessons/method.P01.json": "a31a5a6dfc446a55577352192dfc3c4f13a555c8f7d117d0673d05c2050ddaee",
     "lessons/method.P03.json": "4f373a87e727044fd99852c709aea81b8011e33d4088cf7f8b11015b13cf6a62",
     "lessons/method.P04.json": "0ebdb224c36c32cde40b8751a145e0cea3919b6cd9f584a817058a2af3d6f3bf",
@@ -195,6 +198,7 @@
     "references/groupH.json": "5b87eda64c0c0cb20541eaf0a53ce0ad5bbeedc97c8e5808f3080f8266d7d035",
     "references/groupL.json": "662aa3bc3b5e33f5a42030cd5d3d406ac0f22f7aade7c6546b3c7f3a7d955c71",
     "references/groupLONG.json": "9676cb288f5abcbb2aa05828afddc470c55989f08c15e3797e76ec404e30777b",
+    "references/groupM.json": "6c0b72e7d696cc3d822b9ec32b482efa31b34fdacfa32f7fb93d4e9ed5e42668",
     "references/groupR.json": "017011719b4b2ae7341fc130d8177dd6351576d5d3cad5abdd7731c211bd366e",
     "references/groupSP.json": "18c3358e4c058ebb569a4eb94de4e9dc73c44b66b88eef6285fe04ce0bb63834"
   },

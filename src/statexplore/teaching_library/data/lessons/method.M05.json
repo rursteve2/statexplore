@@ -1,0 +1,310 @@
+{
+  "id": "method.M05",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Multilevel moderation: within-level, cross-level and cluster-level interactions; simple slopes; causal interpretation",
+  "summary": "Interactions X x W in a mixed model with clusters: the levels of X and W decide whether the moderation is within-level, cross-level or cluster-level; conditional effects of X (simple slopes) at declared W values as explicit contrasts L b with SE sqrt(L V L'); Gaussian or GLMM (link scale); lower-order coefficients are conditional; when a multilevel association may be read causally.",
+  "matrix_ids": [
+    "M05"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:mlmed_moderation",
+    "registry:mlmed_moderation?family=gaussian",
+    "registry:mlmed_moderation?family=binomial",
+    "registry:mlmed_moderation?family=poisson",
+    "registry:mlmed_moderation?inference=satterthwaite",
+    "registry:mlmed_moderation?inference=kenward_roger",
+    "registry:mlmed_moderation?inference=z",
+    "registry:mlmed_moderation?random_slope=true",
+    "registry:mlmed_moderation?random_slope=false",
+    "registry:mlmed_moderation?w_level=auto",
+    "registry:mlmed_moderation?w_level=L2",
+    "registry:mlmed_moderation?identification=none",
+    "registry:mlmed_moderation?identification=assumptions_declared"
+  ],
+  "options": {
+    "registry:mlmed_moderation?family=gaussian": "Linear mixed model (REML); conditional effects on the outcome scale with t tests.",
+    "registry:mlmed_moderation?family=binomial": "Binary outcome, logit GLMM (Laplace, ML): conditional effects on the log-odds (link) scale with Wald z; exp(L b) is a conditional odds ratio.",
+    "registry:mlmed_moderation?family=poisson": "Count outcome, Poisson GLMM with log link (Laplace, ML): conditional effects on the log-rate scale; exp(L b) is a conditional rate ratio.",
+    "registry:mlmed_moderation?inference=satterthwaite": "t tests with Satterthwaite df for each conditional effect (Gaussian; default).",
+    "registry:mlmed_moderation?inference=kenward_roger": "t tests with Kenward-Roger adjusted covariance and df (Gaussian, REML).",
+    "registry:mlmed_moderation?inference=z": "Wald z (asymptotic; always used for GLMMs).",
+    "registry:mlmed_moderation?random_slope=true": "Random slope of X per cluster (correlated with the random intercept): for a cross-level interaction it keeps the standard errors of the cluster-level moderator x X product honest.",
+    "registry:mlmed_moderation?random_slope=false": "Random intercept only: the X slope is the same in every cluster apart from the modelled W dependence.",
+    "registry:mlmed_moderation?w_level=auto": "The level of W (and X) is detected from the analysed rows: constant within every cluster = level 2. The moderation is labelled within-level, cross-level or cluster-level.",
+    "registry:mlmed_moderation?w_level=L2": "W declared cluster-level; a W that varies within clusters is refused (l09.l2_varies_within).",
+    "registry:mlmed_moderation?identification=none": "No identification assumptions declared: results describe how an association varies with W; causal wording in the report note is refused (m05.causal_language).",
+    "registry:mlmed_moderation?identification=assumptions_declared": "Identification assumptions declared by the user and printed with the result (unconfounded X, and W for a causal moderator)."
+  },
+  "synonyms": [
+    "multilevel moderation",
+    "cross-level interaction",
+    "cross-level moderation",
+    "within-level interaction",
+    "cluster-level interaction",
+    "simple slopes multilevel",
+    "conditional effect at W",
+    "slopes as outcomes"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome"
+    ],
+    "variables": [
+      "continuous",
+      "binary",
+      "count"
+    ],
+    "design": [
+      "clustered",
+      "observational"
+    ],
+    "family": "Mixed and longitudinal"
+  },
+  "facts": {
+    "estimand": "Conditional effect of X at W = w, theta(w) = b_X + b_XW w = L b, from Y ~ X + W + X:W + (1 [+ X] | cluster) (Gaussian REML, or binomial logit / Poisson log GLMM by Laplace on the link scale); the moderation type is labelled from the detected levels of X and W.",
+    "null": "Per conditional effect H0: theta(w) = 0; for the difference between two W values H0: b_XW (w_k - w_l) = 0.",
+    "statistic": "t = L b / sqrt(L V L') with Satterthwaite or Kenward-Roger df (Gaussian), or Wald z (Gaussian on request; always for GLMMs).",
+    "interval": "L b +/- t (or z) quantile x sqrt(L V L'), with V the full fixed-effect covariance."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Is the link between X and Y stronger or weaker depending on W, when the data are clustered? Example: is extra overtime more strongly linked to exhaustion in wards with little leadership support than in wards with strong support?"
+      },
+      {
+        "id": "kinds",
+        "heading": "Three kinds of multilevel moderation",
+        "text": "Within-level: X and W both vary within clusters (both nurse-level). Cross-level: X is level 1, W is level 2 (a nurse's overtime x the ward's support). Cluster-level: both are cluster characteristics. StatExplore detects the levels on the analysed rows and labels the result."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "No causal claim: a moderation estimate describes how an association varies with W. 'Support buffers the effect of overtime' is a causal statement that needs unconfounded X (and W) and the right temporal order; without declared identification assumptions StatExplore refuses such wording in a report note (m05.causal_language)."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Model",
+        "text": "Y ~ X + W + X:W + (1 | cluster), optionally with a random slope of X: (1 + X | cluster). Gaussian: REML with Satterthwaite (default) or Kenward-Roger df, or Wald z. Binary (logit) or count (Poisson, log) outcomes: GLMM by the Laplace approximation, Wald z, link scale. The model is built by the structured mixed-model builder and fitted by the same production route."
+      },
+      {
+        "id": "simple_slopes",
+        "heading": "Simple slopes as explicit contrasts",
+        "text": "The conditional effect of X at W = w is theta(w) = b_X + b_XW w = L b with L = (0, 1, 0, w) over (intercept, X, W, X:W). Its SE is sqrt(L V L') with the FULL fixed-effect covariance V: SE^2 = V_XX + 2 w V_X,XW + w^2 V_XW,XW, so the covariance of b_X and b_XW matters. Example (b_X = 0.3, b_XW = -0.12): slopes {{slope_lo}}, {{slope_mid}} and {{slope_hi}} at W = -1, 0, 1 with SE {{se_lo}}, {{se_mid}} and {{se_hi}}; difference between W = 1 and W = -1: {{diff}} (SE {{se_diff}})."
+      },
+      {
+        "id": "values",
+        "heading": "Which W values",
+        "text": "Declare the W values that matter for your question. Empty: mean - 1 SD, mean and mean + 1 SD of W (a level-2 W over clusters, each cluster once; a level-1 W over observations). The values used and the rule are stored. Values must be finite numbers separated by commas, without repeats (m05.moderator_values)."
+      },
+      {
+        "id": "levels_check",
+        "heading": "Levels and centring",
+        "text": "A W declared cluster-level that varies within clusters is refused (l09.l2_varies_within). A level-1 X that also varies between clusters mixes within- and between-cluster associations in its coefficient and in the product: the result carries the flag m05.uncentred_level1. Create the D04 within component (X minus the cluster mean) and use it for a pure within-level or cross-level interaction (Enders & Tofighi 2007)."
+      },
+      {
+        "id": "conditional",
+        "heading": "Lower-order coefficients are conditional",
+        "text": "With X:W in the model, b_X is the slope of X at W = 0 only, and b_W the W difference at X = 0. They are not 'main effects'. Centre W at a meaningful value or read the simple slopes instead."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "random_slope",
+        "heading": "Random slope for a cross-level interaction",
+        "text": "If the slope of X varies across clusters and the model has no random slope, the cluster-level product X x W is tested as if every observation were independent information about it: its SE is too small (Heisig & Schaeffer 2019). Include the random slope of X when the interaction is cross-level and the clusters allow it."
+      },
+      {
+        "id": "glmm",
+        "heading": "GLMM: link scale",
+        "text": "For binary and count outcomes L b is a conditional log odds ratio or log rate ratio for X at W = w, for a given cluster (random effects held fixed); exp(L b) is the conditional odds or rate ratio, e.g. exp({{slope_mid}}) = {{or_mid}}. Interactions on the link scale are not interactions on the probability scale, and conditional (cluster-specific) ratios differ from population-averaged ones."
+      },
+      {
+        "id": "causal",
+        "heading": "Causal interpretation in multilevel data",
+        "text": "A causal reading of a moderation or mediation estimate needs: temporal order (X before Y; for mediation X before M before Y); no unmeasured confounding of each path at each level (a within-cluster association can be unconfounded by cluster-level confounders and still be confounded by person-level ones, and vice versa); no exposure-induced confounding (no M-Y confounder affected by X); consistency and positivity. Observational association is not causal mediation, and a moderator is not a causal modifier unless W itself is unconfounded. StatExplore never writes causal wording unless the user declares the assumptions (identification = assumptions_declared, printed with the result), and the m05.causal_language guard refuses a report note with words such as 'causes', 'mediates', 'effect of', 'leads to', 'due to' or 'explains' without that declaration."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "y_ij = beta_0 + beta_X x_ij + beta_W w_j + beta_XW x_ij w_j + u_0j + u_1j x_ij + e_ij for a cross-level interaction (w_j cluster-level); b = (beta_0, beta_X, beta_W, beta_XW)' with estimated covariance V."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "theta(w) = beta_X + beta_XW w = L(w) b, L(w) = (0, 1, 0, w). Difference between two values: theta(w_k) - theta(w_l) = beta_XW (w_k - w_l)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "SE(theta(w)) = sqrt(L V L') = sqrt(V_XX + 2 w V_X,XW + w^2 V_XW,XW). t = theta(w) / SE with Satterthwaite df (or Kenward-Roger), z for GLMMs. Example: V_XX = 0.0025, V_X,XW = -0.0004, V_XW,XW = 0.0016 give SE {{se_lo}}, {{se_mid}}, {{se_hi}} at w = -1, 0, 1 and SE of the difference 2 sqrt(V_XW,XW) = {{se_diff}}."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "b_X = 0.3, b_XW = -0.12: theta(-1) = {{slope_lo}}, theta(0) = {{slope_mid}}, theta(1) = {{slope_hi}}; difference theta(1) - theta(-1) = {{diff}}; on a log-odds scale exp(theta(0)) = {{or_mid}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Fixed effects b_X = 0.3, b_XW = -0.12 with Var(b_X) = 0.0025, Cov(b_X, b_XW) = -0.0004, Var(b_XW) = 0.0016; W values -1, 0, 1.",
+    "r_check": "b <- c(0.3, -0.12); V <- matrix(c(0.0025, -0.0004, -0.0004, 0.0016), 2)\nL <- rbind(c(1, -1), c(1, 0), c(1, 1), c(0, 2))\nest <- drop(L %*% b); se <- sqrt(diag(L %*% V %*% t(L)))\nc(slope_lo = est[1], slope_mid = est[2], slope_hi = est[3], diff = est[4], se_lo = se[1], se_mid = se[2],\n  se_hi = se[3], se_diff = se[4], or_mid = exp(est[2]))",
+    "values": {
+      "slope_lo": 0.42,
+      "slope_mid": 0.3,
+      "slope_hi": 0.18,
+      "diff": -0.24,
+      "se_lo": 0.06999999999999999,
+      "se_mid": 0.05,
+      "se_hi": 0.05744562646538029,
+      "se_diff": 0.08,
+      "or_mid": 1.3498588075760032
+    },
+    "kinds": {
+      "or_mid": "ratio"
+    },
+    "text": "Simple slopes {{slope_lo}}, {{slope_mid}}, {{slope_hi}} (SE {{se_lo}}, {{se_mid}}, {{se_hi}})."
+  },
+  "assumptions": [
+    "Linear (or GLMM link-linear) model with the product term; correct random part (random slope of X when it varies).",
+    "Levels of X and W as detected; level-1 predictors decomposed when within- and between-cluster associations differ.",
+    "Normal random effects; independent clusters; residual assumptions of the family.",
+    "For a causal reading: temporal order, no unmeasured confounding of X (and of W, for a causal moderator) at each level, no exposure-induced confounding, consistency and positivity.",
+    "Missing data missing at random given the model (complete cases are analysed)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.L02",
+      "when": "General structured linear mixed models with any fixed and random part."
+    },
+    {
+      "lesson": "method.L04",
+      "when": "Count, binary or ordinal outcomes with other families or quadrature."
+    },
+    {
+      "lesson": "method.M01",
+      "when": "The question is an indirect path X -> M -> Y (mediation)."
+    },
+    {
+      "lesson": "crosscutting.X05",
+      "when": "Single-level interactions, Johnson-Neyman regions and interaction plots."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Interpret the X coefficient as 'the effect of X' in a model with X:W.",
+      "right": "Report simple slopes at stated W values; b_X is the slope at W = 0 only.",
+      "why": "Lower-order coefficients are conditional on the other variable being 0."
+    },
+    {
+      "wrong": "Compute the SE of a simple slope from Var(b_X) and Var(b_XW) alone.",
+      "right": "Use sqrt(L V L') with the covariance of b_X and b_XW.",
+      "why": "The covariance term 2 w Cov(b_X, b_XW) can be large."
+    },
+    {
+      "wrong": "Test a cross-level interaction without a random slope of X when slopes vary across clusters.",
+      "right": "Include (1 + X | cluster) when the design allows.",
+      "why": "The SE of the cross-level product is too small otherwise."
+    },
+    {
+      "wrong": "Use raw nurse overtime (which differs between wards) for a cross-level interaction and read it as a within-ward moderation.",
+      "right": "Use the within-ward component (D04) for X, and the cluster mean separately if needed.",
+      "why": "The raw product mixes within- and between-ward moderation (flag m05.uncentred_level1)."
+    },
+    {
+      "wrong": "'Leadership support buffers the effect of overtime on exhaustion' from observational wards.",
+      "right": "'The association of overtime with exhaustion was weaker in wards with more support.'",
+      "why": "Observational moderation is not causal (m05.causal_language guard)."
+    }
+  ],
+  "limitations": [
+    "One focal predictor and one moderator (numeric); one grouping factor.",
+    "GLMM by the Laplace approximation only (binomial logit, Poisson log).",
+    "No Johnson-Neyman region for multilevel models.",
+    "Moderation of an indirect effect belongs to method.M01 (moderated mediation)."
+  ],
+  "inputs": [
+    "outcome (continuous, binary or count), numeric focal predictor X, numeric moderator W, cluster identifier; optional random slope; declared W values"
+  ],
+  "outputs": [
+    "Conditional effects of X (simple slopes)",
+    "Fixed effects and variance components",
+    "Contrasts",
+    "Moderation design (type, levels, W values and rule)",
+    "Assumptions"
+  ],
+  "code": {
+    "method_id": "mlmed_moderation"
+  },
+  "examples": [
+    "ex.M05"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.M05.simple_slope",
+    "exr.M05.slope_se",
+    "exr.M05.uncentred",
+    "exr.M05.causal"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Model (family, random part), inference (df method)",
+      "Levels of X and W and the moderation type",
+      "W values and how they were chosen",
+      "Simple slopes with SE and intervals",
+      "Numbers of observations and clusters",
+      "Whether identification assumptions were declared"
+    ],
+    "examples": {
+      "apa7": "In a linear mixed model with a random intercept and random slope, the conditional slope of X was {{slope_lo}} (SE = {{se_lo}}) at W = -1, {{slope_mid}} (SE = {{se_mid}}) at W = 0 and {{slope_hi}} (SE = {{se_hi}}) at W = 1.",
+      "clinical": "The association of X with the outcome was {{slope_lo}} per unit (SE {{se_lo}}) in clusters with W = -1, {{slope_mid}} (SE {{se_mid}}) at W = 0 and {{slope_hi}} (SE {{se_hi}}) at W = 1 (cross-level interaction, mixed model).",
+      "general": "Simple slopes of X: {{slope_lo}} (SE {{se_lo}}), {{slope_mid}} (SE {{se_mid}}), {{slope_hi}} (SE {{se_hi}}) at W = -1, 0, 1."
+    },
+    "not_to_write": [
+      "'Support reduces the harmful effect of overtime' (causal wording, observational data).",
+      "'The main effect of X was 0.3' in a model with X:W."
+    ]
+  },
+  "valid_cases": [
+    "Nurse overtime (centred within ward) x ward leadership support (cross-level)",
+    "Two nurse-level variables (within-level)",
+    "Binary outcome with a cross-level interaction (logit GLMM, link scale)"
+  ],
+  "invalid_cases": [
+    "A 'level-2' moderator that varies within clusters (refused, l09.l2_varies_within)",
+    "Moderator values that are not numbers (refused, m05.moderator_values)",
+    "Causal wording in the report note without declared assumptions (refused, m05.causal_language)",
+    "Fewer than 10 clusters (refused, m03.too_few_clusters)"
+  ],
+  "tests": [
+    "tests/test_v160_med_teach.py::test_T01_lessons_state_the_pinned_conventions",
+    "tests/test_v160_med_teach.py::test_T01_lesson_numeric_examples_match_independent_numpy",
+    "tests/test_v160_med_teach.py::test_T03_exercise_answers_independent",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R"
+  ],
+  "references": [
+    "aiken_west_1991",
+    "bauer_curran_2005",
+    "preacher_curran_bauer_2006",
+    "enders_tofighi_2007",
+    "heisig_schaeffer_2019",
+    "snijders_bosker_2012",
+    "kuznetsova_2017_lmertest",
+    "kenward_roger_1997",
+    "bates_2015_lme4",
+    "vanderweele_2015",
+    "vanderweele_2010_bias_mediation",
+    "hernan_robins_2020"
+  ],
+  "reviewed": "2026-12-15",
+  "notes": null
+}

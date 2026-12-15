@@ -1,0 +1,222 @@
+[
+  {
+    "id": "exr.M01.within_indirect",
+    "type": "worked_numeric",
+    "objective": "Form a level-specific indirect estimate from its own paths.",
+    "lessons": [
+      "method.M01"
+    ],
+    "mode": "numeric",
+    "prompt": "A 1-1-1 model gives a_w = 0.45 and a_b = 0.90 in the M equation, b_w = 0.30 and b_b = 0.12 in the Y equation. Compute the within-cluster indirect estimate (three decimals).",
+    "answer": 0.135,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round(0.45 * 0.30, 3))",
+    "hint": "Multiply the two WITHIN paths.",
+    "rationale": "a_w b_w = 0.45 x 0.30 = 0.135. The between estimate is a_b b_b = 0.108; a_w b_b or a_b b_w are not estimands."
+  },
+  {
+    "id": "exr.M01.random_eab",
+    "type": "worked_numeric",
+    "objective": "Include the covariance of random paths in the average indirect effect.",
+    "lessons": [
+      "method.M01"
+    ],
+    "mode": "numeric",
+    "prompt": "Random within paths: mean a = 0.4, mean b = 0.5, SD(a_j) = 0.3, SD(b_j) = 0.2, correlation of a_j and b_j = 0.5. Compute E[a_j b_j] (three decimals).",
+    "answer": 0.23,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round(0.4 * 0.5 + 0.5 * 0.3 * 0.2, 3))",
+    "hint": "E[a_j b_j] = a b + Cov(a_j, b_j), Cov = correlation x SD x SD.",
+    "rationale": "0.20 + 0.03 = 0.23: the product of the mean paths alone (0.20) misses the covariance; only a joint model estimates it."
+  },
+  {
+    "id": "exr.M01.cond_indirect",
+    "type": "worked_numeric",
+    "objective": "Compute a conditional indirect estimate (first stage).",
+    "lessons": [
+      "method.M01"
+    ],
+    "mode": "numeric",
+    "prompt": "First-stage moderated mediation: a = 0.5, a3 = 0.2 (a-path x W product), b = 0.3. Compute the conditional indirect estimate at W = 1.5 (three decimals).",
+    "answer": 0.24,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round((0.5 + 0.2 * 1.5) * 0.3, 3))",
+    "hint": "theta(w) = (a + a3 w) b.",
+    "rationale": "(0.5 + 0.3) x 0.3 = 0.24; the index of moderated mediation is a3 b = 0.06."
+  },
+  {
+    "id": "exr.M01.contrast",
+    "type": "worked_numeric",
+    "objective": "Use the index of moderated mediation for a contrast.",
+    "lessons": [
+      "method.M01"
+    ],
+    "mode": "numeric",
+    "prompt": "Second-stage moderated mediation: a = 0.6, b = 0.25, b3 = -0.1 (b-path x W product). By how much does the conditional indirect estimate at W = 2 differ from that at W = -1 (W = 2 minus W = -1; three decimals)?",
+    "answer": -0.18,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round(0.6 * (-0.1) * (2 - (-1)), 3))",
+    "hint": "Index a b3, multiplied by the difference of the W values.",
+    "rationale": "Index a b3 = -0.06; contrast = -0.06 x 3 = -0.18."
+  },
+  {
+    "id": "exr.M01.design",
+    "type": "identify_design",
+    "objective": "Choose the multilevel mediation design from the levels of X, M and Y.",
+    "lessons": [
+      "method.M01"
+    ],
+    "mode": "choice",
+    "prompt": "A ward-level staffing policy (the same for every nurse of a ward) is examined as X, each nurse's stress as M and each nurse's exhaustion as Y. Which design applies?",
+    "options": [
+      "1-1-1",
+      "2-1-1",
+      "2-2-1",
+      "1-1-2"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: X is constant within wards (it would be refused, m01.no_within_variance).",
+      "Correct: X at level 2, M and Y at level 1; only a between indirect estimate a b_b exists.",
+      "No: M (stress) varies within wards.",
+      "No: Y is nurse-level; upward designs are not offered."
+    ],
+    "rationale": "2-1-1: the a path is the association of the policy with stress, the b path the between component of stress with exhaustion."
+  },
+  {
+    "id": "exr.M01.refusal",
+    "type": "concept_quiz",
+    "objective": "Know which interval the random-path model allows.",
+    "lessons": [
+      "method.M01"
+    ],
+    "mode": "choice",
+    "prompt": "You request random a and b paths in a 1-1-1 design with the independent Monte Carlo interval (separate equations). What does StatExplore do?",
+    "options": [
+      "Runs two separate random-slope models and multiplies the mean slopes.",
+      "Refuses it (m01.random_slopes.separate_models) and offers the joint stacked model with the joint Monte Carlo interval.",
+      "Switches silently to fixed paths.",
+      "Runs a cluster bootstrap of the stacked model."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: separate models cannot estimate Cov(a_j, b_j), so the product would be biased when the paths covary.",
+      "Correct: E[a_j b_j] = a b + sigma_ab needs both paths in one (stacked) model.",
+      "No: StatExplore never changes the model silently.",
+      "No: the stacked-model bootstrap is not offered (m01.random_slopes.bootstrap)."
+    ],
+    "rationale": "Random paths: joint stacked model, joint Monte Carlo interval with variance parameters drawn per draw."
+  },
+  {
+    "id": "exr.M01.conflated",
+    "type": "spot_mistake",
+    "objective": "Recognise a conflated product.",
+    "lessons": [
+      "method.M01"
+    ],
+    "mode": "choice",
+    "prompt": "Which of these is a valid level-specific indirect estimate in a 1-1-1 design?",
+    "options": [
+      "The product of the raw-X slope in M ~ X + (1 | ward) and the raw-M slope in Y ~ M + X + (1 | ward).",
+      "a_w b_w from models with within and between components of X and M in both equations.",
+      "a_w b_b.",
+      "The average of a_w b_w and a_b b_b."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: raw slopes blend the within and between associations (m01.conflated_levels).",
+      "Correct: both paths refer to the within-cluster level.",
+      "No: it multiplies paths of different levels.",
+      "No: the two levels answer different questions; they are reported separately."
+    ],
+    "rationale": "Decompose X and M in both equations and keep each product within one level."
+  },
+  {
+    "id": "exr.M05.simple_slope",
+    "type": "worked_numeric",
+    "objective": "Compute a simple slope from a cross-level interaction.",
+    "lessons": [
+      "method.M05"
+    ],
+    "mode": "numeric",
+    "prompt": "Cross-level model: b_X = 0.25, b_XW = -0.10. Compute the conditional slope of X at W = 2 (three decimals).",
+    "answer": 0.05,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round(0.25 + (-0.10) * 2, 3))",
+    "hint": "theta(w) = b_X + b_XW w.",
+    "rationale": "0.25 - 0.20 = 0.05."
+  },
+  {
+    "id": "exr.M05.slope_se",
+    "type": "worked_numeric",
+    "objective": "Compute the SE of a simple slope with the full covariance.",
+    "lessons": [
+      "method.M05"
+    ],
+    "mode": "numeric",
+    "prompt": "Same model: Var(b_X) = 0.004, Cov(b_X, b_XW) = -0.001, Var(b_XW) = 0.0009. Compute the SE of the conditional slope at W = 2 (three decimals).",
+    "answer": 0.06,
+    "tolerance": 0.0006,
+    "r_check": "L <- c(1, 2); V <- matrix(c(0.004, -0.001, -0.001, 0.0009), 2)\nc(answer = round(sqrt(drop(t(L) %*% V %*% L)), 3))",
+    "hint": "SE = sqrt(L V L') with L = (1, w).",
+    "rationale": "0.004 - 0.004 + 0.0036 = 0.0036, SE = 0.060; ignoring the covariance would give 0.087."
+  },
+  {
+    "id": "exr.M05.uncentred",
+    "type": "spot_mistake",
+    "objective": "Separate within- and between-cluster parts of a level-1 predictor.",
+    "lessons": [
+      "method.M05"
+    ],
+    "mode": "choice",
+    "prompt": "Nurse overtime differs systematically between wards. You enter raw overtime as X and ward support as W. What does StatExplore report?",
+    "options": [
+      "Nothing special: the product is a pure cross-level interaction.",
+      "The flag m05.uncentred_level1: the X coefficient and the product mix within- and between-ward associations; use the D04 within component.",
+      "A refusal because X must be level 2.",
+      "It centres X automatically without saying so."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: raw overtime carries ward differences too.",
+      "Correct: create overtime minus the ward mean (Data > derived variables) for a within-ward moderation.",
+      "No: a level-1 X is the usual cross-level case.",
+      "No: StatExplore never changes the model without telling you."
+    ],
+    "rationale": "Decompose level-1 predictors when the within- and between-cluster associations may differ."
+  },
+  {
+    "id": "exr.M05.causal",
+    "type": "concept_quiz",
+    "objective": "Know when causal wording is allowed.",
+    "lessons": [
+      "method.M05"
+    ],
+    "mode": "choice",
+    "prompt": "Your report note says 'Leadership support buffers the effect of overtime on exhaustion', with identification 'none declared', for observational ward data. What happens?",
+    "options": [
+      "The note is accepted.",
+      "The analysis is refused with m05.causal_language until the wording describes an association or the identification assumptions are declared.",
+      "StatExplore rewrites the note.",
+      "The p values are adjusted."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: 'effect of' is causal wording.",
+      "Correct: declared assumptions are printed with every result; otherwise texts say 'association'.",
+      "No: user text is never changed silently.",
+      "No: wording does not change the statistics."
+    ],
+    "rationale": "Observational moderation and mediation estimates are associations unless the identification assumptions hold and are stated."
+  }
+]

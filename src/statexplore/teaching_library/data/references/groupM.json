@@ -1,0 +1,62 @@
+{
+  "bauer_preacher_gil_2006": {
+    "citation": "Bauer, D. J., Preacher, K. J., & Gil, K. M. (2006). Conceptualizing and testing random indirect effects and moderated mediation in multilevel models: New procedures and recommendations. Psychological Methods, 11(2), 142-163.",
+    "doi": "10.1037/1082-989X.11.2.142",
+    "kind": "primary"
+  },
+  "krull_mackinnon_2001": {
+    "citation": "Krull, J. L., & MacKinnon, D. P. (2001). Multilevel modeling of individual and group level mediated effects. Multivariate Behavioral Research, 36(2), 249-277.",
+    "doi": "10.1207/S15327906MBR3602_06",
+    "kind": "primary"
+  },
+  "zhang_zyphur_preacher_2009": {
+    "citation": "Zhang, Z., Zyphur, M. J., & Preacher, K. J. (2009). Testing multilevel mediation using hierarchical linear models: Problems and solutions. Organizational Research Methods, 12(4), 695-719.",
+    "doi": "10.1177/1094428108327450",
+    "kind": "primary"
+  },
+  "preacher_zyphur_zhang_2010": {
+    "citation": "Preacher, K. J., Zyphur, M. J., & Zhang, Z. (2010). A general multilevel SEM framework for assessing multilevel mediation. Psychological Methods, 15(3), 209-233.",
+    "doi": "10.1037/a0020141",
+    "kind": "primary"
+  },
+  "kenny_korchmaros_bolger_2003": {
+    "citation": "Kenny, D. A., Korchmaros, J. D., & Bolger, N. (2003). Lower level mediation in multilevel models. Psychological Methods, 8(2), 115-128.",
+    "doi": "10.1037/1082-989X.8.2.115",
+    "kind": "primary"
+  },
+  "preacher_selig_2012": {
+    "citation": "Preacher, K. J., & Selig, J. P. (2012). Advantages of Monte Carlo confidence intervals for indirect effects. Communication Methods and Measures, 6(2), 77-98.",
+    "doi": "10.1080/19312458.2012.679848",
+    "kind": "primary"
+  },
+  "hayes_2015_index": {
+    "citation": "Hayes, A. F. (2015). An index and test of linear moderated mediation. Multivariate Behavioral Research, 50(1), 1-22.",
+    "doi": "10.1080/00273171.2014.962683",
+    "kind": "primary"
+  },
+  "ludtke_2008_latent_covariate": {
+    "citation": "Luedtke, O., Marsh, H. W., Robitzsch, A., Trautwein, U., Asparouhov, T., & Muthen, B. (2008). The multilevel latent covariate model: A new, more reliable approach to group-level effects in contextual studies. Psychological Methods, 13(3), 203-229.",
+    "doi": "10.1037/a0012869",
+    "kind": "primary"
+  },
+  "enders_tofighi_2007": {
+    "citation": "Enders, C. K., & Tofighi, D. (2007). Centering predictor variables in cross-sectional multilevel models: A new look at an old issue. Psychological Methods, 12(2), 121-138.",
+    "doi": "10.1037/1082-989X.12.2.121",
+    "kind": "primary"
+  },
+  "field_welsh_2007": {
+    "citation": "Field, C. A., & Welsh, A. H. (2007). Bootstrapping clustered data. Journal of the Royal Statistical Society: Series B, 69(3), 369-390.",
+    "doi": "10.1111/j.1467-9868.2007.00593.x",
+    "kind": "primary"
+  },
+  "heisig_schaeffer_2019": {
+    "citation": "Heisig, J. P., & Schaeffer, M. (2019). Why you should always include a random slope for the lower-level variable involved in a cross-level interaction. European Sociological Review, 35(2), 258-279.",
+    "doi": "10.1093/esr/jcy053",
+    "kind": "primary"
+  },
+  "vanderweele_2010_bias_mediation": {
+    "citation": "VanderWeele, T. J. (2010). Bias formulas for sensitivity analysis for direct and indirect effects. Epidemiology, 21(4), 540-551.",
+    "doi": "10.1097/EDE.0b013e3181df191c",
+    "kind": "primary"
+  }
+}

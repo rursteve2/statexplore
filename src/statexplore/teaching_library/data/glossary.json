@@ -2277,5 +2277,96 @@
     "see": [
       "method.V01"
     ]
+  },
+  {
+    "term": "Within-cluster effect",
+    "definition": "The association of a level-1 predictor with an outcome among members of the same cluster: the slope of the within component (value minus the cluster mean). In mediation, a_w b_w combines two within-cluster paths. An association, not a causal effect, unless the identification assumptions hold.",
+    "synonyms": [
+      "within effect",
+      "within-cluster association",
+      "within-person effect"
+    ],
+    "see": [
+      "method.M01",
+      "method.M05"
+    ]
+  },
+  {
+    "term": "Between-cluster effect",
+    "definition": "The association of cluster means (or cluster-level variables) with the outcome across clusters; in mediation a_b b_b combines two between-cluster paths. With observed (manifest) cluster means of small clusters it is estimated with bias.",
+    "synonyms": [
+      "between effect",
+      "contextual association",
+      "cluster-level association"
+    ],
+    "see": [
+      "method.M01"
+    ]
+  },
+  {
+    "term": "1-1-1 mediation",
+    "definition": "Multilevel mediation in which the predictor X, the mediator M and the outcome Y are all measured at level 1 (vary within clusters); X and M are split into within and between components so that within (a_w b_w) and between (a_b b_b) indirect estimates are reported separately. In 2-1-1 X is a cluster-level variable; in 2-2-1 X and M are cluster-level.",
+    "synonyms": [
+      "lower-level mediation",
+      "2-1-1 mediation",
+      "2-2-1 mediation",
+      "multilevel mediation"
+    ],
+    "see": [
+      "method.M01"
+    ]
+  },
+  {
+    "term": "Conditional indirect effect",
+    "definition": "In moderated mediation, the indirect estimate at a stated value w of the moderator: (a + a3 w) b when W moderates the a path (first stage), a (b + b3 w) when it moderates the b path (second stage).",
+    "synonyms": [
+      "conditional indirect association"
+    ],
+    "see": [
+      "method.M01"
+    ]
+  },
+  {
+    "term": "Index of moderated mediation",
+    "definition": "The change of the conditional indirect estimate per unit of the moderator in a linear moderated mediation model: a3 b (first stage) or a b3 (second stage). The contrast between two moderator values is the index times their difference.",
+    "synonyms": [
+      "index of moderated mediation (Hayes)"
+    ],
+    "see": [
+      "method.M01"
+    ]
+  },
+  {
+    "term": "Cross-level interaction",
+    "definition": "An interaction between a level-1 predictor and a level-2 (cluster) variable in a multilevel model: the slope of the level-1 predictor varies with the cluster characteristic. Usually fitted with a random slope of the level-1 predictor.",
+    "synonyms": [
+      "cross-level moderation",
+      "slopes-as-outcomes"
+    ],
+    "see": [
+      "method.M05"
+    ]
+  },
+  {
+    "term": "Cluster bootstrap",
+    "definition": "Bootstrap for clustered data that resamples whole clusters with replacement (keeping all their rows) and treats a cluster drawn twice as two clusters (relabelled); intervals of between- and within-level quantities then reflect the dependence within clusters.",
+    "synonyms": [
+      "block bootstrap of clusters",
+      "case bootstrap at the cluster level"
+    ],
+    "see": [
+      "method.M01"
+    ]
+  },
+  {
+    "term": "Manifest cluster mean",
+    "definition": "The observed mean of a level-1 variable in a cluster, used as the between component. It measures the latent (true) cluster mean with sampling error, which biases between-cluster paths when clusters are small; latent-mean multilevel SEM corrects for this.",
+    "synonyms": [
+      "observed cluster mean",
+      "manifest aggregation"
+    ],
+    "see": [
+      "method.M01"
+    ]
   }
 ]
