@@ -1,0 +1,215 @@
+"""Guided Assistant, v1.6.0 tab (workstream J): questions of analysis.assistant_v160 as real widgets.
+
+"Open in <workspace>…" asks for confirmation, records the advice in the project (project.settings["assistant_log"],
+rule set v160-1) and only SHOWS the workspace: nothing is preselected, selected or fitted (D19 -- the user chooses the
+variables and options there). "Learn about this method…" opens the method's Teaching Studio 2.0 lesson labelled as a
+recommendation (no analysis has been run). The inherited questions of the first tab are unchanged.
+"""
+from __future__ import annotations
+
+import html
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QButtonGroup, QGroupBox, QHBoxLayout, QLabel, QMessageBox, QPushButton, QRadioButton, QScrollArea, QVBoxLayout,
+    QWidget,
+)
+
+from ...analysis import assistant_v160 as AV
+
+
+class _Box(QGroupBox):
+    def __init__(self, q: AV.Question, on_change) -> None:
+        super().__init__(q.text)
+        self.q = q
+        lay = QVBoxLayout(self)
+        self.group = QButtonGroup(self)
+        self.buttons: dict[str, QRadioButton] = {}
+        for value, label in q.choices:
+            b = QRadioButton(label)
+            b.setAccessibleName(f"{q.text} {label}")
+            self.group.addButton(b)
+            b.toggled.connect(lambda _on: on_change())
+            self.buttons[value] = b
+            lay.addWidget(b)
+        if q.help:
+            h = QLabel(q.help)
+            h.setWordWrap(True)
+            h.setObjectName("hint")
+            lay.addWidget(h)
+
+    def value(self):
+        return next((v for v, b in self.buttons.items() if b.isChecked()), None)
+
+    def set_value(self, value) -> None:
+        self.group.setExclusive(False)
+        for v, b in self.buttons.items():
+            b.blockSignals(True)
+            b.setChecked(v == value)
+            b.blockSignals(False)
+        self.group.setExclusive(True)
+
+
+def card(page, r: AV.Recommendation, on_open, on_learn) -> QGroupBox:
+    """A recommendation card (also used for the supplements on the inherited tab)."""
+    box = QGroupBox(f"{r.title}  [{r.target.page}]")
+    lay = QVBoxLayout(box)
+
+    def ul(items) -> str:
+        return "<ul>" + "".join(f"<li>{html.escape(x)}</li>" for x in items) + "</ul>" if items else " -"
+
+    alts = [f"{t} [{a.page}]: {why}" for a, t, why in r.alternatives]
+    lab = QLabel(f"<b>When:</b> {html.escape(r.when)}<br><b>Why:</b> {html.escape(r.reason)}"
+                 f"<br><b>Estimand:</b> {html.escape(r.estimand)}"
+                 f"<br><b>Assumptions:</b>{ul(r.assumptions)}<b>Limitations:</b>{ul(r.limitations)}"
+                 f"<b>Alternatives:</b>{ul(alts)}" + (f"<b>Not offered (refused with a reason):</b>{ul(r.not_offered)}"
+                                                       if r.not_offered else ""))
+    lab.setWordWrap(True)
+    lab.setTextFormat(Qt.RichText)
+    lab.setTextInteractionFlags(Qt.TextSelectableByMouse)
+    lay.addWidget(lab)
+    b = QPushButton(f"Open {r.target.page}…")
+    b.setToolTip("Shows the workspace after you confirm; nothing is preselected or fitted.")
+    b.clicked.connect(lambda _c=False, t=r.target: on_open(t))
+    lay.addWidget(b, 0, Qt.AlignLeft)
+    lb = QPushButton("Learn about this method…")
+    lb.setToolTip("Open the Teaching Studio 2.0 lesson for this RECOMMENDED method (nothing has been run).")
+    lb.setAccessibleName(f"Learn about {r.title}")
+    lb.clicked.connect(lambda _c=False, t=r.target, ti=r.title: on_learn(t, ti))
+    lay.addWidget(lb, 0, Qt.AlignLeft)
+    page.open_buttons.append((b, r.target))
+    page.learn_buttons.append((lb, r.target))
+    return box
+
+
+def learn(state, t: AV.Target, title: str = "") -> None:
+    from ..teach_link import LessonRequest
+
+    sig = getattr(state, "show_lesson", None)
+    if sig is not None:
+        sig.emit(LessonRequest("Guided Assistant", None, [t.route] if t.route else [], title=title,
+                               mode="recommendation"))
+
+
+def open_target(page, state, t: AV.Target, answers: dict, advice: AV.Advice | None) -> bool:
+    """Confirm, record (rule set v160-1), then show the workspace. Nothing is preselected or fitted."""
+    AV.validate_target(t)
+    ctx = state.context()
+    if QMessageBox.question(page, "Open workspace", f"Open {t.page}?\n\nNothing is selected or fitted: you choose the "
+                            "variables and options there and run the analysis yourself.") != QMessageBox.Yes:
+        return False
+    from ..isolation import live
+
+    if state.project is not None and not live(state, ctx):
+        QMessageBox.information(page, "Guided Assistant", "Nothing was opened or recorded: another project was opened "
+                                "while the question was open.")
+        return False
+    if state.project is not None:
+        state.project.settings.setdefault(AV.LOG_KEY, []).append(AV.record(answers, advice or AV.recommend(answers), t))
+        state.dirty = True
+    state.open_preconfigured.emit(t.page, {"page": t.page, "key": "", "estimator": ""})
+    return True
+
+
+class V160AssistantPanel(QWidget):
+    def __init__(self, state) -> None:
+        super().__init__()
+        self.state = state
+        self.advice: AV.Advice = AV.recommend({})
+        self.open_buttons: list = []
+        self.learn_buttons: list = []
+        intro = QLabel(f"Questionnaires, reliability, agreement, factor structure, structured mixed and longitudinal "
+                       f"models, multilevel mediation, power planning and multiple imputation (rule set "
+                       f"{AV.RULESET_VERSION}). Fixed offline rules; the data are not read and nothing is fitted or "
+                       "selected for you.")
+        intro.setWordWrap(True)
+        qwrap = QWidget()
+        ql = QVBoxLayout(qwrap)
+        self.boxes: dict[str, _Box] = {}
+        for q in AV.QUESTIONS.values():
+            b = _Box(q, self._refresh)
+            b.setVisible(False)
+            self.boxes[q.key] = b
+            ql.addWidget(b)
+        ql.addStretch()
+        qs = QScrollArea()
+        qs.setWidgetResizable(True)
+        qs.setWidget(qwrap)
+        left = QWidget()
+        ll = QVBoxLayout(left)
+        ll.setContentsMargins(0, 0, 0, 0)
+        ll.addWidget(qs, 1)
+        row = QHBoxLayout()
+        self.reset_btn = QPushButton("Start over")
+        self.reset_btn.clicked.connect(self.reset)
+        row.addWidget(self.reset_btn)
+        row.addStretch()
+        ll.addLayout(row)
+        self.result_wrap = QWidget()
+        self.rlay = QVBoxLayout(self.result_wrap)
+        rs = QScrollArea()
+        rs.setWidgetResizable(True)
+        rs.setWidget(self.result_wrap)
+        # a box layout, not a QSplitter: the page's main splitter (main_window.PANEL_PAGES, EXT-A5-05) stays the
+        # inherited tab's one
+        body = QHBoxLayout()
+        body.addWidget(left, 2)
+        body.addWidget(rs, 3)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(intro)
+        lay.addLayout(body, 1)
+        self._refresh()
+
+    def _raw(self) -> dict:
+        return {k: b.value() for k, b in self.boxes.items() if b.value() is not None}
+
+    def answers(self) -> dict:
+        raw = self._raw()
+        return {k: raw[k] for k in AV.path(raw) if k in raw}
+
+    def answer(self, key: str, value) -> None:
+        self.boxes[key].set_value(value)
+        self._refresh()
+
+    def reset(self) -> None:
+        for b in self.boxes.values():
+            b.set_value(None)
+        self._refresh()
+
+    def _refresh(self) -> None:
+        on = set(AV.path(self._raw()))
+        for k, b in self.boxes.items():
+            b.setVisible(k in on)
+        self.advice = AV.recommend(self.answers())
+        while self.rlay.count():
+            it = self.rlay.takeAt(0)
+            if it.widget():
+                it.widget().deleteLater()
+        self.open_buttons, self.learn_buttons = [], []
+        adv = self.advice
+        self.status_label = QLabel(f"<b>{html.escape('Next question' if adv.status == 'incomplete' else adv.reason)}</b>")
+        self.rlay.addWidget(self.status_label)
+        if adv.status == "incomplete":
+            self.rlay.addWidget(_text("Please answer: " + "; ".join(html.escape(q.text) for q in adv.questions)))
+        elif adv.status == "clarify":
+            self.rlay.addWidget(_text(html.escape(adv.reason)))
+        for r in adv.recommendations:
+            self.rlay.addWidget(card(self, r, self.open_target, lambda t, ti: learn(self.state, t, ti)))
+        if adv.status == "recommend":
+            self.rlay.addWidget(_text("<b>Why</b><ul>" + "".join(f"<li>{html.escape(x)}</li>" for x in adv.rationale)
+                                      + "</ul>"))
+        self.rlay.addWidget(_text("<b>What the assistant does not do</b><ul>"
+                                  + "".join(f"<li>{html.escape(x)}</li>" for x in adv.caveats) + "</ul>"))
+        self.rlay.addStretch()
+
+    def open_target(self, t: AV.Target) -> bool:
+        return open_target(self, self.state, t, self.answers(), self.advice)
+
+
+def _text(rich: str) -> QLabel:
+    lab = QLabel(rich)
+    lab.setWordWrap(True)
+    lab.setTextFormat(Qt.RichText)
+    lab.setTextInteractionFlags(Qt.TextSelectableByMouse)
+    return lab
