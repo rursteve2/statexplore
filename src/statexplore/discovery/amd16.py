@@ -458,6 +458,9 @@ def run_search(session: Any, ds: Any, s: SearchSpec, *, progress: Callable[[int,
     res = AnalysisResult(kind=KIND_SEARCH, title=f"Structured model discovery: {ROSTERS[s.roster]}", engine=engine,
                          script=script, inputs={"analysis": KIND_SEARCH, "spec": s.to_dict()})
     res.values["search"] = rec
+    prov = search_provenance(records, script)
+    if prov is not None:
+        res.values["analysis_provenance"] = prov
     res.values["candidates"] = {str(r["idx"]): r["result"].values.get("model_spec") for r in records
                                 if r.get("result") is not None}
     res.tables = tables(rec)
@@ -472,6 +475,26 @@ def run_search(session: Any, ds: Any, s: SearchSpec, *, progress: Callable[[int,
     if rec["counts"]["failed"] or rec["counts"]["refused"] or rec["counts"]["warning"]:
         res.status = Status.WARNING
     return res, {}
+
+
+_SAME_DATA = ("schema", "identity_schema", "content_id", "view_id", "input_sha256", "input_rows", "load_script_sha256")
+
+
+def search_provenance(records: list[dict[str, Any]], script: str) -> dict[str, Any] | None:
+    """v1.6.0 integration round 3: the analysis-data provenance of the search result - the candidates' own provenance
+    (session.provenance at each fit) when EVERY fitted candidate analysed the identical synchronized data (same content,
+    view, worker-input SHA-256 and load script); its script fingerprint is the search result's recorded script (the
+    candidates' scripts in roster order) and the candidates' fingerprints are listed. None when no candidate was fitted
+    or the candidates disagree: the result then has no verified data identity (no test ID, no typed record)."""
+    provs = [r["result"].values.get("analysis_provenance") for r in records if r.get("result") is not None]
+    if not provs or not all(isinstance(p, dict) and p.get("view_id") for p in provs):
+        return None
+    if len({tuple(str(p.get(k)) for k in _SAME_DATA) for p in provs}) != 1:
+        return None
+    out = dict(provs[0])
+    out["script_sha256"] = hashlib.sha256((script or "").encode("utf-8")).hexdigest()
+    out["candidate_script_sha256"] = [p.get("script_sha256") for p in provs]
+    return out
 
 
 def tables(rec: dict[str, Any]) -> list[Any]:

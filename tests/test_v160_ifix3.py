@@ -62,3 +62,120 @@ def test_INT3_amd_worked_example_registered_with_the_independent_reference():
     assert ref["selected"] == 4 and ref["n"] == 269                       # piecewise + random slope, all 269 rows
     assert XA.SPEC["method"] == "ML" and XA.SPEC["rule"] == "AIC"
     assert X.run_example.__module__ == X.__name__ and "ex.V01" in XA.RUN   # dispatched to the discovery route
+
+
+# ---------------------------------------------------------------------------------------------- task 3: AMD typed 0.12
+
+def _amd_ds(tmp_path):
+    import shutil
+    from pathlib import Path
+
+    from statexplore.core.importers import import_file
+
+    fix = Path(__file__).parent / "fixtures" / "v160" / "PF125_amd_group_time"
+    p = tmp_path / "long_gauss.csv"
+    shutil.copyfile(fix / "long_gauss.csv", p)
+    ds = import_file(p)
+    for c in ds.variables:
+        ds.set_variable_field(c, "measure", "nominal" if c in ("subj", "trt") else "continuous")
+    return ds, fix
+
+
+def test_INT3_V01_V02_typed_kinds_are_workspace_kinds_outside_the_builder_registry():
+    from statexplore.analysis.builders import BY_KEY
+    from statexplore.core import registry as reg
+    from statexplore.core import typed_result as TR
+
+    kinds = TR.ext_kinds()
+    for k, cid in (("amd_structured_search", "V01"), ("amd_structured_validation", "V02")):
+        tk = kinds[k]
+        assert TR.typeable(k) and tk.capability.capability_id == cid and tk.capability.production_key == k
+        assert k not in BY_KEY and k not in reg.registry()          # builder parity of the inherited registry kept
+        assert "spec" in tk.request_keys
+    with pytest.raises(TR.TypedResultError):                       # a capability without request keys is refused
+        TR.TypedKind(lambda *a: {}, capability=kinds["amd_structured_search"].capability)
+
+
+@pytest.mark.r
+def test_INT3_V01_search_typed_record_012_native_values_verified_and_tamper_refused(r_session, tmp_path):
+    """RED on aa8e211: a search result was not typeable (no record; add_result stored it untyped)."""
+    import copy
+    import hashlib
+    import json
+
+    from statexplore.core import typed_result as TR
+    from statexplore.discovery import amd16 as A
+
+    ds, fix = _amd_ds(tmp_path)
+    ref = json.loads((fix / "reference_r.json").read_text())["growth_ranking"]    # PF125 native lme4 (independent)
+    spec = A.SearchSpec(roster="growth", outcome="y", subject="subj", time="time", units="visits",
+                        covariates=("trt", "w"), forms=("linear", "quadratic"), random=("intercept", "linear"),
+                        method="ML", rule="AIC")
+    res, _ = A.run_search(r_session, ds, spec)
+    prov = res.values["analysis_provenance"]
+    assert prov["script_sha256"] == hashlib.sha256(res.script.encode("utf-8")).hexdigest()
+    assert len(prov["candidate_script_sha256"]) == 4 and prov["view_id"] and prov["content_id"]
+    rec = TR.typed_record(res, "at_fit")
+    assert rec["schema"] == "sx-typed-result/0.12" and rec["production_key"] == "amd_structured_search"
+    assert rec["capability_id"] == "V01" and rec["config_id"] == "V01:amd_structured_search:cfg1" and rec["test_id"]
+    native = {1: "lin_ri", 2: "lin_rs", 3: "quad_ri", 4: "quad_rs"}
+    for e in rec["effects"]:
+        nat = ref[native[e["idx"]]]
+        assert abs(e["logLik"] - nat["logLik"]) <= 1e-6 and e["k"] == nat["df"]           # OBJ tier, k exact
+        assert abs(e["AIC"] - nat["AIC"]) <= 2e-6 and abs(e["BIC"] - nat["BIC"]) <= 2e-6
+    best = min(native, key=lambda i: (ref[native[i]]["AIC"], i))
+    assert rec["ranking"]["selected"] == best == rec["ranking"]["order"][0]["idx"]
+    stored = json.loads(json.dumps(rec))
+    assert TR.verify_stored(stored, res)["effects"] == rec["effects"]
+    bad = copy.deepcopy(stored)
+    bad["effects"][0]["AIC"] += 1.0
+    with pytest.raises(TR.TypedResultError):                                 # edited number
+        TR.verify_stored(bad, res)
+    other = copy.deepcopy(res)
+    other.inputs["spec"]["rule"] = "BIC"                                       # another request: stale record
+    assert TR.test_identity(other, rec["config_id"]) != rec["test_id"]
+    with pytest.raises(TR.TypedResultError):
+        TR.verify_stored(stored, other)
+    noprov = copy.deepcopy(res)
+    noprov.values.pop("analysis_provenance")
+    with pytest.raises(TR.TypedResultError):                                 # no verified data identity: no record
+        TR.typed_record(noprov, "at_fit")
+
+
+@pytest.mark.r
+def test_INT3_V02_validation_typed_record_012_verified_and_tamper_refused(r_session, tmp_path):
+    import copy
+    import json
+
+    import numpy as np
+
+    from statexplore.analysis import long_struct as LS
+    from statexplore.core import typed_result as TR
+    from statexplore.discovery import amd16_cv as CV
+
+    ds, fix = _amd_ds(tmp_path)
+    m = LS.build(ds, "y", time="time", units="visits", subject="subj", form="quadratic", covariates=["trt", "w"],
+                 random="linear", method="ML", inference="satterthwaite")
+    res, _ = CV.run_validation(r_session, ds, m, CV.ValidationSpec(target="cluster", k=5, seed=125))
+    rec = TR.typed_record(res, "at_fit")
+    assert rec["schema"] == "sx-typed-result/0.12" and rec["capability_id"] == "V02" and rec["test_id"]
+    stored_metrics = res.values["validation"]["metrics"]
+    assert len(rec["effects"]) == len(stored_metrics)
+    # independent recomputation of the pooled RMSE from the stored held-out predictions and the observed y (CSV)
+    import pandas as pd
+    P = pd.DataFrame(res.values["validation"]["predictions"])
+    y = pd.read_csv(fix / "long_gauss.csv")["y"].to_numpy()
+    rmse = float(np.sqrt(np.mean((y[P["row_id"].to_numpy() - 1] - P["predicted"].to_numpy()) ** 2)))
+    pooled = [e for e in rec["effects"] if e["part"] == 0]
+    assert len(pooled) == 1 and abs(pooled[0]["RMSE"] - rmse) <= 1e-12 * rmse
+    assert rec["estimand"]["partition_digest"] == res.values["validation"]["partition_digest"]
+    stored = json.loads(json.dumps(rec))
+    assert TR.verify_stored(stored, res)
+    bad = copy.deepcopy(stored)
+    bad["effects"][-1]["RMSE"] *= 0.5
+    with pytest.raises(TR.TypedResultError):
+        TR.verify_stored(bad, res)
+    other = copy.deepcopy(res)
+    other.inputs["spec"]["seed"] = 126
+    with pytest.raises(TR.TypedResultError):
+        TR.verify_stored(stored, other)

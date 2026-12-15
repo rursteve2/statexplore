@@ -162,6 +162,9 @@ def test_identity(result: AnalysisResult, cap: reg.Capability | str) -> str:
     request = {"variables": {k: [v["name"] for v in vs] for k, vs in (result.inputs.get("variables") or {}).items()},
                "options": result.inputs.get("options") or {}, "filters": result.inputs.get("filters") or [],
                "treatments": result.inputs.get("treatments") or []}
+    tk = ext_kinds().get(result.kind) if result.kind not in _TEST_TABLE else None
+    if tk is not None and tk.request_keys:        # v1.6.0 workspace kinds: their stored spec is the request
+        request["workspace"] = {k: result.inputs.get(k) for k in tk.request_keys}
     return digest({"kind": "test", "config_id": config_id, "content_id": prov["content_id"],
                    "view_id": prov["view_id"], "request": request})
 
@@ -290,8 +293,15 @@ class TypedKind:
     not facts (not compared when a stored record is verified; like _METADATA for the inherited kinds)."""
 
     def __init__(self, adapter: Callable[[AnalysisResult, Any, dict[str, Any]], dict[str, Any]],
-                 metadata: dict[str, tuple[str, ...]] | None = None):
+                 metadata: dict[str, tuple[str, ...]] | None = None, capability: Any = None,
+                 request_keys: tuple[str, ...] = ()):
         self.adapter, self.metadata = adapter, dict(metadata or {})
+        # v1.6.0 integration round 3: a WORKSPACE kind (no Analysis Builder spec, hence no core.registry row and no
+        # `options`) carries its own Capability and names the stored `inputs` keys that define its request (e.g. the
+        # search / validation spec); both enter the record and its test ID exactly like registry options do.
+        self.capability, self.request_keys = capability, tuple(request_keys)
+        if bool(capability is None) != (not self.request_keys):
+            raise TypedResultError("a workspace typed kind needs both its capability and its request keys")
 
 
 _EXT_KINDS: dict[str, TypedKind] | None = None
@@ -318,8 +328,9 @@ _HEADER_012 = ("schema", "origin", "registry_version", "capability_id", "config_
 
 def _typed_record_012(result: AnalysisResult, origin: str) -> dict[str, Any]:
     opts = result.inputs.get("options") or {}
+    tk = ext_kinds()[result.kind]
     try:
-        cap = reg.configured(result.kind, opts)
+        cap = tk.capability if tk.capability is not None else reg.configured(result.kind, opts)
     except reg.RegistryError as e:
         raise TypedResultError(str(e)) from None
     prov = result.values.get("analysis_provenance") or {}

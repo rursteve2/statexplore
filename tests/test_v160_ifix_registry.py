@@ -99,7 +99,11 @@ KIND_LESSON = {"agree_kappa": "method.A01", "agree_multi": "method.A02", "agree_
                "fa_efa": "method.F02", "rel_alpha": "method.R01", "rel_omega": "method.R02", "rel_omega_h": "method.R03",
                "rel_split_half": "method.R05", "rel_ordinal": "method.R06", "rel_kr": "method.R07",
                "rel_compare": "method.R08", "mixed_structured": "method.L02", "mixed_longitudinal": "method.L07",
-               "mlmed_mediation": "method.M01", "mlmed_moderation": "method.M05"}
+               "mlmed_mediation": "method.M01", "mlmed_moderation": "method.M05",
+               "amd_structured_search": "method.V01", "amd_structured_validation": "method.V02"}
+# round 3: the two Structured Model Discovery kinds are WORKSPACE kinds (no Analysis Builder spec): their stored spec
+WORKSPACE_INPUTS = {"amd_structured_search": {"spec": {"roster": "growth"}},
+                    "amd_structured_validation": {"spec": {"target": "cluster", "pipeline": "fixed"}}}
 
 
 def test_INT_every_new_kind_reaches_its_lesson():
@@ -112,8 +116,8 @@ def test_INT_every_new_kind_reaches_its_lesson():
     kinds |= {s.key for _m, specs in ext._values("ANALYSIS_SPECS") for s in specs}
     assert kinds == set(KIND_LESSON), sorted(kinds ^ set(KIND_LESSON))
     for k in sorted(kinds):
-        opts = {o.key: o.default for o in BY_KEY[k].options}
-        link = render.lessons_for_result(NS(kind=k, inputs={"options": opts}, id="r", title=k), lib)
+        inputs = WORKSPACE_INPUTS.get(k) or {"options": {o.key: o.default for o in BY_KEY[k].options}}
+        link = render.lessons_for_result(NS(kind=k, inputs=inputs, id="r", title=k), lib)
         assert link.specific and KIND_LESSON[k] in link.lessons, (k, link.lessons)
 
 
