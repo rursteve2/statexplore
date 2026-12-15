@@ -1098,3 +1098,10 @@ from . import sim_agreement as _sim_agreement  # noqa: E402
 
 CATALOG[_sim_agreement.SIM_ID] = _sim_agreement.spec()
 _RUNNERS[_sim_agreement.SIM_ID] = _sim_agreement.run
+
+# v1.6.0 workstream D (T02): SIM15 factor extraction / rotation lives in its own module (teaching_library/sim_factor.py);
+# its id comes from the extensions hook SIM_IDS (extensions/ws_efa.py).
+from . import sim_factor as _sim_factor  # noqa: E402
+
+CATALOG[_sim_factor.SIM_ID] = _sim_factor.spec()
+_RUNNERS[_sim_factor.SIM_ID] = _sim_factor.run

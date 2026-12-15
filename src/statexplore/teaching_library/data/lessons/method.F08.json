@@ -1,0 +1,252 @@
+{
+  "id": "method.F08",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Factor scores and bootstrap stability of factor solutions",
+  "summary": "Row-aligned factor scores by the regression (Thurstone), Bartlett or ten Berge method with frozen training means / SDs and stored weights (complete respondents only, identified solutions only), and the row or cluster bootstrap stability of a rotated solution with permutation / sign alignment, Procrustes and Tucker congruence.",
+  "matrix_ids": [
+    "F08"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:fa_efa?scores=none",
+    "registry:fa_efa?scores=regression",
+    "registry:fa_efa?scores=bartlett",
+    "registry:fa_efa?scores=tenberge",
+    "registry:fa_efa?score_incomplete=true",
+    "registry:fa_efa?score_incomplete=false",
+    "registry:fa_efa?bootstrap=true",
+    "registry:fa_efa?bootstrap=false",
+    "registry:fa_efa?average_unaligned=true",
+    "registry:fa_efa?average_unaligned=false"
+  ],
+  "options": {
+    "registry:fa_efa?scores=none": "No factor scores.",
+    "registry:fa_efa?scores=regression": "Regression (Thurstone) scores W = R^-1 P Phi applied to standardized items (training means / SDs frozen); complete respondents only.",
+    "registry:fa_efa?scores=bartlett": "Bartlett scores W = Psi^-1 P (P' Psi^-1 P)^-1 (conditionally unbiased); complete respondents only.",
+    "registry:fa_efa?scores=tenberge": "ten Berge correlation-preserving scores (their correlations reproduce Phi); complete respondents only.",
+    "registry:fa_efa?score_incomplete=true": "Refused (f08.scores.missing_items): scoring respondents with missing items is not verified.",
+    "registry:fa_efa?score_incomplete=false": "Default: rows with a missing item get no score (counted).",
+    "registry:fa_efa?bootstrap=true": "Row (or cluster) bootstrap stability: B = 500 default, L'Ecuyer-CMRG from the recorded seed; each replicate re-extracts and re-rotates (identity + 10 starts), is aligned by permutation / sign (exhaustive, Tucker congruence) and orthogonal Procrustes; invalid replicates counted, never redrawn; > 5 % invalid or unmatched withholds the intervals (f08.bootstrap.unstable).",
+    "registry:fa_efa?bootstrap=false": "No bootstrap.",
+    "registry:fa_efa?average_unaligned=true": "Refused (f08.bootstrap.unaligned): unaligned bootstrap loadings mix arbitrary factor orders and signs.",
+    "registry:fa_efa?average_unaligned=false": "Default: only aligned summaries are reported."
+  },
+  "synonyms": [
+    "factor scores",
+    "regression scores",
+    "Thurstone",
+    "Bartlett scores",
+    "ten Berge",
+    "factor indeterminacy",
+    "bootstrap stability",
+    "Tucker congruence",
+    "Procrustes"
+  ],
+  "browse": {
+    "objective": [
+      "describe",
+      "agreement_reliability"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "one_sample",
+      "observational"
+    ],
+    "family": "Factor analysis"
+  },
+  "facts": {
+    "estimand": "Score weights W (regression R^-1 P Phi; Bartlett Psi^-1 P (P' Psi^-1 P)^-1; ten Berge) applied to standardized items; bootstrap distribution of aligned loadings and of Tucker congruence with the full-sample solution.",
+    "null": "not applicable: scores and stability summaries are descriptive.",
+    "statistic": "not applicable: no test statistic.",
+    "interval": "Bootstrap percentile intervals (type 7) of the ALIGNED loadings over valid matched replicates; withheld when more than 5 % are invalid or unmatched."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Factor scores estimate each respondent's position on the factors; the bootstrap asks whether the factors would look similar in other samples like this one."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Scores are estimates, not measurements: different methods give different scores. Congruence near 1 means a replicate's factor closely matches the full-sample factor."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Scores do not remove measurement error, and a stable solution is not necessarily a valid one. There is no universal cutoff (for loadings, KMO, explained variance, fit indices or sample size / item ratios): judge the numbers against the purpose, the content of the items and the sample."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimand",
+        "heading": "Score methods",
+        "text": "Regression: W = R^-1 S (S = P Phi), maximises the correlation with the factor but is biased towards the mean; Bartlett: conditionally unbiased; ten Berge: scores whose correlations equal Phi. Weights and training means / SDs are stored with the result."
+      },
+      {
+        "id": "rules",
+        "heading": "When scores are refused",
+        "text": "Matrix input (f08.scores.matrix_only), rows with missing items (no score; requesting them is refused, f08.scores.missing_items), Heywood or unconverged solutions (f08.scores.unidentified)."
+      },
+      {
+        "id": "bootstrap",
+        "heading": "Bootstrap stability",
+        "text": "B = 500 replicates (rows or clusters), L'Ecuyer-CMRG from the recorded seed; each replicate re-extracts and re-rotates (identity + 10 starts), is aligned by the permutation maximising |congruence| and signs, then by orthogonal Procrustes. A matched congruence < 0.85 = unmatched. Invalid replicates are counted, never redrawn; > 5 % invalid or unmatched withholds the intervals (f08.bootstrap.unstable); unaligned averaging is refused (f08.bootstrap.unaligned)."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "There is no universal cutoff (for loadings, KMO, explained variance, fit indices or sample size / item ratios): judge the numbers against the purpose, the content of the items and the sample."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "indeterminacy",
+        "heading": "Factor indeterminacy",
+        "text": "Infinitely many score vectors are consistent with a factor model; the determinacy sqrt(lambda' R^-1 lambda) (one factor) is the maximum correlation of regression scores with the factor."
+      },
+      {
+        "id": "geomin",
+        "heading": "Geomin",
+        "text": "The oblique and orthogonal geomin rotations (delta 0.01, 100 starts) are conditional routes of F08; see method.F07."
+      },
+      {
+        "id": "cluster",
+        "heading": "Clustered data",
+        "text": "With a cluster variable, whole clusters are resampled."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "z: standardized item vector; P, Phi, Psi = diag(1 - h2); R: analysed correlations."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Regression f = W'z, W = R^-1 P Phi; Bartlett W = Psi^-1 P (P' Psi^-1 P)^-1; ten Berge W = R^-1/2 C Phi^1/2 with L = P Phi^1/2, C = R^-1/2 L (L' R^-1 L)^-1/2."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Tucker congruence phi(a, b) = a'b / sqrt(a'a b'b); orthogonal Procrustes T = U V' from svd(L_b' L_ref)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "One factor with loadings .8, .7, .6: regression weight of item 1 {{w1_reg}}, Bartlett weight {{w1_bartlett}}; for z = (1, .5, -.5) the scores are {{score_reg}} (regression) and {{score_bartlett}} (Bartlett); determinacy {{determinacy}}. Loadings (.8, .7, .6) and (.75, .72, .5) have congruence {{congruence}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "A one-factor model with loadings .8, .7, .6 (uniquenesses 1 - loading^2) and one respondent's standardized responses (1, .5, -.5).",
+    "r_check": "lam <- c(.8, .7, .6); psi <- 1 - lam^2; R <- lam %o% lam + diag(psi)\nw_reg <- solve(R, lam); w_b <- (lam / psi) / sum(lam^2 / psi); z <- c(1, .5, -.5); b <- c(.75, .72, .5)\nc(w1_reg = w_reg[1], w1_bartlett = w_b[1], score_reg = sum(z * w_reg), score_bartlett = sum(z * w_b),\n  determinacy = sqrt(sum(lam * w_reg)), congruence = sum(lam * b) / sqrt(sum(lam^2) * sum(b^2)))",
+    "values": {
+      "w1_reg": 0.516668249596353,
+      "w1_bartlett": 0.673184011879718,
+      "score_reg": 0.5672428530724667,
+      "score_bartlett": 0.7390793218661058,
+      "determinacy": 0.8760703668551066,
+      "congruence": 0.9970140100322123
+    },
+    "text": "Regression score {{score_reg}}, Bartlett score {{score_bartlett}}."
+  },
+  "assumptions": [
+    "An identified, proper solution.",
+    "Complete item responses for scored rows.",
+    "Bootstrap: independent rows (or clusters) as in the design."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.F07",
+      "when": "Rotation before scoring."
+    },
+    {
+      "lesson": "method.F09",
+      "when": "Comparing solutions after alignment."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Average the bootstrap loadings column by column.",
+      "right": "Align each replicate (permutation, sign, Procrustes) first; unaligned averaging is refused.",
+      "why": "Factor order and signs are arbitrary in every replicate."
+    },
+    {
+      "wrong": "Regression factor scores are the respondents' true factor values.",
+      "right": "They are estimates; another method gives other scores (indeterminacy).",
+      "why": "Common factors are not linear functions of the observed items."
+    }
+  ],
+  "limitations": [
+    "Scores for complete rows only.",
+    "Bootstrap: at most 8 factors (exhaustive alignment).",
+    "F08 routes conditional."
+  ],
+  "inputs": [
+    "A fitted EFA from raw data"
+  ],
+  "outputs": [
+    "Factor score weights",
+    "Factor scores",
+    "Bootstrap stability (Tucker congruence)",
+    "Bootstrap loading intervals (aligned)"
+  ],
+  "code": {
+    "method_id": "fa_efa"
+  },
+  "examples": [
+    "ex.F08"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.F08.congruence",
+    "exr.F08.missing"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Score method, training standardization and complete-row rule",
+      "Bootstrap B, seed, unit, valid / invalid / unmatched counts and the alignment rule"
+    ],
+    "examples": {
+      "apa7": "Regression factor scores were computed (item 1 weight {{w1_reg}}); for the example respondent the score was {{score_reg}} (Bartlett: {{score_bartlett}}).",
+      "clinical": "Factor scores (regression method, weight of item 1 {{w1_reg}}): example patient {{score_reg}}; Bartlett {{score_bartlett}}.",
+      "general": "Regression weights item 1 = {{w1_reg}}; score = {{score_reg}} (Bartlett {{score_bartlett}})."
+    },
+    "not_to_write": [
+      "'Factor scores measure the latent trait without error.'"
+    ]
+  },
+  "valid_cases": [
+    "Saving factor scores for a later regression (with their limits)",
+    "Checking the replicability of a solution"
+  ],
+  "invalid_cases": [
+    "Scores from a correlation-matrix input (refused)",
+    "Scores for rows with missing items (refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.F08]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.F08]",
+    "tests/test_v160_efa_teach.py::test_T01_F_lessons_four_levels_and_pinned_conventions[method.F08]",
+    "tests/test_v160_efa_teach.py::test_T03_F_numeric_examples_match_independent_numpy[method.F08]"
+  ],
+  "references": [
+    "grice_2001",
+    "ten_berge_1999",
+    "bartlett_1937",
+    "tucker_1951",
+    "lorenzo_seva_ten_berge_2006"
+  ],
+  "reviewed": "2026-12-14",
+  "notes": null
+}

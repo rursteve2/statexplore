@@ -430,3 +430,11 @@ def to_dataset(ds_id: str, folder) -> Any:
         elif v.role == "time" and v.type == "time":
             ds.set_variable_field(name, "role", "time")
     return ds
+
+# v1.6.0 workstream D: PCA / EFA teaching datasets (teaching_library/datasets_efa.py)
+from .datasets_efa import SPECS as _EFA_SPECS  # noqa: E402
+
+for _s in _EFA_SPECS:
+    if _s.id in DATASETS:
+        raise ValueError(f"duplicate teaching dataset {_s.id}")
+    DATASETS[_s.id] = _s

@@ -633,4 +633,9 @@ def find_cell(result: Any, chk: Check) -> Any:
 from .examples_rel import register as _register_rel  # noqa: E402
 
 _register_rel(_add, _v, _steps, _CHECKS, TOLERANCE)
+
+# v1.6.0 workstream D: PCA / EFA worked examples (teaching_library/examples_efa.py)
+from .examples_efa import register as _register_efa  # noqa: E402
+
+_register_efa(_add, _v, _steps, _CHECKS, TOLERANCE)
 EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})

@@ -1,0 +1,291 @@
+[
+  {
+    "id": "exr.F01.share",
+    "type": "worked_numeric",
+    "objective": "Compute the share of total variance of the first component.",
+    "lessons": [
+      "method.F01"
+    ],
+    "mode": "numeric",
+    "prompt": "A PCA of the correlation matrix of four items gives eigenvalues 2.2, 0.9, 0.5 and 0.4. What percentage of the total variance does the first component explain (one decimal)?",
+    "answer": 55.0,
+    "tolerance": 0.05,
+    "r_check": "c(answer = round(100 * 2.2 / sum(c(2.2, 0.9, 0.5, 0.4)), 1))",
+    "hint": "For a correlation PCA the total variance is the number of items (the sum of the eigenvalues).",
+    "rationale": "2.2 / 4 = 55.0 %."
+  },
+  {
+    "id": "exr.F01.pca_vs_efa",
+    "type": "concept_quiz",
+    "objective": "Distinguish PCA from common-factor analysis.",
+    "lessons": [
+      "method.F01",
+      "method.F02"
+    ],
+    "mode": "choice",
+    "prompt": "Which statement about PCA and exploratory factor analysis is correct?",
+    "options": [
+      "PCA components and common factors are the same thing computed differently.",
+      "PCA summarises the TOTAL variance of the items; EFA models only the SHARED variance with unique parts.",
+      "EFA is PCA followed by a rotation.",
+      "PCA estimates measurement error for each item."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: components are weighted sums of the items; factors are latent variables with unique parts.",
+      "Correct: PCA decomposes R with ones on the diagonal; EFA fits R = Lambda Phi Lambda' + Psi.",
+      "No: both can be rotated; extraction differs.",
+      "No: that is the uniqueness of a common-factor model."
+    ],
+    "rationale": "Use PCA for data reduction and EFA for latent constructs; report which one you used."
+  },
+  {
+    "id": "exr.F02.df",
+    "type": "read_formula",
+    "objective": "Compute the degrees of freedom of an ML factor model.",
+    "lessons": [
+      "method.F02"
+    ],
+    "mode": "numeric",
+    "prompt": "An ML exploratory factor analysis has p = 10 items and m = 3 factors. What are the degrees of freedom of its chi-square test?",
+    "answer": 18.0,
+    "tolerance": 0.0,
+    "r_check": "p <- 10; m <- 3; c(answer = ((p - m)^2 - (p + m)) / 2)",
+    "hint": "df = ((p - m)^2 - (p + m)) / 2.",
+    "rationale": "((10 - 3)^2 - 13) / 2 = 18."
+  },
+  {
+    "id": "exr.F02.heywood",
+    "type": "spot_mistake",
+    "objective": "Recognise a Heywood case and the correct response.",
+    "lessons": [
+      "method.F02"
+    ],
+    "mode": "choice",
+    "prompt": "An extraction returns a communality of 1.03 for one item. What does StatExplore do?",
+    "options": [
+      "Clips the communality to 0.995 and continues.",
+      "Reports the improper (Heywood) solution and refuses it (f02.efa.heywood) without changing it.",
+      "Removes the item automatically.",
+      "Switches to another extraction method silently."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: clipping would hide an improper solution.",
+      "Correct: Heywood cases are reported and refused; you decide what to change.",
+      "No: items are never removed automatically.",
+      "No: there is no silent fallback."
+    ],
+    "rationale": "Consider fewer factors, another method or problematic items - as your explicit choice."
+  },
+  {
+    "id": "exr.F03.df",
+    "type": "read_formula",
+    "objective": "Degrees of freedom of Bartlett's test.",
+    "lessons": [
+      "method.F03"
+    ],
+    "mode": "numeric",
+    "prompt": "Bartlett's test of sphericity on a complete-data Pearson matrix of 8 items: how many degrees of freedom?",
+    "answer": 28.0,
+    "tolerance": 0.0,
+    "r_check": "p <- 8; c(answer = p * (p - 1) / 2)",
+    "hint": "df = p(p - 1)/2.",
+    "rationale": "8 x 7 / 2 = 28."
+  },
+  {
+    "id": "exr.F03.bartlett_polychoric",
+    "type": "concept_quiz",
+    "objective": "Know when Bartlett's test applies.",
+    "lessons": [
+      "method.F03"
+    ],
+    "mode": "choice",
+    "prompt": "You computed a polychoric matrix of 4-point items. Why does StatExplore refuse Bartlett's test?",
+    "options": [
+      "Because the sample is too small.",
+      "Because Bartlett's chi-square assumes a Pearson matrix of complete multivariate-normal data; it is not an exact test for a polychoric matrix (f04.bartlett.invalid_matrix).",
+      "Because KMO was below a cutoff.",
+      "Because polychoric matrices are never positive definite."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: n is not the reason.",
+      "Correct: report KMO and the eigenvalues descriptively instead.",
+      "No: there is no KMO cutoff.",
+      "No: they often are positive definite; the test's assumptions are the issue."
+    ],
+    "rationale": "Bartlett applies only to complete-data Pearson matrices with known n."
+  },
+  {
+    "id": "exr.F05.pa_count",
+    "type": "interpret_coefficient",
+    "objective": "Apply the rank-specific parallel-analysis rule.",
+    "lessons": [
+      "method.F05"
+    ],
+    "mode": "numeric",
+    "prompt": "Observed eigenvalues 2.9, 1.4, 0.9, 0.7; 95th percentiles of the null eigenvalues 1.3, 1.15, 1.05, 0.95. How many leading ranks exceed the null?",
+    "answer": 2.0,
+    "tolerance": 0.0,
+    "r_check": "o <- c(2.9, 1.4, 0.9, 0.7); z <- c(1.3, 1.15, 1.05, 0.95); k <- 0\nfor (i in seq_along(o)) if (o[i] > z[i]) k <- k + 1 else break\nc(answer = k)",
+    "hint": "Compare rank by rank and stop at the first rank that does not exceed.",
+    "rationale": "2.9 > 1.3 and 1.4 > 1.15, but 0.9 < 1.05: 2 leading ranks - a suggestion, not a decision."
+  },
+  {
+    "id": "exr.F05.disagree",
+    "type": "concept_quiz",
+    "objective": "Handle disagreeing retention criteria.",
+    "lessons": [
+      "method.F05"
+    ],
+    "mode": "choice",
+    "prompt": "Parallel analysis suggests 3 factors and MAP suggests 2. What should you do?",
+    "options": [
+      "Take the larger number automatically.",
+      "Fit and compare the 2- and 3-factor solutions on the same sample (interpretability, stability) and record your reasoned choice.",
+      "Use the eigenvalue > 1 rule as the tie-breaker.",
+      "Average them to 2.5 and round up."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: nothing is chosen automatically (f05.retention.auto_select).",
+      "Correct: retention evidence is descriptive; the choice is yours and is recorded.",
+      "No: eigenvalue > 1 overextracts and is not a tie-breaker.",
+      "No: averaging rules has no justification."
+    ],
+    "rationale": "Compare neighbouring solutions (method.F09) and report all criteria."
+  },
+  {
+    "id": "exr.F07.structure",
+    "type": "interpret_coefficient",
+    "objective": "Compute a structure coefficient from pattern and Phi.",
+    "lessons": [
+      "method.F07"
+    ],
+    "mode": "numeric",
+    "prompt": "Item 1 has pattern coefficients 0.6 on factor 1 and 0 on factor 2; the factors correlate 0.5. What is item 1's STRUCTURE coefficient on factor 2?",
+    "answer": 0.3,
+    "tolerance": 0.0005,
+    "r_check": "P <- matrix(c(.6, 0), 1); Phi <- matrix(c(1, .5, .5, 1), 2); c(answer = (P %*% Phi)[1, 2])",
+    "hint": "Structure = pattern x Phi.",
+    "rationale": "0.6 x 0.5 + 0 x 1 = 0.30: a correlation through the factor correlation, not a cross-loading."
+  },
+  {
+    "id": "exr.F07.pattern_meaning",
+    "type": "concept_quiz",
+    "objective": "Interpret pattern vs structure.",
+    "lessons": [
+      "method.F07"
+    ],
+    "mode": "choice",
+    "prompt": "In an oblique solution, what does a PATTERN coefficient express?",
+    "options": [
+      "The correlation of the item with the factor.",
+      "The item's regression weight on the factor, the other factors held constant.",
+      "The share of the item's variance explained by all factors.",
+      "The correlation between two factors."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: that is the structure coefficient.",
+      "Correct: P; the structure is P Phi.",
+      "No: that is the communality.",
+      "No: that is an element of Phi."
+    ],
+    "rationale": "Report pattern AND structure (and Phi) for oblique rotations, labelled."
+  },
+  {
+    "id": "exr.F08.congruence",
+    "type": "worked_numeric",
+    "objective": "Compute Tucker's congruence coefficient.",
+    "lessons": [
+      "method.F08",
+      "method.F09"
+    ],
+    "mode": "numeric",
+    "prompt": "Two loading vectors on two items: (0.8, 0.6) and (0.6, 0.8). What is their Tucker congruence (two decimals)?",
+    "answer": 0.96,
+    "tolerance": 0.005,
+    "r_check": "a <- c(.8, .6); b <- c(.6, .8); c(answer = round(sum(a * b) / sqrt(sum(a^2) * sum(b^2)), 2))",
+    "hint": "phi = a'b / sqrt(a'a b'b).",
+    "rationale": "0.96 / 1 = 0.96."
+  },
+  {
+    "id": "exr.F08.missing",
+    "type": "concept_quiz",
+    "objective": "Know the factor-score rules.",
+    "lessons": [
+      "method.F08"
+    ],
+    "mode": "choice",
+    "prompt": "A respondent skipped one item. What does StatExplore do with that respondent's factor score?",
+    "options": [
+      "Imputes the item mean and scores the respondent.",
+      "Gives no score (counted); scoring incomplete rows is refused (f08.scores.missing_items).",
+      "Rescales the remaining weights.",
+      "Uses the scores of the previous respondent."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: no silent imputation.",
+      "Correct: impute explicitly in the Missing Data workspace if needed.",
+      "No: not a verified method.",
+      "No."
+    ],
+    "rationale": "Complete respondents only; the excluded count is reported."
+  },
+  {
+    "id": "exr.F09.align",
+    "type": "worked_numeric",
+    "objective": "Align factors before comparing them.",
+    "lessons": [
+      "method.F09"
+    ],
+    "mode": "numeric",
+    "prompt": "Solution A has columns a1 = (.7, .65, .1, 0) and a2 = (.1, .05, .6, .7); solution B has b1 = (.12, .02, .62, .69) and b2 = (-.68, -.66, .08, -.03). After alignment, what is the |congruence| of a1 with its matched column of B (three decimals)?",
+    "answer": 0.982,
+    "tolerance": 0.0005,
+    "r_check": "A <- matrix(c(.7, .65, .1, 0, .1, .05, .6, .7), 4); B <- matrix(c(.12, .02, .62, .69, -.68, -.66, .08, -.03), 4)\nC <- crossprod(A, B) / sqrt(outer(colSums(A^2), colSums(B^2))); c(answer = round(abs(C[1, 2]), 3))",
+    "hint": "a1 matches the reflected b2 (order and signs are arbitrary).",
+    "rationale": "a1 matches -b2 with |congruence| 0.982."
+  },
+  {
+    "id": "exr.F09.auto_delete",
+    "type": "spot_mistake",
+    "objective": "Diagnostics are not deletion rules.",
+    "lessons": [
+      "method.F09"
+    ],
+    "mode": "choice",
+    "prompt": "The comparison flags two items with cross-loadings. What is the right next step?",
+    "options": [
+      "Let StatExplore delete them automatically.",
+      "Inspect their content and both solutions; if you decide to drop them, record that choice with a reason and re-run on the new item set.",
+      "Delete every item below 0.4 on its main factor.",
+      "Rotate until the cross-loadings disappear."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: refused (f09.auto_delete).",
+      "Correct: explicit, reasoned, recorded selection.",
+      "No: there is no universal loading cutoff.",
+      "No: choosing a rotation to make flags disappear is capitalising on chance."
+    ],
+    "rationale": "Items are never deleted automatically."
+  }
+]
