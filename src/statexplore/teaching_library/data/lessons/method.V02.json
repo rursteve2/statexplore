@@ -1,0 +1,236 @@
+{
+  "id": "method.V02",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Grouped and time-aware predictive validation: new clusters, later times and crossed new levels",
+  "summary": "Estimate how well a mixed / longitudinal model predicts the declared target: new subjects or clusters (all rows of a unit held out together; marginal predictions), later occasions of known subjects (forward-chaining origins; conditional predictions) or new levels of a crossed factor, with leakage checks and target-specific held-out metrics.",
+  "matrix_ids": [
+    "V02"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "amd:validation.cluster",
+    "amd:validation.forecast",
+    "amd:validation.crossed",
+    "amd:validation.pipeline"
+  ],
+  "options": {
+    "amd:validation.cluster": "New clusters / subjects: units (text keys) assigned to K folds by a seeded PCG64 permutation; every row of a held-out unit is a test row; predictions are marginal over the new unit's random effects (Gauss-Hermite, 30 nodes).",
+    "amd:validation.forecast": "Later times: part k trains on rows with time < origin c_k and tests c_k <= time < c_(k+1); test rows of subjects without training rows are excluded and counted; predictions use the subject's training random-effect modes (lme4 / clmm only).",
+    "amd:validation.crossed": "Crossed factors: an explicit scenario - new levels of A (B levels may be known: their modes are used) or new levels of both (rows sharing one held-out level are excluded and counted).",
+    "amd:validation.pipeline": "Whole selection pipeline: every roster candidate is refitted inside each training part and the rule picks one there; the fixed-candidate alternative assesses a model chosen on all data (conditional, optimistic)."
+  },
+  "synonyms": [
+    "grouped cross-validation",
+    "leave-cluster-out",
+    "forward chaining",
+    "temporal validation",
+    "prediction for new subjects"
+  ],
+  "browse": {
+    "objective": [
+      "validation",
+      "prediction"
+    ],
+    "variables": [
+      "continuous",
+      "binary",
+      "ordinal",
+      "count",
+      "time"
+    ],
+    "design": [
+      "clustered",
+      "longitudinal",
+      "repeated_measures"
+    ],
+    "family": "Model selection and validation"
+  },
+  "facts": {
+    "estimand": "Expected held-out prediction error for the declared target (new clusters, later times of known subjects, or new crossed levels), estimated by the mean loss over test rows of the parts.",
+    "null": "not applicable: validation estimates performance; it tests no hypothesis",
+    "statistic": "Per part and pooled over test rows: RMSE, MAE and R2 out of sample (against the training mean) for Gaussian outcomes; log loss, Brier score and AUC for binary; class-probability metrics for ordinal outcomes.",
+    "interval": "not applicable: parts share training rows, so the spread of part metrics is descriptive, not a standard error."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How well would the model predict people (or clinics) it has never seen, or the next visits of people it knows? With 40 subjects and K = 5 folds, each part holds out all rows of {{units_per_fold}} subjects."
+      },
+      {
+        "id": "leakage",
+        "heading": "Why whole subjects are held out",
+        "text": "Rows of the same person are alike. If some of a person's rows are in training and the others in the test part, the model has already seen that person and looks better than it will for a new one: a row-level split of clustered rows is refused (v02.cv.leakage)."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Held-out metrics describe prediction for the stated target only; they are not tests and say nothing causal."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "targets",
+        "heading": "Choose the target",
+        "text": "New subjects: marginal predictions (their random effects are unknown). Later times of known subjects: conditional predictions from their training random-effect modes, trained only on rows before the origin. Crossed designs: say which factor gets new levels."
+      },
+      {
+        "id": "marginal",
+        "heading": "Marginal is not 'random effect = 0'",
+        "text": "For a logistic model the marginal probability of a new cluster averages over its random effect: with a fixed part of -1 and a random-intercept SD of 1.5 it is {{p_marginal}}, not the plug-in {{p_plugin}} at u = 0."
+      },
+      {
+        "id": "pipeline",
+        "heading": "Validate the procedure, not only the winner",
+        "text": "The whole selection pipeline repeats the search inside every training part; validating only the candidate chosen on all data is a conditional (optimistic) assessment."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "checks",
+        "heading": "Leakage checks and refusals",
+        "text": "Every part is checked exactly: no held-out unit or level in its training part, and for forecasts every training time before every test time. Parts with fewer than 2 test or training units are refused (v02.cv.singleton_folds); survey-design validation stays deferred (amd.validation.survey)."
+      },
+      {
+        "id": "conditional_routes",
+        "heading": "GLMM, CLMM and mmrm",
+        "text": "The binary GLMM route failed its predeclared calibration (held-out bias 7.2 Monte Carlo SE, Laplace small-cluster bias) and is refused (v02.validation.glmm.uncalibrated); CLMM class probabilities and mmrm new-subject means passed and are offered. mmrm and nlme models cannot forecast unseen occasions (v02.forecast.unsupported_engine)."
+      },
+      {
+        "id": "pooling",
+        "heading": "Pooling",
+        "text": "The pooled metric uses all test rows of a split (observation-weighted); with K = 5 parts of 48 rows and part MSEs 3.76, 2.82, 3.50, 3.03, 1.80 the pooled RMSE is {{pooled_rmse}}."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Units g = 1..G assigned to parts by a seeded permutation; T_k the test rows of part k, the model refitted on the complement."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Err = E[L(y_new, yhat)] for the target distribution of new units (or later times)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Marginal mean of a new unit: E_u[g^-1(x'b + z'u)], u ~ N(0, G), by Gauss-Hermite product rule; pooled RMSE = sqrt(sum_k sum_{i in T_k} (y_i - yhat_i)^2 / sum_k |T_k|); R2_oos = 1 - SSE / sum (y_i - ybar_train,k)^2."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "40 subjects, K = 5; part MSEs 3.76, 2.82, 3.50, 3.03, 1.80 with 48 test rows each; logistic fixed part -1, random-intercept SD 1.5.",
+    "r_check": "mse <- c(3.76, 2.82, 3.50, 3.03, 1.80)\npm <- integrate(function(u) plogis(-1 + u) * dnorm(u, 0, 1.5), -Inf, Inf, rel.tol = 1e-12)$value\nc(units_per_fold = 40 / 5, pooled_rmse = sqrt(mean(mse)), p_plugin = plogis(-1), p_marginal = pm)",
+    "values": {
+      "units_per_fold": 8.0,
+      "pooled_rmse": 1.7268468374467958,
+      "p_plugin": 0.2689414213699951,
+      "p_marginal": 0.3292610153396104
+    },
+    "text": "{{units_per_fold}} subjects per part; pooled RMSE {{pooled_rmse}}; marginal probability {{p_marginal}} vs plug-in {{p_plugin}}."
+  },
+  "assumptions": [
+    "New units are exchangeable with the analysed units (target population).",
+    "Partitions are made before fitting and never depend on outcomes.",
+    "The model's own assumptions; for forecasts, the future follows the same model."
+  ],
+  "alternatives": [
+    {
+      "lesson": "crosscutting.VAL",
+      "when": "Validation of single-level searches and its general concepts."
+    },
+    {
+      "lesson": "method.V03",
+      "when": "Scaling, factor scores or imputation must be learned inside the training parts."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Split rows at random in repeated-measures data and call it prediction for new patients.",
+      "right": "Hold out all rows of a patient together.",
+      "why": "Leakage (v02.cv.leakage)."
+    },
+    {
+      "wrong": "Predict a new clinic with the random effect set to 0 in a logistic model.",
+      "right": "Average over the random effect (marginal prediction).",
+      "why": "g^-1 of the mean is not the mean of g^-1."
+    },
+    {
+      "wrong": "Forecast later visits with a model trained on all visits.",
+      "right": "Train only on rows before the origin.",
+      "why": "The future would leak into training."
+    }
+  ],
+  "limitations": [
+    "The spread of part metrics is not a standard error.",
+    "Binary / count GLMM validation is refused (failed calibration).",
+    "Survey-design validation is deferred."
+  ],
+  "inputs": [
+    "a structured search or a fixed candidate; target; K, repeats, seed; forecast origins or crossed factors"
+  ],
+  "outputs": [
+    "Partition coverage",
+    "Held-out metrics",
+    "Parts",
+    "Limitations"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.V02.units",
+    "exr.V02.marginal",
+    "exr.V02.leakage",
+    "exr.V02.forecast"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Target (new clusters, later times, crossed scenario) and the partition (K, repeats, seed, units per part)",
+      "Fixed candidate or whole selection pipeline",
+      "Metrics per part and pooled, with their weighting",
+      "Failed or excluded parts and rows"
+    ],
+    "examples": {
+      "apa7": "In five-fold subject-grouped cross-validation ({{units_per_fold}} subjects per part), the pooled held-out RMSE for new subjects was {{pooled_rmse}}.",
+      "clinical": "Predicting new patients (5-fold, {{units_per_fold}} patients held out per fold): pooled RMSE {{pooled_rmse}} points.",
+      "general": "Grouped 5-fold CV ({{units_per_fold}} units per part): pooled RMSE {{pooled_rmse}}."
+    },
+    "not_to_write": [
+      "'Cross-validation proved the model is correct.'",
+      "'The model predicts new patients' when rows were split at random."
+    ]
+  },
+  "valid_cases": [
+    "Predicting outcomes of new clinics",
+    "Forecasting the next visits of enrolled patients",
+    "New raters in a fully crossed rater x item design"
+  ],
+  "invalid_cases": [
+    "Row-level split of clustered rows (refused)",
+    "Folds with a single held-out unit (refused)",
+    "Binary GLMM validation (refused: failed calibration)"
+  ],
+  "tests": [
+    "tests/test_v160_amd_validation.py::test_V02_partitions_equal_independent_numpy_oracle",
+    "tests/test_v160_amd_validation.py::test_V02_heldout_predictions_vs_native_refits",
+    "tests/test_v160_amd_teach.py::test_T01_lesson_numeric_examples_match_independent_numpy"
+  ],
+  "references": [
+    "roberts_2017",
+    "hastie_2009",
+    "varma_simon_2006",
+    "steyerberg_2019",
+    "bates_2015_lme4",
+    "christensen_ordinal"
+  ],
+  "reviewed": "2026-12-15"
+}

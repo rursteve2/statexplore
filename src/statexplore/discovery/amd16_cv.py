@@ -920,3 +920,20 @@ def val_tables(rec: dict[str, Any]) -> list[Any]:
                       for p in rec["parts"]]))
     out.append(Table("Limitations", ["limitation"], [[x] for x in rec["limitations"]]))
     return out
+
+
+def result_routes(kind: str, inputs: dict[str, Any]) -> list[str]:
+    """Teaching routes of a stored search / validation result (teaching_library.render.routes_for_result), most specific
+    first, from the result's own recorded spec."""
+    if kind == A.KIND_SEARCH:
+        roster = (inputs.get("spec") or {}).get("roster")
+        return ([f"amd:structured_search.{roster}"] if roster in A.ROSTERS else []) + ["amd:structured_search"]
+    spec = inputs.get("spec") or {}
+    out = []
+    if spec.get("preprocess") or spec.get("mi"):
+        out.append("amd:validation.train_only")
+    if spec.get("pipeline") == "pipeline":
+        out.append("amd:validation.pipeline")
+    if spec.get("target") in TARGETS:
+        out.append(f"amd:validation.{spec['target']}")
+    return out
