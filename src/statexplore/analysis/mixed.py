@@ -191,12 +191,37 @@ class MixedSpec:
     # values and likelihood) whose design is well conditioned; c is computed from the analysed rows and saved with the
     # result and in the script. False = raw time (every result before alpha.5, and transferred models).
     centre_time: bool = False
+    # ---- v1.6.0 (L01-L05, workstream E): a structured model (analysis.model_builder.StructuredModel.to_dict()).
+    # None = the inherited participant / time model above (unchanged). When set, the model is fitted by
+    # analysis.mixed_struct from this structure alone (fixed terms, random blocks, family / link, approximation,
+    # offset, method, inference); `outcome` / `id` mirror its outcome and first grouping factor for display only.
+    # Workstreams F/G extend the structure (StructuredModel fields), not this dataclass.
+    structured: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        d = asdict(self)
+        if d["structured"] is None:          # inherited specifications keep their exact stored layout
+            del d["structured"]
+        return d
+
+    @property
+    def model(self):
+        """The StructuredModel of a v1.6.0 structured specification (None for inherited specifications)."""
+        if self.structured is None:
+            return None
+        from .model_builder import StructuredModel
+        return StructuredModel.from_dict(self.structured)
+
+    @classmethod
+    def from_model(cls, m: Any, **kw: Any) -> "MixedSpec":
+        """A MixedSpec carrying a StructuredModel (L01)."""
+        g = m.random[0].group if m.random else (m.outcome,)
+        return cls(outcome=m.outcome, id=g[-1], method=m.method or "REML", structured=m.to_dict(), **kw)
 
     @property
     def engine(self) -> str:
+        if self.structured is not None:
+            return self.model.selected_engine()
         if self.estimator == "gee":
             return "geepack"
         if self.family != "gaussian":
@@ -286,6 +311,10 @@ def _validate_family(ds: Dataset, s: MixedSpec) -> None:
 
 def validate(ds: Dataset, s: MixedSpec) -> None:
     ds = view(ds, s)
+    if s.structured is not None:                 # v1.6.0 L01: the structured model's own rules (typed refusals)
+        from .mixed_struct import validate as validate_structured
+        validate_structured(ds, s)
+        return
     _validate_family(ds, s)
     v = ds.var(s.outcome)
     names = [s.outcome, s.id] + ([s.time] if s.time else []) + ([s.cluster] if s.cluster else []) + s.predictors
@@ -463,12 +492,12 @@ def remap_time_terms(terms: list[list[str]], time: str | None, new_type: str) ->
 # fields that define the fitted model (everything else - trajectories, plot seed - is presentation only)
 FIT_FIELDS = ("outcome", "id", "time", "time_type", "predictors", "random", "residual", "cluster", "method", "family",
               "estimator", "inference", "event", "reference", "nagq", "gee_corstr", "treatments", "sample_vars",
-              "id_policy", "cluster_random", "force_nlme", "conf", "centre_time")
+              "id_policy", "cluster_random", "force_nlme", "conf", "centre_time", "structured")
 FIELD_TEXT = {"time_type": "time form", "method": "estimation", "random": "random effects",
               "residual": "residual covariance", "id_policy": "participant ID policy", "cluster_random":
               "cluster random intercept", "force_nlme": "engine (nlme forced)", "nagq": "quadrature points",
               "gee_corstr": "GEE working correlation", "sample_vars": "shared-sample variables",
-              "conf": "confidence level", "centre_time": "time centring"}
+              "conf": "confidence level", "centre_time": "time centring", "structured": "structured model"}
 
 
 def normalize_gee(s: MixedSpec) -> MixedSpec:
@@ -1461,6 +1490,9 @@ def text_time_order_warning(ds: Dataset, time: str | None) -> str:
 
 
 def run(session: RSession, ds: Dataset, s: MixedSpec) -> tuple[AnalysisResult, dict[str, bytes]]:
+    if s.structured is not None:                 # v1.6.0 L01-L05: structured models have their own route
+        from .mixed_struct import run as run_structured
+        return run_structured(session, ds, s)
     from .framework import _alias_map, _as_list, _parse_table, _rename
     from .measurement import record
 
