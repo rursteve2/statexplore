@@ -73,6 +73,14 @@ ASSUMPTIONS = (
 )
 
 
+def _n(v: Any) -> str:
+    """A number inside stored text: through numfmt with the v1.4 text profile (storage never depends on display)."""
+    from ..core import numfmt
+
+    with numfmt.v14_profile():
+        return numfmt.fmt_num(v)
+
+
 def _flag(rid: str, detail: str = "") -> dict[str, Any]:
     return Flag(rid, detail).as_dict()
 
@@ -455,7 +463,7 @@ def quantity_label(q: str, P: dict[str, Any]) -> tuple[str, str, Any]:
         return tgt, ("a3 b" if stage == "first" else "a b3") + " (index of moderated mediation)", None
     if q.startswith("contrast."):
         k = int(q.split(".")[1])
-        return tgt, f"conditional indirect at W = {wv[k]:g} minus at W = {wv[k - 1]:g}", None
+        return tgt, f"conditional indirect at W = {_n(wv[k])} minus at W = {_n(wv[k - 1])}", None
     return "", q, None
 
 
@@ -595,7 +603,7 @@ def design_rows(mm: dict[str, Any], opts: dict[str, Any]) -> list[list[Any]]:
         rows.append(["cluster-level weighting", "each cluster once (OLS)" if opts.get("weight", "cluster") == "cluster"
                      else "weighted by cluster size (WLS, observation weighting)"])
     if opts.get("stage", "none") != "none":
-        rows.append(["moderation", f"{opts['stage']} stage; W values {', '.join(f'{v:g}' for v in mm.get('wvals') or [])}"])
+        rows.append(["moderation", f"{opts['stage']} stage; W values {', '.join(_n(v) for v in mm.get('wvals') or [])}"])
     return rows
 
 
@@ -703,9 +711,9 @@ def mod_plan(ds, vars_, opts) -> ModPlan:
 
 
 def mod_contrasts(P: ModPlan) -> list[dict[str, Any]]:
-    out = [{"label": f"slope of X at W = {v:.10g}", "weights": {P.col_x: 1.0, P.col_xw: float(v)}} for v in P.wvals]
+    out = [{"label": f"slope of X at W = {_n(v)}", "weights": {P.col_x: 1.0, P.col_xw: float(v)}} for v in P.wvals]
     if len(P.wvals) > 1:
-        out.append({"label": f"slope difference W = {P.wvals[-1]:.10g} vs {P.wvals[0]:.10g}",
+        out.append({"label": f"slope difference W = {_n(P.wvals[-1])} vs {_n(P.wvals[0])}",
                     "weights": {P.col_xw: float(P.wvals[-1] - P.wvals[0])}})
     return out
 
@@ -746,7 +754,7 @@ def finalize_moderation(result: AnalysisResult, P: ModPlan) -> AnalysisResult:
     result.tables.append(Table("Moderation design", ["item", "value"], [
         ["moderation type", P.kind], ["X level", "level 1" if P.lx == "L1" else "level 2"],
         ["W level", "level 1" if P.lw == "L1" else "level 2"],
-        ["W values", ", ".join(f"{v:g}" for v in P.wvals)], ["W value rule", P.wvals_rule],
+        ["W values", ", ".join(_n(v) for v in P.wvals)], ["W value rule", P.wvals_rule],
         ["model", "structured mixed model (model_builder / mixed_struct)"]]))
     result.tables.append(Table("Assumptions", ["id", "assumption", "status"], [
         ["association", "Moderation estimates describe how the X-Y association varies with W; a causal reading "
