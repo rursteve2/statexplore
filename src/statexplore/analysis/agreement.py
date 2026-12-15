@@ -23,6 +23,7 @@ from ..core.schema import AnalysisResult, Status
 from ..core.variables import Measure, Role, Storage
 from ..rbridge.codegen import level_labels, r_num, r_str, r_vec
 from .agreement_r import AGREE_R
+from ..extensions.ws_agreement import agreement_defs as AGREEMENT_DEFS
 from .framework import CONF, AnalysisInputError, AnalysisSpec, Ctx, Option, Slot
 
 # --------------------------------------------------------------------------------------------- refusal catalogue
@@ -35,145 +36,8 @@ class RefusalDef:
     kind: str = "refusal"      # "refusal" (route refused) | "flag" (warning attached to a result)
 
 
-_R = RefusalDef
-REFUSALS: dict[str, RefusalDef] = {r.id: r for r in [
-    # A01
-    _R("a01.kappa.degenerate_chance",
-       "Chance agreement p_e equals 1 (every rating falls where the weights give full agreement by chance, e.g. both "
-       "raters used one single category), so kappa = (p_o - p_e) / (1 - p_e) is 0/0 and undefined.",
-       "Report the observed percent agreement and the confusion matrix shown with this result; Gwet's AC1 "
-       "(Krippendorff / Gwet analysis) keeps its chance term below 1."),
-    _R("a01.kappa.weights_nominal",
-       "Weighted kappa needs ordered categories; at least one rater variable is nominal (unordered), so distances "
-       "between its categories are not defined.",
-       "Use unweighted Cohen's kappa, or declare the rater variables ordinal with an explicit category order first."),
-    _R("a01.kappa.custom_weights_invalid",
-       "Custom agreement weights must form a K x K matrix (K = number of declared categories) that is symmetric, has "
-       "1 on the diagonal and every entry in [0, 1].",
-       "Correct the weight matrix, or use linear or quadratic agreement weights."),
-    _R("a01.kappa.missing_pairs",
-       "Some subjects lack one of the two ratings; they are excluded from the kappa and counted (never imputed).",
-       "Krippendorff's alpha / Gwet's AC1 use every available rating of incompletely rated subjects.", "flag"),
-    _R("a01.kappa.unstable_bootstrap",
-       "More than 5 % of the bootstrap replicates were degenerate (kappa undefined), so the bootstrap interval is "
-       "withheld.", "Use the Fleiss-Cohen-Everitt Wald interval.", "flag"),
-    # A02
-    _R("a02.fleiss.varying_raters",
-       "Fleiss' kappa needs the same number of ratings for every subject; here the number of ratings per subject varies.",
-       "Krippendorff's alpha or Gwet's AC1 (Krippendorff / Gwet analysis) handle a varying number of raters."),
-    _R("a02.light.not_crossed",
-       "Light's kappa averages pairwise Cohen kappas and needs fully crossed raters (every rater rates every subject); "
-       "some subjects are not rated by all raters.",
-       "Fleiss' kappa (same number of ratings per subject), Krippendorff's alpha / Gwet's AC1 (missing ratings), or "
-       "filter to subjects rated by every rater."),
-    _R("a02.fleiss.weighted",
-       "A weighted Fleiss / Light kappa is not provided: no verified chance-agreement convention is implemented for it.",
-       "Gwet's AC2 (linear / quadratic / ordinal weights) or Krippendorff's alpha with the ordinal distance."),
-    _R("a02.fleiss.degenerate_chance",
-       "Chance agreement equals 1 (every rating is in one category), so Fleiss' / Light's kappa is undefined.",
-       "Report the category distribution; Gwet's AC1 keeps its chance term below 1."),
-    _R("a02.unstable_bootstrap",
-       "More than 5 % of the bootstrap replicates were degenerate, so the bootstrap interval is withheld.",
-       "Report the point estimate with the replicate counts shown; a larger sample.", "flag"),
-    # A03
-    _R("a03.kripp.distance_unverified",
-       "Only the nominal, ordinal, interval and ratio distances of Krippendorff's alpha are verified; circular, "
-       "bipolar and custom distances are not provided.",
-       "Choose the nominal, ordinal, interval or ratio distance."),
-    _R("a03.undefined_expected",
-       "All pairable values are identical (expected disagreement D_e = 0), so alpha = 1 - D_o / D_e is undefined.",
-       "Report the observed distribution of values; agreement cannot be separated from chance without variation."),
-    _R("a03.gwet.weights_nominal",
-       "AC2 weights need ordered categories; at least one rater variable is nominal.",
-       "Use unweighted AC1, or declare the rater variables ordinal with an explicit order."),
-    _R("a03.kripp.ratio_negative",
-       "The ratio distance needs non-negative values with a true zero; some values are negative.",
-       "Use the interval distance."),
-    _R("a03.unstable_bootstrap",
-       "More than 5 % of the bootstrap replicates had an undefined alpha, so the bootstrap interval is withheld.",
-       "Report the point estimate with the replicate counts shown.", "flag"),
-    # A04
-    _R("a04.kendall.incomplete",
-       "Kendall's W needs complete rankings: some subjects are not ranked by every rater.",
-       "Rank complete subjects only (filter), or use Krippendorff's alpha (ordinal distance) which allows missing "
-       "ratings."),
-    _R("a04.kendall.all_tied",
-       "Every rater gave every subject the same rank, so the tie-corrected denominator of W is zero.",
-       "There is no ranking information; report the ratings descriptively."),
-    # A05
-    _R("a05.icc.oneway_consistency",
-       "A one-way model has no rater effect to remove, so a 'consistency' ICC is not defined for it.",
-       "Use the one-way (absolute) ICC, or a two-way model with consistency when the same raters rate every subject."),
-    _R("a05.icc.unbalanced",
-       "The ANOVA ICC needs a complete, balanced subjects x raters table; some ratings are missing.",
-       "ICC from variance components (REML, unbalanced design: 'ICC from variance components'), whose estimand is "
-       "named separately (ICC_vc)."),
-    _R("a05.icc.zero_variance",
-       "Every mean square is zero (all ratings identical), so every ICC denominator is zero.",
-       "There is no between-subject or rater variation to partition; report the ratings descriptively."),
-    _R("a05.icc.ambiguous_universe",
-       "The rater universe is not declared: a two-way ICC must say whether raters are a random sample (generalise to "
-       "other raters) or fixed (these raters only).",
-       "Choose 'random raters' or 'fixed raters' under Rater universe."),
-    _R("a05.icc.negative",
-       "The ICC estimate is negative (within-subject variation exceeds between-subject variation). It is reported as "
-       "computed, not truncated to 0.",
-       "Inspect the mean squares and the subject x rater plot; a negative estimate usually reflects little "
-       "between-subject variance or a design problem.", "flag"),
-    # A06
-    _R("a06.icc.vc.average_unbalanced",
-       "An average-measure ICC needs one number k of ratings per subject; here k varies between subjects.",
-       "Use the single-measure ICC_vc, or the ANOVA ICC on a complete balanced table."),
-    _R("a06.icc.vc.disconnected",
-       "The subjects x raters design is disconnected (groups of subjects rated by disjoint groups of raters), so the "
-       "rater and subject variance components are not separately identified.",
-       "Analyse each connected block separately, or use the one-way variance-component ICC."),
-    _R("a06.icc.vc.singular",
-       "The REML fit is singular: a variance component is estimated on its boundary (0). The point estimate is reported "
-       "on the boundary and the bootstrap interval is disclosed with this flag.",
-       "Interpret the boundary estimate with care; more subjects / raters improve identification.", "flag"),
-    _R("a06.icc.vc.unstable_bootstrap",
-       "More than 5 % of the parametric bootstrap refits failed or did not converge, so the interval is withheld.",
-       "Report the point estimate; simplify the design or increase the sample.", "flag"),
-    # A07
-    _R("a07.ba.log_nonpositive",
-       "The log-ratio Bland-Altman analysis needs strictly positive values; some values are zero or negative.",
-       "Use the ordinary difference scale, or check the measurement units."),
-    _R("a07.ba.repeated_rows",
-       "Several rows belong to the same subject: the differences are not independent, so ordinary limits of agreement "
-       "would be too narrow.",
-       "Repeated-measure Bland-Altman (Bland & Altman 2007 variance decomposition or LMM on the differences)."),
-    # A08
-    _R("a08.ba.unpaired_replicates",
-       "This method needs replicates paired in time (each row a simultaneous A/B pair); the replicates are declared "
-       "not paired.",
-       "Use the 'true value constant' method (Bland & Altman 2007), which does not need paired replicates."),
-    _R("a08.ba.target_undeclared",
-       "The intended future comparison is not declared; the limits of agreement depend on it.",
-       "Declare the future comparison: a single measurement by each method."),
-    _R("a08.ba.negative_component",
-       "The between-subject variance component of the differences was estimated below 0 by the method of moments; it "
-       "is set to its boundary 0 (stated) when the total SD is formed.", "Compare with the LMM method.", "flag"),
-    _R("a08.unstable_bootstrap",
-       "More than 5 % of the cluster bootstrap replicates were invalid, so the interval is withheld.",
-       "Report the point estimates; increase the number of subjects.", "flag"),
-    # A09
-    _R("a09.ccc.degenerate",
-       "Both measurements are constant, so the concordance correlation is 0/0 and undefined.",
-       "Report the (identical or constant) values descriptively."),
-    _R("a09.sem.invalid_reliability",
-       "The declared reliability coefficient must lie in [0, 1]; SEM = SD sqrt(1 - reliability) is not defined "
-       "otherwise (e.g. a negative ICC).",
-       "Declare a reliability in [0, 1] with its source, or use SEM from the test-retest residual (sqrt(MSE))."),
-    _R("a09.mdc.as_mcid",
-       "The minimal detectable change is a measurement-error threshold, not a clinically important difference; it "
-       "cannot be labelled as an MCID / minimal (clinically) important difference.",
-       "Keep the label 'MDC' (or another neutral label); establish an MCID with an anchor-based study."),
-    _R("a09.ccc.repeated",
-       "Several rows belong to the same subject; a concordance correlation for repeated measurements "
-       "(variance-component CCC) is not verified.",
-       "Use one row per subject (e.g. the first replicate or subject means, stated), or repeated-measure Bland-Altman."),
-]}
+REFUSALS: dict[str, RefusalDef] = {rid: RefusalDef(rid, reason, alt, kind)
+                                   for rid, (kind, reason, alt) in AGREEMENT_DEFS.items()}
 
 REFUSAL_RE = re.compile(r"\[(a0\d\.[a-z0-9_.]+)\]")
 
@@ -1426,3 +1290,152 @@ def interpretation(result: AnalysisResult) -> str:
                 "important difference.")
     return (f"Estimate {f(est)} ({route}). Agreement and reliability coefficients depend on the sample, the prevalence "
             "/ spread of the trait and the intended use; no universal cut-off is applied.")
+
+
+# --------------------------------------------------------------------------------------------- registry / typed records
+
+ROUTES_OF_KEY = {
+    "agree_kappa": ("A01.percent_agreement", "A01.confusion_matrix", "A01.cohen.unweighted", "A01.cohen.weighted.linear",
+                    "A01.cohen.weighted.quadratic", "A01.cohen.weighted.custom", "A01.ci.subject_bootstrap",
+                    "A01.missing_pairs_excluded"),
+    "agree_multi": ("A02.fleiss.fixed_count", "A02.fleiss.category", "A02.light.mean_pairwise", "A04.agreement_matrix.pairwise"),
+    "agree_kripp": ("A03.kripp.nominal", "A03.kripp.ordinal", "A03.kripp.interval", "A03.kripp.ratio", "A03.gwet.ac1",
+                    "A03.gwet.ac2.linear", "A03.gwet.ac2.quadratic", "A03.gwet.ac2.ordinal"),
+    "agree_kendall": ("A04.kendall_w.no_ties", "A04.kendall_w.tie_corrected"),
+    "agree_icc": tuple(f"A05.icc.{m}.{t}.{u}" for m, t in (("oneway_random", "agreement"), ("twoway_random", "agreement"),
+                                                           ("twoway_random", "consistency"), ("twoway_mixed", "agreement"),
+                                                           ("twoway_mixed", "consistency")) for u in ("single", "average"))
+    + ("A05.negative_retained", "A06.test_retest.agreement", "A06.test_retest.consistency"),
+    "agree_icc_vc": ("A06.icc.vc.oneway.unbalanced", "A06.icc.vc.twoway_crossed.agreement",
+                     "A06.icc.vc.twoway_crossed.consistency", "A06.icc.vc.fixed_raters", "A06.singular_reported",
+                     "A06.test_retest.agreement", "A06.test_retest.consistency"),
+    "agree_ba": ("A07.ba.bias_loa", "A07.ba.ci_bias", "A07.ba.ci_loa.exact", "A07.ba.ci_loa.approx",
+                 "A07.ba.proportional_bias", "A07.ba.heteroscedasticity", "A07.ba.normality", "A07.ba.regression_loa",
+                 "A07.ba.log_ratio"),
+    "agree_ba_repeated": ("A08.ba.repeated.true_constant", "A08.ba.repeated.true_varies", "A08.ba.repeated.lmm"),
+    "agree_ccc": ("A09.ccc.lin", "A09.pearson.association"),
+    "agree_sem": ("A09.sem.from_reliability", "A09.sem.from_residual", "A09.mdc"),
+}
+MAIN_TABLE = {"agree_kappa": "Cohen's kappa", "agree_multi": None, "agree_kripp": None, "agree_kendall": "Kendall's W",
+              "agree_icc": "Intraclass correlation", "agree_icc_vc": "Intraclass correlation (variance components)",
+              "agree_ba": "Bias and limits of agreement", "agree_ba_repeated": "Repeated-measures limits of agreement",
+              "agree_ccc": "Concordance correlation", "agree_sem": "Measurement error"}
+
+
+def capabilities() -> dict:
+    """Registry records of the agreement keys (hook CAPABILITIES): implemented, not verified before the gate."""
+    from ..core.effects import FeatureStatus
+    from ..core.registry import Capability, _ops
+
+    U = FeatureStatus.IMPLEMENTED_UNVERIFIED
+    common = dict(null_value=None, alternatives=("two.sided",), operations=_ops(ordinary=True, code=True),
+                  engine="R stats (direct formulas)", packages=())
+    boot = ("subject (unit) bootstrap, percentile (quantile type 7), B = 2000 default, L'Ecuyer-CMRG from the recorded "
+            "seed; > 5 % invalid replicates withhold the interval")
+    spec = {s.key: s for s in specs()}
+
+    def cap(cid, key, **kw):
+        base = dict(common)
+        base.update(kw)
+        return Capability(cid, key, U, FAMILY, roles={s.key: s.kind for s in spec[key].slots},
+                          sample_policy=spec[key].missing_data, contract_id=f"CON-{cid}", **base)
+    return {
+        "agree_kappa": cap("A01", "agree_kappa", design="two raters x subjects (wide), declared category order",
+                           estimator="percent agreement; Cohen kappa (p_o - p_e)/(1 - p_e) with identity, linear, "
+                                     "quadratic or validated custom agreement weights",
+                           inference="z test with the Fleiss-Cohen-Everitt (1969) null variance",
+                           interval="Wald with the FCE non-null variance; optional " + boot,
+                           estimand="chance-corrected agreement of two raters", reference_candidates=("PF046", "PF109"),
+                           limitations=("p_e = 1 refused (a01.kappa.degenerate_chance)", "weights need ordered categories",
+                                        "missing pairs excluded and counted")),
+        "agree_multi": cap("A02", "agree_multi", design="subjects x rating slots (wide)",
+                           estimator="Fleiss (1971) kappa with category kappas, or Light (1971) mean pairwise Cohen kappa; "
+                                     "pairwise agreement matrix",
+                           inference="z test with the Fleiss-Nee-Landis (1979) null SE (Fleiss)", interval=boot,
+                           estimand="multi-rater chance-corrected agreement (Fleiss and Light are different estimands)",
+                           reference_candidates=("PF109",),
+                           limitations=("varying ratings per subject refused for Fleiss", "Light needs fully crossed raters",
+                                        "weighted Fleiss / Light refused")),
+        "agree_kripp": cap("A03", "agree_kripp", design="units x coders with missing ratings",
+                           estimator="Krippendorff alpha (coincidence matrix; nominal / ordinal / interval / ratio) or "
+                                     "Gwet AC1 / AC2 (linear, quadratic, ordinal weights)",
+                           inference="Gwet: two-sided t(n - 1) test with the Gwet (2008) variance",
+                           interval="Krippendorff: " + boot + "; Gwet: t(n - 1) with the Gwet (2008) variance conditional "
+                                    "on raters, upper bound capped at 1",
+                           estimand="chance-corrected agreement with missing ratings", reference_candidates=("PF109",),
+                           limitations=("VERIFY routes", "circular / bipolar / custom distances refused",
+                                        "AC2 on nominal data refused")),
+        "agree_kendall": cap("A04", "agree_kendall", design="m raters rank n subjects (complete)",
+                             estimator="Kendall W with tie correction", inference="chi-square m(n - 1)W, df n - 1",
+                             interval="none", estimand="concordance of rankings", reference_candidates=("PF109",),
+                             limitations=("incomplete rankings refused", "all-tied rankings refused")),
+        "agree_icc": cap("A05", "agree_icc", design="balanced complete subjects x raters (wide)",
+                         estimator="ICC from one-/two-way ANOVA mean squares (McGraw & Wong 1996 forms)",
+                         inference="F test of ICC = 0",
+                         interval="exact F (one-way, consistency); approximate Satterthwaite-type (absolute agreement)",
+                         estimand="intraclass correlation of the declared model / type / unit / rater universe",
+                         reference_candidates=("PF046", "PF110"),
+                         limitations=("unbalanced refused (use ICC_vc)", "rater universe must be declared",
+                                      "negative estimates kept")),
+        "agree_icc_vc": cap("A06", "agree_icc_vc", design="long format, unbalanced / crossed subjects x raters",
+                            estimator="ICC_vc from lme4 REML variance components", engine="R lme4::lmer (REML)",
+                            packages=("lme4",), inference="none",
+                            interval="parametric bootstrap (lme4::bootMer, use.u = FALSE), percentile, seeded",
+                            estimand="variance-component ICC (named separately from the ANOVA ICC)",
+                            reference_candidates=("PF110", "PF113"),
+                            limitations=("VERIFY route: ships only if its predeclared calibration passes (OWN-160-09)",
+                                         "average-measure with varying k refused", "disconnected designs refused")),
+        "agree_ba": cap("A07", "agree_ba", design="two methods, one row per subject",
+                        estimator="bias, SD of differences and limits of agreement (B - A); log-ratio option",
+                        inference="regression diagnostics (t)",
+                        interval="bias: t; limits: exact (Carkeet 2015) or approximate (Bland & Altman 1999)",
+                        estimand="limits of agreement between two methods", reference_candidates=("PF046", "PF110"),
+                        limitations=("repeated rows refused", "log ratio needs positive values",
+                                     "proportional bias diagnosed, never corrected automatically")),
+        "agree_ba_repeated": cap("A08", "agree_ba_repeated", design="subjects with replicated A/B measurements (long)",
+                                 estimator="Bland & Altman (2007) variance decomposition or LMM on the differences",
+                                 engine="R stats / lme4", packages=("lme4",), inference="none",
+                                 interval="cluster (subject) bootstrap, percentile",
+                                 estimand="limits of agreement for a single future measurement by each method",
+                                 reference_candidates=("PF110", "PF113"),
+                                 limitations=("VERIFY route", "future comparison must be declared",
+                                              "paired methods need replicates paired in time")),
+        "agree_ccc": cap("A09", "agree_ccc", design="two measurements, one row per subject",
+                         estimator="Lin (1989) CCC (n denominators); Pearson r separately", inference="none (CCC); t (r)",
+                         interval="Fisher z with Lin's asymptotic variance", estimand="concordance correlation",
+                         reference_candidates=("PF110",), limitations=("repeated rows refused", "both constant refused")),
+        "agree_sem": cap("A09S", "agree_sem", design="one score with a declared reliability, or k occasion columns",
+                         estimator="SEM = SD sqrt(1 - rel) or sqrt(MSE); MDC = z sqrt(2) SEM", inference="none",
+                         interval="none", estimand="standard error of measurement and minimal detectable change",
+                         reference_candidates=("PF110",),
+                         limitations=("reliability outside [0, 1] refused", "MDC never labelled MCID")),
+    }
+
+
+def typed_body(result, cap, opts: dict) -> dict:
+    """Schema 0.12 body of an agreement result: the stored numeric payload of the route (values from the R run, never
+    display text), its sample and flags."""
+    from ..core.typed_result import TypedResultError
+
+    sup = result.values.get("supplement") or {}
+    ag = sup.get("agreement") if isinstance(sup, dict) else None
+    if not isinstance(ag, dict) or not ag.get("route"):
+        raise TypedResultError(f"{result.kind}: no stored agreement payload")
+    keep = {k: v for k, v in ag.items() if k not in ("matrix", "mean", "difference", "subjects", "pairwise", "all_forms",
+                                                     "coincidence", "table", "weights", "k_per_subject")}
+    for k, v in keep.items():
+        if isinstance(v, str) and k not in ("route", "label", "model", "type", "unit", "universe", "direction", "scale",
+                                            "loa_method", "ci_method", "partial_refusal", "categories", "raters"):
+            raise TypedResultError(f"{result.kind}: non-numeric value {k!r}")
+    return {"sample": {"n": ag.get("n"), "n_excluded": result.values.get("n_excluded", 0),
+                       "rule": (BY_KEY[result.kind].missing_data if result.kind in BY_KEY else "")},
+            "estimand": {"quantity": cap.estimand, "route": ag.get("route"), "label": ag.get("label"),
+                         "confidence_level": opts.get("conf")},
+            "descriptives": {"agreement": keep},
+            "diagnostics": [{"check": m} for m in result.messages if m.startswith("Check:")]}
+
+
+def typed_kinds() -> dict:
+    from ..core.typed_result import TypedKind
+
+    return {k: TypedKind(typed_body, {"estimand": ("quantity",)}) for k in BY_KEY}
