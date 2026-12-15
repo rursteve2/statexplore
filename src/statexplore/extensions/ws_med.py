@@ -109,7 +109,7 @@ med_flags = ("m03.few_clusters", "m04.concurrent", "m05.uncentred_level1")
 NEW_KEYS = {"mlmed_mediation", "mlmed_moderation"}
 
 GUI_PAGES = [PageEntry("Multilevel Mediation & Moderation", "statexplore.gui.pages.mlmed:MlmedPage",
-                       after="Mixed & Longitudinal Models")]
+                       after="Survey Analysis")]
 
 
 def ANALYSIS_SPECS():

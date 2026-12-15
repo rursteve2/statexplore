@@ -163,7 +163,7 @@ class PathDiagram(QWidget):
         for (s, t, key) in ((X, M, "a"), (M, Y, "b"), (X, Y, "c")):
             self._arrow(qp, s, t, bw, bh)
             mid = QPointF((s.x() + t.x()) / 2, (s.y() + t.y()) / 2)
-            txt = f"{key} = {_f(p.get(key))}"
+            txt = f"{key if key != 'c' else chr(99) + chr(39)}{p.get('sfx', '')} = {_f(p.get(key))}"
             qp.drawText(QRectF(mid.x() - 70, mid.y() - (22 if key != "c" else -4), 140, 18), Qt.AlignCenter, txt)
             self.labels.append((key, txt))
         if p.get("w"):
@@ -175,7 +175,7 @@ class PathDiagram(QWidget):
             qp.drawLine(W, tgt)
             self.labels.append(("w", p["w"]))
         qp.setPen(QColor("#222222"))
-        ind = f"indirect = {_f(p.get('ind'))}" + (f"  [{_f(p.get('lo'))}, {_f(p.get('hi'))}]" if p.get("lo") is not None
+        ind = f"indirect{' at W = 0' if p.get('w') else ''} = {_f(p.get('ind'))}" + (f"  [{_f(p.get('lo'))}, {_f(p.get('hi'))}]" if p.get("lo") is not None
                                                   else "")
         qp.drawText(QRectF(area.left(), area.bottom() - 18, area.width(), 16), Qt.AlignCenter, ind)
         self.labels.append(("indirect", ind))
@@ -225,7 +225,8 @@ def diagram_panels(result) -> list[dict[str, Any]]:
         p = {"title": title, "x": names.get("predictor", "X"), "m": names.get("mediator", "M"),
              "y": names.get("outcome", "Y"), "a": coef.get(("M", a)), "b": coef.get(("Y", b)),
              "c": coef.get(("Y", a)), "ind": q.get(f"ind.{lvl}"),
-             "lo": None if withheld else lo.get(f"ind.{lvl}"), "hi": None if withheld else hi.get(f"ind.{lvl}")}
+             "lo": None if withheld else lo.get(f"ind.{lvl}"), "hi": None if withheld else hi.get(f"ind.{lvl}"),
+             "sfx": {"111": "_w" if lvl == "within" else "_b"}.get(d, "")}
         if lvl == tgt:
             p["w"], p["w_on"] = names.get("moderator", "W"), "a" if stage == "first" else "b"
         out.append(p)

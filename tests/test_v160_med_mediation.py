@@ -122,9 +122,10 @@ def test_M01_decomposition_helper_equals_D04_twin(r_session, tmp_path):
                       "sx_result <- list(values = list(w = I(k$w), b = I(k$b)))\n")
     r, raw = r_session.run(ds, kind="x", title="x", body=body, packages=[], inputs={})
     w_app, b_app = np.array(raw["values"]["w"]), np.array(raw["values"]["b"])
-    cw = compute(ds, DerivedSpec("xw", "center_within", ["x"], {"group": "cluster", "eligible": [],
-                                                                 "weight": "observation"}))
-    bg = compute(ds, DerivedSpec("xb", "between_grand", ["x"], {"group": "cluster", "eligible": [], "weight": "person"}))
+    cw = compute(DerivedSpec("xw", "center_within", ["x"], {"group": "cluster", "eligible": [],
+                                                            "weight": "observation"}), ds.analysis_column)
+    bg = compute(DerivedSpec("xb", "between_grand", ["x"], {"group": "cluster", "eligible": [], "weight": "person"}),
+                 ds.analysis_column)
     cf(w_app, np.asarray(cw, float))
     cf(b_app, np.asarray(bg, float))
     cf(w_app[:5], E["med111_opp"]["decomposition"]["xw_first5"])
