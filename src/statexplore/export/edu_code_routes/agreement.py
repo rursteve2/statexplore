@@ -342,12 +342,33 @@ def ba_repeated(rv: RecordView):
               "  vc <- as.data.frame(lme4::VarCorr(f)); sdv <- sqrt(sum(vc$vcov)); b0 <- unname(lme4::fixef(f)[1])",
               "  c(bias = b0, lower = b0 - z * sdv, upper = b0 + z * sdv) }")
     s.add("Fit", "est <- stat(subj); est")
-    s.add("Interval", f"set.seed({int(need_opt(rv, 'seed'))}, kind = \"L'Ecuyer-CMRG\", normal.kind = \"Inversion\", sample.kind = \"Rejection\")",
-          f"B <- {int(need_opt(rv, 'boot_b'))}; bd <- t(vapply(seq_len(B), function(b) tryCatch(suppressWarnings(",
-          "  stat(subj[sample.int(length(subj), length(subj), replace = TRUE)])), error = function(e) rep(NA_real_, 3)), numeric(3)))",
-          "ok <- rowSums(!is.finite(bd)) == 0",
-          f"ci <- apply(bd[ok, , drop = FALSE], 2, quantile, probs = c((1 - {conf}) / 2, 1 - (1 - {conf}) / 2), type = 7, names = FALSE); ci")
-    s.explain("subject bootstrap", "Whole subjects are resampled: their replicates are never treated as independent.")
+    # results stored before v1.6.0 OWN-160-16 have no 'interval' option: they used the cluster bootstrap
+    interval = rv.options.get("interval", "cluster_bootstrap")
+    if interval == "cluster_bootstrap":
+        s.add("Interval", "# NOT calibrated: this percentile interval under-covered (0.890 for 0.95) in MC-A08-FULL",
+              f"set.seed({int(need_opt(rv, 'seed'))}, kind = \"L'Ecuyer-CMRG\", normal.kind = \"Inversion\", sample.kind = \"Rejection\")",
+              f"B <- {int(need_opt(rv, 'boot_b'))}; bd <- t(vapply(seq_len(B), function(b) tryCatch(suppressWarnings(",
+              "  stat(subj[sample.int(length(subj), length(subj), replace = TRUE)])), error = function(e) rep(NA_real_, 3)), numeric(3)))",
+              "ok <- rowSums(!is.finite(bd)) == 0",
+              f"ci <- apply(bd[ok, , drop = FALSE], 2, quantile, probs = c((1 - {conf}) / 2, 1 - (1 - {conf}) / 2), type = 7, names = FALSE); ci")
+        s.explain("subject bootstrap", "Whole subjects are resampled: their replicates are never treated as independent.")
+    elif method == "true_varies":
+        s.add("Interval", "# MOVER (Zou 2013, Stat Methods Med Res 22:630-642) on the Bland & Altman (2007) estimates",
+              f"a <- 1 - {conf}; n <- length(subj); mi <- as.numeric(table(d0$s)); N <- sum(mi); gm <- mean(d0$d)",
+              "sm <- tapply(d0$d, d0$s, mean); msb <- sum(mi * (sm - gm)^2) / (n - 1)",
+              "msw <- sum((d0$d - sm[d0$s])^2) / (N - n); lam <- (N^2 - sum(mi^2)) / ((n - 1) * N); sb <- (msb - msw) / lam",
+              "se <- sqrt(max(sb, 0) * sum(mi^2) / N^2 + msw / N); b_ci <- gm + c(-1, 1) * qt(1 - a / 2, n - 1) * se",
+              "if (sb >= 0) { t1 <- msb / lam; t2 <- (1 - 1 / lam) * msw; v <- t1 + t2",
+              "  v_ci <- v + c(-1, 1) * sqrt(c((t1 * (1 - (n - 1) / qchisq(1 - a / 2, n - 1)))^2 + (t2 * (1 - (N - n) / qchisq(1 - a / 2, N - n)))^2,",
+              "                               (t1 * ((n - 1) / qchisq(a / 2, n - 1) - 1))^2 + (t2 * ((N - n) / qchisq(a / 2, N - n) - 1))^2))",
+              "} else { v <- msw; v_ci <- (N - n) * msw / qchisq(c(1 - a / 2, a / 2), N - n) }   # boundary: s2_between set to 0",
+              "s <- sqrt(v); ls <- sqrt(max(v_ci[1], 0)); us <- sqrt(v_ci[2]); lo <- gm - z * s; up <- gm + z * s",
+              "ci <- rbind(c(b_ci[1], lo - sqrt((gm - b_ci[1])^2 + z^2 * (us - s)^2), up - sqrt((gm - b_ci[1])^2 + z^2 * (s - ls)^2)),",
+              "            c(b_ci[2], lo + sqrt((b_ci[2] - gm)^2 + z^2 * (s - ls)^2), up + sqrt((b_ci[2] - gm)^2 + z^2 * (us - s)^2))); ci")
+        s.explain("MOVER", "Each limit's interval recovers the variance of the bias and of z x SD from their own "
+                           "confidence limits (method of variance estimates recovery).")
+    else:
+        s.add("Interval", "# no interval: the MOVER is calibrated only for 'true value varies' (StatExplore withholds it)")
     return s
 
 
@@ -399,7 +420,7 @@ def routes(Route):
         Route("agree_ba", ("A07",), EX, ba, "", configurations="difference / log ratio; exact (n <= 370 at 95 %) or "
               "approximate limit CIs"),
         Route("agree_ba_repeated", ("A08",), EX, ba_repeated, "", configurations="true value constant / varies, LMM; "
-              "seeded subject bootstrap", packages=("lme4",)),
+              "MOVER (true value varies) or seeded subject bootstrap", packages=("lme4",)),
         Route("agree_ccc", ("A09",), EX, ccc, ""),
         Route("agree_sem", ("A09",), EX, sem, ""),
     ]

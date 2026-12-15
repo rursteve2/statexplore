@@ -925,29 +925,58 @@ def _ba_repeated(ctx: Ctx) -> str:
     if method == "lmm":
         L += ["if (isTRUE(sx_est[[\"singular\"]] == 1)) sx_checks <- c(sx_checks, paste0(\"Singular LMM fit: the between-subject \"",
               "  , \"variance of the differences is on its boundary (0).\"))"]
+    interval = ctx.opts.get("interval", "mover")
+    if interval == "cluster_bootstrap":
+        imethod = "cluster_bootstrap"
+        L += [
+            "set.seed(" + str(seed) + ", kind = \"L'Ecuyer-CMRG\", normal.kind = \"Inversion\", sample.kind = \"Rejection\")",
+            f"sx_bd <- matrix(NA_real_, {B}, 3)",
+            f"for (sx_b in seq_len({B})) {{ sx_ids <- sx_subj[sample.int(sx_n, sx_n, replace = TRUE)]",
+            "  sx_v <- tryCatch(suppressWarnings(sx_stat(sx_ids)), error = function(e) rep(NA_real_, 3))",
+            "  sx_bd[sx_b, ] <- sx_v[1:3] }",
+            "sx_bok <- apply(sx_bd, 1, function(r) all(is.finite(r))); sx_binv <- sum(!sx_bok)",
+            f"sx_bwh <- sx_binv > 0.05 * {B}",
+            f"sx_bci <- if (sx_bwh) matrix(NA_real_, 2, 3) else apply(sx_bd[sx_bok, , drop = FALSE], 2, stats::quantile, probs = c((1 - {conf}) / 2, 1 - (1 - {conf}) / 2), type = 7, names = FALSE)",
+            "if (sx_bwh) sx_checks <- c(sx_checks, \"[a08.unstable_bootstrap] cluster bootstrap interval withheld.\")",
+            "sx_checks <- c(sx_checks, \"[a08.ci.bootstrap_uncalibrated] the cluster bootstrap percentile interval is not calibrated \",",
+            "  \"(MC-A08-FULL: 0.890 coverage for a nominal 0.95 at 24 subjects).\")",
+            "sx_cinote <- paste0(\"CI: cluster (subject) bootstrap, percentile, B = " + str(B) + ", seed " + str(seed) + ", RNG \",",
+            "  paste(RNGkind(), collapse = \" / \"), \"; \", sx_binv, \" invalid replicate(s) counted\", if (sx_bwh) \"; interval WITHHELD\" else \"\",",
+            "  \"; NOT CALIBRATED (under-covered in MC-A08-FULL).\")",
+        ]
+    elif method == "true_varies":
+        imethod = "mover"
+        L += [
+            "sx_binv <- 0L; sx_bwh <- FALSE",
+            "sx_mi <- as.numeric(table(sx_rd$s)); sx_bci <- sx_ag_mover_tv(sx_est, sum(sx_mi^2), " + str(conf) + ", sx_z)",
+            "if (is.null(sx_bci)) { sx_bci <- matrix(NA_real_, 2, 3); sx_bwh <- TRUE",
+            "  sx_checks <- c(sx_checks, \"[a08.mover.undefined] MOVER interval withheld: no subject with two or more paired \",",
+            "    \"replicates (N - n < 1) or lambda < 1.\") }",
+            "sx_cinote <- paste0(\"CI: MOVER (Zou 2013, Stat Methods Med Res 22:630-642) on the Bland & Altman (2007) estimates: \",",
+            "  \"bias t(n - 1) with SE^2 = max(s2_between, 0) sum m_i^2 / N^2 + MSW / N; variance by MOVER of MSB / lambda \",",
+            "  \"(chi-square n - 1; approximate when m_i differ) and (1 - 1/lambda) MSW (chi-square N - n), or the exact chi-square \",",
+            "  \"interval of MSW at the boundary; limits by MOVER of the bias and z SD. Calibrated (MC-A08-MOVER).\", if (sx_bwh) \" Interval WITHHELD.\" else \"\")",
+        ]
+    else:
+        imethod = "withheld"
+        L += [
+            "sx_binv <- 0L; sx_bwh <- TRUE; sx_bci <- matrix(NA_real_, 2, 3)",
+            "sx_checks <- c(sx_checks, \"[a08.mover.unverified_method] the MOVER interval is calibrated only for 'true value \",",
+            "  \"varies'; interval withheld for this method.\")",
+            "sx_cinote <- \"CI: withheld (the MOVER interval is calibrated only for the 'true value varies' method).\"",
+        ]
     L += [
-        "set.seed(" + str(seed) + ", kind = \"L'Ecuyer-CMRG\", normal.kind = \"Inversion\", sample.kind = \"Rejection\")",
-        f"sx_bd <- matrix(NA_real_, {B}, 3)",
-        f"for (sx_b in seq_len({B})) {{ sx_ids <- sx_subj[sample.int(sx_n, sx_n, replace = TRUE)]",
-        "  sx_v <- tryCatch(suppressWarnings(sx_stat(sx_ids)), error = function(e) rep(NA_real_, 3))",
-        "  sx_bd[sx_b, ] <- sx_v[1:3] }",
-        "sx_bok <- apply(sx_bd, 1, function(r) all(is.finite(r))); sx_binv <- sum(!sx_bok)",
-        f"sx_bwh <- sx_binv > 0.05 * {B}",
-        f"sx_bci <- if (sx_bwh) matrix(NA_real_, 2, 3) else apply(sx_bd[sx_bok, , drop = FALSE], 2, stats::quantile, probs = c((1 - {conf}) / 2, 1 - (1 - {conf}) / 2), type = 7, names = FALSE)",
-        "if (sx_bwh) sx_checks <- c(sx_checks, \"[a08.unstable_bootstrap] cluster bootstrap interval withheld.\")",
         "sx_bt <- data.frame(quantity = c(\"Bias (mean difference)\", \"Lower limit of agreement\", \"Upper limit of agreement\"),",
         "  estimate = unname(sx_est[c(\"bias\", \"lower\", \"upper\")]), ci_low = sx_bci[1, ], ci_high = sx_bci[2, ])",
         "sx_result <- list(tables = list(",
         "  sx_table(\"Repeated-measures limits of agreement\", sx_bt, notes = paste0(sx_mnote, \" Difference direction \",",
         "    " + r_str(f"{nb} - {na}") + ", \" (B - A). Future comparison: a single measurement by each method. Limits = bias +/- \",",
-        "    format(sx_z, digits = 6), \" SD. CI: cluster (subject) bootstrap, percentile, B = " + str(B) + ", seed " + str(seed) + ", RNG \",",
-        "    paste(RNGkind(), collapse = \" / \"), \"; \", sx_binv, \" invalid replicate(s) counted\", if (sx_bwh) \"; interval WITHHELD\" else \"\",",
-        "    \". Rows of the same subject are never treated as independent.\")),",
+        "    format(sx_z, digits = 6), \" SD. \", sx_cinote, \" Rows of the same subject are never treated as independent.\")),",
         "  sx_table(\"Variance decomposition of the differences\", sx_decomp, notes = paste0(sx_n, \" subjects; SD of a single \",",
         "    \"difference = \", format(sx_est[[\"sd\"]], digits = 6), \".\"))),",
         "  values = list(agreement = list(route = " + r_str(route) + ", n = sx_n, bias = sx_est[[\"bias\"]], sd = sx_est[[\"sd\"]],",
         "    lower = sx_est[[\"lower\"]], upper = sx_est[[\"upper\"]], ci = sx_bci, estimates = as.list(sx_est), B = " + str(B) + ",",
-        "    seed = " + str(seed) + ", invalid = sx_binv, withheld = sx_bwh, subjects = sx_subj)), checks = sx_checks,",
+        "    seed = " + str(seed) + ", invalid = sx_binv, withheld = sx_bwh, interval_method = " + r_str(imethod) + ", subjects = sx_subj)), checks = sx_checks,",
         f"  {_tail('sx_n', 'NA_real_')})",
     ]
     return AGREE_R + "\n".join(L) + "\n"
@@ -1174,6 +1203,9 @@ def specs() -> list[AnalysisSpec]:
              Option("future_target", "Future comparison", "choice", "undeclared",
                     [("undeclared", "Not declared"), ("single", "A single measurement by each method")]),
              Option("loa_level", "Limits of agreement level", "float", 0.95, min=0.5, max=0.999),
+             Option("interval", "Interval for the bias and limits", "choice", "mover",
+                    [("mover", "MOVER (Zou 2013), calibrated for 'true value varies'"),
+                     ("cluster_bootstrap", "Cluster bootstrap percentile (NOT calibrated: under-covered in MC-A08-FULL)")]),
              Option("boot_b", "Cluster bootstrap resamples (B)", "int", 2000, min=200, max=20000),
              Option("seed", "Random seed", "int", 1, min=1, max=10**9), CONF],
             ["stats", "lme4"], _ba_repeated, check=_bar_check,
@@ -1395,7 +1427,8 @@ def capabilities() -> dict:
         "agree_ba_repeated": cap("A08", "agree_ba_repeated", design="subjects with replicated A/B measurements (long)",
                                  estimator="Bland & Altman (2007) variance decomposition or LMM on the differences",
                                  engine="R stats / lme4", packages=("lme4",), inference="none",
-                                 interval="cluster (subject) bootstrap, percentile",
+                                 interval="MOVER (Zou 2013) for 'true value varies' (calibrated, MC-A08-MOVER); "
+                                          "cluster (subject) bootstrap percentile selectable, labelled not calibrated",
                                  estimand="limits of agreement for a single future measurement by each method",
                                  reference_candidates=("PF110", "PF113"),
                                  limitations=("VERIFY route", "future comparison must be declared",

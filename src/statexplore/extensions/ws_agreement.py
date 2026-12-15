@@ -178,6 +178,23 @@ agreement_defs = {
         'flag',
         'More than 5 % of the cluster bootstrap replicates were invalid, so the interval is withheld.',
         'Report the point estimates; increase the number of subjects.'),
+    # A08 interval (OWN-160-16; integration workstream ifix, PF110 mc/PROTOCOL.md amendment 2)
+    'a08.ci.bootstrap_uncalibrated': (
+        'flag',
+        'The cluster-bootstrap percentile interval of the repeated-measures bias and limits is not calibrated: '
+        'it covered 0.890 instead of 0.95 in MC-A08-FULL (24 subjects, unequal replicates).',
+        "Use the MOVER interval (default) with the 'true value varies' method."),
+    'a08.mover.unverified_method': (
+        'flag',
+        "The MOVER interval is calibrated only for the 'true value varies' method (MC-A08-MOVER); for this "
+        'method the interval of the bias and limits is withheld.',
+        "Use 'true value varies' with paired replicates for the calibrated MOVER interval, or choose the cluster "
+        'bootstrap interval explicitly (not calibrated; labelled).'),
+    'a08.mover.undefined': (
+        'flag',
+        'The MOVER interval needs at least one subject with two or more paired replicates (N - n >= 1) and a '
+        'replicate divisor lambda >= 1; it is withheld.',
+        'Report the point estimates; collect replicated measurements.'),
     # A09
     'a09.ccc.degenerate': (
         'refusal',
