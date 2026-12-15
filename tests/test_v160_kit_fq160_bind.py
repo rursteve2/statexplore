@@ -11,6 +11,8 @@
    placeholder until it is bound and is run again afterwards.
 4. mk_runner wrote contracts/stage_inventory_f160.json with Path.write_text, i.e. CRLF on Windows, so `seal` (which compares
    it byte for byte with the LF predeclared inventory) always refused.
+5. (after the freeze commit; the frozen run used escaped patterns instead) roster_freeze treated every declaration
+   containing '[' as an fnmatch pattern, so an exact parametrized node id such as `test_x[cow-off]` matched nothing.
 """
 from __future__ import annotations
 
@@ -138,3 +140,12 @@ def test_F160_seal_leaves_only_the_perf_contract_for_later(runner, tmp_path):
     assert p.returncode != 0 and "acceptance_f160.json" in (p.stdout + p.stderr)        # the others are still required
     src = (FQ / "bind_f160.py").read_text(encoding="utf-8")
     assert "if rel == PERF_LATE and not q.is_file():" in src and "PERF_LATE = 'contracts/perf_f160.json'" in src
+
+
+def test_F160_roster_freeze_accepts_exact_parametrized_ids():
+    src = (FQ / "roster_freeze.py").read_text(encoding="utf-8")
+    assert "hit = n in allnodes or (any(ch in n for ch in '*?[') and" in src
+    import fnmatch
+    node = "tests/test_v140a2.py::test_aud140a1_01_auditor_probe_numpy_alias[cow-off]"
+    assert not fnmatch.fnmatchcase(node, node)                         # why the exact id must be tried first
+    assert fnmatch.fnmatchcase(node, node.replace("[", "[[]"))         # the escaped pattern used by the frozen run

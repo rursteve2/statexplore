@@ -91,7 +91,8 @@ def freeze(src: Path, declared_path: Path, out: Path, python: str, work: Path, e
     import fnmatch
     for row in declared['skips']:
         n = row['node']
-        hit = (n in allnodes) if not any(ch in n for ch in '*?[') else any(fnmatch.fnmatchcase(x, n) for x in allnodes)
+        # an exact node id first: parametrized ids contain '[' and are not patterns (found at the v1.6.0 freeze)
+        hit = n in allnodes or (any(ch in n for ch in '*?[') and any(fnmatch.fnmatchcase(x, n) for x in allnodes))
         if not hit:
             bad_decl.append(n)
     roster = {'runner': R.VERSION, 'source_root': src.name, 'tree_sha256': tree_digest(src), 'stages': stages,
