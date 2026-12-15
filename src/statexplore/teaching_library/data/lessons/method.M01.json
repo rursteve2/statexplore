@@ -163,7 +163,7 @@
       {
         "id": "two_one_one",
         "heading": "2-1-1 and 2-2-1 designs; cluster weighting",
-        "text": "2-1-1: M ~ X + (1 | cluster), Y ~ M_w + M_b + X + (1 | cluster); the indirect estimate a b_b uses the between component of M only. 2-2-1: a comes from the cluster-level regression M_j ~ X_j (one row per cluster). Weighting must be declared: cluster (OLS, every cluster once, default) estimates the association across clusters; observation (WLS with weight n_j) lets large clusters count more. With unequal cluster sizes the two answer different questions. b comes from Y ~ M + X + (1 | cluster). The joint stacked model is not offered for 2-2-1 (m03.mc_joint_unavailable)."
+        "text": "2-1-1: M ~ X + (1 | cluster), Y ~ M_w + M_b + X + (1 | cluster); the indirect estimate a b_b uses the between component of M only. 2-2-1: a comes from the cluster-level regression M_j ~ X_j (one row per cluster). Weighting must be declared: cluster (OLS, every cluster once, default) estimates the association across clusters; observation (WLS with weight n_j) lets large clusters count more. With unequal cluster sizes the two answer different questions. b comes from Y ~ M + X + (1 | cluster). The joint stacked model is not offered for 2-2-1 (m03.mc_joint_unavailable). If X and M are collinear at their level (e.g. the cluster-level M is an exact function of X), a path is not identified and the analysis is refused (m03.collinear_paths)."
       },
       {
         "id": "moderated",
