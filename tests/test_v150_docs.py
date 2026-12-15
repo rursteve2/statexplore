@@ -250,6 +250,11 @@ def test_M09_docs_route_matrix_covers_every_route_and_refusals_are_reasoned():
             assert r["implementation_status"] == "implemented+tested", r["route_id"]
 
 
+OWN16010_ROUTES = ("mixed.mblogit", "other.mixed_comparison", "other.model_comparison", "other.approach_comparison",
+                   "other.count", "eda.eda_plot", "other.teaching_plot")
+OWN16010_METHODS = {"C49", "C48", "X02", "X08", "X11", "X05"}
+
+
 def test_T02_docs_method_coverage_has_every_matrix_row_and_the_live_code_status(g):
     rows = {r["method_id"]: r for r in _read("method_coverage_v1.5.0.csv")}
     assert len(rows) == 97
@@ -271,8 +276,11 @@ def test_T02_docs_method_coverage_has_every_matrix_row_and_the_live_code_status(
             assert tpl == "NOT_AVAILABLE", (m, tpl)
         if "ILLUSTRATIVE_TEMPLATE" in claim:
             assert tpl == "ILLUSTRATIVE_TEMPLATE", (m, tpl)
-        if "NOT_AVAILABLE" in claim:
-            assert "NOT_AVAILABLE" in s or tpl == "NOT_AVAILABLE", (m, s, tpl)
+        if "NOT_AVAILABLE" in claim:   # v1.6.0 (OWN-160-10): 7 formerly NOT_AVAILABLE routes now have verified code
+            assert "NOT_AVAILABLE" in s or tpl == "NOT_AVAILABLE" or m in OWN16010_METHODS, (m, s, tpl)
+    own = {k: r for k, r in routes.items() if k in OWN16010_ROUTES}
+    assert len(own) == 7 and all(r.status == "EXACT_EQUIVALENT" for r in own.values())
+    assert {m for r in own.values() for m in r.method_ids} == OWN16010_METHODS
 
 
 # ---- records: signatures, PENDING markers, assets -------------------------------------------------------------------
@@ -315,7 +323,7 @@ def test_Q08_docs_release_notes_assets_and_pending_markers():
 def test_Q08_docs_readme_names_the_version_and_tagged_downloads():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     # v1.5.1 (INT-151-12): the stable successor README names 1.5.1 with its tagged downloads and keeps 1.5.0 linked
-    cur = "1.5.1" if "**Current version: 1.5.1**" in readme else "1.5.0"
+    cur = next((v for v in ("1.6.0", "1.5.1") if f"**Current version: {v}**" in readme), "1.5.0")   # v1.6.0 successor
     assert f"**Current version: {cur}**" in readme and "New in 1.5.0" in readme
     assert "releases/tag/v1.5.0" in readme and f"releases/tag/v{cur}" in readme
     for a in (f"StatExplore-{cur}-portable.zip", f"statexplore-{cur}-source.zip", f"StatExplore-{cur}-Acceptance-Kit.zip"):

@@ -314,16 +314,16 @@ def test_G4_A7_budget_rule(cal_max, metric, want):
 
 def test_G4_A7_protocol_counts_and_ceilings_pinned():
     assert D.PROTOCOL["calibration"] == {"reps": 5, "warmup": 2}
-    assert D.PROTOCOL["timing"] == {"reps": 10, "warmup": 2}
+    assert D.PROTOCOL["timing"] == {"reps": 5, "warmup": 2}        # protocol revision PERF-REV-1 (OWN-160-20; was 10)
     assert D.CEILINGS["cancel_latency_s"] == 5.0 and D.CEILINGS["ui_latency_p95_ms"] == 250.0
     assert D.CEILINGS["peak_commit_mb"] == 4096.0 and D.SESSION_CAP_S == 9000.0
     assert D.protocol("timing", {"protocol": {"reps": 1, "warmup": 0}}) == {"reps": 1, "warmup": 0}   # F151 MI-W03
 
 
 def test_G4_A7_session_cap_refusal():
-    vs = [{"vid": "X/1", "allowance_s": 800.0, "protocol": None}]
+    vs = [{"vid": "X/1", "allowance_s": 1400.0, "protocol": None}]       # PERF-REV-1: timing 2 + 5 runs
     se = D.session_estimate("timing", vs, {})
-    assert se["total_s"] == pytest.approx(D.HOST_BUILD_S + 12 * (800 + D.PER_RUN_OVERHEAD_S))   # (2 + 10) runs > 9000 s
+    assert se["total_s"] == pytest.approx(D.HOST_BUILD_S + 7 * (1400 + D.PER_RUN_OVERHEAD_S))   # (2 + 5) runs > 9000 s
     assert not se["within_cap"]
     small = D.session_estimate("calibration", [{"vid": "X/1", "allowance_s": 30.0, "protocol": None}], {})
     assert small["within_cap"] and small["variants"][0]["runs"] == 7
@@ -368,16 +368,15 @@ def test_G4_A7_shipped_config_enables_mi_amd_and_gates_mediation(tmp_path):
     assert cfg["stubs"]["MI-W11"]["entry"] == "driver:wl_mi11" and D.stub_refusal(vs["MI-W11"]) is None
     assert cfg["stubs"]["AM-W01"]["entry"] == "driver:wl_am01" and D.stub_refusal(vs["AM-W01"]) is None
     assert D.resolve_entry("driver:wl_mi11") is D.wl_mi11 and D.resolve_entry("driver:wl_am01") is D.wl_am01
-    # ME-W01 (not in protocol A7): implemented, but calibration / timing refused until a dated revision id exists;
-    # only a SOURCE_SMOKE sizing run may execute it
-    assert cfg["stubs"]["ME-W01"]["protocol_revision"] is None
-    assert D.stub_refusal(vs["ME-W01"]) == "PENDING_PROTOCOL_REVISION"
-    assert D.stub_refusal(vs["ME-W01"], smoke=True) is None
+    # ME-W01: enabled by the dated protocol revision PERF-REV-1 (2026-12-15, OWN-160-20); without a revision id it is
+    # refused for calibration / timing and only a SOURCE_SMOKE sizing run may execute it
+    assert cfg["stubs"]["ME-W01"]["protocol_revision"] == "PERF-REV-1 (2026-12-15)"
+    assert D.stub_refusal(vs["ME-W01"]) is None and D.stub_refusal(vs["ME-W01"], smoke=True) is None
     sel = {v["wid"] for v in D.select(list(vs.values()), None)}
-    assert "MI-W11" in sel and "AM-W01" in sel and "ME-W01" not in sel   # never selected by default
-    rev = {"stubs": dict(cfg["stubs"], **{"ME-W01": dict(cfg["stubs"]["ME-W01"], status="ENABLED",
-                                                         protocol_revision="PERF-REV-2026-12-xx")})}
-    assert D.stub_refusal({v["wid"]: v for v in D.roster(rev)}["ME-W01"]) is None
+    assert "MI-W11" in sel and "AM-W01" in sel
+    rev = {"stubs": dict(cfg["stubs"], **{"ME-W01": dict(cfg["stubs"]["ME-W01"], protocol_revision=None)})}
+    vs = {v["wid"]: v for v in D.roster(rev)}
+    assert D.stub_refusal(vs["ME-W01"]) == "PENDING_PROTOCOL_REVISION"
     spec = tmp_path / "spec.json"
     spec.write_text(json.dumps({vs["ME-W01"]["vid"]: vs["ME-W01"]}))
     D.main(["inner", "--vid", vs["ME-W01"]["vid"], "--spec", str(spec), "--out", str(tmp_path / "o"),

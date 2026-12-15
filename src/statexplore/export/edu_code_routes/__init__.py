@@ -125,6 +125,10 @@ def route_key(result: Any) -> str:
         return f"mixed.{spec.get('engine') or _mixed_engine(spec)}"
     if kind == "survey":
         return f"survey.{inputs.get('analysis', '')}"
+    if kind == "screening":        # v1.6.0 (OWN-160-10): a declared count outcome on independent rows has a route
+        sp = (inputs.get("screening") or {}) if isinstance(inputs.get("screening"), dict) else {}
+        if sp.get("outcome_kind") == "count" and sp.get("design", "independent") == "independent":
+            return "other.count"
     if kind in ("describe", "frequencies", "crosstab", "eda_plot"):
         return f"eda.{kind}"
     if kind in ("mixed_comparison", "model_comparison", "approach_comparison", "screening", "amd_validation",

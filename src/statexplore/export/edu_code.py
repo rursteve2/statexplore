@@ -125,8 +125,13 @@ def template_for_method(method_id: str) -> EduCode:
     return _from_script(s, method_id=mid)
 
 
-def for_result(record: Any, *, design: Mapping[str, Any] | None = None) -> EduCode:
-    """Concise analysis-specific R workflow for a stored result record (or, with `design`, a Research Design report)."""
+NEEDS_PROJECT = ("a Compare approaches result is written from its fits, which live in the project: open it from its "
+                 "project")
+
+
+def for_result(record: Any, *, design: Mapping[str, Any] | None = None, project: Any = None) -> EduCode:
+    """Concise analysis-specific R workflow for a stored result record (or, with `design`, a Research Design report).
+    `project` (v1.6.0): the project holding the record, needed only by a Compare approaches result (its fits)."""
     from .edu_code_routes import route_key, routes
     from .edu_code_routes.record import RecordError, read
 
@@ -156,6 +161,17 @@ def for_result(record: Any, *, design: Mapping[str, Any] | None = None) -> EduCo
     if route is None:
         return EduCode(route_id=f"edu.{key}", status=NOT_AVAILABLE, code="",
                        reason=f"no educational code route exists for this kind of result ({key}). {EXACT_POINTER}")
+    if key == "other.approach_comparison":
+        from .edu_code_routes.more_v160 import approach_comparison
+
+        if project is None:
+            return EduCode(route_id=route.route_id, status=NOT_AVAILABLE, code="",
+                           reason=f"{NEEDS_PROJECT}. {EXACT_POINTER}")
+        try:
+            return _from_script(approach_comparison(record, project), method_ids=route.method_ids)
+        except (RecordError, KeyError, IndexError, TypeError, ValueError) as e:
+            return EduCode(route_id=route.route_id, status=NOT_AVAILABLE, code="",
+                           reason=f"this comparison has no concise faithful route ({e}). {EXACT_POINTER}")
     if route.build is None:
         return EduCode(route_id=route.route_id, status=NOT_AVAILABLE, code="", reason=f"{route.reason}. {EXACT_POINTER}")
     status_txt = getattr(getattr(record, "status", None), "value", "ok")

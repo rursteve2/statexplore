@@ -1,0 +1,202 @@
+"""Builds the v1.6.0 registers from the repository records (never hand-edited), following the v1.5.1 make_registers
+pattern (quoted CSV, LF, PENDING until a qualification run is bound). Qualification fields stay PENDING: this is the
+pre-freeze generator; the qualification fills them from bound evidence only.
+
+Usage:
+    python docs/v1.6.0/make_registers.py [--check]
+
+Outputs (docs/v1.6.0/):
+- decision_register_v1.6.0.csv            every OWN-160-* / OWN-151-07 owner decision and INT-160-* integrator
+                                          decision of OWNER_DECISIONS_CHAT.md (text verbatim, date from its section)
+- defect_register_v1.6.0.csv              the disclosed items: OWN-160-09 calibration refusals, the four P4 known
+                                          estimator properties (KNOWN_ESTIMATOR_PROPERTIES.md), owner-decided
+                                          limitations and the PF v0.18.0 gaps
+- Gate_Register_v1.6.0.csv                G0 - G6 (protocol 11), all PENDING
+- Run_Register_v1.6.0.csv                 developer-side broad runs (never qualification) + every qualification run
+                                          (PENDING until it ran)
+- requirements_traceability_v1.6.0.csv    every route of binding/ROUTE_ROSTER.csv -> family -> planned disposition ->
+                                          test node ids whose name carries the family id -> gate; qualification PENDING
+`--check` exits 1 when a written file differs from what the records give now.
+"""
+from __future__ import annotations
+
+import csv
+import io
+import pathlib
+import re
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+VERSION = "1.6.0"
+PENDING = "PENDING"
+GATES = {   # protocol 11 (handoff) gates; the scope text is the binding plan, the status is PENDING until evidence
+    "G0": "baseline and frozen-candidate identity (portable, source, kit, ATA, runner, PF v0.18.0 hashes; build "
+          "metadata 1.6.0, candidate null)",
+    "G1": "source suite of record on the frozen roster (runner F160, JUnit reconciled, declared skips only)",
+    "G2": "acceptance kit SX-ACC-1.6.0-1 on the real display (frozen candidate)",
+    "G3": "configured ATA (adapter 0.11.0, ATA-CONTRACT-1.10.0) on the frozen candidate",
+    "G4": "matched performance (PERF_OFFLINE_PROTOCOL Part A + revision PERF-REV-1, OWN-160-20) and actual offline "
+          "firewall-block qualification (Part B, OWN-160-02)",
+    "G5": "Q1 / Q2 review rounds (developer-side fresh-context review; not independent certification)",
+    "G6": "identifier gate on every public asset (OWN-160-14) and the publication record (OWN-160-01)",
+}
+QUAL_RUNS = [   # (run_key, scope, gate)
+    ("G0_IDENTITY", "frozen candidate identity manifest", "G0"),
+    ("SUITE_OF_RECORD", "source suite of record (Q1 stages, frozen roster)", "G1"),
+    ("KIT_REAL_DISPLAY", "acceptance kit SX-ACC-1.6.0-1, real display", "G2"),
+    ("ATA_CONFIGURED", "configured ATA", "G3"),
+    ("PERF_MATCHED", "matched performance v1.4.0 / v1.5.0 / v1.5.1 / v1.6.0, 2 + 20 in 3 blocks (PERF-REV-1)", "G4"),
+    ("PERF_NEW_CALIBRATION", "new-workload calibration 2 + 5 (PERF-REV-1)", "G4"),
+    ("PERF_NEW_TIMING", "new-workload timing 2 + 5 (PERF-REV-1)", "G4"),
+    ("OFFLINE", "firewall-block offline run (OWN-160-02)", "G4"),
+    ("Q1", "Q1 review round", "G5"),
+    ("Q2", "Q2 review round", "G5"),
+    ("IDENTIFIER_GATE", "identifier gate over the staged release assets", "G6"),
+]
+DEV_RUNS = [   # developer-side broad runs recorded in the workstream notes (never qualification evidence)
+    ("DEV_IFIX3_BROAD", "ws ifix3 broad run (all test_v160_* + 20 inherited files)", "fd24a8c",
+     "logs/ifix3.txt, logs/ifix3.xml", "3548 passed, 11 skipped, 1 failed (FQ160 stage rule: integ2)",
+     "docs/v1.6.0/WS_IFIX_NOTES.md (Round 3 result)"),
+    ("DEV_PREFREEZE_BROAD", "ws prefreeze broad run (runprefreeze.bat)", "v16/prefreeze",
+     "logs/prefreeze.txt, logs/prefreeze.xml", "see docs/v1.6.0/WS_PREFREEZE_NOTES.md", "docs/v1.6.0/WS_PREFREEZE_NOTES.md"),
+]
+OWN09 = [   # OWN-160-09 calibration failures shipped as typed refusals (evidence: workstream notes)
+    ("m01.random_slopes.unverified", "M01", "multilevel mediation with random a / b paths",
+     "K5 joint MC coverage J30 0.817 / 0.796, J100 0.945 / 0.921 (between FAIL)", "docs/v1.6.0/WS_MED_NOTES.md"),
+    ("v02.validation.glmm.uncalibrated", "V02", "GLMM (binary, Laplace) predictive validation",
+     "mean(y - p_hat) 0.00224 = 7.2 MCSE (> 4)", "docs/v1.6.0/WS_AMD_NOTES.md; "
+     "tests/fixtures/v160/PF125_amd_group_time/CALIBRATION.md"),
+    ("i05.pool.calibration_failed", "I05", "pooled alpha, ICC(1) and variance components",
+     "C3 FAIL: alpha bias 5.5 / 8.8 MCSE, ICC bias -0.025 / -0.039, I1 withheld 7.8 %",
+     "docs/v1.6.0/WS_MI_NOTES.md; tests/fixtures/v160/PF123_mi_calibration/RESULTS.md"),
+    ("i06.efa.pooled_inference", "I06", "pooled factor-loading inference",
+     "C4 FAIL: 43 % withheld (Heywood bootstrap fits), loading bias up to 6 MCSE", "docs/v1.6.0/WS_MI_NOTES.md"),
+    ("mi.route.r14.refused", "I08", "survey-design imputation (OWN-160-08)",
+     "C5 REVIEW: mean coverage 0.914 (z 3.70); every check must pass", "docs/v1.6.0/WS_MI_NOTES.md"),
+]
+LIMITS = [   # owner-decided limitations / scope (id, area, summary, decision)
+    ("SX160-KL-I04-MMRM-GEE", "MI pooled mixed models", "MMRM / GEE pooling after MI is not implemented: typed refusal "
+     "i04.pool.unsupported_model with the LMM / GLMM alternative (roadmap backlog)", "OWN-160-17"),
+    ("SX160-KL-I03-CATEGORICAL", "MI two-level imputation", "two-level imputation of ordinal / nominal variables with "
+     "more than two categories is refused (i03.multilevel_categorical) with alternatives; jomo not added",
+     "OWN-160-11"),
+    ("SX160-KL-R-BIFACTOR", "reliability", "omega hierarchical via Schmid-Leiman and exploratory bifactor only; "
+     "confirmatory bifactor refused with reason", "OWN-160-07"),
+    ("SX160-KL-F03-SMOOTHING", "EFA matrices", "consented smoothing is a sensitivity display only; KMO / Bartlett / EFA on "
+     "the smoothed matrix stay refused; no eigenvalue floor", "OWN-160-19"),
+    ("SX160-KL-EDU-NA", "Your analysis in R", "AMD validation, Statistical Screening (non-count), internal stability "
+     "summaries and R Console results keep NOT_AVAILABLE with reasons", "OWN-160-10"),
+    ("SX160-KL-PF018-GAPS", "Permanent Fixtures v0.18.0", "PF121, PF128 and PF130 have no fixture folder; present "
+     "campaigns lack per-campaign verifiers and acceptance addenda (CAMPAIGN_INVENTORY_v0180.csv); nothing fabricated",
+     "-"),
+]
+
+
+def q(rows: list[list[str]]) -> str:
+    buf = io.StringIO()
+    w = csv.writer(buf, quoting=csv.QUOTE_ALL, lineterminator="\n")
+    w.writerows(rows)
+    return buf.getvalue()
+
+
+def decisions() -> list[list[str]]:
+    text = (HERE / "OWNER_DECISIONS_CHAT.md").read_text(encoding="utf-8")
+    out = [["decision_id", "date", "kind", "decision", "status", "evidence", "qualification_pending"]]
+    date = ""
+    for line in text.splitlines():
+        m = re.match(r"^#.*?(\d{4}-\d{2}-\d{2})", line)
+        if m:
+            date = m.group(1)
+        m = re.match(r"^\| ((?:OWN|INT)-\d{3}-\d{2}) \| (.*) \|$", line)
+        if m:
+            did, body = m.groups()
+            kind = "OWNER_DECISION" if did.startswith("OWN") else "INTEGRATOR_DECISION"
+            status = "DECIDED" if kind == "OWNER_DECISION" else "PROPOSED_PENDING_OWNER_RATIFICATION"
+            out.append([did, date, kind, body.strip(), status,
+                        "docs/v1.6.0/OWNER_DECISIONS_CHAT.md", PENDING])
+    return out
+
+
+def defects() -> list[list[str]]:
+    out = [["id", "kind", "area", "summary", "evidence", "decision_ids", "status", "qualification_pending"]]
+    for rid, req, what, result, ev in OWN09:
+        out.append([rid, "CALIBRATION_REFUSAL", f"{req}: {what}", f"predeclared calibration failed ({result}); shipped "
+                    "as a typed refusal with the failed evidence attached", ev, "OWN-160-09", "ACCEPTED_DECISION",
+                    PENDING])
+    kp = (HERE / "KNOWN_ESTIMATOR_PROPERTIES.md").read_text(encoding="utf-8")
+    for line in kp.splitlines():
+        m = re.match(r"^\| (P4-[A-Z0-9-]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|", line)
+        if m:
+            pid, route, check, result = (x.strip() for x in m.groups())
+            out.append([pid, "KNOWN_ESTIMATOR_PROPERTY", route, f"{check}: {result}",
+                        "docs/v1.6.0/KNOWN_ESTIMATOR_PROPERTIES.md", "OWN-160-18", "DISCLOSED", PENDING])
+    for lid, area, summary, dec in LIMITS:
+        out.append([lid, "KNOWN_LIMITATION", area, summary, "docs/v1.6.0/RELEASE_NOTES_v1.6.0.md", dec,
+                    "DISCLOSED", PENDING])
+    return out
+
+
+def gates() -> list[list[str]]:
+    out = [["gate", "scope", "candidate_commit", "artifact_sha256", "evidence", "raw_status", "reviewer_disposition",
+            "qualification_pending"]]
+    for g, scope in GATES.items():
+        out.append([g, scope, PENDING, PENDING, PENDING, "NOT_RUN", PENDING, f"PENDING:{g}"])
+    return out
+
+
+def runs() -> list[list[str]]:
+    out = [["run_key", "scope", "kind", "tree_or_commit", "evidence_path", "raw_result", "status", "gate",
+            "qualification_pending", "notes"]]
+    for key, scope, tree, ev, res, note in DEV_RUNS:
+        out.append([key, scope, "DEVELOPER_SIDE (not candidate qualification)", tree, ev, res, "REVIEW_REQUIRED", "-",
+                    "none", f"never qualification evidence; {note}"])
+    for key, scope, g in QUAL_RUNS:
+        out.append([key, scope, "QUALIFICATION", PENDING, PENDING, PENDING, "NOT_RUN", g, f"PENDING:{key}", ""])
+    return out
+
+
+def traceability() -> list[list[str]]:
+    roster = list(csv.DictReader((HERE / "binding" / "ROUTE_ROSTER.csv").open(encoding="utf-8")))
+    nodes: dict[str, list[str]] = {}
+    for f in sorted((ROOT / "tests").glob("test_v160_*.py")):
+        for m in re.finditer(r"^def (test_([A-Z][0-9]{2})_\w*)\(", f.read_text(encoding="utf-8"), re.M):
+            nodes.setdefault(m.group(2), []).append(f"tests/{f.name}::{m.group(1)}")
+    out = [["route_id", "family_id", "scope", "planned_disposition", "refusal_or_flag_id", "workstream", "pf_campaign",
+            "test_node_ids", "gate", "qualification_pending"]]
+    for r in roster:
+        fam = r["family_id"]
+        t = nodes.get(fam, [])
+        out.append([r["route_id"], fam, r["scope"], r["planned_disposition"], r["refusal_or_flag_id"], r["workstream"],
+                    r["pf_campaign"], "; ".join(t) if t else "none named by family id (see the workstream notes)",
+                    "G1", PENDING])
+    return out
+
+
+FILES = {
+    f"decision_register_v{VERSION}.csv": decisions,
+    f"defect_register_v{VERSION}.csv": defects,
+    f"Gate_Register_v{VERSION}.csv": gates,
+    f"Run_Register_v{VERSION}.csv": runs,
+    f"requirements_traceability_v{VERSION}.csv": traceability,
+}
+
+
+def build() -> dict[str, str]:
+    return {name: q(fn()) for name, fn in FILES.items()}
+
+
+def main(argv: list[str]) -> int:
+    built = build()
+    if "--check" in argv:
+        bad = [n for n, t in built.items() if not (HERE / n).is_file() or (HERE / n).read_text(encoding="utf-8") != t]
+        print("registers up to date" if not bad else "differ: " + ", ".join(bad))
+        return 1 if bad else 0
+    for n, t in built.items():
+        (HERE / n).write_text(t, encoding="utf-8", newline="\n")
+        print(f"wrote {n}: {t.count(chr(10)) - 1} rows")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

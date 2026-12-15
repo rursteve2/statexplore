@@ -125,6 +125,9 @@ def cmd_hashes(b, a):
         if p is None:
             continue
         need(p.name == b['inputs'][key]['name'], f'{p.name} is not the predeclared {b["inputs"][key]["name"]}', 'ARCHIVE_HASH_MISMATCH')
+        if key == 'pf018':      # the assembled PF v0.18.0 (tools/pf018/build_pf018.py), pinned in f160_rules
+            need(R.sha(p) == R.PF018_SHA256, f'{p.name} is not the assembled PF v0.18.0 ({R.PF018_SHA256[:12]}...)',
+                 'ARCHIVE_HASH_MISMATCH')
         put(b, f'inputs.{key}.sha256', R.sha(p))
     with zipfile.ZipFile(a.portable) as z:
         for rel in [k for k in b['runtime'] if k != '_internal/statexplore/r/worker.R']:

@@ -33,6 +33,10 @@ SOURCE_ROOT = 'statexplore-1.6.0'
 ARCHIVES = {'source': 'statexplore-1.6.0-source.zip', 'portable': 'StatExplore-1.6.0-portable.zip',
             'kit': 'StatExplore-1.6.0-Acceptance-Kit.zip', 'ata': 'StatExplore-1.6.0-ATA-Pilot-Kit.zip',
             'pf018': 'StatExplore_Permanent_Fixtures_v0.18.0.zip', 'pf018_public': 'StatExplore_Permanent_Fixtures_v0.18.0.public-1.zip'}
+# PF v0.18.0 (tools/pf018/build_pf018.py, reproducible; pins tools/pf018/expected_zip.sha256 and
+# expected_public_zip.sha256): `bind_f160.py hashes --pf018` accepts only these bytes
+PF018_SHA256 = '606117b21798343dfcb1500d9f07a2e4c427eae78bebce9495fdf082ad6ba4d2'
+PF018_PUBLIC_SHA256 = '0b954b22e746c628551d168fe9ea59b388ab1548de2e078fadca6f120238c21e'
 # ancestry: the v1.5.1 build, the v1.5.0 build and v1.4.0 final must all be ancestors of the candidate build commit
 ANCESTORS = {'v1.5.1': '2d8f5fde6b77167f9be5a8b39fc6eef6650d5e15', 'v1.5.0': '241076d', 'v1.4.0': 'fa919a9'}
 SOURCE_PINS = {'src/statexplore/r/worker.R': 'd7fe1f46', 'r/packages.lock.json': '812edbf6'}   # prefixes; unchanged (hard constraint)
@@ -61,7 +65,8 @@ WS150 = ('mi', 'pool', 'teach', 'rcode', 'prec', 'carry', 'migui')            # 
 WS151 = ('mcar', 'routes', 'store', 'teach', 'kit', 'evid')                    # F151 rule (inherited, unchanged)
 # F160: the v1.6.0 workstreams. Longest names first where one is a prefix of another (infra2 before infra).
 WS160 = ('infra2', 'infra', 'rel', 'agree', 'efa', 'mixed', 'long', 'power', 'ifix', 'close', 'kit',
-         'med', 'mi', 'amd')                                                   # med / mi / amd: G / I / V, declared now
+         'med', 'mi', 'amd',                                                   # med / mi / amd: G / I / V, declared now
+         'integ2', 'prefreeze')                                                # integration round 2 / pre-freeze (2026-12-15)
 PENDING_WS160 = ('med', 'mi', 'amd')                                           # may be empty until merged (not a refusal)
 V150_STAGES = [f'v150_{w}' for w in WS150] + ['v150_other']
 V151_STAGES = [f'v151_{w}' for w in WS151] + ['v151_other']

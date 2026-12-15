@@ -1,7 +1,7 @@
 """Mixed-effects, marginal (mmrm) and GEE models of the Mixed & Longitudinal workspace (C48-C50)."""
 from __future__ import annotations
 
-from .common import RecordError, RecordView, begin, data_block, num, r_str, rvec_str
+from .common import RecordError, RecordView, begin, comment_text, data_block, num, r_str, rvec_str
 
 EX = "EXACT_EQUIVALENT"
 NA = "NOT_AVAILABLE"
@@ -18,12 +18,14 @@ def ROUTES(Route):
         Route("mixed.clmm", ("C49",), EX, lme_like, "C49"),
         Route("mixed.geepack", ("C50",), EX, lme_like, "C50",
               configurations="Gaussian / binary, exchangeable / AR(1) / independence / unstructured working correlation"),
-        Route("mixed.mblogit", ("C49",), NA, None, "C49",
-              reason="the multinomial mixed model (mclogit::mblogit, PQL) has no concise equivalent here; the Full "
-                     "reproducibility code is the exact route (listed for owner review)"),
-        Route("other.mixed_comparison", ("C48",), NA, None, "C48",
-              reason="a comparison of specifications runs several fits; open each fitted model for its own code, "
-                     "or use the Full reproducibility code of the comparison"),
+        # v1.6.0 (OWN-160-10): the two routes below were NOT_AVAILABLE in v1.5.x
+        Route("mixed.mblogit", ("C49",), EX, lme_like, "C49",
+              configurations="random intercept per participant, PQL (mclogit::mblogit), baseline category as recorded",
+              packages=("mclogit",)),
+        Route("other.mixed_comparison", ("C48",), EX, mixed_comparison, "C48",
+              configurations="time / random-effects / residual-structure / GEE working-correlation variants of a "
+                             "supported lme4 / nlme / glmer / clmm / geepack model; fit criteria and LR statistics "
+                             "(boundary-corrected p-values: Full reproducibility code)"),
     ]
 
 
@@ -45,7 +47,8 @@ def lme_like(rv: RecordView):
     title = {"lme4": "linear mixed model (lme4 / lmerTest)", "nlme": "linear mixed model with residual "
              "autocorrelation (nlme)", "mmrm": "marginal model with unstructured covariance (mmrm)",
              "glmer": "binary logistic mixed model (lme4::glmer)", "clmm": "ordinal mixed model (ordinal::clmm)",
-             "geepack": "GEE, population-average model (geepack)"}[eng]
+             "geepack": "GEE, population-average model (geepack)",
+             "mblogit": "multinomial logistic mixed model (mclogit::mblogit, PQL)"}[eng]
     s, nm = begin(rv, f"edu.mixed.{eng}", EX, title)
     used = [s_.outcome, s_.id] + ([s_.time] if s_.time else []) + ([s_.cluster] if s_.cluster else []) \
         + list(s_.predictors)
@@ -99,6 +102,15 @@ def lme_like(rv: RecordView):
     elif s_.family == "ordinal":
         s.add("Data", f"your_data$y <- droplevels(factor(as.character({D('your_data', s_.outcome)}), "
                       f"levels = {rvec_str(v.labels)}, ordered = TRUE))")
+        yname = "y"
+    elif s_.family == "multinomial":
+        ref = v.labels[0] if s_.reference is None else next(
+            (lb for c, lb in zip(v.codes, v.labels) if c == s_.reference or str(c) == str(s_.reference)
+             or (isinstance(s_.reference, (int, float)) and c == float(s_.reference))), None)
+        if not v.categorical or ref is None:
+            raise RecordError("the reference category of the multinomial outcome cannot be read from the record")
+        s.add("Data", f"your_data$y <- relevel(droplevels(factor(as.character({D('your_data', s_.outcome)}), "
+                      f"levels = {rvec_str(v.labels)})), ref = {r_str(ref)})   # baseline category {r_str(ref)}")
         yname = "y"
     elif s_.family != "gaussian":
         raise RecordError(f"outcome family {s_.family} has no concise route")
@@ -164,7 +176,8 @@ def lme_like(rv: RecordView):
             raise RecordError("this nlme random structure (uncorrelated slope / nested cluster) has no concise route")
         cor = {"ar1": "corAR1(form = ~ occasion | id)", "car1": "corCAR1(form = ~ time_num | id)",
                "independent": "NULL"}[s_.residual]
-        s.add("Fit", f"fit <- nlme::lme({yname} ~ {fixed}, random = {rnd}, correlation = nlme::{cor},",
+        cor = "NULL" if cor == "NULL" else f"nlme::{cor}"     # v1.6.0: independent residuals (comparison variant)
+        s.add("Fit", f"fit <- nlme::lme({yname} ~ {fixed}, random = {rnd}, correlation = {cor},",
               f"  data = your_data, method = {r_str(s_.method)}, control = nlme::lmeControl(msMaxIter = 200))")
         s.add("Results", "summary(fit)$tTable   # fixed effects (containment df)",
               "anova(fit, type = \"marginal\")   # Type III F tests", "fit$modelStruct$corStruct   # residual correlation")
@@ -192,6 +205,21 @@ def lme_like(rv: RecordView):
         s.add("Fit", f"fit <- ordinal::clmm({yname} ~ {fixed} + {re}, data = your_data, link = \"logit\", "
               f"nAGQ = {int(s_.nagq)})")
         s.add("Results", "summary(fit)   # cumulative log odds (conditional), thresholds, random-effect SD")
+    elif eng == "mblogit":
+        if s_.random != "intercept" or s_.cluster:
+            raise RecordError("the multinomial mixed model is fitted with a random intercept per participant only")
+        s.need("mclogit")
+        s.add("Fit", f"fit <- mclogit::mblogit({yname} ~ {fixed}, random = ~ 1 | id, data = your_data, "
+                     "method = \"PQL\")")
+        s.add("Results", "summary(fit)   # baseline-category logits (conditional on the random intercepts), Wald z",
+              f"b <- coef(fit); se <- sqrt(diag(vcov(fit))); z <- qnorm(1 - (1 - {conf}) / 2)",
+              "cbind(RRR = exp(b), lower = exp(b - z * se), upper = exp(b + z * se))   # relative risk ratios",
+              "fit$VarCov   # random-intercept (co)variances of the category contrasts")
+        s.add("Plot", "barplot(prop.table(table(your_data$y" + (", your_data$time_num" if s_.time else "")
+              + "), " + ("2" if s_.time else "NULL") + "), legend.text = TRUE)   # observed category shares")
+        s.explain("mclogit::mblogit(..., random = ~ 1 | id, method = \"PQL\")", "Baseline-category logit model with a "
+                  "random intercept per participant for each category contrast, estimated by penalized "
+                  "quasi-likelihood (an approximation; no likelihood, so no AIC or likelihood-ratio tests).")
     else:
         s.need("geepack")
         fam = "binomial()" if s_.family == "binomial" else "gaussian()"
@@ -210,4 +238,73 @@ def lme_like(rv: RecordView):
             if s_.time else "boxplot(fitted(fit))")
     s.meta["omitted"] = ("StatExplore's optimizer fallbacks (recorded with the result), trajectory plots and the "
                          "random-effects table (see Full reproducibility code)")
+    return s
+
+
+def mixed_comparison(rv: RecordView):
+    """v1.6.0 (OWN-160-10): the variants of 'Compare specifications' (analysis.mixed.compare_specs), each written with
+    the same code as its own fitted model (lme_like), then the fit criteria and the likelihood-ratio statistics."""
+    import re
+    from dataclasses import replace
+
+    from ...analysis.mixed import MixedSpec, comparison_pairs, comparison_variants
+
+    base_d, which = rv.inputs.get("base"), rv.inputs.get("which")
+    if not isinstance(base_d, dict) or which not in ("time", "random", "residual"):
+        raise RecordError("the compared base model or the comparison kind was not recorded")
+    base = MixedSpec.from_dict(base_d) if hasattr(MixedSpec, "from_dict") else MixedSpec(**{
+        k: v for k, v in base_d.items() if k in MixedSpec.__dataclass_fields__})
+    variants = comparison_variants(base, which)
+    pairs = comparison_pairs(base, which, variants)
+    gee = base.estimator == "gee"
+    s, nm = begin(rv, "edu.other.mixed_comparison", EX, f"comparison of {which} specifications")
+    first_data: list[str] | None = None
+    cols: list[str] = []
+    fits = []
+    for k, (label, v) in enumerate(variants, start=1):
+        sub = lme_like(replace(rv, inputs={**rv.inputs, "spec": v.to_dict()}))
+        s.need(*sub.packages)
+        for c in sub.meta.get("data_columns") or []:
+            if c not in cols:
+                cols.append(c)
+        sec = dict(sub.sections)
+        data = list(sec.get("Data") or [])
+        if first_data is None:
+            first_data = current = data
+            s.add("Data", *data)
+            s.meta.update({k2: sub.meta[k2] for k2 in ("data_file", "numeric_codes") if k2 in sub.meta})
+            s.data_note = sub.data_note
+        elif data != current:
+            current = data
+            s.add(f"Variant {k}: {comment_text(label, 60)}", "# this variant codes the data differently: read them "
+                  "again", *data)
+        fit = [re.sub(r"^fit <- ", f"fit{k} <- ", ln) for ln in sec.get("Fit") or []]
+        s.add(f"Variant {k}: {comment_text(label, 60)}", *fit)
+        fits.append((label, f"fit{k}"))
+    s.meta["data_columns"] = cols
+    lst = "list(" + ", ".join(f"{r_str(lb)} = {f}" for lb, f in fits) + ")"
+    if gee:
+        s.add("Comparison", f"fits <- {lst}",
+              "t(sapply(fits, function(f) geepack::QIC(f)[c(\"QIC\", \"QICu\", \"CIC\")]))   # lower QIC = better")
+        s.explain("geepack::QIC(fit)", "Quasi-likelihood criterion of each working correlation (GEE has no likelihood).")
+    else:
+        s.add("Comparison", f"fits <- {lst}",
+              "data.frame(logLik = sapply(fits, function(f) as.numeric(logLik(f))),",
+              "  parameters = sapply(fits, function(f) attr(logLik(f), \"df\")),",
+              "  AIC = sapply(fits, AIC), BIC = sapply(fits, BIC))   # lower AIC / BIC = better (same rows)")
+        lr = [p for p in pairs if p.get("kind") == "lr"]
+        if lr:
+            L = []
+            for p in lr:
+                a, b = p["a"] + 1, p["b"] + 1
+                L.append(f"LR <- 2 * (as.numeric(logLik(fit{b})) - as.numeric(logLik(fit{a})))   # "
+                         f"{comment_text(variants[p['a']][0], 40)} within {comment_text(variants[p['b']][0], 40)}")
+                L.append(f"c(LR = LR, df = attr(logLik(fit{b}), \"df\") - attr(logLik(fit{a}), \"df\"))")
+            s.add("Likelihood-ratio statistics", *L)
+        s.explain("2 * (logLik(larger) - logLik(smaller))", "Likelihood-ratio statistic of two nested variants fitted "
+                  "to the same rows. When a variance can be zero under the smaller model the reference distribution is "
+                  "a chi-square mixture; StatExplore's p-values with that reference are in the Full reproducibility "
+                  "code.")
+    s.meta["omitted"] = ("the boundary-corrected likelihood-ratio p-values, the per-variant diagnostics and the fitted-"
+                         "structure read-back (see Full reproducibility code)")
     return s

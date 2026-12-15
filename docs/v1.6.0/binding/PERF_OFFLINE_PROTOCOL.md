@@ -11,6 +11,44 @@ the affected run, recorded in the run manifest. Owner decisions in force:
 - OWN-160-03: owner-attended idle machine, never unattended.
 - OWN-160-01: publication after green gates.
 
+## Revision 1 — 2026-12-15 (PERF-REV-1, owner decision OWN-160-20)
+
+Dated revision made and committed **before any v1.6.0 candidate measurement** (no frozen candidate exists yet; no
+calibration or timing run of the candidate has been made). It is machine-readable in
+`tools/perf_protocol_v160_rev1.json` (id `PERF-REV-1`); the matched harness records it in `session.json`
+(`init --protocol-revision tools/perf_protocol_v160_rev1.json`, which refuses a session that differs from it) and the
+new-workload driver records it in every session manifest (`protocol_revision`, `protocol_revision_sha256`). The
+original text below stays as pre-registered; where it differs, this revision governs.
+
+1. **Matched session (A1, A4) — unchanged in substance, sizing pinned.** Full four-version comparison: v1.4.0, v1.5.0,
+   v1.5.1 and the frozen v1.6.0 candidate (labels `v140`, `v150`, `v151`, `v160`; candidate `v160`, primary `v151`).
+   **2 warm-ups + 20 measured repeats** per artifact, seeded random order per repetition (seed 20261214), whole
+   repetitions per block, **7 repetitions per block = 3 attended blocks (7 / 7 / 6)**, attempt cap 30. The two warm-ups
+   per artifact at the start of every block are part of the plan (8 warm-up runs per block), so the attended estimate is
+   ~7.3 h (3 blocks of ~2.2–2.5 h at the measured 4.2 min/run), not the 5.6 h stated in A4. Thresholds, workloads,
+   metrics and the LOADED rule are unchanged.
+2. **New-only workloads (A7) — 5 timed repeats.** Workloads that are not shared across versions (all A7 workloads: the
+   inherited F151 MI-W01..W10 / TE-W01..W03 and the v1.6.0 table) are calibrated with 2 warm-ups + 5 repeats (unchanged)
+   and **timed with 2 warm-ups + 5 repeats** (was 2 + 10). MI-W03 keeps its F151 per-variant protocol (1 run, no
+   warm-up). Justification: these workloads have no predecessor, so no paired regression test is computed; their result
+   is a budget check of every valid sample against the calibration-derived budget and the absolute ceilings, which is a
+   per-sample (maximum) criterion, not an estimate of a median difference. Five timed samples on top of five calibration
+   samples give ten samples per variant against the ceilings; doubling them would add ~4–5 owner-attended hours without
+   changing any decision rule. Protocol 11's 20-repeat minimum applies to the common (compared) workloads, which keep
+   2 + 20.
+3. **ME-W01 enabled (A7 table addition).** ME-W01 | Multilevel mediation 1-1-1 (M01–M05; Multilevel Mediation &
+   Moderation workspace, fixed a and b paths) | n = 5,000 in 200 clusters; (a) cluster bootstrap B = 2,000,
+   (b) independent Monte Carlo R = 20,000. Same calibration (2 + 5) and timing (2 + 5) protocols, budget rule, absolute
+   ceilings and 2.5 h session cap as the other new workloads. Random a / b paths are not offered (OWN-160-09) and are not
+   part of the workload. Config: `tools/perf_newwl_v160_config.json` ME-W01 `status ENABLED`,
+   `protocol_revision "PERF-REV-1 (2026-12-15)"`.
+4. **PW-W01 precision half-width 0.015 (pre-measurement driver parameter).** The adaptive-cap variant
+   `PW-W01/adaptive_cap` uses an MC precision half-width of 0.015 (the kit's first value 0.02 stopped at 1,800
+   replicates, below the 2,000 cap the A7 row names). It was fixed in the driver before any candidate measurement and is
+   recorded here; it is a workload parameter, not a threshold.
+5. **Totals.** Matched ~7.3 h in 3 blocks + new workloads (calibration + timing at 2 + 5) ~4–5 h in ~2 blocks: about
+   11–12 h in ~5 owner-attended idle blocks (OWN-160-20). Session cap per new-workload session stays 2.5 h.
+
 ## Part A — matched performance
 
 ### A1. Artifacts
