@@ -1,0 +1,218 @@
+[
+  {
+    "id": "exr.V01.delta",
+    "type": "worked_numeric",
+    "objective": "Compute an AIC difference.",
+    "lessons": [
+      "method.V01"
+    ],
+    "mode": "numeric",
+    "prompt": "Two candidates on the same rows: logLik -340.0 with 8 parameters and -336.5 with 10 parameters. By how many AIC units is the second better (positive) or worse (negative)? (one decimal)",
+    "answer": 3.0,
+    "tolerance": 0.06,
+    "r_check": "a1 <- -2 * -340.0 + 2 * 8; a2 <- -2 * -336.5 + 2 * 10\nc(answer = round(a1 - a2, 1))",
+    "hint": "AIC = -2 logLik + 2 k; smaller is better.",
+    "rationale": "696 - 693 = 3: the second has the smaller AIC by 3 units."
+  },
+  {
+    "id": "exr.V01.reml",
+    "type": "concept_quiz",
+    "objective": "Choose the estimation method of a roster.",
+    "lessons": [
+      "method.V01"
+    ],
+    "mode": "choice",
+    "prompt": "Your roster compares linear and quadratic growth, each with a random intercept or a random slope. Which estimation method allows ranking all four by AIC?",
+    "options": [
+      "REML",
+      "ML",
+      "Either: AIC does not depend on the method",
+      "Neither: growth forms cannot be compared"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: REML likelihoods are comparable only with identical fixed parts (v01.amd.reml_fixed).",
+      "Correct: ML likelihoods compare different fixed parts.",
+      "No: the REML likelihood removes the fixed effects, so its value depends on the fixed part.",
+      "No: they can, by ML on the same rows."
+    ],
+    "rationale": "Linear and quadratic growth differ in their fixed part."
+  },
+  {
+    "id": "exr.V01.selection",
+    "type": "spot_mistake",
+    "objective": "Interpret a selected model.",
+    "lessons": [
+      "method.V01"
+    ],
+    "mode": "choice",
+    "prompt": "The search selected the model with a time x treatment interaction (smallest AIC). Which report is justified?",
+    "options": [
+      "The interaction is confirmed (p = 0.01 in the selected model).",
+      "Among the declared candidates the interaction model had the smallest AIC; this exploratory finding needs confirmation.",
+      "Treatment causes a faster improvement.",
+      "The other candidates are wrong."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: post-selection p values are optimistic.",
+      "Correct.",
+      "No: no causal claim from a data-selected model (v04.causal_claim).",
+      "No: AIC ranks support within the roster; it does not reject models."
+    ],
+    "rationale": "Selection is exploration; confirmation needs new data."
+  },
+  {
+    "id": "exr.V02.units",
+    "type": "worked_numeric",
+    "objective": "Count units per part.",
+    "lessons": [
+      "method.V02"
+    ],
+    "mode": "numeric",
+    "prompt": "60 clinics, grouped 4-fold cross-validation for new clinics: how many clinics are held out in each part?",
+    "answer": 15.0,
+    "tolerance": 0.01,
+    "r_check": "c(answer = 60 / 4)",
+    "hint": "Units, not rows, are assigned to folds.",
+    "rationale": "60 / 4 = 15 clinics with all their rows."
+  },
+  {
+    "id": "exr.V02.marginal",
+    "type": "worked_numeric",
+    "objective": "Compute a marginal probability for a new cluster.",
+    "lessons": [
+      "method.V02"
+    ],
+    "mode": "numeric",
+    "prompt": "A random-intercept logistic model has fixed part -2 for a patient profile and random-intercept SD 1. What is the marginal event probability for a patient of a NEW clinic (three decimals)?",
+    "answer": 0.155,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round(integrate(function(u) plogis(-2 + u) * dnorm(u, 0, 1), -Inf, Inf, rel.tol = 1e-12)$value, 3))",
+    "hint": "Average plogis(-2 + u) over u ~ N(0, 1).",
+    "rationale": "0.155, larger than plogis(-2) = 0.119: the average of a curved function is not the function of the average."
+  },
+  {
+    "id": "exr.V02.leakage",
+    "type": "identify_design",
+    "objective": "Recognise leakage.",
+    "lessons": [
+      "method.V02"
+    ],
+    "mode": "choice",
+    "prompt": "Rows of 30 patients (6 visits each) are split at random into 5 folds. What does the result estimate?",
+    "options": [
+      "Prediction for new patients",
+      "Prediction for new visits of patients partly seen in training (optimistic for new patients)",
+      "The causal effect of the predictors",
+      "Nothing: random splits are always invalid"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: test patients' other visits were in training (v02.cv.leakage).",
+      "Correct.",
+      "No.",
+      "No: a row split answers a different question; it must not be labelled as new-patient prediction."
+    ],
+    "rationale": "Hold out whole patients for new-patient prediction."
+  },
+  {
+    "id": "exr.V02.forecast",
+    "type": "concept_quiz",
+    "objective": "Set up a forecast split.",
+    "lessons": [
+      "method.V02"
+    ],
+    "mode": "choice",
+    "prompt": "Visits at months 0-5; origin 4. Which rows train the model for the part that tests months 4 and 5?",
+    "options": [
+      "All rows",
+      "Rows before month 4",
+      "Rows of other patients only",
+      "Months 4 and 5"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the future would leak into training.",
+      "Correct: training history only.",
+      "No: known patients keep their own earlier rows.",
+      "No."
+    ],
+    "rationale": "Forward chaining trains on rows before the origin."
+  },
+  {
+    "id": "exr.V03.z",
+    "type": "worked_numeric",
+    "objective": "Standardize a held-out value with training parameters.",
+    "lessons": [
+      "method.V03"
+    ],
+    "mode": "numeric",
+    "prompt": "Training values 10, 12, 14; held-out value 16. Its training-only z score (two decimals)?",
+    "answer": 2.0,
+    "tolerance": 0.006,
+    "r_check": "x <- c(10, 12, 14)\nc(answer = round((16 - mean(x)) / sd(x), 2))",
+    "hint": "Use the training mean and SD only.",
+    "rationale": "(16 - 12) / 2 = 2."
+  },
+  {
+    "id": "exr.V03.categorical",
+    "type": "concept_quiz",
+    "objective": "Know the categorical ignore= leak.",
+    "lessons": [
+      "method.V03"
+    ],
+    "mode": "choice",
+    "prompt": "Why is training-only imputation of a 3-category variable refused?",
+    "options": [
+      "mice cannot impute categories",
+      "mice's polyreg / polr fit on the ignored (held-out) rows too, so held-out values change the training imputations",
+      "Categories cannot be missing at random",
+      "Because pmm is better"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No.",
+      "Correct (V15-PF12, PF126; v03.mi.ignore_categorical_leak).",
+      "No.",
+      "No."
+    ],
+    "rationale": "Only methods proven isolated under ignore= are offered."
+  },
+  {
+    "id": "exr.V03.mask",
+    "type": "concept_quiz",
+    "objective": "Why held-out outcomes are masked.",
+    "lessons": [
+      "method.V03"
+    ],
+    "mode": "choice",
+    "prompt": "When imputing a held-out patient's missing predictor inside a validation part, may the patient's observed outcome be used?",
+    "options": [
+      "Yes, it is observed",
+      "No: the imputed predictor would carry the outcome it is used to predict",
+      "Only with pmm",
+      "Only for training rows"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No.",
+      "Correct: held-out outcomes are masked before imputation.",
+      "No.",
+      "Training rows may use their own outcomes; held-out rows may not."
+    ],
+    "rationale": "Otherwise the prediction partly reads its own target."
+  }
+]

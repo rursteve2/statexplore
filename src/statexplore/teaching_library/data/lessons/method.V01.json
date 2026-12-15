@@ -1,0 +1,235 @@
+{
+  "id": "method.V01",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Structured model discovery: a declared roster of mixed / longitudinal candidates, ranked within one likelihood",
+  "summary": "Fit a declared roster of structured mixed or longitudinal models (random-effect structures, growth forms, residual covariance structures, Poisson / NB2 counts) on the same rows, rank them by AIC or BIC within one likelihood, and treat the selected model as exploratory: selection is not inference.",
+  "matrix_ids": [
+    "V01",
+    "V04"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "amd:structured_search",
+    "amd:structured_search.growth",
+    "amd:structured_search.guided",
+    "amd:transfer"
+  ],
+  "options": {
+    "amd:structured_search": "Structured Model Discovery workspace: the roster is the product of the declared axes, fitted in that order (index from 1); refused and failed candidates stay listed.",
+    "amd:structured_search.growth": "Growth roster (Gaussian): growth forms (linear, centred quadratic, continuous piecewise) x random parts x residual covariance structures; lme4 for random parts, mmrm for marginal residual structures - never ranked against each other.",
+    "amd:structured_search.guided": "Guided roster: outcome families (Poisson and NB2 counts together, else one family) x random-effect structures over one subject factor; Laplace approximation for GLMMs.",
+    "amd:transfer": "Transfer of one candidate to the Structured Mixed Models or Longitudinal Growth & Covariance builder after confirmation; the builder must reproduce the identical model, otherwise v04.hidden_fallback; a changed data view makes the search stale (v04.stale_fit)."
+  },
+  "synonyms": [
+    "automated model discovery",
+    "model selection",
+    "AIC ranking",
+    "random-effect structure selection",
+    "covariance structure selection",
+    "model search"
+  ],
+  "browse": {
+    "objective": [
+      "model_selection",
+      "repeated_change"
+    ],
+    "variables": [
+      "continuous",
+      "count",
+      "binary",
+      "ordinal",
+      "time"
+    ],
+    "design": [
+      "longitudinal",
+      "clustered",
+      "repeated_measures"
+    ],
+    "family": "Model selection and validation"
+  },
+  "facts": {
+    "estimand": "Not a population parameter: the search reports which declared candidate has the smallest information criterion on these rows, and every candidate's log-likelihood, number of parameters, AIC and BIC.",
+    "null": "not applicable: an information-criterion ranking tests no hypothesis",
+    "statistic": "AIC = -2 logLik + 2 k and BIC = -2 logLik + log(n) k, taken from the fitted objects (k = every likelihood parameter).",
+    "interval": "not applicable: the ranking has no interval; the selected model's own intervals are optimistic after selection (post-selection inference)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Which of a few declared models describes the repeated measurements best on these data? In the example the quadratic growth curve with a random slope has the smallest AIC ({{aic_best}}); the next candidate is {{delta_second}} AIC units worse."
+      },
+      {
+        "id": "exploratory",
+        "heading": "Selection is exploration",
+        "text": "A model chosen because it fitted these data best looks better than it will on new data. Its p values and confidence intervals are optimistic; report it as exploratory and check it on new data or with validation that repeats the search."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A smaller AIC is not a significance test and says nothing causal (v04.causal_claim). The search never deletes terms or simplifies a failing model by itself (v01.amd.auto_alter)."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "roster",
+        "heading": "The roster",
+        "text": "You declare the axes (growth forms, random parts, residual structures, families); the roster is their product in that order, so the same declaration always gives the same candidates and indices. A candidate the structured route refuses (for example a random intercept with unstructured residuals, l08.resid.unidentified_combo) is listed with its id and counted, never replaced."
+      },
+      {
+        "id": "same_likelihood",
+        "heading": "Compare like with like",
+        "text": "Information criteria compare models only within one likelihood: the same engine group (lme4, mmrm, nlme, ordinal), approximation and estimation method, on identical rows. A roster mixing lme4 random effects with mmrm residual structures is refused before fitting (v01.amd.incompatible_likelihood); split it into two searches."
+      },
+      {
+        "id": "ml_reml",
+        "heading": "ML or REML",
+        "text": "REML log-likelihoods are comparable only when the fixed part is identical; a roster whose candidates differ in fixed terms (for example linear vs quadratic growth) must use ML (v01.amd.reml_fixed). GLMMs are always ML with a named approximation."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "post_selection",
+        "heading": "Post-selection inference",
+        "text": "Conditional on being selected, a model's estimates are biased away from zero and its nominal intervals under-cover (Berk et al. 2013). Honest assessment repeats the whole selection inside every training part of a grouped validation (whole selection pipeline); validating only the selected model is a conditional assessment."
+      },
+      {
+        "id": "weights",
+        "heading": "Akaike weights",
+        "text": "exp(-delta_i / 2) normalised over the roster is a relative support for candidate i within this roster ({{weight_best}} for the best candidate here); it is not a probability that the model is true, and it changes when the roster changes."
+      },
+      {
+        "id": "transfer",
+        "heading": "Transfer",
+        "text": "Transferring a candidate loads the exact stored model into its builder after your confirmation; the builder must reproduce the identical model (else v04.hidden_fallback), and a search whose data view changed is refused as stale (v04.stale_fit). The search record stays unchanged."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Candidates M_1..M_J with maximised log-likelihood l_j on the same n rows and k_j likelihood parameters."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "AIC_j estimates -2 times the expected out-of-sample log-likelihood of M_j up to a constant (Akaike 1974); the search reports argmin_j AIC_j with exact ties broken by the lower index."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "AIC_j = -2 l_j + 2 k_j; BIC_j = -2 l_j + log(n) k_j; delta_j = AIC_j - min AIC; w_j = exp(-delta_j / 2) / sum_i exp(-delta_i / 2)."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Four candidates fitted to the same 240 rows: logLik (-383.25, -338.0, -379.65, -330.15) with k = (6, 8, 7, 9) parameters.",
+    "r_check": "ll <- c(-383.25, -338.0, -379.65, -330.15); k <- c(6, 8, 7, 9)\naic <- -2 * ll + 2 * k; d <- aic - min(aic); w <- exp(-d / 2) / sum(exp(-d / 2))\nc(aic_best = min(aic), delta_second = sort(d)[2], weight_best = max(w))",
+    "values": {
+      "aic_best": 678.3,
+      "delta_second": 13.700000000000045,
+      "weight_best": 0.9989416655655341
+    },
+    "text": "Best AIC {{aic_best}}; the second candidate is {{delta_second}} units worse; Akaike weight of the best {{weight_best}}."
+  },
+  "assumptions": [
+    "Every candidate is fitted to the same rows with the same likelihood (engine, approximation, method).",
+    "The roster is declared before looking at the results; the declared order defines ties.",
+    "Each candidate's own model assumptions (normal random effects, declared residual structure, family)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.V02",
+      "when": "Assess the selected model (or the whole selection procedure) on held-out subjects or later times."
+    },
+    {
+      "lesson": "method.L07",
+      "when": "Fit one prespecified growth model."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Rank an lme4 random-slope model against an mmrm unstructured model by AIC.",
+      "right": "Rank within one engine and likelihood; run two searches.",
+      "why": "Different likelihood bases (v01.amd.incompatible_likelihood)."
+    },
+    {
+      "wrong": "Compare linear and quadratic growth by REML AIC.",
+      "right": "Use ML when fixed parts differ.",
+      "why": "REML likelihoods differ in their fixed-effect basis (v01.amd.reml_fixed)."
+    },
+    {
+      "wrong": "Report the selected model's p values as confirmatory evidence.",
+      "right": "Report the selection as exploratory and validate it.",
+      "why": "Post-selection p values are optimistic."
+    }
+  ],
+  "limitations": [
+    "Only the declared roster is searched; there is no stepwise term deletion.",
+    "Information criteria rank; they do not test.",
+    "GLMM candidates use the Laplace approximation."
+  ],
+  "inputs": [
+    "outcome; subject / cluster factor; optional time with units; covariates; declared roster axes; ML or REML; AIC or BIC"
+  ],
+  "outputs": [
+    "Search roster",
+    "Ranking",
+    "Search record",
+    "Limitations"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.V01.delta",
+    "exr.V01.reml",
+    "exr.V01.selection"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The declared roster (axes, order) and how many candidates were fitted, failed or refused",
+      "Estimation method, approximation and engine; the rule (AIC or BIC) and ties",
+      "The analysed rows (n, the same for every candidate)",
+      "That the selection is exploratory"
+    ],
+    "examples": {
+      "apa7": "Among the declared candidates fitted by ML to the same rows, the quadratic growth model with a random slope had the smallest AIC ({{aic_best}}; next best +{{delta_second}}); the selection was exploratory.",
+      "clinical": "Exploratory model search (ML, same rows): best AIC {{aic_best}}, runner-up {{delta_second}} AIC units higher; to be confirmed in independent data.",
+      "general": "Roster search: minimum AIC {{aic_best}}, second {{delta_second}} higher (exploratory)."
+    },
+    "not_to_write": [
+      "'The search proved that time has a quadratic effect.'",
+      "'AIC showed the treatment effect is significant.'"
+    ]
+  },
+  "valid_cases": [
+    "Choosing a random-effect structure for a growth model",
+    "Comparing Poisson and NB2 random-intercept count models",
+    "Choosing among residual covariance structures of a marginal model (one engine)"
+  ],
+  "invalid_cases": [
+    "Ranking lme4 and mmrm candidates together (refused)",
+    "REML comparison of different fixed parts (refused)",
+    "Automatic term deletion (refused)"
+  ],
+  "tests": [
+    "tests/test_v160_amd_search.py::test_V01_growth_roster_matches_native_ranking",
+    "tests/test_v160_amd_search.py::test_V01_refuse_cross_engine_ranking_before_any_fit",
+    "tests/test_v160_amd_teach.py::test_T01_lesson_numeric_examples_match_independent_numpy"
+  ],
+  "references": [
+    "akaike_1974_ic",
+    "burnham_anderson_2002_ms",
+    "berk_2013_posi",
+    "bates_2015_lme4",
+    "mmrm_pkg"
+  ],
+  "reviewed": "2026-12-15"
+}

@@ -182,6 +182,9 @@ def routes_for_result(result: Any) -> list[str]:
         return _mixed_structured_routes(kind, inputs)
     if kind == "mixed_longitudinal" and isinstance(inputs.get("model"), dict):   # v1.6.0 (F) workspace result
         return _mixed_longitudinal_routes(inputs)
+    if kind in ("amd_structured_search", "amd_structured_validation"):   # v1.6.0 (V): structured model discovery
+        from ..discovery.amd16_cv import result_routes
+        return result_routes(kind, inputs)
     if kind in BY_KEY:
         out = [f"registry:{kind}"]
         opts = inputs.get("options") or {}

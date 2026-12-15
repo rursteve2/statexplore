@@ -2228,5 +2228,54 @@
     "see": [
       "method.L08"
     ]
+  },
+  {
+    "term": "Grouped cross-validation",
+    "definition": "Cross-validation in which all rows of a grouping unit (subject, cluster) are held out together, estimating prediction for new units.",
+    "synonyms": [
+      "leave-cluster-out cross-validation"
+    ],
+    "see": [
+      "method.V02"
+    ]
+  },
+  {
+    "term": "Forward chaining",
+    "definition": "Time-ordered validation: each part trains on rows before a forecast origin and tests later rows.",
+    "synonyms": [
+      "rolling origin"
+    ],
+    "see": [
+      "method.V02"
+    ]
+  },
+  {
+    "term": "Data leakage",
+    "definition": "Information from held-out data reaching the training of a model or its preprocessing, which makes validation optimistic.",
+    "synonyms": [
+      "leakage"
+    ],
+    "see": [
+      "method.V03",
+      "method.V02"
+    ]
+  },
+  {
+    "term": "Post-selection inference",
+    "definition": "Inference about a model chosen from the same data; nominal p values and intervals are optimistic unless the selection is accounted for.",
+    "synonyms": [
+      "selective inference"
+    ],
+    "see": [
+      "method.V01"
+    ]
+  },
+  {
+    "term": "Akaike weight",
+    "definition": "exp(-delta AIC / 2) normalised over a roster: relative support within that roster, not a probability that a model is true.",
+    "synonyms": [],
+    "see": [
+      "method.V01"
+    ]
   }
 ]

@@ -1,0 +1,215 @@
+{
+  "id": "method.V03",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Training-only preprocessing and imputation inside validation parts",
+  "summary": "Standardization, factor scores and multiple imputation are learned on each training part only and applied unchanged to its held-out rows; held-out outcomes are masked; changing held-out data leaves every training artefact identical.",
+  "matrix_ids": [
+    "V03"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "amd:validation.train_only"
+  ],
+  "options": {
+    "amd:validation.train_only": "Inside every part: imputation (mice pmm / norm with ignore = held-out rows, held-out outcomes masked), then z-scores / centring with training means and SDs and one-factor ML scores with training weights; categorical imputation refused (v03.mi.ignore_categorical_leak); selection with MI refused (mi.route.r18.refused)."
+  },
+  "synonyms": [
+    "data leakage",
+    "nested preprocessing",
+    "training-only imputation",
+    "imputation inside cross-validation"
+  ],
+  "browse": {
+    "objective": [
+      "validation",
+      "missing_data"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "clustered",
+      "longitudinal"
+    ],
+    "family": "Model selection and validation"
+  },
+  "facts": {
+    "estimand": "The same held-out prediction error as method.V02, for the whole pipeline including preprocessing and imputation.",
+    "null": "not applicable: no hypothesis is tested",
+    "statistic": "Held-out metrics of method.V02; predictions averaged over the m imputations on the response scale.",
+    "interval": "not applicable: descriptive part metrics only"
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How to standardize, score or impute without letting the test data help the model. A held-out value of 10 standardized with the training mean {{train_mean}} becomes {{z_train}}; with the mean and SD of all rows it would be {{z_leaky}}."
+      },
+      {
+        "id": "rule",
+        "heading": "The rule",
+        "text": "Everything the model learns - means, SDs, factor weights, imputation models - comes from the training part only, and is then applied to the held-out rows."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Training-only imputation still assumes data missing at random, which the data cannot verify."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "order",
+        "heading": "Order inside a part",
+        "text": "Imputation first (pmm or norm with mice's ignore = the held-out rows, so the imputation model is fitted on training rows only; held-out outcomes are masked so they never help impute their own predictors), then z-scores / centring and factor scores with training parameters."
+      },
+      {
+        "id": "declare",
+        "heading": "Declare what is learned",
+        "text": "A model variable that was standardized, centred or factor-scored on all rows is refused unless you declare it for re-derivation inside the parts (v03.preprocess.full_data_learned)."
+      },
+      {
+        "id": "categorical",
+        "heading": "Categorical imputation",
+        "text": "mice's polr / polyreg methods fit on ignored rows, so held-out values change the training imputations; categorical imputation targets are refused (v03.mi.ignore_categorical_leak)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "perturbation",
+        "heading": "Perturbation control",
+        "text": "Changing only the held-out outcomes or covariates must leave every training artefact bit-identical (parameters, training imputations, fitted estimates); the application stores them as exact hexadecimal numbers and the tests compare them."
+      },
+      {
+        "id": "selection",
+        "heading": "No selection with MI",
+        "text": "Selecting models on multiply imputed training data has no verified pooled methodology; it is refused (mi.route.r18.refused). Validate a fixed candidate with training-only imputation instead."
+      },
+      {
+        "id": "factor",
+        "heading": "Factor scores",
+        "text": "One-factor ML (factanal on the training correlation matrix, sign: positive loading sum) with regression weights W = Sigma^-1 Lambda applied to items standardized with training means and SDs."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Training rows R_k and test rows T_k; a preprocessing map phi_theta with parameters theta learned from rows R_k."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Err of the pipeline (phi, model) for new units: theta_k = theta(R_k) and the model fit depend on R_k only."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "z_i = (x_i - mean_{R_k} x) / sd_{R_k} x for i in T_k; factor score s_i = sum_j W_j (x_ij - m_j) / s_j with W = (Lambda Lambda' + Psi)^-1 Lambda from R_k."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Training values 2, 4, 6, 8; held-out value 10.",
+    "r_check": "x <- c(2, 4, 6, 8); a <- c(x, 10)\nc(train_mean = mean(x), z_train = (10 - mean(x)) / sd(x), z_leaky = (10 - mean(a)) / sd(a))",
+    "values": {
+      "train_mean": 5.0,
+      "z_train": 1.9364916731037085,
+      "z_leaky": 1.2649110640673518
+    },
+    "text": "Training mean {{train_mean}}; held-out z {{z_train}} (training-only) vs {{z_leaky}} (leaky)."
+  },
+  "assumptions": [
+    "Missing at random given the imputation model (not verifiable).",
+    "Imputation targets are continuous (pmm / norm).",
+    "The declared preprocessing is part of the model."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.V02",
+      "when": "Validation without preprocessing or imputation."
+    },
+    {
+      "lesson": "mi.MI01",
+      "when": "Multiple imputation for inference on one model."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Standardize all rows, then cross-validate.",
+      "right": "Learn the mean and SD inside each training part.",
+      "why": "The held-out rows shaped the training data."
+    },
+    {
+      "wrong": "Impute the whole data set including held-out outcomes, then cross-validate.",
+      "right": "Impute inside parts with held-out outcomes masked.",
+      "why": "Held-out outcomes would inform the predictors."
+    },
+    {
+      "wrong": "Choose the best model per imputed data set and average AIC.",
+      "right": "Validate a fixed candidate.",
+      "why": "No verified pooled selection (mi.route.r18.refused)."
+    }
+  ],
+  "limitations": [
+    "Continuous imputation targets only (pmm / norm).",
+    "One-factor scores only.",
+    "No selection pipeline with imputation."
+  ],
+  "inputs": [
+    "a validation (method.V02) plus variables to standardize, a factor-score variable with its items, imputation targets, method and m"
+  ],
+  "outputs": [
+    "Held-out metrics",
+    "Parts (training artefacts per part and imputation)"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.V03.z",
+    "exr.V03.categorical",
+    "exr.V03.mask"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Which variables were standardized, scored or imputed inside the parts, with methods and m",
+      "That held-out outcomes were masked",
+      "Rows excluded and why"
+    ],
+    "examples": {
+      "apa7": "Standardization (training mean {{train_mean}}) and imputation were learned within each training fold; a held-out value of 10 corresponded to z = {{z_train}}.",
+      "clinical": "All preprocessing was learned within training folds (training mean {{train_mean}}; held-out z {{z_train}}).",
+      "general": "Training-only preprocessing (mean {{train_mean}}, held-out z {{z_train}})."
+    },
+    "not_to_write": [
+      "'Data were standardized and imputed before cross-validation.'"
+    ]
+  },
+  "valid_cases": [
+    "Validation with incomplete continuous predictors",
+    "A questionnaire factor score as a predictor"
+  ],
+  "invalid_cases": [
+    "Categorical imputation targets (refused)",
+    "Model selection with MI (refused)",
+    "Predictors standardized on all rows and not re-derived (refused)"
+  ],
+  "tests": [
+    "tests/test_v160_amd_leakage.py::test_V03_training_artefacts_identical_under_heldout_perturbation",
+    "tests/test_v160_amd_leakage.py::test_V03_red_control_full_data_scaling_leaks",
+    "tests/test_v160_amd_teach.py::test_T01_lesson_numeric_examples_match_independent_numpy"
+  ],
+  "references": [
+    "vanbuuren_2018",
+    "vanbuuren_2011_mice",
+    "hastie_2009",
+    "varma_simon_2006"
+  ],
+  "reviewed": "2026-12-15"
+}
