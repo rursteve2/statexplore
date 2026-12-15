@@ -12,7 +12,7 @@ Structures (one row per observation; row order is part of the contract):
 | structure | units | row order |
 |---|---|---|
 | `two_level` | level-2 units j = 1..J (clusters or participants); arms by position: units 1..J0 control (trt = 0), J0+1..J treatment | j, then occasion t (or within-cluster index) |
-| `three_level` | sites k = 1..K, C clusters per site, observations per cluster; treatment assigned at level 3 (sites, by position) or level 2 (clusters, by position over the global cluster index) | k, j, i |
+| `three_level` | sites k = 1..K (`sites`), C clusters per site (`clusters_per_site`), observations per cluster; treatment assigned at level 3 (sites, by position) or level 2 (clusters, by position over the global cluster index) | k, j, i |
 | `crossed` | subjects s = 1..S (treatment at subject level by position) fully crossed with items b = 1..B, R replicates per cell | s, b, r |
 
 Cluster sizes: a declared list cycled over the level-2 units (deterministic; identical in every replicate). Time: a
@@ -127,6 +127,15 @@ oblimin for m > 1). Criteria per replicate: converged, Heywood (uniqueness <= 0.
 Tucker congruence after sign/permutation alignment >= 0.95 for every factor (recovery), max |Phi error|, parallel
 analysis (95th percentile, 100 sims) retention == m. P(recovery) with Wilson interval, failure and Heywood counts.
 A respondents-per-item rule is refused (`p05.universal_ratio`).
+
+P05 draw order per replicate (stream i as in 1.1): `Z <- matrix(rnorm(n * p), n, p) %*% chol(Sigma)`, Sigma = Lambda Phi
+Lambda' + diag(1 - h^2); ordinal items: y = 1 + #{k: z > tau_k} per column; then (continuous designs with PA) B null
+datasets `matrix(rnorm(n * p), n, p)` in order b = 1..B. Matrix: Pearson (continuous) or psych::polychoric (ordinal);
+non-PD / non-finite -> `failed:non_pd`; fit psych::fa(R, nfactors = m, n.obs = n, fm, rotate); error ->
+`failed:error`; Heywood -> `failed:heywood`; a convergence warning -> `failed:nonconvergence`. Alignment: the
+permutation maximising the summed |Tucker congruence|, signs from the congruences. Dataset identity h1 = sum(X *
+seq_along(X)) (17 digits). PA here: B = 100 default, multivariate-normal null, PCA eigenvalues (planning
+simplification of F05, labelled); ordinal designs report no retention.
 
 ## 2. Status
 
