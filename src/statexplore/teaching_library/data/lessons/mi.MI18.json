@@ -1,0 +1,214 @@
+{
+  "id": "mi.MI18",
+  "version": 1,
+  "kind": "mi",
+  "status": "supported",
+  "title": "Design-aware MI: clusters, mixed models, scores, reliability, factors and surveys",
+  "summary": "Two-level imputation (mice 2l methods), pooled mixed-model fixed effects, item imputation with scoring per completed dataset, bounded coefficients pooled on a transformed scale, factor analysis after MI, and the labelled survey-design feasibility route - with their refusals.",
+  "matrix_ids": [
+    "MI18"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "mi:I02.items_scoring",
+    "mi:I03.two_level",
+    "mi:I04.pooled_mixed",
+    "mi:I05.bounded",
+    "mi:I06.efa",
+    "mi:I08.survey_feasibility"
+  ],
+  "options": {},
+  "synonyms": [
+    "2l.lmer",
+    "2lonly.norm",
+    "multilevel imputation",
+    "pooled lmer",
+    "MI Cronbach alpha",
+    "MI ICC",
+    "factor analysis multiple imputation",
+    "survey multiple imputation"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "observational",
+      "experimental"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "Route-specific: fixed effects of the mixed model; the scale score's mean; alpha / ICC / variance components; aligned loadings (descriptive); census regression coefficients (feasibility).",
+    "null": "As in the complete-data analysis on the pooled scale.",
+    "statistic": "Rubin's rules: fixed effects with infinite complete-data df; bounded coefficients on ln(1 - alpha), Fisher's z or log variance; survey with Barnard-Rubin df and the design df.",
+    "interval": "Pooled interval on the analysis scale, back-transformed for bounded coefficients."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "Why design-aware?",
+        "text": "Rows in the same clinic or person are alike. Imputing them as if independent shrinks the between-cluster differences; two-level methods keep the cluster in the imputation model."
+      },
+      {
+        "id": "bounded",
+        "heading": "Bounded coefficients",
+        "text": "Alpha and ICC cannot exceed 1, so they are pooled on a transformed scale and the interval is transformed back: alpha 0.80 corresponds to ln(1 - alpha) = {{theta}}."
+      },
+      {
+        "id": "cannot",
+        "heading": "What is refused",
+        "text": "Ordinal or nominal variables with more than two categories in a two-level plan, crossed or three-level structures, raw-scale pooling of alpha / ICC, averaging unaligned factor loadings, and survey designs outside the feasibility route."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "fixed",
+        "heading": "Mixed-model fixed effects",
+        "text": "Every completed dataset is fitted with the same lmer / glmer model; one failed or non-converged fit withholds the pooled result. The df are the large-sample Rubin df."
+      },
+      {
+        "id": "scores",
+        "heading": "Scale scores",
+        "text": "Impute the items and compute the score with the confirmed definition in every completed dataset; never impute the score and its items separately."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "icc",
+        "heading": "ICC on Fisher's z",
+        "text": "z = 0.5 ln((1 + (k - 1) ICC) / (1 - ICC)) with variance k / (2 (k - 1)(J - 2)); ICC 0.2 with k = 4 gives z = {{z}}."
+      },
+      {
+        "id": "efa",
+        "heading": "Factors after MI",
+        "text": "Factor signs and order are arbitrary: each imputation's solution is aligned to the reference solution before any summary; pooled loading inference is released only if its calibration passed."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "alpha, ICC with cluster size k and J clusters; MSB, MSW; per-imputation coefficient and within variance."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Cronbach's alpha, ICC(1), variance components or fixed effects of the declared analysis (route-specific)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "theta = ln(1 - alpha), U = Var(alpha)/(1 - alpha)^2 (van Zyl et al. 2000); z = 0.5 ln((1 + (k - 1) ICC)/(1 - ICC)), U = k/(2(k - 1)(J - 2)); Rubin with complete-data df infinite; back-transform the pooled limits."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "theta = {{theta}}; z = {{z}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "alpha = 0.80; ICC = 0.2 with clusters of k = 4.",
+    "r_check": "c(theta = log(1 - 0.8), z = 0.5 * log((1 + 3 * 0.2) / (1 - 0.2)))",
+    "values": {
+      "theta": -1.6094379124341005,
+      "z": 0.34657359027997264
+    },
+    "kinds": {
+      "theta": "estimate",
+      "z": "estimate"
+    },
+    "text": "theta {{theta}}, z {{z}}."
+  },
+  "assumptions": [
+    "The imputation model reflects the design (clusters, items, strata / PSU / weights).",
+    "MAR given that model."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI09",
+      "when": "Single-level pooled routes."
+    },
+    {
+      "lesson": "mi.MI16",
+      "when": "Contrasts of pooled fixed effects."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Impute clustered data with single-level FCS and pool a mixed model.",
+      "right": "Use a two-level imputation with the model's grouping factor as cluster.",
+      "why": "Refused (i04.pool.imputation_design): the imputation model ignores the clustering."
+    },
+    {
+      "wrong": "Average alpha over imputations with Rubin's rules on the raw scale.",
+      "right": "Pool ln(1 - alpha).",
+      "why": "Raw-scale intervals can exceed 1 (refused: i05.pool.bounded_naive)."
+    }
+  ],
+  "limitations": [
+    "Variance components are pooled only for balanced one-way designs.",
+    "The survey route is a feasibility route, shipped only if its calibration passed."
+  ],
+  "inputs": [
+    "An imputation set of the matching design",
+    "The fixed analysis (model, scale definition, items, design)"
+  ],
+  "outputs": [
+    "Pooled fixed effects / coefficients with intervals",
+    "Per-imputation status",
+    "Typed refusals"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.MI18.theta",
+    "exr.MI18.z"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "the imputation methods incl. cluster and random slopes",
+      "m",
+      "pooling scale and df convention",
+      "per-imputation failures (if any)"
+    ],
+    "examples": {
+      "apa7": "Alpha was pooled on the ln(1 - alpha) scale (alpha = .80 corresponds to {{theta}}); the ICC on Fisher's z (z = {{z}} for ICC .2 with clusters of 4).",
+      "clinical": "Reliability pooled on ln(1 - alpha) ({{theta}} for alpha 0.80); ICC pooled on Fisher's z ({{z}}).",
+      "general": "Transformed-scale pooling: theta {{theta}}, z {{z}}."
+    },
+    "not_to_write": [
+      "'The pooled loadings are the true factor structure.'"
+    ]
+  },
+  "valid_cases": [
+    "Patients in clinics with a missing outcome",
+    "Questionnaire with missing items"
+  ],
+  "invalid_cases": [
+    "Two-level imputation of a 3-category ordinal variable (refused: i03.multilevel_categorical)"
+  ],
+  "tests": [
+    "tests/test_v160_mi_teach.py::test_T01_mi_routes_mapped_and_numbers_match_native_formulas",
+    "tests/test_v160_mi_multilevel.py::test_I03_two_level_set_native_replay_level2_broadcast_observed_cells",
+    "tests/test_v160_mi_pooled_mixed.py::test_I04_pooled_fixed_effects_match_native_oracle"
+  ],
+  "references": [
+    "vanbuuren_2018",
+    "rubin_1987",
+    "fisher_1925",
+    "van_zyl_2000_mi18",
+    "van_ginkel_2014_mi18"
+  ],
+  "reviewed": "2026-12-15",
+  "notes": null
+}

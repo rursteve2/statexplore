@@ -1,0 +1,189 @@
+{
+  "id": "mi.MI17",
+  "version": 1,
+  "kind": "mi",
+  "status": "supported",
+  "title": "PMM guidance: predictor tails, interactions and the norm alternative",
+  "summary": "Why predictive mean matching cannot extrapolate, how StatExplore flags tail-concentrated missingness and interaction / nonlinear terms at plan time, and how to compare an explicit norm alternative without silently changing the plan.",
+  "matrix_ids": [
+    "MI17"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "mi:I01.pmm_guidance",
+    "mi:I01.norm_alternative"
+  ],
+  "options": {},
+  "synonyms": [
+    "PMM extrapolation",
+    "predictive mean matching limitation",
+    "norm imputation",
+    "tail missingness",
+    "imputation interaction term"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "observational",
+      "experimental"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "Not an estimand: plan-time diagnostics of the imputation model (share of missing rows beyond the observed predicted range, outer-tail share, interaction terms).",
+    "null": "not applicable: guidance, no test.",
+    "statistic": "OLS of the target on its predictors in the observed rows; linear predictor of the missing rows; flag when beyond-range >= 0.05 or outer 5 % tails >= 0.30 (>= 5 evaluable rows).",
+    "interval": "not applicable."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What is the problem?",
+        "text": "PMM fills a missing value with an observed value of a similar case. If the missing cases lie beyond the range of the observed ones, there is no similar case and the imputed values are pulled back into the observed range."
+      },
+      {
+        "id": "what",
+        "heading": "What StatExplore does",
+        "text": "It shows the risk in the plan (a warning with an id), offers a norm alternative plan that you confirm and run separately, and compares both sets. Nothing is changed for you."
+      },
+      {
+        "id": "cannot",
+        "heading": "What it cannot tell you",
+        "text": "Which method is right: MAR cannot be verified and norm assumes a normal linear model. There is no universal guarantee."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "metric",
+        "heading": "The tail metric",
+        "text": "Without tail concentration about 10 % of missing rows fall in the outer 5 % tails of the observed predicted values; {{share}} of 40 missing rows beyond the range is flagged ({{flag}} = 1 means flagged)."
+      },
+      {
+        "id": "interaction",
+        "heading": "Interactions",
+        "text": "A PMM target that enters an interaction or square of the analysis model gets a warning; keep the compatible passive product term in the imputation model."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "calibration",
+        "heading": "Evidence",
+        "text": "The v1.5.0 calibration found slope coverage 0.900 and interaction coverage 0.856 for PMM under tail missingness; the v1.6.0 calibration (PF121) re-examines PMM and norm under predeclared bands."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Target y, predictors X, observed rows O, missing evaluable rows M; beta_hat = OLS of y on X in O."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "None (guidance): the shares beyond = mean_{M}(eta < min_O eta or > max_O eta) and outer = mean_{M}(eta < q05_O or > q95_O)."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm",
+        "text": "eta = X beta_hat; flag iff |M| >= 5 and (beyond >= 0.05 or outer >= 0.30); interaction flag when the target enters a declared interaction / square or a nonlinear passive term."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "beyond share {{share}}; flag {{flag}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "40 evaluable missing rows, 6 beyond the observed predicted range, 9 in the outer tails.",
+    "r_check": "beyond <- 6 / 40; outer <- 9 / 40\nc(share = beyond, flag = as.numeric(beyond >= 0.05 || outer >= 0.30))",
+    "values": {
+      "share": 0.15,
+      "flag": 1
+    },
+    "kinds": {
+      "share": "estimate",
+      "flag": "count"
+    },
+    "text": "Share {{share}}, flag {{flag}}."
+  },
+  "assumptions": [
+    "Missing at random given the predictors of the imputation model."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI03",
+      "when": "Building the imputation plan."
+    },
+    {
+      "lesson": "mi.MI16",
+      "when": "Comparing pooled results."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Switch every target to norm because PMM was flagged.",
+      "right": "Run the norm alternative as a separate set, check plausibility, compare the pooled results.",
+      "why": "norm assumes a normal linear model and can impute impossible values."
+    }
+  ],
+  "limitations": [
+    "The flag thresholds are declared conventions, not a test."
+  ],
+  "inputs": [
+    "A plan with PMM targets",
+    "Optional analysis terms (x*z; x^2)"
+  ],
+  "outputs": [
+    "PMM guidance table and warnings",
+    "norm alternative plan",
+    "Side-by-side imputed values"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.MI17.flag"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "the imputation methods and why",
+      "the PMM guidance warnings",
+      "any alternative plan compared"
+    ],
+    "examples": {
+      "apa7": "PMM guidance flagged tail-concentrated missingness ({{share}} of evaluable missing rows beyond the observed range; flag {{flag}}); a norm alternative was compared.",
+      "clinical": "Imputation: PMM with a documented tail-risk warning ({{share}}, flag {{flag}}); norm sensitivity set compared.",
+      "general": "PMM tail share {{share}} (flag {{flag}}); norm comparison reported."
+    },
+    "not_to_write": [
+      "'PMM is always valid.'",
+      "'The data are MAR.'"
+    ]
+  },
+  "valid_cases": [
+    "Continuous outcome missing mostly for high predictor values"
+  ],
+  "invalid_cases": [
+    "Bounds with norm (refused: mi.plan.constraint_method)"
+  ],
+  "tests": [
+    "tests/test_v160_mi_teach.py::test_T01_mi_routes_mapped_and_numbers_match_native_formulas",
+    "tests/test_v160_mi_pmm.py::test_I01_tail_risk_metric_matches_numpy_and_flags_only_tail_missingness"
+  ],
+  "references": [
+    "vanbuuren_2018",
+    "morris_white_kenward_2014_mi17"
+  ],
+  "reviewed": "2026-12-15",
+  "notes": null
+}

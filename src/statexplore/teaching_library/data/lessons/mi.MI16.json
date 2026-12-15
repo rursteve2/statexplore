@@ -1,0 +1,231 @@
+{
+  "id": "mi.MI16",
+  "version": 1,
+  "kind": "mi",
+  "status": "supported",
+  "title": "Custom pooled contrasts, joint tests and margin decisions",
+  "summary": "Linear contrasts L'beta of a pooled model, joint Wald tests (D1 / D2), multiplicity over a contrast family and noninferiority / equivalence decisions, all computed from the same per-imputation estimates and covariances; sensitivity analyses keep the exact locked specification.",
+  "matrix_ids": [
+    "MI16"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "mi:I07.custom_contrast",
+    "mi:I07.joint_test",
+    "mi:I07.margin_decision",
+    "mi:I07.sensitivity"
+  ],
+  "options": {},
+  "synonyms": [
+    "pooled contrast",
+    "linear combination after MI",
+    "D1 test",
+    "D2 test",
+    "Holm after MI",
+    "noninferiority MI",
+    "TOST after multiple imputation"
+  ],
+  "browse": {
+    "objective": [
+      "missing_data"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "observational",
+      "experimental"
+    ],
+    "family": "Missing data and imputation"
+  },
+  "facts": {
+    "estimand": "A linear combination L'beta of the pooled model's coefficients (stable coefficient ids, explicit coding and reference levels).",
+    "null": "H0: L'beta = null value (two-sided or the stated one-sided alternative); joint: R beta = r0 (two-sided F).",
+    "statistic": "Rubin's rules for the combination: Qbar_L = L'Qbar, T_L = L'Ubar L + (1 + 1/m) L'B L, t on the Barnard-Rubin df with the route's complete-data df; D1 (Reiter df) or D2 for joint tests.",
+    "interval": "L'Qbar +- t(nu) sqrt(T_L), or the one-sided bound for a one-sided alternative; ratio scales by exponentiating the pooled limits."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What does this answer?",
+        "text": "Whether a combination of model coefficients - for example 'High dose minus Low dose' - differs from a stated value after multiple imputation, with one interval and one p value pooled over all completed datasets."
+      },
+      {
+        "id": "how",
+        "heading": "How it is done",
+        "text": "The same combination is computed in every completed dataset with its variance; Rubin's rules combine them. P values or intervals of the separate datasets are never averaged."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot do",
+        "text": "You cannot pick the contrast after seeing which one is significant without a multiplicity adjustment, and a non-significant contrast is never evidence of equivalence: equivalence needs predeclared margins (TOST)."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "variance",
+        "heading": "The pooled variance of a contrast",
+        "text": "Within {{ubar}}, between {{b}} and m = 5 give total variance {{t}}; with infinite complete-data df the Rubin df is {{df}}."
+      },
+      {
+        "id": "holm",
+        "heading": "Multiplicity",
+        "text": "Holm adjusts the family of contrast p values step-down: p values 0.01, 0.04, 0.03 become {{holm1}}, {{holm2}}, {{holm3}}."
+      },
+      {
+        "id": "coding",
+        "heading": "Coding and reference",
+        "text": "Each coefficient is shown with its stable id, its model term and the reference level of its factor; a contrast written for one coding is refused if the coefficient basis changes (i07.contrast.basis)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "joint",
+        "heading": "Joint tests",
+        "text": "D1 combines the pooled Wald statistic with the average relative increase in variance; D2 combines the per-imputation chi-square statistics and is refused for Pearson-scaled covariances. Rows of a joint test must be linearly independent."
+      },
+      {
+        "id": "sensitivity",
+        "heading": "Sensitivity",
+        "text": "The complete-case comparator, an alternative plan and delta scenarios re-use the exact locked specification including the contrasts; MAR and MNAR cannot be distinguished from the observed data, so sensitivity shows how conclusions depend on untestable assumptions."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Per completed dataset i = 1..m: beta_i, V_i; contrast weights L; Q_i = L'beta_i, U_i = L'V_i L."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "theta = L'beta of the fixed analysis model; joint: R beta (rows R linearly independent)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Qbar = mean Q_i, Ubar = mean U_i, B = var(Q_i), T = Ubar + (1 + 1/m) B, lambda = (1 + 1/m) B / T, nu_old = (m - 1)/lambda^2; finite complete-data df: nu = (1/nu_old + 1/nu_obs)^-1 with nu_obs = (nu_com + 1)/(nu_com + 3) nu_com (1 - lambda)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "T = {{t}}, df = {{df}}, Holm {{holm1}} / {{holm2}} / {{holm3}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Five per-imputation contrast estimates 0.62, 0.70, 0.55, 0.66, 0.59 with within variances 0.05, 0.052, 0.049, 0.051, 0.05 (complete-data df infinite).",
+    "r_check": "q <- c(0.62, 0.70, 0.55, 0.66, 0.59); u <- c(0.05, 0.052, 0.049, 0.051, 0.05); m <- 5\nubar <- mean(u); b <- var(q); t <- ubar + (1 + 1/m) * b; lam <- (1 + 1/m) * b / t\nh <- p.adjust(c(0.01, 0.04, 0.03), 'holm')\nc(ubar = ubar, b = b, t = t, df = (m - 1) / lam^2, holm1 = h[1], holm2 = h[2], holm3 = h[3])",
+    "values": {
+      "ubar": 0.0504,
+      "b": 0.0034299999999999977,
+      "t": 0.054515999999999995,
+      "df": 701.7092877967522,
+      "holm1": 0.03,
+      "holm2": 0.06,
+      "holm3": 0.06
+    },
+    "kinds": {
+      "ubar": "estimate",
+      "b": "estimate",
+      "t": "estimate",
+      "df": "df",
+      "holm1": "p",
+      "holm2": "p",
+      "holm3": "p"
+    },
+    "text": "Total variance {{t}} on {{df}} df."
+  },
+  "assumptions": [
+    "The imputation model is compatible with the analysis model (outcome, predictors, interactions).",
+    "The contrast and its alternative / margins are prespecified.",
+    "Missing at random given the imputation model."
+  ],
+  "alternatives": [
+    {
+      "lesson": "mi.MI09",
+      "when": "The pooled analysis routes themselves."
+    },
+    {
+      "lesson": "mi.MI11",
+      "when": "Sensitivity to MNAR assumptions."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Average the per-imputation p values of the contrast.",
+      "right": "Pool the contrast estimate and its variance by Rubin's rules.",
+      "why": "Averaged p values have no valid reference distribution."
+    },
+    {
+      "wrong": "Call two arms equivalent because the contrast is not significant.",
+      "right": "Test equivalence against predeclared margins (TOST).",
+      "why": "Absence of evidence is not evidence of equivalence."
+    }
+  ],
+  "limitations": [
+    "Margin decisions are not multiplicity-adjusted (each is one predeclared decision).",
+    "Joint tests are two-sided F tests only."
+  ],
+  "inputs": [
+    "A pooled regression-type result",
+    "Weights per coefficient, null value, alternative",
+    "Optional margins and alpha",
+    "Multiplicity adjustment"
+  ],
+  "outputs": [
+    "Pooled contrast table with adjusted p values",
+    "Margin decisions",
+    "D1 / D2 joint tests",
+    "Coefficient identities"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.MI16.total_variance",
+    "exr.MI16.holm"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "m and the imputation model",
+      "the contrast weights and coding",
+      "pooled estimate, CI, df, FMI",
+      "multiplicity method",
+      "margins and alpha of any equivalence / noninferiority decision"
+    ],
+    "examples": {
+      "apa7": "The pooled contrast had total variance {{t}} (df = {{df}}); Holm-adjusted p values were {{holm1}}, {{holm2}} and {{holm3}}.",
+      "clinical": "After multiple imputation the dose contrast was pooled by Rubin's rules (total variance {{t}}, df {{df}}); Holm-adjusted p values {{holm1}}, {{holm2}}, {{holm3}}.",
+      "general": "Pooled contrast: total variance {{t}}, df {{df}}; Holm {{holm1}}, {{holm2}}, {{holm3}}."
+    },
+    "not_to_write": [
+      "'The arms were equivalent because p > .05.'"
+    ]
+  },
+  "valid_cases": [
+    "Difference between two treatment arms of a pooled regression"
+  ],
+  "invalid_cases": [
+    "A contrast at a confidence level different from the analysis (refused: i07.contrast.invalid_adjustment)",
+    "Rank-deficient joint test rows (refused: i07.joint.rank_deficient)"
+  ],
+  "tests": [
+    "tests/test_v160_mi_teach.py::test_T01_mi_routes_mapped_and_numbers_match_native_formulas",
+    "tests/test_v160_mi_contrasts.py::test_I07_custom_contrast_lm_matches_native_oracle"
+  ],
+  "references": [
+    "rubin_1987",
+    "barnard_rubin_1999",
+    "g_li_raghunathan_rubin_1991",
+    "g_reiter_2007",
+    "g_li_meng_1991",
+    "holm_1979_mi16"
+  ],
+  "reviewed": "2026-12-15",
+  "notes": null
+}

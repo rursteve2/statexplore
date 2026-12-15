@@ -156,3 +156,13 @@ UI_REFUSALS = {
     "UI-MI-CON-EMPTY": "missing data workspace: no custom contrast or joint test is defined yet",
     "UI-MI-PMM-NO-PLAN": "missing data workspace: the norm comparison needs a confirmed plan with a PMM target",
 }
+
+# teaching routes of workstream I (lessons mi.MI16 - mi.MI18 map them)
+mi_teaching_routes = ("mi:I01.pmm_guidance", "mi:I01.norm_alternative", "mi:I02.items_scoring", "mi:I03.two_level",
+                      "mi:I04.pooled_mixed", "mi:I05.bounded", "mi:I06.efa", "mi:I07.custom_contrast",
+                      "mi:I07.joint_test", "mi:I07.margin_decision", "mi:I07.sensitivity",
+                      "mi:I08.survey_feasibility")
+
+
+def TEACHING_ROUTES():
+    return list(mi_teaching_routes)
