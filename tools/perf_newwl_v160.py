@@ -1,7 +1,8 @@
 """SX-PERF-NEWWL-V160 1.0.0 - v1.6.0 new-workload performance driver (binding protocol PERF_OFFLINE_PROTOCOL.md A7).
 
 New v1.6 workloads have no predecessor: they are CALIBRATED on the frozen candidate (2 warm-ups + 5 repeats), budgets are
-derived by the inherited rule, then TIMED (2 warm-ups + 10 repeats, rep-major round-robin) against those budgets and
+derived by the inherited rule, then TIMED (2 warm-ups + 5 repeats since revision PERF-REV-1, 2026-12-15; was 2 + 10;
+rep-major round-robin) against those budgets and
 the absolute ceilings. Nothing here is a comparison with an older artifact.
 
 Workloads
@@ -66,7 +67,11 @@ F151_CONTRACT_SHA256 = "e7faceddb5c808deb276046f03d72627ba7889aaa4bfaaccef0ff744
 SEED = 20261214
 
 # ---- A7 protocol (pinned) ---------------------------------------------------------------------------------------------
-PROTOCOL = {"calibration": {"reps": 5, "warmup": 2}, "timing": {"reps": 10, "warmup": 2}, "smoke": {"reps": 1, "warmup": 0}}
+# Revision PERF-REV-1 (2026-12-15, OWN-160-20; tools/perf_protocol_v160_rev1.json, committed before any candidate
+# measurement): timing of the new-only workloads is 2 warm-ups + 5 repeats (was 2 + 10); calibration unchanged.
+PROTOCOL_REVISION_FILE = DRIVER_FILE.parent / "perf_protocol_v160_rev1.json"
+PROTOCOL_REVISION = "PERF-REV-1 (2026-12-15)"
+PROTOCOL = {"calibration": {"reps": 5, "warmup": 2}, "timing": {"reps": 5, "warmup": 2}, "smoke": {"reps": 1, "warmup": 0}}
 CALIBRATION_RULE = {"multiplier": 1.5, "absolute_floor": {"_ms": 50.0, "_mb": 50.0, "_s": 1.0}, "significant": 2}
 CEILINGS = {"cancel_latency_s": 5.0, "ui_latency_p95_ms": 250.0, "peak_commit_mb": 4096.0, "peak_tree_rss_mb": 4096.0}
 SESSION_CAP_S = 2.5 * 3600
@@ -1316,6 +1321,8 @@ def cmd_session(a) -> int:
                "harness_sha256": sha256_file(HARNESS_FILE), "mode": mode, "label": label, "started": now(),
                "exe_sha256": exe_sha, "source_tree": a.source_tree, "portable": a.portable,
                "f151_runner": str(runner) if runner else None, "protocol": {m: PROTOCOL[m] for m in PROTOCOL},
+               "protocol_revision": PROTOCOL_REVISION,
+               "protocol_revision_sha256": sha256_file(PROTOCOL_REVISION_FILE),
                "calibration_rule": CALIBRATION_RULE, "ceilings": CEILINGS, "estimate": se,
                "variant_ids": [v["vid"] for v in vars_], "refused_stubs": refused, "load_at_start": H.machine_load(),
                "attestation_text": H.ATTESTATION, "attestation": a.attested or "NOT ATTESTED",

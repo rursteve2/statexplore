@@ -1,0 +1,12 @@
+{
+ "id": "PERF-REV-1",
+ "date": "2026-12-15",
+ "decision": "OWN-160-20",
+ "document": "docs/v1.6.0/binding/PERF_OFFLINE_PROTOCOL.md, Revision 1 (2026-12-15)",
+ "committed_before_any_candidate_measurement": true,
+ "matched": {"artifacts": ["v140", "v150", "v151", "v160"], "candidate": "v160", "primary": "v151",
+             "warmup": 2, "reps": 20, "reps_per_block": 7, "planned_blocks": 3, "seed": 20261214, "max_attempts": 30},
+ "new_workloads": {"calibration": {"reps": 5, "warmup": 2}, "timing": {"reps": 5, "warmup": 2},
+                   "enabled_by_revision": ["ME-W01"],
+                   "driver_parameters_fixed_before_measurement": {"PW-W01/adaptive_cap": {"half_width": 0.015}}}
+}

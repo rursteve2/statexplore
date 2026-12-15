@@ -1902,6 +1902,24 @@ def _load_session(session_dir: Path) -> dict:
     return s
 
 
+def check_protocol_revision(a, labels: list[str], primary: str) -> dict:
+    """The dated protocol revision (PERF-REV-1, 2026-12-15, OWN-160-20) binds the matched session: four artifacts,
+    2 warm-ups + 20 repeats, 7 repetitions per block (3 blocks), seed 20261214, 30 attempts. Any difference refuses."""
+    path = Path(a.protocol_revision)
+    rev = json.loads(path.read_text(encoding="utf-8"))
+    m = rev["matched"]
+    want = {"artifacts": sorted(m["artifacts"]), "candidate": m["candidate"], "primary": m["primary"],
+            "warmup": m["warmup"], "reps": m["reps"], "reps_per_block": m["reps_per_block"], "seed": m["seed"],
+            "max_attempts": m["max_attempts"]}
+    got = {"artifacts": sorted(labels), "candidate": a.candidate, "primary": primary, "warmup": a.warmup,
+           "reps": a.reps, "reps_per_block": a.reps_per_block, "seed": a.seed, "max_attempts": a.max_attempts}
+    diff = {k: (got[k], want[k]) for k in want if got[k] != want[k]}
+    if diff:
+        raise SystemExit(f"REFUSED[PROTOCOL_REVISION]: {rev.get('id')} requires {diff}")
+    return {"id": rev["id"], "date": rev["date"], "decision": rev.get("decision"), "file": str(path.resolve()),
+            "sha256": sha256(path), "matched": m}
+
+
 def cmd_init(a) -> int:
     sd = Path(a.session).resolve()
     if (sd / "session.json").exists():
@@ -1919,6 +1937,7 @@ def cmd_init(a) -> int:
     if primary not in baselines:
         raise SystemExit(f"REFUSED: --primary must name one of the baselines {baselines}")
     tiers = sorted(set(a.tiers.replace("+", ",").split(",")))
+    revision = check_protocol_revision(a, labels, primary) if getattr(a, "protocol_revision", None) else None
     sums = load_sums(a.official_sums)
     sd.mkdir(parents=True, exist_ok=True)
     session: dict = {"harness": LABEL, "harness_sha256": sha256(Path(__file__)), "created": now(), "argv": sys.argv,
@@ -1933,6 +1952,8 @@ def cmd_init(a) -> int:
                      "machine": {"platform": platform.platform(), "processor": platform.processor(),
                                  "cpus": os.cpu_count(), "python_outer": sys.version},
                      "artifacts": {}}
+    if revision is not None:          # recorded in the run manifest (protocol: a revision is recorded per session)
+        session["protocol_revision"] = revision
     for sp in specs:
         print(f"[{now()}] identity {sp['label']} ...", flush=True)
         idc = identity_check(sp, sums)
@@ -2335,6 +2356,8 @@ def main(argv=None) -> int:
     p.add_argument("--kit-cases", default=KIT_CASES_DEFAULT)
     p.add_argument("--sx001", default=DEFAULT_SX001)
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--protocol-revision", help="dated protocol revision JSON (tools/perf_protocol_v160_rev1.json): the "
+                   "session is refused unless its artifacts, repeats, warm-ups, seed and blocks equal the revision")
     p = sub.add_parser("block")
     p.add_argument("--session", required=True)
     p.add_argument("--block", type=int, required=True)
