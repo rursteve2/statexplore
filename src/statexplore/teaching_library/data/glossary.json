@@ -2020,5 +2020,135 @@
     "see": [
       "method.L04"
     ]
+  },
+  {
+    "term": "Within-person effect",
+    "definition": "Association of the outcome with a person's deviation from their own mean of the predictor (x - person mean).",
+    "synonyms": [
+      "within effect",
+      "within-cluster effect"
+    ],
+    "see": [
+      "method.L06"
+    ]
+  },
+  {
+    "term": "Between-person effect",
+    "definition": "Association of the outcome with the person mean of the predictor.",
+    "synonyms": [
+      "between effect",
+      "between-cluster effect"
+    ],
+    "see": [
+      "method.L06"
+    ]
+  },
+  {
+    "term": "Contextual effect",
+    "definition": "Between-person effect minus within-person effect: the association of the person mean beyond what the individual value implies.",
+    "synonyms": [
+      "compositional effect"
+    ],
+    "see": [
+      "method.L06"
+    ]
+  },
+  {
+    "term": "Person-mean centring",
+    "definition": "Subtracting each person's mean (over declared eligible rows) from a time-varying predictor; the mean itself becomes the between component.",
+    "synonyms": [
+      "centering within cluster",
+      "CWC",
+      "group-mean centring"
+    ],
+    "see": [
+      "method.L06"
+    ]
+  },
+  {
+    "term": "Mundlak parameterization",
+    "definition": "Entering x and its person mean: the coefficient of x is the within effect, that of the mean the contextual effect.",
+    "synonyms": [
+      "hybrid model"
+    ],
+    "see": [
+      "method.L06"
+    ]
+  },
+  {
+    "term": "Knot",
+    "definition": "Declared time at which a piecewise or spline growth curve may change its slope; must lie inside the observed time range.",
+    "synonyms": [
+      "breakpoint",
+      "change point (declared)"
+    ],
+    "see": [
+      "method.L07"
+    ]
+  },
+  {
+    "term": "Piecewise growth",
+    "definition": "Growth curve with a linear segment per interval between knots, continuous at the knots: basis (t - origin) and (t - knot)_+.",
+    "synonyms": [
+      "broken-stick model",
+      "spline of degree 1"
+    ],
+    "see": [
+      "method.L07"
+    ]
+  },
+  {
+    "term": "Compound symmetry",
+    "definition": "Residual covariance with equal variances and one common correlation between all occasions.",
+    "synonyms": [
+      "CS",
+      "exchangeable correlation"
+    ],
+    "see": [
+      "method.L08"
+    ]
+  },
+  {
+    "term": "AR(1) covariance",
+    "definition": "Residual correlation rho^lag between equally spaced occasions.",
+    "synonyms": [
+      "first-order autoregressive"
+    ],
+    "see": [
+      "method.L08"
+    ]
+  },
+  {
+    "term": "Continuous-time AR(1)",
+    "definition": "Residual correlation phi^|t - s| on the actual (possibly irregular) times.",
+    "synonyms": [
+      "CAR(1)",
+      "spatial exponential",
+      "sp_exp"
+    ],
+    "see": [
+      "method.L08"
+    ]
+  },
+  {
+    "term": "Unstructured covariance",
+    "definition": "Residual covariance with a separate variance for every occasion and covariance for every pair.",
+    "synonyms": [
+      "UN",
+      "US"
+    ],
+    "see": [
+      "method.L08"
+    ]
+  },
+  {
+    "term": "Lindstrom-Bates algorithm",
+    "definition": "Alternating penalized nonlinear least squares and linear mixed-model steps used by nlme to fit nonlinear mixed models (an approximation to ML).",
+    "synonyms": [
+      "LB approximation"
+    ],
+    "see": [
+      "method.L08"
+    ]
   }
 ]

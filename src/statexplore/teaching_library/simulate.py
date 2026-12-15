@@ -1109,3 +1109,7 @@ _RUNNERS[_sim_factor.SIM_ID] = _sim_factor.run
 from . import sim_mixed as _sim_mixed  # noqa: E402  (SIM14, workstream E)
 
 _sim_mixed.register(CATALOG, _RUNNERS, _EXTRA_CHECKS, _EXTRA_DRAWS)
+
+from . import sim_long as _sim_long  # noqa: E402  (SIM16, workstream F)
+
+_sim_long.register(CATALOG, _RUNNERS, _EXTRA_CHECKS, _EXTRA_DRAWS)

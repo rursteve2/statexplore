@@ -1,0 +1,282 @@
+{
+  "id": "method.L08",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Residual covariance structures and nonlinear growth: CS, AR(1), CAR(1), heterogeneous, Toeplitz, unstructured; SSasymp / SSlogis",
+  "summary": "Gaussian repeated measures with an explicit residual covariance over the declared time: compound symmetry, AR(1) on equally spaced occasions, continuous-time AR(1) on irregular times, heterogeneous variants, Toeplitz and unstructured (mmrm), heterogeneous variances (gls), random intercept plus AR(1) / CAR(1) (lme); identifiability and sparse-visit refusals; verified nonlinear growth (asymptotic, logistic) with a random asymptote.",
+  "matrix_ids": [
+    "L08"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "long:resid=cs",
+    "long:resid=csh",
+    "long:resid=ar1",
+    "long:resid=ar1h",
+    "long:resid=toep",
+    "long:resid=us",
+    "long:resid=car1",
+    "long:resid=hetero",
+    "long:resid.random_ar1",
+    "long:nonlinear=SSasymp",
+    "long:nonlinear=SSlogis",
+    "registry:mixed_longitudinal?residual=none",
+    "registry:mixed_longitudinal?residual=cs",
+    "registry:mixed_longitudinal?residual=csh",
+    "registry:mixed_longitudinal?residual=ar1",
+    "registry:mixed_longitudinal?residual=ar1h",
+    "registry:mixed_longitudinal?residual=toep",
+    "registry:mixed_longitudinal?residual=us",
+    "registry:mixed_longitudinal?residual=car1",
+    "registry:mixed_longitudinal?residual=hetero"
+  ],
+  "options": {
+    "registry:mixed_longitudinal?residual=none": "Independent residuals (the random part carries the within-subject dependence).",
+    "registry:mixed_longitudinal?residual=cs": "Compound symmetry (one variance, one correlation): mmrm cs.",
+    "registry:mixed_longitudinal?residual=csh": "Heterogeneous compound symmetry: mmrm csh.",
+    "registry:mixed_longitudinal?residual=ar1": "Ar(1) on equally spaced occasions: mmrm ar1 (with a subject random block: nlme lme corar1).",
+    "registry:mixed_longitudinal?residual=ar1h": "Heterogeneous ar(1): mmrm ar1h.",
+    "registry:mixed_longitudinal?residual=toep": "Toeplitz (one correlation per lag): mmrm toep.",
+    "registry:mixed_longitudinal?residual=us": "Unstructured (every variance and covariance): mmrm us; needs every occasion pair in >= 5 subjects (l08.resid.us_sparse).",
+    "registry:mixed_longitudinal?residual=car1": "Continuous-time ar(1) on the actual times: mmrm sp_exp (with a subject random block: nlme corcar1).",
+    "registry:mixed_longitudinal?residual=hetero": "Independent residuals with occasion-specific variances: nlme gls varident (wald z)."
+  },
+  "synonyms": [
+    "residual covariance",
+    "repeated measures covariance",
+    "MMRM",
+    "compound symmetry",
+    "AR(1)",
+    "autoregressive",
+    "CAR(1)",
+    "Toeplitz",
+    "unstructured covariance",
+    "heterogeneous variances",
+    "nonlinear mixed model",
+    "SSasymp",
+    "SSlogis"
+  ],
+  "browse": {
+    "objective": [
+      "repeated_change",
+      "explain_outcome",
+      "model_selection"
+    ],
+    "variables": [
+      "continuous",
+      "time"
+    ],
+    "design": [
+      "longitudinal",
+      "repeated_measures"
+    ],
+    "family": "Mixed and longitudinal"
+  },
+  "facts": {
+    "estimand": "Fixed effects b of E[y_i] = X_i b with Var(y_i) = Z_i G Z_i' + R_i(theta), R_i the declared residual covariance over the subject's observed occasions (or times), by REML or ML; for nonlinear growth the fixed parameters of the declared curve with a random asymptote (nlme, Lindstrom-Bates ML).",
+    "null": "Per fixed coefficient or contrast H0: L b = 0.",
+    "statistic": "t with Satterthwaite or Kenward-Roger df for mmrm fits; Wald z for gls / lme / nlme fits (no invented df).",
+    "interval": "Wald interval with the declared df method."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Measurements of the same person are correlated, usually more strongly when they are close in time. A residual covariance structure describes that pattern so that SEs and tests of the mean changes are right."
+      },
+      {
+        "id": "example",
+        "heading": "AR(1)",
+        "text": "With AR(1), variance 36 and correlation 0.6 between adjacent visits, the covariance two visits apart is {{cov_lag2}} and the correlation three visits apart {{corr_lag3}}."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Choosing the structure with the best AIC does not make it true; compare structures only with the same fixed part, rows and likelihood (REML or ML). No causal claim follows from the covariance model; there is no universal threshold for a 'strong' correlation."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "structures",
+        "heading": "Structures",
+        "text": "CS: one correlation for all pairs. AR(1): correlation rho^lag between equally spaced occasions; on irregular times it is refused (l08.resid.ar1_irregular) and continuous-time AR(1) phi^|t - s| is offered instead ({{corr_car1}} for phi = 0.7 per unit and 2.5 units apart). Heterogeneous variants give each occasion its own variance; Toeplitz one correlation per lag; unstructured every variance and covariance."
+      },
+      {
+        "id": "engines",
+        "heading": "Engines and inference",
+        "text": "Without random effects the structures are fitted by mmrm (Satterthwaite or Kenward-Roger df; the continuous-time AR(1) as sp_exp on the actual times); heterogeneous independent variances by nlme gls; a subject random intercept (or slopes) with AR(1) / CAR(1) residuals by nlme lme. The nlme engines report Wald z only (l08.df.unavailable for other choices)."
+      },
+      {
+        "id": "identifiability",
+        "heading": "Identifiability",
+        "text": "A random intercept together with CS, CSH, Toeplitz or unstructured residuals is not identified (l08.resid.unidentified_combo); other untested combinations are refused (l08.resid.combo_unverified). Unstructured needs every occasion pair observed together in at least 5 subjects (l08.resid.us_sparse); per-occasion variances need at least 5 subjects per occasion (l08.resid.sparse_occasion); duplicate times within a subject are refused (l08.resid.duplicate_time)."
+      },
+      {
+        "id": "separate",
+        "heading": "Residual vs random-effect covariance",
+        "text": "The residual covariance (within-subject correlation after the random effects) is reported separately from the random-effect covariance G, with its positive definiteness (minimum eigenvalue). With a random intercept (variance 4) and AR(1) residuals (variance 36, phi 0.6), the total correlation of adjacent visits is {{corr_ri_ar1}}."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "occasions",
+        "heading": "Occasions",
+        "text": "Occasions are the distinct analysed time values in time order; missing visits leave gaps, never shifted occasions. AR(1)-type lags need equally spaced occasions."
+      },
+      {
+        "id": "cs_mean",
+        "heading": "Why it matters",
+        "text": "Under CS with variance 36 and correlation 0.3, the mean of 5 visits of a person has variance {{var_mean_cs}}, not 36 / 5: ignoring the correlation understates SEs of person-level comparisons."
+      },
+      {
+        "id": "nonlinear",
+        "heading": "Nonlinear growth",
+        "text": "Asymptotic (SSasymp: Asym, R0, lrc) and logistic (SSlogis: Asym, xmid, scal) curves with a random asymptote are fitted by nlme with Lindstrom-Bates ML and StatExplore's tighter convergence control; nlme's nonlinear REML only rescales sigma^2 and is refused (l08.nonlinear.reml_unverified); other nonlinear forms are refused (l08.nonlinear.generic)."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "y_i = X_i b + Z_i u_i + e_i, u_i ~ N(0, G), e_i ~ N(0, R_i(theta)); R_i is the declared structure restricted to the subject's occasions."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "b and theta maximizing the (restricted) Gaussian likelihood; Var(b_hat) = (sum X_i' V_i^-1 X_i)^-1, V_i = Z_i G Z_i' + R_i."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "CS: R_jk = sigma^2 (rho + (1 - rho) 1[j = k]); AR(1): sigma^2 rho^|j - k|; CAR(1): sigma^2 phi^|t_j - t_k|; Toeplitz: sigma^2 rho_|j-k|; unstructured: any positive-definite matrix. Mean of T CS observations: sigma^2 (1 + (T - 1) rho) / T."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "AR(1) sigma^2 = 36, rho = 0.6: Cov at lag 2 = {{cov_lag2}}; corr at lag 3 = {{corr_lag3}}; CAR(1) phi = 0.7 at 2.5 units = {{corr_car1}}; CS mean of 5 visits {{var_mean_cs}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "AR(1) with sigma^2 = 36 and rho = 0.6; CAR(1) phi = 0.7 per unit; CS sigma^2 = 36, rho = 0.3, T = 5; random intercept variance 4 with AR(1) residuals.",
+    "r_check": "s2 <- 36; rho <- 0.6\nc(cov_lag2 = s2 * rho^2, corr_lag3 = rho^3, corr_car1 = 0.7^2.5, var_mean_cs = s2 * (1 + 4 * 0.3) / 5,\n  corr_ri_ar1 = (4 + s2 * rho) / (4 + s2))",
+    "values": {
+      "cov_lag2": 12.959999999999999,
+      "corr_lag3": 0.21599999999999997,
+      "corr_car1": 0.409963413001697,
+      "var_mean_cs": 15.84,
+      "corr_ri_ar1": 0.6399999999999999
+    },
+    "text": "Lag-2 covariance {{cov_lag2}}; CAR(1) correlation {{corr_car1}}."
+  },
+  "assumptions": [
+    "Gaussian residuals with the declared covariance over the declared time.",
+    "The occasions / times are measured without error and visit timing is unrelated to the outcome given the model.",
+    "Missing visits missing at random given the model."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.L07",
+      "when": "Growth curves with random effects."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "The inherited longitudinal workspace (nlme AR(1) / CAR(1), mmrm unstructured)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Fit AR(1) on irregular visit times using the visit number.",
+      "right": "Use the continuous-time AR(1) on the actual times.",
+      "why": "The occasion index assumes equal spacing (refused: l08.resid.ar1_irregular)."
+    },
+    {
+      "wrong": "Add a random intercept to a compound-symmetry residual model.",
+      "right": "Use one or the other.",
+      "why": "Both describe the same constant correlation; the combination is not identified (l08.resid.unidentified_combo)."
+    },
+    {
+      "wrong": "Pick the structure with the lowest AIC and report it as the true correlation.",
+      "right": "Choose by design and plausibility; compare on the same rows, fixed part and likelihood.",
+      "why": "Information criteria rank fitted models; they do not establish the data-generating structure."
+    }
+  ],
+  "limitations": [
+    "Gaussian outcomes only (l08.resid.non_gaussian).",
+    "nlme engines: Wald z only.",
+    "Nonlinear growth: SSasymp / SSlogis with a random asymptote, ML only.",
+    "Structure comparisons through the inherited workspace / information criteria."
+  ],
+  "inputs": [
+    "continuous outcome; numeric time; subject identifier; covariates; declared residual structure"
+  ],
+  "outputs": [
+    "Fixed effects",
+    "Residual covariance structure",
+    "Residual covariance matrix (by occasion)",
+    "Random effects (variance components) when present",
+    "Model fit",
+    "Growth tables at declared times"
+  ],
+  "code": {
+    "method_id": "mixed_longitudinal"
+  },
+  "examples": [
+    "ex.W08"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.L08.ar1_cov",
+    "exr.L08.car1",
+    "exr.L08.irregular",
+    "exr.L08.identified",
+    "exr.L08.nonlinear"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Residual structure, engine, REML / ML and df method",
+      "Residual covariance parameters (and random-effect covariance if any)",
+      "Occasions / time scale and numbers of subjects per occasion",
+      "Fixed effects with CIs"
+    ],
+    "examples": {
+      "apa7": "An AR(1) residual covariance (sigma^2 = 36, rho = 0.6) implied a covariance of {{cov_lag2}} between visits two months apart.",
+      "clinical": "Repeated blood pressures of a patient were correlated (AR(1): covariance {{cov_lag2}} mmHg^2 at a two-month lag).",
+      "general": "AR(1): Cov(lag 2) = {{cov_lag2}}."
+    },
+    "not_to_write": [
+      "'The unstructured model fits best, so the correlations are ...' (without the comparison conditions).",
+      "'AR(1) on visit number' for irregular visits."
+    ]
+  },
+  "valid_cases": [
+    "Blood pressure at monthly visits",
+    "Symptom diaries with irregular times (CAR1)",
+    "Trial visits with different variances (CSH, unstructured)"
+  ],
+  "invalid_cases": [
+    "AR(1) on irregular times (refused)",
+    "Random intercept + CS (refused)",
+    "Unstructured with sparse occasion pairs (refused)"
+  ],
+  "tests": [
+    "tests/test_v160_long_teach.py::test_T01_lessons_state_pinned_conventions",
+    "tests/test_v160_long_fit.py::test_L08_residual_covariance_vs_oracle_and_native",
+    "tests/test_v160_long_fit.py::test_L08_nonlinear_vs_independent_lindstrom_bates",
+    "tests/test_v160_long_refusals.py::test_L08_unidentified_random_plus_residual_refused"
+  ],
+  "references": [
+    "pinheiro_bates_2000",
+    "mmrm_pkg",
+    "fitzmaurice_2011",
+    "jones_1993",
+    "lindstrom_bates_1990",
+    "kenward_roger_1997",
+    "satterthwaite_1946"
+  ],
+  "reviewed": "2026-12-15",
+  "notes": null
+}

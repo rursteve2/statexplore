@@ -1,0 +1,35 @@
+{
+  "hoffman_stawski_2009": {
+    "citation": "Hoffman, L., & Stawski, R. S. (2009). Persons as contexts: evaluating between-person and within-person effects in longitudinal analysis. Research in Human Development, 6(2-3), 97-120.",
+    "doi": "10.1080/15427600902911189",
+    "kind": "primary"
+  },
+  "ludtke_2008": {
+    "citation": "Ludtke, O., Marsh, H. W., Robitzsch, A., Trautwein, U., Asparouhov, T., & Muthen, B. (2008). The multilevel latent covariate model: a new, more reliable approach to group-level effects in contextual studies. Psychological Methods, 13(3), 203-229.",
+    "doi": "10.1037/a0012869",
+    "kind": "primary"
+  },
+  "mundlak_1978": {
+    "citation": "Mundlak, Y. (1978). On the pooling of time series and cross section data. Econometrica, 46(1), 69-85.",
+    "doi": "10.2307/1913646",
+    "kind": "primary"
+  },
+  "enders_tofighi_2007": {
+    "citation": "Enders, C. K., & Tofighi, D. (2007). Centering predictor variables in cross-sectional multilevel models: a new look at an old issue. Psychological Methods, 12(2), 121-138.",
+    "doi": "10.1037/1082-989X.12.2.121",
+    "kind": "primary"
+  },
+  "singer_willett_2003": {
+    "citation": "Singer, J. D., & Willett, J. B. (2003). Applied Longitudinal Data Analysis: Modeling Change and Event Occurrence. Oxford University Press.",
+    "kind": "textbook"
+  },
+  "lindstrom_bates_1990": {
+    "citation": "Lindstrom, M. J., & Bates, D. M. (1990). Nonlinear mixed effects models for repeated measures data. Biometrics, 46(3), 673-687.",
+    "doi": "10.2307/2532087",
+    "kind": "primary"
+  },
+  "jones_1993": {
+    "citation": "Jones, R. H. (1993). Longitudinal Data with Serial Correlation: A State-space Approach. Chapman & Hall.",
+    "kind": "textbook"
+  }
+}

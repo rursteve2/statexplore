@@ -14,3 +14,7 @@ Synthetic data only. `data/*.csv` are the byte-pinned outputs of `teaching_libra
 Committed before the app comparison. Tolerance for the worked examples: PAR tier relative 1e-4 (the app stops at its
 optimiser tolerance; the reference uses a tighter optimum), as for the workstream E examples. SIM16 closed forms: CF
 (1e-10); Monte Carlo: 4.5 MC standard errors (V15-PF14 rule).
+
+## Note (2026-12-15)
+The app registers these examples as ex.W06, ex.W07, ex.W08 (the prefix ex.L is used by workstream E's tests to select
+their own examples); examples_expected.json here keeps its original keys ex.L06-ex.L08 (same values).

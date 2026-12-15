@@ -644,3 +644,20 @@ from .examples_mixed import register as _register_mixed  # noqa: E402
 
 _register_mixed(_add, _v, _steps, _CHECKS, TOLERANCE)
 EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})
+
+# v1.6.0 workstream F: longitudinal worked examples (teaching_library/examples_long.py). ex.W06 derives its D04
+# within / between variables in the new synthetic dataset before the production route (examples_long.run).
+from .examples_long import DERIVE as _LONG_DERIVE  # noqa: E402
+from .examples_long import register as _register_long  # noqa: E402
+from .examples_long import run as _run_long  # noqa: E402
+
+_register_long(_add, _v, _steps, _CHECKS, TOLERANCE)
+EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})
+_run_example_inherited = run_example
+
+
+def run_example(e: WorkedExample, session: Any, folder: Any) -> Any:  # noqa: F811
+    """run_example of the inherited surfaces, plus the derivation step of the workstream F examples (``DERIVE``)."""
+    if e.id in _LONG_DERIVE:
+        return _run_long(e, session, folder)
+    return _run_example_inherited(e, session, folder)
