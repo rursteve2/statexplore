@@ -34,6 +34,12 @@ REFUSALS = {
         "random a / b paths are defined only for the within paths of 1-1-1 mediation (level-2 predictors and "
         "mediators have no within-cluster slope)",
         "fixed paths for 2-1-1 / 2-2-1 designs, or a 1-1-1 design"),
+    "m01.random_slopes.unverified": (
+        "random a / b paths (joint stacked model, E[a_j b_j] = a b + Cov(a_j, b_j)) failed their predeclared calibration "
+        "(PF117: interval coverage and random-path SD bias outside the bands with 30 clusters), so the route is not "
+        "offered in this version (owner decision OWN-160-09)",
+        "fixed a and b paths (separate equations with the cluster bootstrap); report that the indirect effect may vary "
+        "between clusters"),
     "m01.random_slopes.bootstrap": (
         "a cluster bootstrap of the stacked random-path model (one nlme refit per replicate) exceeds the analysis run "
         "time, so it is not offered",

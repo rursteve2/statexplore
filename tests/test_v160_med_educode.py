@@ -14,6 +14,13 @@ from tests import v150_rcode_harness as H
 from tests.test_v160_med_mediation import load, table
 
 pytestmark = pytest.mark.r
+
+
+@pytest.fixture(autouse=True)
+def _random_paths_for_verification(monkeypatch):
+    """The random-path route ships refused (OWN-160-09, m01.random_slopes.unverified); its implementation is still
+    verified here against the oracles as developer evidence."""
+    monkeypatch.setattr(MED, "RANDOM_PATHS_VERIFIED", True)
 V = dict(outcome=["y"], predictor=["x"], mediator=["m"], cluster=["cluster"])
 VW = dict(V, moderator=["w"])
 TOL = 0.0

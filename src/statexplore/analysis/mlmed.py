@@ -41,6 +41,10 @@ FAMILY = "Multilevel mediation & moderation"
 DEFAULT_SEED = 20261215
 MIN_CLUSTERS, WARN_CLUSTERS = 10, 30
 MAX_INVALID = 0.05
+# OWN-160-09: the random-path route (M01.med111.random_slopes.stacked) failed its predeclared PF117 calibration
+# (tests/fixtures/v160/PF117_mlmed/calibration_results.json, run J:K5_111_rs): it ships as a typed refusal with that
+# evidence. The implementation stays for developer verification (tests switch this flag on explicitly).
+RANDOM_PATHS_VERIFIED = False
 
 DESIGNS = (("111", "1-1-1 (X, M, Y at level 1)"), ("211", "2-1-1 (X at level 2; M, Y at level 1)"),
            ("221", "2-2-1 (X, M at level 2; Y at level 1)"))
@@ -266,6 +270,9 @@ def plan(ds, vars_: dict[str, list[str]], opts: dict[str, Any]) -> MedPlan:
     interval = o["interval"]
     stage = o["stage"]
     if random:
+        if not RANDOM_PATHS_VERIFIED:
+            raise RouteRefusal("m01.random_slopes.unverified", "PF117 calibration J:K5_111_rs (30 clusters: interval "
+                               "coverage 0.82 within / 0.80 between, 15.6 % of fits without a usable covariance)")
         if design != "111":
             raise RouteRefusal("m01.random_slopes.design", f"design {design}")
         if interval == "mc_independent":

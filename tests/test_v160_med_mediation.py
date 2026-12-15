@@ -19,6 +19,13 @@ from statexplore.analysis import mlmed as MED
 from statexplore.core.importers import import_file
 
 pytestmark = pytest.mark.r
+
+
+@pytest.fixture(autouse=True)
+def _random_paths_for_verification(monkeypatch):
+    """The random-path route ships refused (OWN-160-09, m01.random_slopes.unverified); its implementation is still
+    verified here against the oracles as developer evidence."""
+    monkeypatch.setattr(MED, "RANDOM_PATHS_VERIFIED", True)
 FIX = Path(__file__).parent / "fixtures" / "v160" / "PF117_mlmed"
 E = json.loads((FIX / "expected.json").read_text())
 EA = json.loads((FIX / "expected_addendum.json").read_text())

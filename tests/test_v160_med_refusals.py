@@ -54,7 +54,18 @@ def test_REF_every_declared_id_has_reason_and_alternative():
     assert "l09.l2_varies_within" not in ws_med.REFUSALS          # E's id, reused, never redeclared
 
 
-def test_M01_refuse_separate_random_slopes(tmp_path):
+def test_M01_refuse_random_paths_failed_calibration_OWN_160_09(tmp_path):
+    """Default: the random-path route failed its PF117 calibration and is refused with that evidence."""
+    rec = refused(tmp_path, "med111_rs", "m01.random_slopes.unverified", paths="random", interval="mc_joint")
+    assert "K5_111_rs" in rec["detail"]
+
+
+@pytest.fixture
+def random_on(monkeypatch):
+    monkeypatch.setattr(MED, "RANDOM_PATHS_VERIFIED", True)      # developer verification of the refused route
+
+
+def test_M01_refuse_separate_random_slopes(tmp_path, random_on):
     refused(tmp_path, "med111_rs", "m01.random_slopes.separate_models", paths="random", interval="mc_independent")
 
 
@@ -67,7 +78,7 @@ def test_M01_refuse_level1_without_within_variance(tmp_path):
     assert "x" in rec["detail"]
 
 
-def test_M01_refuse_random_paths_design_and_bootstrap(tmp_path):
+def test_M01_refuse_random_paths_design_and_bootstrap(tmp_path, random_on):
     refused(tmp_path, "med211", "m01.random_slopes.design", design="211", paths="random", interval="mc_joint")
     refused(tmp_path, "med111_rs", "m01.random_slopes.bootstrap", paths="random", interval="bootstrap")
 
@@ -105,7 +116,7 @@ def test_M04_refuse_time_order(tmp_path):
     refused(tmp_path, "med111_opp", "m04.time_order", order="y_before_m")
 
 
-def test_M04_refuse_moderator_level_and_random_modmed(tmp_path):
+def test_M04_refuse_moderator_level_and_random_modmed(tmp_path, random_on):
     v = dict(V, moderator=["w"])
     refused(tmp_path, "modmed_second", "m04.moderator_level", v, stage="first", target="between")
     refused(tmp_path, "modmed_first", "m04.modmed_random", v, stage="first", paths="random", interval="mc_joint")
