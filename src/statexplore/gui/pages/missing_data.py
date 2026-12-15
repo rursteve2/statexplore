@@ -1550,12 +1550,20 @@ class MissingDataPage(QWidget):
                        [[s.set_id, s.status, f"{s.m} / {mf['m_planned']} / {mf['m_failed']}", mf["plan"]["plan_id"],
                          str(mf["plan"]["seed"]), ", ".join(map(str, mf["streams"])), s.manifest_sha256,
                          json.dumps(mf["lineage"])]])
-                + _p(mf["privacy"]["note"]))
+                + _p(mf["privacy"]["note"])
+                + "".join(_p(n, bold=True) for n in self._set_notices(s)))
             self._show_set_diagnostics()
         elif e is not None:
             self.set_info.setPlainText(f"Deleted {json.dumps(e.tombstone)}")
         self._sync_sets()
         self._sync()
+
+    @staticmethod
+    def _set_notices(s) -> list[str]:
+        """v1.6.0 X01 / SX151-KL-01: read-time notices of a stored set (the set and its manifest are unchanged)."""
+        from ...analysis.read_time_notices import collapsed_level_notices
+
+        return collapsed_level_notices(s.manifest, s.original)
 
     def _fill_set_combos(self) -> None:
         ps = self._project_sets()
