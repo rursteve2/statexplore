@@ -393,6 +393,14 @@ for _s in _REL_SPECS:
         raise ValueError(f"duplicate teaching dataset {_s.id}")
     DATASETS[_s.id] = _s
 
+# v1.6.0 workstream E: structured mixed-model teaching datasets (teaching_library/datasets_mixed.py)
+from .datasets_mixed import SPECS as _MIXED_SPECS  # noqa: E402
+
+for _s in _MIXED_SPECS:
+    if _s.id in DATASETS:
+        raise ValueError(f"duplicate teaching dataset {_s.id}")
+    DATASETS[_s.id] = _s
+
 # Pinned SHA-256 of each generated CSV (see module docstring). Regenerate deliberately with
 # tools: python -c "from statexplore.teaching_library.datasets import DATASETS as D; print({k: v.sha256() ...})"
 SHA256: dict[str, str] = {}

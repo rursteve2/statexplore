@@ -1,0 +1,234 @@
+[
+  {
+    "id": "exr.L02.var_curve",
+    "type": "worked_numeric",
+    "objective": "Compute the variance of y at a time point under a random intercept and slope.",
+    "lessons": [
+      "method.L02"
+    ],
+    "mode": "numeric",
+    "prompt": "Random intercept variance tau00 = 0.81, slope variance tau11 = 0.04, intercept-slope covariance tau01 = -0.054, residual variance 0.25. Compute Var(y) at t = 3 (three decimals).",
+    "answer": 1.096,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round(0.81 + 2 * 3 * (-0.054) + 3^2 * 0.04 + 0.25, 3))",
+    "hint": "Var(y_t) = tau00 + 2 t tau01 + t^2 tau11 + sigma^2.",
+    "rationale": "0.81 - 0.324 + 0.36 + 0.25 = 1.096."
+  },
+  {
+    "id": "exr.L02.vpc_at_t",
+    "type": "worked_numeric",
+    "objective": "Compute a VPC at a declared time point.",
+    "lessons": [
+      "method.L02"
+    ],
+    "mode": "numeric",
+    "prompt": "Same model as before (Var(y) at t = 3 is 1.096, residual variance 0.25). What share of the variance at t = 3 is between persons (three decimals)?",
+    "answer": 0.772,
+    "tolerance": 0.0006,
+    "r_check": "v <- 0.81 + 2 * 3 * (-0.054) + 9 * 0.04 + 0.25\nc(answer = round((v - 0.25) / v, 3))",
+    "hint": "VPC(t) = between-person variance at t / Var(y_t).",
+    "rationale": "0.846 / 1.096 = 0.772; at another time point the VPC differs, so no single ICC exists."
+  },
+  {
+    "id": "exr.L02.nesting",
+    "type": "identify_design",
+    "objective": "Recognise nested IDs that restart within groups.",
+    "lessons": [
+      "method.L02"
+    ],
+    "mode": "choice",
+    "prompt": "Patient numbers restart at 1 in every ward (patient 3 of ward W01 is not patient 3 of ward W02). Which random part describes patients within wards?",
+    "options": [
+      "(1 | ward) + (1 | patient)",
+      "(1 | ward) + (1 | ward:patient)",
+      "(1 | patient)",
+      "(1 + ward | patient)"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: this treats every 'patient 3' as one person seen in several wards (a crossing); StatExplore refuses it as ambiguous (l01.nesting.ambiguous) until the nesting is declared.",
+      "Correct: the patient grouping factor is the ward x patient combination; (1 | ward/patient) is written out exactly like this.",
+      "No: this ignores the wards and merges different patients with the same number.",
+      "No: a ward is not a slope variable of a patient."
+    ],
+    "rationale": "Nesting is declared explicitly; it is never guessed from the ID values."
+  },
+  {
+    "id": "exr.L02.reml",
+    "type": "concept_quiz",
+    "objective": "Know when REML likelihoods can be compared.",
+    "lessons": [
+      "method.L02"
+    ],
+    "mode": "choice",
+    "prompt": "You want a likelihood-ratio test of adding week x arm to a REML-fitted linear mixed model. What does StatExplore do?",
+    "options": [
+      "Compares the two REML likelihoods.",
+      "Refits both models by ML on the same rows and compares those likelihoods.",
+      "Uses AIC of the REML fits.",
+      "Refuses any comparison of fixed effects."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: REML likelihoods of models with different fixed effects are not comparable (l11.compare.reml_different_fixed).",
+      "Correct: fixed-effect comparisons use ML refits on identical rows.",
+      "No: AIC of REML fits with different fixed parts has the same problem.",
+      "No: the comparison is offered on ML refits."
+    ],
+    "rationale": "REML removes the fixed effects from the likelihood, so it depends on the fixed-effect design."
+  },
+  {
+    "id": "exr.L02.boundary",
+    "type": "concept_quiz",
+    "objective": "Use the right reference distribution for a variance component.",
+    "lessons": [
+      "method.L02"
+    ],
+    "mode": "choice",
+    "prompt": "Testing whether a single random-slope variance is 0 (same fixed effects): which reference distribution does StatExplore use?",
+    "options": [
+      "chi-square with 1 df",
+      "50:50 mixture of chi-square(0) and chi-square(1)",
+      "t with Satterthwaite df",
+      "standard normal"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: 0 is on the boundary of the parameter space; the naive test is refused (l11.compare.boundary_naive).",
+      "Correct: the chi-bar-square mixture (Self & Liang 1987); with several boundary components the parametric bootstrap is used.",
+      "No: df methods apply to fixed effects.",
+      "No: a Wald z test of a variance is not used at the boundary."
+    ],
+    "rationale": "Variance components cannot be negative, so half of the null distribution sits at 0."
+  },
+  {
+    "id": "exr.L02.sim14",
+    "type": "simulation_prediction",
+    "objective": "Predict where trajectories are closest together.",
+    "lessons": [
+      "method.L02"
+    ],
+    "mode": "numeric",
+    "prompt": "In SIM14 set tau0 = 1, tau1 = 0.3, rho = -0.6 (time zero at the first occasion). At which time t is the between-person variance smallest?",
+    "answer": 2.0,
+    "tolerance": 0.01,
+    "r_check": "tau0 <- 1; tau1 <- 0.3; rho <- -0.6\nc(answer = -rho * tau0 * tau1 / tau1^2)",
+    "hint": "Minimise tau00 + 2 t tau01 + t^2 tau11 over t.",
+    "rationale": "t* = -tau01 / tau11 = 0.18 / 0.09 = 2: the lines fan in until t = 2 and fan out afterwards."
+  },
+  {
+    "id": "exr.L04.latent_vpc",
+    "type": "worked_numeric",
+    "objective": "Compute the latent-scale VPC of a logistic mixed model.",
+    "lessons": [
+      "method.L04"
+    ],
+    "mode": "numeric",
+    "prompt": "A logistic random-intercept model has random-intercept variance 0.5. Compute the latent-scale VPC (three decimals).",
+    "answer": 0.132,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round(0.5 / (0.5 + pi^2 / 3), 3))",
+    "hint": "The level-1 variance of the standard logistic distribution is pi^2/3.",
+    "rationale": "0.5 / (0.5 + 3.290) = 0.132 on the latent scale; it is not the share of observed events."
+  },
+  {
+    "id": "exr.L04.marginal",
+    "type": "interpret_coefficient",
+    "objective": "Distinguish conditional and marginal effects on a nonlinear link.",
+    "lessons": [
+      "method.L04"
+    ],
+    "mode": "choice",
+    "prompt": "A mixed logistic model gives an odds ratio of 0.6 for a ward programme. What does it describe?",
+    "options": [
+      "The odds ratio averaged over all wards (population average).",
+      "The odds ratio comparing the programme with no programme within the same ward (conditional on the ward effect).",
+      "The ratio of the marginal probabilities.",
+      "The causal effect of the programme."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the population-average odds ratio is closer to 1 when the ward variance is positive; use marginal predictions or GEE for it.",
+      "Correct: GLMM coefficients are conditional (subject-specific).",
+      "No: that is a risk ratio of marginal predictions, a different quantity.",
+      "No: a causal interpretation needs a design (e.g. randomisation), not a model."
+    ],
+    "rationale": "With a nonlinear link the average of g^-1 over wards differs from g^-1 at the average ward."
+  },
+  {
+    "id": "exr.L04.offset",
+    "type": "spot_mistake",
+    "objective": "Apply an exposure offset exactly once.",
+    "lessons": [
+      "method.L04"
+    ],
+    "mode": "choice",
+    "prompt": "Which specification of falls per ward-month with patient-days as exposure is correct?",
+    "options": [
+      "falls ~ programme + offset(log(patient_days)) + (1 | ward)",
+      "falls ~ programme + log(patient_days) + offset(log(patient_days)) + (1 | ward)",
+      "falls / patient_days ~ programme + (1 | ward) with a Poisson family",
+      "falls ~ programme + (1 | ward), ignoring patient-days"
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: the coefficient of log exposure is fixed at 1 and the model describes the rate per patient-day.",
+      "No: the exposure enters twice; StatExplore refuses this (l04.exposure.twice).",
+      "No: a rate is not a Poisson count; keep the count as the outcome and the exposure as an offset.",
+      "No: wards with more patient-days would seem to have higher risk."
+    ],
+    "rationale": "offset(log(exposure)) once; exposure must be finite and > 0."
+  },
+  {
+    "id": "exr.L04.approx",
+    "type": "concept_quiz",
+    "objective": "Know that Laplace and quadrature fits are different estimators.",
+    "lessons": [
+      "method.L04"
+    ],
+    "mode": "choice",
+    "prompt": "A Poisson random-intercept model was fitted by Laplace and by adaptive quadrature (Q = 15). The log-likelihoods differ slightly. What follows?",
+    "options": [
+      "The model with the higher log-likelihood is the better model.",
+      "They are two approximations of the same likelihood; StatExplore does not compare or rank them as one estimator.",
+      "The quadrature fit must be wrong because it differs from Laplace.",
+      "Average the two estimates."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the difference reflects the approximation, not the model (l04.compare.unlike_approximation).",
+      "Correct: compare models fitted with the same approximation and engine.",
+      "No: quadrature is generally the more accurate approximation for one grouping factor.",
+      "No: averaging two estimators gives neither."
+    ],
+    "rationale": "Each approximation is its own route and label."
+  },
+  {
+    "id": "exr.L04.crude_rr",
+    "type": "worked_numeric",
+    "objective": "Contrast a crude rate ratio with the conditional model estimate.",
+    "lessons": [
+      "method.L04"
+    ],
+    "mode": "numeric",
+    "data": "ds.falls_wards (synthetic): programme wards 202 falls in 87707 patient-days; other wards 324 falls in 86082 patient-days.",
+    "prompt": "From the totals of ds.falls_wards (programme wards: 202 falls in 87707 patient-days; other wards: 324 falls in 86082 patient-days), compute the crude rate ratio programme vs no programme (three decimals).",
+    "answer": 0.612,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round((202 / 87707) / (324 / 86082), 3))",
+    "hint": "Rate = falls / patient-days in each group.",
+    "rationale": "(202 / 87707) / (324 / 86082) = 0.612. The worked example's mixed-model rate ratio is conditional on the ward and adjusted for staffing, so it differs; neither is a causal effect here."
+  }
+]

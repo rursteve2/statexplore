@@ -1,0 +1,375 @@
+{
+  "id": "method.L02",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Structured linear mixed models: nesting, crossing, random slopes, REML / ML and df methods",
+  "summary": "Gaussian linear mixed models built from a structured specification: explicit nesting or crossing of grouping factors, random intercepts and slopes, REML or ML, Satterthwaite / Kenward-Roger / z inference, singular fits, model comparison with boundary-aware tests, and the variance partition at declared predictor values.",
+  "matrix_ids": [
+    "L01",
+    "L02",
+    "L03",
+    "L09",
+    "L10",
+    "L11",
+    "L12"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "mixedstruct:builder",
+    "mixedstruct:editor",
+    "mixedstruct:family=gaussian",
+    "mixedstruct:engine=lmer",
+    "mixedstruct:method=REML",
+    "mixedstruct:method=ML",
+    "mixedstruct:inference=satterthwaite",
+    "mixedstruct:inference=kenward_roger",
+    "mixedstruct:inference=z",
+    "mixedstruct:structure=nested",
+    "mixedstruct:structure=crossed",
+    "mixedstruct:structure=random_slope",
+    "mixedstruct:structure=independent_slopes",
+    "mixedstruct:compare=lrt",
+    "mixedstruct:compare=chibar",
+    "mixedstruct:compare=pboot",
+    "mixedstruct:compare=ic",
+    "mixedstruct:predict",
+    "mixedstruct:vpc",
+    "mixedstruct:contrast",
+    "mixedstruct:diagnostics",
+    "mixedstruct:influence",
+    "registry:mixed_structured",
+    "registry:mixed_structured?family=gaussian",
+    "registry:mixed_structured?link=",
+    "registry:mixed_structured?link=identity",
+    "registry:mixed_structured?method=REML",
+    "registry:mixed_structured?method=ML",
+    "registry:mixed_structured?inference=satterthwaite",
+    "registry:mixed_structured?inference=kenward_roger",
+    "registry:mixed_structured?inference=z"
+  ],
+  "options": {
+    "registry:mixed_structured": "Analysis Builder entry of the structured mixed model: outcome slot plus the model terms written in the formula editor's grammar (fixed terms, random blocks, offset); the same checks and fit as the Structured Mixed Models workspace.",
+    "registry:mixed_structured?family=gaussian": "Gaussian outcome: linear mixed model (lmerTest::lmer).",
+    "registry:mixed_structured?link=": "Family default link (identity for Gaussian, logit for binomial, log for counts and Gamma, logit for ordinal).",
+    "registry:mixed_structured?link=identity": "Identity link: the only link offered for the Gaussian family.",
+    "registry:mixed_structured?method=REML": "REML (default for Gaussian models); for GLMMs the fit is ML with the stated approximation.",
+    "registry:mixed_structured?method=ML": "Maximum likelihood (needed for likelihood-ratio comparisons of fixed effects).",
+    "registry:mixed_structured?inference=satterthwaite": "t tests with Satterthwaite df (Gaussian only).",
+    "registry:mixed_structured?inference=kenward_roger": "t tests with Kenward-Roger df and adjusted covariance (Gaussian REML only; Refused with ML: l11.kr.ml).",
+    "registry:mixed_structured?inference=z": "Asymptotic Wald z (always used for GLMMs: l11.df.glmm).",
+    "mixedstruct:builder": "Guided builder: main effects, chosen interactions (lower-order terms added explicitly and shown), squared / log terms, random blocks per grouping factor with a declared nesting or crossing. Nothing is fitted until estimation and inference are stated.",
+    "mixedstruct:editor": "Tokenized formula editor: only registered variable names and the operators ~ + * : | || / ( ) I(x^2) log(x) offset(log(e)) cbind(e, n - e); anything else is Refused (l01.editor.free_form). The text is never evaluated as R code; a/b is written out as (a) + (a:b).",
+    "mixedstruct:family=gaussian": "Gaussian linear mixed model (identity link), fitted by lmerTest::lmer.",
+    "mixedstruct:engine=lmer": "lmerTest::lmer with the package-default optimizer and convergence checks; a singular fit is reported and never simplified.",
+    "mixedstruct:method=REML": "REML (pre-filled default for Gaussian models): variance components corrected for the estimated fixed effects; REML likelihoods are comparable only between models with identical fixed effects.",
+    "mixedstruct:method=ML": "Maximum likelihood: needed to compare models with different fixed effects (likelihood-ratio test); variance components are biased downward in small samples.",
+    "mixedstruct:inference=satterthwaite": "t tests with Satterthwaite degrees of freedom (lmerTest; default, REML or ML).",
+    "mixedstruct:inference=kenward_roger": "t tests with Kenward-Roger df and the adjusted covariance (pbkrtest); REML only, otherwise Refused (l11.kr.ml). Recommended for few clusters (< 30).",
+    "mixedstruct:inference=z": "Asymptotic Wald z tests (no small-sample df correction), labelled as such.",
+    "mixedstruct:structure=nested": "Declared nesting: (1 | ward/patient) is generated as (1 | ward) + (1 | ward:patient); two separate blocks on IDs that are reused across groups are Refused as ambiguous (l01.nesting.ambiguous) until the nesting or a crossing is declared.",
+    "mixedstruct:structure=crossed": "Declared crossing (same ID = same unit in every group), e.g. patients and nurses; a disconnected crossed design is flagged (l02.crossed.disconnected).",
+    "mixedstruct:structure=random_slope": "Correlated random intercept and slope (1 + x | g): the between-group variance then depends on x (no single ICC); a slope that never varies within a group is Refused (l03.slope.non_varying).",
+    "mixedstruct:structure=independent_slopes": "Uncorrelated block (1 + x || g): only with numeric slopes; with a categorical slope it is Refused (l03.slope.factor_double_bar) because lme4 would keep the dummy columns correlated.",
+    "mixedstruct:compare=lrt": "Likelihood-ratio test of nested models on the same rows; fixed-effect differences use ML refits (REML with different fixed effects is Refused: l11.compare.reml_different_fixed; different rows: l11.compare.different_sample).",
+    "mixedstruct:compare=chibar": "One variance component on the boundary: 50:50 mixture of chi-square(0) and chi-square(1) (Self & Liang 1987); a naive chi-square is Refused (l11.compare.boundary_naive).",
+    "mixedstruct:compare=pboot": "Parametric bootstrap LRT (pbkrtest::PBmodcomp, B = 1000, seeded) for more than one boundary component.",
+    "mixedstruct:compare=ic": "AIC / BIC from the fitted objects with the n convention named; only between models with the same likelihood (family, engine, approximation, ML vs REML) on the same rows.",
+    "mixedstruct:predict": "Predictions: conditional (with the estimated random effects of known groups) or for a new group (u = 0); intervals contain fixed-effect uncertainty only and are labelled so (a 'full prediction interval' label is Refused: l10.pred.unsupported_pi); points outside the data are Refused (l10.pred.extrapolation).",
+    "mixedstruct:vpc": "VPC z'Gz / (z'Gz + sigma^2) at DECLARED predictor values; with random slopes and no declared values it is Refused (l10.vpc.universal_scalar).",
+    "mixedstruct:contrast": "Linear contrasts L b of estimable columns with SE sqrt(L V L') and the model's df method; unknown or aliased columns are Refused (l09.alias).",
+    "mixedstruct:diagnostics": "Pearson / deviance residuals, dispersion, simulated randomized-quantile residuals (nsim = 250, seeded), random-effect modes with conditional SDs; suggestions are never applied (l12.recommend.auto_refit).",
+    "mixedstruct:influence": "Leave-one-cluster-out refits of the first block's grouping factor; failed refits are counted and shown."
+  },
+  "synonyms": [
+    "linear mixed model",
+    "multilevel model",
+    "hierarchical linear model",
+    "random slope model",
+    "nested random effects",
+    "crossed random effects",
+    "REML",
+    "Satterthwaite",
+    "Kenward-Roger",
+    "singular fit",
+    "variance partition coefficient",
+    "lme4"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "repeated_change"
+    ],
+    "variables": [
+      "continuous",
+      "time"
+    ],
+    "design": [
+      "clustered",
+      "longitudinal",
+      "repeated_measures"
+    ],
+    "family": "Mixed and longitudinal"
+  },
+  "facts": {
+    "estimand": "Fixed effects beta of E[y | u] = X beta + Z u (conditional on the random effects u ~ N(0, G), residual e ~ N(0, sigma^2 I)) and the variance components G (per block) and sigma^2, on the listwise complete cases of every model variable.",
+    "null": "Per fixed coefficient H0: beta_j = 0 (or a declared contrast L beta = 0); for a variance component H0: tau^2 = 0 (a boundary hypothesis).",
+    "statistic": "t = estimate / SE with Satterthwaite or Kenward-Roger df, or asymptotic Wald z, as declared; likelihood-ratio statistic for nested models (chi-bar-square mixture or parametric bootstrap at the boundary).",
+    "interval": "Wald-type CI estimate +/- t(df) x SE (or z x SE) for fixed effects; variance components are reported as estimates (no symmetric Wald interval)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "When observations come in groups (ratings of the same patient over weeks, patients in the same ward), observations in a group are more alike than observations from different groups. A linear mixed model estimates average effects (fixed effects) while letting each group have its own level (random intercept) and, if declared, its own change over time (random slope)."
+      },
+      {
+        "id": "nesting",
+        "heading": "Nested or crossed?",
+        "text": "If patient numbers restart in every ward, 'patient 3' in ward A and 'patient 3' in ward B are different people: the patients are NESTED in wards and the model needs (1 | ward) + (1 | ward:patient). If the same nurse rates patients in several wards, nurses and patients are CROSSED. StatExplore asks you to declare this; it never guesses from the ID values."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Fixed effects are read like regression coefficients for a typical patient in a typical ward. The variance components say how much wards differ, how much patients differ in their starting level and in their weekly change, and how much single ratings scatter. With a random slope the share of variance between patients changes over time, so there is no single ICC."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "There is no universal ICC or VPC threshold: whether between-cluster variation matters depends on the outcome, the design and the decision; the same VPC can be large for one question and negligible for another. A mixed model describes associations conditional on the random effects; it does not turn an observational comparison into a causal effect (no causal claim from the design alone). A singular (boundary) fit is a warning about the random part, not a reason to delete terms automatically."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimand",
+        "heading": "Model and estimand",
+        "text": "y = X beta + Z u + e with u ~ N(0, G) per random block and e ~ N(0, sigma^2 I). The fixed effects are conditional on the random effects; for a Gaussian identity-link model they are also the population-average effects."
+      },
+      {
+        "id": "structure",
+        "heading": "Building the structure",
+        "text": "Every random block names its grouping factor. Nesting is explicit: (1 | ward/patient) is written out as (1 | ward) + (1 | ward:patient). Two separate blocks over factors whose IDs co-occur in several groups are refused as ambiguous (l01.nesting.ambiguous) until you declare the nesting or a crossing. A grouping factor with as many levels as observations is refused (l01.re.levels_ge_obs)."
+      },
+      {
+        "id": "slopes",
+        "heading": "Random slopes",
+        "text": "(1 + week | patient) estimates the variance of the intercepts tau00, of the slopes tau11 and their covariance tau01. The between-patient variance at time t is tau00 + 2 t tau01 + t^2 tau11, so it fans in or out over time. The uncorrelated form (1 + week || patient) is offered for numeric slopes only (l03.slope.factor_double_bar)."
+      },
+      {
+        "id": "estimation",
+        "heading": "REML or ML",
+        "text": "REML (default, shown pre-filled) corrects the variance components for the estimated fixed effects. ML is needed for likelihood-ratio tests of different fixed effects: StatExplore compares fixed effects on ML refits and refuses a REML comparison of different fixed parts (l11.compare.reml_different_fixed). Estimation and inference must be stated (l01.method.unstated)."
+      },
+      {
+        "id": "df",
+        "heading": "Degrees of freedom",
+        "text": "Satterthwaite df (default; REML or ML) or Kenward-Roger df with an adjusted covariance (REML only, l11.kr.ml; preferred with few clusters, fewer than about 30) or asymptotic z. With 10 wards a ward-level effect has about 8 df, not hundreds."
+      },
+      {
+        "id": "singular",
+        "heading": "Singular fits",
+        "text": "A variance estimated at 0 or a random-effect correlation at +/-1 is a boundary (singular) fit. StatExplore reports the fitted model unchanged with the flag l02.singular; simplifying the random part is your decision, and both fits can be compared."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "There is no universal ICC or VPC threshold: whether between-cluster variation matters depends on the outcome, the design and the decision; the same VPC can be large for one question and negligible for another. With random slopes report the VPC at stated time points. A mixed model describes associations conditional on the random effects; it does not turn an observational comparison into a causal effect (no causal claim from the design alone)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "compare",
+        "heading": "Comparing models",
+        "text": "Nested models on the SAME rows only (l11.compare.different_sample). Testing a single variance component puts the null on the boundary of the parameter space; the reference distribution is the 50:50 mixture of chi-square(0) and chi-square(1) (Self & Liang 1987). For several boundary components StatExplore uses the parametric bootstrap (B = 1000). An ordinary chi-square at the boundary is refused (l11.compare.boundary_naive). AIC / BIC come from the fitted objects; compare them only within the same likelihood (ML vs REML, same rows)."
+      },
+      {
+        "id": "crossed",
+        "heading": "Crossed designs",
+        "text": "Crossed random effects (patients x raters) are fitted by lme4 with the crossing declared. If the crossing is disconnected (some raters never share patients with others) the variance components rest on separate sub-designs; this is flagged (l02.crossed.disconnected)."
+      },
+      {
+        "id": "predict",
+        "heading": "Predictions and contrasts",
+        "text": "Conditional predictions use the estimated random effects of known groups; a new group gets u = 0. The interval shown contains fixed-effect uncertainty only and says so; it is not a prediction interval for a new observation (l10.pred.unsupported_pi). Contrasts L b use SE sqrt(L V L') and the model's df method."
+      },
+      {
+        "id": "diagnostics",
+        "heading": "Diagnostics and influence",
+        "text": "Residuals, simulated randomized-quantile residuals (nsim = 250, seeded) and random-effect modes with conditional SDs; leave-one-cluster-out refits show how much one ward moves the estimates. Recommendations are suggestions only; the model is never refitted automatically (l12.recommend.auto_refit)."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "y (n x 1), fixed design X (n x p), random design Z = [Z_1 ... Z_B] per block b with q_b effects per level, u_b ~ N(0, I kron G_b), e ~ N(0, sigma^2 I); V = Z G Z' + sigma^2 I. For a random intercept and slope on time t: G = [[tau00, tau01], [tau01, tau11]], z_t = (1, t)'."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "beta and theta = (G_b, sigma^2). ML maximizes l(beta, theta) = -1/2 [log|V| + (y - X beta)' V^-1 (y - X beta)] + const; REML maximizes l_R(theta) = -1/2 [log|V| + log|X' V^-1 X| + r' V^-1 r] + const with r = y - X beta_hat(theta)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "beta_hat = (X' V^-1 X)^-1 X' V^-1 y, Var(beta_hat) = (X' V^-1 X)^-1 (Kenward-Roger inflates it). Between-group variance at covariate value z: z' G z; VPC(z) = z' G z / (sum_b z' G_b z + sigma^2). For (1 + t | patient): Var(y_t) = tau00 + 2 t tau01 + t^2 tau11 + sigma^2 (plus higher-level variances), smallest at t* = -tau01 / tau11. Moving the time origin to c changes the intercept-slope covariance to tau01 + c tau11."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Ward variance 0.25; patient intercept SD 1, slope SD 0.25 per week, correlation -0.3; residual variance 0.36. Var(y) is {{var_t0}} at week 0 and {{var_t4}} at week 4. The patient share of the variance is {{vpc_patient_t0}} at week 0 and {{vpc_patient_t4}} at week 4 (the ward share at week 0 is {{vpc_ward_t0}}); the between-patient variance is smallest at week {{t_min}}. Two ratings of the same patient at weeks 0 and 4 correlate {{cor_t0_t4}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Population values of a three-level model (wards, patients, weekly ratings): ward variance 0.25, patient intercept variance 1, slope variance 0.0625, intercept-slope covariance -0.075, residual variance 0.36.",
+    "r_check": "tw <- 0.25; t00 <- 1; t11 <- 0.25^2; t01 <- -0.3 * 1 * 0.25; s2 <- 0.36\nbp <- function(t) t00 + 2 * t * t01 + t^2 * t11\nv <- function(t) tw + bp(t) + s2\nc(var_t0 = v(0), var_t4 = v(4), vpc_ward_t0 = tw / v(0), vpc_patient_t0 = bp(0) / v(0),\n  vpc_patient_t4 = bp(4) / v(4), t_min = -t01 / t11,\n  cor_t0_t4 = (tw + t00 + 4 * t01) / sqrt(v(0) * v(4)))",
+    "values": {
+      "var_t0": 1.6099999999999999,
+      "var_t4": 2.01,
+      "vpc_ward_t0": 0.15527950310559008,
+      "vpc_patient_t0": 0.6211180124223603,
+      "vpc_patient_t4": 0.6965174129353234,
+      "t_min": 1.2,
+      "cor_t0_t4": 0.5280957088606241
+    },
+    "kinds": {
+      "vpc_ward_t0": "probability",
+      "vpc_patient_t0": "probability",
+      "vpc_patient_t4": "probability",
+      "cor_t0_t4": "correlation"
+    },
+    "text": "Var(y) {{var_t0}} at week 0 and {{var_t4}} at week 4; patient share {{vpc_patient_t0}} and {{vpc_patient_t4}}."
+  },
+  "assumptions": [
+    "Groups (wards, patients) are a sample of independent units; the random effects are normal with the declared covariance.",
+    "Residuals are independent and normal with constant variance given the random effects.",
+    "The grouping structure (nesting or crossing) is declared correctly.",
+    "Missing ratings are missing at random given the model (complete cases on the model variables are analysed)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.L04",
+      "when": "Counts, binary, positive skewed or ordinal outcomes: generalized linear mixed models."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "The inherited longitudinal workspace (time models, residual covariance structures, mmrm)."
+    },
+    {
+      "lesson": "method.C50",
+      "when": "Population-average questions with robust SE: GEE."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Fit (1 | ward) + (1 | patient) when patient numbers restart in every ward.",
+      "right": "Declare the nesting: (1 | ward) + (1 | ward:patient), or give patients unique IDs.",
+      "why": "Otherwise all 'patient 3's are treated as one person seen in several wards (a crossed design); StatExplore refuses the ambiguous specification."
+    },
+    {
+      "wrong": "Compare two REML fits with different fixed effects by a likelihood-ratio test.",
+      "right": "Compare fixed effects on ML refits (done automatically) on the same rows.",
+      "why": "The REML likelihood depends on the fixed-effect design; REML likelihoods of different fixed parts are not comparable."
+    },
+    {
+      "wrong": "Test a random-slope variance with an ordinary chi-square(1) LRT.",
+      "right": "Use the 50:50 chi-bar-square mixture (one component) or the parametric bootstrap.",
+      "why": "The null value 0 is on the boundary; the naive test is conservative."
+    },
+    {
+      "wrong": "Report one ICC for a model with random slopes.",
+      "right": "Report the VPC at stated values of the slope variable.",
+      "why": "The between-group variance changes with the slope variable."
+    }
+  ],
+  "limitations": [
+    "Listwise complete cases on every model variable.",
+    "Wald-type intervals for fixed effects; no profile or bootstrap intervals for variance components in this route.",
+    "Residual covariance structures (AR(1), CS) belong to the inherited workspace / workstream F routes.",
+    "Prediction intervals contain fixed-effect uncertainty only."
+  ],
+  "inputs": [
+    "continuous outcome; fixed predictors (numeric or categorical); one or more grouping factors with declared nesting or crossing; optional random slopes"
+  ],
+  "outputs": [
+    "Fixed effects",
+    "Random effects (variance components)",
+    "Grouping levels",
+    "Model fit",
+    "Residual diagnostics",
+    "Suggestions (not applied)",
+    "Predictions / VPC / contrasts (when requested)"
+  ],
+  "code": {
+    "method_id": "mixed_structured"
+  },
+  "examples": [
+    "ex.L02"
+  ],
+  "simulations": [
+    "SIM14",
+    "SIM08"
+  ],
+  "exercises": [
+    "exr.L02.var_curve",
+    "exr.L02.vpc_at_t",
+    "exr.L02.nesting",
+    "exr.L02.reml",
+    "exr.L02.boundary",
+    "exr.L02.sim14"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Model formula with the random structure written out (nesting / crossing)",
+      "Estimation (REML / ML) and the df method",
+      "Numbers of observations and of levels per grouping factor",
+      "Fixed effects with CIs; variance components",
+      "VPC at stated values when random slopes are present",
+      "Singular-fit or convergence warnings"
+    ],
+    "examples": {
+      "apa7": "With a random intercept for wards and correlated random intercepts and week slopes for patients nested in wards (REML, Satterthwaite df), the model-implied variance of pain ratings was {{var_t0}} at week 0 and {{var_t4}} at week 4; the patient-level share was {{vpc_patient_t0}} and {{vpc_patient_t4}}, respectively.",
+      "clinical": "Pain ratings varied more between patients later in the stay: total variance {{var_t0}} at admission and {{var_t4}} at week 4, of which a patient-level share of {{vpc_patient_t0}} and {{vpc_patient_t4}} (linear mixed model, wards and patients as random effects, REML).",
+      "general": "Linear mixed model (REML; random intercept for ward, random intercept and slope for ward:patient): Var(y) = {{var_t0}} (week 0) and {{var_t4}} (week 4); patient VPC {{vpc_patient_t0}} and {{vpc_patient_t4}}."
+    },
+    "not_to_write": [
+      "'The ICC of 0.62 is high, so a mixed model was required.'",
+      "'The protocol caused a faster fall in pain' (without a randomised design)."
+    ]
+  },
+  "valid_cases": [
+    "Repeated pain ratings of patients nested in wards",
+    "Patients rated by several nurses (declared crossing)",
+    "Growth over weeks with person-specific slopes"
+  ],
+  "invalid_cases": [
+    "Reused patient numbers without a declared nesting (refused)",
+    "A slope variable constant within every group (refused)",
+    "Comparing REML fits with different fixed effects (refused)"
+  ],
+  "tests": [
+    "tests/test_v160_mixed_teach.py::test_T01_L02_lesson_states_the_pinned_conventions",
+    "tests/test_v160_mixed_teach.py::test_T01_lesson_numeric_examples_match_independent_numpy",
+    "tests/test_v160_mixed_teach.py::test_T03_worked_examples_expected_equal_PF127_reference",
+    "tests/test_v160_mixed_teach.py::test_T02_SIM14_population_values_match_PF127_closed_forms",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R"
+  ],
+  "references": [
+    "laird_ware_1982",
+    "bates_2015_lme4",
+    "kuznetsova_2017_lmertest",
+    "satterthwaite_1946",
+    "kenward_roger_1997",
+    "halekoh_hojsgaard_2014_pbkrtest",
+    "self_liang_1987_boundary",
+    "goldstein_browne_rasbash_2002",
+    "luke_2017",
+    "snijders_bosker_2012",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-14",
+  "notes": null
+}

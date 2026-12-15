@@ -1105,3 +1105,7 @@ from . import sim_factor as _sim_factor  # noqa: E402
 
 CATALOG[_sim_factor.SIM_ID] = _sim_factor.spec()
 _RUNNERS[_sim_factor.SIM_ID] = _sim_factor.run
+
+from . import sim_mixed as _sim_mixed  # noqa: E402  (SIM14, workstream E)
+
+_sim_mixed.register(CATALOG, _RUNNERS, _EXTRA_CHECKS, _EXTRA_DRAWS)

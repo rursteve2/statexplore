@@ -638,4 +638,9 @@ _register_rel(_add, _v, _steps, _CHECKS, TOLERANCE)
 from .examples_efa import register as _register_efa  # noqa: E402
 
 _register_efa(_add, _v, _steps, _CHECKS, TOLERANCE)
+
+# v1.6.0 workstream E: structured mixed-model worked examples (teaching_library/examples_mixed.py)
+from .examples_mixed import register as _register_mixed  # noqa: E402
+
+_register_mixed(_add, _v, _steps, _CHECKS, TOLERANCE)
 EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})
