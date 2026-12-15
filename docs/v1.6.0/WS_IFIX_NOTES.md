@@ -398,3 +398,14 @@ docs/v1.6.0/binding gen + CSV + CONTRACTS / WS_BIND_NOTES, HISTORICAL_TEST_BINDI
   i05.pool.calibration_failed, i06.efa.pooled_inference, mi.route.r14.refused) with their evidence.
 - Proposed kit / PF: PF127_amd_teaching as part of the PF127 campaign; kit GUI checks "MI pooled mixed model: MMRM /
   GEE refusal line" and "consented smoothing: sensitivity-only refusal text"; MI 1.1 reader (section 3).
+
+### Round 3 result
+`E:\sx_v160_work\runifix3.bat` (file list regenerated from this tree: all 92 `tests/test_v160_*.py` + 20 inherited
+files, `E:\sx_v160_work\ifix3\runifix3_files.txt`) on fd24a8c (dev/v160 2353c13 + kit round 2 merged):
+**3548 passed, 11 skipped, 1 failed** in 29:45 (`E:\sx_v160_work\logs\ifix3.txt`, JUnit `ifix3.xml`: 3560 tests,
+1 failure, 0 errors). The failure is `tests/test_v160_kit_fq160.py::test_F160_stage_rules_new_and_inherited`: the six
+`test_v160_integ2_*.py` files have no FQ160 stage (open issue above; present on dev/v160 since the integ2 merge, not
+caused here). Skips: the 8 declared skips of rounds 1-2 + 3 declared privacy-gate skips (SX_OWN16014_PARENTS) of the
+merged kit / infra2 tests. Earlier runs: 230d1c5 (before the merges) 3277 passed / 2 failed (P06 stray R = another
+agent's kit ATA worker; I06 once, passed alone), `logs\ifix3_run1_230d1c5.txt`; 1d9b31a 3547 passed / 2 failed (the
+stage rule above + the integ2 Studio A08 check, fixed in fd24a8c), `logs\ifix3_run2_1d9b31a.txt`.
