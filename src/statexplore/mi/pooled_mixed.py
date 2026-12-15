@@ -89,8 +89,20 @@ def model_key(m: Any) -> str:
     return "mixed_lmm" if m.family == "gaussian" else "mixed_glmm"
 
 
+# OWN-160-17 (2026-12-15): MMRM / GEE pooling after MI is not implemented in v1.6.0 (no verified pooling contract);
+# typed refusal with the reason and the LMM / GLMM alternative (roadmap backlog).
+REFUSED_MODELS = {
+    "mmrm": ("i04.pool.unsupported_model", "MMRM (residual-covariance) fixed effects are not pooled after multiple "
+                                           "imputation in this version (owner decision OWN-160-17)"),
+    "gee": ("i04.pool.unsupported_model", "GEE (marginal model) coefficients are not pooled after multiple imputation "
+                                          "in this version (owner decision OWN-160-17)"),
+}
+
+
 def validate(ds: Any, m: Any, set_plan: dict[str, Any] | None) -> tuple[str, str] | None:
     """(refusal id, detail) or None. Pure Python, before any fit."""
+    if m.residual or m.selected_engine() in ("mmrm", "gls", "lme", "nlme"):     # OWN-160-17
+        return REFUSED_MODELS["mmrm"]
     if m.family not in FAMILIES or (m.link and m.link != FAMILIES[m.family]):
         return "i04.pool.unsupported_model", f"family {m.family} / link {m.link}"
     if m.family == "gaussian" and m.method not in ("REML", "ML"):

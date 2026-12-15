@@ -710,7 +710,10 @@ class MissingDataPage(QWidget):
         self.mx_family = QComboBox()
         self.mx_family.setAccessibleName("Mixed model family")
         for val, lab in (("gaussian", "Gaussian LMM (lmer)"), ("binomial", "binary GLMM, logit (glmer, Laplace)"),
-                         ("poisson", "Poisson GLMM, log (glmer, Laplace)")):
+                         ("poisson", "Poisson GLMM, log (glmer, Laplace)"),
+                         # OWN-160-17: listed so the typed refusal (reason + LMM / GLMM alternative) is visible
+                         ("mmrm", "MMRM (residual covariance) - not available after MI"),
+                         ("gee", "GEE (marginal model) - not available after MI")):
             self.mx_family.addItem(lab, val)
         f.addRow("Family", self.mx_family)
         self.mx_method = QComboBox()
@@ -951,6 +954,14 @@ class MissingDataPage(QWidget):
         from ...mi import pooled_mixed as PM, results
 
         if self.running is not None:
+            return
+        fam = self.mx_family.currentData()
+        if fam in PM.REFUSED_MODELS:            # OWN-160-17: refused before any set check or fit
+            from ...core.refusals import lookup
+
+            rid, detail = PM.REFUSED_MODELS[fam]
+            lk = lookup(rid)
+            self.mx_note.refuse(rid, f"{lk.reason}: {detail}. Supported alternative: {lk.alternative}", self.mx_btn)
             return
         spec, s = self.mixed_spec()
         if spec is None:

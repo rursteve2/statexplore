@@ -179,3 +179,62 @@ def test_INT3_V02_validation_typed_record_012_verified_and_tamper_refused(r_sess
     other.inputs["spec"]["seed"] = 126
     with pytest.raises(TR.TypedResultError):
         TR.verify_stored(stored, other)
+
+
+# ---------------------------------------------------------------------------------------------- task 4: OWN-160-17
+
+def test_OWN_160_17_I04_mmrm_gee_pooling_is_a_typed_refusal_with_lmm_glmm_alternative(tmp_path):
+    """OWN-160-17: MMRM / GEE pooling after MI is not implemented in v1.6.0 -> typed refusal with id, reason and the
+    LMM / GLMM alternative. RED on aa8e211: an MMRM model reached validate() as 'exactly one grouping factor'."""
+    from statexplore.analysis import long_struct as LS
+    from statexplore.core.refusals import lookup
+    from statexplore.mi import pooled_mixed as PM
+
+    ds, _fix = _amd_ds(tmp_path)
+    mmrm = LS.build(ds, "y", time="time", units="visits", subject="subj", form="linear", covariates=["trt"],
+                    random="none", residual="ar1", method="REML", inference="satterthwaite")
+    assert mmrm.selected_engine() == "mmrm"
+    rid, detail = PM.validate(ds, mmrm, None)
+    assert rid == "i04.pool.unsupported_model" and "MMRM" in detail and "OWN-160-17" in detail
+    lk = lookup(rid)
+    assert "MMRM" in lk.reason and "GEE" in lk.reason
+    assert "LMM / GLMM route" in lk.alternative and "two-level imputation" in lk.alternative
+    assert set(PM.REFUSED_MODELS) == {"mmrm", "gee"} and all(v[0] == rid for v in PM.REFUSED_MODELS.values())
+    lmm = LS.build(ds, "y", time="time", units="visits", subject="subj", form="linear", covariates=["trt"],
+                   random="intercept", method="REML", inference="satterthwaite")
+    assert lmm.selected_engine() == "lmer" and PM.validate(ds, lmm, None) is None       # positive control
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("fam", ["mmrm", "gee"])
+def test_OWN_160_17_gui_shows_the_typed_refusal(qtbot, tmp_path, fam):
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtCore import QSettings
+
+    from statexplore.core.project import Project
+    from statexplore.gui.main_window import SECTIONS, MainWindow
+    from statexplore.gui.state import AppState
+    from tests.v150_migui_data import dataset
+
+    QSettings.setDefaultFormat(QSettings.IniFormat)
+    QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, str(tmp_path / "settings"))
+    w = MainWindow(AppState())
+    try:
+        w.state.set_project(Project(dataset(tmp_path, 1555, 80)))
+        sec = "Missing Data & Imputation"
+        w.sidebar.setCurrentRow(SECTIONS.index(sec))
+        page = w.pages[sec]
+        page.mx_family.setCurrentIndex(page.mx_family.findData(fam))
+        page.mx_btn.click()
+        txt = page.mx_note.text()
+        assert page.running is None and page.mx_note.ids() == ["i04.pool.unsupported_model"]
+        assert "[i04.pool.unsupported_model]" in txt and "OWN-160-17" in txt
+        assert "Supported alternative: use the LMM / GLMM route" in txt
+        assert ("MMRM" if fam == "mmrm" else "GEE") in txt
+    finally:
+        w.state.wait_idle(120000)
+        w.state.dirty = False
+        w.state.shutdown_r()
+        w.close()
