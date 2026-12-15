@@ -126,6 +126,27 @@ def text(tf: str, v: str) -> str:
     return f"bs{p['j']}({v}; degree {p['degree']}, knots {', '.join(o(k) for k in p['knots']) or 'none'})"
 
 
+_FN_CALL = re.compile(r"sx_B_[0-9a-f]{10}\(([^()]*)\)")
+
+
+def readable_tables(result: Any, tfs) -> Any:
+    """Display labels of growth-basis columns: every `sx_B_<hash>(<var>)` (the R column name of a basis token) in a
+    TEXT cell of the result's tables is replaced by `text(tf, var)` (e.g. "ns2(week; knots 4)"). Identifiers
+    (column_id / term_id, which hold the token codes) and numbers are unchanged. Returns the result."""
+    names = {fname(tf): tf for tf in tfs}
+
+    def sub(m: "re.Match[str]") -> str:
+        tf = names.get(m.group(0).split("(", 1)[0])
+        return text(tf, m.group(1)) if tf else m.group(0)
+
+    for t in getattr(result, "tables", None) or []:
+        for r in t.rows:
+            for i, v in enumerate(r):
+                if isinstance(v, str) and "sx_B_" in v:
+                    r[i] = _FN_CALL.sub(sub, v)
+    return result
+
+
 # ------------------------------------------------------------------------------------------- spline algebra
 
 def spline_design(knots, x, order: int, deriv: int = 0) -> np.ndarray:

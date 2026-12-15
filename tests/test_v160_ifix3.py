@@ -478,3 +478,46 @@ def test_INT3_inherited_amd_deferral_texts_point_to_structured_discovery():
     assert amd_mi.deferrals_unchanged()                                      # the deferral set itself is unchanged
     _cap, why = amd_mi.refusal("validation")
     assert "polr and polyreg" in why and "method.V03" in why and "v03.mi.ignore_categorical_leak" in why
+
+
+# ---------------------------------------------------------------------------------------------- round 3 extra (J)
+
+@pytest.mark.r
+def test_INT3_agree_ba_repeated_typed_record_builds_and_verifies(r_session, tmp_path):
+    """RED on c194497: typed_record raised "non-numeric value 'interval_method'" (A08 MOVER label, round 1)."""
+    import json
+
+    from statexplore.core import typed_result as TR
+    from statexplore.teaching_library import examples as X
+
+    res = X.run_example(X.EXAMPLES["ex.A08"], r_session, tmp_path)
+    rec = TR.typed_record(res, "at_fit")
+    ag = rec["descriptives"]["agreement"]
+    assert rec["schema"] == "sx-typed-result/0.12" and ag["interval_method"] == "mover"
+    assert ag["bias"] == res.values["supplement"]["agreement"]["bias"]
+    stored = json.loads(json.dumps(rec))
+    assert TR.verify_stored(stored, res)
+    stored["descriptives"]["agreement"]["interval_method"] = "cluster_bootstrap"     # adverse: edited label refused
+    with pytest.raises(TR.TypedResultError):
+        TR.verify_stored(stored, res)
+
+
+@pytest.mark.r
+def test_INT3_mixed_longitudinal_fixed_effects_show_readable_basis_terms(r_session, tmp_path):
+    """RED on c194497: the Analysis Builder Fixed effects table showed R basis names such as sx_B_3d5226b74d(week)."""
+    from statexplore.analysis import long_basis as LB
+    from statexplore.teaching_library import examples as X
+
+    e = X.EXAMPLES["ex.W07"]                                     # Analysis Builder mixed_longitudinal, piecewise
+    assert e.surface == "registry" and e.key == "mixed_longitudinal"
+    res = X.run_example(e, r_session, tmp_path)
+    fx = next(t for t in res.tables if t.name == "Fixed effects")
+    terms = [r[fx.columns.index("term")] for r in fx.rows]
+    ids = [r[fx.columns.index("column_id")] for r in fx.rows]
+    assert not any("sx_B_" in str(c) for t in res.tables for r in t.rows for c in r)
+    hinge = [t for t, i in zip(terms, ids) if "gp@" in i]
+    assert hinge and all(t.endswith(")₊") and "−" in t for t in hinge), terms        # e.g. (week − 4)₊
+    assert any(i.startswith("col:gp@") for i in ids)                                 # stored ids unchanged
+    # the label is the documented token text, not a re-derivation
+    tf = ids[[i for i, x in enumerate(ids) if "gp@" in x][0]].split("col:", 1)[1].split("(", 1)[0]
+    assert hinge[0] == LB.text(tf, "week")

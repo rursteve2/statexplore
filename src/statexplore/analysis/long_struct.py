@@ -1274,7 +1274,22 @@ def run(session: Any, ds, m: MB.StructuredModel, opts: Any = None):
     """Fit a longitudinal structured model (the structured route with the L06-L08 extensions)."""
     from . import mixed_struct as MS
 
-    return MS.run(session, ds, m, opts)
+    res, raw = MS.run(session, ds, m, opts)
+    return LB.readable_tables(res, _growth_tfs(m)), raw
+
+
+def _growth_tfs(m: MB.StructuredModel) -> set[str]:
+    return ({k.tf for t in m.fixed for k in t if LB.is_growth(k.tf)}
+            | {s.tf for b in m.random for s in b.slopes if LB.is_growth(s.tf)})
+
+
+def _spec_finalize(result: Any, ds, vars_: dict, opts: dict) -> Any:
+    """Analysis Builder: readable growth-basis term labels (stored ids unchanged)."""
+    try:
+        m, _lo = _ctx_model(ds, vars_, opts)
+    except Exception:  # noqa: BLE001 - a refused / failed request has no basis tables to relabel
+        return result
+    return LB.readable_tables(result, _growth_tfs(m))
 
 
 def with_long(m: MB.StructuredModel, **kw: Any) -> MB.StructuredModel:
@@ -1350,7 +1365,8 @@ def specs() -> list:
                 [(k, v) for k, v in MB.INFERENCE.items()]),
          Option("times", "Curve values at times (separate with ;)", "text", ""), CONF],
         ["lme4", "lmerTest", "mmrm", "nlme"], _spec_build, check=_spec_check,
-        missing_data="Complete cases on every model variable (listwise).", many_levels_ok=("subject",))]
+        missing_data="Complete cases on every model variable (listwise).", many_levels_ok=("subject",),
+        finalize=_spec_finalize)]
 
 
 # v1.6.0 (J): the model accounts for repeated rows per participant / cluster itself: no "rows are not independent" check
