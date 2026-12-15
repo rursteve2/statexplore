@@ -71,7 +71,8 @@ into rlib/, so the portable bundles 159 packages. The new rule = historical lock
 14 rows of 1.5.0 unchanged + GLMMadaptive 0.9-9) + its own inventory Candidate_Runtime_Inventory_1.6.0.json, under the
 names *_160; RULE_CURRENT names it. Every older rule, file and pin (1.5.0, alpha.7, alpha.6, the historical lock) is
 unchanged, so 0.10.x archives replay with --legacy under CANDIDATE_INVENTORY_1.5.0.
-    PROVISIONAL BINDING (INVENTORY_BOUND_160 = False): the committed inventory was built from an EMULATED v1.6.0 runtime
+    BOUND (2026-12-15, freeze): build_inventory.py on the real v1.6.0 build reproduced INVENTORY_PIN_160 exactly.
+    Was PROVISIONAL BINDING (INVENTORY_BOUND_160 = False): the committed inventory was built from an EMULATED v1.6.0 runtime
     (reference/runtime/emulate_160.py): the R/ and rlib/ of the published v1.5.1 portable (the 1.5.0 inventory, verified)
     + rlib/GLMMadaptive copied from r/library_v160 by packaging/build.py's own merge_extra_library + rlib/packages.lock.json
     regenerated with build.py's R command and JSON formatting. INVENTORY_PIN_160 is that file's SHA-256.
@@ -112,8 +113,8 @@ INVENTORY_PIN_A6 = '778cc861ad537edbff57e1b945c32725fb5045a0ad2fb9bfaa71cde2810f
 INVENTORY_PIN_150 = '51e78a3991b27e45f711e49cedd2cbd8b0794368a0e8a398c3650521a9006e66'  # 1.5.0 BOUND: the real 1.5.0 build reproduces the emulated inventory exactly
 INVENTORY_BOUND_150 = True                                                               # INTEGRATOR: True once bound to the real build
 ADDITIONS_PIN_160 = '498ebfa746834794b8d63db3e7e194fc322fab4c958b5420ecaa83fbf4acc07b'  # 1.6.0 additions (15 rows)
-INVENTORY_PIN_160 = 'f1d7f1a15a2b53b3d33a3215bd13c611891c5eca46cefde8f2f38104956a313d'  # 1.6.0 PROVISIONAL: emulated runtime (emulate_160.py; 8882 files, 159 packages)
-INVENTORY_BOUND_160 = False                                                              # INTEGRATOR: True once bound to the real build
+INVENTORY_PIN_160 = 'f1d7f1a15a2b53b3d33a3215bd13c611891c5eca46cefde8f2f38104956a313d'  # 1.6.0 BOUND: the real 1.6.0 build reproduces the emulated inventory exactly (8882 files, 159 packages)
+INVENTORY_BOUND_160 = True                                                               # INTEGRATOR: True once bound to the real build
 RULE_ACCEPTED = 'ACCEPTED_ALPHA2_PORTABLE'
 RULE_CANDIDATE = 'CANDIDATE_INVENTORY_' + CANDIDATE
 RULE_CANDIDATE_A6 = 'CANDIDATE_INVENTORY_' + CANDIDATE_A6

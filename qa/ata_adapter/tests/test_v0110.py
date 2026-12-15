@@ -134,7 +134,8 @@ class Runtime160(unittest.TestCase):
         self.assertEqual(set(i15['files']) - set(inv['files']), set())
         self.assertEqual([k for k in i15['files'] if i15['files'][k] != inv['files'][k]], [runtime.LOCK_REL])
         self.assertEqual({k: v for k, v in inv['packages'].items() if k != 'GLMMadaptive'}, i15['packages'])
-        self.assertIs(runtime.INVENTORY_BOUND_160, False)          # PROVISIONAL until bound to the real build (integrator)
+        # bound by the integrator: build_inventory.py on the real 1.6.0 portable reproduced this pin exactly
+        self.assertIs(runtime.INVENTORY_BOUND_160, True)
 
     def test_addition_naming_a_baseline_package_refused(self):
         with tempfile.TemporaryDirectory() as tmp:

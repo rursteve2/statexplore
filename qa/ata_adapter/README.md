@@ -29,7 +29,8 @@ fields + the three x20 digests.
 **Runtime rule `CANDIDATE_INVENTORY_1.6.0`** (versioned extension, OWN-160-05, `docs/v1.6.0/binding/PACKAGES.md` §5):
 historical lock (`BASELINE_LOCK_PIN` unchanged) + `reference/runtime/Approved_R_Package_Additions_1.6.0.csv` (the 14 rows of
 1.5.0 byte-identical + `GLMMadaptive,0.9-9`; `ADDITIONS_PIN_160`) = 159 packages; inventory
-`Candidate_Runtime_Inventory_1.6.0.json` (`INVENTORY_PIN_160`, 8882 files) is **PROVISIONAL** (`INVENTORY_BOUND_160 =
+`Candidate_Runtime_Inventory_1.6.0.json` (`INVENTORY_PIN_160`, 8882 files) is **BOUND** (`INVENTORY_BOUND_160 = True`: the
+real v1.6.0 build reproduced the pin exactly at the freeze); it was PROVISIONAL (`INVENTORY_BOUND_160 =
 False`): built by `reference/runtime/emulate_160.py` from the published v1.5.1 portable runtime (verified = the bound 1.5.0
 inventory) + `rlib/GLMMadaptive` merged by `packaging/build.py`'s own `merge_extra_library` + the lock regenerated with
 build.py's R command. INTEGRATOR (build time): `python reference/runtime/build_inventory.py <dist>/StatExplore`; if the
