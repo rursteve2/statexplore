@@ -90,7 +90,7 @@ def test_ext_a5_07_new_contract_identity_and_versions():
     # Beta.2 (intended): adapter 0.9.0 keeps ATA-CONTRACT-1.8.0 (test_v090.py, tests/test_b2_ata.py)
     # v1.5.0 (WS kit): adapter 0.10.0 / ATA-CONTRACT-1.9.0 = 1.8.0 unchanged + v1.5 cases (qa/ata_adapter/tests/test_v0100.py)
     # v1.5.1: adapter 0.10.1 keeps ATA-CONTRACT-1.9.0, candidate 1.5.1 (qa/ata_adapter/tests/test_v0101.py)
-    assert (A.ADAPTER_VERSION, x16.VERSION, x15.VERSION) == ("0.10.1", "ATA-CONTRACT-1.6.0", "ATA-CONTRACT-1.5.0")
+    assert (A.ADAPTER_VERSION, x16.VERSION, x15.VERSION) == ("0.11.0", "ATA-CONTRACT-1.6.0", "ATA-CONTRACT-1.5.0")
     assert A.CANDIDATE_RULE["0.5.0"] == "1.4.0-alpha.5" and A.CANDIDATE_RULE["0.6.0"] == "1.4.0-alpha.6"
     assert A.IDS[:30] == A.IDS_15 and A.IDS[30:33] == x16.IDS and A.IDS_16 == A.IDS[:33]
     assert review.LEGACY["0.5.0"]["contract"] == x15.VERSION     # 0.5.0 archives replay under their own rules

@@ -2,8 +2,8 @@
 from pathlib import Path,PurePosixPath
 import argparse,sys,zipfile,tempfile,json,hashlib,stat,io,csv,contextlib
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from controller.adapter import controller_digest,ROOT,IDS,IDS_13,IDS_14,IDS_15,IDS_16,IDS_17,IDS_18,IDS_19,PLANNED,REFUSAL,gui_planned as gui_planned_case,PROCESS_FILE,PIN,SRC_PIN,PORTABLE_PIN,ADAPTER_VERSION,sha,require,load,readcsv,evaluate,evaluate_gui,verify,dump,ProcessEvidenceError,process_records,failed_status,detail
-from controller import contract, x14, x15, x16, x17, x18, x19, runtime
+from controller.adapter import controller_digest,ROOT,IDS,IDS_13,IDS_14,IDS_15,IDS_16,IDS_17,IDS_18,IDS_19,IDS_110,PLANNED,REFUSAL,gui_planned as gui_planned_case,PROCESS_FILE,PIN,SRC_PIN,PORTABLE_PIN,ADAPTER_VERSION,sha,require,load,readcsv,evaluate,evaluate_gui,verify,dump,ProcessEvidenceError,process_records,failed_status,detail
+from controller import contract, x14, x15, x16, x17, x18, x19, x20, runtime
 
 RESERVED={'con','prn','aux','nul',*(f'com{i}' for i in range(1,10)),*(f'lpt{i}' for i in range(1,10))}
 MAX_TOTAL=256_000_000;MAX_ENTRIES=5000
@@ -33,7 +33,8 @@ _M080=tuple(sorted(set(_M070)|set(x18.FILES)))      # adapter 0.8.0: + the 1.8.0
 _M090=_M080                                          # adapter 0.9.0 writes the same run-manifest fields (contract unchanged)
 _M0100=tuple(sorted(set(_M090)|set(x19.FILES)))      # adapter 0.10.0: + the 1.9.0 contract and case-map digests
 _M0101=_M0100                                        # adapter 0.10.1 writes the same run-manifest fields (contract unchanged)
-CONTRACT_VERSION=x19.VERSION                         # the contract revision current archives must carry (adapter 0.10.0 / 0.10.1: ATA-CONTRACT-1.9.0)
+_M0110=tuple(sorted(set(_M0101)|set(x20.FILES)))     # adapter 0.11.0: + the 1.10.0 contract, case-map and check-table digests
+CONTRACT_VERSION=x20.VERSION                         # the contract revision current archives must carry (adapter 0.11.0: ATA-CONTRACT-1.10.0)
 # Each historical version must also look like what it wrote (AUD-W0D-01): the exact run-manifest fields and the presence
 # or absence of process records. A newer archive relabelled as 0.3.1 (to skip the process records) is rejected.
 # AUD-W0D-08: the labels above are self-declared, so --legacy replays only the historical archives it exists for,
@@ -88,7 +89,11 @@ LEGACY_ARCHIVES={'03f9ddebf2a81284e9d46317d594e9192f7f2f24e4f6c0075b433f6961f332
                  # adapter 0.10.0 (ATA-CONTRACT-1.9.0, v1.5.0 241076d), moved to --legacy by adapter 0.10.1 (same contract; v1.5.1)
                  'bb7cd42b6e519b798326fe746df96044b51acfe8147fcfa6fab02e3e15cc5cc4':'v1.5.0 release 241076d candidate-source pilot ATA_Pilot_20261213_135828_b406ebb0 (0.10.0)',
                  '8931e665d4cfc508387afddc4ef9fade2b390bc6a6469934f73205a63a2a2949':'v1.5.0 release 241076d frozen pilot ATA_Pilot_20261213_140409_8fbc0cae (0.10.0)',
-                 '9c82a5a36aec5cf3b4eb91f8e1e3b4e3e56bc7a83a11f32d3ce408591b0e9b24':'v1.5.0 release 241076d frozen killed-worker pilot ATA_Pilot_20261213_141027_42fa3c2b (0.10.0)'}
+                 '9c82a5a36aec5cf3b4eb91f8e1e3b4e3e56bc7a83a11f32d3ce408591b0e9b24':'v1.5.0 release 241076d frozen killed-worker pilot ATA_Pilot_20261213_141027_42fa3c2b (0.10.0)',
+                 # adapter 0.10.1 (ATA-CONTRACT-1.9.0, v1.5.1 2d8f5fd), moved to --legacy by adapter 0.11.0 (ATA-CONTRACT-1.10.0; v1.6.0)
+                 'f71b4db859f31c6af4582bc90a757ae60cad0c4ef14e805433088e5a52149cc0':'v1.5.1 release 2d8f5fd candidate-source pilot ATA_Pilot_20261214_055734_7f7b21fe (0.10.1)',
+                 '2a4dea95a4f456c30e4d5da867ed7846c54af88d5aff877e6a9a2513f1491dc8':'v1.5.1 release 2d8f5fd frozen pilot ATA_Pilot_20261214_060227_f317699e (0.10.1)',
+                 '737d9ce02a3d9eb130217afc9c0e62d7be2cbad8cb329531868f5e907a2f3ccc':'v1.5.1 release 2d8f5fd frozen killed-worker pilot ATA_Pilot_20261214_060830_41554466 (0.10.1)'}
 LEGACY={'0.3.1':{'manifest_keys':_M031,'basis':'adapter 0.3.1 (qa.ata.3), ATA-CONTRACT-1.3, scored on CPython 3.11 before ATA-ARITH-1; equivalence verified on the pinned archives; no process records (only a kill is known)','process_records':False,'controller_digest':None},
         '0.3.2':{'manifest_keys':_M032,'basis':'adapter 0.3.2 (qa.ata.4), ATA-CONTRACT-1.3, same scoring as 0.3.3; process records validated by the 0.3.3 rules (AUD-ATA4-01); historical replay, not current qualification','process_records':True,'controller_digest':'f94e7f115500122ca5e46cac82d2a48d3bfea4f38fc8ba0118ed6e72cdbe8ace'},
         '0.3.3':{'manifest_keys':_M033,'basis':'adapter 0.3.3 (accepted W0 adapter, qa.ata.5), ATA-CONTRACT-1.3: its eight cases and ATA-R01 are scored by the unchanged 1.3 code of adapter 0.4.0; historical replay, not current qualification','process_records':True,'controller_digest':'3d8e8bb027c9a831d20da1054dae81f8695638d72e30b1c7a3abaffabd7b8eb0'},
@@ -103,6 +108,7 @@ LEGACY={'0.3.1':{'manifest_keys':_M031,'basis':'adapter 0.3.1 (qa.ata.3), ATA-CO
         '0.8.0':{'manifest_keys':_M080,'basis':'adapter 0.8.0 (pre-beta WS-KIT, Beta.1 c311f9b), ATA-CONTRACT-1.8.0 (the current contract, unchanged): its 39 cases scored by the unchanged 1.3 ... 1.8.0 code; adapter 0.9.0 only makes the ATA-214 contrast-SE quadratic form an explicit left-to-right summation (ATA-ARITH-1), which is what the CPython 3.11 sum() of the 0.8.0 controller computed, so its archives recompute bit for bit on every interpreter (verified on the pinned archives); runtime rule CANDIDATE_INVENTORY_1.4.0-alpha.7 or the accepted Alpha.2 runtime; it expected the Beta.1 candidate version (1.4.0-beta.1) and planned A3 for adapter.GUI_2XX_18; historical replay, not current qualification','process_records':True,'controller_digest':'15df60b225e971cace0395783a2dd4132ecf6b839a7617d7a8d92b3d731e4825','contract':x18.VERSION},
         '0.9.0':{'manifest_keys':_M090,'basis':'adapter 0.9.0 (Beta.2 ... v1.4.0 final fa919a9), ATA-CONTRACT-1.8.0: its 39 cases scored by the unchanged 1.3 ... 1.8.0 code (adapter 0.10.0 only adds the ATA-CONTRACT-1.9.0 cases and the runtime rule CANDIDATE_INVENTORY_1.5.0); runtime rule CANDIDATE_INVENTORY_1.4.0-alpha.7 (inventory and pin 622b2490 unchanged) or the accepted Alpha.2 runtime; it expected the candidate version 1.4.0 and planned A3 for adapter.GUI_2XX_18; historical replay, not current qualification','process_records':True,'controller_digest':'bba787b8890b33891fd0fa7e16a801d3581cc699feef8c76ead6aba39eb6d73e','contract':x18.VERSION},
         '0.10.0':{'manifest_keys':_M0100,'basis':'adapter 0.10.0 (v1.5.0 kit workstream ... v1.5.0 release 241076d), ATA-CONTRACT-1.9.0 (the current contract, unchanged): its 43 cases scored by the unchanged 1.3 ... 1.9.0 code (adapter 0.10.1 only changes the expected candidate version to 1.5.1); runtime rule CANDIDATE_INVENTORY_1.5.0 (unchanged, still current) or the accepted Alpha.2 runtime; it expected the candidate version 1.5.0 and planned A3 for adapter.GUI_2XX_19; historical replay, not current qualification','process_records':True,'controller_digest':'0e5d134ca7e2e08d307a077cb5aca6c9fc28019219c3ab0bfa18904a9a9d4851','contract':x19.VERSION},
+        '0.10.1':{'manifest_keys':_M0101,'basis':'adapter 0.10.1 (v1.5.1 release 2d8f5fd), ATA-CONTRACT-1.9.0: its 43 cases scored by the unchanged 1.3 ... 1.9.0 code (adapter 0.11.0 adds the ATA-CONTRACT-1.10.0 cases and the runtime rule CANDIDATE_INVENTORY_1.6.0); runtime rule CANDIDATE_INVENTORY_1.5.0 (unchanged) or the accepted Alpha.2 runtime; it expected the candidate version 1.5.1 and planned A3 for adapter.GUI_2XX_19; historical replay, not current qualification','process_records':True,'controller_digest':'24424b801a39f002ee6df04dc90899faf124d3897330ee4f6a9dc38b72e81c17','contract':x19.VERSION},
         '0.5.0':{'manifest_keys':_M050,'basis':'adapter 0.5.0 (Alpha.5 WS-E), ATA-CONTRACT-1.5.0: its 30 cases scored by the unchanged 1.3 / 1.4.x / 1.5.0 code against the historical R lock (it recorded no runtime rule: accepted Alpha.2 runtime only); it expected the Alpha.5 candidate version (1.4.0-alpha.5) and planned no A3 for ATA-201..206; historical replay, not current qualification','process_records':True,'controller_digest':'defb444dd2fd630618e72f01a946463f1519a48664d6fd7a5b68cdc439f6a496','contract':x15.VERSION}}
 # the contract revision each legacy adapter wrote (default: ATA-CONTRACT-1.3, files of 1.3 only)
 def _legacy_contract_ok(run,same_13):
@@ -112,6 +118,7 @@ def _legacy_contract_ok(run,same_13):
     if rev==x16.VERSION:return run.get('contract')==rev and same_13 and all(run.get(k)==sha(f) for k,f in {**x14.FILES,**x15.FILES,**x16.FILES}.items())
     if rev==x17.VERSION:return run.get('contract')==rev and same_13 and all(run.get(k)==sha(f) for k,f in {**x14.FILES,**x15.FILES,**x16.FILES,**x17.FILES}.items())
     if rev==x18.VERSION:return run.get('contract')==rev and same_13 and all(run.get(k)==sha(f) for k,f in {**x14.FILES,**x15.FILES,**x16.FILES,**x17.FILES,**x18.FILES}.items())
+    if rev==x20.VERSION:return run.get('contract')==rev and same_13 and all(run.get(k)==sha(f) for k,f in {**x14.FILES,**x15.FILES,**x16.FILES,**x17.FILES,**x18.FILES,**x19.FILES,**x20.FILES}.items())
     if rev==x19.VERSION:return run.get('contract')==rev and same_13 and all(run.get(k)==sha(f) for k,f in {**x14.FILES,**x15.FILES,**x16.FILES,**x17.FILES,**x18.FILES,**x19.FILES}.items())
     return run.get('contract')==rev and same_13 and all(run.get(k)==sha(f) for k,f in x14.REVISION_FILES[rev].items())
 PASS_STATUS=('CONTRACT_PASS','REFUSAL_PASS')
@@ -134,8 +141,8 @@ def _first_diff(claimed,recomputed):
             return ': %s %s field %s claimed %r, recomputed %r'%(b.get('case_id'),b.get('reference_key'),k,a.get(k),b.get(k))
     return ''
 def _check_runtime_fields(run):
-    """EXT-A5-07: the runtime rule a current (0.10.1) run declares must be one this adapter writes (the candidate rule
-    CANDIDATE_INVENTORY_1.5.0 (runtime.RULE_CURRENT) or the accepted Alpha.2 rule), with the pinned inventory and additions list for the candidate rule (and none for
+    """EXT-A5-07: the runtime rule a current (0.11.0) run declares must be one this adapter writes (the candidate rule
+    CANDIDATE_INVENTORY_1.6.0 (runtime.RULE_CURRENT) or the accepted Alpha.2 rule), with the pinned inventory and additions list for the candidate rule (and none for
     the accepted Alpha.2 rule), and a positive verified-file count."""
     rule=run.get('runtime_rule');n=run.get('runtime_files_verified')
     require(rule in (runtime.RULE_ACCEPTED,runtime.RULE_CURRENT),'unknown runtime rule %r'%(rule,))
@@ -174,9 +181,9 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False,le
         for n,h in listed.items():require(hashlib.sha256(z.read(n)).hexdigest()==h,'tampered artifact '+n)
         z.extractall(p)
         run=load(p/'run_manifest.json');same_13=run.get('contract_sha256')==sha(contract.CONTRACT) and run.get('sup1_sha256')==sha(contract.SUP1)
-        same_contract=run.get('contract')==CONTRACT_VERSION and same_13 and all(run.get(k)==sha(f) for k,f in {**x14.FILES,**x15.FILES,**x16.FILES,**x17.FILES,**x18.FILES,**x19.FILES}.items())   # current: 1.3 + 1.4.3 + 1.5.0 + 1.6.0 + 1.7.0 + 1.8.0 + 1.9.0 files
+        same_contract=run.get('contract')==CONTRACT_VERSION and same_13 and all(run.get(k)==sha(f) for k,f in {**x14.FILES,**x15.FILES,**x16.FILES,**x17.FILES,**x18.FILES,**x19.FILES,**x20.FILES}.items())   # current: 1.3 + 1.4.3 + 1.5.0 + 1.6.0 + 1.7.0 + 1.8.0 + 1.9.0 + 1.10.0 files
         same_legacy=run.get('adapter') in LEGACY and _legacy_contract_ok(run,same_13)                                     # historical: its own revision
-        if rescore:require(run.get('adapter') in ('0.2.1','0.3.0','0.3.1','0.3.2','0.3.3','0.4.0','0.4.1','0.4.2','0.4.3','0.4.4','0.4.5','0.5.0','0.6.0','0.7.0','0.8.0','0.9.0','0.10.0',ADAPTER_VERSION),'archive written by an unknown adapter version')
+        if rescore:require(run.get('adapter') in ('0.2.1','0.3.0','0.3.1','0.3.2','0.3.3','0.4.0','0.4.1','0.4.2','0.4.3','0.4.4','0.4.5','0.5.0','0.6.0','0.7.0','0.8.0','0.9.0','0.10.0','0.10.1',ADAPTER_VERSION),'archive written by an unknown adapter version')
         elif legacy:require(run.get('adapter') in LEGACY and same_legacy and LEGACY[run['adapter']]['controller_digest'] in (None,run.get('controller_digest')),'--legacy replays only adapter %s archives under %s with their pinned controller digest (this archive: adapter %s, %s, controller digest %s)'%('/'.join(LEGACY),contract.VERSION,run.get('adapter'),run.get('contract'),run.get('controller_digest')))
         else:require(run.get('adapter')==ADAPTER_VERSION and same_contract,'archive written by adapter %s / %s, not %s / %s (use --legacy for a strict replay of a %s archive, --rescore for a diagnostic re-scoring)'%(run.get('adapter'),run.get('contract'),ADAPTER_VERSION,CONTRACT_VERSION,'/'.join(LEGACY)))
         has_records=any(n.rsplit('/',1)[-1].casefold()==PROCESS_FILE for n in names)
@@ -184,24 +191,24 @@ def audit(archive,fixtures,worker_sha=None,worker_tree_sha=None,rescore=False,le
             L=LEGACY[run['adapter']];require(tuple(sorted(run))==L['manifest_keys'],'adapter %s archives have other run-manifest fields'%run['adapter'])
             require(has_records==L['process_records'],'adapter %s archives %s process records'%(run['adapter'],'have' if L['process_records'] else 'have no'))
         if not (rescore or legacy):
-            # adapter 0.6.0 - 0.10.1 (AUD-W0D-01 applied to the current version too): exact run-manifest fields and a valid runtime rule
-            require(tuple(sorted(run))==_M0101,'run manifest fields differ from what adapter %s writes'%ADAPTER_VERSION)
+            # adapter 0.6.0 - 0.11.0 (AUD-W0D-01 applied to the current version too): exact run-manifest fields and a valid runtime rule
+            require(tuple(sorted(run))==_M0110,'run manifest fields differ from what adapter %s writes'%ADAPTER_VERSION)
             _check_runtime_fields(run)
         if not (rescore or legacy):require(run.get('controller_digest')==controller_digest(),'archive written by other controller code (controller digest %s, this reviewer %s)'%(run.get('controller_digest'),controller_digest()))
         # AUD-ATA4-01: process records are mandatory and validated wherever the writing adapter recorded them
         process_required=(LEGACY[run['adapter']]['process_records'] if legacy else (run.get('adapter') not in ('0.2.1','0.3.0','0.3.1') or has_records or 'controller_digest' in run if rescore else True))
         refs=contract.load_references(fixtures);refs.update(x14.load_references(fixtures));refs.update(x15.load_references());planned=run['planned']
-        ids=PLANNED if run.get('adapter') in (ADAPTER_VERSION,'0.10.0') else IDS_18 if run.get('adapter') in ('0.8.0','0.9.0') else IDS_17 if run.get('adapter')=='0.7.0' else IDS_16 if run.get('adapter')=='0.6.0' else IDS_15 if run.get('adapter')=='0.5.0' else IDS_14 if run.get('adapter') in ('0.4.0','0.4.1','0.4.2','0.4.3','0.4.4','0.4.5') else IDS_13   # 0.4.x planned 1.3 + 1.4; earlier adapters the 1.3 cases only
+        ids=PLANNED if run.get('adapter')==ADAPTER_VERSION else IDS_19 if run.get('adapter') in ('0.10.0','0.10.1') else IDS_18 if run.get('adapter') in ('0.8.0','0.9.0') else IDS_17 if run.get('adapter')=='0.7.0' else IDS_16 if run.get('adapter')=='0.6.0' else IDS_15 if run.get('adapter')=='0.5.0' else IDS_14 if run.get('adapter') in ('0.4.0','0.4.1','0.4.2','0.4.3','0.4.4','0.4.5') else IDS_13   # 0.4.x planned 1.3 + 1.4; earlier adapters the 1.3 cases only
         require((planned==ids or (rescore and planned==IDS_13[:8])) and run['source_sha256']==SRC_PIN and run['portable_sha256']==PORTABLE_PIN and run['fixture_sha256']==PIN,'run contract mismatch');require(run['mode']==('FROZEN_QA_PILOT_UNACCEPTED_HOST' if worker_sha else ('SOURCE_CANDIDATE_UNACCEPTED' if run.get('candidate_src_digest') else 'SOURCE_REAL_R_PILOT_NOT_PORTABLE')) and run.get('worker_sha256')==worker_sha and run.get('worker_tree_sha256')==worker_tree_sha,'run mode/worker mismatch')
         claimed=load(p/'summary.json');require([x['case_id'] for x in claimed]==planned,'case summary inventory mismatch')
-        cases=[x for x in readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv')+x14.case_map()+x15.case_map()+x16.case_map()+x17.case_map()+x18.case_map()+x19.case_map() if x['case_id'] in planned];  # a 0.2.1 archive planned the 8 pilot cases only
+        cases=[x for x in readcsv(ROOT/'reference/Pilot_Case_Map.csv')+readcsv(ROOT/'reference/Refusal_Case_Map.csv')+x14.case_map()+x15.case_map()+x16.case_map()+x17.case_map()+x18.case_map()+x19.case_map()+x20.case_map() if x['case_id'] in planned];  # a 0.2.1 archive planned the 8 pilot cases only
         keys=readcsv(ROOT/'reference/Pilot_Reference_Keys.csv');rosters=readcsv(ROOT/'reference/Pilot_Expected_Input_Rosters.csv')+x14.rosters();results=[];allchecks=[];case_errors=[];mismatch=[]
         require(set(x.name for x in (p/'cases').iterdir())==set(planned),'raw case inventory mismatch')
         # an adapter-0.4.0 / 0.4.1 archive is scored under its own revision exactly as it was written (its rows only)
         if legacy and LEGACY[run['adapter']].get('contract') in x14.REVISIONS:es.enter_context(x14.revision(LEGACY[run['adapter']]['contract']))
         for case in cases:
             c=case['case_id'];d=p/'cases'/c
-            pinned=sha(x17.fixture_path(case['fixture'])) if c in x17.IDS or c in x18.IDS or c in x19.IDS else sha(x15.FIXTURES/case['fixture']) if c in x15.IDS or c in x16.IDS else hashlib.sha256(pf.read('StatExplore_Permanent_Fixtures_v0.16.0/'+case['dataset_member'])).hexdigest()   # 1.5.0: committed synthetic fixtures
+            pinned=sha(x17.fixture_path(case['fixture'])) if c in x17.IDS or c in x18.IDS or c in x19.IDS or c in x20.IDS else sha(x15.FIXTURES/case['fixture']) if c in x15.IDS or c in x16.IDS else hashlib.sha256(pf.read('StatExplore_Permanent_Fixtures_v0.16.0/'+case['dataset_member'])).hexdigest()   # 1.5.0: committed synthetic fixtures
             require(sha(d/'input.csv')==case['dataset_sha256']==pinned,'fixture mismatch '+c)
             prior=next(x for x in claimed if x['case_id']==c);gui_planned=bool(run.get('gui')) and gui_planned_case(c,run.get('adapter'));a1_done=False
             # AUD21-03: the per-case claimed check files are compared with the recomputation (removed from the extraction
