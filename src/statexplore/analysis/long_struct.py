@@ -1340,4 +1340,4 @@ def specs() -> list:
                 [(k, v) for k, v in MB.INFERENCE.items()]),
          Option("times", "Curve values at times (separate with ;)", "text", ""), CONF],
         ["lme4", "lmerTest", "mmrm", "nlme"], _spec_build, check=_spec_check,
-        missing_data="Complete cases on every model variable (listwise).")]
+        missing_data="Complete cases on every model variable (listwise).", many_levels_ok=("subject",))]
