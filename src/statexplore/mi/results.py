@@ -51,7 +51,11 @@ DISPLAY_TABLES = (("pooled", "Pooled estimates (Rubin's rules)"), ("variance", "
                   ("per_imputation", "Per-imputation estimates"), ("joint_tests", "Joint tests"),
                   ("margin_test", "Equivalence / noninferiority test (pooled)"), ("contrasts", "Pooled contrasts"),
                   ("marginal_means", "Pooled marginal means"), ("pairwise", "Pooled pairwise contrasts"),
-                  ("predictions", "Pooled predictions (MI-R17)"))
+                  ("predictions", "Pooled predictions (MI-R17)"),
+                  # v1.6.0 I07 (schema 1.1 records only; older records give exactly the tables above)
+                  ("term_identities", "Coefficient identities and coding"),
+                  ("custom_contrasts", "Custom pooled contrasts"), ("margin_decisions", "Margin decisions (contrasts)"),
+                  ("custom_joint_tests", "Custom joint tests"))
 
 
 def _tables(disp: dict[str, Any]) -> list[Table]:

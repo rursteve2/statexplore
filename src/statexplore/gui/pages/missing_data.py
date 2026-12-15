@@ -636,6 +636,14 @@ class MissingDataPage(QWidget):
         self.pooled_view = _browser("Pooled result")
         self.pooled_view.setMinimumHeight(360)
         v.addWidget(self.pooled_view, 1)
+        # v1.6.0 I07: custom contrasts / joint tests / margin decisions on the shown result's coefficients
+        from .mi_contrast_editor import ContrastEditor
+
+        self.con_editor = ContrastEditor()
+        self.con_editor.run_btn.clicked.connect(self.run_pooled_custom)
+        for w in (self.con_editor.add_btn, self.con_editor.joint_add, self.con_editor.remove_btn):
+            w.clicked.connect(lambda *_: self._sync_contrasts())
+        v.addWidget(self.con_editor)
         self.slot_widgets: dict[str, Any] = {}
         self.option_widgets: dict[str, Any] = {}
         self._fill_analyses()
@@ -746,6 +754,7 @@ class MissingDataPage(QWidget):
         self.diag_canvas.set_payload(None)
         self.inspect_view.setRowCount(0)
         self.inspect_view.setColumnCount(0)
+        self.con_editor.clear()
         self.inspect_consent.setChecked(False)
         self.export_consent.setChecked(False)
         self.export_original.setChecked(False)
@@ -842,6 +851,7 @@ class MissingDataPage(QWidget):
                                     self.review_btn)
         self._sync_sets()
         self._sync_pooled()
+        self._sync_contrasts()
         self._sync_sensitivity()
 
     def _refuse_view(self, note: RefusalNote, btn: QPushButton) -> None:
@@ -2009,6 +2019,91 @@ class MissingDataPage(QWidget):
         self.state.run_r(job, isolation.bound(self.state, ctx, self._pooled_done, self._stale_done),
                          isolation.bound(self.state, ctx, self._pooled_failed, self._stale_done))
 
+    # ---- v1.6.0 I07: custom contrasts on the shown pooled result ---------------------------------------------------
+    def _contrast_base(self):
+        """(stored result, its imputation set, locked spec) the editor is bound to, or a (id, reason) refusal."""
+        ed = self.con_editor
+        r = self.current_result
+        if r is None or ed.bound_spec is None or ed.bound_result_id != r.id:
+            return ("UI-MI-CON-NO-BASE", "Run or select a pooled regression-type result first; contrasts are defined "
+                    "on its coefficients.")
+        ps = self._project_sets()
+        sid = (r.values.get("imputation_set") or {}).get("set_id")
+        e = ps.entries.get(sid) if ps is not None and sid else None
+        if e is None or e.archive is None:
+            from ...mi.capabilities import reason
+
+            return ("mi.store.deleted", reason("mi.store.deleted"))
+        try:
+            s = ps.get(sid, self.limits)
+        except Exception:  # noqa: BLE001
+            return ("mi.store.integrity", "The imputation set of this result cannot be read (integrity check failed).")
+        return r, s, ed.bound_spec
+
+    def _sync_contrasts(self) -> None:
+        ed = self.con_editor
+        btn, note = ed.run_btn, ed.note
+        btn.setEnabled(False)
+        ed.add_btn.setEnabled(bool(ed.basis) and self.running is None)
+        ed.joint_add.setEnabled(bool(ed.basis) and self.running is None)
+        if self.running is not None:
+            note.refuse("UI-MI-RUNNING", "A run or pooled analysis is in progress.", btn)
+            return
+        base = self._contrast_base()
+        if len(base) == 2:
+            note.refuse(base[0], base[1], btn)
+            return
+        if not (ed.contrasts or ed.joints):
+            note.refuse("UI-MI-CON-EMPTY", "Add at least one contrast or joint test.", btn)
+            return
+        from ...core.refusals import Refused
+        from ...mi import contrasts as C
+
+        cs, js, adj = ed.custom()
+        try:
+            C.normalize(cs, js, adj, ed.level)
+        except Refused as r:
+            note.refuse(r.rid, f"{r.reason}: {r.detail}", btn)
+            return
+        note.allow(btn)
+        btn.setEnabled(True)
+
+    def contrast_spec(self):
+        """The locked stored spec of the bound result + the editor's structured contrasts (routes.MIAnalysisSpec)."""
+        from ...mi import routes
+
+        d = self.con_editor.bound_spec or {}
+        cs, js, adj = self.con_editor.custom()
+        return routes.MIAnalysisSpec(d["production_key"], {k: list(v) for k, v in d["variables"].items()},
+                                     dict(d.get("options") or {}), contrasts=dict(d.get("contrasts") or {}),
+                                     joint_tests=dict(d.get("joint_tests") or {}),
+                                     prediction_grid=list(d.get("prediction_grid") or []), level=float(d.get("level", 0.95)),
+                                     contrast_specs=cs, joint_specs=js, contrast_adjust=adj)
+
+    def run_pooled_custom(self) -> None:
+        """Rerun the bound result's exact analysis on its imputation set with the custom contrasts (mi.routes)."""
+        from ...mi import edu_binding, engine, results, routes
+
+        self._sync_contrasts()
+        if not self.con_editor.run_btn.isEnabled():
+            return
+        _r, s, _d = self._contrast_base()
+        spec, ds = self.contrast_spec(), self._ds()
+        ctx = isolation.capture(self.state)
+        self.running = {"cancel": threading.Event(), "ctx": ctx, "stale": False, "what": "pool"}
+        workdir = Path(self.state._workdir) / "mi_pool" / uuid.uuid4().hex[:12]
+        plan = engine.plan_from_manifest(s.manifest)
+        self.pooled_view.setHtml(_p("Running the pooled analysis with the custom contrasts…"))
+        self._sync()
+
+        def job(session):
+            rec = routes.run(session.worker, ds, spec, s.completed_all(), results.set_identity(s), workdir=workdir)
+            edu = edu_binding.edu_values(plan, s, spec, ds, rec)
+            return results.pooled_result(rec, s, spec, ds, edu)
+
+        self.state.run_r(job, isolation.bound(self.state, ctx, self._pooled_done, self._stale_done),
+                         isolation.bound(self.state, ctx, self._pooled_failed, self._stale_done))
+
     def _pooled_failed(self, msg: str) -> None:
         self.running = None
         self.pooled_view.setHtml(_p(f"The pooled analysis did not complete: {msg}"))
@@ -2072,7 +2167,11 @@ class MissingDataPage(QWidget):
                          ("variance", "Within / between / total variance, lambda and FMI"),
                          ("per_imputation", "Per-imputation estimates (OD24)"), ("joint_tests", "Joint tests"),
                          ("contrasts", "Pooled contrasts"), ("marginal_means", "Pooled marginal means"),
-                         ("pairwise", "Pooled pairwise contrasts"), ("predictions", "Pooled predictions (MI-R17)")):
+                         ("pairwise", "Pooled pairwise contrasts"), ("predictions", "Pooled predictions (MI-R17)"),
+                         ("term_identities", "Coefficient identities and coding"),
+                         ("custom_contrasts", "Custom pooled contrasts"),
+                         ("margin_decisions", "Margin decisions (custom contrasts)"),
+                         ("custom_joint_tests", "Custom joint tests")):
             t = disp.get(key)
             if t:
                 parts.append(_table(t["columns"], t["rows"], cap))
@@ -2095,6 +2194,8 @@ class MissingDataPage(QWidget):
             parts.append(_p(str(n)))
         parts.append(_p("Provenance: " + disp["provenance"]))
         self.pooled_view.setHtml("".join(parts))
+        self.con_editor.load(result, rec, self._ds())
+        self._sync_contrasts()
         self._fill_delta_terms(rec)
         self._show_edu()
         self._show_code()

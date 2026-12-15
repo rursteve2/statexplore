@@ -82,6 +82,105 @@ def _pool_call(analysis: dict[str, Any], fit: str) -> str:
     return f"mice::pool({fit}, dfcom = Inf)" if analysis.get("dfcom") == "Inf" else f"mice::pool({fit})"
 
 
+CUSTOM_FUNS = (
+    "# Pooled linear contrast L'beta from the SAME per-imputation estimates and covariances (Rubin's rules)",
+    "pool_contrast <- function(fits, L, null = 0, alternative = \"two.sided\", dfcom, conf = 0.95) {",
+    "  q <- sapply(fits$analyses, function(f) sum(L * coef(f)[names(L)]))",
+    "  u <- sapply(fits$analyses, function(f) drop(t(L) %*% vcov(f)[names(L), names(L)] %*% L))",
+    "  p <- mice::pool.scalar(q, u, dfcom = dfcom)          # qbar, t = ubar + (1 + 1/m) b, Barnard-Rubin df, fmi",
+    "  se <- sqrt(p$t); stat <- (p$qbar - null) / se",
+    "  pval <- switch(alternative, two.sided = 2 * pt(-abs(stat), p$df), greater = pt(stat, p$df, lower.tail = FALSE),",
+    "                 less = pt(stat, p$df))",
+    "  crit <- qt(if (alternative == \"two.sided\") 1 - (1 - conf) / 2 else conf, p$df)",
+    "  c(estimate = p$qbar, se = se, df = p$df, fmi = p$fmi, t = stat, p = pval,",
+    "    lower = if (alternative == \"less\") -Inf else p$qbar - crit * se,",
+    "    upper = if (alternative == \"greater\") Inf else p$qbar + crit * se)",
+    "}",
+    "# Pooled Wald test of R beta = r0 (D1: Li, Raghunathan & Rubin 1991; Reiter 2007 df when dfcom is finite)",
+    "pool_D1 <- function(fits, R, r0 = rep(0, nrow(R)), dfcom) {",
+    "  m <- length(fits$analyses); k <- nrow(R)",
+    "  Q <- t(sapply(fits$analyses, function(f) R %*% coef(f)[colnames(R)])); if (k == 1) Q <- t(Q)",
+    "  U <- Reduce(`+`, lapply(fits$analyses, function(f) R %*% vcov(f)[colnames(R), colnames(R)] %*% t(R))) / m",
+    "  B <- cov(Q); r <- (1 + 1 / m) * sum(diag(B %*% solve(U))) / k; d <- colMeans(Q) - r0",
+    "  F <- drop(t(d) %*% solve(U) %*% d) / (k * (1 + r)); tt <- k * (m - 1)",
+    "  df2 <- if (is.finite(dfcom)) { a <- r * tt / (tt - 2); v <- (dfcom + 1) / (dfcom + 3) * dfcom",
+    "    c1 <- v - 2 * (1 + a); c2 <- v - 4 * (1 + a)",
+    "    stopifnot(c2 > 0)   # outside the Reiter (2007) derivation domain: no reference distribution",
+    "    4 + 1 / (1 / c2 + (a^2 * c1 / ((1 + a)^2 * c2) + 8 * a^2 * c1 / ((1 + a) * c2^2) + 4 * a^2 / ((1 + a) * c2) +",
+    "             4 * a^2 / (c2 * c1) + 16 * a^2 * c1 / c2^3 + 8 * a^2 / c2^2) / (tt - 4))",
+    "  } else if (tt > 4) 4 + (tt - 4) * (1 + (1 - 2 / tt) / r)^2 else tt * (1 + 1 / k) * (1 + 1 / r)^2 / 2",
+    "  c(F = F, df1 = k, df2 = df2, p = pf(F, k, df2, lower.tail = FALSE))",
+    "}",
+    "# Pooled chi-square test (D2: Li, Meng, Raghunathan & Rubin 1991) of per-imputation Wald statistics",
+    "pool_D2 <- function(fits, R, r0 = rep(0, nrow(R))) {",
+    "  m <- length(fits$analyses); k <- nrow(R)",
+    "  d <- sapply(fits$analyses, function(f) { e <- R %*% coef(f)[colnames(R)] - r0",
+    "    drop(t(e) %*% solve(R %*% vcov(f)[colnames(R), colnames(R)] %*% t(R)) %*% e) })",
+    "  r <- (1 + 1 / m) * var(sqrt(d)); D <- max(0, (mean(d) / k - (m + 1) / (m - 1) * r) / (1 + r))",
+    "  df2 <- k^(-3 / m) * (m - 1) * (1 + 1 / r)^2",
+    "  c(F = D, df1 = k, df2 = df2, p = pf(D, k, df2, lower.tail = FALSE))",
+    "}",
+)
+
+
+def _coef_name(k: dict[str, Any], nm: Names) -> str:
+    if k["var"] == "(Intercept)":
+        return "(Intercept)"
+    return nm.r[k["var"]] + (str(k["level"]) if "level" in k else "")
+
+
+def custom_lines(analysis: dict[str, Any], fits: str, nm: Names) -> list[str]:
+    """v1.6.0 I07: the stored custom contrasts / joint tests / margin decisions applied to `fits` (a mira object)."""
+    cu = analysis.get("custom") or {}
+    if not cu.get("available"):
+        return [f"# Custom contrasts: no concise code ({comment_text(cu.get('reason', 'not available'), 120)})"]
+    conf = r_number(analysis.get("conf", 0.95))
+    dfcom = "Inf" if analysis.get("dfcom") == "Inf" else f"df.residual({fits}$analyses[[1]])"
+    out = [f"dfcom <- {dfcom}   # complete-data df of the route", "contrasts <- list("]
+    rows = []
+    for c in cu["contrasts"]:
+        w = ", ".join(f"{r_str(_coef_name(x, nm))} = {r_number(x['weight'])}" for x in c["weights"])
+        rows.append(f"  # {comment_text(c['label'], 60)}\n  {r_str(c['id'])} = pool_contrast({fits}, c({w}), "
+                    f"null = {r_number(c['null'])}, alternative = {r_str(c['alternative'])}, dfcom = dfcom, conf = {conf})")
+    out += [",\n".join(rows), ")", "contrast_table <- t(sapply(contrasts, function(x) x))   # one row per contrast",
+            f"contrast_table <- cbind(contrast_table, p_adjusted = p.adjust(contrast_table[, 'p'], "
+            f"method = {r_str(cu.get('adjust', 'holm'))}))   # multiplicity over the contrast family", "contrast_table"]
+    for c in cu["contrasts"]:
+        mg = c.get("margin")
+        if not mg:
+            continue
+        a = r_number(mg["alpha"])
+        cid = r_str(c["id"])
+        if mg["type"] == "noninferiority":
+            tail = "lower.tail = FALSE" if mg["direction"] == "higher_better" else "lower.tail = TRUE"
+            out.append(f"with(as.list(contrasts[[{cid}]]), c(p_noninferiority = pt((estimate - {r_number(mg['margin'])})"
+                       f" / se, df, {tail}), alpha = {a}))   # decision: p < alpha")
+        else:
+            out.append(f"with(as.list(contrasts[[{cid}]]), c(p_lower = pt((estimate - {r_number(mg['lower'])}) / se, df, "
+                       f"lower.tail = FALSE), p_upper = pt((estimate - {r_number(mg['upper'])}) / se, df), alpha = {a}))"
+                       "   # TOST: equivalent when both p < alpha")
+    for j in cu.get("joint_tests") or []:
+        rows_ = []
+        for r in j["rows"]:
+            if "contrast" in r:
+                c = next(x for x in cu["contrasts"] if x["id"] == r["contrast"])
+                rows_.append("c(" + ", ".join(f"{r_str(_coef_name(x, nm))} = {r_number(x['weight'])}"
+                                              for x in c["weights"]) + ")")
+            else:
+                rows_.append(f"c({r_str(_coef_name(r, nm))} = 1)")
+        null = j.get("null") or [0.0] * len(rows_)
+        out.append(f"R <- make_rows(list({', '.join(rows_)}))   # {comment_text(j['label'], 60)}")
+        if j["method"] == "D1":
+            out.append(f"pool_D1({fits}, R, c({', '.join(r_number(x) for x in null)}), dfcom = dfcom)")
+        else:
+            out.append(f"pool_D2({fits}, R, c({', '.join(r_number(x) for x in null)}))")
+    return out
+
+
+ROWS_FUN = ("make_rows <- function(rows) { nm <- unique(unlist(lapply(rows, names)))",
+            "  t(sapply(rows, function(r) { v <- setNames(numeric(length(nm)), nm); v[names(r)] <- r; v })) }")
+
+
 APP_LONG_FILE = "imputations_long.csv"
 APP_DIFFERENCES = ("The imputation draws differ from StatExplore's: mice(m, seed) here makes ONE call with one random "
                    "stream, while StatExplore runs each imputation as its own chain on L'Ecuyer-CMRG stream k of the "
@@ -223,6 +322,9 @@ def for_plan(plan: dict[str, Any], analysis: dict[str, Any], columns: dict[str, 
               f"summary(pooled_app, conf.int = TRUE, conf.level = {r_number(analysis.get('conf', 0.95))})"
               "   # equals the app's pooled estimates, SEs and df",
               *_test_lines(analysis, "pooled_app"))
+        if analysis.get("custom"):
+            s.add("Custom contrasts and joint tests (StatExplore's imputations)", *CUSTOM_FUNS, *ROWS_FUN,
+                  *custom_lines(analysis, "fit_app", nm))
         s.explain("mice::as.mids(long)", "Turns the exported long file (original rows .imp = 0 plus the m completed "
                   "data sets) back into a mids object, so the same pooled analysis is fitted to StatExplore's own "
                   "imputations.")

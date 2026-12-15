@@ -84,6 +84,8 @@ def analysis_of(spec: Any, ds: Any, levels: dict[str, list[Any]]) -> dict[str, A
             lv.append(ev)
     if key in INFINITE_DF:
         out["dfcom"] = "Inf"
+    if getattr(spec, "has_custom", None) and spec.has_custom() and out["model"] in ("lm", "logistic", "poisson"):
+        out["custom"] = custom_of(spec, ds, record_custom=None)
     if key in ("t_one_sample", "t_independent", "t_welch", "t_paired"):
         # v1.5.1 (SX150-AUD-007): the selected alternative and the test value, so the concise code tests what the
         # app's pooled route tests (keys only present when they differ from the two-sided test of 0)
@@ -94,6 +96,72 @@ def analysis_of(spec: Any, ds: Any, levels: dict[str, list[Any]]) -> dict[str, A
         if mu != 0.0:
             out["mu"] = mu
     return out
+
+
+def _coef_key(ds: Any, term: str) -> dict[str, str] | None:
+    """A pooled coefficient in display form ('x1', 'arm3=High', '(Intercept)') -> {"var", "level" (category code as
+    the long export writes it)} for the concise model's coefficient name; None when it has no concise name
+    (interactions, polynomial or other generated columns)."""
+    if term == "(Intercept)":
+        return {"var": "(Intercept)"}
+    if ":" in term:
+        return None
+    if "=" in term:
+        var, lab = term.split("=", 1)
+        try:
+            codes = ds.levels(var)
+        except KeyError:
+            return None
+        hit = [c for c in codes if str(ds.level_label(var, c)) == lab]
+        return {"var": var, "level": _cell(hit[0])} if len(hit) == 1 else None
+    try:
+        ds.var(term)
+    except KeyError:
+        return None
+    return {"var": term}
+
+
+def custom_of(spec: Any, ds: Any, record_custom: Any = None) -> dict[str, Any]:
+    """v1.6.0 I07: the custom contrasts / joint tests of `spec` with weights keyed by concise coefficient names (see
+    _coef_key); {"available": False, "reason"} when a weight has no concise coefficient name."""
+    from . import contrasts as C
+
+    cs, js, adj = C.normalize(spec.contrast_specs, spec.joint_specs, spec.contrast_adjust, spec.level)
+    out_c = []
+    for c in cs:
+        ws = []
+        for t, w in c["weights"].items():
+            k = _coef_key(ds, t if ds is None else _display_name(ds, t))
+            if k is None:
+                return {"available": False, "reason": f"coefficient {t!r} has no name in the concise model"}
+            ws.append({**k, "weight": w})
+        e = {"id": c["id"], "label": c["label"], "weights": ws, "null": c["null"], "alternative": c["alternative"]}
+        if c.get("margin"):
+            e["margin"] = dict(c["margin"])
+        out_c.append(e)
+    out_j = []
+    for j in js:
+        rows = []
+        for r in j["rows"]:
+            if any(c["id"] == r for c in cs):
+                rows.append({"contrast": r})
+                continue
+            k = _coef_key(ds, _display_name(ds, r))
+            if k is None:
+                return {"available": False, "reason": f"joint-test row {r!r} has no name in the concise model"}
+            rows.append(k)
+        out_j.append({"id": j["id"], "label": j["label"], "method": j["method"], "rows": rows,
+                      "null": j["null"]})
+    return {"available": True, "adjust": adj, "contrasts": out_c, "joint_tests": out_j}
+
+
+def _display_name(ds: Any, t: str) -> str:
+    """A coefficient id in R alias form -> display form (identity for a display name)."""
+    if ds is None:
+        return t
+    from .routes import _display
+
+    return _display(ds, t)
 
 
 def edu_values(plan: Any, s: Any, spec: Any, ds: Any, record: dict[str, Any] | None = None) -> dict[str, Any]:

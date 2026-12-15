@@ -36,6 +36,10 @@ from . import pooling as P
 from .route_capabilities import METRIC_REFUSALS, ROUTE_IDS, ROUTE_REFUSAL_IDS
 
 RESULT_SCHEMA = "sx-mi-pooled-result/1.0"
+# v1.6.0 (I07): a record that carries custom contrasts / joint tests / margin decisions (statexplore.mi.contrasts) is a
+# new layout: schema 1.1, read by this version, refused ("preserved, not interpreted") by a v1.5.1 reader. Records
+# without them keep schema 1.0 and are byte-identical to v1.5.1 output.
+RESULT_SCHEMA_V11 = "sx-mi-pooled-result/1.1"
 # v1.5.1 (SX151-FIX2-F7): a new routes version so a stored pooled number is attributable to the rules that produced it
 # (one-sided alternatives, the Reiter-domain refusal, Bonferroni / none adjustments, the df overflow limits); records
 # carrying v1.5.0-pool-1 are StatExplore 1.5.0 records (read-time notices: records.historical_notices)
@@ -380,12 +384,24 @@ class MIAnalysisSpec:
     prediction_grid: list[dict[str, Any]] = field(default_factory=list)
     level: float = 0.95
     rhs_override: str = ""          # internal (tests / AMD transfer); refused when it re-states an offset
+    # v1.6.0 (I07): structured custom contrasts / joint tests / family adjustment (statexplore.mi.contrasts); omitted
+    # from to_dict() when empty, so a v1.5.1-style spec serializes byte-identically
+    contrast_specs: list[dict[str, Any]] = field(default_factory=list)
+    joint_specs: list[dict[str, Any]] = field(default_factory=list)
+    contrast_adjust: str = ""
+
+    def has_custom(self) -> bool:
+        return bool(self.contrast_specs or self.joint_specs or self.contrast_adjust)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"production_key": self.production_key, "variables": {k: list(v) for k, v in self.variables.items()},
-                "options": dict(self.options), "contrasts": copy.deepcopy(self.contrasts),
-                "joint_tests": copy.deepcopy(self.joint_tests), "prediction_grid": copy.deepcopy(self.prediction_grid),
-                "level": self.level}
+        d = {"production_key": self.production_key, "variables": {k: list(v) for k, v in self.variables.items()},
+             "options": dict(self.options), "contrasts": copy.deepcopy(self.contrasts),
+             "joint_tests": copy.deepcopy(self.joint_tests), "prediction_grid": copy.deepcopy(self.prediction_grid),
+             "level": self.level}
+        if self.has_custom():
+            d["custom"] = {"contrasts": copy.deepcopy(self.contrast_specs), "joint_tests": copy.deepcopy(self.joint_specs),
+                           "adjust": self.contrast_adjust or "holm"}
+        return d
 
 
 @dataclass
@@ -783,6 +799,25 @@ def run(worker: Any, ds: Any, spec: MIAnalysisSpec, completed: Sequence[pd.DataF
         ) -> dict[str, Any]:
     """Fit the fixed analysis in every completed dataset and pool. Returns the typed pooled-result record (dict)."""
     identity = identity or SetIdentity()
+    if spec.has_custom():                       # v1.6.0 I07: the structured contrast spec is validated before any fit
+        from ..core.refusals import Refused
+        from . import contrasts as C
+
+        try:
+            C.normalize(spec.contrast_specs, spec.joint_specs, spec.contrast_adjust, spec.level)
+        except Refused as r:
+            rec = _refused("refused", r.rid, r.text(), r.rid, spec=spec.to_dict(), identity=identity.to_dict(),
+                           m=len(completed))
+            rec["schema"] = RESULT_SCHEMA_V11
+            return rec
+    rec = _run(worker, ds, spec, completed, identity, workdir=workdir, timeout=timeout)
+    if spec.has_custom():
+        rec["schema"] = RESULT_SCHEMA_V11
+    return rec
+
+
+def _run(worker: Any, ds: Any, spec: MIAnalysisSpec, completed: Sequence[pd.DataFrame], identity: SetIdentity, *,
+         workdir: str | Path | None, timeout: float) -> dict[str, Any]:
     try:
         prep = prepare(ds, spec, completed)
     except RouteRefusal as r:
@@ -1118,6 +1153,8 @@ def assemble(ds: Any, spec: MIAnalysisSpec, route: Route, raw: dict[str, Any], i
         joints.append({"name": name, **P.joint(vp, names=rnames).to_dict()})
     base["joint_tests"] = joints
     base["term_tests"] = term_tests(ds, key, fits[0].get("groups"), vp)
+    if spec.has_custom():                       # v1.6.0 I07 custom contrasts / joint tests / margin decisions
+        base["custom"] = _custom_block(ds, spec, kind, vp, tk, fits[0], scale, ratio)
     if key in ("anova_oneway", "anova_factorial"):
         emm = marginal_means(ds, fits, vp, spec.level, adjust=str(spec.options.get("adjust", "holm")))
         if isinstance(emm, str):
@@ -1147,6 +1184,31 @@ def assemble(ds: Any, spec: MIAnalysisSpec, route: Route, raw: dict[str, Any], i
         base["notes"].append("Exposure entered once as offset(log(exposure)) (coefficient fixed at 1), verified in "
                              "every completed-data fit.")
     return base
+
+
+def _custom_block(ds: Any, spec: MIAnalysisSpec, kind: str, vp: P.VectorPool, tk: list[str], fit0: dict[str, Any],
+                  scale: str, ratio: str | None) -> dict[str, Any]:
+    """v1.6.0 I07: statexplore.mi.contrasts on the route's pooled vector (already validated in run())."""
+    from . import contrasts as C
+
+    cs, js, adj = C.normalize(spec.contrast_specs, spec.joint_specs, spec.contrast_adjust, spec.level)
+    if kind not in ("coef", "coef_V", "clm", "multinom"):
+        from ..core.refusals import lookup
+
+        d = lookup("i07.contrast.route")
+        return {"version": C.CUSTOM_VERSION, "status": "refused", "capability_id": d.rid, "reason": d.reason,
+                "alternative": d.alternative}
+    disp = [_display(ds, t) for t in tk]
+    levels = {str(k): [str(x) for x in _as_list(v)] for k, v in (fit0.get("levels") or {}).items()}
+    amap = {v.alias: v.name for v in ds.variables.values()}
+    ident = C.term_identities(spec.production_key, tk, disp, fit0.get("groups"), levels, amap)
+    for e in ident:
+        e["model_term"] = _display(ds, e["model_term"])
+    tr = (lambda s: _transform(scale, ratio, s)) if ratio else None
+    out = C.compute(spec.production_key, vp, tk, disp, cs, js, adj, spec.level, transform=tr, identities=ident)
+    out["status"] = "ok"
+    out["scale"] = scale
+    return out
 
 
 def prep_null(spec: MIAnalysisSpec) -> float:
@@ -1540,6 +1602,22 @@ def complete_case(worker: Any, ds: Any, spec: MIAnalysisSpec, *, workdir: str | 
     if key in _ALT_KEYS:
         rec["alternative"] = alt
     rec["sample"]["analysed"] = f.get("n")
+    if spec.has_custom() and kind in ("coef", "coef_V", "clm", "multinom"):
+        # v1.6.0 I07: the same custom contrasts on the complete cases (single-fit t / z; a different sample)
+        from . import contrasts as C
+
+        rec["schema"] = RESULT_SCHEMA_V11
+        try:
+            cs, _js, adj = C.normalize(spec.contrast_specs, spec.joint_specs, spec.contrast_adjust, spec.level)
+        except Exception as e:  # noqa: BLE001 - validated before the pooled run; a refusal is recorded, never raised
+            rec["custom_contrasts"] = [{"status": "refused", "reason": str(e)}]
+            return rec
+        keep = [j for j, t in enumerate(names_) if not (key == "ancova" and t == "(Intercept)")]
+        Vm = np.asarray([[V[a][b] for b in keep] for a in keep], dtype=float)
+        rec["custom_contrasts"] = C.complete_case([est[j] for j in keep], Vm, dfc, [names_[j] for j in keep],
+                                                  [_display(ds, names_[j]) for j in keep], cs, adj, spec.level)
+    elif spec.has_custom():
+        rec["schema"] = RESULT_SCHEMA_V11
     return rec
 
 
