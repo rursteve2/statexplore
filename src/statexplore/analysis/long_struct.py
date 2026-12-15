@@ -1267,7 +1267,9 @@ def typed_body(result, cap: Any, opts: dict) -> dict:
 def typed_kinds() -> dict:
     from ..core.typed_result import TypedKind
 
-    return {KIND: TypedKind(typed_body, {"estimand": ("quantity",)})}
+    from .mixed_struct import PAGE_OPTIONS
+
+    return {KIND: TypedKind(typed_body, {"estimand": ("quantity",)}, presentation_options=PAGE_OPTIONS)}
 
 
 def run(session: Any, ds, m: MB.StructuredModel, opts: Any = None):

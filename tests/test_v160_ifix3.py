@@ -521,3 +521,38 @@ def test_INT3_mixed_longitudinal_fixed_effects_show_readable_basis_terms(r_sessi
     # the label is the documented token text, not a re-derivation
     tf = ids[[i for i, x in enumerate(ids) if "gp@" in x][0]].split("col:", 1)[1].split("(", 1)[0]
     assert hinge[0] == LB.text(tf, "week")
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("kind", ["mixed_structured", "mixed_longitudinal"])
+def test_INT3_workspace_structured_results_get_typed_records(r_session, tmp_path, kind):
+    """Kit W16.mixed.typed / W16.long.typed. RED on ab272e3: a page fit stores its StructOptions (diagnostics, plots,
+    influence, vpc, contrasts, long, ...) as options and registry.configured refused them -> no typed 0.12 record."""
+    import copy
+    import json
+
+    from statexplore.analysis import long_struct as LS
+    from statexplore.analysis import mixed_struct as MS
+    from statexplore.analysis import model_builder as MB
+    from statexplore.core import typed_result as TR
+
+    ds, _fix = _amd_ds(tmp_path)
+    if kind == "mixed_structured":
+        m = MB.guided("y", predictors=["trt", "time"], groups=[{"group": ["subj"]}], family="gaussian", method="REML",
+                      inference="satterthwaite")
+        res, _ = MS.run(r_session, ds, m, MS.StructOptions(diagnostics=True, plots=False, influence=False, vpc=True))
+    else:
+        m = LS.build(ds, "y", time="time", units="visits", subject="subj", form="linear", covariates=["trt"],
+                     random="intercept", method="REML", inference="satterthwaite")
+        res, _ = LS.run(r_session, ds, m, MS.StructOptions(plots=False, long={"times": [1.0, 3.0], "traces": 0}))
+    assert res.kind == kind and {"diagnostics", "plots", "long"} <= set(res.inputs["options"])
+    rec = TR.typed_record(res, "at_fit")
+    assert rec["schema"] == "sx-typed-result/0.12" and rec["production_key"] == kind and rec["test_id"]
+    assert TR.verify_stored(json.loads(json.dumps(rec)), res)
+    bad = copy.deepcopy(res)
+    bad.inputs["options"]["not_a_struct_option"] = 1                 # any other undeclared key is still refused
+    with pytest.raises(TR.TypedResultError):
+        TR.typed_record(bad, "at_fit")
+    other = copy.deepcopy(res)
+    other.inputs["options"]["plots"] = True                            # presentation keys stay in the test identity
+    assert TR.test_identity(other, rec["config_id"]) != rec["test_id"]

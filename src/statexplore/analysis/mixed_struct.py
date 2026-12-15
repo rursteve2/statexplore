@@ -1125,7 +1125,12 @@ def typed_body(result: AnalysisResult, cap: Any, opts: dict) -> dict:
 def typed_kinds() -> dict:
     from ..core.typed_result import TypedKind
 
-    return {KIND: TypedKind(typed_body, {"estimand": ("quantity",)})}
+    return {KIND: TypedKind(typed_body, {"estimand": ("quantity",)}, presentation_options=PAGE_OPTIONS)}
+
+
+# StructOptions fields stored as the options of a workspace (page) result: presentation / post-fit settings, not part
+# of the declared statistical configuration (kit W16.mixed.typed / W16.long.typed)
+PAGE_OPTIONS = tuple(f for f in StructOptions.__dataclass_fields__ if f != "conf")
 
 
 def _plot_lines(ds: Dataset, m: MB.StructuredModel, o: StructOptions) -> list[str]:

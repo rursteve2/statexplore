@@ -294,8 +294,12 @@ class TypedKind:
 
     def __init__(self, adapter: Callable[[AnalysisResult, Any, dict[str, Any]], dict[str, Any]],
                  metadata: dict[str, tuple[str, ...]] | None = None, capability: Any = None,
-                 request_keys: tuple[str, ...] = ()):
+                 request_keys: tuple[str, ...] = (), presentation_options: tuple[str, ...] = ()):
         self.adapter, self.metadata = adapter, dict(metadata or {})
+        # integration round 3 (kit W16): stored option keys that are presentation / post-fit settings of a workspace
+        # page (they do not change the statistical configuration); left out of the registry configuration check only
+        # (they stay in the request identity). Any other undeclared key is still refused.
+        self.presentation_options = frozenset(presentation_options)
         # v1.6.0 integration round 3: a WORKSPACE kind (no Analysis Builder spec, hence no core.registry row and no
         # `options`) carries its own Capability and names the stored `inputs` keys that define its request (e.g. the
         # search / validation spec); both enter the record and its test ID exactly like registry options do.
@@ -322,6 +326,12 @@ def ext_kinds() -> dict[str, TypedKind]:
     return _EXT_KINDS
 
 
+def _declared(kind: str) -> set[str]:
+    from statexplore.analysis.builders import BY_KEY
+
+    return {o.key for o in BY_KEY[kind].options} if kind in BY_KEY else set()
+
+
 _HEADER_012 = ("schema", "origin", "registry_version", "capability_id", "config_id", "production_key", "feature_status",
                "status", "limitations", "result_id", "created_at", "source", "engine", "warnings", "test_id")
 
@@ -330,7 +340,8 @@ def _typed_record_012(result: AnalysisResult, origin: str) -> dict[str, Any]:
     opts = result.inputs.get("options") or {}
     tk = ext_kinds()[result.kind]
     try:
-        cap = tk.capability if tk.capability is not None else reg.configured(result.kind, opts)
+        cfg = {k: v for k, v in opts.items() if k not in tk.presentation_options or k in _declared(result.kind)}
+        cap = tk.capability if tk.capability is not None else reg.configured(result.kind, cfg)
     except reg.RegistryError as e:
         raise TypedResultError(str(e)) from None
     prov = result.values.get("analysis_provenance") or {}
