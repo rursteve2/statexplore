@@ -72,10 +72,19 @@ Q_MARG = 30
 LEARNED_OPS = ("zscore", "center", "factor_score")
 # V02 conditional routes (OWN-160-09): enabled only when their predeclared calibration passed
 # (tests/fixtures/v160/PF125_amd_group_time/CALIBRATION.md; evidence in docs/v1.6.0/WS_AMD_NOTES.md)
+# PF125 calibration (R = 200 each, run 2026-12-15 on 09f7cc8; E:\sx_v160_work\amd\calibration\<route>\summary.json):
+#   glmm  FAILED: mean(y - p_hat) = 0.00224, MCSE 0.00031 (7.2 MCSE > 4: FAIL; |mean| < delta 0.01); the
+#         predictions equal native glmer + adaptive quadrature (PF125 exactness), the bias is the Laplace estimator's
+#         small-cluster bias (8 rows per cluster). Ships as the typed refusal (OWN-160-09).
+#   clmm  PASSED: 3 thresholds at 2.49 / 0.50 / 2.03 MCSE, all |mean| <= 0.0011; power control 36.2 / 9.5 / 43.2 MCSE.
+#   mmrm  PASSED: mean -0.00039, 0.18 MCSE (delta 0.05).
 CALIBRATION: dict[str, dict[str, Any]] = {
-    "glmm": {"status": "pending", "refusal": "v02.validation.glmm.uncalibrated"},
-    "clmm": {"status": "pending", "refusal": "v02.validation.clmm.uncalibrated"},
-    "mmrm": {"status": "pending", "refusal": "v02.validation.mmrm.uncalibrated"},
+    "glmm": {"status": "failed", "refusal": "v02.validation.glmm.uncalibrated",
+             "evidence": "mean bias 0.00224 = 7.2 MCSE (R = 200; band 3 MCSE and 0.01)"},
+    "clmm": {"status": "passed", "refusal": "v02.validation.clmm.uncalibrated",
+             "evidence": "max 2.49 MCSE, |mean| <= 0.0011 (R = 200); power control >= 9.5 MCSE"},
+    "mmrm": {"status": "passed", "refusal": "v02.validation.mmrm.uncalibrated",
+             "evidence": "0.18 MCSE, mean -0.00039 (R = 200)"},
 }
 
 
@@ -184,7 +193,8 @@ def check_config(ds: Any, models: list[tuple[int, Any]], v: ValidationSpec, rule
     kinds = {_family_kind(m) for _, m in models}
     for kd in sorted(kinds & set(CALIBRATION)):
         if CALIBRATION[kd]["status"] != "passed":
-            raise Refused(CALIBRATION[kd]["refusal"], f"calibration status: {CALIBRATION[kd]['status']}")
+            raise Refused(CALIBRATION[kd]["refusal"], f"calibration {CALIBRATION[kd]['status']}: "
+                                                      f"{CALIBRATION[kd].get('evidence', '')}")
     if v.target == "forecast":
         engines = {m.selected_engine() for _, m in models}
         if engines - {"lmer", "glmer", "glmer.nb", "clmm"}:
@@ -642,8 +652,8 @@ def predict_part(ds: Any, m: Any, fit: dict[str, Any], test_vals: dict[str, Any]
                 nnew += 1
                 znew += zj
                 gnew.append(Gj)
-        kinds.append("conditional" if nnew == 0 else ("marginal" if nkn == 0 else "marginal over new, conditional on "
-                                                                                    "known"))
+        kinds.append("marginal" if not m.random or (nkn == 0) else "conditional" if nnew == 0 else
+                     "marginal over new, conditional on known")
         if fprob is not None:
             if znew:
                 Gb = _bdiag(gnew)
