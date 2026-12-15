@@ -148,7 +148,10 @@ def run(run_id: str, cond: str, J: int, outdir: str, R_override: int | None = No
     script = out / f"{run_id}_{cond}_J{J}.R"
     win_csv = str(csv)
     script.write_text(build(run_id, cond, J, win_csv, R_override), encoding="utf-8")
-    env_lib = f".libPaths(c('{(HERE.parents[3] / 'r' / 'library').as_posix()}'))\n"
+    lib = HERE.parents[3] / "r" / "library"
+    if not lib.exists():          # a pinned snapshot (git archive) has no library junction: use the worktree's
+        lib = Path("E:/sx_v16_med/r/library")
+    env_lib = f".libPaths(c('{lib.as_posix()}'))\n"
     script.write_text(env_lib + script.read_text(encoding="utf-8"), encoding="utf-8")
     subprocess.run([RSCRIPT, "-e", f"source('{script.as_posix()}')"], check=True)
 
