@@ -2696,6 +2696,9 @@ class MissingDataPage(QWidget):
         for t in rec.get("terms") or []:
             if t.get("status") == "ok":
                 self.delta_term.addItem(t["term"], t["term_r"])
+        for c in ((rec.get("custom") or {}).get("contrasts") or []):    # v1.6.0 I07: custom contrasts as estimands
+            if c.get("status") == "ok":
+                self.delta_term.addItem(f"contrast: {c.get('label', c.get('id'))}", f"contrast:{c.get('id')}")
         i = self.delta_term.findData(keep)
         if i >= 0:
             self.delta_term.setCurrentIndex(i)
@@ -2772,6 +2775,10 @@ class MissingDataPage(QWidget):
         sp = rec["spec"]
         spec = routes.MIAnalysisSpec(sp["production_key"], sp["variables"], sp["options"], sp.get("contrasts", {}),
                                      sp.get("joint_tests", {}), sp.get("prediction_grid", []), sp.get("level", 0.95))
+        cu = sp.get("custom") or {}            # v1.6.0 I07: the locked custom contrasts belong to the exact spec
+        if cu:
+            spec.contrast_specs, spec.joint_specs = list(cu.get("contrasts") or []), list(cu.get("joint_tests") or [])
+            spec.contrast_adjust = cu.get("adjust", "holm")
         return rec, s, spec
 
     def run_complete_case(self) -> None:

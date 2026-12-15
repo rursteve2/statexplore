@@ -152,6 +152,20 @@ def test_I07_gui_editor_defines_runs_and_stores_custom_contrasts(window, qtbot, 
     assert run.values["j1"][0] == pytest.approx(j["F"], rel=1e-8)
     assert run.values["j1"][2] == pytest.approx(float(j["df2"]), rel=1e-8)
 
+    # ---- I07 sensitivity: the complete-case comparator of the SAME locked spec compares the custom contrasts ----
+    page._sync()
+    assert page.cc_btn.isEnabled(), page.sens_note.text()
+    page.cc_btn.click()
+    qtbot.waitUntil(lambda: page.running is None, timeout=240000)
+    sres = page.sens_result
+    body = sres.values["mi_sensitivity"]
+    rows = {r["term"]: r for r in body["rows"]}
+    assert "contrast: group b - a" in rows and rows["contrast: group b - a"]["cc_estimate"] is not None
+    assert body["complete_case"]["schema"] == "sx-mi-pooled-result/1.1"
+    # the delta-grid estimand list offers the custom contrasts (stable id contrast:<id>)
+    page.show_result(res)
+    assert page.delta_term.findData("contrast:C1") >= 0
+
     # ---- project switch clears the editor (no stale binding) -------------------------------------------------------
     from statexplore.core.project import Project
 
