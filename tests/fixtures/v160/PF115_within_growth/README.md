@@ -21,3 +21,8 @@ values, derivatives and variance parameters; spline coefficients are not compare
 App tiers (predeclared, CONTRACTS.md 0.1): OBJ / PAR for the fits, PAR for contrasts (estimate abs 1e-4 max(1,|o|), SE
 rel 1e-3, df rel 1e-3), EXACT for n, ids and refusal ids; W7 (binary GLMM, Laplace) against native glmer only (PAR) plus
 the CF contrast algebra on the app's own covariance.
+
+## Addendum (append-only)
+`reference_addendum.R` -> `reference_r_addendum.json`: W7 (binary within-between GLMM) on every row with x and ybin. The original
+reference.R W7 entry used the y-complete rows (351) although y is not in that model - a sample-definition error in the
+reference found at the first app run (app 362 rows); the original entry is kept unchanged and not used.
