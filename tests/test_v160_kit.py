@@ -180,3 +180,11 @@ def test_KIT160_kit_texts_name_the_v160_contract():
         t = (kit / f).read_text(encoding="utf-8")
         assert "SX-ACC-1.6.0-1" in t and "V16" in t, f
     assert not re.search(r"C:\\\\Users\\\\[A-Za-z]", readme)
+
+
+def test_KIT160_V16_edu_unsafe_rule_is_the_ata218_rule():
+    from statexplore.acceptance import cases_v160 as V
+
+    assert V.unsafe_lines("# Install once if needed: install.packages(c('lme4'))\nfit <- lm(y ~ x)") == []
+    assert V.unsafe_lines("x <- 'install.packages(1)'") == []
+    assert V.unsafe_lines("install.packages('x')\nsystem ('dir')") == ["install.packages('x')", "system ('dir')"]

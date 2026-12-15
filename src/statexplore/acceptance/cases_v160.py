@@ -38,6 +38,7 @@ import csv
 import io
 import json
 import math
+import re
 import time
 import zipfile
 
@@ -100,6 +101,20 @@ def ref_value(spec):
     if len(last) > 1:
         return [data[k] for k in last]
     return data[int(last[0])] if isinstance(data, list) else data[last[0]]
+
+
+_STR = re.compile(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|`(?:[^`\\]|\\.)*`')
+
+
+def unsafe_lines(code: str) -> list[str]:
+    """Executable lines calling an unsafe function: string literals and comments removed first (the accepted ATA-218 rule,
+    controller/x19.py _unsafe_lines). A commented "install once if needed" hint is text, not execution."""
+    out = []
+    for ln in str(code).splitlines():
+        t = _STR.sub('""', ln).split("#", 1)[0].strip()
+        if t and any(u in t.replace(" ", "") for u in UNSAFE):
+            out.append(ln[:120])
+    return out
 
 
 def _finite(v):
@@ -290,7 +305,7 @@ def _family_checks(ctx, w, fam, case_id, check):
     edu = {}
     for s in pos:
         e = for_result(recs[s]["result"])
-        unsafe = [u for u in UNSAFE if u in e.code]
+        unsafe = unsafe_lines(e.code)
         edu[s] = (e.route_id, e.status, len(e.code), unsafe)
     check(f"V16.{fam}.edu", _NAME[f"V16.{fam}.edu"], "a route, available, code without unsafe calls", edu,
           ok=bool(edu) and all(rid and st != "NOT_AVAILABLE" and n > 0 and not u for rid, st, n, u in edu.values()))
