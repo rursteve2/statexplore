@@ -3,6 +3,11 @@
 Plain data at top level; application modules are imported inside the callables."""
 from __future__ import annotations
 
+from statexplore.extensions import PageEntry
+
+GUI_PAGES = [PageEntry("Structured Mixed Models", "statexplore.gui.pages.mixed_builder:MixedBuilderPage",
+                       after="Mixed & Longitudinal Models")]
+
 # Flags (attached warnings, never refusals)
 mixed_flags = ("l02.singular", "l02.crossed.disconnected", "l04.nb2.poisson_boundary")
 

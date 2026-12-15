@@ -48,6 +48,12 @@ GINV_R = {"identity": "function(e) e", "log": "exp", "logit": "stats::plogis", "
           "cloglog": "function(e) 1 - exp(-exp(e))"}
 LATENT_VAR = {"logit": "pi^2 / 3", "probit": "1", "cloglog": "pi^2 / 6"}
 Q_MARG, Q_CHECK = 30, 60
+GLMER_CONTROL = "lme4::glmerControl(tolPwrss = 1e-12)"
+# GLMMadaptive: package-default optimizer (EM then optim BFGS) with tight stopping rules and the quadrature re-centred
+# every iteration; the defaults (tol1 1e-3, tol2 1e-4, update_GH_every 10) stopped 0.016 log-lik short of the optimum
+# on PF114 pois_rs (WS_MIXED_NOTES L04)
+GLMMA_CONTROL = ("list(iter_qN_outer = 200L, iter_qN = 50L, tol1 = 1e-12, tol2 = 1e-12, tol3 = 1e-14, "
+                 "numeric_deriv = \"cd\", update_GH_every = 1L)")
 
 
 @dataclass
@@ -293,9 +299,12 @@ def build_script(ds: Dataset, m: MB.StructuredModel, des: MB.Design, o: StructOp
         famr = {"binomial": f"stats::binomial(link = {r_str(link)})", "poisson": "stats::poisson(link = \"log\")",
                 "gamma": "stats::Gamma(link = \"log\")"}[fam]
         q = m.nagq if m.approximation == "aghq" else 1
-        call = f"lme4::glmer(sx_form, data = d, family = {famr}, nAGQ = {int(q)}L)"
+        # PIRLS tolerance 1e-12 (default 1e-7 left the reported Laplace log-lik 1.1e-5 off the Laplace value at the
+        # same estimates, PF114 bin_cloglog); the optimizer stays the package default
+        call = (f"sx_tol_fit(function(ctl) lme4::glmer(sx_form, data = d, family = {famr}, nAGQ = {int(q)}L, "
+                "control = ctl))")
     elif eng == "glmer.nb":
-        call = "lme4::glmer.nb(sx_form, data = d)"
+        call = "sx_tol_fit(function(ctl) lme4::glmer.nb(sx_form, data = d, control = ctl))"
     elif eng == "GLMMadaptive":
         b = m.random[0]
         inner = " + ".join((["1"] if b.intercept else ["0"]) + [MB._r_tok(s, a) for s in b.slopes])
@@ -303,17 +312,27 @@ def build_script(ds: Dataset, m: MB.StructuredModel, des: MB.Design, o: StructOp
                 "poisson": "stats::poisson()", "binomial": f"stats::binomial(link = {r_str(link)})"}[fam]
         init = ""
         if fam == "gamma":
-            # GLMMadaptive's own start (an unstarted glm) can fail for Gamma-log; the deterministic recorded start is
-            # the Gamma-log glm started at (log mean y, 0, ...): never chosen by agreement with any result
-            L.append("sx_glm0 <- function(d) stats::glm(sx_fixed, family = stats::Gamma(link = \"log\"), data = d, "
-                     "start = c(log(mean(stats::model.response(stats::model.frame(sx_fixed, d)))), "
-                     "rep(0, ncol(stats::model.matrix(sx_rhs, d)) - 1)))")
-            init = ", initial_values = list(betas = stats::coef(sx_glm0(d)))"
+            # GLMMadaptive 0.9-9 starts every family named "Gamma" from glm.fit(Gamma()) (inverse link), which fails on
+            # PF114 gamma_ri; the same Gamma.fam() object under another family name is started from the declared
+            # Gamma-log glm with mustart = mean(y) (deterministic, recorded; never chosen by agreement with a result)
+            L.append("sx_gfam <- GLMMadaptive::Gamma.fam(); sx_gfam$family <- \"Gamma-log (StatExplore start)\"")
+            L.append("sx_gstart <- stats::Gamma(link = \"log\"); sx_gstart$initialize <- expression({ n <- rep.int(1, nobs); "
+                     "mustart <- rep(mean(y), nobs) })")
+            famr = "sx_gfam"
+            init = ", initial_values = list(betas = sx_gstart), n_phis = 1L"
         call = (f"GLMMadaptive::mixed_model(fixed = sx_fixed, random = ~ {inner} {'|' if b.correlated else '||'} sx_g1, "
-                f"data = d, family = {famr}, nAGQ = {int(m.nagq)}L{init})")
+                f"data = d, family = {famr}, nAGQ = {int(m.nagq)}L{init}, control = {GLMMA_CONTROL})")
     else:  # clmm
         q = m.nagq if m.approximation == "aghq" else 1
         call = f"ordinal::clmm(sx_form, data = d, link = {r_str(link)}, nAGQ = {int(q)}L)"
+    if eng in ("glmer", "glmer.nb"):
+        # explicit, recorded fallback: lme4's default PIRLS tolerance only when the tight one fails to converge
+        L += ["sx_tol_note <- character()",
+              f"sx_tol_fit <- function(f) tryCatch(f({GLMER_CONTROL}), error = function(e) {{",
+              "  if (!grepl(\"PIRLS|pwrss\", conditionMessage(e))) stop(e)",
+              "  sx_tol_note <<- paste0(\"PIRLS tolerance 1e-12 failed (\", conditionMessage(e), \"); refitted with lme4's \",",
+              "    \"default tolerance 1e-7 (same model, optimizer and approximation).\")",
+              "  f(lme4::glmerControl()) })"]
     L += [f"sx_fit_fun <- function(d) {call}"]
     L += _extract_lines(m, eng)
     L += _inference_lines(m, eng, o)
@@ -373,7 +392,7 @@ def _extract_lines(m: MB.StructuredModel, eng: str) -> list[str]:
               "sx_alpha <- sx_fit$alpha", "sx_G <- sx_G_clmm(sx_fit, sx_nb)", "sx_mu <- NULL"]
     L += ["sx_conv <- sx_conv(sx_fit, " + r_str(eng) + ")",
           "sx_sing <- sx_singular(sx_G)",
-          "sx_checks <- character()",
+          "sx_checks <- if (exists(\"sx_tol_note\") && length(sx_tol_note)) sx_tol_note else character()",
           "if (!isTRUE(sx_conv$converged)) sx_checks <- c(sx_checks, paste0(\"Convergence: \", "
           "paste(c(\"not converged\", sx_conv$messages), collapse = \"; \")))",
           "if (sx_sing) sx_checks <- c(sx_checks, \"Boundary (singular) fit: a variance is near zero or a random-effect "
