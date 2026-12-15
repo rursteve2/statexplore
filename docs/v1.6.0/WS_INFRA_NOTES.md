@@ -2,6 +2,23 @@
 
 Branch `v16/infra` from `dev/v160` e475285. Requirement ids: X04 (library wiring), registration hooks, D01–D04, X01.
 
+## Status summary
+
+| Item | Status | Commit |
+|---|---|---|
+| X04 extra R library wiring (OWN-160-05) | DONE (ATA extension specified for K, not implemented) | a137b87 |
+| Registration hooks + typed schema 0.12 + typed refusals | DONE (MixedSpec stays owned by E) | 6d0c050 |
+| PF105 / PF106 fixtures (oracle before app) | DONE | 9b09337, ea5018f |
+| D01 lineage DAG + GUI | DONE | e54bc2b |
+| D02 scoring + GUI | DONE (tab instead of new sidebar workspace, see D02) | e54bc2b |
+| D03 inspector + reshape + GUI | DONE | c9ad3a9 |
+| D04 centring | DONE | e54bc2b (code), 0f7e81a (tests) |
+| X01 INT-151-07/08 | PARTIAL: new profile, corrected new texts, notices DONE; inherited export default unchanged (NEEDS-OWNER CF-01); collapsed-level notice not yet shown in the MI workspace | 28acd73 |
+
+All new tests: `cmd.exe /c 'E:\sx_v160_work\t_infra.bat all160 tests\test_v160_infra_x04.py tests\test_v160_infra_hooks.py
+tests\test_v160_infra_d01.py tests\test_v160_infra_d02.py tests\test_v160_infra_d03.py tests\test_v160_infra_d04.py
+tests\test_v160_infra_x01.py tests\test_v160_infra_gui.py'` → **79 passed** (R tests included, none skipped).
+
 ## Ready for others (public APIs)
 
 - `statexplore.rbridge.locate.r_library_extra()` — path of the approved-additions library (X04).
@@ -295,3 +312,41 @@ test_v150_prec_v14_profile, test_v151_fix2, test_alpha3_audit11, test_v150_carry
 test_f140_faud, test_research_tools, test_v13, test_v150_prec_gui, test_v151_teach_report, test_teaching (513 passed).
 **ATA note for K:** new interpretation text of inherited analyses differs from v1.5.1 only when the 3-decimal text was
 misleading; run the ATA source pilot on the candidate to confirm no accepted case sits on such a boundary.
+
+## Refusal / flag ids added beyond the roster (declared in `extensions/ws_infra.py`; please add to the roster)
+
+`d01.derive.unknown_source`, `d01.derive.cancelled`, `d02.score.invalid_definition`, `d02.score.inconsistent_scoring`
+(flag), `d02.score.all_missing_item` (flag), `d03.reshape.invalid_spec`. All 20 roster D-ids are declared.
+
+## Proposed kit / ATA / PF checks (for K)
+
+- ATA runtime rule `CANDIDATE_INVENTORY_1.6.0` (X04 section above); worker.R pin unchanged; rerun the ATA source pilot
+  (interpretation texts change only where the old 3-decimal p was misleading).
+- Kit cases: Dataset Explorer derive → confirm → lineage stale → re-derive; Scale scoring tab preview/confirm with a
+  refusal id; Mixed page "Inspect / long → wide…" with duplicate-cell refusal and absent-cell provenance; project
+  format 4 open in v1.5.1 refused ("newer version").
+- PF105/PF106 are under `tests/fixtures/v160/`; move/copy them into the PF v0.18.0 `PF105_130/` layout with the
+  acceptance addendum when the PF library is frozen.
+
+## Files touched outside my new modules (merge risk)
+
+Shared one-line hook insertions: `analysis/builders.py`, `core/registry.py`, `core/typed_result.py`, `viz/payload.py`,
+`teaching_library/schema.py`, `teaching_library/routes.py`, `export/edu_code_routes/__init__.py`,
+`gui/main_window.py`. Larger edits: `core/dataset.py` (derived-variable API), `core/derive.py` (new ops),
+`core/project.py` (format 4), `core/structure.py` (D03), `rbridge/codegen.py` (R twins; `_filter_cond` extracted),
+`core/numfmt.py` (appended X01 API), `analysis/interpret.py` / `analysis/teaching.py` (`_p` / `_fmt_p` via numfmt),
+`analysis/framework.py` / `analysis/mixed.py` (stale-input refusal call), `export/exporters.py`, `gui/result_view.py`,
+`teaching_library/render.py` (notice aggregator import), `gui/derive_dialogs.py`, `gui/pages/dataset_explorer.py`
+(Lineage button, Scale scoring tab), `gui/pages/mixed.py` (inspector button), `rbridge/locate.py`, `worker.py`,
+`package_manager.py`, `packaging/build.py`, new `r/packages_v160_additions.lock.json`.
+Not touched: worker.R, `r/packages.lock.json`, ATA contracts, kit, registers, `__init__.py`, README, release notes.
+
+## Open issues / owner decisions
+
+1. NEEDS-OWNER (CF-01): switch the inherited Word/PDF/report export default to the new profile (requires superseding
+   the v1.4 golden tests) or keep it with the opt-in — see X01.
+2. Integrator: new workspaces (Scale Development, Reliability, …) need the inherited 19-section pins
+   (`test_gui.py:29`, `test_acceptance_workflow.py:47`) superseded; then promote pages via `GUI_PAGES`.
+3. Typed schema: only new kinds use 0.12 (deviation from a global bump, reasons in the hooks section).
+4. Collapsed-level notice: wire `collapsed_level_notices` into the MI set display (workstream I).
+5. Existing full suite not run (RAM rule); every module touched had its existing tests run (listed per section).
