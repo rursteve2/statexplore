@@ -199,6 +199,14 @@ Inherited tests run: test_v160_infra_hooks.py, test_w1_07_design.py, test_v151_t
 - Kit / ATA: no inherited table changed. Proposed checks: PF119 full comparison (17 scenarios), PF120 P04/P05 and the
   adaptive calibration; kit rows for the additional ids above.
 
+## 4b. Teaching (T01-T04)
+- T01 lessons method.P01 / P03 / P04 / P05 / P06 (20 `simpower:` routes); numbers checked in native R (test_v150_teach_library r_check) and recomputed independently in tests/test_v160_power_teach.py.
+- T02 SIM17 (teaching_library/sim_power.py): balanced cluster RCT with visits, cluster-mean t test; equals the lmerTest REML Satterthwaite / KR test whenever the REML cluster variance is positive (42 native datasets, log10 p within 2.5e-7, boundary flag = isSingular in all 42); boundary replicates counted and labelled; exact t power / boundary probability vs native R (PF127_power_teaching).
+- T03 examples ex.SP01 / ex.SP04, datasets ds.pilot_wards / ds.pilot_scale, 16 exercises (groupSP).
+- T04 export/edu_code_routes/power.py: concise simulation loop (ILLUSTRATIVE_TEMPLATE per CONTRACTS 7) verified in a fresh Rscript for 11 designs: datasets, status and decisions identical to simulate.run; planning closed-form code matches planning.py (n exact, SF). No concise code for P05.
+- Tests: test_v160_power_teach.py (42), test_v160_power_educode.py (15) pass. test_v150_teach_examples: 13 failures, all in categories also produced by other workstreams (byte-pin of new datasets outside V15-PF14, shipped-expected pin, agreement keys without example) - integrator item; test_v150_teach_gui blocked by the Scale Development collision.
+- glossary.json is LF in this tree (kept LF); examples_expected.json CRLF kept; manifest regenerated (re-run at merge).
+
 ## 5. Files touched outside new modules (merge risk)
 - `extensions/ws_power.py` (new), teaching registration lines appended at the end of `teaching_library/examples.py`,
   `datasets.py`, `simulate.py`; append-only `glossary.json`, `examples_expected.json`; regenerated `manifest.json`.
