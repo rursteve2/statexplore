@@ -837,3 +837,11 @@ def test_A08_negative_between_component_flagged_boundary(r_session, tmp_path):
               {"id": ["s"], "method_a": ["A"], "method_b": ["B"]}, {"future_target": "single", "boot_b": 200})
     assert "a08.ba.negative_component" in res.values["agreement_flags"]
     assert cf(res.values["agreement"]["sd"], 1.0)   # MSW = (1 + 1 + 0) / 2 per subject = 1
+
+
+def test_A06_test_retest_unbalanced_via_variance_components(r_session):
+    res = run(r_session, load(P110 / "vc_crossed.csv", {"score": "continuous"}), "agree_icc_vc",
+              {"score": ["score"], "id": ["subject"], "rater": ["rater"]},
+              {"design": "fixed_raters", "type": "consistency", "occasions": True, "boot_b": 100})
+    assert res.values["agreement"]["route"] == "A06.test_retest.consistency"
+    assert par(res.values["agreement"]["estimate"], NPY110[("vc_crossed", "vc.fixed.icc_C1")])
