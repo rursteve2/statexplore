@@ -7,7 +7,7 @@ written. No test fixtures or registers were changed, and nothing was installed i
 
 | File | Content |
 |---|---|
-| `ROUTE_ROSTER.csv` | 626 production route rows covering all 84 matrix families at binding (670 after the appended infra2 / integration rows, see the addenda). Refusals are rows of their own. 197 distinct refusal/flag ids at binding (248 now). |
+| `ROUTE_ROSTER.csv` | 626 production route rows covering all 84 matrix families at binding (703 after the appended infra2 / integration rows, see the addenda). Refusals are rows of their own. 197 distinct refusal/flag ids at binding (281 now). |
 | `INHERITED_CROSSWALK.csv` | The 299 inherited registry rows: final v1.5.1 status, the v1.6 disposition and the route ids that touch each row |
 | `CONTRACTS.md` | Per-family contracts, predeclared tolerance tiers, decided conventions with citations, extension points |
 | `PACKAGE_REGISTER.csv`, `PACKAGES.md` | 38 package rows; 1 production addition; library plan; ATA impact |
@@ -208,3 +208,11 @@ absolute paths); regenerated in the integration worktree both reproduce the comm
 (`l06.*`, `l07.time.undeclared`, `l08.*`, `p01.known_cov_family`, `p03.capacity_exceeded`, `p06.*`); prefix of the CSV
 byte-identical. Totals: **670 rows**, 248 distinct refusal / flag ids; IMPLEMENT 313, IMPLEMENT_CONDITIONAL 151,
 REFUSE_WITH_REASON 206; CORE 442, VERIFY 228.
+
+## Addendum 3 (integration round 3, 2026-12-15)
++33 rows (workstream `INT`) for the ids that workstreams G (med, 14), V (amd, 5) and I (mi, 14) declared outside the
+roster (`m01.*`, `m03.*`, `m04.*`, `m05.*`, `v02.forecast.unsupported_engine`, `v02.validation.*.uncalibrated`,
+`v03.preprocess.full_data_learned`, `i02.score.definition`, `i03.*`, `i04.pool.unsupported_model` (OWN-160-17: MMRM /
+GEE pooling after MI), `i04.pool.imputation_design`, `i05.pool.calibration_failed`, `i07.*`); prefix of the CSV
+byte-identical. Totals: **703 rows**, 281 distinct refusal / flag ids; IMPLEMENT 318, IMPLEMENT_CONDITIONAL 151,
+REFUSE_WITH_REASON 234; CORE 451, VERIFY 252.

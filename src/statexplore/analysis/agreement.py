@@ -1458,7 +1458,8 @@ def typed_body(result, cap, opts: dict) -> dict:
                                                      "coincidence", "table", "weights", "k_per_subject")}
     for k, v in keep.items():
         if isinstance(v, str) and k not in ("route", "label", "model", "type", "unit", "universe", "direction", "scale",
-                                            "loa_method", "ci_method", "partial_refusal", "categories", "raters"):
+                                            "loa_method", "ci_method", "partial_refusal", "categories", "raters",
+                                            "interval_method", "withheld"):   # A08 interval label / withheld flag id
             raise TypedResultError(f"{result.kind}: non-numeric value {k!r}")
     return {"sample": {"n": ag.get("n"), "n_excluded": result.values.get("n_excluded", 0),
                        "rule": (BY_KEY[result.kind].missing_data if result.kind in BY_KEY else "")},

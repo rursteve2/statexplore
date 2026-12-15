@@ -121,7 +121,7 @@ class PathDiagram(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setMinimumSize(360, 260)
+        self.setMinimumSize(320, 260)      # fits a 1366 x 768 screen at 125 % (EXT-A5-05; labels scale with width)
         self.panels: list[dict[str, Any]] = []
         self.labels: list[tuple[str, str]] = []
 
@@ -164,7 +164,13 @@ class PathDiagram(QWidget):
             self._arrow(qp, s, t, bw, bh)
             mid = QPointF((s.x() + t.x()) / 2, (s.y() + t.y()) / 2)
             txt = f"{key if key != 'c' else chr(99) + chr(39)}{p.get('sfx', '')} = {_f(p.get(key))}"
-            qp.drawText(QRectF(mid.x() - 70, mid.y() - (22 if key != "c" else -4), 140, 18), Qt.AlignCenter, txt)
+            if key == "a":      # a / b labels end / start beside the M box (no overlap at the minimum width)
+                r, al = QRectF(area.left(), mid.y() - 22, M.x() - bw / 2 - 4 - area.left(), 18), Qt.AlignRight
+            elif key == "b":
+                r, al = QRectF(M.x() + bw / 2 + 4, mid.y() - 22, area.right() - M.x() - bw / 2 - 4, 18), Qt.AlignLeft
+            else:
+                r, al = QRectF(mid.x() - 70, mid.y() + 4, 140, 18), Qt.AlignCenter
+            qp.drawText(r, al | Qt.AlignVCenter, txt)
             self.labels.append((key, txt))
         if p.get("w"):
             tgt = {"a": QPointF((X.x() + M.x()) / 2, (X.y() + M.y()) / 2),

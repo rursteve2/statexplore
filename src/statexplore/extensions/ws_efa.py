@@ -37,8 +37,9 @@ _defs = {
     "f02.efa.non_pd": (
         "refusal", "The analysed correlation matrix is not positive definite (or has undefined entries); no factor "
                    "model is fitted to it and it is never smoothed without your consent.",
-        "Use listwise complete cases, inspect sparse categories / collinear items, or consent explicitly to "
-        "eigenvalue smoothing (the original matrix is kept and compared)."),
+        "Use listwise complete cases and inspect sparse categories / collinear items. Consented eigenvalue smoothing "
+        "(Correlation matrix step) shows a sensitivity comparison with the original matrix only; it does not enable "
+        "factor extraction (OWN-160-19)."),
     "f02.efa.too_many_factors": (
         "refusal", "Too many factors for maximum likelihood: the model has negative degrees of freedom "
                    "((p - m)^2 - (p + m))/2 < 0 and is not identified.",

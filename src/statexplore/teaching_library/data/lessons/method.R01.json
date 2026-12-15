@@ -198,7 +198,8 @@
   "limitations": [
     "Listwise sample only (pairwise refused).",
     "No automatic reverse-keying or item removal.",
-    "Feldt interval only for raw alpha and without clusters."
+    "Feldt interval only for raw alpha and without clusters.",
+    "Known estimator property (P4, OWN-160-18): sample alpha slightly underestimates population alpha in small samples (Feldt 1965: E[alpha-hat] = 1 - (1 - alpha)(n - 1)/(n - 3)); in the v1.6.0 calibration (population alpha 0.813) the mean bias was -0.004 at n = 100 and -0.002 at n = 300, as that formula predicts, and the bootstrap and Feldt intervals covered at the nominal 95 %."
   ],
   "inputs": [
     "2 to 60 items with numeric scores; optional cluster variable"
@@ -263,6 +264,6 @@
     "efron_1987",
     "r_core_2026"
   ],
-  "reviewed": "2026-12-14",
+  "reviewed": "2026-12-15",
   "notes": null
 }

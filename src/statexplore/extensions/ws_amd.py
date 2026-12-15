@@ -93,3 +93,10 @@ def TEACHING_ROUTES():
             "amd:validation.cluster", "amd:validation.forecast", "amd:validation.crossed",
             "amd:validation.pipeline", "amd:validation.train_only", "amd:transfer"]
 
+
+
+def TYPED_KINDS():
+    """Typed records (schema 0.12) of the two workspace kinds (integration round 3; discovery.amd16_typed)."""
+    from statexplore.discovery.amd16_typed import typed_kinds
+
+    return typed_kinds()

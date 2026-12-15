@@ -897,6 +897,13 @@ ROUTE_OF_KEY = {"rel_alpha": ("R01", "R04", "R08"), "rel_omega": ("R02", "R04", 
 _MISSING = "Listwise complete cases on all items (and the cluster variable, if declared); excluded rows are counted."
 
 
+def _alpha_disclosure(result, _ds, _vars, _opts):
+    """OWN-160-18: the known finite-sample bias of sample alpha (P4) in the coefficient table's notes."""
+    from ..core.known_properties import append_table_note
+
+    return append_table_note(result, "Reliability coefficients", "P4-R08-ALPHA-BIAS")
+
+
 def specs() -> list[AnalysisSpec]:
     ci_alpha = Option("ci", "Confidence interval", "choice", "bca",
                       CI_CHOICES[:2] + [("feldt", "Feldt F interval (raw alpha)")] + CI_CHOICES[2:])
@@ -909,7 +916,7 @@ def specs() -> list[AnalysisSpec]:
                      "Raw and standardized alpha, corrected item-total correlations, alpha if deleted on the same "
                      "sample, inter-item correlations and a bootstrap or Feldt interval.",
                      [ITEMS, CLUSTER], [ci_alpha, BOOT, SEED, CONF, SAMPLE], ["stats"], _alpha, check=_alpha_check,
-                     constant_ok=("items",), missing_data=_MISSING),
+                     constant_ok=("items",), missing_data=_MISSING, finalize=_alpha_disclosure),
         AnalysisSpec("rel_omega", FAMILY, "McDonald's omega total (congeneric model)",
                      "One-factor ML model; omega total with the observed and the model-implied denominator, "
                      "standardized and weighted variants, omega if deleted and a bootstrap interval.",

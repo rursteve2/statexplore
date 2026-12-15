@@ -35,6 +35,18 @@ INT_IDS_R2 = {
     "l08.resid.sparse_occasion", "l08.resid.non_gaussian", "l08.resid.not_pd", "l08.df.unavailable",
     "l08.nonlinear.reml_unverified", "l08.option.unsupported", "p01.known_cov_family", "p03.capacity_exceeded",
     "p06.excess_failures", "p06.partial_result", "p06.resume_mismatch", "p06.too_many_processes"}
+# integration round 3 (workstreams G med, V amd, I mi), appended after the 38 above
+INT_IDS_R3 = {
+    "m01.no_within_variance", "m01.random_slopes.design", "m01.random_slopes.unverified", "m01.random_slopes.bootstrap",
+    "m03.few_clusters", "m03.collinear_paths", "m03.mc_joint_unavailable", "m04.concurrent", "m04.moderator_level",
+    "m04.modmed_random", "m04.mc_cov_unavailable", "m04.unstable_bootstrap", "m05.uncentred_level1",
+    "m05.moderator_values", "v02.forecast.unsupported_engine", "v02.validation.glmm.uncalibrated",
+    "v02.validation.clmm.uncalibrated", "v02.validation.mmrm.uncalibrated", "v03.preprocess.full_data_learned",
+    "i02.score.definition", "i03.level2_inconsistent", "i03.cluster_invalid", "i03.method_level",
+    "i04.pool.unsupported_model", "i04.pool.imputation_design", "i05.pool.calibration_failed",
+    "i07.contrast.invalid_spec", "i07.contrast.unknown_term", "i07.contrast.basis", "i07.contrast.route",
+    "i07.joint.invalid", "i07.joint.rank_deficient", "i07.joint.d2_quasi"}
+N_INT = len(INT_IDS | INT_IDS_R2 | INT_IDS_R3)
 
 
 def _rows():
@@ -55,12 +67,12 @@ def test_INT_every_declared_refusal_id_is_a_roster_row():
     declared = {k for _m, d in ext._values("REFUSALS") for k in d}
     assert not declared - have, sorted(declared - have)
     integ = [r for r in rows if r["workstream"] == "INT"]
-    assert {r["refusal_or_flag_id"] for r in integ} == INT_IDS | INT_IDS_R2 and len(integ) == 38
+    assert {r["refusal_or_flag_id"] for r in integ} == INT_IDS | INT_IDS_R2 | INT_IDS_R3 and len(integ) == N_INT == 71
     for r in integ:
         assert refusals.lookup(r["refusal_or_flag_id"]).alternative
         flag = r["planned_disposition"] == "IMPLEMENT"
         assert flag or r["planned_disposition"].startswith("REFUSE_WITH_REASON")
-    assert rows[-38:] == integ                                            # appended last
+    assert rows[-N_INT:] == integ                                         # appended last
 
 
 def test_INT_roster_csv_is_the_generator_output_in_order():
@@ -77,7 +89,7 @@ def test_INT_roster_csv_is_the_generator_output_in_order():
         for m in ("roster_a", "roster_b"):
             sys.modules.pop(m, None)
     assert built == [(r["route_id"], r["refusal_or_flag_id"]) for r in _rows()]
-    assert len(built) == 670
+    assert len(built) == 703
 
 
 KIND_LESSON = {"agree_kappa": "method.A01", "agree_multi": "method.A02", "agree_kripp": "method.A03",
@@ -86,7 +98,12 @@ KIND_LESSON = {"agree_kappa": "method.A01", "agree_multi": "method.A02", "agree_
                "agree_sem": "method.A09", "fa_matrix": "method.F03", "fa_pca": "method.F01", "fa_retention": "method.F05",
                "fa_efa": "method.F02", "rel_alpha": "method.R01", "rel_omega": "method.R02", "rel_omega_h": "method.R03",
                "rel_split_half": "method.R05", "rel_ordinal": "method.R06", "rel_kr": "method.R07",
-               "rel_compare": "method.R08", "mixed_structured": "method.L02", "mixed_longitudinal": "method.L07"}
+               "rel_compare": "method.R08", "mixed_structured": "method.L02", "mixed_longitudinal": "method.L07",
+               "mlmed_mediation": "method.M01", "mlmed_moderation": "method.M05",
+               "amd_structured_search": "method.V01", "amd_structured_validation": "method.V02"}
+# round 3: the two Structured Model Discovery kinds are WORKSPACE kinds (no Analysis Builder spec): their stored spec
+WORKSPACE_INPUTS = {"amd_structured_search": {"spec": {"roster": "growth"}},
+                    "amd_structured_validation": {"spec": {"target": "cluster", "pipeline": "fixed"}}}
 
 
 def test_INT_every_new_kind_reaches_its_lesson():
@@ -99,8 +116,8 @@ def test_INT_every_new_kind_reaches_its_lesson():
     kinds |= {s.key for _m, specs in ext._values("ANALYSIS_SPECS") for s in specs}
     assert kinds == set(KIND_LESSON), sorted(kinds ^ set(KIND_LESSON))
     for k in sorted(kinds):
-        opts = {o.key: o.default for o in BY_KEY[k].options}
-        link = render.lessons_for_result(NS(kind=k, inputs={"options": opts}, id="r", title=k), lib)
+        inputs = WORKSPACE_INPUTS.get(k) or {"options": {o.key: o.default for o in BY_KEY[k].options}}
+        link = render.lessons_for_result(NS(kind=k, inputs=inputs, id="r", title=k), lib)
         assert link.specific and KIND_LESSON[k] in link.lessons, (k, link.lessons)
 
 

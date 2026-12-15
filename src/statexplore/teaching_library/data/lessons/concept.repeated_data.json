@@ -1,6 +1,6 @@
 {
   "id": "concept.repeated_data",
-  "version": 1,
+  "version": 2,
   "kind": "concept",
   "status": "generic",
   "title": "Repeated, paired and clustered data",
@@ -91,7 +91,7 @@
       {
         "id": "within_between",
         "heading": "Within and between effects",
-        "text": "A predictor that varies both within and between clusters (e.g. workload per shift and per nurse) carries two potentially different associations. A single coefficient in a random-intercept model blends them; separating them needs cluster-mean centring (planned for a later release, see unsupported.advanced_multilevel)."
+        "text": "A predictor that varies both within and between clusters (e.g. workload per shift and per nurse) carries two potentially different associations. A single coefficient in a random-intercept model blends them; separating them needs cluster-mean centring (not in StatExplore 1.5; available from 1.6: within / between decomposition, method.L06)."
       },
       {
         "id": "covariance",
@@ -173,7 +173,7 @@
     },
     {
       "lesson": "unsupported.advanced_multilevel",
-      "when": "Within / between decomposition and cross-classified models (later release)."
+      "when": "Within / between decomposition and cross-classified models (not in StatExplore 1.5; available from 1.6: method.L06, method.L02)."
     }
   ],
   "mistakes": [
@@ -245,5 +245,5 @@
     "gelman_hill_2007",
     "bates_2015_lme4"
   ],
-  "reviewed": "2026-12-11"
+  "reviewed": "2026-12-15"
 }

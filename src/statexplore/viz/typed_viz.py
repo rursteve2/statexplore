@@ -148,6 +148,20 @@ def _agreement(result, rec, how) -> list[Payload]:
                    [None, None], "point estimate (no interval)")
         p.ylab = "measurement units"
         out.append(p)
+    elif route.startswith("A08") and ag.get("bias") is not None:      # integration round 3: repeated-measures BA
+        ci = ag.get("ci")
+        ok = (not ag.get("withheld") and isinstance(ci, list) and len(ci) == 2
+              and all(isinstance(r, list) and len(r) == 3 for r in ci))
+        lo, hi = (ci[0], ci[1]) if ok else ([None] * 3, [None] * 3)
+        conf = est.get("confidence_level")
+        p = _payload(result, rec, how, "loa_repeated", "agreement_estimates",
+                     "Repeated-measures limits of agreement (bias and limits)", "measurement units",
+                     (f"{ag.get('interval_method')} ({conf * 100:g}%)" if ok and conf
+                      else "none (interval withheld or not requested)"))
+        _estimates(p, ["bias", "lower limit", "upper limit"], [ag.get("bias"), ag.get("lower"), ag.get("upper")],
+                   lo, hi, "bias and limits of agreement with their stored intervals")
+        p.ylab = "difference (B - A)"
+        out.append(p)
     elif ag.get("estimate") is not None and not route.startswith(("A07", "A05")):
         ci = ag.get("ci") if isinstance(ag.get("ci"), list) and len(ag.get("ci")) == 2 else [None, None]
         conf = est.get("confidence_level")

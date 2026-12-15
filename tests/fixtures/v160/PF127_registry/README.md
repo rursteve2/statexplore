@@ -23,6 +23,8 @@ Tests: `tests/test_v160_ifix_teach.py` (v1.6.0 replacement) and the historical c
 | mixed | `Rscript --vanilla <fixture>/examples_reference.R <copy dir> <repo>/r/library` (data copied) | a01cb2e78f7f51a0...040fbe06 | byte-identical |
 | long (F) | `Rscript --vanilla -e ".libPaths('<repo>/r/library'); commandArgs <- function(trailingOnly = FALSE) '<copy dir>'; source('<fixture>/examples_reference.R')"` (data copied; 2026-12-15, round 2) | 10efc9b0484e189e...25ff0a4 | byte-identical |
 | power (H) | same pattern with the power fixture | e1307dfd544e9ba8...e616ba | byte-identical |
+| amd (new; round 3) | `Rscript --vanilla <fixture>/examples_reference.R <PF127_long_teaching>/data/ds.hip_mobility.csv <repo>/r/library > examples_expected.json` (two fresh runs) | 8c033a5d7739da2d...fd34a6d1d | is the committed file |
+| med (G; round 3) | `Rscript --vanilla <fixture>/examples_reference.R <copy dir> <repo>/r/library` (data copied) | de71953c82b6176d...f5824b31 | byte-identical |
 | agree (new) | `Rscript --vanilla <fixture>/examples_reference.R <fixture> <oracle library> <repo>/r/library <PF109 folder> > examples_expected.json` | bd9660696b0f2e90...50e18 | is the committed file |
 
 The agreement reference (`PF127_agree_teaching`) was written and run BEFORE any application run on its datasets.
@@ -47,3 +49,8 @@ expected file.
 **Round 2 (2026-12-15).** Workstreams F (long) and H (power) merged: their datasets and references are registered
 above. `key_map` (optional) maps a reference's own keys to the app's example ids: PF127_long_teaching keeps its
 original keys ex.L06-ex.L08 while the app registers ex.W06-ex.W08 (same values; see that fixture's README).
+
+**Round 3 (2026-12-15).** Workstream G (med) merged: datasets ds.ward_strain / ds.overtime_support and the reference
+PF127_med_teaching (ex.M01, ex.M05) are registered above; a fresh `Rscript --vanilla` run reproduced the committed output
+byte for byte (table). The Structured Model Discovery worked example ex.V01 (workstream V had none; PF127_amd_teaching, independent native-R
+reference on the existing dataset ds.hip_mobility) is registered too.

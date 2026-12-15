@@ -1,6 +1,6 @@
 {
   "id": "method.C47",
-  "version": 1,
+  "version": 2,
   "kind": "method",
   "status": "supported",
   "title": "Simple mediation (X -> M -> Y)",
@@ -84,7 +84,7 @@
       {
         "id": "alternatives",
         "heading": "Alternatives and reporting",
-        "text": "Report a, b, c', c with CIs and a x b with its bootstrap CI and B. Do not use the causal-steps rule 'c must be significant' to decide whether mediation exists; the indirect effect can be present when c is not significant. Multiple mediators, moderated mediation and counterfactual (natural) effects with interactions are not in this release."
+        "text": "Report a, b, c', c with CIs and a x b with its bootstrap CI and B. Do not use the causal-steps rule 'c must be significant' to decide whether mediation exists; the indirect effect can be present when c is not significant. Multiple mediators, moderated mediation and counterfactual (natural) effects with interactions are not part of this single-level route (StatExplore 1.6 adds multilevel mediation and moderated mediation with fixed paths, method.M01)."
       }
     ],
     "advanced": [
@@ -286,7 +286,7 @@
     "r_core_2026",
     "teaching_library_rev1"
   ],
-  "reviewed": "2026-12-11",
+  "reviewed": "2026-12-15",
   "tests": [
     "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.C47]",
     "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.C47]",

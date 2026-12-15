@@ -1,6 +1,6 @@
 {
   "id": "mi.MI09",
-  "version": 2,
+  "version": 3,
   "kind": "mi",
   "status": "supported",
   "title": "Pooled analysis by verified route",
@@ -84,7 +84,7 @@
       {
         "id": "availability",
         "heading": "Availability",
-        "text": "**Availability.** Implemented in StatExplore 1.5, Missing Data & Imputation workspace: Pooled Analyses tab: routes MI-R01 to MI-R11 are enabled (some only for the configurations listed in the workspace); MI-R12 to MI-R16, MI-R18 to MI-R20 and MI-R22 are refused with a capability id and a reason. Nothing in this lesson is a result computed from your data; the workspace shows results only for your frozen data view."
+        "text": "**Availability.** Implemented in StatExplore 1.5, Missing Data & Imputation workspace: Pooled Analyses tab: routes MI-R01 to MI-R11 are enabled (some only for the configurations listed in the workspace); MI-R12 to MI-R16, MI-R18 to MI-R20 and MI-R22 are refused with a capability id and a reason. **Update (StatExplore 1.6.0):** pooled fixed effects of linear and binomial / Poisson mixed models after a two-level imputation (MI-R12 / MI-R13 for lme4 models; MMRM and GEE stay refused, OWN-160-17), custom contrasts and joint tests, and the transformed-scale and factor routes are covered by mi.MI16 and mi.MI18; MI-R14 survey, MI-R15 mediation, MI-R16 measurement routes outside mi.MI18, MI-R18 to MI-R20 and MI-R22 remain refused. Nothing in this lesson is a result computed from your data; the workspace shows results only for your frozen data view."
       },
       {
         "id": "core",
@@ -303,6 +303,6 @@
     "teaching_library_rev2",
     "r_core_2026"
   ],
-  "reviewed": "2026-12-12",
+  "reviewed": "2026-12-15",
   "notes": "Supported since the v1.5.0 MI workspace integration (migui): written from the missing-data / MI statistical contract (handoff 03, route matrix 08) and rev2 topics T01/T02; availability text re-reviewed against the integrated workspace (docs/v1.5.0/WS_MIGUI_NOTES.md). R behaviour quoted for mice refers to the pinned mice 3.20.0."
 }

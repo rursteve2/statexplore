@@ -233,6 +233,20 @@ def _prologue(ctx: Ctx, extra_slots: tuple[str, ...] = ()) -> list[str]:
     return lines
 
 
+# OWN-160-19 (2026-12-15): consented smoothing stays a SENSITIVITY DISPLAY only; KMO / Bartlett / EFA on the smoothed
+# matrix stay refused, and the refusal says why (emitted only into scripts that request consented smoothing, so every
+# other script is byte-identical).
+SMOOTH_SENSITIVITY_ONLY = ("the consented smoothing is a sensitivity display only (owner decision OWN-160-19): KMO, "
+                           "Bartlett and factor extraction are never computed on the smoothed matrix; the smoothed "
+                           "matrix and the sensitivity table are shown for comparison with the original. Resolve the "
+                           "non-positive-definite matrix instead (listwise complete cases, collinear items, sparse "
+                           "categories)")
+
+
+def _smoothing_requested(o: dict) -> bool:
+    return o.get("smooth") == "eigen_consented" and bool(o.get("smooth_consent"))
+
+
 def _matrix_step(ctx: Ctx, basis: str = "") -> list[str]:
     """R: build `sx_M` = list(R, n, type, label, bartlett_ok, fit_ok, smoothed, R_orig, thresholds, pair_n, eig)."""
     o = ctx.opts
@@ -346,13 +360,19 @@ def _matrix_check(ds, vars_: dict, opts: dict) -> None:
 
 
 def _build_matrix(ctx: Ctx) -> str:
+    sm = _smoothing_requested(ctx.opts)
+    kmo_extra = (f", if (isTRUE(sx_M$smoothed)) {r_str('; ' + SMOOTH_SENSITIVITY_ONLY)} else \"\"" if sm else "")
+    kmo_check = ('    \"refused on it [f04.kmo.singular]. \", if (isTRUE(sx_M$smoothed)) '
+                 + r_str(SMOOTH_SENSITIVITY_ONLY[0].upper() + SMOOTH_SENSITIVITY_ONLY[1:] + ".")
+                 + ' else \"Nothing was smoothed.\"))' if sm else
+                 '    \"refused on it [f04.kmo.singular]. Nothing was smoothed.\"))')
     L = _prologue(ctx) + _matrix_step(ctx) + _matrix_tables() + [_refusal_rows_r()] + [
         "sx_main <- function() {",
         "  tabs <- sx_mat_tables(); R <- sx_M$R; p <- ncol(R)",
         "  kmo <- NULL; bt <- NULL",
         "  if (!sx_M$eig$pd) {",
         "    sx_note_refusal(\"f04.kmo.singular\", paste0(\"smallest eigenvalue \", format(min(sx_M$eig$values), digits = 6),",
-        "      \" (rank \", sx_M$eig$rank, \" of \", p, \")\"))",
+        "      \" (rank \", sx_M$eig$rank, \" of \", p, \")\"" + kmo_extra + "))",
         "  } else {",
         "    kmo <- sx_fa_kmo(R)",
         "    tabs[[length(tabs) + 1]] <- sx_table(\"Sampling adequacy (KMO)\", data.frame(item = c(sx_lab, \"Overall KMO\"),",
@@ -383,7 +403,7 @@ def _build_matrix(ctx: Ctx) -> str:
         "    pair_n = if (is.null(sx_M$pair_n)) NULL else lapply(seq_len(nrow(sx_M$pair_n)), function(i) I(unname(sx_M$pair_n[i, ])))))",
         "  if (!sx_M$eig$pd) sx_checks <- c(sx_checks, paste0(\"The analysed matrix is not positive definite (smallest \",",
         "    \"eigenvalue \", format(min(sx_M$eig$values), digits = 6), \"); KMO, Bartlett and any factor extraction are \",",
-        "    \"refused on it [f04.kmo.singular]. Nothing was smoothed.\"))",
+        kmo_check,
         "  list(tables = tabs, values = vals, checks = sx_checks, notes = sx_notes, n_used = if (is.null(sx_X)) sx_n else nrow(sx_X),",
         "       n_excluded = if (exists(\"sx_n_excluded\")) sx_n_excluded else 0)",
         "}",
@@ -679,7 +699,9 @@ def _build_efa(ctx: Ctx) -> str:
         "sx_main <- function() {",
         "  R <- sx_M$R; p <- ncol(R); n <- sx_M$n",
         "  if (!sx_M$eig$pd) sx_fa_refuse(\"f02.efa.non_pd\", paste0(\"smallest eigenvalue \", format(min(sx_M$eig$values),",
-        "    digits = 6), \", rank \", sx_M$eig$rank, \" of \", p, \"; nothing is smoothed without your consent\"))",
+        "    digits = 6), \", rank \", sx_M$eig$rank, \" of \", p, " + (
+            f"if (isTRUE(sx_M$smoothed)) {r_str('; ' + SMOOTH_SENSITIVITY_ONLY)} else "
+            if _smoothing_requested(o) else "") + "\"; nothing is smoothed without your consent\"))",
         f"  ex <- sx_fa_extract(R, sx_m, sx_fm, n, max_iter = {int(o.get('_paf_max_iter', 1000))})",
         "  if (length(c(ex$warnings)) && !any(grepl(\"ultra-Heywood\", ex$warnings))) sx_checks <<- c(sx_checks, paste0(\"psych::fa: \", ex$warnings))",
         "  if (!ex$converged) sx_fa_refuse(" + ("\"f08.scores.unidentified\"" if scores != "none" else "\"f02.efa.nonconvergence\"")
@@ -869,6 +891,14 @@ _MISSING = ("Listwise complete cases on all items (pairwise only for the Pearson
             "excluded rows are counted. Correlation-matrix input: n as declared.")
 
 
+def _phi_disclosure(result, _ds, _vars, _opts):
+    """OWN-160-18: the known finite-sample attenuation of rotated factor correlations (P4) in the Phi table's notes
+    (oblique rotations only: orthogonal solutions have no Phi table)."""
+    from ..core.known_properties import append_table_note
+
+    return append_table_note(result, "Factor correlations (Phi)", "P4-PF112-C2-PHI")
+
+
 def specs() -> list[AnalysisSpec]:
     return [
         AnalysisSpec("fa_matrix", FAMILY, "Correlation matrix, KMO and Bartlett (factor analysis)",
@@ -936,7 +966,7 @@ def specs() -> list[AnalysisSpec]:
                          Option("boot_seed", "Bootstrap seed", "int", 1, min=1, max=2**31 - 1),
                          Option("average_unaligned", "Average unaligned bootstrap loadings (refused)", "bool", False),
                      ], ["psych", "GPArotation"], _build_efa, check=_efa_check, constant_ok=("items",), n_plots=1,
-                     missing_data=_MISSING, pairwise_when=("matrix", "pearson_pairwise")),
+                     missing_data=_MISSING, pairwise_when=("matrix", "pearson_pairwise"), finalize=_phi_disclosure),
     ]
 
 

@@ -1,6 +1,6 @@
 {
   "id": "crosscutting.VAL",
-  "version": 1,
+  "version": 2,
   "kind": "crosscutting",
   "status": "supported",
   "title": "Predictive validation: cross-validation, held-out targets and AMD validation",
@@ -296,7 +296,7 @@
     "Temporal CV with fewer than 3 occasions (refused)",
     "Too few clusters or participants for the target (unavailable; never replaced by row splits)",
     "Standardized / centred derived variables in procedure validation (refused: leakage)",
-    "GLMM, CLMM, mmrm or survey-design searches in AMD validation (refused with a capability id)",
+    "GLMM, CLMM, mmrm or survey-design searches in AMD validation (refused with a capability id; from 1.6 CLMM / mmrm candidates can be validated for new clusters in Structured Model Discovery, method.V02)",
     "AIC rule for quasi-Poisson, Gamma or GEE searches (refused)"
   ],
   "tests": [
@@ -320,5 +320,5 @@
     "hyndman_2021",
     "r_core_2026"
   ],
-  "reviewed": "2026-12-11"
+  "reviewed": "2026-12-15"
 }

@@ -154,7 +154,8 @@
   ],
   "limitations": [
     "Variance components are pooled only for balanced one-way designs.",
-    "The survey route is a feasibility route, shipped only if its calibration passed."
+    "The survey route is a feasibility route, shipped only if its calibration passed.",
+    "Known estimator property (P4, OWN-160-18): with a random slope in the two-level imputation (2l.lmer) and in the analysis model, the v1.6.0 calibration (40 clusters of 8, R = 500) gave 95 % interval coverage 0.919 for the level-2 covariate's coefficient (band lower limit 0.920) with negligible bias, so pooled intervals of such models may slightly undercover."
   ],
   "inputs": [
     "An imputation set of the matching design",

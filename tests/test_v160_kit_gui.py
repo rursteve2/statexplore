@@ -35,7 +35,7 @@ W16_IDS = [
 # refuses them as undeclared options of mixed_structured / mixed_longitudinal, so the project stores NO typed 0.12
 # record for a GUI fit (the API path of case V16 passes only declared options and is typed). These two checks state the
 # contract and FAIL on this tree for exactly that reason; remove them from OPEN when the correction lands.
-OPEN = {"W16.mixed.typed": "undeclared option(s)", "W16.long.typed": "undeclared option(s)"}
+OPEN: dict = {}     # W16.mixed.typed / W16.long.typed corrected in integration round 3 (presentation options)
 
 
 def _ctx(tmp_path):
