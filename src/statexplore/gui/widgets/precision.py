@@ -10,7 +10,8 @@ from typing import Any
 
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QCheckBox, QComboBox, QHBoxLayout, QLabel, QMenu, QSpinBox, QTextBrowser, QWidget,
+    QAbstractItemView, QApplication, QCheckBox, QComboBox, QHBoxLayout, QLabel, QMenu, QSpinBox, QTextBrowser,
+    QVBoxLayout, QWidget,
 )
 
 from ...core import numfmt
@@ -30,8 +31,12 @@ class PrecisionSettings(QWidget):
     def __init__(self, settings, parent: QWidget | None = None):
         super().__init__(parent)
         self.settings = settings
-        lay = QHBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        lay = QHBoxLayout()
+        exp = QHBoxLayout()           # v1.6.0: the export choices on their own row (keeps the Settings page narrow)
+        outer.addLayout(lay)
+        outer.addLayout(exp)
         self.mode = QComboBox()
         for key, label in MODE_LABELS:
             self.mode.addItem(label, key)
@@ -56,9 +61,12 @@ class PrecisionSettings(QWidget):
                              "digits (and at least 3 decimals), more where needed to keep estimates, interval ends, "
                              "thresholds and bounds (0, 1) apart. Display only: stored values, decisions and sorting "
                              "always use the full-precision values (View > Exact values shows them).")
-        for w in (self.mode, self.sig, self.decimals, self.exports, self.legacy):
+        for w in (self.mode, self.sig, self.decimals):
             lay.addWidget(w)
         lay.addStretch()
+        for w in (self.exports, self.legacy):
+            exp.addWidget(w)
+        exp.addStretch()
         self._load(numfmt.get_policy())
         self.mode.currentIndexChanged.connect(self._changed)
         self.sig.valueChanged.connect(self._changed)
