@@ -1,0 +1,368 @@
+{
+  "id": "method.M01",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Multilevel mediation: 1-1-1, 2-1-1 and 2-2-1 designs, level-specific indirect estimates, random paths and moderated mediation",
+  "summary": "Indirect (X -> M -> Y) associations when observations are nested in clusters: X and M decomposed into within- and between-cluster components, separate within (a_w b_w) and between (a_b b_b) products, 2-1-1 and 2-2-1 designs with explicit cluster weighting, random a / b paths through the joint stacked model, cluster-bootstrap and Monte Carlo intervals with seeds and failure counts, and first / second stage moderated mediation.",
+  "matrix_ids": [
+    "M01",
+    "M02",
+    "M03",
+    "M04"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:mlmed_mediation",
+    "registry:mlmed_mediation?design=111",
+    "registry:mlmed_mediation?design=211",
+    "registry:mlmed_mediation?design=221",
+    "registry:mlmed_mediation?paths=fixed",
+    "registry:mlmed_mediation?paths=random",
+    "registry:mlmed_mediation?interval=bootstrap",
+    "registry:mlmed_mediation?interval=mc_joint",
+    "registry:mlmed_mediation?interval=mc_independent",
+    "registry:mlmed_mediation?weight=cluster",
+    "registry:mlmed_mediation?weight=observation",
+    "registry:mlmed_mediation?stage=none",
+    "registry:mlmed_mediation?stage=first",
+    "registry:mlmed_mediation?stage=second",
+    "registry:mlmed_mediation?target=within",
+    "registry:mlmed_mediation?target=between",
+    "registry:mlmed_mediation?estimand=product",
+    "registry:mlmed_mediation?estimand=natural",
+    "registry:mlmed_mediation?decomposition=within_between",
+    "registry:mlmed_mediation?decomposition=none",
+    "registry:mlmed_mediation?order=x_m_y",
+    "registry:mlmed_mediation?order=concurrent",
+    "registry:mlmed_mediation?order=m_before_x",
+    "registry:mlmed_mediation?order=y_before_m",
+    "registry:mlmed_mediation?identification=none",
+    "registry:mlmed_mediation?identification=assumptions_declared"
+  ],
+  "options": {
+    "registry:mlmed_mediation?design=111": "1-1-1: X, M and Y vary within clusters (checked on the analysed rows; a variable that is constant within every cluster is refused, m01.no_within_variance). X and M are decomposed into within and between components in both equations; two indirect estimates, a_w b_w and a_b b_b.",
+    "registry:mlmed_mediation?design=211": "2-1-1: X is a cluster-level variable (constant within clusters; one that varies is refused, l09.l2_varies_within), M and Y are level 1. Only a between indirect estimate a b_b exists, because X has no within-cluster variance.",
+    "registry:mlmed_mediation?design=221": "2-2-1: X and M are cluster-level variables, Y is level 1. The a path is a cluster-level regression (one row per cluster) with the declared weighting; b comes from Y ~ M + X + (1 | cluster). The indirect estimate a b is between-level only.",
+    "registry:mlmed_mediation?paths=fixed": "Fixed a and b paths (the same slopes in every cluster); separate REML equations with Satterthwaite df, or the joint stacked model when the joint Monte Carlo interval is chosen.",
+    "registry:mlmed_mediation?paths=random": "Random a and b paths (1-1-1 within paths only; otherwise m01.random_slopes.design): the joint stacked model estimates sigma_ab = Cov(a_j, b_j) and the within indirect estimate E[a_j b_j] = a_w b_w + sigma_ab. Interval: joint Monte Carlo only (m01.random_slopes.bootstrap, m01.random_slopes.separate_models).",
+    "registry:mlmed_mediation?interval=bootstrap": "Cluster bootstrap (default for fixed paths): B = 2000 resamples of whole clusters with replacement, relabelled clusters (a cluster drawn twice counts as two), decomposition recomputed per replicate, percentile interval; seed, index-matrix SHA-256 and failure counts stored; more than 5 % invalid replicates withholds the interval (m04.unstable_bootstrap).",
+    "registry:mlmed_mediation?interval=mc_joint": "Joint Monte Carlo: R = 20000 draws of all fixed effects of the stacked model from their joint covariance (and, with random paths, of the variance parameters, giving sigma_ab per draw); seeded percentile interval. Not for 2-2-1 (m03.mc_joint_unavailable); a non positive-definite variance-parameter covariance withholds it (m04.mc_cov_unavailable).",
+    "registry:mlmed_mediation?interval=mc_independent": "Independent Monte Carlo: R = 20000 seeded draws from each separate fixed-path equation's coefficient covariance, independent between the M and Y equations (labelled: estimates of different equations of a correctly specified recursive model are asymptotically independent). Not with random paths (m01.random_slopes.separate_models).",
+    "registry:mlmed_mediation?weight=cluster": "2-2-1 a path: every cluster counts once (OLS on one row per cluster; default). The estimand is the association across clusters.",
+    "registry:mlmed_mediation?weight=observation": "2-2-1 a path: clusters weighted by their size n_j (WLS); large clusters count more. A different estimand from cluster weighting when cluster sizes vary and the association differs by cluster size.",
+    "registry:mlmed_mediation?stage=none": "No moderated mediation: the level-specific indirect estimates only.",
+    "registry:mlmed_mediation?stage=first": "First-stage moderated mediation: W moderates the a path of the target indirect estimate; conditional indirect (a + a3 w) b, index of moderated mediation a3 b.",
+    "registry:mlmed_mediation?stage=second": "Second-stage moderated mediation: W moderates the b path; conditional indirect a (b + b3 w), index a b3.",
+    "registry:mlmed_mediation?target=within": "1-1-1 moderated mediation of the within indirect estimate (default). A level-1 W is decomposed; its within component W_w forms the product.",
+    "registry:mlmed_mediation?target=between": "1-1-1 moderated mediation of the between indirect estimate; W must be cluster-level (a level-1 W is refused, m04.moderator_level).",
+    "registry:mlmed_mediation?estimand=product": "Product of level-specific paths (the only supported estimand; linear additive models).",
+    "registry:mlmed_mediation?estimand=natural": "Natural indirect effect: refused (m04.nonlinear); the product of paths equals it only in linear models without X x M interaction and under the identification assumptions.",
+    "registry:mlmed_mediation?decomposition=within_between": "Within (v - cluster mean) and between (cluster mean - mean of cluster means) components of X and M in both equations (required).",
+    "registry:mlmed_mediation?decomposition=none": "Raw, undecomposed X and M: refused (m01.conflated_levels), because their coefficients mix within- and between-cluster associations and a product of them has no level-specific meaning.",
+    "registry:mlmed_mediation?order=x_m_y": "Declared order of measurement X before M before Y (an assumption the user states; not verifiable from the data).",
+    "registry:mlmed_mediation?order=concurrent": "X, M and Y measured at the same time: allowed with the flag m04.concurrent (temporal order not established; association pattern only).",
+    "registry:mlmed_mediation?order=m_before_x": "M measured before X: refused (m04.time_order); the path X -> M contradicts the order of measurement.",
+    "registry:mlmed_mediation?order=y_before_m": "Y measured before M: refused (m04.time_order).",
+    "registry:mlmed_mediation?identification=none": "No identification assumptions declared (default): every text calls the product an indirect association; causal wording in the report note is refused (m05.causal_language).",
+    "registry:mlmed_mediation?identification=assumptions_declared": "The user declares the identification assumptions; texts say 'indirect effect under the declared assumptions' and list every assumption with the result. The assumptions are not verified from the data."
+  },
+  "synonyms": [
+    "multilevel mediation",
+    "1-1-1 mediation",
+    "2-1-1 mediation",
+    "2-2-1 mediation",
+    "lower-level mediation",
+    "within-cluster indirect effect",
+    "between-cluster indirect effect",
+    "random indirect effect",
+    "moderated mediation",
+    "conditional indirect effect",
+    "index of moderated mediation",
+    "cluster bootstrap",
+    "Monte Carlo interval",
+    "stacked model"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "clustered",
+      "observational",
+      "experimental"
+    ],
+    "family": "Mediation"
+  },
+  "facts": {
+    "estimand": "Level-specific products of REML path coefficients with X and M decomposed in both equations: 1-1-1 within a_w b_w (random paths: E[a_j b_j] = a_w b_w + sigma_ab) and between a_b b_b; 2-1-1 a b_b; 2-2-1 a b (a from the cluster-level regression with the declared weighting). Moderated mediation: conditional indirect estimates at declared W values, the index of moderated mediation and contrasts. Indirect ASSOCIATIONS unless identification assumptions are declared.",
+    "null": "not applicable: no p value is given for an indirect product; the paths have their own H0: path = 0 tests, and the product is judged by its interval.",
+    "statistic": "Paths: t with Satterthwaite df (separate lmerTest equations), t with n_clusters - p df (2-2-1 cluster-level regression) or Wald z (joint stacked model).",
+    "interval": "Percentile interval of the product from the cluster bootstrap (B = 2000 default, relabelled clusters), joint Monte Carlo draws (stacked model, R = 20000) or independent Monte Carlo draws (separate fixed-path equations, R = 20000); seeded, with draw / replicate counts and failures shown."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Nurses work in wards. Is a heavier workload linked to more exhaustion through more stress? With nested data this is two questions: WITHIN a ward (a nurse with more work than her colleagues) and BETWEEN wards (wards with a heavier average workload). Multilevel mediation answers both, separately."
+      },
+      {
+        "id": "two_levels",
+        "heading": "Two levels, two indirect estimates",
+        "text": "Workload and stress are split into a within-ward part (the nurse's value minus the ward mean) and a between-ward part (the ward mean). The within indirect estimate a_w b_w multiplies the two within paths; the between indirect estimate a_b b_b multiplies the two between paths. They can differ in size and even in sign, and they are never mixed. In the lesson's example values they are {{ind_within}} and {{ind_between}}."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "No causal claim follows from the model alone. Observational association is not causal mediation: StatExplore calls the product an 'indirect association' unless you declare identification assumptions, and refuses causal wording in a report note without them (m05.causal_language). A within-ward pattern says nothing about wards, and a ward-level pattern says nothing about individual nurses (ecological and atomistic fallacy)."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "designs",
+        "heading": "Designs: 1-1-1, 2-1-1, 2-2-1",
+        "text": "The digits give the level of X, M and Y. 1-1-1: all three vary within clusters (X and M must vary within clusters, otherwise m01.no_within_variance). 2-1-1: X is a cluster-level variable (e.g. a ward policy), M and Y are level 1; only the between indirect estimate a b_b exists. 2-2-1: X and M are cluster-level, Y level 1; the a path is a regression across clusters. A variable declared level 2 that varies within clusters is refused (l09.l2_varies_within). Levels are checked on the analysed rows, never assumed."
+      },
+      {
+        "id": "decomposition",
+        "heading": "Decompose, never conflate",
+        "text": "Within component v_w = v - mean_j(v); between component v_b = mean_j(v) - mean of the cluster means (every cluster counts once). Both components of X (and of M) enter BOTH equations: M ~ X_w + X_b + (1 | cluster); Y ~ M_w + M_b + X_w + X_b + (1 | cluster). Never multiply conflated coefficients: the slope of a raw, undecomposed X or M is a blend of the within and the between association, and a product of blends has no level-specific meaning; StatExplore refuses it (m01.conflated_levels). Within indirect a_w b_w, between indirect a_b b_b; a_w b_b is not an estimand."
+      },
+      {
+        "id": "intervals",
+        "heading": "Intervals, seeds and failures",
+        "text": "The product of two estimates is not normally distributed, so no Sobel test is offered. Cluster bootstrap (default): resample whole clusters with replacement, B = 2000 (200-10000), relabelled clusters (a cluster drawn twice becomes two clusters), decomposition recomputed in every replicate, percentile interval, seed (default 20261215, RNG L'Ecuyer-CMRG) and the SHA-256 of the cluster index matrix stored. Failed replicates are counted, never redrawn; more than 5 % invalid withholds the interval (m04.unstable_bootstrap). Monte Carlo: R = 20000 seeded draws, joint (stacked model) or independent (separate fixed-path equations, labelled); draws, seed and order are shown."
+      },
+      {
+        "id": "clusters",
+        "heading": "How many clusters",
+        "text": "Between-level paths rest on the clusters, not on the observations. Fewer than 10 clusters are refused (m03.too_few_clusters); 10-29 clusters run with the flag m03.few_clusters (between paths and intervals are imprecise and may undercover)."
+      },
+      {
+        "id": "order",
+        "heading": "Temporal order and linear models",
+        "text": "Declare when X, M and Y were measured. M before X or Y before M is refused (m04.time_order); measurement at the same time is allowed with the flag m04.concurrent: temporal order is not established and the estimate describes an association pattern only. A binary or count mediator or outcome, or a requested natural indirect effect, is refused (m04.nonlinear): the product of paths is an indirect estimand only in linear additive models."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Reading the result",
+        "text": "With a_w = 0.5 and b_w = 0.4 the within indirect association is {{ind_within}}: per unit more X than the cluster mean, M is 0.5 higher, and per unit of M above the cluster mean Y is 0.4 higher at the same X. With a_b = 0.8 and b_b = 0.15 the between indirect association is {{ind_between}}, a statement about cluster means. No causal claim about the examples: these are associations under the stated model."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "random_paths",
+        "heading": "Random a and b paths",
+        "text": "If the a and b paths vary across clusters (a_j, b_j), the average within indirect effect is E[a_j b_j] = a_w b_w + Cov(a_j, b_j) = a_w b_w + sigma_ab. sigma_ab is estimable only when both paths are in one model: the joint stacked model (Bauer, Preacher & Gil 2006) stacks the M and Y rows with outcome-specific intercepts and slopes, a residual variance per outcome (varIdent) and correlated random a_j and b_j, fitted by nlme REML. Random paths from two separate models are refused (m01.random_slopes.separate_models). Random paths exist only for the within paths of a 1-1-1 design (m01.random_slopes.design); their interval is the joint Monte Carlo (a stacked-model bootstrap exceeds the run time, m01.random_slopes.bootstrap); if the variance-parameter covariance is not positive definite the interval is withheld (m04.mc_cov_unavailable). Example: SD(a_j) = 0.2, SD(b_j) = 0.25, correlation 0.4 give sigma_ab = {{sigma_ab}} and E[a_j b_j] = {{e_ab}}, not {{ind_within}}."
+      },
+      {
+        "id": "two_one_one",
+        "heading": "2-1-1 and 2-2-1 designs; cluster weighting",
+        "text": "2-1-1: M ~ X + (1 | cluster), Y ~ M_w + M_b + X + (1 | cluster); the indirect estimate a b_b uses the between component of M only. 2-2-1: a comes from the cluster-level regression M_j ~ X_j (one row per cluster). Weighting must be declared: cluster (OLS, every cluster once, default) estimates the association across clusters; observation (WLS with weight n_j) lets large clusters count more. With unequal cluster sizes the two answer different questions. b comes from Y ~ M + X + (1 | cluster). The joint stacked model is not offered for 2-2-1 (m03.mc_joint_unavailable)."
+      },
+      {
+        "id": "moderated",
+        "heading": "Moderated mediation",
+        "text": "A moderator W can change the a path (first stage: M equation gets W and the product a-term x W) or the b path (second stage). Conditional indirect estimate at W = w: (a + a3 w) b (first stage) or a (b + b3 w) (second stage). Index of moderated mediation: a3 b or a b3, the change of the conditional indirect estimate per unit of W; contrasts between declared values = index x (w_k - w_l). Example (first stage, a = 0.5, a3 = 0.1, b = 0.4): {{cond_lo}}, {{cond_mid}} and {{cond_hi}} at W = -1, 0, 1; index {{index}}. Every conditional estimate, index and contrast comes from the SAME replicate or draw; combining replicates of different keys is refused (m04.unaligned_draws). A level-1 W can moderate only the within indirect estimate of a 1-1-1 design (its within component W_w forms the product, W_w and W_b enter as main effects); on a between path it is refused (m04.moderator_level). Moderated mediation with random paths is refused (m04.modmed_random). Default W values: mean - 1 SD, mean, mean + 1 SD (level-2 W over clusters, each cluster once)."
+      },
+      {
+        "id": "manifest",
+        "heading": "Manifest versus latent cluster means",
+        "text": "The between components are observed (manifest) cluster means. With few observations per cluster they measure the latent cluster mean with error, so the between paths are biased (usually attenuated for the predictor); latent-mean multilevel SEM (Preacher, Zyphur & Zhang 2010; Luedtke et al. 2008) is not offered in this version. Report cluster sizes with the between estimates."
+      },
+      {
+        "id": "assumptions_causal",
+        "heading": "When is an indirect estimate causal?",
+        "text": "Only under all of: temporal order X -> M -> Y; no unmeasured confounding of X-M, X-Y and M-Y at the level of each path (M-Y confounding is possible even when X is randomised); no M-Y confounder that is itself affected by X (exposure-induced confounding); consistency and positivity; correct linear additive form. None can be verified from the data; StatExplore lists them with every result and marks them 'not declared' unless the user declares them."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Observation i in cluster j = 1..J. x_wij = x_ij - xbar_j, x_bj = xbar_j - (1/J) sum_k xbar_k (same for m). a_w, a_b: coefficients of x_w, x_b in the M equation; b_w, b_b: coefficients of m_w, m_b in the Y equation; c'_w, c'_b: direct paths."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimands",
+        "text": "m_ij = a_0 + a_w x_wij + a_b x_bj + u_j + e_ij; y_ij = c_0 + b_w m_wij + b_b m_bj + c'_w x_wij + c'_b x_bj + v_j + epsilon_ij. Within indirect a_w b_w; between indirect a_b b_b. Random paths: a_j = a_w + alpha_j, b_j = b_w + beta_j with Cov(alpha_j, beta_j) = sigma_ab; E[a_j b_j] = a_w b_w + sigma_ab. First stage moderation: a(w) = a + a3 w, theta(w) = (a + a3 w) b, index d theta / dw = a3 b; second stage theta(w) = a (b + b3 w), index a b3."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithms",
+        "text": "Cluster bootstrap: draw a B x J matrix of cluster indices (one sample.int call, filled by row) after set.seed(seed) with L'Ecuyer-CMRG; for replicate k take the rows of the drawn clusters, relabel them 1..J, recompute the decomposition, refit both equations, compute every quantity from that replicate; percentile endpoints (quantile type 7) over valid replicates; invalid replicates (error, non-convergence) counted and excluded, singular fits counted and kept. Monte Carlo: beta* = beta_hat + z' U with U'U = V (Cholesky), R draws, quantities computed per draw, percentile endpoints."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "a_w = 0.5, b_w = 0.4, a_b = 0.8, b_b = 0.15: a_w b_w = {{ind_within}}, a_b b_b = {{ind_between}}. SD(a_j) = 0.2, SD(b_j) = 0.25, rho = 0.4: sigma_ab = {{sigma_ab}}, E[a_j b_j] = {{e_ab}}. a3 = 0.1: theta(-1) = {{cond_lo}}, theta(0) = {{cond_mid}}, theta(1) = {{cond_hi}}, index a3 b = {{index}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Population path values: a_w = 0.5, b_w = 0.4, a_b = 0.8, b_b = 0.15; random paths SD(a_j) = 0.2, SD(b_j) = 0.25, correlation 0.4; first-stage moderation a3 = 0.1 at W = -1, 0, 1.",
+    "r_check": "aw <- 0.5; bw <- 0.4; ab <- 0.8; bb <- 0.15; sa <- 0.2; sb <- 0.25; r <- 0.4; a3 <- 0.1\nsab <- r * sa * sb\nc(ind_within = aw * bw, ind_between = ab * bb, sigma_ab = sab, e_ab = aw * bw + sab,\n  cond_lo = (aw - a3) * bw, cond_mid = aw * bw, cond_hi = (aw + a3) * bw, index = a3 * bw)",
+    "values": {
+      "ind_within": 0.2,
+      "ind_between": 0.12,
+      "sigma_ab": 0.020000000000000004,
+      "e_ab": 0.22000000000000003,
+      "cond_lo": 0.16000000000000003,
+      "cond_mid": 0.2,
+      "cond_hi": 0.24,
+      "index": 0.04000000000000001
+    },
+    "kinds": {},
+    "text": "Within indirect {{ind_within}}, between indirect {{ind_between}}; E[a_j b_j] = {{e_ab}}."
+  },
+  "assumptions": [
+    "Temporal order X -> M -> Y (declared, not verifiable from the data).",
+    "No unmeasured confounding of the X-M, X-Y and M-Y relations at the level of each path.",
+    "No M-Y confounder affected by X (no exposure-induced confounding).",
+    "Consistency and positivity of X and M values.",
+    "Linear additive equations with the declared random part; no X x M interaction unless modelled.",
+    "Between components are manifest (observed) cluster means; with small clusters they are unreliable measures of the latent means.",
+    "Independent clusters; missing data missing at random given the model (complete cases are analysed)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C47",
+      "when": "No clustering: single-level mediation."
+    },
+    {
+      "lesson": "method.M05",
+      "when": "The question is whether an association differs by a cluster- or person-level variable (moderation), with no mediator."
+    },
+    {
+      "lesson": "method.L02",
+      "when": "One path at a time as a structured linear mixed model."
+    },
+    {
+      "lesson": "unsupported.sem",
+      "when": "Latent variables or latent cluster means (multilevel SEM) are needed."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Fit M ~ X and Y ~ M + X with raw X and M and multiply the two slopes.",
+      "right": "Decompose X and M into within and between components in both equations and report a_w b_w and a_b b_b separately.",
+      "why": "Raw slopes blend within- and between-cluster associations (m01.conflated_levels)."
+    },
+    {
+      "wrong": "Estimate random a and b slopes in two separate models and multiply their means.",
+      "right": "Use the joint stacked model, which estimates Cov(a_j, b_j).",
+      "why": "E[a_j b_j] = a b + sigma_ab; separate models cannot estimate sigma_ab (m01.random_slopes.separate_models)."
+    },
+    {
+      "wrong": "Bootstrap individual observations of clustered data.",
+      "right": "Resample whole clusters and relabel duplicates as separate clusters.",
+      "why": "Observations within a cluster are dependent; resampling rows understates the variability of between-level paths."
+    },
+    {
+      "wrong": "'Stress mediates the effect of workload on exhaustion' from cross-sectional observational data.",
+      "right": "'The within-ward indirect association of workload with exhaustion through stress was ...'",
+      "why": "Observational association is not causal mediation; StatExplore refuses causal wording without declared assumptions (m05.causal_language)."
+    },
+    {
+      "wrong": "Use the within-ward indirect estimate to describe differences between wards.",
+      "right": "Report the between indirect estimate for ward-level questions and state which level each number refers to.",
+      "why": "Level-specific estimands do not transfer between levels."
+    }
+  ],
+  "limitations": [
+    "Linear additive models only (no binary / count mediator or outcome, no natural indirect effects).",
+    "Manifest cluster means; latent-mean multilevel SEM is not offered.",
+    "Random paths only for 1-1-1 within paths, with the joint Monte Carlo interval; no moderated mediation with random paths.",
+    "One level of nesting; one mediator; one moderator.",
+    "Bootstrap run time grows with B and the number of clusters."
+  ],
+  "inputs": [
+    "continuous outcome Y, predictor X, continuous mediator M, cluster identifier; optional continuous moderator W; declared design, measurement order and identification"
+  ],
+  "outputs": [
+    "Level-specific indirect estimates (estimand, W value, estimate, interval)",
+    "Path coefficients of both equations",
+    "Variance components",
+    "Random path covariance (random paths)",
+    "Bootstrap replicates / Monte Carlo draws record",
+    "Mediation design",
+    "Assumptions"
+  ],
+  "code": {
+    "method_id": "mlmed_mediation"
+  },
+  "examples": [
+    "ex.M01"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.M01.within_indirect",
+    "exr.M01.random_eab",
+    "exr.M01.cond_indirect",
+    "exr.M01.contrast",
+    "exr.M01.design",
+    "exr.M01.refusal",
+    "exr.M01.conflated"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Design (1-1-1 / 2-1-1 / 2-2-1), numbers of observations and clusters, cluster sizes",
+      "How X and M were decomposed; which level each estimate refers to",
+      "Fixed or random paths (and sigma_ab for random paths)",
+      "Interval method, B or R, seed and the numbers of failed replicates",
+      "Declared measurement order and whether identification assumptions were declared",
+      "For moderated mediation: stage, W values, conditional indirect estimates, index"
+    ],
+    "examples": {
+      "apa7": "In a 1-1-1 multilevel path model with within- and between-cluster components of X and M, the within-cluster indirect association was {{ind_within}} and the between-cluster indirect association was {{ind_between}}; with random a and b paths the average within indirect association was {{e_ab}}.",
+      "clinical": "Within wards, the indirect association of workload with exhaustion through stress was {{ind_within}}; between wards it was {{ind_between}} (multilevel path model, separate levels). Allowing ward-specific paths, the average within-ward indirect association was {{e_ab}}.",
+      "general": "Within-cluster indirect association a_w b_w = {{ind_within}}; between-cluster a_b b_b = {{ind_between}}; random-path E[a_j b_j] = {{e_ab}}."
+    },
+    "not_to_write": [
+      "'Stress mediated the effect of workload' (causal wording without declared assumptions).",
+      "'The indirect effect was 0.22' without saying which level it refers to.",
+      "A product of a within path and a between path."
+    ]
+  },
+  "valid_cases": [
+    "Nurses nested in wards with nurse-level X, M and Y (1-1-1)",
+    "A ward-level programme with nurse-level M and Y (2-1-1)",
+    "Ward-level X and M with patient-level outcomes (2-2-1)"
+  ],
+  "invalid_cases": [
+    "Raw undecomposed X and M (refused, m01.conflated_levels)",
+    "Binary outcome or mediator (refused, m04.nonlinear)",
+    "Fewer than 10 clusters (refused, m03.too_few_clusters)",
+    "Mediator measured before the predictor (refused, m04.time_order)"
+  ],
+  "tests": [
+    "tests/test_v160_med_teach.py::test_T01_lessons_state_the_pinned_conventions",
+    "tests/test_v160_med_teach.py::test_T01_lesson_numeric_examples_match_independent_numpy",
+    "tests/test_v160_med_teach.py::test_T03_exercise_answers_independent",
+    "tests/test_v160_med_teach.py::test_T03_worked_examples_expected_equal_PF127_reference",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R"
+  ],
+  "references": [
+    "krull_mackinnon_2001",
+    "kenny_korchmaros_bolger_2003",
+    "bauer_preacher_gil_2006",
+    "zhang_zyphur_preacher_2009",
+    "preacher_zyphur_zhang_2010",
+    "ludtke_2008_latent_covariate",
+    "preacher_selig_2012",
+    "field_welsh_2007",
+    "hayes_2015_index",
+    "hayes_2022",
+    "vanderweele_2015",
+    "imai_keele_tingley_2010",
+    "kuznetsova_2017_lmertest",
+    "pinheiro_bates_2000"
+  ],
+  "reviewed": "2026-12-15",
+  "notes": null
+}
