@@ -192,12 +192,31 @@ def delta_sensitivity(worker: Any, ds: Any, spec: R.MIAnalysisSpec, plan: Sensit
     return base
 
 
+CONTRAST_PREFIX = "contrast:"      # v1.6.0 I07: a custom pooled contrast as the compared estimand ("contrast:<id>")
+
+
+def _terms_with_custom(rec: dict[str, Any]) -> list[dict[str, Any]]:
+    """The record's pooled terms followed by its custom contrasts (v1.6.0 I07) as pseudo-terms with stable ids
+    'contrast:<id>' (records without custom contrasts give exactly their terms)."""
+    out = list(rec.get("terms") or [])
+    cu = rec.get("custom")
+    if isinstance(cu, dict):
+        for c in cu.get("contrasts") or []:
+            out.append({**c, "term": f"contrast: {c.get('label', c.get('id'))}",
+                        "term_r": CONTRAST_PREFIX + str(c.get("id"))})
+    for c in rec.get("custom_contrasts") or []:          # complete-case record
+        if "id" in c:
+            out.append({**c, "term": f"contrast: {c.get('label', c.get('id'))}",
+                        "term_r": CONTRAST_PREFIX + str(c.get("id"))})
+    return out
+
+
 def _row(delta: float, rec: dict[str, Any], term: str) -> dict[str, Any]:
     out = {"delta": delta, "status": rec.get("status") if rec.get("status") in ("ok", "warning") else rec.get("status"),
            "reason": rec.get("reason", ""), "set_id": (rec.get("identity") or {}).get("set_id", ""),
            "result_status": rec.get("status")}
     if rec.get("status") in ("ok", "warning"):
-        t = next((x for x in rec.get("terms", []) if term in (x["term"], x["term_r"])), None)
+        t = next((x for x in _terms_with_custom(rec) if term in (x["term"], x["term_r"])), None)
         if t is None or t.get("status") != "ok":
             out.update(status="nonestimable", reason="term")
             return out
@@ -269,9 +288,9 @@ def compare_plans(a: dict[str, Any], b: dict[str, Any], *, labels: tuple[str, st
     if a.get("status") not in ("ok", "warning") or b.get("status") not in ("ok", "warning"):
         out.update(status="refused", reason="not_pooled", message="Both results must be pooled results.")
         return out
-    bt = {t["term_r"]: t for t in b.get("terms", [])}
+    bt = {t["term_r"]: t for t in _terms_with_custom(b)}
     rows = []
-    for t in a.get("terms", []):
+    for t in _terms_with_custom(a):
         u = bt.get(t["term_r"])
         if u is None:
             continue
@@ -309,7 +328,8 @@ def compare_plans(a: dict[str, Any], b: dict[str, Any], *, labels: tuple[str, st
 
 _SPEC_FIELDS = (("production_key", "analysis"), ("variables", "variables"), ("options", "options (incl. alternative, "
                 "margins, adjustment)"), ("contrasts", "contrasts"), ("joint_tests", "joint tests"),
-                ("prediction_grid", "prediction grid"), ("level", "confidence level"))
+                ("prediction_grid", "prediction grid"), ("level", "confidence level"),
+                ("custom", "custom contrasts / joint tests / multiplicity adjustment (v1.6.0)"))
 
 
 def specification_differences(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
@@ -337,9 +357,9 @@ def specification_differences(a: dict[str, Any], b: dict[str, Any]) -> list[str]
 
 def with_complete_case(pooled: dict[str, Any], cc: dict[str, Any]) -> dict[str, Any]:
     """Side-by-side pooled MI vs complete-case rows of the same terms, with both sample sizes stated."""
-    ct = {t["term_r"]: t for t in cc.get("terms", [])}
+    ct = {t["term_r"]: t for t in _terms_with_custom(cc)}
     rows = []
-    for t in pooled.get("terms", []):
+    for t in _terms_with_custom(pooled):
         c = ct.get(t["term_r"])
         rows.append({"term": t["term"], "mi_estimate": t.get("qbar"), "mi_ci": [t.get("ci_low"), t.get("ci_high")],
                      "cc_estimate": None if c is None else c.get("estimate"),

@@ -42,7 +42,19 @@ METHODS: Mapping[str, dict[str, Any]] = {
     "polyreg": {"measures": ("nominal", "binary"), "core": True, "label": "multinomial logit (unordered)"},
     "polr": {"measures": ("ordinal",), "core": True, "label": "proportional-odds (ordered)"},
     "norm": {"measures": ("continuous",), "core": False, "label": "Bayesian linear regression (normal model)"},
+    # v1.6.0 I03: mice 3.20.0 built-in two-level methods (statexplore.mi.multilevel; cluster in TargetSpec.cluster)
+    "2l.norm": {"measures": ("continuous",), "core": False, "level": 1,
+                "label": "two-level normal model, heteroscedastic within-cluster variance (Gibbs sampler)"},
+    "2l.lmer": {"measures": ("continuous",), "core": False, "level": 1,
+                "label": "two-level normal model (lme4 lmer fit, homoscedastic)"},
+    "2l.bin": {"measures": ("binary",), "core": False, "level": 1,
+               "label": "two-level logistic model (lme4 glmer fit)"},
+    "2lonly.norm": {"measures": ("continuous",), "core": False, "level": 2,
+                    "label": "level-2 (cluster) normal model, imputed once per cluster"},
+    "2lonly.pmm": {"measures": ("continuous",), "core": False, "level": 2,
+                   "label": "level-2 (cluster) predictive mean matching, imputed once per cluster"},
 }
+MULTILEVEL_METHODS = tuple(k for k, v in METHODS.items() if "level" in v)
 MNAR_METHODS = {"continuous": "mnar.norm", "binary": "mnar.logreg"}
 DEFAULT_METHOD = {"continuous": "pmm", "binary": "logreg", "nominal": "polyreg", "ordinal": "polr"}
 # known limitation V150-PF17-01 (owner decision OWN-150-10; guidance only, the default is unchanged)
@@ -192,14 +204,24 @@ class TargetSpec:
     donors: int | None = None          # pmm only
     lower: float | None = None         # declared bounds (verified, never clamped)
     upper: float | None = None
+    # v1.6.0 I03: two-level methods only (predictorMatrix: cluster -2, random slopes 2). Omitted from to_dict() when
+    # unset, so a v1.5.1 plan keeps its exact content and plan_id.
+    cluster: str | None = None
+    random: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
-        return {"name": self.name, "method": self.method, "predictors": list(self.predictors), "donors": self.donors,
-                "lower": self.lower, "upper": self.upper}
+        d = {"name": self.name, "method": self.method, "predictors": list(self.predictors), "donors": self.donors,
+             "lower": self.lower, "upper": self.upper}
+        if self.cluster is not None:
+            d["cluster"] = self.cluster
+        if self.random:
+            d["random"] = list(self.random)
+        return d
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any]) -> "TargetSpec":
-        return cls(d["name"], d["method"], tuple(d["predictors"]), d.get("donors"), d.get("lower"), d.get("upper"))
+        return cls(d["name"], d["method"], tuple(d["predictors"]), d.get("donors"), d.get("lower"), d.get("upper"),
+                   d.get("cluster"), tuple(d.get("random") or ()))
 
 
 @dataclass(frozen=True)
@@ -470,6 +492,10 @@ def assess(plan: ImputationPlan, view: FrozenView, limits: D.ResourceLimits | No
         for p in t.predictors:
             if p == t.name or p not in names:
                 raise MIRefusal("mi.plan.schema", f"{t.name}: predictor {p!r} is not another plan variable")
+        if t.method in MULTILEVEL_METHODS or t.cluster is not None or t.random:
+            from .multilevel import check_target          # v1.6.0 I03 (raises core.refusals.Refused as MIRefusal)
+
+            flags += check_target(plan, t, view)
         flags += _bounds_flags(t, view)
         flags += _target_flags(t, view)
     flags += _predictor_flags(plan, view)
@@ -477,7 +503,8 @@ def assess(plan: ImputationPlan, view: FrozenView, limits: D.ResourceLimits | No
     for n, kind in ((v.name, v.role) for v in view.variables if v.name in names and v.is_key):
         if (view.state(n) != CellState.OBSERVED).any():
             flags.append(_flag("mi.plan.missing_key", n, f"{kind}: {int((view.state(n) != CellState.OBSERVED).sum())} row(s)"))
-    for name, rec in view.membership.items():
+    multilevel = any(t.method in MULTILEVEL_METHODS for t in plan.targets)
+    for name, rec in ({} if multilevel else view.membership).items():   # v1.6.0: a two-level plan is not flat FCS
         if (rec.get("kind") == "cluster" and rec.get("units", 0) > 0) or \
                 (rec.get("kind") == "id" and rec.get("rows_per_unit_max", 1) > 1):
             flags.append(_flag("mi.plan.single_level_fcs", name, f"{rec.get('kind')} variable {name}"))

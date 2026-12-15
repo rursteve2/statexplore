@@ -1,0 +1,22 @@
+{
+ "holm_1979_mi16": {
+  "citation": "Holm, S. (1979). A simple sequentially rejective multiple test procedure. Scandinavian Journal of Statistics, 6(2), 65-70.",
+  "doi": null,
+  "kind": "primary"
+ },
+ "morris_white_kenward_2014_mi17": {
+  "citation": "Morris, T. P., White, I. R., & Royston, P. (2014). Tuning multiple imputation by predictive mean matching and local residual draws. BMC Medical Research Methodology, 14, 75.",
+  "doi": "10.1186/1471-2288-14-75",
+  "kind": "primary"
+ },
+ "van_zyl_2000_mi18": {
+  "citation": "van Zyl, J. M., Neudecker, H., & Nel, D. G. (2000). On the distribution of the maximum likelihood estimator of Cronbach's alpha. Psychometrika, 65(3), 271-280.",
+  "doi": "10.1007/BF02296146",
+  "kind": "primary"
+ },
+ "van_ginkel_2014_mi18": {
+  "citation": "van Ginkel, J. R., & Kroonenberg, P. M. (2014). Using generalized procrustes analysis for multiple imputation in principal component analysis. Journal of Classification, 31(2), 242-269.",
+  "doi": "10.1007/s00357-014-9154-y",
+  "kind": "primary"
+ }
+}

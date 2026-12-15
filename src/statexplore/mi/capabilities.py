@@ -124,6 +124,16 @@ MI_CAPABILITIES: Mapping[str, MICapability] = MappingProxyType(dict([
     _c("mi.plan.single_level_fcs", "warning", "The data have clusters or repeated rows per unit, but chained "
        "equations here are single-level: the imputation model does not represent the clustering. Such sets are not "
        "valid input for multilevel / longitudinal / survey pooled analyses without a dedicated design-aware contract."),
+    # v1.6.0 I01 (CF-03 / V150-PF17-01): plan-time PMM guidance (warnings only; the method is never changed silently)
+    _c("mi.plan.pmm_tail_risk", "warning", "PMM can only impute observed donor values: a share of the rows to be "
+       "imputed lies beyond the range (or in the outer tail) of the values predicted for the observed rows, where "
+       "PMM cannot extrapolate. In the v1.5.0 calibration such tail-concentrated missingness attenuated slopes and CI "
+       "coverage fell below nominal. Compare with the norm alternative (Bayesian linear regression) after checking "
+       "that a normal linear model is plausible; nothing is changed automatically."),
+    _c("mi.plan.pmm_interaction_risk", "warning", "A PMM target enters an interaction or nonlinear term of the "
+       "substantive analysis model. Interaction effects were attenuated with PMM in the v1.5.0 calibration even with "
+       "the product term in the plan (coverage 0.856 for 0.95). Keep the compatible substantive term (passive product "
+       "or square) in the imputation model and compare with the norm alternative; no universal guarantee."),
     _c("mi.plan.user_override_m", "warning", "m is below the documented recommendation by explicit user override."),
     # ---- engine (M04, M07) ----
     _c("mi.engine.r_unavailable", "refusal", "R or the pinned mice package is not available."),

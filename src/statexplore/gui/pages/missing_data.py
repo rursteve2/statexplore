@@ -355,6 +355,23 @@ class MissingDataPage(QWidget):
         self.passive_edit.setPlaceholderText("optional passive variables: bmi = w / h^2; ...")
         self.passive_edit.setAccessibleName("Passive variables")
         f.addRow("Passive variables", self.passive_edit)
+        # v1.6.0 I01: the substantive analysis terms the imputation model must stay compatible with (PMM guidance)
+        self.subst_edit = QLineEdit()
+        self.subst_edit.setPlaceholderText("optional analysis terms to keep compatible: x*g; x^2")
+        self.subst_edit.setAccessibleName("Substantive analysis terms (interactions / squares)")
+        f.addRow("Analysis terms", self.subst_edit)
+        # v1.6.0 I03: design-aware two-level imputation (mice 2l methods; cluster = a declared cluster / id key)
+        self.cluster_combo = QComboBox()
+        self.cluster_combo.setAccessibleName("Cluster variable for two-level imputation")
+        f.addRow("Two-level: cluster", self.cluster_combo)
+        self.level2_edit = QLineEdit()
+        self.level2_edit.setPlaceholderText("level-2 (cluster-constant) targets: w, size")
+        self.level2_edit.setAccessibleName("Level-2 targets (imputed once per cluster)")
+        f.addRow("Two-level: level-2 targets", self.level2_edit)
+        self.slopes_edit = QLineEdit()
+        self.slopes_edit.setPlaceholderText("random slopes: y: x; b: x")
+        self.slopes_edit.setAccessibleName("Random slopes of the two-level imputation models")
+        f.addRow("Two-level: random slopes", self.slopes_edit)
         self.seed = QSpinBox()
         self.seed.setRange(1, 2147483647)
         self.seed.setValue(20261211)
@@ -434,6 +451,16 @@ class MissingDataPage(QWidget):
         g.addRow(ar)
         self.plan_note = RefusalNote("Imputation plan")
         g.addRow(self.plan_note)
+        # v1.6.0 I01: an explicit norm alternative of the PMM targets (a new plan: confirm and run it separately)
+        nr = QHBoxLayout()
+        self.norm_btn = _button("Make the norm alternative plan (PMM comparison)…")
+        self.norm_btn.clicked.connect(self.make_norm_alternative)
+        nr.addWidget(self.norm_btn)
+        nr.addStretch(1)
+        g.addRow(nr)
+        self.norm_note = RefusalNote("Make the norm alternative plan")
+        g.addRow(self.norm_note)
+        self.guidance = None
         v.addWidget(adj)
         self.plan_view = _browser("Exact plan, rationale, flags and estimate")
         self.plan_view.setMinimumHeight(300)
@@ -572,6 +599,18 @@ class MissingDataPage(QWidget):
         v.addWidget(xt)
         self.extend_note = RefusalNote("Add imputations")
         v.addWidget(self.extend_note)
+        # v1.6.0 I01: side-by-side imputed values of the selected set and another set (e.g. pmm vs norm alternative)
+        cb = QGroupBox("Compare imputed values with another set (e.g. the norm alternative of a PMM plan)")
+        cl = QHBoxLayout(cb)
+        self.cmp_set = QComboBox()
+        self.cmp_set.setAccessibleName("Set to compare imputed values with")
+        self.cmp_btn = _button("Compare imputed values")
+        self.cmp_btn.clicked.connect(self.compare_imputed)
+        cl.addWidget(self.cmp_set, 1)
+        cl.addWidget(self.cmp_btn)
+        v.addWidget(cb)
+        self.cmp_note = RefusalNote("Compare imputed values")
+        v.addWidget(self.cmp_note)
         de = QGroupBox("Delete")
         dl = QFormLayout(de)
         self.delete_confirm = QCheckBox("Confirm deletion: dependent results stay viewable; their replay becomes "
@@ -626,6 +665,8 @@ class MissingDataPage(QWidget):
         self.refused_view.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
         self.refused_view.setFocusPolicy(Qt.TabFocus)
         v.addWidget(self.refused_view)
+        self._build_pooled_mixed(v)
+        self._build_pooled_measure(v)
         hr = QHBoxLayout()
         self.history = QComboBox()
         self.history.setAccessibleName("Stored pooled results")
@@ -636,9 +677,320 @@ class MissingDataPage(QWidget):
         self.pooled_view = _browser("Pooled result")
         self.pooled_view.setMinimumHeight(360)
         v.addWidget(self.pooled_view, 1)
+        # v1.6.0 I07: custom contrasts / joint tests / margin decisions on the shown result's coefficients
+        from .mi_contrast_editor import ContrastEditor
+
+        self.con_editor = ContrastEditor()
+        self.con_editor.run_btn.clicked.connect(self.run_pooled_custom)
+        for w in (self.con_editor.add_btn, self.con_editor.joint_add, self.con_editor.remove_btn):
+            w.clicked.connect(lambda *_: self._sync_contrasts())
+        v.addWidget(self.con_editor)
         self.slot_widgets: dict[str, Any] = {}
         self.option_widgets: dict[str, Any] = {}
         self._fill_analyses()
+
+    def _build_pooled_mixed(self, v: QVBoxLayout) -> None:
+        """v1.6.0 I04: a structured mixed model fitted in every completed dataset (two-level sets only)."""
+        box = QGroupBox("Pooled mixed model: fixed effects (I04; needs a two-level imputation set)")
+        f = QFormLayout(box)
+        self.mx_outcome = QComboBox()
+        self.mx_outcome.setAccessibleName("Mixed model outcome")
+        f.addRow("Outcome", self.mx_outcome)
+        self.mx_preds = QListWidget()
+        self.mx_preds.setAccessibleName("Mixed model fixed predictors")
+        self.mx_preds.setMaximumHeight(110)
+        f.addRow("Fixed predictors", self.mx_preds)
+        self.mx_group = QComboBox()
+        self.mx_group.setAccessibleName("Mixed model grouping factor")
+        f.addRow("Grouping factor", self.mx_group)
+        self.mx_slopes = QLineEdit()
+        self.mx_slopes.setPlaceholderText("random slopes (numeric predictors): x, time")
+        self.mx_slopes.setAccessibleName("Mixed model random slopes")
+        f.addRow("Random slopes", self.mx_slopes)
+        self.mx_family = QComboBox()
+        self.mx_family.setAccessibleName("Mixed model family")
+        for val, lab in (("gaussian", "Gaussian LMM (lmer)"), ("binomial", "binary GLMM, logit (glmer, Laplace)"),
+                         ("poisson", "Poisson GLMM, log (glmer, Laplace)")):
+            self.mx_family.addItem(lab, val)
+        f.addRow("Family", self.mx_family)
+        self.mx_method = QComboBox()
+        self.mx_method.setAccessibleName("Mixed model estimation method")
+        self.mx_method.addItem("REML", "REML")
+        self.mx_method.addItem("ML", "ML")
+        f.addRow("Method (Gaussian)", self.mx_method)
+        self.mx_btn = _button("Run pooled mixed model")
+        self.mx_btn.clicked.connect(self.run_pooled_mixed)
+        f.addRow(self.mx_btn)
+        self.mx_note = RefusalNote("Run pooled mixed model")
+        f.addRow(self.mx_note)
+        f.addRow(QLabel("Fixed effects pooled by Rubin's rules with the large-sample df (complete-data df infinite); "
+                        "variance components, ICC and likelihood criteria are not pooled."))
+        v.addWidget(box)
+
+    MEASURE_KINDS = (("score", "Scale score from imputed items (I02; pooled mean of the score)"),
+                     ("alpha", "Cronbach's alpha (I05; pooled on ln(1 - alpha))"),
+                     ("icc1", "ICC(1), balanced one-way design (I05; pooled on Fisher's z)"),
+                     ("vc_oneway", "Variance components, balanced one-way design (I05; pooled on log scale)"),
+                     ("efa", "Exploratory factor analysis after MI (I06; aligned summary, gated inference)"),
+                     ("survey", "Survey-weighted regression (I08 feasibility route; gated)"))
+
+    def _build_pooled_measure(self, v: QVBoxLayout) -> None:
+        """v1.6.0 I02 / I05 / I06 / I08: routes that are not production analysis keys."""
+        box = QGroupBox("Pooled measurement and survey routes (I02, I05, I06, I08)")
+        f = QFormLayout(box)
+        self.ms_kind = QComboBox()
+        self.ms_kind.setAccessibleName("Measurement / survey route")
+        for k, lab in self.MEASURE_KINDS:
+            self.ms_kind.addItem(lab, k)
+        f.addRow("Route", self.ms_kind)
+        self.ms_vars = QListWidget()
+        self.ms_vars.setAccessibleName("Items / predictors of the route")
+        self.ms_vars.setMaximumHeight(110)
+        f.addRow("Items / predictors", self.ms_vars)
+        self.ms_outcome = QComboBox()
+        self.ms_outcome.setAccessibleName("Outcome / score variable of the route")
+        f.addRow("Outcome / score variable", self.ms_outcome)
+        self.ms_cluster = QComboBox()
+        self.ms_cluster.setAccessibleName("Cluster variable of the route")
+        f.addRow("Cluster", self.ms_cluster)
+        self.ms_scale = QComboBox()
+        self.ms_scale.setAccessibleName("Confirmed scale definition")
+        f.addRow("Scale definition (I02)", self.ms_scale)
+        self.ms_factors = QSpinBox()
+        self.ms_factors.setRange(1, 5)
+        self.ms_factors.setValue(2)
+        self.ms_factors.setAccessibleName("Number of factors")
+        f.addRow("Factors (I06)", self.ms_factors)
+        self.ms_inference = QCheckBox("pooled loading inference (released only if its calibration passed)")
+        f.addRow(self.ms_inference)
+        self.ms_design = {}
+        for k in ("weight", "psu", "strata"):
+            c = QComboBox()
+            c.setAccessibleName(f"Survey design {k}")
+            self.ms_design[k] = c
+            f.addRow(f"Survey {k} (I08)", c)
+        self.ms_btn = _button("Run pooled route")
+        self.ms_btn.clicked.connect(self.run_pooled_measure)
+        f.addRow(self.ms_btn)
+        self.ms_note = RefusalNote("Run pooled route")
+        f.addRow(self.ms_note)
+        v.addWidget(box)
+
+    def _fill_measure_form(self) -> None:
+        s = self._pool_set_obj()
+        ds = self._ds()
+        keep = {w: w.currentData() for w in (self.ms_outcome, self.ms_cluster, self.ms_scale, *self.ms_design.values())}
+        checked = {self.ms_vars.item(i).data(Qt.UserRole) for i in range(self.ms_vars.count())
+                   if self.ms_vars.item(i).checkState() == Qt.Checked}
+        for w in keep:
+            w.clear()
+        self.ms_vars.clear()
+        if s is None or ds is None:
+            return
+        for vv in s.variables:
+            n = vv["name"]
+            label = ds.var(n).display_name if n in ds.variables else n
+            it = QListWidgetItem(label)
+            it.setData(Qt.UserRole, n)
+            it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+            it.setCheckState(Qt.Checked if n in checked else Qt.Unchecked)
+            self.ms_vars.addItem(it)
+            for w in (self.ms_outcome, self.ms_cluster, *self.ms_design.values()):
+                w.addItem(label, n)
+        if "total" not in [self.ms_outcome.itemData(i) for i in range(self.ms_outcome.count())]:
+            for n in ds.names():
+                if n not in [vv["name"] for vv in s.variables]:
+                    self.ms_outcome.addItem(f"{ds.var(n).display_name} (score variable)", n)
+        for name, versions in (getattr(ds, "scales", {}) or {}).items():
+            for d in versions:
+                self.ms_scale.addItem(f"{name} v{d.version}" + ("" if d.confirmed_by_user else " (unconfirmed)"),
+                                      (name, d.version))
+        for w, k in keep.items():
+            i = w.findData(k) if k is not None else -1
+            if i >= 0:
+                w.setCurrentIndex(i)
+
+    def run_pooled_measure(self) -> None:
+        """Dispatch the I02 / I05 / I06 / I08 routes on the selected set (R thread for the R-based ones)."""
+        from ...mi import factor_mi as FM, items as IT, results, routes as RT, survey_mi as SM, transformed as T
+
+        if self.running is not None:
+            return
+        s, ds = self._pool_set_obj(), self._ds()
+        if s is None or ds is None:
+            self.ms_note.refuse("UI-MI-NO-SET", "Choose a complete imputation set first.", self.ms_btn)
+            return
+        if not s.eligible_for_pooling:
+            from ...mi.capabilities import reason
+
+            self.ms_note.refuse("mi.store.incomplete", reason("mi.store.incomplete"), self.ms_btn)
+            return
+        kind = self.ms_kind.currentData()
+        sel = [self.ms_vars.item(i).data(Qt.UserRole) for i in range(self.ms_vars.count())
+               if self.ms_vars.item(i).checkState() == Qt.Checked]
+        y, cl = self.ms_outcome.currentData(), self.ms_cluster.currentData()
+        design = {k: c.currentData() for k, c in self.ms_design.items()}
+        if (kind in ("alpha", "efa") and len(sel) < 2) or (kind in ("icc1", "vc_oneway") and not (y and cl)) or \
+                (kind == "survey" and not (y and sel)) or (kind == "score" and not (y and self.ms_scale.currentData())):
+            self.ms_note.refuse("UI-MI-NO-ANALYSIS", "Choose the variables this route needs.", self.ms_btn)
+            return
+        self.ms_note.allow(self.ms_btn)
+        ident = results.set_identity(s)
+        ctx = isolation.capture(self.state)
+        self.running = {"cancel": threading.Event(), "ctx": ctx, "stale": False, "what": "pool"}
+        workdir = Path(self.state._workdir) / "mi_pool" / uuid.uuid4().hex[:12]
+        self.pooled_view.setHtml(_p("Running the pooled route…"))
+        self._sync()
+        level = 0.95
+
+        class _Spec:      # duck-typed fixed analysis for results.pooled_result (stored with the record)
+            def __init__(self, rec):
+                d = rec.get("spec") or {}
+                self.production_key = rec.get("production_key", d.get("production_key", kind))
+                self.variables = {k: list(v) for k, v in (d.get("variables") or {}).items()}
+                self.options = dict(d.get("options") or {})
+                self.level = float(d.get("level", 0.95))
+                self._d = d
+
+            def has_custom(self):
+                return False
+
+            def to_dict(self):
+                return dict(self._d)
+
+        scale = self.ms_scale.currentData()
+
+        def job(session):
+            frames = s.completed_all()
+            if kind == "score":
+                from ...core.scoring import definition
+
+                defn = definition(ds, scale[0], scale[1])
+                try:
+                    from ...mi.engine import plan_from_manifest
+
+                    IT.check_plan(plan_from_manifest(s.manifest), defn, y)
+                    fr = IT.score_frames(defn, frames, y)
+                    rec = RT.run(session.worker, ds, RT.MIAnalysisSpec("t_one_sample", {"dependent": [y]}),
+                                 fr, ident, workdir=workdir)
+                    rec.setdefault("notes", []).append(f"Score {y} computed by {defn.name} v{defn.version} in every "
+                                                       "completed dataset from its imputed items (I02).")
+                except Exception as e:  # noqa: BLE001 - typed refusals are shown as records
+                    rid = getattr(e, "capability_id", "i02.score.definition")
+                    rec = {"schema": RT.RESULT_SCHEMA_V11, "status": "refused", "capability_id": rid, "reason": rid,
+                           "message": str(e), "m": s.m, "spec": {"production_key": "mi_score"}}
+            elif kind in ("alpha", "icc1", "vc_oneway"):
+                rec = T.run(ds, kind, frames, ident, items=sel, outcome=y or "", cluster=cl or "", level=level)
+            elif kind == "efa":
+                rec = FM.run(session.worker, ds, sel, int(self.ms_factors.value()), frames, ident,
+                             inference=self.ms_inference.isChecked(), workdir=workdir)
+            else:
+                rec = SM.run(session.worker, ds, design, y, [x for x in sel if x != y], frames, ident,
+                             set_plan=s.manifest["plan"] | {"variables": [v_["name"] for v_ in s.variables]},
+                             workdir=workdir)
+            sp = _Spec(rec)
+            edu = None
+            if kind == "alpha":                     # concise code: alpha pooled on ln(1 - alpha) (I05)
+                from ...mi import edu_binding, engine
+
+                edu = edu_binding.edu_values(engine.plan_from_manifest(s.manifest), s, sp, ds, rec)
+            return results.pooled_result(rec, s, sp, ds, edu)
+
+        self.state.run_r(job, isolation.bound(self.state, ctx, self._pooled_done, self._stale_done),
+                         isolation.bound(self.state, ctx, self._pooled_failed, self._stale_done))
+
+    def _fill_mixed_form(self) -> None:
+        s = self._pool_set_obj()
+        keep_o, keep_g = self.mx_outcome.currentData(), self.mx_group.currentData()
+        checked = {self.mx_preds.item(i).data(Qt.UserRole) for i in range(self.mx_preds.count())
+                   if self.mx_preds.item(i).checkState() == Qt.Checked}
+        self.mx_outcome.clear()
+        self.mx_preds.clear()
+        self.mx_group.clear()
+        ds = self._ds()
+        if s is None or ds is None:
+            return
+        clusters = {t.get("cluster") for t in s.manifest["plan"]["targets"] if t.get("cluster")}
+        for v in s.variables:
+            n = v["name"]
+            label = ds.var(n).display_name if n in ds.variables else n
+            if n in clusters:
+                self.mx_group.addItem(label, n)
+                continue
+            self.mx_outcome.addItem(label, n)
+            it = QListWidgetItem(label)
+            it.setData(Qt.UserRole, n)
+            it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+            it.setCheckState(Qt.Checked if n in checked else Qt.Unchecked)
+            self.mx_preds.addItem(it)
+        for w, keep in ((self.mx_outcome, keep_o), (self.mx_group, keep_g)):
+            i = w.findData(keep) if keep is not None else -1
+            if i >= 0:
+                w.setCurrentIndex(i)
+
+    def mixed_spec(self):
+        """(MixedPoolSpec, set) from the form, or (None, reason)."""
+        from ...analysis.model_builder import guided
+        from ...mi.pooled_mixed import MixedPoolSpec
+
+        s = self._pool_set_obj()
+        y, g = self.mx_outcome.currentData(), self.mx_group.currentData()
+        preds = [self.mx_preds.item(i).data(Qt.UserRole) for i in range(self.mx_preds.count())
+                 if self.mx_preds.item(i).checkState() == Qt.Checked and self.mx_preds.item(i).data(Qt.UserRole) != y]
+        if s is None or not y or not g:
+            return None, "Choose a two-level imputation set, an outcome and its grouping factor."
+        slopes = [x.strip() for x in self.mx_slopes.text().split(",") if x.strip()]
+        fam = self.mx_family.currentData()
+        opts = dict(family=fam, method=self.mx_method.currentData() if fam == "gaussian" else "ML", inference="z")
+        if fam != "gaussian":
+            opts["approximation"] = "laplace"
+        m = guided(y, predictors=preds, groups=[{"group": [g], "slopes": slopes}], **opts)
+        return MixedPoolSpec(m, 0.95), s
+
+    def run_pooled_mixed(self) -> None:
+        from ...mi import pooled_mixed as PM, results
+
+        if self.running is not None:
+            return
+        spec, s = self.mixed_spec()
+        if spec is None:
+            self.mx_note.refuse("UI-MI-NO-ANALYSIS", s, self.mx_btn)
+            return
+        if not s.eligible_for_pooling:
+            from ...mi.capabilities import reason
+
+            self.mx_note.refuse("mi.store.incomplete", reason("mi.store.incomplete"), self.mx_btn)
+            return
+        bad = PM.validate(self._ds(), spec.model, s.manifest["plan"])
+        if bad:
+            from ...core.refusals import lookup
+
+            self.mx_note.refuse(bad[0], f"{lookup(bad[0]).reason}: {bad[1]}", self.mx_btn)
+            return
+        self.mx_note.allow(self.mx_btn)
+        self._start_mixed(spec, s)
+
+    def _start_mixed(self, spec, s) -> None:
+        from ...mi import pooled_mixed as PM, results
+
+        ds = self._ds()
+        ctx = isolation.capture(self.state)
+        self.running = {"cancel": threading.Event(), "ctx": ctx, "stale": False, "what": "pool"}
+        workdir = Path(self.state._workdir) / "mi_pool" / uuid.uuid4().hex[:12]
+        self.pooled_view.setHtml(_p("Running the pooled mixed model…"))
+        self._sync()
+
+        def job(session):
+            rec = PM.run(session.worker, ds, spec.model, s.completed_all(), results.set_identity(s),
+                         set_plan=s.manifest["plan"], level=spec.level, contrast_specs=spec.contrast_specs,
+                         joint_specs=spec.joint_specs, contrast_adjust=spec.contrast_adjust, workdir=workdir)
+            from ...mi import edu_binding, engine
+
+            edu = edu_binding.edu_values(engine.plan_from_manifest(s.manifest), s, spec, ds, rec)
+            return results.pooled_result(rec, s, spec, ds, edu)
+
+        self.state.run_r(job, isolation.bound(self.state, ctx, self._pooled_done, self._stale_done),
+                         isolation.bound(self.state, ctx, self._pooled_failed, self._stale_done))
 
     def _build_sensitivity(self) -> None:
         v = self._scroll_tab("Sensitivity")
@@ -746,6 +1098,7 @@ class MissingDataPage(QWidget):
         self.diag_canvas.set_payload(None)
         self.inspect_view.setRowCount(0)
         self.inspect_view.setColumnCount(0)
+        self.con_editor.clear()
         self.inspect_consent.setChecked(False)
         self.export_consent.setChecked(False)
         self.export_original.setChecked(False)
@@ -842,6 +1195,7 @@ class MissingDataPage(QWidget):
                                     self.review_btn)
         self._sync_sets()
         self._sync_pooled()
+        self._sync_contrasts()
         self._sync_sensitivity()
 
     def _refuse_view(self, note: RefusalNote, btn: QPushButton) -> None:
@@ -956,9 +1310,15 @@ class MissingDataPage(QWidget):
             w.clear()
         self.outcome.clear()
         self.outcome.addItem("(none)", None)
+        self.cluster_combo.clear()
+        self.cluster_combo.addItem("none (single-level chained equations)", None)
         v = self.view
         if v is None:
             return
+        from ...mi.multilevel import cluster_vars
+
+        for c in cluster_vars(v):
+            self.cluster_combo.addItem(v.var(c).display_name, c)
         for x in v.variables:
             miss = int(v.missing_mask(x.name).sum())
             if x.measure == "continuous":
@@ -1040,9 +1400,24 @@ class MissingDataPage(QWidget):
                     raise ValueError(f"{part.strip()!r}: write name = expression")
                 k, e = part.split("=", 1)
                 passives[k.strip()] = parse_expr(e.strip(), self.view.names)
-            rec = PL.recommend(self.view, targets, self.purpose.currentData(), auxiliaries=aux, passives=passives,
-                               outcome=self.outcome.currentData(), seed=int(self.seed.value()),
-                               limits=self.limits, maxit=int(self.maxit.value()), donors=int(self.donors.value()))
+            kw = dict(auxiliaries=aux, passives=passives, outcome=self.outcome.currentData(),
+                      seed=int(self.seed.value()), limits=self.limits, maxit=int(self.maxit.value()),
+                      donors=int(self.donors.value()))
+            cluster = self.cluster_combo.currentData()
+            if cluster:                                 # v1.6.0 I03: two-level recommendation
+                from ...mi import multilevel as ML
+
+                level2 = [x.strip() for x in self.level2_edit.text().split(",") if x.strip()]
+                slopes: dict[str, list[str]] = {}
+                for part in [p for p in self.slopes_edit.text().split(";") if p.strip()]:
+                    if ":" not in part:
+                        raise ValueError(f"{part.strip()!r}: write target: slope variable(s)")
+                    k, vs = part.split(":", 1)
+                    slopes[k.strip()] = [x.strip() for x in vs.split(",") if x.strip()]
+                rec = ML.recommend(self.view, [t for t in targets if t != cluster], cluster,
+                                   purpose=self.purpose.currentData(), level2=level2, random_slopes=slopes, **kw)
+            else:
+                rec = PL.recommend(self.view, targets, self.purpose.currentData(), **kw)
         except MIRefusal as e:
             self.recommend_note.refuse(e.capability_id, f"{e.reason} {e.detail}".strip(), key="error")
             return
@@ -1063,6 +1438,19 @@ class MissingDataPage(QWidget):
             hard = None
         except MIRefusal as e:
             self.flags, hard = [], e
+        self.guidance = None
+        if hard is None:            # v1.6.0 I01: PMM guidance (rationale only: the plan identity is unchanged)
+            from ...mi import pmm_guidance as PG
+
+            self.recommend_note.allow(key="terms")
+            try:
+                self.plan, self.guidance = PG.with_guidance(plan, self.view, self._substantive_terms())
+            except ValueError as e:
+                self.guidance = None
+                self.recommend_note.refuse("mi.view.unknown_variable", f"Analysis terms: {e} (no PMM guidance "
+                                           "computed)", key="terms")
+            except (MIRefusal, KeyError):
+                self.guidance = None
         self.hard = hard
         self._fill_plan_editors(plan)
         self._render_plan(hard)
@@ -1083,8 +1471,9 @@ class MissingDataPage(QWidget):
             self.target_table.setItem(i, 0, it)
             combo = QComboBox()
             meas = self.view.var(t.name).measure
+            two_level = any(x.cluster is not None for x in plan.targets)
             for m, d in METHODS.items():
-                if meas in d["measures"]:
+                if meas in d["measures"] and (("level" in d) == two_level):
                     combo.addItem(f"{m} ({d['label']})", m)
             if combo.findData(t.method) < 0:
                 combo.addItem(t.method, t.method)
@@ -1146,7 +1535,11 @@ class MissingDataPage(QWidget):
                           and self.pred_table.item(i, j).checkState() == Qt.Checked)
             if method == "pmm" and donors is None:      # switching back to PMM: the plan's donor default, shown
                 donors = int(self.donors.value())
-            out.append(TargetSpec(name, method, preds, donors if method == "pmm" else None, bounds[0], bounds[1]))
+            old_t = next((t for t in self.plan.targets if t.name == name), None)
+            cl = old_t.cluster if old_t is not None else None
+            rnd = tuple(r for r in (old_t.random if old_t is not None else ()) if r in preds)
+            out.append(TargetSpec(name, method, preds, donors if method == "pmm" else None, bounds[0], bounds[1],
+                                  cl, rnd))
         return out
 
     def apply_changes(self) -> None:
@@ -1220,6 +1613,25 @@ class MissingDataPage(QWidget):
                                 "Flags (blocking flags must be resolved before a run)"))
         else:
             parts.append(_p("No flags."))
+        g = self.guidance
+        if g and g.get("targets"):
+            rows = []
+            for d in g["targets"]:
+                if d.get("status") != "ok":
+                    rows.append([d["target"], d.get("status", ""), "", "", "", "", d.get("note", "")])
+                    continue
+                rows.append([d["target"], _f(d["n_evaluable"], "count") + " / " + _f(d["n_missing"], "count"),
+                             _f(d["beyond_range"], "probability"), _f(d["outer_tails"], "probability"),
+                             "-" if d.get("std_mean_difference") is None else _f(d["std_mean_difference"]),
+                             ", ".join(x["term"] for x in d.get("interaction_terms") or []) or "-",
+                             ("tail risk; " if d.get("tail_flag") else "")
+                             + ("interaction / nonlinear term" if d.get("interaction_terms") else "")])
+            parts.append(_table(["PMM target", "evaluable / missing rows", "beyond observed predicted range",
+                                 "outer 5 % tails (about 0.10 expected)", "standardized mean difference",
+                                 "analysis terms", "risk"], rows, "PMM guidance (I01)"))
+            for fl in g.get("flags") or []:
+                parts.append(_p(f"Warning [{fl.capability_id}] {fl.variable}: {fl.reason}"))
+            parts.append(_p(g["note"]))
         rat = list(p.rationale)
         if rat:
             parts.append(_table(["choice", "rationale"], [[k, t] for k, t in rat], "Rationale of the recommendation"))
@@ -1271,6 +1683,37 @@ class MissingDataPage(QWidget):
         else:
             self.confirm_btn.setEnabled(not busy)
             self.plan_note.allow(self.confirm_btn)
+
+    def _substantive_terms(self) -> list[str]:
+        """Declared analysis terms 'x*g; x^2' (variable names of the frozen view only)."""
+        txt = self.subst_edit.text().strip() if hasattr(self, "subst_edit") else ""
+        out = []
+        for part in [p.strip() for p in txt.split(";") if p.strip()]:
+            names = [x for x in part.replace(" ", "").replace(":", "*").replace("^2", "").split("*") if x]
+            unknown = [x for x in names if self.view is None or x not in self.view.names]
+            if unknown:
+                raise ValueError(f"unknown variable(s) in analysis term {part!r}: {', '.join(unknown)}")
+            out.append(part)
+        return out
+
+    def make_norm_alternative(self) -> None:
+        """I01: a NEW plan with norm for the PMM targets (recorded overrides; unconfirmed; run as its own set)."""
+        from ...mi import pmm_guidance as PG
+        from ...mi.capabilities import MIRefusal
+
+        if self.plan is None or not self._view_current():
+            self.norm_note.refuse("UI-MI-PMM-NO-PLAN", "Recommend a plan with a PMM target first.", self.norm_btn)
+            return
+        try:
+            alt = PG.norm_alternative(self.plan)
+        except MIRefusal as e:
+            self.norm_note.refuse(e.capability_id, f"{e.reason} {e.detail}".strip(), self.norm_btn)
+            return
+        self.norm_note.allow(self.norm_btn)
+        self._set_plan(alt)
+        self.status.setText("norm alternative plan shown (not confirmed): the PMM targets are imputed by norm in this "
+                            "NEW plan. Confirm and run it as a separate set, then compare the pooled results in the "
+                            "Sensitivity tab. Your original plan is unchanged in its set.")
 
     def use_smaller(self) -> None:
         """Budget refusal: the user explicitly chooses the smaller alternative plan (recorded as an override); it is
@@ -1519,6 +1962,8 @@ class MissingDataPage(QWidget):
                 self.sets_table.selectRow(i)
         self.sets_table.blockSignals(False)
         self._fill_set_combos()
+        self._fill_mixed_form()
+        self._fill_measure_form()
         self._set_selected()
 
     def _selected_set_id(self) -> str | None:
@@ -1567,7 +2012,7 @@ class MissingDataPage(QWidget):
 
     def _fill_set_combos(self) -> None:
         ps = self._project_sets()
-        for combo in (self.pool_set, self.alt_set):
+        for combo in (self.pool_set, self.alt_set, self.cmp_set):
             keep = combo.currentData()
             combo.blockSignals(True)
             combo.clear()
@@ -1641,6 +2086,39 @@ class MissingDataPage(QWidget):
                                     (f"{len(deps)} stored result(s) depend on this set: confirm the deletion above "
                                      "(they stay viewable; their replay becomes unavailable)." if deps else
                                      "Tick the confirmation above to delete this set."), self.delete_btn)
+
+    def compare_imputed(self) -> None:
+        """I01: descriptive side-by-side summary of imputed values (selected set vs the chosen set)."""
+        from ...mi import pmm_guidance as PG
+        from ...mi.capabilities import MIRefusal
+
+        ps = self._project_sets()
+        a_id, b_id = self._selected_set_id(), self.cmp_set.currentData()
+        if ps is None or not a_id or not b_id or a_id == b_id:
+            self.cmp_note.refuse("UI-MI-NO-SET", "Select a set in the table and a different set to compare with.",
+                                 self.cmp_btn)
+            return
+        try:
+            out = PG.compare_sets(ps.get(a_id, self.limits), ps.get(b_id, self.limits))
+        except MIRefusal as e:
+            self.cmp_note.refuse(e.capability_id, f"{e.reason} {e.detail}".strip(), self.cmp_btn)
+            return
+        except Exception:  # noqa: BLE001
+            self.cmp_note.refuse("mi.store.integrity", "A set cannot be read (integrity check failed).", self.cmp_btn)
+            return
+        self.cmp_note.allow(self.cmp_btn)
+        rows = []
+        for r in out["rows"]:
+            for lab, sid in (("a", a_id), ("b", b_id)):
+                x = r[lab]
+                rows.append([r["variable"], sid[:12], x["method"] or "-", _f(x["n_imputed"], "count"),
+                             "-" if x["mean"] is None else _f(x["mean"]), "-" if x["sd"] is None else _f(x["sd"]),
+                             "-" if x["outside_observed_range"] is None else _f(x["outside_observed_range"],
+                                                                                "probability"),
+                             "-" if x["observed_mean"] is None else _f(x["observed_mean"])])
+        self.set_info.setHtml(_table(["variable", "set", "method", "imputed values (all imputations)", "mean", "SD",
+                                      "share outside observed range", "observed mean"], rows,
+                                     "Imputed values compared (descriptive)") + _p(out["note"]))
 
     def extend_set(self) -> None:
         """M05: add imputations on the next unused streams (engine.extend): a NEW set, parent imputations unchanged."""
@@ -1805,6 +2283,8 @@ class MissingDataPage(QWidget):
             return None
 
     def _pool_set_changed(self) -> None:
+        self._fill_mixed_form()
+        self._fill_measure_form()
         self._rebuild_analysis_form()
         self._sync()
 
@@ -2009,6 +2489,98 @@ class MissingDataPage(QWidget):
         self.state.run_r(job, isolation.bound(self.state, ctx, self._pooled_done, self._stale_done),
                          isolation.bound(self.state, ctx, self._pooled_failed, self._stale_done))
 
+    # ---- v1.6.0 I07: custom contrasts on the shown pooled result ---------------------------------------------------
+    def _contrast_base(self):
+        """(stored result, its imputation set, locked spec) the editor is bound to, or a (id, reason) refusal."""
+        ed = self.con_editor
+        r = self.current_result
+        if r is None or ed.bound_spec is None or ed.bound_result_id != r.id:
+            return ("UI-MI-CON-NO-BASE", "Run or select a pooled regression-type result first; contrasts are defined "
+                    "on its coefficients.")
+        ps = self._project_sets()
+        sid = (r.values.get("imputation_set") or {}).get("set_id")
+        e = ps.entries.get(sid) if ps is not None and sid else None
+        if e is None or e.archive is None:
+            from ...mi.capabilities import reason
+
+            return ("mi.store.deleted", reason("mi.store.deleted"))
+        try:
+            s = ps.get(sid, self.limits)
+        except Exception:  # noqa: BLE001
+            return ("mi.store.integrity", "The imputation set of this result cannot be read (integrity check failed).")
+        return r, s, ed.bound_spec
+
+    def _sync_contrasts(self) -> None:
+        ed = self.con_editor
+        btn, note = ed.run_btn, ed.note
+        btn.setEnabled(False)
+        ed.add_btn.setEnabled(bool(ed.basis) and self.running is None)
+        ed.joint_add.setEnabled(bool(ed.basis) and self.running is None)
+        if self.running is not None:
+            note.refuse("UI-MI-RUNNING", "A run or pooled analysis is in progress.", btn)
+            return
+        base = self._contrast_base()
+        if len(base) == 2:
+            note.refuse(base[0], base[1], btn)
+            return
+        if not (ed.contrasts or ed.joints):
+            note.refuse("UI-MI-CON-EMPTY", "Add at least one contrast or joint test.", btn)
+            return
+        from ...core.refusals import Refused
+        from ...mi import contrasts as C
+
+        cs, js, adj = ed.custom()
+        try:
+            C.normalize(cs, js, adj, ed.level)
+        except Refused as r:
+            note.refuse(r.rid, f"{r.reason}: {r.detail}", btn)
+            return
+        note.allow(btn)
+        btn.setEnabled(True)
+
+    def contrast_spec(self):
+        """The locked stored spec of the bound result + the editor's structured contrasts (routes.MIAnalysisSpec)."""
+        from ...mi import routes
+
+        d = self.con_editor.bound_spec or {}
+        cs, js, adj = self.con_editor.custom()
+        return routes.MIAnalysisSpec(d["production_key"], {k: list(v) for k, v in d["variables"].items()},
+                                     dict(d.get("options") or {}), contrasts=dict(d.get("contrasts") or {}),
+                                     joint_tests=dict(d.get("joint_tests") or {}),
+                                     prediction_grid=list(d.get("prediction_grid") or []), level=float(d.get("level", 0.95)),
+                                     contrast_specs=cs, joint_specs=js, contrast_adjust=adj)
+
+    def run_pooled_custom(self) -> None:
+        """Rerun the bound result's exact analysis on its imputation set with the custom contrasts (mi.routes)."""
+        from ...mi import edu_binding, engine, results, routes
+
+        self._sync_contrasts()
+        if not self.con_editor.run_btn.isEnabled():
+            return
+        _r, s, _d = self._contrast_base()
+        bound = self.con_editor.bound_spec or {}
+        if bound.get("production_key") in ("mixed_lmm", "mixed_glmm"):     # I04 records: same locked model
+            from ...mi.pooled_mixed import MixedPoolSpec
+
+            cs, js, adj = self.con_editor.custom()
+            self._start_mixed(MixedPoolSpec(bound["model"], float(bound.get("level", 0.95)), cs, js, adj), s)
+            return
+        spec, ds = self.contrast_spec(), self._ds()
+        ctx = isolation.capture(self.state)
+        self.running = {"cancel": threading.Event(), "ctx": ctx, "stale": False, "what": "pool"}
+        workdir = Path(self.state._workdir) / "mi_pool" / uuid.uuid4().hex[:12]
+        plan = engine.plan_from_manifest(s.manifest)
+        self.pooled_view.setHtml(_p("Running the pooled analysis with the custom contrasts…"))
+        self._sync()
+
+        def job(session):
+            rec = routes.run(session.worker, ds, spec, s.completed_all(), results.set_identity(s), workdir=workdir)
+            edu = edu_binding.edu_values(plan, s, spec, ds, rec)
+            return results.pooled_result(rec, s, spec, ds, edu)
+
+        self.state.run_r(job, isolation.bound(self.state, ctx, self._pooled_done, self._stale_done),
+                         isolation.bound(self.state, ctx, self._pooled_failed, self._stale_done))
+
     def _pooled_failed(self, msg: str) -> None:
         self.running = None
         self.pooled_view.setHtml(_p(f"The pooled analysis did not complete: {msg}"))
@@ -2072,7 +2644,12 @@ class MissingDataPage(QWidget):
                          ("variance", "Within / between / total variance, lambda and FMI"),
                          ("per_imputation", "Per-imputation estimates (OD24)"), ("joint_tests", "Joint tests"),
                          ("contrasts", "Pooled contrasts"), ("marginal_means", "Pooled marginal means"),
-                         ("pairwise", "Pooled pairwise contrasts"), ("predictions", "Pooled predictions (MI-R17)")):
+                         ("pairwise", "Pooled pairwise contrasts"), ("predictions", "Pooled predictions (MI-R17)"),
+                         ("term_identities", "Coefficient identities and coding"),
+                         ("custom_contrasts", "Custom pooled contrasts"),
+                         ("margin_decisions", "Margin decisions (custom contrasts)"),
+                         ("custom_joint_tests", "Custom joint tests"),
+                         ("efa_loadings", "Aligned factor loadings after MI (descriptive)")):
             t = disp.get(key)
             if t:
                 parts.append(_table(t["columns"], t["rows"], cap))
@@ -2095,6 +2672,8 @@ class MissingDataPage(QWidget):
             parts.append(_p(str(n)))
         parts.append(_p("Provenance: " + disp["provenance"]))
         self.pooled_view.setHtml("".join(parts))
+        self.con_editor.load(result, rec, self._ds())
+        self._sync_contrasts()
         self._fill_delta_terms(rec)
         self._show_edu()
         self._show_code()
@@ -2130,6 +2709,9 @@ class MissingDataPage(QWidget):
         for t in rec.get("terms") or []:
             if t.get("status") == "ok":
                 self.delta_term.addItem(t["term"], t["term_r"])
+        for c in ((rec.get("custom") or {}).get("contrasts") or []):    # v1.6.0 I07: custom contrasts as estimands
+            if c.get("status") == "ok":
+                self.delta_term.addItem(f"contrast: {c.get('label', c.get('id'))}", f"contrast:{c.get('id')}")
         i = self.delta_term.findData(keep)
         if i >= 0:
             self.delta_term.setCurrentIndex(i)
@@ -2206,6 +2788,10 @@ class MissingDataPage(QWidget):
         sp = rec["spec"]
         spec = routes.MIAnalysisSpec(sp["production_key"], sp["variables"], sp["options"], sp.get("contrasts", {}),
                                      sp.get("joint_tests", {}), sp.get("prediction_grid", []), sp.get("level", 0.95))
+        cu = sp.get("custom") or {}            # v1.6.0 I07: the locked custom contrasts belong to the exact spec
+        if cu:
+            spec.contrast_specs, spec.joint_specs = list(cu.get("contrasts") or []), list(cu.get("joint_tests") or [])
+            spec.contrast_adjust = cu.get("adjust", "holm")
         return rec, s, spec
 
     def run_complete_case(self) -> None:

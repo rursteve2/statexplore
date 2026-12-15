@@ -1,0 +1,77 @@
+[
+  {
+    "id": "exr.MI16.total_variance",
+    "type": "worked_numeric",
+    "objective": "Total variance of a pooled contrast.",
+    "lessons": [
+      "mi.MI16"
+    ],
+    "mode": "numeric",
+    "prompt": "Within variance 0.05, between variance 0.0035, m = 5. What is T = Ubar + (1 + 1/m) B (four decimals)?",
+    "answer": 0.054200000000000005,
+    "tolerance": 5e-05,
+    "r_check": "c(answer = 0.05 + (1 + 1/5) * 0.0035)",
+    "hint": "1 + 1/m = 1.2.",
+    "rationale": "0.05 + 1.2 x 0.0035 = 0.0542."
+  },
+  {
+    "id": "exr.MI16.holm",
+    "type": "worked_numeric",
+    "objective": "Holm adjustment of a contrast family.",
+    "lessons": [
+      "mi.MI16"
+    ],
+    "mode": "numeric",
+    "prompt": "Three pooled contrast p values are 0.01, 0.04 and 0.03. What is the Holm-adjusted p of the smallest?",
+    "answer": 0.03,
+    "tolerance": 0.0005,
+    "r_check": "c(answer = p.adjust(c(0.01, 0.04, 0.03), 'holm')[1])",
+    "hint": "Multiply the smallest by the family size.",
+    "rationale": "3 x 0.01 = 0.03."
+  },
+  {
+    "id": "exr.MI17.flag",
+    "type": "worked_numeric",
+    "objective": "Apply the PMM tail rule.",
+    "lessons": [
+      "mi.MI17"
+    ],
+    "mode": "numeric",
+    "prompt": "Of 50 evaluable missing rows, 2 lie beyond the observed predicted range and 18 in the outer 5 % tails. Is the target flagged (1 = yes, 0 = no)?",
+    "answer": 1,
+    "tolerance": 0,
+    "r_check": "c(answer = as.numeric(2 / 50 >= 0.05 || 18 / 50 >= 0.30))",
+    "hint": "Check both shares.",
+    "rationale": "2/50 = 0.04 < 0.05 but 18/50 = 0.36 >= 0.30: flagged."
+  },
+  {
+    "id": "exr.MI18.theta",
+    "type": "worked_numeric",
+    "objective": "Back-transform a pooled alpha.",
+    "lessons": [
+      "mi.MI18"
+    ],
+    "mode": "numeric",
+    "prompt": "The pooled ln(1 - alpha) is -1.5. What is the pooled alpha (three decimals)?",
+    "answer": 0.7768698398515702,
+    "tolerance": 0.0005,
+    "r_check": "c(answer = 1 - exp(-1.5))",
+    "hint": "alpha = 1 - exp(theta).",
+    "rationale": "1 - exp(-1.5) = 0.777."
+  },
+  {
+    "id": "exr.MI18.z",
+    "type": "worked_numeric",
+    "objective": "Within variance of Fisher's z for ICC(1).",
+    "lessons": [
+      "mi.MI18"
+    ],
+    "mode": "numeric",
+    "prompt": "Clusters of k = 4, J = 40 clusters. What is Var(z) = k / (2 (k - 1) (J - 2)) (five decimals)?",
+    "answer": 0.017543859649122806,
+    "tolerance": 5e-06,
+    "r_check": "c(answer = 4 / (2 * 3 * 38))",
+    "hint": "2 x 3 x 38 = 228.",
+    "rationale": "4 / 228 = 0.01754."
+  }
+]

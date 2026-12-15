@@ -19,9 +19,9 @@ from typing import Any
 from ..core import numfmt
 from ..core.identity import canonical, digest
 from .pooling import REASONS as _POOL_REASONS
-from .routes import RESULT_SCHEMA
+from .routes import RESULT_SCHEMA, RESULT_SCHEMA_V11
 
-READABLE = (RESULT_SCHEMA,)
+READABLE = (RESULT_SCHEMA, RESULT_SCHEMA_V11)       # 1.1 = v1.6.0 records with custom contrasts (I07)
 SENSITIVITY_READABLE = ("sx-mi-sensitivity/1.0",)
 STATUSES = ("ok", "warning", "invalid", "nonestimable", "failed", "refused", "partial")
 
@@ -158,6 +158,14 @@ def _extra_tables(record: dict[str, Any]) -> dict[str, Any]:
                             + [pa, str(f.get("adjustment", "")), str(x.get("status", ""))])
         out["pairwise"] = {"columns": ["factor", "contrast", "estimate", "SE", f"{lvl} CI", "df", "p (unadjusted)",
                                        "p (adjusted)", "adjustment", "status"], "rows": rows}
+    out.update(_custom_tables(record))
+    al = record.get("aligned_summary")           # v1.6.0 I06 (descriptive aligned summary of EFA after MI)
+    if isinstance(al, dict) and al.get("loadings"):
+        ref = (record.get("reference") or {}).get("loadings") or {}
+        out["efa_loadings"] = {"columns": ["item:factor", "aligned mean loading (descriptive)", "between-imputation SD",
+                                           "reference (average correlation matrix)"],
+                               "rows": [[k, numfmt.fmt_num(v), numfmt.fmt_num(al["between_sd"].get(k)),
+                                         numfmt.fmt_num(ref.get(k))] for k, v in al["loadings"].items()]}
     preds = record.get("predictions") or []
     if isinstance(preds, list) and preds:
         rows = []
@@ -174,6 +182,104 @@ def _extra_tables(record: dict[str, Any]) -> dict[str, Any]:
             rows.append([vals, le, lci, re_, rci, "ok" + (" (overflow: see note)" if r.get("overflow") else "")])
         out["predictions"] = {"columns": ["grid row", "link estimate", f"link {lvl} CI", "response estimate",
                                           f"response {lvl} CI", "status"], "rows": rows}
+    return out
+
+
+def _custom_tables(record: dict[str, Any]) -> dict[str, Any]:
+    """v1.6.0 I07: term identities, custom contrasts (with sidedness, null, adjusted p and ratio), custom joint tests
+    and margin decisions of a schema-1.1 record (stored values, only formatted)."""
+    cu = record.get("custom")
+    if not isinstance(cu, dict):
+        return {}
+    out: dict[str, Any] = {}
+    if cu.get("status") not in (None, "ok"):
+        out["custom_contrasts"] = {"columns": ["contrast", "status", "reason"],
+                                   "rows": [["(all custom contrasts)", str(cu.get("status")),
+                                             f"{cu.get('reason', '')} [{cu.get('capability_id', '')}]"]]}
+        return out
+    lvl = numfmt.fmt_level(cu.get("level", record.get("level", 0.95)))
+    ids = cu.get("term_identities") or []
+    if ids:
+        rows = []
+        for e in ids:
+            refs = "; ".join(f"{f['variable']}: reference {f['reference']}" if f.get("reference") is not None
+                             else f"{f['variable']}: sum-to-zero" for f in e.get("factors") or [])
+            rows.append([str(e.get("display", "")), str(e.get("id", "")), str(e.get("model_term", "")),
+                         str(e.get("coding", "")), refs])
+        out["term_identities"] = {"columns": ["coefficient", "stable id", "model term", "coding", "reference"],
+                                  "rows": rows}
+    cons = cu.get("contrasts") or []
+    if cons:
+        adj = cu.get("adjust", "holm")
+        rows = []
+        for c in cons:
+            w = ", ".join(f"{numfmt.fmt_param(v)} x {k}" for k, v in (c.get("weights_display") or {}).items())
+            alt = c.get("alternative", "two.sided")
+            if c.get("status") != "ok":
+                rows.append([str(c.get("label", c.get("id", ""))), w, numfmt.fmt_param(c.get("null", 0.0)), alt,
+                             numfmt.NONESTIMABLE, "", "", "", "", "", "",
+                             f"{c.get('status')} [{c.get('capability_id') or c.get('reason', '')}]"])
+                continue
+            est, ci = _ci(c["qbar"], c["ci_low"], c["ci_high"])
+            pa = (numfmt.fmt_p(c["p_adjusted"], log10_p=c["log_p_adjusted"] / math.log(10))
+                  if c.get("p_adjusted") is not None else numfmt.NONESTIMABLE)
+            ratio = ""
+            if isinstance(c.get("ratio"), dict):
+                r = c["ratio"]
+                ri = numfmt.fmt_interval(_num(r["estimate"]), _num(r["ci_low"]), _num(r["ci_high"]))
+                ratio = f"{r['name']} {ri.estimate} " + numfmt.bracket(ri.lower, ri.upper, _num(r["ci_low"]),
+                                                                       _num(r["ci_high"]))
+            rows.append([str(c.get("label", c.get("id", ""))), w, numfmt.fmt_param(c.get("null", 0.0)), alt, est,
+                         numfmt.fmt_num(c["se"], kind="se"), ci, numfmt.fmt_num(_num(c["df"]), kind="df"),
+                         numfmt.fmt_num(c["fmi"], kind="probability"), _p(c), pa, "ok" + (f"; {ratio}" if ratio else "")])
+        out["custom_contrasts"] = {
+            "columns": ["contrast", "weights", "null", "alternative", "estimate", "SE",
+                        f"{lvl} CI (two-sided) / one-sided bound", "df", "FMI", "p", f"p ({adj}-adjusted)", "status"],
+            "rows": rows}
+        dec = []
+        for c in cons:
+            md = c.get("margin_decision")
+            if not isinstance(md, dict):
+                continue
+            label = str(c.get("label", c.get("id", "")))
+            if md.get("status") != "ok":
+                dec.append([label, "", "", "", "", "", f"{md.get('status')} ({md.get('reason', '')})"])
+            elif md["type"] == "equivalence":
+                a = (float(md["alpha"]),)
+                _, ci = _ci(c["qbar"], md["ci_low"], md["ci_high"])
+                dec.append([label, f"equivalence [{numfmt.fmt_param(md['lower'])}, {numfmt.fmt_param(md['upper'])}]",
+                            numfmt.fmt_num(md["alpha"], kind="probability"),
+                            numfmt.fmt_p(md["p_tost"], log10_p=md["log_p_tost"] / math.log(10), refs=a),
+                            f"{numfmt.fmt_level(md['ci_level'])} CI {ci}", "not multiplicity-adjusted",
+                            str(md["decision"])])
+            else:
+                a = (float(md["alpha"]),)
+                hb = md["direction"] == "higher_better"
+                dec.append([label, f"noninferiority, margin {numfmt.fmt_param(md['margin'])} ("
+                            + ("higher is better" if hb else "lower is better") + ")",
+                            numfmt.fmt_num(md["alpha"], kind="probability"), _p(md, refs=a),
+                            f"{numfmt.fmt_level(md['bound_level'])} one-sided {'lower' if hb else 'upper'} bound "
+                            + numfmt.fmt_num(_num(md["decision_bound"])), "not multiplicity-adjusted",
+                            str(md["decision"])])
+        if dec:
+            out["margin_decisions"] = {"columns": ["contrast", "decision rule", "alpha", "p (decision)", "bound",
+                                                   "multiplicity", "decision"], "rows": dec}
+    js = cu.get("joint_tests") or []
+    if js:
+        rows = []
+        for j in js:
+            if j.get("status") != "ok":
+                rows.append([str(j.get("label", j.get("id", ""))), str(j.get("method", "")),
+                             ", ".join(j.get("rows") or []), numfmt.NONESTIMABLE, "", "", "",
+                             f"{j.get('status')} [{j.get('capability_id') or j.get('reason', '')}]"])
+                continue
+            rows.append([str(j.get("label", j.get("id", ""))), str(j.get("method", "")),
+                         ", ".join(j.get("rows") or []), numfmt.fmt_num(j.get("F"), kind="stat"),
+                         numfmt.fmt_num(j.get("df1"), kind="df"), numfmt.fmt_num(_num(j.get("df2")), kind="df"),
+                         numfmt.fmt_p(j.get("p"), log10_p=None if j.get("log_p") is None else j["log_p"] / math.log(10)),
+                         "ok"])
+        out["custom_joint_tests"] = {"columns": ["joint test", "method", "rows (coefficients / contrasts)", "F", "df1",
+                                                 "df2", "p", "status"], "rows": rows}
     return out
 
 
@@ -245,6 +351,9 @@ def display(record: dict[str, Any]) -> dict[str, Any]:
     if over:
         out["notes"].append(f"Back-transformed value(s) of {', '.join(over)} exceed the double-precision range and are "
                             "shown as Inf; the link-scale values are exact (pooled table estimate / CI).")
+    cu = record.get("custom")
+    if isinstance(cu, dict):
+        out["notes"].extend(str(n) for n in cu.get("notes") or [])
     out["notes"].extend(historical_notices(record))
     ident = record.get("identity") or {}
     out["provenance"] = (f"route {record.get('route_id')} ({record.get('capability_id')}); imputation set "

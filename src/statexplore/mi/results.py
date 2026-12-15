@@ -51,7 +51,12 @@ DISPLAY_TABLES = (("pooled", "Pooled estimates (Rubin's rules)"), ("variance", "
                   ("per_imputation", "Per-imputation estimates"), ("joint_tests", "Joint tests"),
                   ("margin_test", "Equivalence / noninferiority test (pooled)"), ("contrasts", "Pooled contrasts"),
                   ("marginal_means", "Pooled marginal means"), ("pairwise", "Pooled pairwise contrasts"),
-                  ("predictions", "Pooled predictions (MI-R17)"))
+                  ("predictions", "Pooled predictions (MI-R17)"),
+                  # v1.6.0 I07 (schema 1.1 records only; older records give exactly the tables above)
+                  ("term_identities", "Coefficient identities and coding"),
+                  ("custom_contrasts", "Custom pooled contrasts"), ("margin_decisions", "Margin decisions (contrasts)"),
+                  ("custom_joint_tests", "Custom joint tests"),
+                  ("efa_loadings", "Aligned factor loadings after MI (descriptive)"))
 
 
 def _tables(disp: dict[str, Any]) -> list[Table]:
@@ -85,6 +90,8 @@ def pooled_result(record: dict[str, Any], s: Any, spec: Any, ds: Any, edu: dict[
         disp = records.display(sealed)
     status = _STATUS.get(sealed.get("status"), Status.FAILED)
     msgs = [m for m in [sealed.get("message", "")] if m] + list(disp.get("refusals") or []) + list(disp.get("notes") or [])
+    # v1.6.0 I01: the PMM guidance recorded with the set's plan (rationale entries), reported with the pooled result
+    msgs += [str(t) for k, t in (s.manifest.get("plan_rationale") or []) if str(k).startswith("pmm_guidance:")]
     if sealed.get("capability_id") and status in (Status.INVALID, Status.FAILED) and sealed.get("message"):
         msgs[0] = f"{sealed['message']} [{sealed['capability_id']}]"
     route = sealed.get("route_id") or "refused"
