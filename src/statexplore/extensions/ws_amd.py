@@ -5,6 +5,11 @@ ids (ROUTE_ROSTER.csv workstream V rows; extra ids are listed in docs/v1.6.0/WS_
 level; application modules are imported inside the callables."""
 from __future__ import annotations
 
+from statexplore.extensions import PageEntry
+
+GUI_PAGES = [PageEntry("Structured Model Discovery", "statexplore.gui.pages.amd_structured:StructuredDiscoveryPage",
+                       after="Automated Model Discovery")]
+
 _SPLIT = ("split the roster into one search per engine and likelihood (random-effect structures in lme4; residual "
           "covariance structures in mmrm; Poisson / NB2 counts together)")
 
