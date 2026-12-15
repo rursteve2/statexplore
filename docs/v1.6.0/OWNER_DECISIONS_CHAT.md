@@ -18,3 +18,9 @@
 | OWN-160-14 | **Repo privacy:** clean going forward — sanitized replacement fixtures under new IDs (append-only), remove the identifier from the current tree, identifier-scan gate on every public asset; git history and old source zips unchanged (no force-push). |
 | OWN-160-15 | **v1.5.1 GitHub release text:** replace the HOLD status block with the reconciled status and fix the two rendering defects (applied 2026-12-14; assets/tag unchanged; original body archived in `E:\sx_v160_work\relnote151\body_orig.md`). |
 | OWN-151-07 | **v1.5.1 pending items:** INT-151-12, SX151-PRIV-OBS-01, SX151-KL-01 and SX151-KL-02 ratified as recorded (record in docs/v1.5.1 registers). |
+
+## Integrator decisions (not owner decisions)
+| ID | Decision |
+|---|---|
+| INT-160-01 | Word/PDF/HTML exports default to the new X01 report profile; the v1.4 export profile stays as a warned legacy option only. Basis: owner's conditional acceptance of INT-151-07 ("keep historical export profile for compatibility only; future reports must not display false zero p …") and handoff 02 X01 ("don't preserve wrong output as new default"). Old golden tests that pin the v1.4 default are retained against the explicit legacy profile / pinned historical version, with new tests for the new default (INT-151-10 precedent). |
+| INT-160-02 | The 19-section GUI inventory pins (tests/test_gui.py, tests/test_acceptance_workflow.py) are superseded by a versioned v1.6.0 inventory test listing the inherited 19 sections unchanged plus the new registered workspaces; the old assertion is kept as a historical check of the inherited subset. |
