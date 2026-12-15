@@ -1,0 +1,211 @@
+{
+  "id": "method.R06",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Ordinal reliability: latent-response vs observed-score (polychoric, Green-Yang)",
+  "summary": "Ordinal alpha and latent omega from a polychoric / tetrachoric matrix describe LATENT responses; the Green-Yang categorical omega is the reliability of the OBSERVED sum score implied by the same model.",
+  "matrix_ids": [
+    "R06"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:rel_ordinal",
+    "registry:rel_ordinal?estimand=latent",
+    "registry:rel_ordinal?estimand=observed_from_latent",
+    "registry:rel_ordinal?ci=bca",
+    "registry:rel_ordinal?ci=percentile",
+    "registry:rel_ordinal?ci=none",
+    "registry:rel_ordinal?ci=wald",
+    "registry:rel_ordinal?sample_rule=listwise",
+    "registry:rel_ordinal?sample_rule=pairwise"
+  ],
+  "options": {
+    "registry:rel_ordinal?estimand=latent": "Latent-response coefficients (ordinal alpha, latent omega) labelled as such, plus the Green-Yang observed-score omega.",
+    "registry:rel_ordinal?estimand=observed_from_latent": "Refused (r06.latent_as_observed): a latent coefficient is not the reliability of the observed sum score.",
+    "registry:rel_ordinal?ci=bca": "Respondent bootstrap (B resamples of whole response vectors, seed recorded, index matrix stored by SHA-256) with the bias-corrected and accelerated (BCa) interval; jackknife acceleration on the same sample. More than 5 % invalid replicates withholds the interval (r08.ci.unstable_bootstrap). With a declared cluster variable whole clusters are resampled.",
+    "registry:rel_ordinal?ci=percentile": "Respondent bootstrap percentile interval (quantile type 7 of the valid replicates); same resamples and invalid-replicate rule as BCa.",
+    "registry:rel_ordinal?ci=none": "No interval: only the point estimate is reported.",
+    "registry:rel_ordinal?ci=wald": "Refused (r08.ci.unverified_method): a generic Wald interval is not verified for this coefficient.",
+    "registry:rel_ordinal?sample_rule=listwise": "Listwise complete cases on every item: every coefficient and every column uses the same respondents; the excluded n is reported.",
+    "registry:rel_ordinal?sample_rule=pairwise": "Refused (r01.alpha.pairwise): pairwise-deletion covariances mix different respondents per item pair."
+  },
+  "synonyms": [
+    "ordinal alpha",
+    "polychoric correlation",
+    "tetrachoric correlation",
+    "categorical omega",
+    "Green-Yang reliability",
+    "latent-response reliability"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability",
+      "describe"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "one_sample"
+    ],
+    "family": "Measurement"
+  },
+  "facts": {
+    "estimand": "Ordinal alpha and latent omega: reliability of the sum of the latent continuous responses; Green-Yang omega: reliability of the observed sum of the item scores under the latent one-factor model.",
+    "null": "not applicable: descriptive.",
+    "statistic": "not applicable.",
+    "interval": "Respondent bootstrap re-estimating the polychoric matrix per replicate (BCa / percentile; default none); invalid replicates counted."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "For items with a few ordered answer categories, how reliable is the scale? Two different targets exist: the unobserved continuous tendencies behind the answers, and the actual sum of the answers you will use."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Rows marked 'latent response' are NOT the reliability of your observed total. The Green-Yang row is."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A latent coefficient cannot be reported as the reliability of the sum score (refused: r06.latent_as_observed). There is no universal cutoff: how much reliability is enough depends on the use (group comparison or an individual decision), the construct and the population. Reliability is not validity, and a high coefficient does not show that the items are unidimensional."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "matrix",
+        "heading": "Polychoric matrix",
+        "text": "Two-step: thresholds = qnorm of cumulative category proportions, then the ML correlation per pair (psych, correct = 0, no smoothing). Empty bivariate cells or unobserved categories are refused (r06.polychoric.sparse_cell); a non-positive-definite matrix is refused (r06.polychoric.non_pd)."
+      },
+      {
+        "id": "estimands",
+        "heading": "Three coefficients",
+        "text": "Ordinal alpha (Zumbo et al. 2007) = alpha on the polychoric matrix; latent omega from a one-factor MINRES fit; Green-Yang (2009) omega from the same loadings and thresholds via bivariate normal probabilities."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "estimator",
+        "heading": "Estimator",
+        "text": "MINRES / ULS on the polychoric matrix, not lavaan's WLSMV; values can differ slightly from software using another estimator."
+      },
+      {
+        "id": "why_lower",
+        "heading": "Why observed < latent",
+        "text": "Categorisation loses information, so the observed-score coefficient is usually lower than the latent one."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Latent Z_j = lambda_j F + e_j, observed X_j = sum_c d_jc 1(Z_j > tau_jc), polychoric rho_ij, Phi2(a, b; r) the bivariate normal CDF."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Green-Yang: sum_ij sum_cc' d d' [Phi2(tau_ic, tau_jc'; lambda_i lambda_j) - Phi(tau_ic) Phi(tau_jc')] divided by the same sum with rho_ij (rho_ii = 1)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Ordinal alpha = k/(k-1)(1 - k / 1'rho 1); latent omega = (sum lambda)^2 / ((sum lambda)^2 + sum(1 - lambda^2))."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "A polychoric matrix of 4 items gives ordinal alpha {{ordinal_alpha}}; latent loadings 0.8, 0.72, 0.66, 0.6 give latent omega {{omega_latent}}. Two binary items with thresholds 0 and 0.5, loadings 0.8 and 0.7 and tetrachoric r 0.56: Green-Yang omega = {{gy_true}} / {{gy_total}} = {{gy}}, far below the latent value."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Given polychoric / latent quantities (no raw data).",
+    "r_check": "P <- matrix(c(1, .62, .55, .48, .62, 1, .5, .45, .55, .5, 1, .4, .48, .45, .4, 1), 4)\nl <- c(.8, .72, .66, .6)\np2 <- function(a, b, r) as.numeric(mvtnorm::pmvnorm(upper = c(a, b), corr = matrix(c(1, r, r, 1), 2),\n  algorithm = mvtnorm::TVPACK(abseps = 1e-14)))\nt <- c(0, .5); lb <- c(.8, .7); rho <- .56\ncv <- function(i, j, r) if (i == j && r == 1) pnorm(t[i]) - pnorm(t[i])^2 else p2(t[i], t[j], r) - pnorm(t[i]) * pnorm(t[j])\nnum <- 0; den <- 0\nfor (i in 1:2) for (j in 1:2) { num <- num + cv(i, j, lb[i] * lb[j]); den <- den + cv(i, j, if (i == j) 1 else rho) }\nc(ordinal_alpha = 4 / 3 * (1 - 4 / sum(P)), omega_latent = sum(l)^2 / (sum(l)^2 + sum(1 - l^2)),\n  gy = num / den, gy_true = num, gy_total = den)",
+    "values": {
+      "ordinal_alpha": 0.7999999999999999,
+      "omega_latent": 0.7906776886560812,
+      "gy": 0.543843573638251,
+      "gy_true": 0.3412578838219387,
+      "gy_total": 0.6274927210024065
+    },
+    "text": "Green-Yang {{gy}}."
+  },
+  "assumptions": [
+    "Ordered categories from a latent normal response",
+    "One latent factor",
+    "No empty bivariate cells"
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.R01",
+      "when": "Treating codes as interval scores: alpha on the codes."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Report ordinal alpha as the reliability of the total score.",
+      "right": "Report the Green-Yang omega for the observed sum; label ordinal alpha as latent-response reliability.",
+      "why": "They are different estimands."
+    }
+  ],
+  "limitations": [
+    "Latent coefficients never relabelled as observed-score reliability.",
+    "At most 8 categories per item."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": "rel_ordinal"
+  },
+  "examples": [
+    "ex.R06"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.R06.latent"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Which scale each coefficient refers to (latent vs observed)",
+      "Polychoric estimator and smoothing (none)",
+      "Number of categories"
+    ],
+    "examples": {
+      "apa7": "Observed-score reliability (Green-Yang categorical omega) was {{gy}}; ordinal alpha on the latent-response scale was {{ordinal_alpha}}.",
+      "clinical": "Reliability of the observed sum score (Green-Yang) {{gy}}; latent-response ordinal alpha {{ordinal_alpha}}.",
+      "general": "Green-Yang omega (observed sum) {{gy}}; ordinal alpha (latent) {{ordinal_alpha}}."
+    },
+    "not_to_write": [
+      "'Ordinal alpha shows the reliability of the questionnaire total.'"
+    ]
+  },
+  "valid_cases": [
+    "Likert items with 4-5 categories",
+    "Binary symptom items (tetrachoric)"
+  ],
+  "invalid_cases": [
+    "Sparse categories with empty cells (refused)",
+    "Nominal items"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.R06]",
+    "tests/test_v160_rel_omega.py::test_R06_green_yang_formula_matches_known_dgp",
+    "tests/test_v160_rel_teach.py::test_T03_rel_numeric_examples_match_independent_numpy"
+  ],
+  "references": [
+    "zumbo_2007",
+    "green_yang_2009",
+    "olsson_1979",
+    "revelle_psych",
+    "genz_bretz_2009"
+  ],
+  "reviewed": "2026-12-14",
+  "notes": null
+}

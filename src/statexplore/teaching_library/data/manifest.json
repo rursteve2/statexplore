@@ -1,6 +1,6 @@
 {
   "files": {
-    "examples_expected.json": "7619b77940c8a031b1d60fd53d76d4043553774addbdbef82f06d54e77dca2ee",
+    "examples_expected.json": "ce1a20ac78d53d140f7ac37bdbcefb8be0f049e70015c07a9cdbc034e4ec8b4c",
     "exercises/agreement.json": "2cb29de63b207a2f530df85fc02707a073c6b32ff35499934f72b5be94bfec5f",
     "exercises/groupA.json": "890f99836938f7351268bc48290790b00a639a915bf89746867278b5cb0dde9c",
     "exercises/groupB.json": "c0cf077a2a2fc61acd7b5f5132fb8d3b8736c2d33db41ac47e2159d5e791ae3f",
@@ -10,9 +10,10 @@
     "exercises/groupF.json": "1764748c10735d74ebc420c745400ec562bb872ba20e91f209921b60a06dc474",
     "exercises/groupG.json": "5f77c1cb1385c1f52e598bb98459b35a2452b9fb4306a52afb993a482cf40245",
     "exercises/groupH.json": "22a3e2c501ba15c3cee1adfdcb887a04877e638ae3e43f1b6a669936e9ff0e93",
+    "exercises/groupR.json": "1dcc36bf47b7f015d04e189d9933cfc86232a350f141aed1b41ce57895d1122b",
     "exercises/ttests.json": "3e5c8476e1df055f9aafac80de898113e2996b90273434b3669db9a337695637",
     "formula.json": "4fe1e61ae725457aeef069a60efb100e27056ae01824432ed7816c4e04a31500",
-    "glossary.json": "9dbf44e74c63b33bfe78807991673a4d3c44d6b0aa472153d0c56efa177f7803",
+    "glossary.json": "82e6fc6c466a72d4fce1c75f1d7df28486859da0e85fdb25139c9b2ea5f3096b",
     "lessons/concept.association_causation.json": "304a44070af03ab0df6595b4da8b0facf2d313735a924026e62bedbf060ef2b0",
     "lessons/concept.assumption_checks.json": "414aef41fbed792ef91f0de05d3315c38e1b3892b87e0fb2e0dc5262b9706558",
     "lessons/concept.ci.json": "88e7892e3bfd5485433046a2c1ae8d6376f01b34989383fcb9a7e197ca05b7ef",
@@ -111,6 +112,13 @@
     "lessons/method.C54.json": "5bb3293dbcb1b86b91a5831caa8f18dc10aa2e0899151d5143787df5dccc4f1b",
     "lessons/method.C55.json": "ee81d108e0659752737131ad7e31cd8a26f825c34b51e10e5ad2d896a36b1798",
     "lessons/method.C56.json": "61e1f7e0b8262193bad39e204760b46537cbfc8330c171c6c9cde6341815d4be",
+    "lessons/method.R01.json": "78e5ab9624c4b1ca67fa7932f18252ccd62a98cad59fdaf599d717f8b16fac54",
+    "lessons/method.R02.json": "7e56ebeb1b0ad7abd6396935cad33c11e6ae5b80e27c4b2eb21cb859b75d6dd9",
+    "lessons/method.R03.json": "4758b3219b3d65bca1ebd76815b9e7d7f94feb10f69c612c33c766c37a08e06a",
+    "lessons/method.R05.json": "c0da8ceed96a50681e06a9669e133bb17f31fc88ed97c9a94c790dd63c9d5641",
+    "lessons/method.R06.json": "c566fe1a056c74e7e07fddf714eecfc7bad4a97cd081b24829d8eed0fa9c446a",
+    "lessons/method.R07.json": "2420157bacfc6347020f4f17f1b1c6fb9b81bf45f767beee1bc278ea7b9762be",
+    "lessons/method.R08.json": "f46b8034114ee9200c6b0758358901c3d7d2fde4859ecc379aeeddd3850d4722",
     "lessons/mi.MI01.json": "d26cdc23097ddd014b80d4ab3eb2cc630ca2effaa8e8894c5114ea078f2d294f",
     "lessons/mi.MI02.json": "2e345f3267f2e911143128d482daf08793228ec12d6889cd79732e0b925ae6f4",
     "lessons/mi.MI03.json": "6412616168866a58d9c6b23b86da86a5ec787a0ca98ebedb3b175bd4b6c5c4b4",
@@ -158,7 +166,8 @@
     "references/groupE.json": "18e84cbbc2ade5a35e6a4727970fa74bafec02f0d61bd222f771d6d607c8c114",
     "references/groupF.json": "2d14c57afc4d87e953c6887034c640a81a0a40c6db3b66e12207e6429576d72f",
     "references/groupG.json": "b6af3e277451d302c3ee6942a3814cf299a09d38bdccfddd09939adc93d8668f",
-    "references/groupH.json": "5b87eda64c0c0cb20541eaf0a53ce0ad5bbeedc97c8e5808f3080f8266d7d035"
+    "references/groupH.json": "5b87eda64c0c0cb20541eaf0a53ce0ad5bbeedc97c8e5808f3080f8266d7d035",
+    "references/groupR.json": "017011719b4b2ae7341fc130d8177dd6351576d5d3cad5abdd7731c211bd366e"
   },
   "library_version": "2.0.0",
   "note": "Content files are validated by statexplore.teaching_library.validate_all and checked against native R by tests/test_v150_teach_library.py; a file whose digest differs from this manifest is refused.",

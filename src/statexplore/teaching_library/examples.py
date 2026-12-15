@@ -627,3 +627,10 @@ def find_cell(result: Any, chk: Check) -> Any:
     if len(rows) != 1:
         raise LookupError(f"{chk.table!r}: {len(rows)} rows with {col} = {val!r}")
     return rows[0][ci]
+
+
+# v1.6.0 workstream B: reliability worked examples (teaching_library/examples_rel.py)
+from .examples_rel import register as _register_rel  # noqa: E402
+
+_register_rel(_add, _v, _steps, _CHECKS, TOLERANCE)
+EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})

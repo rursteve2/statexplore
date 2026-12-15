@@ -1,0 +1,62 @@
+{
+  "bentler_2009": {
+    "citation": "Bentler, P. M. (2009). Alpha, dimension-free, and model-based internal consistency reliability. Psychometrika, 74(1), 137-143.",
+    "kind": "primary"
+  },
+  "brown_1910": {
+    "citation": "Brown, W. (1910). Some experimental results in the correlation of mental abilities. British Journal of Psychology, 3(3), 296-322.",
+    "kind": "primary"
+  },
+  "feldt_1965": {
+    "citation": "Feldt, L. S. (1965). The approximate sampling distribution of Kuder-Richardson reliability coefficient twenty. Psychometrika, 30(3), 357-370.",
+    "kind": "primary"
+  },
+  "genz_bretz_2009": {
+    "citation": "Genz, A., & Bretz, F. (2009). Computation of Multivariate Normal and t Probabilities. Springer (R package mvtnorm).",
+    "kind": "textbook"
+  },
+  "green_yang_2009": {
+    "citation": "Green, S. B., & Yang, Y. (2009). Reliability of summed item scores using structural equation modeling: An alternative to coefficient alpha. Psychometrika, 74(1), 155-167.",
+    "kind": "primary"
+  },
+  "jennrich_bentler_2011": {
+    "citation": "Jennrich, R. I., & Bentler, P. M. (2011). Exploratory bi-factor analysis. Psychometrika, 76(4), 537-549.",
+    "kind": "primary"
+  },
+  "kelley_pornprasertmanit_2016": {
+    "citation": "Kelley, K., & Pornprasertmanit, S. (2016). Confidence intervals for population reliability coefficients: Evaluation of methods, recommendations, and software for composite measures. Psychological Methods, 21(1), 69-92.",
+    "kind": "primary"
+  },
+  "kuder_richardson_1937": {
+    "citation": "Kuder, G. F., & Richardson, M. W. (1937). The theory of the estimation of test reliability. Psychometrika, 2(3), 151-160.",
+    "kind": "primary"
+  },
+  "olsson_1979": {
+    "citation": "Olsson, U. (1979). Maximum likelihood estimation of the polychoric correlation coefficient. Psychometrika, 44(4), 443-460.",
+    "kind": "primary"
+  },
+  "revelle_zinbarg_2009": {
+    "citation": "Revelle, W., & Zinbarg, R. E. (2009). Coefficients alpha, beta, omega, and the glb: Comments on Sijtsma. Psychometrika, 74(1), 145-154.",
+    "kind": "primary"
+  },
+  "rulon_1939": {
+    "citation": "Rulon, P. J. (1939). A simplified procedure for determining the reliability of a test by split-halves. Harvard Educational Review, 9, 99-103.",
+    "kind": "primary"
+  },
+  "schmid_leiman_1957": {
+    "citation": "Schmid, J., & Leiman, J. M. (1957). The development of hierarchical factor solutions. Psychometrika, 22(1), 53-61.",
+    "kind": "primary"
+  },
+  "spearman_1910": {
+    "citation": "Spearman, C. (1910). Correlation calculated from faulty data. British Journal of Psychology, 3(3), 271-295.",
+    "kind": "primary"
+  },
+  "zinbarg_2005": {
+    "citation": "Zinbarg, R. E., Revelle, W., Yovel, I., & Li, W. (2005). Cronbach's alpha, Revelle's beta, and McDonald's omega_h. Psychometrika, 70(1), 123-133.",
+    "kind": "primary"
+  },
+  "zumbo_2007": {
+    "citation": "Zumbo, B. D., Gadermann, A. M., & Zeisser, C. (2007). Ordinal versions of coefficients alpha and theta for Likert rating scales. Journal of Modern Applied Statistical Methods, 6(1), 21-29.",
+    "kind": "primary"
+  }
+}

@@ -1694,5 +1694,88 @@
       "method.C10",
       "concept.contrast_coding"
     ]
+  },
+  {
+    "term": "Omega total",
+    "definition": "Reliability of a unit-weighted sum under a one-factor (congeneric) model: (sum of loadings)^2 divided by the total-score variance (observed or model-implied). Conditional on the model; not evidence of unidimensionality or validity.",
+    "synonyms": [
+      "McDonald's omega",
+      "omega_t"
+    ],
+    "see": [
+      "method.R02"
+    ]
+  },
+  {
+    "term": "Omega hierarchical",
+    "definition": "Share of total-score variance due to the general factor of a hierarchical or bifactor solution; in StatExplore exploratory only (Schmid-Leiman or bifactor rotation).",
+    "synonyms": [
+      "omega_h",
+      "general factor saturation"
+    ],
+    "see": [
+      "method.R03"
+    ]
+  },
+  {
+    "term": "Corrected item-total correlation",
+    "definition": "Correlation of an item with the sum of the other items (the item excluded), on the same respondents as the scale's coefficient.",
+    "synonyms": [
+      "item-rest correlation"
+    ],
+    "see": [
+      "method.R01"
+    ]
+  },
+  {
+    "term": "Spearman-Brown formula",
+    "definition": "Step-up 2r/(1 + r) from the correlation of two equal-length, parallel halves to the reliability of the full test.",
+    "synonyms": [
+      "split-half step-up"
+    ],
+    "see": [
+      "method.R05"
+    ]
+  },
+  {
+    "term": "Polychoric correlation",
+    "definition": "Correlation of two latent normal responses inferred from two ordinal items (tetrachoric for binary items); describes latent responses, not observed scores.",
+    "synonyms": [
+      "tetrachoric correlation"
+    ],
+    "see": [
+      "method.R06"
+    ]
+  },
+  {
+    "term": "Green-Yang reliability",
+    "definition": "Reliability of the observed sum of ordinal item scores implied by a latent one-factor model and its thresholds (categorical omega).",
+    "synonyms": [
+      "categorical omega"
+    ],
+    "see": [
+      "method.R06"
+    ]
+  },
+  {
+    "term": "KR-20",
+    "definition": "Kuder-Richardson coefficient 20: alpha for items scored 0/1. KR-21 additionally assumes equal item difficulty.",
+    "synonyms": [
+      "Kuder-Richardson 20",
+      "KR-21"
+    ],
+    "see": [
+      "method.R07"
+    ]
+  },
+  {
+    "term": "BCa bootstrap interval",
+    "definition": "Bias-corrected and accelerated bootstrap interval: quantiles of the replicate distribution at levels adjusted for median bias (z0) and skewness (jackknife acceleration).",
+    "synonyms": [
+      "bias-corrected accelerated interval"
+    ],
+    "see": [
+      "method.R08"
+    ]
   }
 ]

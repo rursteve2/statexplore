@@ -1,0 +1,268 @@
+{
+  "id": "method.R01",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Cronbach's alpha with item analysis (corrected item-total, alpha if deleted)",
+  "summary": "Raw and standardized alpha with a declared interval, corrected item-total (item-rest) correlations, alpha if an item is deleted on the SAME respondents, inter-item correlations and floor / ceiling counts.",
+  "matrix_ids": [
+    "R01",
+    "R04"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:rel_alpha",
+    "registry:rel_alpha?ci=bca",
+    "registry:rel_alpha?ci=percentile",
+    "registry:rel_alpha?ci=feldt",
+    "registry:rel_alpha?ci=none",
+    "registry:rel_alpha?ci=wald",
+    "registry:rel_alpha?sample_rule=listwise",
+    "registry:rel_alpha?sample_rule=pairwise"
+  ],
+  "options": {
+    "registry:rel_alpha?ci=bca": "Respondent bootstrap (B resamples of whole response vectors, seed recorded, index matrix stored by SHA-256) with the bias-corrected and accelerated (BCa) interval; jackknife acceleration on the same sample. More than 5 % invalid replicates withholds the interval (r08.ci.unstable_bootstrap). With a declared cluster variable whole clusters are resampled.",
+    "registry:rel_alpha?ci=percentile": "Respondent bootstrap percentile interval (quantile type 7 of the valid replicates); same resamples and invalid-replicate rule as BCa.",
+    "registry:rel_alpha?ci=feldt": "Feldt (1965) F interval: assumes essentially tau-equivalent items with normal errors; df n - 1 and (n - 1)(k - 1). Refused with a cluster variable.",
+    "registry:rel_alpha?ci=none": "No interval: only the point estimate is reported.",
+    "registry:rel_alpha?ci=wald": "Refused (r08.ci.unverified_method): a generic Wald interval is not verified for this coefficient.",
+    "registry:rel_alpha?sample_rule=listwise": "Listwise complete cases on every item: every coefficient and every column uses the same respondents; the excluded n is reported.",
+    "registry:rel_alpha?sample_rule=pairwise": "Refused (r01.alpha.pairwise): pairwise-deletion covariances mix different respondents per item pair."
+  },
+  "synonyms": [
+    "Cronbach's alpha",
+    "coefficient alpha",
+    "internal consistency",
+    "corrected item-total correlation",
+    "item-rest correlation",
+    "alpha if item deleted",
+    "item analysis"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability",
+      "describe"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "one_sample"
+    ],
+    "family": "Measurement"
+  },
+  "facts": {
+    "estimand": "Alpha of the unit-weighted sum of k item scores: k/(k-1)[1 - sum of item variances / total-score variance] (listwise sample); standardized alpha k r-bar / (1 + (k - 1) r-bar).",
+    "null": "not applicable: a descriptive reliability coefficient; no test.",
+    "statistic": "not applicable: no test statistic.",
+    "interval": "Bootstrap BCa (default, B = 2000, seed recorded), bootstrap percentile, or the Feldt F interval for raw alpha; Wald is refused."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "When several items are added into one score, how much of the score's variation is shared by the items? Alpha summarises this; the item table shows how each item relates to the rest of the scale."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Raw alpha uses the scores as they are; standardized alpha uses correlations. The item-rest correlation is the correlation of an item with the sum of the OTHER items. 'Alpha if deleted' is alpha without that item on the same people. Negatively worded items must be reversed in the scale's scoring first."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "There is no universal cutoff: how much reliability is enough depends on the use (group comparison or an individual decision), the construct and the population. Reliability is not validity, and a high coefficient does not show that the items are unidimensional. A higher alpha after deleting an item is not a reason to delete it by itself."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Raw alpha = k/(k-1) x (1 - sum s_j^2 / s_X^2). It equals the reliability of the total score only for essentially tau-equivalent items (equal loadings on one factor) with uncorrelated errors; for congeneric items it is a lower bound."
+      },
+      {
+        "id": "sample",
+        "heading": "One sample for every number",
+        "text": "Listwise complete cases on all items. The item-rest correlations and alpha-if-deleted values use exactly the same respondents as alpha. When deleting an item would let MORE respondents in (they only missed that item), those coefficients appear in a separate table labelled 'changed sample (different N)' with the flag r04.if_deleted.changed_sample; they are not comparable with the main table."
+      },
+      {
+        "id": "edge",
+        "heading": "Negative alpha, constant items",
+        "text": "Negative alpha (negative average covariance, often unreversed items) is reported as computed, never set to 0. A constant item makes standardized alpha undefined (r01.alpha.std.constant_item; raw alpha is still shown with a warning) and its item-rest correlation undefined (r04.item_rest.zero_variance). A constant total refuses alpha (r01.alpha.zero_total_variance)."
+      },
+      {
+        "id": "interval",
+        "heading": "Interval",
+        "text": "The default interval resamples whole respondents (bootstrap BCa); the seed and the SHA-256 of the resample index matrix are stored, so the interval can be recomputed exactly. The Feldt interval assumes tau-equivalent items with normal errors."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "There is no universal cutoff: how much reliability is enough depends on the use (group comparison or an individual decision), the construct and the population. Reliability is not validity, and a high coefficient does not show that the items are unidimensional."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "assumptions",
+        "heading": "When alpha equals reliability",
+        "text": "Classical test theory X = T + E. Alpha = reliability under essential tau-equivalence and uncorrelated errors; with unequal loadings it underestimates, with correlated errors (similar wording, method effects) it can overestimate. Use omega total (one-factor model) to drop the equal-loading assumption, and omega hierarchical to ask how much one general factor explains."
+      },
+      {
+        "id": "item_rest",
+        "heading": "Corrected item-total",
+        "text": "The uncorrected item-total correlation includes the item in the total and is inflated, especially with few items; StatExplore reports only the corrected (item-rest) version."
+      },
+      {
+        "id": "bootstrap",
+        "heading": "Bootstrap details",
+        "text": "Replicates in which alpha is undefined (constant total) are counted as invalid, never redrawn, and excluded; more than 5 % invalid replicates withholds the interval (r08.ci.unstable_bootstrap). BCa uses the jackknife acceleration on the same sample (Efron 1987)."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Items Y_1..Y_k, n complete respondents, sample covariance matrix S with entries s_ij, total X = sum_j Y_j, s_X^2 = 1'S1, item correlation matrix R with mean off-diagonal r-bar."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "alpha = k/(k-1) (1 - tr(Sigma) / 1'Sigma 1), estimated by plugging in S (any common divisor cancels). Standardized alpha = k r-bar / (1 + (k - 1) r-bar)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Item-rest r_j = cor(Y_j, X - Y_j). Alpha if deleted: the same formula on the k - 1 remaining columns of the same rows. Feldt: (1 - rho)/(1 - alpha_hat) ~ F(n - 1, (n - 1)(k - 1)), giving [1 - (1 - alpha_hat) F_{1-a/2}, 1 - (1 - alpha_hat) F_{a/2}]."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Sum of item variances {{sum_item_var}}, total variance {{total_var}}: alpha = 4/3 x (1 - {{sum_item_var}} / {{total_var}}) = {{raw_alpha}}; standardized alpha {{std_alpha}}. Item 1 has item-rest r {{item_rest_1}}; alpha without item 1 is {{alpha_drop_1}} on the same 10 respondents."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "10 synthetic respondents x 4 items scored 1-5 (a short nursing workload scale), all positively keyed.",
+    "r_check": "d <- data.frame(i1 = c(4, 3, 5, 2, 4, 3, 5, 2, 4, 3), i2 = c(4, 2, 5, 2, 3, 3, 4, 1, 5, 2),\n  i3 = c(3, 3, 4, 1, 4, 2, 5, 2, 4, 3), i4 = c(5, 3, 4, 2, 3, 4, 4, 1, 3, 3))\nal <- function(X) { k <- ncol(X); k / (k - 1) * (1 - sum(apply(X, 2, var)) / var(rowSums(X))) }\nX <- as.matrix(d); R <- cor(X); rb <- mean(R[upper.tri(R)]); k <- 4\nc(raw_alpha = al(X), std_alpha = k * rb / (1 + (k - 1) * rb),\n  item_rest_1 = cor(X[, 1], rowSums(X) - X[, 1]), alpha_drop_1 = al(X[, -1]),\n  sum_item_var = sum(apply(X, 2, var)), total_var = var(rowSums(X)))",
+    "values": {
+      "raw_alpha": 0.9085328422344997,
+      "std_alpha": 0.912387053041503,
+      "item_rest_1": 0.9631426606617743,
+      "alpha_drop_1": 0.827922077922078,
+      "sum_item_var": 5.766666666666667,
+      "total_var": 18.1
+    },
+    "text": "Raw alpha {{raw_alpha}}, standardized {{std_alpha}}."
+  },
+  "assumptions": [
+    "Items scored in the same direction (negatively keyed items reversed by a declared scoring rule).",
+    "Numeric (interval-like) item scores.",
+    "For alpha = reliability: essentially tau-equivalent items, uncorrelated errors.",
+    "Independent respondents (or a declared cluster variable for the bootstrap)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.R02",
+      "when": "Unequal loadings: omega total under a one-factor model."
+    },
+    {
+      "lesson": "method.R07",
+      "when": "0/1 items: KR-20 (identical to raw alpha) and KR-21."
+    },
+    {
+      "lesson": "method.C52",
+      "when": "The inherited psych::alpha analysis (unchanged output)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Alpha is high, so the items are unidimensional and the scale is valid.",
+      "right": "Alpha describes internal consistency of this total score in this sample; dimensionality and validity need separate evidence.",
+      "why": "Multidimensional item sets can have high alpha."
+    },
+    {
+      "wrong": "Delete every item whose 'alpha if deleted' is higher.",
+      "right": "Inspect such items with content knowledge; any removal is an explicit, confirmed new scale version.",
+      "why": "Mechanical deletion capitalizes on chance and can narrow the construct."
+    },
+    {
+      "wrong": "Compare alpha-if-deleted from a larger sample with alpha from the complete cases.",
+      "right": "Use the same-sample table; the changed-N table is labelled and not comparable.",
+      "why": "Different respondents give different coefficients for reasons unrelated to the item."
+    }
+  ],
+  "limitations": [
+    "Listwise sample only (pairwise refused).",
+    "No automatic reverse-keying or item removal.",
+    "Feldt interval only for raw alpha and without clusters."
+  ],
+  "inputs": [
+    "2 to 60 items with numeric scores; optional cluster variable"
+  ],
+  "outputs": [
+    "Reliability coefficients",
+    "Item statistics",
+    "Inter-item correlations",
+    "Changed-sample table (when item-specific missingness exists)"
+  ],
+  "code": {
+    "method_id": "rel_alpha"
+  },
+  "examples": [
+    "ex.R01"
+  ],
+  "simulations": [
+    "SIM12"
+  ],
+  "exercises": [
+    "exr.R01.numeric",
+    "exr.R01.item_rest"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "k items and n complete respondents",
+      "Reverse-scored items",
+      "Raw alpha with its interval method (bootstrap B and seed, or Feldt)",
+      "Intended use, not a universal threshold"
+    ],
+    "examples": {
+      "apa7": "Internal consistency of the 4-item workload scale was alpha = {{raw_alpha}} (standardized {{std_alpha}}; n = 10 complete cases).",
+      "clinical": "The 4-item workload score had internal consistency alpha = {{raw_alpha}} (standardized {{std_alpha}}) in 10 nurses with complete item data.",
+      "general": "Cronbach's alpha (raw scores, listwise n = 10, k = 4): {{raw_alpha}}; standardized {{std_alpha}}."
+    },
+    "not_to_write": [
+      "'Alpha above .70 shows the scale is reliable and valid.'",
+      "'Alpha proves unidimensionality.'"
+    ]
+  },
+  "valid_cases": [
+    "A 10-item questionnaire subscale with reverse-keyed items rescored beforehand",
+    "Item analysis of a prespecified short form on the same respondents"
+  ],
+  "invalid_cases": [
+    "Pairwise deletion (refused)",
+    "Fewer than 2 items (refused)",
+    "Agreement between raters (different question)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.R01]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v160_rel_alpha.py::test_R01_R04_alpha_item_analysis_tau300_cf_and_psych",
+    "tests/test_v160_rel_alpha.py::test_R04_if_deleted_changed_n_is_separate_and_flagged",
+    "tests/test_v160_rel_teach.py::test_T03_rel_numeric_examples_match_independent_numpy"
+  ],
+  "references": [
+    "cronbach_1951",
+    "cortina_1993",
+    "sijtsma_2009",
+    "feldt_1965",
+    "efron_1987",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-14",
+  "notes": null
+}

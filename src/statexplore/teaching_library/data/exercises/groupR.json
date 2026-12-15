@@ -1,0 +1,244 @@
+[
+  {
+    "id": "exr.R01.numeric",
+    "type": "worked_numeric",
+    "objective": "Compute raw alpha from item and total variances.",
+    "lessons": [
+      "method.R01"
+    ],
+    "mode": "numeric",
+    "prompt": "Four items; the item variances sum to 5.7667 and the variance of the total score is 18.1. Compute raw alpha (three decimals).",
+    "answer": 0.909,
+    "tolerance": 0.0006,
+    "r_check": "d <- cbind(c(4, 3, 5, 2, 4, 3, 5, 2, 4, 3), c(4, 2, 5, 2, 3, 3, 4, 1, 5, 2), c(3, 3, 4, 1, 4, 2, 5, 2, 4, 3), c(5, 3, 4, 2, 3, 4, 4, 1, 3, 3))\nc(answer = round(4 / 3 * (1 - sum(apply(d, 2, var)) / var(rowSums(d))), 3))",
+    "hint": "alpha = k/(k-1) x (1 - sum of item variances / total variance).",
+    "rationale": "4/3 x (1 - 5.7667 / 18.1) = 0.909 (the numeric example's data)."
+  },
+  {
+    "id": "exr.R01.item_rest",
+    "type": "concept_quiz",
+    "objective": "Know what the corrected item-total correlation is.",
+    "lessons": [
+      "method.R01"
+    ],
+    "mode": "choice",
+    "prompt": "What is the corrected item-total (item-rest) correlation of item 3?",
+    "options": [
+      "The correlation of item 3 with the total of ALL items including item 3.",
+      "The correlation of item 3 with the total of the OTHER items, on the same respondents as alpha.",
+      "Alpha after deleting item 3.",
+      "The loading of item 3 on the first factor."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: including the item inflates the correlation (the uncorrected version).",
+      "Correct: item-rest r = cor(x_3, X - x_3), same listwise sample.",
+      "No: that is 'alpha if deleted'.",
+      "No: a loading comes from a factor model."
+    ],
+    "rationale": "StatExplore reports only the corrected (item-rest) correlation on the same sample as alpha."
+  },
+  {
+    "id": "exr.R02.numeric",
+    "type": "worked_numeric",
+    "objective": "Compute omega total from loadings.",
+    "lessons": [
+      "method.R02"
+    ],
+    "mode": "numeric",
+    "prompt": "Standardized one-factor loadings 0.8, 0.7, 0.6, 0.5; the observed sum of the item correlation matrix 1'R1 is 9.06. Compute omega total with the observed denominator (three decimals).",
+    "answer": 0.746,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round(sum(c(.8, .7, .6, .5))^2 / 9.06, 3))",
+    "hint": "(sum of loadings)^2 / 1'R1.",
+    "rationale": "2.6^2 / 9.06 = 0.746."
+  },
+  {
+    "id": "exr.R02.denominator",
+    "type": "concept_quiz",
+    "objective": "Distinguish the two omega denominators.",
+    "lessons": [
+      "method.R02"
+    ],
+    "mode": "choice",
+    "prompt": "When do the observed-denominator and model-implied omega total agree?",
+    "options": [
+      "Always.",
+      "When the one-factor model reproduces the observed total-score variance exactly.",
+      "When alpha is high.",
+      "Never."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: they differ under misfit.",
+      "Correct: then 1'S1 = (sum lambda)^2 + sum psi.",
+      "No: alpha says nothing about model fit.",
+      "No: they agree under exact fit."
+    ],
+    "rationale": "The observed denominator is 1'S1; the model-implied one is (sum lambda)^2 + sum psi."
+  },
+  {
+    "id": "exr.R03.meaning",
+    "type": "concept_quiz",
+    "objective": "Interpret omega hierarchical correctly.",
+    "lessons": [
+      "method.R03"
+    ],
+    "mode": "choice",
+    "prompt": "An exploratory Schmid-Leiman solution gives omega_h = 0.62 and omega total = 0.85. Which statement is correct?",
+    "options": [
+      "The confirmatory bifactor model fits with omega_h = 0.62.",
+      "About 62% of the total-score variance is attributed to the general factor of this exploratory solution; group factors account for much of the rest of the common variance.",
+      "The scale is unidimensional because omega total is high.",
+      "omega_h must equal omega total."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: no CFA was fitted (refused in StatExplore, OWN-160-07).",
+      "Correct: conditional on the exploratory hierarchical solution.",
+      "No: the gap between omega_h and omega_t points the other way.",
+      "No: they are equal only without group factors."
+    ],
+    "rationale": "omega_h = (sum g)^2 / 1'R1 is conditional on the exploratory solution."
+  },
+  {
+    "id": "exr.R05.numeric",
+    "type": "worked_numeric",
+    "objective": "Apply the Spearman-Brown step-up.",
+    "lessons": [
+      "method.R05"
+    ],
+    "mode": "numeric",
+    "prompt": "Two equal-length declared halves correlate r = 0.60. What is the Spearman-Brown split-half reliability (three decimals)?",
+    "answer": 0.75,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = 2 * 0.6 / (1 + 0.6))",
+    "hint": "2r / (1 + r).",
+    "rationale": "2 x 0.6 / 1.6 = 0.75."
+  },
+  {
+    "id": "exr.R05.declared",
+    "type": "spot_mistake",
+    "objective": "Recognise split searching.",
+    "lessons": [
+      "method.R05"
+    ],
+    "mode": "choice",
+    "prompt": "An analyst computes the split-half coefficient for all 35 ways of splitting 8 items into halves and reports the largest one. What is the problem?",
+    "options": [
+      "None: the best split is the most accurate.",
+      "Searching and keeping the maximum capitalizes on chance; declare one split in advance.",
+      "Split-half coefficients cannot exceed alpha.",
+      "Only odd / even splits are valid."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: the maximum over splits is biased upward.",
+      "Correct (StatExplore refuses it: r05.split.search_max).",
+      "No: individual splits can exceed alpha.",
+      "No: any declared split is valid."
+    ],
+    "rationale": "One declared split; the maximum over many splits is an optimistic selection."
+  },
+  {
+    "id": "exr.R07.kr21",
+    "type": "concept_quiz",
+    "objective": "Know KR-21's assumption.",
+    "lessons": [
+      "method.R07"
+    ],
+    "mode": "choice",
+    "prompt": "Item proportions correct range from 0.27 to 0.74. How do KR-20 and KR-21 compare?",
+    "options": [
+      "They are equal.",
+      "KR-21 is lower because it assumes equal item difficulty.",
+      "KR-21 is higher.",
+      "KR-20 is undefined."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No: only with equal difficulties.",
+      "Correct: StatExplore warns (r07.kr21.unequal_difficulty).",
+      "No: KR-21 <= KR-20.",
+      "No: KR-20 equals alpha for 0/1 items."
+    ],
+    "rationale": "KR-21 replaces sum p(1 - p) by its maximum under equal difficulty."
+  },
+  {
+    "id": "exr.R06.latent",
+    "type": "concept_quiz",
+    "objective": "Separate latent and observed-score reliability.",
+    "lessons": [
+      "method.R06"
+    ],
+    "mode": "choice",
+    "prompt": "Which coefficient describes the reliability of the observed sum of 4-category item scores?",
+    "options": [
+      "Ordinal alpha on the polychoric matrix.",
+      "Latent omega from the polychoric one-factor fit.",
+      "Green-Yang categorical omega.",
+      "The largest polychoric correlation."
+    ],
+    "correct": [
+      2
+    ],
+    "feedback": [
+      "No: latent-response scale.",
+      "No: latent-response scale.",
+      "Correct: it maps the latent model to the observed sum via bivariate normal probabilities.",
+      "No: a single correlation is not a reliability of the sum."
+    ],
+    "rationale": "Only Green-Yang omega targets the observed sum score."
+  },
+  {
+    "id": "exr.R07.numeric",
+    "type": "worked_numeric",
+    "objective": "Compute KR-21.",
+    "lessons": [
+      "method.R07"
+    ],
+    "mode": "numeric",
+    "prompt": "A 10-item 0/1 test: total mean M = 6 and population variance 4. Compute KR-21 (three decimals).",
+    "answer": 0.444,
+    "tolerance": 0.0006,
+    "r_check": "c(answer = round(10 / 9 * (1 - 6 * (10 - 6) / (10 * 4)), 3))",
+    "hint": "KR-21 = k/(k-1)(1 - M(k - M)/(k sigma^2)).",
+    "rationale": "10/9 x (1 - 24/40) = 0.444."
+  },
+  {
+    "id": "exr.R08.paired",
+    "type": "spot_mistake",
+    "objective": "Recognise a non-paired reliability comparison.",
+    "lessons": [
+      "method.R08"
+    ],
+    "mode": "choice",
+    "prompt": "A report compares alpha of the long form in 2023 nurses with alpha of the short form in 2025 nurses and calls the difference a paired bootstrap result. What is wrong?",
+    "options": [
+      "Nothing.",
+      "The samples differ, so it is not a paired comparison; compare both forms on the same respondents or label it descriptive.",
+      "Alpha cannot be bootstrapped.",
+      "Only the Feldt interval can be used."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": [
+      "No.",
+      "Correct (StatExplore refuses it: r08.compare.different_samples).",
+      "No: the respondent bootstrap is the default.",
+      "No."
+    ],
+    "rationale": "Paired comparisons need identical respondents."
+  }
+]
