@@ -1107,7 +1107,7 @@ def _plot_lines(ds: Dataset, m: MB.StructuredModel, o: StructOptions) -> list[st
          "    cp$lo <- cp$mode - 1.96 * cp$cond_sd; cp$hi <- cp$mode + 1.96 * cp$cond_sd",
          "    cp$level <- stats::reorder(paste(cp$block_id, cp$level), cp$mode)",
          "    g <- ggplot2::ggplot(cp, ggplot2::aes(x = mode, y = level)) + ggplot2::geom_point(size = 0.8) +",
-         "      ggplot2::geom_errorbarh(ggplot2::aes(xmin = lo, xmax = hi), height = 0) +",
+         "      ggplot2::geom_linerange(ggplot2::aes(xmin = lo, xmax = hi)) +",
          "      ggplot2::facet_wrap(~ block_id + effect, scales = \"free\") + ggplot2::geom_vline(xintercept = 0, linetype = 2) +",
          "      ggplot2::labs(x = \"conditional mode (link scale) +/- 1.96 conditional SD\", y = NULL,",
          "        title = \"Random-effect modes by block\") + ggplot2::theme_bw() +",

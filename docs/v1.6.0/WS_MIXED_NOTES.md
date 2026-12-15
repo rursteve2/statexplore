@@ -89,7 +89,7 @@ Refusal ids are declared in `extensions/ws_mixed.py`; ids `l09.alias`, `l09.l2_v
 | L10 | DONE (parametric-bootstrap PI and GLMMadaptive marginal_coefs not implemented: full PI refused) | test_v160_mixed_pred.py (Gaussian algebra, Poisson lognormal mean, probit closed form, VPC Gaussian/crossed/latent/Poisson obs, refusals) | |
 | L11 | PARTIAL (VERIFY) | test_v160_mixed_compare.py (LRT ML refits, chi-bar + MC Type I R = 2000: rejection 0.038, MCSE 0.0049; PB counts; refusals); KR vs native pbkrtest | profile and bootMer CIs not implemented |
 | L12 | DONE | test_v160_mixed_glmm.py::test_L12_*, test_v160_mixed_pred.py::test_L12_* (influence vs independent refits, plot data) | |
-| T01-T04 | see teaching section | | |
+| T01-T04 | DONE (with integrator items) | test_v160_mixed_teach.py (37), test_v160_mixed_educode.py (13) | see Teaching section |
 
 ## Files touched outside the new modules (merge risk)
 
@@ -120,3 +120,29 @@ Refusal ids are declared in `extensions/ws_mixed.py`; ids `l09.alias`, `l09.l2_v
 - Not implemented (stay refused / absent, visible): parametric-bootstrap prediction intervals (L10), GLMMadaptive
   `marginal_coefs` (own quadrature used instead), profile / bootMer CIs (L11), Johnson-Neyman (L09), crossed GLMM MC
   recovery study (L04 crossed / L05 binary crossed are fitted but unverified beyond smoke).
+
+## Teaching (T01-T04)
+
+- T02 SIM14 random intercept / slope trajectories and covariance (`teaching_library/sim_mixed.py`): closed-form
+  Var(y | t) = tau00 + 2 t tau01 + t^2 tau11 + sigma^2 and VPC(t) checked against PF127 native R at 1e-10, seed replay,
+  draw-order reconstruction, MC means within 4.5 MCSE, boundaries (zero slope SD, correlation +/-1, one occasion, zero
+  intercept SD, centred origin), refused controls, reset and cancel.
+- T01 lessons `method.L02.json` (structured LMM) and `method.L04.json` (GLMM), four levels; numbers checked in native R.
+- T03 worked examples ex.L02 (workspace surface) / ex.L04 (registry surface `mixed_structured`), 11 exercises with
+  independent answer keys, 8 glossary terms, 6 references. PF127_mixed_teaching fixture (generator, seed, native R
+  reference). Worked-example tier PAR rel 1e-4 (an initially intended 1e-5 was replaced BEFORE the app comparison after
+  the reference run; disclosed in the PF127 README).
+- T04 `export/edu_code_routes/mixed_struct.py`: route `mixed_structured` EXACT_EQUIVALENT for lmer (Satterthwaite / KR
+  / z), glmer (Laplace, scalar AGHQ, probit, trials), glmer.nb, GLMMadaptive (Poisson RS, NB2, Gamma start), clmm -
+  verified in a fresh `--vanilla` Rscript with difference 0 at 17 digits (12 cases); includes the convergence controls
+  and the app's grouping columns. `mixed_struct_compare` NOT_AVAILABLE (full reproduction code). Predictions / VPC /
+  diagnostics not in the concise code (listed as omitted).
+- Integrator items: (1) inherited `test_v150_teach_examples.py::test_T06_dataset_generator_is_byte_pinned[ds.falls_wards|
+  ds.pain_wards_long]` and `::test_T06_shipped_expected_equals_native_R_reference` look only in V15-PF14 (same as rel)
+  - superseded-test disposition needed; (2) `teaching_library/render.py routes_for_result` needs a `mixed_structured`
+  mapping for "Learn about this"; (3) `unsupported.advanced_multilevel.json` still says crossed effects / count GLMMs are
+  unavailable - versioned update + read-time notice; (4) `simulate.py` hook block duplicates rel's identical block (keep
+  one); manifest.json to regenerate at merge; (5) `writer.TESTED` lacks a GLMMadaptive version; (6) teaching route
+  prefix `mixedstruct:` reserved for E.
+- Fixed after the teaching report: the caterpillar plot used ggplot2's deprecated `geom_errorbarh` (an R warning
+  downgraded results to WARNING); now `geom_linerange`.
