@@ -1319,3 +1319,6 @@ ping owner for idle perf window; 2–3 agents at a time. Workstreams A–K in wo
 - [ ] (J/integrator) v1.6.0 worked-example registry + fixture (T06 test fails for every new registry key; V15-PF14 immutable); update method.C52 / unsupported.reliability_efa texts
 - [ ] SIM id allocation across workstreams (B SIM12, C SIM13)
 - [ ] A06 MC-A06-FULL result (E:\sx_v160_work\agree\mc_full\full_a06.csv, ETA ~22:30) -> keep or typed refusal (OWN-160-09)
+- [ ] (owner batch) P02 GEE null Type I 0.071 (3.05 MCSE, REVIEW_REQUIRED; sandwich small-sample, decisions = native geepack)
+- [ ] (flake watch) GUI teaching selection crashed once under load (pw1), passed on rerun (pw2 1239 passed); infra2 saw a discovery-tooltip timeout too
+- [ ] (roster) power ids p06.excess_failures/partial_result/resume_mismatch/too_many_processes, p03.capacity_exceeded, p01.known_cov_family; test_v160_power_teach glossary "last 7 terms" assumption -> lookup by term
