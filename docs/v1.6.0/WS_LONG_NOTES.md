@@ -87,10 +87,9 @@ random asymptote) differs from LB by 0.026 log-lik units on PF116 asymp: the rou
 | L08.nonlinear.ssasymp / sslogis | DONE (ML); REML REFUSED-with-reason (OWN-160-09) | ::test_L08_nonlinear_vs_independent_lindstrom_bates[N1,N2]; refusal test |
 | L08.refuse.* (ar1_irregular, us_sparse, unidentified_combo, nonlinear_generic, duplicate_time) | DONE | test_v160_long_refusals.py |
 | L09 | E's contrasts reused; level-2 constancy check added here | - |
-| T01-T04, SIM16 | see Teaching section | - |
+| T01-T04, SIM16 | DONE | see Teaching section |
 
-Tests (one pytest at a time): `tests/test_v160_long_fit.py` 32 passed, `tests/test_v160_long_refusals.py` 32 passed,
-`tests/test_v160_long_gui.py` 4 passed.
+Tests: see the final run at the end (132 passed across the five long test files + hooks).
 
 ## Oracles and fixtures
 
@@ -158,4 +157,29 @@ registered via VIZ_ADAPTERS. Analysis Builder spec `mixed_longitudinal` (growth 
 
 ## Teaching (T01-T04)
 
-(filled in after the teaching sub-task completes)
+- T02 SIM16 within / between effects with sign reversal (`teaching_library/sim_long.py`, registered at the end of
+  `simulate.py`, SIM_IDS hook): closed forms (within beta_w; slope of the person means (beta_b s_b^2 + beta_w s_w^2/m) /
+  (s_b^2 + s_w^2/m); pooled (beta_w s_w^2 + beta_b s_b^2)/(s_w^2 + s_b^2), contextual beta_b - beta_w) checked against
+  native R for 6 settings at 1e-10 (PF127_long_teaching/sim16_reference.R); documented draw order rebuilt exactly; MC
+  within and person-mean slopes within 4.5 MCSE; the pooled slope is shown as a large-sample value only (biased in
+  finite samples, ~7 MCSE). Boundaries and parameter-dependent notes (sign reversal, s_b = 0, beta_w = beta_b, small m).
+- T01 lessons `method.L06/L07/L08.json` (four levels), routes `long:*` (TEACHING_ROUTES hook) and
+  `registry:mixed_longitudinal?*`; 14 exercises (`exercises/groupLONG.json`) with independently checked answers,
+  7 references, 12 glossary terms (append-only, bytes / CRLF kept), manifest regenerated (186 files).
+- T03 worked examples ex.W06 (within-between with opposite signs), ex.W07 (piecewise recovery, Analysis Builder
+  `mixed_longitudinal`), ex.W08 (AR(1) residuals via mmrm, Analysis Builder) - named ex.W* because E's test selects every
+  `ex.L*` example; PF127_long_teaching keeps the ex.L* keys (README). Production route vs native R, rel 1e-4.
+  ex.W06 needs the D04 derivation first: `run_example` is wrapped at the end of `examples.py`.
+- T04 `export/edu_code_routes/long_struct.py` (EDU_CODE_ROUTES hook): route `mixed_longitudinal` EXACT_EQUIVALENT,
+  15 cases (lmer growth / spline KR / within-between, glmer Mundlak, mmrm ar1 / us KR / csh ML / toep / sp_exp, nlme gls
+  varIdent, lme RI+AR1, lme RS+CAR1, nlme SSasymp / SSlogis) identical at 17 digits in a fresh --vanilla Rscript;
+  curve / derivative tables and plots listed as omitted from the concise code.
+- Bug found by T04 and fixed: nlme::lme with a growth-basis random slope (functions in the random formula are not
+  found by nlme) - slopes now enter as prepared columns.
+- Tests: `tests/test_v160_long_teach.py`, `tests/test_v160_long_educode.py`. Pre-existing failures in inherited
+  teaching tests (not caused here; integrator ruling needed as for E): `test_v150_teach_examples.py::
+  test_T06_dataset_generator_is_byte_pinned[...]` (looks only in the v1.5 fixture folder; the 3 new datasets fail the
+  same way), `::test_T06_shipped_expected_equals_native_R_reference` (any v1.6.0 example addition),
+  `::test_T06_every_registry_analysis_has_a_worked_example` (10 agreement keys).
+
+Final run (one pytest): test_v160_long_fit / _refusals / _gui / _teach / _educode + test_v160_infra_hooks: 132 passed.
