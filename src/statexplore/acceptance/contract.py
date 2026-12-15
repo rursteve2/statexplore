@@ -372,7 +372,9 @@ REAL_DISPLAY_CASES = ["N1"]
 # 3a05b2a6056388061627f5934133469e2e1123a7ce4f3f7c15bbd3a13f6e06ca. RE-DERIVE (tests/test_v150_kit.py) whenever the library changes
 # before the freeze (workstreams G / I / V add lessons).
 # round 2 (G / I / V merged, 2026-12-15): re-derived again; the round-1 v1.6 pin was 12006e9083688bf33fbc5ee7bb456ecbdb4d1b20365b1c468b5822921709dbb9
-TEACHING_LIBRARY_MANIFEST = "0b74b935768c29c5e600bda065e563163a6a2037b6e02f51557df578142b6c4d"   # file_digest(manifest.json)
+# freeze (2026-12-15, after ifix3 / prefreeze lesson changes): re-derived again; the round-2 pin was
+# 0b74b935768c29c5e600bda065e563163a6a2037b6e02f51557df578142b6c4d
+TEACHING_LIBRARY_MANIFEST = "84c3c78cc8ed874ce70c9a7d8e0aeb3593ac1395522e4a75f217386eb0e2ae5d"   # file_digest(manifest.json)
 SIM_REPLAY_SHA256 = "a5faf641b2ce252df7257ff1d4036f09dd674a12c2f038d68beb1afc2d119717"   # cases_v150.sim_digest()
 # which pinned fixtures each case consumes (explicit policy): a run verifies and stages exactly the union for the
 # requested cases - all ten for a full run - and a case can only open a fixture that was verified and staged
