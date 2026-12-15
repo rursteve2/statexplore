@@ -89,6 +89,8 @@ def pooled_result(record: dict[str, Any], s: Any, spec: Any, ds: Any, edu: dict[
         disp = records.display(sealed)
     status = _STATUS.get(sealed.get("status"), Status.FAILED)
     msgs = [m for m in [sealed.get("message", "")] if m] + list(disp.get("refusals") or []) + list(disp.get("notes") or [])
+    # v1.6.0 I01: the PMM guidance recorded with the set's plan (rationale entries), reported with the pooled result
+    msgs += [str(t) for k, t in (s.manifest.get("plan_rationale") or []) if str(k).startswith("pmm_guidance:")]
     if sealed.get("capability_id") and status in (Status.INVALID, Status.FAILED) and sealed.get("message"):
         msgs[0] = f"{sealed['message']} [{sealed['capability_id']}]"
     route = sealed.get("route_id") or "refused"

@@ -355,6 +355,11 @@ class MissingDataPage(QWidget):
         self.passive_edit.setPlaceholderText("optional passive variables: bmi = w / h^2; ...")
         self.passive_edit.setAccessibleName("Passive variables")
         f.addRow("Passive variables", self.passive_edit)
+        # v1.6.0 I01: the substantive analysis terms the imputation model must stay compatible with (PMM guidance)
+        self.subst_edit = QLineEdit()
+        self.subst_edit.setPlaceholderText("optional analysis terms to keep compatible: x*g; x^2")
+        self.subst_edit.setAccessibleName("Substantive analysis terms (interactions / squares)")
+        f.addRow("Analysis terms", self.subst_edit)
         self.seed = QSpinBox()
         self.seed.setRange(1, 2147483647)
         self.seed.setValue(20261211)
@@ -434,6 +439,16 @@ class MissingDataPage(QWidget):
         g.addRow(ar)
         self.plan_note = RefusalNote("Imputation plan")
         g.addRow(self.plan_note)
+        # v1.6.0 I01: an explicit norm alternative of the PMM targets (a new plan: confirm and run it separately)
+        nr = QHBoxLayout()
+        self.norm_btn = _button("Make the norm alternative plan (PMM comparison)…")
+        self.norm_btn.clicked.connect(self.make_norm_alternative)
+        nr.addWidget(self.norm_btn)
+        nr.addStretch(1)
+        g.addRow(nr)
+        self.norm_note = RefusalNote("Make the norm alternative plan")
+        g.addRow(self.norm_note)
+        self.guidance = None
         v.addWidget(adj)
         self.plan_view = _browser("Exact plan, rationale, flags and estimate")
         self.plan_view.setMinimumHeight(300)
@@ -572,6 +587,18 @@ class MissingDataPage(QWidget):
         v.addWidget(xt)
         self.extend_note = RefusalNote("Add imputations")
         v.addWidget(self.extend_note)
+        # v1.6.0 I01: side-by-side imputed values of the selected set and another set (e.g. pmm vs norm alternative)
+        cb = QGroupBox("Compare imputed values with another set (e.g. the norm alternative of a PMM plan)")
+        cl = QHBoxLayout(cb)
+        self.cmp_set = QComboBox()
+        self.cmp_set.setAccessibleName("Set to compare imputed values with")
+        self.cmp_btn = _button("Compare imputed values")
+        self.cmp_btn.clicked.connect(self.compare_imputed)
+        cl.addWidget(self.cmp_set, 1)
+        cl.addWidget(self.cmp_btn)
+        v.addWidget(cb)
+        self.cmp_note = RefusalNote("Compare imputed values")
+        v.addWidget(self.cmp_note)
         de = QGroupBox("Delete")
         dl = QFormLayout(de)
         self.delete_confirm = QCheckBox("Confirm deletion: dependent results stay viewable; their replay becomes "
@@ -1073,6 +1100,19 @@ class MissingDataPage(QWidget):
             hard = None
         except MIRefusal as e:
             self.flags, hard = [], e
+        self.guidance = None
+        if hard is None:            # v1.6.0 I01: PMM guidance (rationale only: the plan identity is unchanged)
+            from ...mi import pmm_guidance as PG
+
+            self.recommend_note.allow(key="terms")
+            try:
+                self.plan, self.guidance = PG.with_guidance(plan, self.view, self._substantive_terms())
+            except ValueError as e:
+                self.guidance = None
+                self.recommend_note.refuse("mi.view.unknown_variable", f"Analysis terms: {e} (no PMM guidance "
+                                           "computed)", key="terms")
+            except (MIRefusal, KeyError):
+                self.guidance = None
         self.hard = hard
         self._fill_plan_editors(plan)
         self._render_plan(hard)
@@ -1230,6 +1270,25 @@ class MissingDataPage(QWidget):
                                 "Flags (blocking flags must be resolved before a run)"))
         else:
             parts.append(_p("No flags."))
+        g = self.guidance
+        if g and g.get("targets"):
+            rows = []
+            for d in g["targets"]:
+                if d.get("status") != "ok":
+                    rows.append([d["target"], d.get("status", ""), "", "", "", "", d.get("note", "")])
+                    continue
+                rows.append([d["target"], _f(d["n_evaluable"], "count") + " / " + _f(d["n_missing"], "count"),
+                             _f(d["beyond_range"], "probability"), _f(d["outer_tails"], "probability"),
+                             "-" if d.get("std_mean_difference") is None else _f(d["std_mean_difference"]),
+                             ", ".join(x["term"] for x in d.get("interaction_terms") or []) or "-",
+                             ("tail risk; " if d.get("tail_flag") else "")
+                             + ("interaction / nonlinear term" if d.get("interaction_terms") else "")])
+            parts.append(_table(["PMM target", "evaluable / missing rows", "beyond observed predicted range",
+                                 "outer 5 % tails (about 0.10 expected)", "standardized mean difference",
+                                 "analysis terms", "risk"], rows, "PMM guidance (I01)"))
+            for fl in g.get("flags") or []:
+                parts.append(_p(f"Warning [{fl.capability_id}] {fl.variable}: {fl.reason}"))
+            parts.append(_p(g["note"]))
         rat = list(p.rationale)
         if rat:
             parts.append(_table(["choice", "rationale"], [[k, t] for k, t in rat], "Rationale of the recommendation"))
@@ -1281,6 +1340,37 @@ class MissingDataPage(QWidget):
         else:
             self.confirm_btn.setEnabled(not busy)
             self.plan_note.allow(self.confirm_btn)
+
+    def _substantive_terms(self) -> list[str]:
+        """Declared analysis terms 'x*g; x^2' (variable names of the frozen view only)."""
+        txt = self.subst_edit.text().strip() if hasattr(self, "subst_edit") else ""
+        out = []
+        for part in [p.strip() for p in txt.split(";") if p.strip()]:
+            names = [x for x in part.replace(" ", "").replace(":", "*").replace("^2", "").split("*") if x]
+            unknown = [x for x in names if self.view is None or x not in self.view.names]
+            if unknown:
+                raise ValueError(f"unknown variable(s) in analysis term {part!r}: {', '.join(unknown)}")
+            out.append(part)
+        return out
+
+    def make_norm_alternative(self) -> None:
+        """I01: a NEW plan with norm for the PMM targets (recorded overrides; unconfirmed; run as its own set)."""
+        from ...mi import pmm_guidance as PG
+        from ...mi.capabilities import MIRefusal
+
+        if self.plan is None or not self._view_current():
+            self.norm_note.refuse("UI-MI-PMM-NO-PLAN", "Recommend a plan with a PMM target first.", self.norm_btn)
+            return
+        try:
+            alt = PG.norm_alternative(self.plan)
+        except MIRefusal as e:
+            self.norm_note.refuse(e.capability_id, f"{e.reason} {e.detail}".strip(), self.norm_btn)
+            return
+        self.norm_note.allow(self.norm_btn)
+        self._set_plan(alt)
+        self.status.setText("norm alternative plan shown (not confirmed): the PMM targets are imputed by norm in this "
+                            "NEW plan. Confirm and run it as a separate set, then compare the pooled results in the "
+                            "Sensitivity tab. Your original plan is unchanged in its set.")
 
     def use_smaller(self) -> None:
         """Budget refusal: the user explicitly chooses the smaller alternative plan (recorded as an override); it is
@@ -1577,7 +1667,7 @@ class MissingDataPage(QWidget):
 
     def _fill_set_combos(self) -> None:
         ps = self._project_sets()
-        for combo in (self.pool_set, self.alt_set):
+        for combo in (self.pool_set, self.alt_set, self.cmp_set):
             keep = combo.currentData()
             combo.blockSignals(True)
             combo.clear()
@@ -1651,6 +1741,39 @@ class MissingDataPage(QWidget):
                                     (f"{len(deps)} stored result(s) depend on this set: confirm the deletion above "
                                      "(they stay viewable; their replay becomes unavailable)." if deps else
                                      "Tick the confirmation above to delete this set."), self.delete_btn)
+
+    def compare_imputed(self) -> None:
+        """I01: descriptive side-by-side summary of imputed values (selected set vs the chosen set)."""
+        from ...mi import pmm_guidance as PG
+        from ...mi.capabilities import MIRefusal
+
+        ps = self._project_sets()
+        a_id, b_id = self._selected_set_id(), self.cmp_set.currentData()
+        if ps is None or not a_id or not b_id or a_id == b_id:
+            self.cmp_note.refuse("UI-MI-NO-SET", "Select a set in the table and a different set to compare with.",
+                                 self.cmp_btn)
+            return
+        try:
+            out = PG.compare_sets(ps.get(a_id, self.limits), ps.get(b_id, self.limits))
+        except MIRefusal as e:
+            self.cmp_note.refuse(e.capability_id, f"{e.reason} {e.detail}".strip(), self.cmp_btn)
+            return
+        except Exception:  # noqa: BLE001
+            self.cmp_note.refuse("mi.store.integrity", "A set cannot be read (integrity check failed).", self.cmp_btn)
+            return
+        self.cmp_note.allow(self.cmp_btn)
+        rows = []
+        for r in out["rows"]:
+            for lab, sid in (("a", a_id), ("b", b_id)):
+                x = r[lab]
+                rows.append([r["variable"], sid[:12], x["method"] or "-", _f(x["n_imputed"], "count"),
+                             "-" if x["mean"] is None else _f(x["mean"]), "-" if x["sd"] is None else _f(x["sd"]),
+                             "-" if x["outside_observed_range"] is None else _f(x["outside_observed_range"],
+                                                                                "probability"),
+                             "-" if x["observed_mean"] is None else _f(x["observed_mean"])])
+        self.set_info.setHtml(_table(["variable", "set", "method", "imputed values (all imputations)", "mean", "SD",
+                                      "share outside observed range", "observed mean"], rows,
+                                     "Imputed values compared (descriptive)") + _p(out["note"]))
 
     def extend_set(self) -> None:
         """M05: add imputations on the next unused streams (engine.extend): a NEW set, parent imputations unchanged."""
