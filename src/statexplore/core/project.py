@@ -30,6 +30,12 @@ PROJECT_VERSION = 2     # 2 = v1.1: measurement review fields, analysis treatmen
 # table). Format 3 is written ONLY when sets exist, so every other project stays format 2 byte-compatible; an older
 # StatExplore refuses a format-3 file ("newer version") instead of silently dropping its sets on its next save.
 PROJECT_VERSION_MI = 3
+# v1.6.0 (D01-D04): a project whose dataset holds derived-variable lineage, scale definitions or reshape provenance is
+# written as format 4 (additive meta key "v160"). Format 4 is written ONLY when such content exists, so every other
+# project keeps format 2 / 3 byte-compatible; v1.5.x refuses a format-4 file ("newer version") instead of dropping the
+# lineage on its next save. Overwriting an older file keeps a `.v<old>-backup` copy first (save()).
+PROJECT_VERSION_V160 = 4
+V160_SCHEMA = "sx-project-v160/1"
 
 _DDL = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -130,6 +136,8 @@ class Project:
 
     def format_version(self) -> int:
         """The format this project is written in: 3 when it holds imputation sets, else 2 (unchanged)."""
+        if v160_payload(self.dataset) is not None:
+            return PROJECT_VERSION_V160
         return PROJECT_VERSION_MI if len(getattr(self, "imputation_sets", ())) else PROJECT_VERSION
 
     def add_result(self, result: AnalysisResult, artifacts: dict[str, bytes] | None = None) -> None:
@@ -253,7 +261,7 @@ class Project:
                 "typed_results": sum(1 for rid in self.typed if rid in ids), "searches": len(self.searches),
                 "artifacts": len(self.artifacts), "changes": len(self.dataset.changes),
                 "data_rows": len(self.dataset.raw)}
-            if version == PROJECT_VERSION_MI:
+            if len(self.imputation_sets):          # format 3, or format 4 with sets
                 expect["imputation_sets"] = len(self.imputation_sets)
             persistence.validate_written(Path(tmp), expect, PROJECT_FORMAT, version)
             copy = persistence.copy_backup(path, backups) if backups and not as_copy else None
@@ -285,6 +293,9 @@ class Project:
             "holdout": ds.holdout.to_dict() if ds.holdout else None,
             "settings": self.settings,
         }
+        extra = v160_payload(ds)
+        if extra is not None:
+            meta["v160"] = extra
         con.executemany("INSERT INTO meta VALUES (?, ?)", [(k, json.dumps(v)) for k, v in meta.items()])
         con.executemany(
             "INSERT INTO variables VALUES (?, ?, ?)",
@@ -330,7 +341,7 @@ class Project:
             meta = {k: json.loads(v) for k, v in con.execute("SELECT key, value FROM meta")}
             if meta.get("format") != PROJECT_FORMAT:
                 raise ProjectError("Not a StatExplore project file.")
-            if meta.get("version", 0) > PROJECT_VERSION_MI:
+            if meta.get("version", 0) > PROJECT_VERSION_V160:
                 raise ProjectError("Project was saved by a newer StatExplore version.")
             variables = [VariableMeta.from_dict(json.loads(m)) for (m,) in
                          con.execute("SELECT meta FROM variables ORDER BY position")]
@@ -348,6 +359,7 @@ class Project:
                 ds.restore_holdout(HoldoutSpec(**meta["holdout"]))
             ds.changes = [Change(**json.loads(c)) for (c,) in
                           con.execute("SELECT change FROM changes ORDER BY seq")]
+            restore_v160(ds, meta.get("v160"))
             project = cls(ds)
             try:
                 project.results = [AnalysisResult.from_dict(json.loads(r)) for (r,) in
@@ -373,6 +385,37 @@ class Project:
         project.path = path
         project.loaded_version = int(meta.get("version", 1))
         return project
+
+
+def v160_payload(ds: Dataset) -> dict[str, Any] | None:
+    """The v1.6.0 dataset content (lineage, scale definitions, reshape provenance), or None when there is none."""
+    lin = getattr(ds, "lineage", None)
+    scales = getattr(ds, "scales", None) or {}
+    prov = getattr(ds, "provenance", None) or []
+    if not lin and not scales and not prov:
+        return None
+    return {"schema": V160_SCHEMA, "lineage": lin.to_payload() if lin else None,
+            "scales": {k: [d.to_dict() for d in v] for k, v in scales.items()}, "provenance": list(prov)}
+
+
+def restore_v160(ds: Dataset, payload: Any) -> None:
+    """Read the v1.6.0 content of a format-4 file; a payload this version cannot read refuses the whole project
+    (never strips it)."""
+    if payload is None:
+        return
+    from .lineage import Lineage, LineageError
+    from .derive import DeriveError
+    from .scoring import ScaleDefinition
+
+    if not isinstance(payload, dict) or payload.get("schema") != V160_SCHEMA:
+        raise ProjectError("Project holds v1.6 data of a newer layout this version cannot read.")
+    try:
+        if payload.get("lineage") is not None:
+            ds.lineage = Lineage.from_payload(payload["lineage"])
+        ds.scales = {k: [ScaleDefinition.from_dict(d) for d in v] for k, v in (payload.get("scales") or {}).items()}
+    except (LineageError, DeriveError) as e:
+        raise ProjectError(f"Project holds v1.6 data this version cannot read: {e}") from None
+    ds.provenance = list(payload.get("provenance") or [])
 
 
 # discovery rows: nested fields kept as JSON text inside the parquet (v1.2 tests / inter; v1.3.2 identity, diagnostics)

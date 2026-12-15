@@ -12,8 +12,14 @@ COEF_TABLES = ("Coefficients", "Fixed effects", "Survey-weighted coefficients", 
 EST_COLS = ("estimate", "B", "log_odds", "gaussian_B")
 
 
-def _p(p: float) -> str:
-    return "p < .001" if p < 0.001 else f"p = {p:.3f}".replace("0.", ".", 1)
+def _p(p: float, alpha: float | None = None) -> str:
+    """v1.6.0 X01 (INT-151-08): the report-profile APA phrase (core.numfmt.p_apa). It equals the inherited
+    'p = .xxx' / 'p < .001' text whenever that text is honest, and adds digits only when the 3-decimal text would sit
+    on or across the user's alpha or a conventional level (p = .0499996 was 'p = .050'). Stored interpretations of
+    earlier results are never rewritten (analysis.read_time_notices)."""
+    from ..core import numfmt
+
+    return numfmt.p_apa(p, alpha=alpha)
 
 
 def _num(x: Any) -> float | None:
@@ -96,7 +102,7 @@ def _brief(result: AnalysisResult, alpha: float = 0.05, terms: Iterable[str] | N
                                      "context)." % v)
         cells = _residual_line(result)
         return (f"Tested whether the two categorical variables are associated: {'statistically significant' if p < alpha else 'not statistically significant'} "
-                f"({_p(p)}).{size}{' ' + cells if cells else ''} {_limitation(result)}")
+                f"({_p(p, alpha)}).{size}{' ' + cells if cells else ''} {_limitation(result)}")
     t = _table(result, COEF_TABLES)
     if t is None:
         return ""
@@ -139,7 +145,7 @@ def _brief(result: AnalysisResult, alpha: float = 0.05, terms: Iterable[str] | N
     # without a verified structure no interaction claim is made either way
     cond = (" " + INTERACTION_NOTE if structure.has_interaction else "") if structure.verified else \
         " " + UNVERIFIED_STRUCTURE_NOTE
-    return f"{lead}: {term} — {sig} ({_p(p)}; {effect}).{cond} {_limitation(result)}"
+    return f"{lead}: {term} — {sig} ({_p(p, alpha)}; {effect}).{cond} {_limitation(result)}"
 
 
 LINEAR_KINDS = ("lm", "lm_robust")

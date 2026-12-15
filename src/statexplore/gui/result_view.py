@@ -314,7 +314,7 @@ def build_html(doc: QTextDocument,result: AnalysisResult, artifacts: dict[str, b
         # B3-MAN-01 / F140-OD-02: read-time disclosures for stored records; the stored record is unchanged
         for note in stored_interpretation_notes(result):
             parts.append(f"<p style='color:#8d6e00'><b>{html.escape(note)}</b></p>")
-    from ..mi.results import read_time_notices
+    from ..analysis.read_time_notices import notices as read_time_notices   # v1.6.0 X01 aggregator
 
     for note in read_time_notices(result):   # SX151-MI-D7: read-time notice; the stored record is unchanged
         parts.append(f"<p style='color:#8d6e00'><b>{html.escape(note)}</b></p>")

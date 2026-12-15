@@ -86,10 +86,16 @@ class ReshapeSpec:
     time_values: list[Any]                       # one value per occasion
     time_name: str = "time"
     keep: list[str] | None = None                # time-constant variables to carry (default: all others)
+    # v1.6.0 D03: structurally absent cells [id, time value] (no long row is created for them; a missing value keeps
+    # its row) and the explicit time coding, both recorded in the provenance
+    absent: list[list[Any]] | None = None
+    time_coding: dict[str, Any] | None = None
 
 
 def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
     """Return a NEW dataset in long format; the source dataset is untouched."""
+    if not spec.time_values:     # v1.6.0 D03: the schedule is declared, never taken from the column / row order
+        _refuse("d03.time.row_order_inferred")
     k = len(spec.time_values)
     if k < 2:
         raise ValueError("At least two occasions are needed.")
@@ -114,6 +120,14 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
         b["_order"] = np.arange(len(raw))
         blocks.append(b)
     long = pd.concat(blocks, ignore_index=True).sort_values(["_order", spec.time_name], kind="stable")
+    if spec.absent:
+        drop = {(_lv(a[0]), _lv(a[1])) for a in spec.absent}
+        gone = long.apply(lambda r: (_lv(r[id_name]), _lv(r[spec.time_name])) in drop, axis=1)
+        if int(gone.sum()) != len(drop):
+            _refuse("d03.reshape.invalid_spec", "a declared absent cell does not match one (id, time) cell")
+        if long.loc[gone, list(spec.measures)].notna().any(axis=None):
+            _refuse("d03.reshape.invalid_spec", "a cell declared structurally absent holds a value")
+        long = long[~gone]
     long = long.drop(columns="_order").reset_index(drop=True)
     variables: list[VariableMeta] = []
     for i, name in enumerate(long.columns):
@@ -139,4 +153,266 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
         sha256=ds.source.sha256, size_bytes=ds.source.size_bytes,
         imported_at=_dt.datetime.now().isoformat(timespec="seconds"),
     )
-    return Dataset(long, variables, source)
+    new = Dataset(long, variables, source)
+    new.provenance = list(getattr(ds, "provenance", [])) + [{
+        "schema": RESHAPE_SCHEMA, "op": "wide_to_long", "id_var": spec.id_var, "measures": spec.measures,
+        "time_values": spec.time_values, "time_name": spec.time_name, "keep": keep,
+        "absent": [list(a) for a in spec.absent or []], "time_coding": spec.time_coding,
+        "n_source_rows": int(len(raw)), "created": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")}]
+    return new
+
+
+# ---- v1.6.0 D03: explicit time coding, long -> wide, reversible reshape with provenance -------------------------------
+
+RESHAPE_SCHEMA = "sx-reshape/1"
+TIME_KINDS = ("numeric", "datetime", "ordered_visit", "occasion_index")
+TIME_UNITS = {"seconds": 1.0, "minutes": 60.0, "hours": 3600.0, "days": 86400.0, "weeks": 604800.0}
+AGGREGATES = ("mean", "first", "last")
+
+
+def _refuse(rid: str, detail: str = "") -> None:
+    from .derive import DeriveRefused
+
+    raise DeriveRefused(rid, detail)
+
+
+def _lv(v: Any) -> tuple[str, Any]:
+    """Comparison key of a visit level: numbers by value (1 == 1.0), text by its exact string."""
+    if isinstance(v, (int, float, np.integer, np.floating)) and not isinstance(v, bool):
+        return ("n", float(v))
+    return ("s", str(v))
+
+
+@dataclass
+class TimeCoding:
+    """Explicit time coding (D03): numeric (with units), datetime (units + ISO origin), ordered visit (declared
+    levels in order) or occasion index (allowed only for equally spaced times). Never inferred from row order."""
+    kind: str
+    units: str = ""
+    origin: str | None = None
+    levels: list[Any] | None = None
+    continuous: bool = True
+
+    def validate(self) -> None:
+        if self.kind not in TIME_KINDS:
+            _refuse("d03.reshape.invalid_spec", f"time coding {self.kind!r} (declare one of {TIME_KINDS})")
+        if self.kind == "numeric" and not str(self.units).strip():
+            _refuse("d03.reshape.invalid_spec", "numeric time needs its units (e.g. days, weeks, visits)")
+        if self.kind == "datetime":
+            if self.units not in TIME_UNITS:
+                _refuse("d03.reshape.invalid_spec", f"datetime units must be one of {sorted(TIME_UNITS)} (months and "
+                                                    "years have no fixed length)")
+            try:
+                pd.Timestamp(str(self.origin))
+            except (ValueError, TypeError):
+                _refuse("d03.reshape.invalid_spec", f"datetime origin {self.origin!r} is not an ISO date / time")
+        if self.kind == "ordered_visit":
+            lv = list(self.levels or [])
+            if len(lv) < 2 or len(set(map(_lv, lv))) != len(lv):
+                _refuse("d03.reshape.invalid_spec", "an ordered visit coding lists every visit once, in order")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"kind": self.kind, "units": self.units, "origin": self.origin,
+                "levels": None if self.levels is None else list(self.levels), "continuous": self.continuous}
+
+    def encode(self, col: pd.Series) -> pd.Series:
+        """Numeric time values of `col` under this coding (missing stays missing)."""
+        self.validate()
+        if self.kind == "numeric":
+            x = pd.to_numeric(col, errors="coerce")
+            if (x.isna() & col.notna()).any():
+                _refuse("d03.reshape.invalid_spec", "numeric time coding of a non-numeric time variable")
+            return x.astype(float)
+        if self.kind == "datetime":
+            t = pd.to_datetime(col, errors="coerce")
+            if (t.isna() & col.notna()).any():
+                _refuse("d03.reshape.invalid_spec", "time values that are not dates / times")
+            return (t - pd.Timestamp(str(self.origin))).dt.total_seconds() / TIME_UNITS[self.units]
+        if self.kind == "ordered_visit":
+            pos = {_lv(v): i + 1 for i, v in enumerate(self.levels or [])}
+            keys = col.map(lambda v: None if v is None or (isinstance(v, float) and np.isnan(v)) else _lv(v))
+            unknown = sorted({k for k in keys.dropna() if k not in pos})
+            if unknown:
+                _refuse("d03.reshape.invalid_spec", f"time values not among the declared visits: {unknown[:5]}")
+            return keys.map(lambda k: np.nan if k is None else float(pos[k])).astype(float)
+        # occasion index: only when the observed times are equally spaced (else a silent equidistant substitution)
+        x = pd.to_numeric(col, errors="coerce").astype(float)
+        vals = np.sort(x.dropna().unique())
+        gaps = np.diff(vals)
+        if len(gaps) and not np.allclose(gaps, gaps[0], rtol=0, atol=1e-12 * max(1.0, abs(gaps[0]))):
+            _refuse("d03.time.equidistant_substitution", f"observed times {list(vals[:6])} are not equally spaced")
+        rank = {v: i + 1 for i, v in enumerate(vals)}
+        return x.map(lambda v: rank.get(v, np.nan)).astype(float)
+
+
+@dataclass
+class LongToWideSpec:
+    person: list[str]                       # declared person key (composite allowed, e.g. [site, local_id])
+    time: str                               # declared time variable (never the row order)
+    values: list[str]                       # time-varying variables to spread
+    time_coding: TimeCoding | None = None   # how time values are ordered / labelled (default: numeric as-is)
+    aggregate: str | None = None            # None (default): duplicate (person, time) cells are refused
+    keep: list[str] | None = None           # time-constant variables carried (must be constant within person)
+    group: str | None = None                # optional higher level (site); with reused local ids declare `nested`
+    nested: bool = False
+
+
+def _key_tuples(frame: pd.DataFrame, cols: list[str]) -> list[tuple]:
+    return list(zip(*[frame[c].tolist() for c in cols]))
+
+
+def _label(v: Any) -> str:
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))
+    if isinstance(v, pd.Timestamp):
+        return v.isoformat()
+    return str(v)
+
+
+def long_to_wide(ds: Dataset, spec: LongToWideSpec, *, confirmed: bool = False) -> Dataset:
+    """D03: a NEW wide dataset (one row per declared person key, one column per value x time); the source is
+    untouched. Missing visits (row present, value missing) and structurally absent visits (no row) are kept distinct
+    in the recorded provenance, so `restore_long` reverses the reshape exactly."""
+    if spec.time is None or spec.time == "" or spec.time == "row_order":
+        _refuse("d03.time.row_order_inferred")
+    names = list(spec.person) + [spec.time] + list(spec.values) + list(spec.keep or []) + \
+        ([spec.group] if spec.group else [])
+    for n in names:
+        if n not in ds.variables:
+            _refuse("d03.reshape.invalid_spec", f"unknown variable {n!r}")
+    if not spec.person or not spec.values or len(set(names)) != len(names):
+        _refuse("d03.reshape.invalid_spec", "declare the person key, the time variable and the value variables "
+                                            "(each variable in one role)")
+    if spec.aggregate not in (None,) + AGGREGATES:
+        _refuse("d03.reshape.invalid_spec", f"aggregation must be one of {AGGREGATES} or none")
+    key = list(spec.person)
+    if spec.group:
+        from ..analysis.structure_checks import check_nesting
+
+        check_nesting(ds, spec.person, spec.group, spec.nested)
+        if spec.nested:
+            key = [spec.group] + key
+    frame = ds.analysis_frame(list(dict.fromkeys(key + [spec.time] + list(spec.values) + list(spec.keep or []))),
+                              filtered=True)
+    if frame[key].isna().any(axis=None):
+        _refuse("d03.reshape.invalid_spec", f"{int(frame[key].isna().any(axis=1).sum())} row(s) without a person key")
+    if frame[spec.time].isna().any():
+        _refuse("d03.reshape.invalid_spec", f"{int(frame[spec.time].isna().sum())} row(s) without a time value")
+    coding = spec.time_coding or TimeCoding("numeric", units="(as recorded)")
+    order_val = coding.encode(frame[spec.time])
+    persons = list(dict.fromkeys(_key_tuples(frame, key)))
+    times = sorted({(o, _label(t)) for o, t in zip(order_val, frame[spec.time])}, key=lambda p: p[0])
+    if coding.kind == "ordered_visit":                   # declared visits are columns even when empty
+        times = [(float(i + 1), _label(v)) for i, v in enumerate(coding.levels or [])]
+    labels = [lab for _o, lab in times]
+    if len(set(labels)) != len(labels):
+        _refuse("d03.reshape.invalid_spec", "two time values share one label")
+    cell = pd.Series(list(zip(_key_tuples(frame, key), order_val)), index=frame.index)
+    counts = cell.value_counts()
+    dup = counts[counts > 1]
+    if len(dup) and spec.aggregate is None:
+        ex = ", ".join(f"{k[0]} @ {labels[[o for o, _ in times].index(k[1])]} ({n} rows)" for k, n in
+                       list(dup.items())[:5])
+        _refuse("d03.reshape.duplicate_cell", f"{len(dup)} cell(s): {ex}")
+    keep = list(spec.keep or [])
+    for kname in keep:
+        per = frame.groupby(key, sort=False, dropna=False)[kname].nunique(dropna=False)
+        if (per > 1).any():
+            _refuse("d03.reshape.invalid_spec", f"{kname} varies within a person; spread it as a value instead")
+    pos = {p: i for i, p in enumerate(persons)}
+    tpos = {o: j for j, (o, _l) in enumerate(times)}
+    out = {c: [p[i] for p in persons] for i, c in enumerate(key)}
+    for kname in keep:
+        first = frame.groupby(key, sort=False, dropna=False)[kname].first()
+        out[kname] = [first.loc[p if len(key) > 1 else p[0]] for p in persons]
+    columns, present = [], np.zeros((len(persons), len(times)), dtype=bool)
+    rows_p = [pos[k] for k in _key_tuples(frame, key)]
+    rows_t = [tpos[o] for o in order_val]
+    present[rows_p, rows_t] = True
+    used = set(out)
+    for v in spec.values:
+        storage = ds.var(v).storage
+        grid = np.full((len(persons), len(times)), np.nan, dtype=object)
+        vals = frame[v].tolist()
+        if spec.aggregate is None:
+            for i, j, x in zip(rows_p, rows_t, vals):
+                grid[i, j] = x
+        else:
+            buckets: dict[tuple[int, int], list[Any]] = {}
+            for i, j, x in zip(rows_p, rows_t, vals):
+                buckets.setdefault((i, j), []).append(x)
+            for (i, j), xs in buckets.items():
+                if spec.aggregate == "mean":
+                    if storage is not Storage.NUMERIC:
+                        _refuse("d03.reshape.invalid_spec", f"{v}: a mean needs a numeric variable")
+                    ok = [float(x) for x in xs if x is not None and not pd.isna(x)]
+                    grid[i, j] = sum(ok) / len(ok) if ok else np.nan
+                else:
+                    grid[i, j] = xs[0] if spec.aggregate == "first" else xs[-1]
+        for j, (_o, lab) in enumerate(times):
+            col = f"{v}_{lab}"
+            if col in used:
+                _refuse("d03.reshape.invalid_spec", f"column name {col!r} would collide")
+            used.add(col)
+            out[col] = list(grid[:, j])
+            columns.append([v, lab, float(times[j][0]), col])
+    wide = pd.DataFrame(out)
+    variables = []
+    for i, c in enumerate(wide.columns):
+        src = ds.variables.get(c) or ds.var(next(v for v, _l, _o, col in columns if col == c))
+        if src.storage is Storage.NUMERIC:
+            wide[c] = pd.to_numeric(wide[c], errors="coerce").astype(float)
+        else:
+            wide[c] = wide[c].astype(object).where(wide[c].notna(), None)
+        variables.append(VariableMeta(name=c, alias=make_alias(i), storage=src.storage, measure=src.measure,
+                                      label=src.label, value_labels=dict(src.value_labels),
+                                      role=Role.ID if c in key else Role.NONE))
+    absent = [[*[_plain(x) for x in persons[i]], _label_time(times[j])] for i, j in zip(*np.nonzero(~present))]
+    try:
+        from .identity import content_id
+
+        cid = content_id(ds)
+    except Exception:  # noqa: BLE001 - recorded as unavailable, never guessed
+        cid = None
+    prov = {"schema": RESHAPE_SCHEMA, "op": "long_to_wide", "person_key": key, "time": spec.time,
+            "time_coding": coding.to_dict(), "values": list(spec.values), "keep": keep, "aggregate": spec.aggregate,
+            "aggregated_cells": int(len(dup)) if spec.aggregate else 0, "columns": columns,
+            "times": [[o, lab] for o, lab in times], "absent": absent, "n_source_rows": int(len(frame)),
+            "source_content_id": cid, "source_filtered": bool(ds.filters or ds.holdout),
+            "created": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
+            "confirmed_by_user": bool(confirmed)}
+    source = SourceInfo(path=ds.source.path, format=f"{ds.source.format}+reshaped",
+                        options={"reshape": prov, "original_options": ds.source.options}, sha256=ds.source.sha256,
+                        size_bytes=ds.source.size_bytes, imported_at=_dt.datetime.now().isoformat(timespec="seconds"))
+    new = Dataset(wide, variables, source)
+    new.provenance = list(getattr(ds, "provenance", [])) + [prov]
+    return new
+
+
+def _plain(x: Any) -> Any:
+    if isinstance(x, (np.floating, np.integer)):
+        return x.item()
+    return x
+
+
+def _label_time(t: tuple[float, str]) -> str:
+    return t[1]
+
+
+def restore_long(wide: Dataset) -> pd.DataFrame:
+    """The exact inverse of the recorded long_to_wide (D03 round trip): rows (person key, time label, values) for
+    every cell that had a row in the long data -- absent cells are not recreated, missing visits keep a row."""
+    prov = next((p for p in reversed(getattr(wide, "provenance", [])) if p.get("op") == "long_to_wide"), None)
+    if prov is None or prov.get("schema") != RESHAPE_SCHEMA:
+        _refuse("d03.reshape.invalid_spec", "the dataset has no recorded long-to-wide provenance")
+    key, absent = prov["person_key"], {tuple(a) for a in prov["absent"]}
+    frame = wide.analysis_frame(list(wide.variables), filtered=False)
+    rows = []
+    for _, r in frame.iterrows():
+        k = tuple(_plain(r[c]) for c in key)
+        for _o, lab in prov["times"]:
+            if (*k, lab) in absent:
+                continue
+            rows.append({**dict(zip(key, k)), prov["time"]: lab,
+                         **{v: r[f"{v}_{lab}"] for v in prov["values"]}})
+    return pd.DataFrame(rows, columns=key + [prov["time"]] + list(prov["values"]))

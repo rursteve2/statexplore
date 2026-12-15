@@ -1,0 +1,11 @@
+{
+ "campaign": "PF105",
+ "title": "Scale scoring and lineage",
+ "routes": ["D01.derive.*", "D02.*"],
+ "tiers": {"counts_ids_reasons_flags_digests": "EXACT", "scores": "CF: |a-o| <= 1e-10*max(1,|o|)"},
+ "seed": 105,
+ "generator": "gen_pf105.py",
+ "oracle": "oracle_pf105.py (pure Python; independent of statexplore)",
+ "native_packages": {},
+ "warning_policy": "flags are expected outputs (d02.score.out_of_range, zero_answered, structural_item, zero_variance_item)"
+}

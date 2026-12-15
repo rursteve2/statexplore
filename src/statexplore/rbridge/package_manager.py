@@ -24,7 +24,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .locate import find_rscript, r_library
+from .locate import find_rscript, r_library, r_library_extra, r_libs_env
 
 BASE_PACKAGES = {"R", "base", "compiler", "datasets", "graphics", "grDevices", "grid", "methods", "parallel",
                  "splines", "stats", "stats4", "tcltk", "tools", "utils"}
@@ -173,18 +173,22 @@ def inventory(rscript: str | None = None) -> list[dict[str, Any]]:
     """Installed packages in the core and user libraries (core first)."""
     lib = user_library()
     code = (
-        "libs <- c(core = Sys.getenv('STATEXPLORE_R_LIB'), user = Sys.getenv('STATEXPLORE_USER_LIB'))\n"
+        "libs <- c(core = Sys.getenv('STATEXPLORE_R_LIB'), extra = Sys.getenv('STATEXPLORE_R_LIB_EXTRA'),"
+        " user = Sys.getenv('STATEXPLORE_USER_LIB'))\n"
         "libs <- libs[nzchar(libs) & dir.exists(libs)]\n"
+        "libs <- libs[!duplicated(tolower(normalizePath(libs, '/', FALSE)))]\n"
         "ip <- utils::installed.packages(lib.loc = c(libs, .Library), fields = 'Built')\n"
         "np <- function(x) tolower(normalizePath(x, '/', FALSE))\n"
         "lp <- np(ip[, 'LibPath'])\n"
-        "where <- ifelse(lp == np(libs['core']), 'core', ifelse('user' %in% names(libs) & lp == np(libs['user']), 'user', 'R'))\n"
+        "core <- np(libs[names(libs) %in% c('core', 'extra')])\n"   # X04: approved additions are bundled (core) packages
+        "where <- ifelse(lp %in% core, 'core', ifelse('user' %in% names(libs) & lp == np(libs['user']), 'user', 'R'))\n"
         "out <- lapply(seq_len(nrow(ip)), function(i) list(package = ip[i, 'Package'], version = ip[i, 'Version'],"
         " library = where[i], path = ip[i, 'LibPath'], depends = paste(na.omit(ip[i, c('Depends', 'Imports', 'LinkingTo')]),"
         " collapse = ', '), built = ip[i, 'Built']))\n"
         "cat(jsonlite::toJSON(out, auto_unbox = TRUE, null = 'null', na = 'null'))\n"
     )
-    out = _rscript(["-e", code], rscript, extra_env={"STATEXPLORE_USER_LIB": str(lib)}, timeout=120)
+    out = _rscript(["-e", code], rscript, extra_env={"STATEXPLORE_USER_LIB": str(lib),
+                                                     "STATEXPLORE_R_LIB_EXTRA": str(r_library_extra())}, timeout=120)
     text = out.stdout.strip().splitlines()[-1] if out.stdout.strip() else "[]"
     rows = json.loads(text)
     seen: set[str] = set()
@@ -331,6 +335,7 @@ def _rscript(args: list[str], rscript: str | None, extra_env: dict[str, str] | N
     env.setdefault("STATEXPLORE_USER_LIB", str(user_library()) if _R_VERSION else "")
     env["R_LIBS_USER"] = os.devnull if sys.platform != "win32" else "NUL"     # ignore the personal R library
     env.update(extra_env or {})
+    env["R_LIBS"] = r_libs_env(env.get("R_LIBS"), env.get("STATEXPLORE_R_LIB_EXTRA"))   # X04: after the core library
     pre = ".libPaths(c(Sys.getenv('STATEXPLORE_R_LIB'), .libPaths()))\n"
     flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
     with tempfile.TemporaryDirectory() as tmp:

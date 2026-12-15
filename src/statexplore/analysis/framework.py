@@ -188,6 +188,7 @@ def validate(spec: AnalysisSpec, ds: Dataset, vars_: dict[str, list[str]], opts:
     from .models import variable_problem
 
     chosen_all = [n for names in vars_.values() for n in names]
+    _require_current(ds, chosen_all, AnalysisInputError)     # D01 / D04: no stale derived input, no stale sample
     if chosen_all:
         frame = ds.analysis_frame(list(dict.fromkeys(chosen_all))).dropna()
         for slot in spec.slots:
@@ -227,6 +228,20 @@ def validate(spec: AnalysisSpec, ds: Dataset, vars_: dict[str, list[str]], opts:
     if spec.check is not None:
         spec.check(ds, vars_, clean)
     return clean
+
+
+def _require_current(ds: Dataset, names: list[str], error: type) -> None:
+    """v1.6.0 D01 / D04: a stale derived variable (d01.derive.stale_source) or a centred variable whose eligible sample
+    differs from the analysed rows (d04.center.stale_sample) is refused before any fit (re-derive it explicitly)."""
+    from statexplore.core.refusals import Refused
+
+    check = getattr(ds, "require_current", None)
+    if check is None:
+        return
+    try:
+        check(names)
+    except Refused as e:
+        raise error(str(e)) from None
 
 
 def _finite_number(o: Option, val: Any) -> float | int:

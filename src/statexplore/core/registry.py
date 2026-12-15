@@ -23,6 +23,7 @@ from typing import Any, Mapping
 # W1.06: the effect library owns effect definitions (and the feature-status vocabulary they share with this registry)
 from .effects import EFFECTS as _E  # noqa: F401
 from .effects import LEGACY_D_G_CI, NCT_EXACT, EffectDef, FeatureStatus  # noqa: F401  (re-exported)
+from statexplore import extensions as _ext   # v1.6.0 registration hooks (docs/v1.6.0/EXTENDING.md)
 
 REGISTRY_VERSION = "alpha5-dev-5"   # alpha.5: count screening (REQ-02), GLM AMD destinations (REQ-01)
 
@@ -821,6 +822,7 @@ NEW_KEYS = frozenset({"glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_gamma",
                       "prop_one", "binom_exact", "prop_two", "gof_chisq", "mcnemar", "cochran_q",
                       "sign_one_sample", "sign_paired", "wilcoxon_one_sample", "wilcoxon_paired", "mann_whitney",
                       "kruskal_wallis", "friedman", "ks_two_sample", "dunn", "pairwise_wilcoxon"})
+NEW_KEYS = frozenset(_ext.extend_list("NEW_KEYS", NEW_KEYS))      # v1.6.0: + extension analyses (hook NEW_KEYS)
 
 
 # The production analyses whose ordinary result carries a model-prediction table (predicted means / probabilities /
@@ -832,6 +834,7 @@ PREDICTION_KEYS = frozenset({"glm_poisson", "glm_nb2", "glm_quasipoisson", "glm_
                              "logistic",                                                    # "Predicted probabilities"
                              "ordinal_reg", "multinom_reg",                                 # "Predicted category probabilities"
                              "likert_sensitivity"})                                         # "Predictions"
+PREDICTION_KEYS = frozenset(_ext.extend_list("PREDICTION_KEYS", PREDICTION_KEYS))   # v1.6.0 hook PREDICTION_KEYS
 
 
 # Alpha.4 C-04: the production analyses whose one-predictor test the Statistical Screening workspace runs
@@ -863,6 +866,22 @@ def _mi_pool_allowed(key: str) -> bool:
     return mi_pool_allowed(key)
 
 
+_TYPED_TABLE: Mapping[str, Capability] | None = None
+
+
+def _typed_table() -> Mapping[str, Capability]:
+    """The declared configurations: the inherited _T plus the extensions' CAPABILITIES (v1.6.0 hook; a key may not
+    repeat an inherited one)."""
+    global _TYPED_TABLE
+    if _TYPED_TABLE is None:
+        merged = _ext.extend_dict("CAPABILITIES", _T)
+        bad = [k for k, c in merged.items() if k not in _T and (not isinstance(c, Capability) or c.production_key != k)]
+        if bad:
+            raise RegistryError(f"extension capabilities with a wrong type or production key: {bad}")
+        _TYPED_TABLE = MappingProxyType(merged)
+    return _TYPED_TABLE
+
+
 def _build() -> Mapping[str, Capability]:
     from dataclasses import replace
 
@@ -871,7 +890,7 @@ def _build() -> Mapping[str, Capability]:
     for i, spec in enumerate(SPECS):
         if spec.key in out:
             raise RegistryError(f"duplicate production key {spec.key}")
-        typed = _T.get(spec.key)
+        typed = _typed_table().get(spec.key)
         if typed is not None:   # a declared variant must be exactly the builder's own option domain (parity)
             opts = {o.key: o for o in spec.options}
             for k, table in typed.variants.items():
@@ -887,7 +906,7 @@ def _build() -> Mapping[str, Capability]:
             roles={s.key: s.kind for s in spec.slots}, packages=tuple(spec.packages),
             operations=_surfaces(spec), sample_policy=spec.missing_data or "",
             limitations=("retained legacy behaviour; no configuration, estimand or effect contract in the registry yet",))
-    missing = (set(_T) | set(AMD_DESTINATIONS.values())) - set(out)
+    missing = (set(_typed_table()) | set(AMD_DESTINATIONS.values())) - set(out)
     if missing:
         raise RegistryError(f"registry records without a production analysis: {sorted(missing)}")
     return MappingProxyType(out)
@@ -967,7 +986,7 @@ def configured(production_key: str, options: Mapping[str, Any]) -> Capability:
     from statexplore.analysis.builders import BY_KEY
 
     cap = capability(production_key)
-    if cap.feature_status is FeatureStatus.RETAINED_LEGACY and production_key not in _T:
+    if cap.feature_status is FeatureStatus.RETAINED_LEGACY and production_key not in _typed_table():
         raise RegistryError(f"{production_key}: retained legacy analysis has no typed configuration yet")
     spec_opts = {o.key: o for o in BY_KEY[production_key].options}
     unknown = set(options) - set(spec_opts)
@@ -1013,7 +1032,7 @@ def configured(production_key: str, options: Mapping[str, Any]) -> Capability:
 # invent their own. The human reason shown with an id is the specific one of the moment (often a registry / route text,
 # e.g. refusal() above); the id stays stable across wordings. Studio prediction refusals keep their PRED-* ids
 # (viz.predict) and the AMD validation deferrals their amd.validation.* ids (AMD_VALIDATION_DEFERRED).
-UI_REFUSALS: Mapping[str, str] = MappingProxyType({
+UI_REFUSALS: Mapping[str, str] = MappingProxyType(_ext.extend_dict("UI_REFUSALS", {
     "UI-RESULT-EMPTY": "result action: no result is shown yet",
     "UI-RESULT-TABLES": "result action: the result has no tables",
     "UI-RESULT-PLOTS": "result action: no standard plots from stored plot data for this result",
@@ -1045,7 +1064,7 @@ UI_REFUSALS: Mapping[str, str] = MappingProxyType({
     # v1.5.0 A08 follow-up (fix workstream): the two sites that still explained a refusal by tooltip only
     "UI-STUDIO-FAVOURITE": "Visualization Studio: a recent (unsaved) plot cannot be marked as a favourite",
     "UI-TEACH-BACKEND": "Teaching interaction plots: the flexplot backend is not installed",
-})
+}))   # v1.6.0: + extension GUI refusal ids (hook UI_REFUSALS)
 
 
 def refusal_id(ref_id: str) -> str:
@@ -1062,7 +1081,12 @@ def refusal_id(ref_id: str) -> str:
         return METRIC_REFUSALS[ref_id]
     if ref_id in set(ROUTE_IDS.values()) | set(ROUTE_REFUSAL_IDS.values()):
         return f"MI route capability {ref_id}"
-    raise RegistryError(f"unknown refusal id {ref_id!r}: not a GUI refusal (UI_REFUSALS) or an MI capability id")
+    from statexplore.core.refusals import definitions   # v1.6.0 typed refusal / flag ids (hook REFUSALS)
+
+    if ref_id in definitions():
+        return definitions()[ref_id].reason
+    raise RegistryError(f"unknown refusal id {ref_id!r}: not a GUI refusal (UI_REFUSALS), an MI capability id or a "
+                        "declared v1.6.0 refusal id (core.refusals)")
 
 
 def ui_refusal(ref_id: str) -> str:

@@ -13,6 +13,7 @@ import re
 from typing import Any, Iterable
 
 from ..core.dataset import Dataset
+from ..core.derive import FilterSpec
 from ..core.variables import Storage
 
 _ALIAS_RE = re.compile(r"^v\d{3,}$")
@@ -319,13 +320,97 @@ def _derived_r(ds: Dataset, spec) -> str:
         rhs = f"sx_binarize(dat${src[0]}, cutoff = {r_num(p['cutoff'])}, strict = {'TRUE' if p['strict'] else 'FALSE'})"
     elif spec.op == "square":
         rhs = f"dat${src[0]}^2"
+    elif spec.op == "reverse":
+        rhs = f"sx_reverse(dat${src[0]}, lo = {r_num(p['min'])}, hi = {r_num(p['max'])})"
+    elif spec.op in V160_SAMPLE_OPS:
+        g = f"dat${alias(ds.var(p['group']).alias)}" if p.get("group") else "NULL"
+        conds = [f"({_filter_cond(ds, FilterSpec.from_dict(f))})" for f in p.get("eligible") or []]
+        e = f"sx_elig({' & '.join(conds)})" if conds else "rep(TRUE, nrow(dat))"
+        rhs = (f"sx_d04({r_str(spec.op)}, dat${src[0]}, g = {g}, e = {e}, "
+               f"weight = {r_str(p.get('weight') or 'observation')})")
+    elif spec.op == "scale_score":
+        rhs = _scale_score_r(ds, spec)
     else:
         fn = {"log": "sx_log", "sqrt": "sx_sqrt", "zscore": "sx_z", "center": "sx_center"}[spec.op]
         rhs = f"{fn}(dat${src[0]})"
     return f"dat${a} <- {rhs}  # {r_str(spec.describe())}"
 
 
-def _filter_r(ds: Dataset, f) -> str:
+V160_SAMPLE_OPS = ("group_mean", "center_grand", "center_within", "between_grand")
+V160_OPS = ("reverse", "scale_score") + V160_SAMPLE_OPS
+# v1.6.0 D02 / D04 helpers: written into the prepare part ONLY when a v1.6.0 derived variable is present, so every
+# other generated script (and R_HELPERS) is byte-identical to v1.5.1. Twins of core.derive / core.scoring.
+V160_DERIVE_HELPERS = r"""# ---- v1.6.0 derived-variable helpers (reverse scoring, scale scores, centring) ----
+sx_reverse <- function(x, lo, hi) {
+  x <- as.numeric(x)
+  ifelse(!is.na(x) & x >= lo & x <= hi, lo + hi - x, NA_real_)
+}
+sx_elig <- function(e) { e[is.na(e)] <- FALSE; e }
+sx_d04 <- function(op, x, g, e, weight) {
+  x <- as.numeric(x); n <- length(x); ok <- e & !is.na(x)
+  if (op == "center_grand" && weight == "observation") { out <- x - mean(x[ok]); out[!e] <- NA_real_; return(out) }
+  ge <- e & !is.na(g)
+  u <- unique(g[ok & !is.na(g)])
+  gi <- match(g, u)
+  gm_by <- vapply(seq_along(u), function(i) mean(x[ok & !is.na(gi) & gi == i]), 0)
+  gm <- rep(NA_real_, n); sel <- ge & !is.na(gi); gm[sel] <- gm_by[gi[sel]]
+  out <- rep(NA_real_, n)
+  if (op == "group_mean") { out[ge] <- gm[ge]; return(out) }
+  if (op == "center_within") { out[ge] <- x[ge] - gm[ge]; return(out) }
+  grand <- if (weight == "observation") mean(x[ok]) else mean(gm_by)
+  if (op == "center_grand") { out <- x - grand; out[!e] <- NA_real_; return(out) }
+  out[ge] <- gm[ge] - grand
+  out
+}
+sx_scale_score <- function(cols, mins, maxs, rev, w, struct, omap, rule, count, prop, aggregate, excl) {
+  n <- length(cols[[1]]); k <- length(cols)
+  A <- matrix(FALSE, n, k); S <- matrix(FALSE, n, k); V <- matrix(0, n, k)
+  for (j in seq_len(k)) {
+    x <- cols[[j]]
+    if (!is.null(omap[[j]])) {
+      x <- as.character(x); hit <- !is.na(x) & x %in% omap[[j]]$ids
+      A[, j] <- hit; V[hit, j] <- omap[[j]]$sc[match(x[hit], omap[[j]]$ids)]
+    } else {
+      x <- as.numeric(x); pres <- !is.na(x)
+      st <- pres & x %in% struct[[j]]
+      an <- pres & !st & x >= mins[j] & x <= maxs[j]
+      S[, j] <- st; A[, j] <- an
+      V[an, j] <- if (rev[j]) mins[j] + maxs[j] - x[an] else x[an]
+    }
+  }
+  a <- rowSums(A); ki <- if (excl) k - rowSums(S) else rep(k, n)
+  ok <- if (rule == "complete") a == ki else if (!is.na(count)) a >= count else a >= ceiling(prop * ki - 1e-12)
+  W <- matrix(w, n, k, byrow = TRUE)
+  P <- if (excl) !S else matrix(TRUE, n, k)
+  swx <- rowSums(ifelse(A, V * W, 0)); swa <- rowSums(ifelse(A, W, 0)); swp <- rowSums(ifelse(P, W, 0))
+  s <- switch(aggregate, sum = swx, mean = swx / swa, prorated_sum = swp / swa * swx)
+  s[!ok | a == 0 | ki == 0] <- NA_real_
+  s
+}
+"""
+
+
+def _scale_score_r(ds: Dataset, spec) -> str:
+    from ..core.scoring import ScaleDefinition
+
+    d = ScaleDefinition.from_dict(spec.params["definition"])
+    its = [d.item(n) for n in d.items_of(spec.params.get("subscale"))]
+    cols = "list(" + ", ".join(f"dat${alias(ds.var(i.name).alias)}" for i in its) + ")"
+    num = lambda xs: "c(" + ", ".join(r_num(x) for x in xs) + ")"
+    struct = "list(" + ", ".join(num(i.structural_codes) if i.structural_codes else "numeric(0)" for i in its) + ")"
+    omap = "list(" + ", ".join(
+        "NULL" if i.ordinal_map is None else
+        f"list(ids = c({', '.join(r_str(k) for k in i.ordinal_map)}), sc = {num(i.ordinal_map.values())})"
+        for i in its) + ")"
+    ma = d.min_answered or {}
+    return (f"sx_scale_score({cols}, mins = {num(i.min for i in its)}, maxs = {num(i.max for i in its)}, "
+            f"rev = c({', '.join('TRUE' if i.reverse else 'FALSE' for i in its)}), "
+            f"w = {num(1.0 if i.weight is None else i.weight for i in its)}, struct = {struct}, omap = {omap}, "
+            f"rule = {r_str(d.rule)}, count = {r_num(ma.get('count'))}, prop = {r_num(ma.get('proportion'))}, "
+            f"aggregate = {r_str(d.aggregate)}, excl = {'TRUE' if d.structural_rule == 'exclude_from_denominator' else 'FALSE'})")
+
+
+def _filter_cond(ds: Dataset, f) -> str:
     a = f"dat${alias(ds.var(f.variable).alias)}"
     if f.op == "is_missing":
         cond = f"is.na({a})"
@@ -339,8 +424,12 @@ def _filter_r(ds: Dataset, f) -> str:
         if f.op not in ("==", "!=", "<", "<=", ">", ">="):
             raise ValueError(f"Unknown filter operator {f.op!r}")
         cond = f"{a} {f.op} {r_value(f.value)}"
+    return cond
+
+
+def _filter_r(ds: Dataset, f) -> str:
     # which() drops rows where the condition is NA, matching the Python filter.
-    return f"dat <- dat[which({cond}), , drop = FALSE]"
+    return f"dat <- dat[which({_filter_cond(ds, f)}), , drop = FALSE]"
 
 
 def data_load_parts(ds: Dataset, csv_path: str) -> tuple[str, str]:
@@ -381,6 +470,8 @@ def data_load_parts(ds: Dataset, csv_path: str) -> tuple[str, str]:
             lines.append(f"#   {alias(ds.var(t.variable).alias)} {note}: {r_str(text)}")
     if ds.derived:
         lines.append("# Derived variables (computed on numeric codes, before filters)")
+        if any(spec.op in V160_OPS for spec in ds.derived.values()):
+            lines.append(V160_DERIVE_HELPERS.rstrip("\n"))
         lines.extend(_derived_r(ds, spec) for spec in ds.derived.values())
     if ds.filters:
         lines.append("# Row filters")

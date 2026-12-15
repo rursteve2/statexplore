@@ -535,7 +535,10 @@ def stale_jn_disclosure(result: AnalysisResult) -> str:
 
 
 def _fmt_p(p: float) -> str:
-    return "p < .001" if p < 0.001 else f"p = {p:.3f}".replace("0.", ".")
+    """v1.6.0 X01 (INT-151-08): report-profile APA phrase; the inherited text whenever it is honest."""
+    from ..core import numfmt
+
+    return numfmt.p_apa(p)
 
 
 def _n(x: float, d: int = 2) -> str:

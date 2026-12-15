@@ -1,0 +1,9 @@
+{
+  "R": "R version 4.6.2 (2026-10-29 ucrt)",
+  "packages": {
+    "GLMMadaptive": "0.9-9"
+  },
+  "sha256": {
+    "GLMMadaptive": "66438956e8c20496e9ea0cfd726e61979b8cf1a176cf9459fdadd20f2a4d38fe"
+  }
+}

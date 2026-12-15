@@ -44,6 +44,11 @@ SECTIONS = [
     "Automated Model Discovery", "Model Comparison", "Validation & Uncertainty", "Mixed & Longitudinal Models",
     "Survey Analysis", "Teaching Studio 2.0", "Teaching Studio", "R Console", "Reports", "Settings",
 ]
+# v1.6.0: workspaces registered by the extension modules (hook GUI_PAGES, docs/v1.6.0/EXTENDING.md), each inserted
+# after its anchor section; every existing index lookup (SECTIONS.index) stays correct.
+from statexplore import extensions as _ext  # noqa: E402
+
+SECTIONS = _ext.sections(SECTIONS)
 PLANNED: dict[str, tuple[int, str]] = {}
 # EXT-A5-05: pages with a list / options / result layout -> (result pane index in the page's main splitter, the share of
 # the width the result pane keeps in automatic layouts, preferred widths of the other panes in logical px -- the
@@ -57,6 +62,7 @@ PANEL_PAGES: dict[str, tuple[int, float, tuple[int, ...]]] = {
     "Survey Analysis": (-1, 0.5, (460,)), "Teaching Studio": (-1, 0.5, (460,)),
     "Teaching Studio 2.0": (-1, 0.62, (300,)),
 }
+PANEL_PAGES.update({p.title: p.panel for p in _ext.pages() if p.panel is not None})
 SIDEBAR_WIDE, SIDEBAR_COMPACT, SIDEBAR_COMPACT_BELOW = 270, 220, 1400   # logical px
 FILE_FILTER = "Datasets (*.csv *.sav *.xlsx);;CSV (*.csv);;SPSS (*.sav);;Excel (*.xlsx)"
 PROJECT_FILTER = "StatExplore project (*.sxp)"
@@ -156,6 +162,8 @@ class MainWindow(QMainWindow):
             "Reports": ReportsPage(self.state),
             "Settings": SettingsPage(self.state),
         }
+        for entry in _ext.pages():                        # v1.6.0 extension workspaces
+            pages[entry.title] = entry.make(self.state)
         for name in SECTIONS:
             page = pages.get(name) or PlannedPage(name, *PLANNED[name])
             self.stack.addWidget(page)
