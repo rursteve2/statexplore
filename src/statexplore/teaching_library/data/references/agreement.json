@@ -1,0 +1,81 @@
+{
+  "fleiss_1971": {
+    "kind": "primary",
+    "citation": "Fleiss, J. L. (1971). Measuring nominal scale agreement among many raters. Psychological Bulletin, 76(5), 378-382.",
+    "doi": "10.1037/h0031619"
+  },
+  "fleiss_cohen_everitt_1969": {
+    "kind": "primary",
+    "citation": "Fleiss, J. L., Cohen, J., & Everitt, B. S. (1969). Large sample standard errors of kappa and weighted kappa. Psychological Bulletin, 72(5), 323-327.",
+    "doi": "10.1037/h0028106"
+  },
+  "fleiss_nee_landis_1979": {
+    "kind": "primary",
+    "citation": "Fleiss, J. L., Nee, J. C. M., & Landis, J. R. (1979). Large sample variance of kappa in the case of different sets of raters. Psychological Bulletin, 86(5), 974-977.",
+    "doi": "10.1037/0033-2909.86.5.974"
+  },
+  "light_1971": {
+    "kind": "primary",
+    "citation": "Light, R. J. (1971). Measures of response agreement for qualitative data: Some generalizations and alternatives. Psychological Bulletin, 76(5), 365-377.",
+    "doi": "10.1037/h0031643"
+  },
+  "krippendorff_2011": {
+    "kind": "primary",
+    "citation": "Krippendorff, K. (2011). Computing Krippendorff's alpha-reliability. Departmental Papers (ASC), Annenberg School for Communication, University of Pennsylvania.",
+    "url": "https://repository.upenn.edu/asc_papers/43"
+  },
+  "gwet_2008": {
+    "kind": "primary",
+    "citation": "Gwet, K. L. (2008). Computing inter-rater reliability and its variance in the presence of high agreement. British Journal of Mathematical and Statistical Psychology, 61(1), 29-48.",
+    "doi": "10.1348/000711006X126600"
+  },
+  "gwet_2014": {
+    "kind": "textbook",
+    "citation": "Gwet, K. L. (2014). Handbook of Inter-Rater Reliability: The Definitive Guide to Measuring the Extent of Agreement Among Raters (4th ed.). Advanced Analytics, LLC."
+  },
+  "bland_altman_1999": {
+    "kind": "primary",
+    "citation": "Bland, J. M., & Altman, D. G. (1999). Measuring agreement in method comparison studies. Statistical Methods in Medical Research, 8(2), 135-160.",
+    "doi": "10.1177/096228029900800204"
+  },
+  "bland_altman_2007": {
+    "kind": "primary",
+    "citation": "Bland, J. M., & Altman, D. G. (2007). Agreement between methods of measurement with multiple observations per individual. Journal of Biopharmaceutical Statistics, 17(4), 571-582.",
+    "doi": "10.1080/10543400701329422"
+  },
+  "carkeet_2015": {
+    "kind": "primary",
+    "citation": "Carkeet, A. (2015). Exact parametric confidence intervals for Bland-Altman limits of agreement. Optometry and Vision Science, 92(3), e71-e80.",
+    "doi": "10.1097/OPX.0000000000000513"
+  },
+  "lin_1989": {
+    "kind": "primary",
+    "citation": "Lin, L. I.-K. (1989). A concordance correlation coefficient to evaluate reproducibility. Biometrics, 45(1), 255-268.",
+    "doi": "10.2307/2532051"
+  },
+  "parker_2016": {
+    "kind": "primary",
+    "citation": "Parker, R. A., Weir, C. J., Rubio, N., Rabinovich, R., Pinnock, H., Hanley, J., McCloughan, L., Drost, E. M., Mantoani, L. C., MacNee, W., & McKinstry, B. (2016). Application of mixed effects limits of agreement in the presence of multiple sources of variability: Exemplar from the comparison of several devices to measure respiratory rate in COPD patients. PLOS ONE, 11(12), e0168321.",
+    "doi": "10.1371/journal.pone.0168321"
+  },
+  "de_vet_2006": {
+    "kind": "primary",
+    "citation": "de Vet, H. C. W., Terwee, C. B., Knol, D. L., & Bouter, L. M. (2006). When to use agreement versus reliability measures. Journal of Clinical Epidemiology, 59(10), 1033-1039.",
+    "doi": "10.1016/j.jclinepi.2005.10.015"
+  },
+  "weir_2005": {
+    "kind": "primary",
+    "citation": "Weir, J. P. (2005). Quantifying test-retest reliability using the intraclass correlation coefficient and the SEM. Journal of Strength and Conditioning Research, 19(1), 231-240.",
+    "doi": "10.1519/15184.1"
+  },
+  "zapf_2016": {
+    "kind": "primary",
+    "citation": "Zapf, A., Castell, S., Morawietz, L., & Karch, A. (2016). Measuring inter-rater reliability for nominal data - which coefficients and confidence intervals are appropriate? BMC Medical Research Methodology, 16, 93.",
+    "doi": "10.1186/s12874-016-0200-9"
+  },
+  "feinstein_cicchetti_1990": {
+    "kind": "primary",
+    "citation": "Feinstein, A. R., & Cicchetti, D. V. (1990). High agreement but low kappa: I. The problems of two paradoxes. Journal of Clinical Epidemiology, 43(6), 543-549.",
+    "doi": "10.1016/0895-4356(90)90158-L"
+  }
+}

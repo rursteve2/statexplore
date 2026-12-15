@@ -1,0 +1,297 @@
+{
+  "id": "method.A07",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Bland-Altman limits of agreement",
+  "summary": "Agreement of two measurement methods on the same subjects in the units of measurement: bias (mean difference B - A), limits of agreement, a t interval for the bias and separate exact (Carkeet 2015) or approximate (Bland & Altman 1999) intervals for each limit, with proportional-bias and heteroscedasticity diagnostics and optional log-ratio or regression-based limits.",
+  "matrix_ids": [
+    "A07"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:agree_ba",
+    "registry:agree_ba?scale=difference",
+    "registry:agree_ba?scale=log_ratio",
+    "registry:agree_ba?loa_ci=exact",
+    "registry:agree_ba?loa_ci=approximate",
+    "registry:agree_ba?regression_loa=true",
+    "registry:agree_ba?regression_loa=false"
+  ],
+  "options": {
+    "registry:agree_ba?scale=difference": "Differences d = B - A in the original units (direction as declared: method B minus method A). For differences whose spread does not change with the size of the measurement.",
+    "registry:agree_ba?scale=log_ratio": "Differences of natural logs, log(B) - log(A), for positive measurements whose differences grow with their size; bias and limits are back-transformed to ratios B / A (1 = no difference). Any value <= 0 is refused (a07.ba.log_nonpositive).",
+    "registry:agree_ba?loa_ci=exact": "Exact intervals for each limit of agreement (Carkeet 2015): quantiles of the noncentral t distribution with n - 1 df and noncentrality z sqrt(n). Correct coverage under normal differences even for small n; the default.",
+    "registry:agree_ba?loa_ci=approximate": "Bland & Altman's (1999) approximate interval: limit +/- t_(n-1) x SD sqrt(1/n + z^2 / (2 (n - 1))). Simpler and close to exact for larger n; too narrow for small n.",
+    "registry:agree_ba?regression_loa=true": "Adds regression-based limits (Bland & Altman 1999): the bias modelled as b0 + b1 x pair mean and the |residuals| as c0 + c1 x pair mean, limits bias(m) +/- z sqrt(pi/2) (c0 + c1 m). Produced only on this explicit choice, shown at the minimum, quartiles and maximum of the pair means.",
+    "registry:agree_ba?regression_loa=false": "No regression-based limits: proportional bias and heteroscedasticity are shown only as regression diagnostics, and nothing is corrected automatically."
+  },
+  "synonyms": [
+    "Bland-Altman",
+    "Bland Altman plot",
+    "limits of agreement",
+    "LoA",
+    "method comparison",
+    "mean difference plot",
+    "Tukey mean-difference plot",
+    "bias and limits of agreement",
+    "agreement between two methods"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "paired"
+    ],
+    "family": "Agreement and measurement error"
+  },
+  "facts": {
+    "estimand": "Distribution of the difference d = B - A for a new subject: the bias mu_d and the limits of agreement mu_d +/- z sigma_d (95 % limits by default) that are expected to contain that proportion of differences.",
+    "null": "not applicable for the limits (no test of agreement); the bias interval shows whether a systematic difference is compatible with 0, and the diagnostics test slopes of 0.",
+    "statistic": "not applicable: estimation of bias and limits; diagnostic regressions report OLS slopes with t tests.",
+    "interval": "Bias: mean +/- t_(n-1) SD / sqrt(n). Each limit: exact noncentral-t interval (Carkeet 2015, default) or Bland & Altman (1999) approximate interval. The limits and their confidence intervals are different quantities."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "A new infrared thermometer (B) is compared with the ward's electronic thermometer (A) on the same patients. On average, how much does B read higher or lower (the bias), and within what range will the difference for most individual patients lie (the limits of agreement)?"
+      },
+      {
+        "id": "plot",
+        "heading": "The Bland-Altman plot",
+        "text": "Each patient is a point: the difference B - A on the vertical axis and the mean of the two readings on the horizontal axis. Horizontal lines show the bias and the two limits. The plot shows whether the differences change with the size of the measurement."
+      },
+      {
+        "id": "decide",
+        "heading": "Who decides what is acceptable?",
+        "text": "The statistics give the size of the disagreement in measurement units; whether that is acceptable is a clinical judgement made in advance (for example, how large a temperature difference would change a decision). A correlation between the methods does not answer this question."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "data",
+        "heading": "Data",
+        "text": "Two continuous columns (method A as reference, method B as new) with one row per subject; an optional subject ID is used to check this. Several rows per subject are refused (a07.ba.repeated_rows): their differences are not independent - use repeated-measures Bland-Altman (method.A08). Complete pairs only; at least 3."
+      },
+      {
+        "id": "estimand",
+        "heading": "Bias and limits",
+        "text": "d = B - A (direction as declared). Bias = mean of d; limits = bias +/- z SD(d) with z from the declared limits level (1.96 for 95 % limits). The limits estimate where that share of future differences lie if the differences are roughly normal and their spread is constant."
+      },
+      {
+        "id": "intervals",
+        "heading": "Two kinds of confidence interval",
+        "text": "The bias has a t interval. Each limit has its own interval: exact (Carkeet 2015, noncentral t) by default or approximate (Bland & Altman 1999). The interval of a limit is not the limit: it says how precisely the limit is estimated from n subjects."
+      },
+      {
+        "id": "diagnostics",
+        "heading": "Diagnostics",
+        "text": "Proportional bias: regression of d on the pair mean. Heteroscedasticity: regression of |d| on the pair mean. A Shapiro-Wilk test and Q-Q plot describe the differences. These are diagnostics only: no automatic correction is made. A log-ratio scale or regression-based limits are explicit choices."
+      },
+      {
+        "id": "refusals",
+        "heading": "Refusals",
+        "text": "Repeated rows per subject (a07.ba.repeated_rows) and non-positive values on the log-ratio scale (a07.ba.log_nonpositive)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "pair_mean",
+        "heading": "Why the pair mean on the x-axis",
+        "text": "Plotting d against A alone creates an artefactual correlation because A's error appears in both axes; the pair mean is the usual choice (Bland & Altman 1999). With a true reference method of negligible error, plotting against the reference is a defensible, stated alternative."
+      },
+      {
+        "id": "exact",
+        "heading": "Exact versus approximate limits intervals",
+        "text": "A limit of agreement is a normal quantile, so its exact sampling distribution is a scaled noncentral t with noncentrality z sqrt(n) (Carkeet 2015). The 1999 approximation uses a normal SE with a t multiplier and undercovers at small n; at larger n the two agree."
+      },
+      {
+        "id": "regression",
+        "heading": "Proportional bias and regression-based limits",
+        "text": "When the bias or the spread changes with the magnitude, constant limits mislead. Options: a log-ratio scale (constant ratio limits) or regression-based limits (explicit choice). Regression to the mean can create an apparent slope when one method is much more precise; interpret slopes with care."
+      },
+      {
+        "id": "not_correlation",
+        "heading": "Not a correlation",
+        "text": "Pearson's r measures association: a method that reads every patient 1 degree higher has r = 1 but does not agree. Lin's CCC (method.A09) combines association and bias into one index; the limits keep them in measurement units."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Pairs (A_i, B_i), i = 1..n; d_i = B_i - A_i, m_i = (A_i + B_i) / 2; d_bar and s_d the mean and SD (n - 1 denominator); z = Phi^-1(1 - (1 - level) / 2); t = t_(1 - alpha/2, n - 1)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "mu_d (bias) and the quantiles mu_d +/- z sigma_d of the distribution of differences, estimated by d_bar +/- z s_d."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Bias CI: d_bar +/- t s_d / sqrt(n). Exact CI of the upper limit: d_bar + s_d q / sqrt(n) for q the alpha/2 and 1 - alpha/2 quantiles of the noncentral t(n - 1, ncp = z sqrt(n)); the lower limit is the mirror image. Approximate CI: limit +/- t s_d sqrt(1/n + z^2 / (2 (n - 1))). Log-ratio scale: d_i = log B_i - log A_i, back-transformed by exp(). Regression limits: (b0 + b1 m) +/- z sqrt(pi / 2) (c0 + c1 m) with |residual| regressed on m."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "{{n}} patients, temperatures in degrees C: bias = {{bias}} (95% CI {{bias_low}} to {{bias_high}}), SD = {{sd_d}}, 95% limits {{lower}} to {{upper}}. Exact 95% CI of the upper limit: {{upper_low}} to {{upper_high}} (approximate: {{upper_low_ap}} to {{upper_high_ap}}); of the lower limit: {{lower_low}} to {{lower_high}}. Proportional-bias slope {{slope}} (p = {{slope_p}})."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Synthetic: body temperature (degrees C) of 12 patients measured with an electronic (A) and an infrared (B) thermometer.",
+    "r_check": "A <- c(36.8, 37.2, 38.1, 36.5, 37.9, 39.0, 37.4, 36.9, 38.6, 37.0, 38.3, 37.6)\nB <- c(37.0, 37.1, 38.5, 36.9, 38.0, 39.4, 37.5, 37.2, 38.7, 37.3, 38.4, 38.1)\nd <- B - A; mn <- (A + B) / 2; n <- length(d); bias <- mean(d); s <- sd(d); z <- qnorm(0.975); tq <- qt(0.975, n - 1)\nql <- qt(0.025, n - 1, ncp = z * sqrt(n)); qh <- qt(0.975, n - 1, ncp = z * sqrt(n))\nse_ap <- s * sqrt(1 / n + z^2 / (2 * (n - 1))); pb <- coef(summary(lm(d ~ mn)))\nc(n = n, bias = bias, sd_d = s, lower = bias - z * s, upper = bias + z * s,\n  bias_low = bias - tq * s / sqrt(n), bias_high = bias + tq * s / sqrt(n),\n  upper_low = bias + s * ql / sqrt(n), upper_high = bias + s * qh / sqrt(n),\n  lower_low = bias - s * qh / sqrt(n), lower_high = bias - s * ql / sqrt(n),\n  upper_low_ap = bias + z * s - tq * se_ap, upper_high_ap = bias + z * s + tq * se_ap,\n  slope = pb[2, 1], slope_p = pb[2, 4])",
+    "values": {
+      "n": 12,
+      "bias": 0.2333333333333337,
+      "sd_d": 0.1775250729197184,
+      "lower": -0.11460941594216115,
+      "upper": 0.5812760826088286,
+      "bias_low": 0.12053928325898322,
+      "bias_high": 0.3461273834076842,
+      "upper_low": 0.4496125224646773,
+      "upper_high": 0.8597262252265563,
+      "lower_low": -0.39305955855988883,
+      "lower_high": 0.017054144201990112,
+      "upper_low_ap": 0.38283094893637093,
+      "upper_high_ap": 0.7797212162812862,
+      "slope": 0.02076381164256522,
+      "slope_p": 0.7771482617551546
+    },
+    "kinds": {
+      "n": "count"
+    },
+    "text": "Bias (B - A) {{bias}} (95% CI {{bias_low}} to {{bias_high}}); limits of agreement {{lower}} to {{upper}} (n = {{n}})."
+  },
+  "assumptions": [
+    "One pair per subject; subjects are independent.",
+    "Both methods measure the same quantity on the same scale at (nearly) the same time.",
+    "Differences are approximately normal with constant bias and spread over the range (otherwise log-ratio or regression-based limits).",
+    "The declared direction B - A is kept throughout."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.A08",
+      "when": "Several paired measurements per subject (repeated-measures limits)."
+    },
+    {
+      "lesson": "method.A09",
+      "when": "A single concordance index (Lin's CCC) or measurement error of one method (SEM, MDC)."
+    },
+    {
+      "lesson": "method.A05",
+      "when": "More than two raters or methods (ICC, absolute agreement)."
+    },
+    {
+      "lesson": "method.C04",
+      "when": "Only testing whether the mean difference is 0 (paired t-test)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The methods agree because r = .95.",
+      "right": "Report the bias and limits of agreement in measurement units and compare them with a prespecified acceptable difference.",
+      "why": "Correlation measures association, not agreement; a constant offset leaves r unchanged."
+    },
+    {
+      "wrong": "Reporting the limits of agreement as if they were confidence intervals.",
+      "right": "Report the limits and, separately, the confidence interval of each limit.",
+      "why": "The limits describe individual differences; their CIs describe estimation precision."
+    },
+    {
+      "wrong": "A non-significant paired t test shows the methods are interchangeable.",
+      "right": "Interchangeability is judged from the limits of agreement against a clinical criterion.",
+      "why": "A small bias can come with wide limits; a test cannot show equivalence."
+    },
+    {
+      "wrong": "Pooling several measurements per patient as independent pairs.",
+      "right": "Use repeated-measures limits (method.A08).",
+      "why": "Within-subject correlation makes the ordinary limits too narrow."
+    },
+    {
+      "wrong": "Automatically switching to regression limits because a slope looks significant.",
+      "right": "Choose the scale or regression limits from the plot and subject knowledge, explicitly.",
+      "why": "Diagnostics inform the choice; StatExplore does not correct automatically."
+    }
+  ],
+  "limitations": [
+    "Two methods, one pair per subject.",
+    "Normal-theory limits and intervals.",
+    "No built-in acceptability criterion: it must be set from the clinical context.",
+    "Regression-based limits have no confidence intervals in this release."
+  ],
+  "inputs": [
+    "Method A (reference) and method B (new), continuous",
+    "Optional subject ID (one-row-per-subject check)"
+  ],
+  "outputs": [
+    "Summary: n, bias, SD of differences, z, levels",
+    "Bias and limits with their confidence intervals",
+    "Diagnostics: proportional bias and heteroscedasticity regressions; Shapiro-Wilk on the differences",
+    "Ratio limits (log-ratio scale) and regression-based limits (explicit choice)",
+    "Bland-Altman plot"
+  ],
+  "code": {
+    "method_id": "agree_ba"
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.A07.loa_hand",
+    "exr.A07.ci_vs_loa"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Direction of the difference (B - A) and units",
+      "n pairs; the prespecified acceptable difference and where it came from",
+      "Bias with its CI; limits with their CIs and the CI method",
+      "The plot and diagnostics (proportional bias, heteroscedasticity) and any scale choice"
+    ],
+    "examples": {
+      "apa7": "Infrared minus electronic temperature had a mean difference of {{bias}} degrees C, 95% CI [{{bias_low}}, {{bias_high}}], and 95% limits of agreement from {{lower}} (95% CI [{{lower_low}}, {{lower_high}}]) to {{upper}} (95% CI [{{upper_low}}, {{upper_high}}]; exact intervals, Carkeet, 2015), n = {{n}}.",
+      "clinical": "The infrared thermometer read on average {{bias}} degrees C higher (95% CI {{bias_low}} to {{bias_high}}); for 95 % of patients the difference is expected between {{lower}} (95% CI {{lower_low}} to {{lower_high}}) and {{upper}} (95% CI {{upper_low}} to {{upper_high}}) degrees C ({{n}} patients).",
+      "general": "Bland-Altman, d = B - A, n = {{n}}: bias {{bias}} (t 95% CI {{bias_low}} to {{bias_high}}); LoA {{lower}} (exact 95% CI {{lower_low}} to {{lower_high}}) and {{upper}} (exact 95% CI {{upper_low}} to {{upper_high}})."
+    },
+    "not_to_write": [
+      "'The two thermometers agree (r = .95, p < .001).'",
+      "'No significant bias (p > .05), so the methods are interchangeable.'",
+      "'95% CI of the differences: -4 to 9 mmHg' (for the limits of agreement)."
+    ]
+  },
+  "valid_cases": [
+    "Two thermometers on the same patients at the same time",
+    "A point-of-care glucose meter against the laboratory method (log-ratio if errors grow with level)",
+    "A new wound-measurement app against ruler measurement"
+  ],
+  "invalid_cases": [
+    "Several readings per patient analysed as independent pairs (refused; use method.A08)",
+    "Log-ratio scale with zero or negative values (refused)",
+    "Judging agreement from the correlation coefficient"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.A07]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.A07]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.A07]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.A07]",
+    "tests/test_v160_agree.py::test_A07_bias_loa_and_distinct_cis",
+    "tests/test_v160_agree.py::test_A07_approximate_loa_ci_and_level",
+    "tests/test_v160_agree.py::test_A07_log_ratio_backtransform_and_regression_loa",
+    "tests/test_v160_agree.py::test_A07_refusals"
+  ],
+  "references": [
+    "bland_altman_1986",
+    "bland_altman_1999",
+    "carkeet_2015",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-14"
+}

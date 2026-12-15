@@ -1,0 +1,274 @@
+{
+  "id": "method.A09",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Lin's concordance correlation, SEM and minimal detectable change",
+  "summary": "Two measurement-error summaries: Lin's concordance correlation coefficient (CCC), which combines precision and accuracy, shown separately from Pearson's r; and the standard error of measurement (SEM) from a declared reliability or a test-retest residual, with the minimal detectable change z sqrt(2) SEM, which is never a clinically important difference.",
+  "matrix_ids": [
+    "A09"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:agree_ccc",
+    "registry:agree_sem",
+    "registry:agree_sem?source=reliability",
+    "registry:agree_sem?source=residual"
+  ],
+  "options": {
+    "registry:agree_sem?source=reliability": "SEM = SD x sqrt(1 - reliability), with the SD of the score in this sample (n - 1 denominator) and a declared reliability coefficient in [0, 1] whose source must be stated (e.g. an ICC(A,1) test-retest from a cited study). A value outside [0, 1], such as a negative ICC, is refused (a09.sem.invalid_reliability).",
+    "registry:agree_sem?source=residual": "SEM = sqrt(MSE) from the two-way subjects x occasions ANOVA of test-retest scores (2 or more occasion columns, complete subjects): the within-subject error after removing systematic occasion shifts, in score units."
+  },
+  "synonyms": [
+    "Lin's CCC",
+    "concordance correlation coefficient",
+    "CCC",
+    "standard error of measurement",
+    "SEM",
+    "minimal detectable change",
+    "MDC",
+    "MDC95",
+    "smallest detectable change",
+    "SDC",
+    "measurement error",
+    "test-retest error"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability",
+      "repeated_change"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "paired",
+      "repeated_measures"
+    ],
+    "family": "Agreement and measurement error"
+  },
+  "facts": {
+    "estimand": "CCC = 2 sigma_xy / (sigma_x^2 + sigma_y^2 + (mu_x - mu_y)^2): agreement of X and Y with the line of identity (Pearson r x C_b). SEM: the SD of measurement error of a single score, sigma sqrt(1 - reliability) or sqrt(within-subject error variance); MDC = z sqrt(2) SEM.",
+    "null": "not applicable: no test of the CCC or SEM is reported (Pearson's r has its own test, shown as association).",
+    "statistic": "not applicable: estimation only.",
+    "interval": "CCC: Fisher-z interval with Lin's (1989) asymptotic variance (n - 2); not computable when CCC = 1 or a measurement is constant. SEM and MDC: no interval in this release."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What questions does it answer?",
+        "text": "Lin's CCC asks how close paired measurements lie to the line where X = Y: it is 1 only when both methods give identical values. The SEM asks how much a single score typically differs from the person's true score, in the units of the score. The MDC asks how large a change between two measurements must be before it exceeds measurement error at a chosen confidence level."
+      },
+      {
+        "id": "pearson",
+        "heading": "Not the same as correlation",
+        "text": "Pearson's r is shown next to the CCC but answers a different question: two thermometers where one reads exactly 1 degree higher have r = 1 but a CCC below 1. High correlation does not mean agreement."
+      },
+      {
+        "id": "mcid",
+        "heading": "MDC is not clinical importance",
+        "text": "A change larger than the MDC is probably more than measurement noise. Whether it matters to the patient is a separate question answered by an anchor-based study of the minimal important change; StatExplore refuses to label an MDC as an MCID."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "ccc",
+        "heading": "Lin's CCC",
+        "text": "With n denominators, CCC = 2 s_xy / (s_x^2 + s_y^2 + (x_bar - y_bar)^2) = r x C_b, where C_b (bias correction factor) shows how far the best-fit line departs from the identity line in location and scale. The interval uses the Fisher z transform with Lin's asymptotic variance. One row per subject is required: repeated rows are refused (a09.ccc.repeated); two constant measurements are refused (a09.ccc.degenerate)."
+      },
+      {
+        "id": "sem",
+        "heading": "Standard error of measurement",
+        "text": "From a declared reliability: SEM = SD sqrt(1 - rel); the reliability and its source must be stated and lie in [0, 1] (otherwise a09.sem.invalid_reliability). From test-retest data: SEM = sqrt(MSE) of the subjects x occasions ANOVA, which excludes systematic occasion shifts. The SEM concerns one score; it is not the standard error of a mean."
+      },
+      {
+        "id": "mdc",
+        "heading": "Minimal detectable change",
+        "text": "MDC = z sqrt(2) SEM at the declared level (z = 1.96 for 95 %): the sqrt(2) reflects measurement error on both occasions. Labels containing MCID, 'clinically important' or similar are refused (a09.mdc.as_mcid)."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "Compare the SEM and MDC with the size of changes that matter for the use. No universal cut-off is applied to the CCC; like the ICC it depends on the spread of the sample."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "ccc_icc",
+        "heading": "CCC and the ICC",
+        "text": "The CCC is close to the two-way absolute-agreement ICC(A,1) for two methods; both penalise location shifts and both increase with between-subject spread. The CCC has a closed-form Fisher-z interval; Bland-Altman limits (method.A07) express the same disagreement in units."
+      },
+      {
+        "id": "sem_sources",
+        "heading": "Which SEM?",
+        "text": "SD sqrt(1 - rel) borrows a reliability from elsewhere and applies it to this sample's SD; it inherits any mismatch between the samples. sqrt(MSE) from test-retest data estimates the error directly (consistency-type error: occasion shifts removed); including occasion variance would give an agreement-type SEM. State which one is reported (de Vet et al. 2006; Weir 2005)."
+      },
+      {
+        "id": "individual",
+        "heading": "Individual versus group change",
+        "text": "The MDC is for an individual's change. For a group mean change the error shrinks with sqrt(n), so the MDC is not a threshold for group effects."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "CCC: pairs (x_i, y_i), means x_bar, y_bar, variances s_x^2, s_y^2 and covariance s_xy with n denominators, r = s_xy / (s_x s_y), u = (x_bar - y_bar) / sqrt(s_x s_y). SEM: SD of the score, reliability rel, MSE of the n x k subjects x occasions ANOVA, z = Phi^-1(1 - (1 - level) / 2)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "rho_c = 2 sigma_xy / (sigma_x^2 + sigma_y^2 + (mu_x - mu_y)^2) = rho C_b. SEM = sigma_e, the SD of measurement error of one score; MDC = z sqrt(2) sigma_e."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "C_b = CCC / r. Var(atanh CCC) = (1 / (n - 2)) [ (1 - r^2) CCC^2 / ((1 - CCC^2) r^2) + 2 CCC^3 (1 - CCC) u^2 / (r (1 - CCC^2)^2) - CCC^4 u^4 / (2 r^2 (1 - CCC^2)^2) ]; CI = tanh(atanh CCC +/- z sqrt(Var)). SEM = SD sqrt(1 - rel) or sqrt(MSE), MSE = SS_residual / ((n - 1)(k - 1)). MDC = z sqrt(2) SEM."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Thermometers (n = {{n}}): CCC = {{ccc}} (95% CI {{ccc_low}} to {{ccc_high}}) versus Pearson r = {{pearson}}; C_b = {{cb}} shows the loss from the location shift. A score with SD {{sd_t1}} and declared reliability 0.90 has SEM = {{sem_rel}} and MDC95 = {{mdc_rel}}. From 8 subjects measured twice, the residual SEM = {{sem_res}} and MDC95 = {{mdc_res}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Synthetic: the 12 paired thermometer readings of the Bland-Altman lesson (CCC), and a function score measured twice in 8 patients (SEM; the reliability 0.90 is a declared, illustrative value).",
+    "r_check": "x <- c(36.8, 37.2, 38.1, 36.5, 37.9, 39.0, 37.4, 36.9, 38.6, 37.0, 38.3, 37.6)\ny <- c(37.0, 37.1, 38.5, 36.9, 38.0, 39.4, 37.5, 37.2, 38.7, 37.3, 38.4, 38.1)\nn <- length(x); mx <- mean(x); my <- mean(y); sx2 <- mean((x - mx)^2); sy2 <- mean((y - my)^2)\nsxy <- mean((x - mx) * (y - my)); ccc <- 2 * sxy / (sx2 + sy2 + (mx - my)^2); r <- sxy / sqrt(sx2 * sy2)\nu <- (mx - my) / (sx2 * sy2)^0.25\nvz <- (1 / (n - 2)) * ((1 - r^2) * ccc^2 / ((1 - ccc^2) * r^2) + 2 * ccc^3 * (1 - ccc) * u^2 / (r * (1 - ccc^2)^2) -\n  ccc^4 * u^4 / (2 * r^2 * (1 - ccc^2)^2))\nci <- tanh(atanh(ccc) + c(-1, 1) * qnorm(0.975) * sqrt(vz))\nt1 <- c(21, 25, 30, 18, 27, 33, 24, 29); t2 <- c(23, 24, 32, 20, 26, 35, 25, 31)\nX <- cbind(t1, t2); gm <- mean(X); rm <- rowMeans(X); cm <- colMeans(X)\nmse <- sum((X - outer(rm, rep(1, 2)) - outer(rep(1, 8), cm) + gm)^2) / 7\nsd_t1 <- sd(t1); sem_rel <- sd_t1 * sqrt(1 - 0.9); z <- qnorm(0.975)\nc(n = n, ccc = ccc, ccc_low = ci[1], ccc_high = ci[2], pearson = r, cb = ccc / r, sd_t1 = sd_t1,\n  sem_rel = sem_rel, mdc_rel = z * sqrt(2) * sem_rel, sem_res = sqrt(mse), mdc_res = z * sqrt(2) * sqrt(mse))",
+    "values": {
+      "n": 12,
+      "ccc": 0.9301269360661463,
+      "ccc_low": 0.8091726345581418,
+      "ccc_high": 0.9754554861083023,
+      "pearson": 0.9748235323380859,
+      "cb": 0.9541490384780349,
+      "sd_t1": 4.911720676097125,
+      "sem_rel": 1.5532224567009063,
+      "mdc_rel": 4.305233885615175,
+      "sem_res": 0.958980113006968,
+      "mdc_res": 2.6581084121832856
+    },
+    "kinds": {
+      "n": "count",
+      "pearson": "correlation"
+    },
+    "text": "CCC = {{ccc}} (95% CI {{ccc_low}} to {{ccc_high}}), Pearson r = {{pearson}}; SEM = {{sem_res}}, MDC95 = {{mdc_res}}."
+  },
+  "assumptions": [
+    "One row per subject for the CCC; independent subjects.",
+    "CCC interval: approximately bivariate normal measurements.",
+    "SEM: error variance constant across the score range; for the declared-reliability SEM, the reliability applies to this population.",
+    "MDC: independent errors on the two occasions; the same SEM at both."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.A07",
+      "when": "Agreement of two methods in measurement units (bias and limits)."
+    },
+    {
+      "lesson": "method.A05",
+      "when": "Reliability coefficients for raters or occasions (ICC), e.g. as the source of a declared reliability."
+    },
+    {
+      "lesson": "method.C15",
+      "when": "Association between two variables (Pearson's r), not agreement."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The MDC95 of 6.0 points is the minimal clinically important difference.",
+      "right": "The MDC95 is the smallest change beyond measurement error; clinical importance needs an anchor-based study.",
+      "why": "Measurement error and patient-relevant importance are different concepts (refused label)."
+    },
+    {
+      "wrong": "r = .95 shows the methods agree.",
+      "right": "Report the CCC (or Bland-Altman limits) for agreement and r only as association.",
+      "why": "r ignores location and scale shifts between methods."
+    },
+    {
+      "wrong": "Using a negative ICC as the reliability in SD sqrt(1 - rel).",
+      "right": "Declare a reliability in [0, 1] with its source, or use the residual SEM.",
+      "why": "The formula needs a proportion of variance (refused otherwise)."
+    },
+    {
+      "wrong": "Reporting the SEM as the standard error of the mean score.",
+      "right": "Describe the SEM as the measurement error of one individual score.",
+      "why": "The standard error of a mean shrinks with n; the SEM does not."
+    }
+  ],
+  "limitations": [
+    "CCC: one row per subject; no repeated-measures CCC (refused).",
+    "No confidence interval for the SEM or MDC in this release.",
+    "The declared-reliability SEM depends on a reliability from another source."
+  ],
+  "inputs": [
+    "CCC: two continuous measurements (optional subject ID)",
+    "SEM: one score with a declared reliability and its source, or 2+ occasion columns"
+  ],
+  "outputs": [
+    "CCC table: n, CCC, Fisher-z CI, C_b, location shift u; Pearson table (association)",
+    "Measurement-error table: SEM and the MDC at the declared level, with the basis of the SEM"
+  ],
+  "code": {
+    "method_id": "agree_ccc"
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.A09.mdc_hand",
+    "exr.A09.ccc_vs_r",
+    "exr.A09.mdc_meaning"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "CCC with its interval and Pearson's r separately",
+      "Source of the SEM (declared reliability with source, or test-retest residual)",
+      "SEM and MDC with the confidence level and units",
+      "That the MDC is not a clinically important difference"
+    ],
+    "examples": {
+      "apa7": "Concordance between the thermometers was Lin's CCC = {{ccc}}, 95% CI [{{ccc_low}}, {{ccc_high}}] (Pearson r = {{pearson}}). The test-retest standard error of measurement was {{sem_res}} points, giving a minimal detectable change (95 %) of {{mdc_res}} points.",
+      "clinical": "Thermometer concordance CCC {{ccc}} (95% CI {{ccc_low}} to {{ccc_high}}; correlation {{pearson}}). Measurement error of the function score: SEM {{sem_res}} points; changes smaller than {{mdc_res}} points (MDC95) cannot be distinguished from measurement error.",
+      "general": "Lin's CCC {{ccc}} (Fisher-z 95% CI {{ccc_low}} to {{ccc_high}}); Pearson r {{pearson}}. SEM = sqrt(MSE) = {{sem_res}}; MDC95 = 1.96 sqrt(2) SEM = {{mdc_res}}."
+    },
+    "not_to_write": [
+      "'The MDC of 6.0 points was taken as the MCID.'",
+      "'The methods agreed closely (r = .95).'",
+      "'CCC > .90 indicates excellent agreement.'"
+    ]
+  },
+  "valid_cases": [
+    "Two thermometers on the same patients, one reading each (CCC)",
+    "A function score measured twice, two weeks apart, in stable patients (residual SEM, MDC)",
+    "Applying a published test-retest ICC to this sample's SD (declared-reliability SEM, source stated)"
+  ],
+  "invalid_cases": [
+    "Several rows per subject for the CCC (refused)",
+    "A reliability outside [0, 1] (refused)",
+    "Labelling the MDC 'MCID' or 'clinically important change' (refused)",
+    "Both measurements constant (CCC undefined: refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.A09]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.A09]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.A09]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.A09]",
+    "tests/test_v160_agree.py::test_A09_ccc_and_pearson_separately",
+    "tests/test_v160_agree.py::test_A09_ccc_refusals_and_withheld_ci",
+    "tests/test_v160_agree.py::test_A09_sem_mdc_from_reliability_and_residual",
+    "tests/test_v160_agree.py::test_A09_refuse_invalid_reliability",
+    "tests/test_v160_agree.py::test_A09_refuse_mdc_as_mcid"
+  ],
+  "references": [
+    "lin_1989",
+    "de_vet_2006",
+    "weir_2005",
+    "bland_altman_1986",
+    "mcgraw_wong_1996",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-14"
+}

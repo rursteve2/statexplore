@@ -1,0 +1,313 @@
+{
+  "id": "method.A01",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Two raters: percent agreement and Cohen's kappa",
+  "summary": "Agreement of two raters who classify the same subjects into categories: exact percent agreement, the confusion matrix and Cohen's kappa (unweighted, or with linear, quadratic or validated custom agreement weights), with a Fleiss-Cohen-Everitt Wald interval and an optional subject bootstrap.",
+  "matrix_ids": [
+    "A01"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:agree_kappa",
+    "registry:agree_kappa?weights=none",
+    "registry:agree_kappa?weights=linear",
+    "registry:agree_kappa?weights=quadratic",
+    "registry:agree_kappa?weights=custom",
+    "registry:agree_kappa?bootstrap=true",
+    "registry:agree_kappa?bootstrap=false"
+  ],
+  "options": {
+    "registry:agree_kappa?weights=none": "Unweighted kappa: only exact matches count as agreement and every disagreement counts fully. Use it for nominal categories, or for ordered ones when any disagreement is equally serious.",
+    "registry:agree_kappa?weights=linear": "Linear agreement weights w_ij = 1 - |i - j| / (K - 1) over the declared category order: partial credit falls in proportion to the distance between the two grades. Needs ordered (ordinal) rater variables; with nominal variables the route is refused (a01.kappa.weights_nominal).",
+    "registry:agree_kappa?weights=quadratic": "Quadratic agreement weights w_ij = 1 - (i - j)^2 / (K - 1)^2: near misses keep most of the credit and distant disagreements lose it quickly. Quadratic-weighted kappa is closely related to an intraclass correlation on the category codes. Ordinal variables only.",
+    "registry:agree_kappa?weights=custom": "Your own K x K agreement-weight matrix (rows separated by ';', K = number of declared categories). It is validated: symmetric, 1 on the diagonal, every entry in [0, 1]; otherwise the route is refused (a01.kappa.custom_weights_invalid). Fix and justify the weights before seeing the data.",
+    "registry:agree_kappa?bootstrap=true": "Adds a percentile interval from resampling whole subjects (rating pairs) with replacement, seeded and with B recorded, next to the Wald interval. Degenerate replicates are counted, not redrawn; the interval is withheld when more than 5 % are degenerate (flag a01.kappa.unstable_bootstrap).",
+    "registry:agree_kappa?bootstrap=false": "Only the Wald interval (Fleiss, Cohen & Everitt 1969 large-sample non-null variance) and the z test of kappa = 0 (null variance) are reported."
+  },
+  "synonyms": [
+    "Cohen's kappa",
+    "kappa",
+    "weighted kappa",
+    "linear weighted kappa",
+    "quadratic weighted kappa",
+    "inter-rater agreement",
+    "interrater reliability (categorical)",
+    "percent agreement",
+    "confusion matrix",
+    "chance-corrected agreement"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability"
+    ],
+    "variables": [
+      "nominal",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "paired"
+    ],
+    "family": "Agreement and measurement error"
+  },
+  "facts": {
+    "estimand": "Chance-corrected agreement of two fixed raters: kappa = (p_o - p_e) / (1 - p_e), with p_o the (weighted) observed agreement and p_e the (weighted) agreement expected from the two raters' marginal distributions; percent agreement p_o is reported alongside.",
+    "null": "kappa = 0 (agreement no better than expected from the marginal distributions). Rejecting it is rarely the scientific question; the size of kappa and its interval are.",
+    "statistic": "z = kappa / SE_0 with the Fleiss, Cohen & Everitt (1969) null standard error, referred to the standard normal distribution.",
+    "interval": "Wald interval kappa +/- z SE with the Fleiss-Cohen-Everitt large-sample non-null variance; optionally a percentile subject-bootstrap interval (seeded; withheld when more than 5 % of the replicates are degenerate)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Two nurses grade the same patients, for example the stage of a pressure ulcer from 1 to 4. How often do they give the same grade, and how much better is that than the agreement two raters with the same habits would reach by chance? Percent agreement answers the first part, Cohen's kappa the second."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Kappa is 1 when the raters always agree, 0 when they agree only as often as chance predicts, and negative when they agree less often than chance. The confusion matrix shows where the disagreements are. There is no universal scale that turns a kappa into 'good' or 'poor': the same raters get different kappas when the categories are more or less common in the sample."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Kappa does not tell you which rater is right or whether either rater is accurate against a reference standard, and it is not a measure of association. A high percent agreement can come with a low kappa when nearly every subject falls in one category."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "data",
+        "heading": "Data and categories",
+        "text": "Two rater columns, one row per subject. The category set is the union of the declared categories in the declared order; a category nobody used stays as an empty row and column, so K and the weights do not change with the sample. Subjects missing either rating are excluded and counted (flag a01.kappa.missing_pairs), never imputed."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "p_o = sum w_ij p_ij is the weighted observed agreement, p_e = sum w_ij p_i. p_.j the agreement expected from the margins, and kappa = (p_o - p_e) / (1 - p_e). Unweighted kappa uses the identity weights (only exact matches count). Weighted kappa uses agreement weights over the declared order: linear, quadratic or a validated custom matrix. Weights need ordered categories."
+      },
+      {
+        "id": "inference",
+        "heading": "Interval and test",
+        "text": "The standard error follows Fleiss, Cohen & Everitt (1969): the non-null variance gives the Wald interval and the null variance gives the z test of kappa = 0. The optional bootstrap resamples whole subjects (B and seed are reported) and gives a percentile interval."
+      },
+      {
+        "id": "refusals",
+        "heading": "When StatExplore refuses",
+        "text": "Chance agreement p_e = 1, for example when both raters used one single category, makes kappa 0/0: kappa is refused (a01.kappa.degenerate_chance) while percent agreement and the confusion matrix are still shown. Weights with nominal variables (a01.kappa.weights_nominal) and an invalid custom weight matrix (a01.kappa.custom_weights_invalid) are refused."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "Read kappa together with percent agreement, the marginal distributions and the prevalence of each category. Kappa depends on prevalence and on differences between the raters' marginal distributions, so it is not comparable across samples with different case mix. No benchmark labels are applied."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "paradoxes",
+        "heading": "Prevalence and bias effects",
+        "text": "When one category is very common p_e is high, so a high p_o can still give a modest kappa; unequal marginal distributions (rater bias) can raise kappa (Feinstein & Cicchetti 1990). Gwet's AC1 (method.A03) uses a different chance model that is less sensitive to prevalence: a different estimand, not a corrected kappa."
+      },
+      {
+        "id": "weights",
+        "heading": "Choosing weights",
+        "text": "Choose the weights before seeing the data and report them. Quadratic-weighted kappa is closely related to an ICC on the category codes; linear weights give credit in proportion to the distance. Weighted and unweighted kappa answer different questions and are not interchangeable."
+      },
+      {
+        "id": "raters",
+        "heading": "Which raters?",
+        "text": "Kappa describes these two raters (they are fixed). For more than two raters use Fleiss' or Light's kappa (method.A02) or Krippendorff's alpha / Gwet's AC (method.A03), which also allow missing ratings."
+      },
+      {
+        "id": "bootstrap",
+        "heading": "Bootstrap details",
+        "text": "The bootstrap resamples subjects, keeping each pair of ratings together, with a recorded seed and RNG. Replicates with p_e = 1 are counted as invalid, never redrawn; when they exceed 5 % the interval is withheld (flag a01.kappa.unstable_bootstrap) and the Wald interval remains."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "n subjects with both ratings; K declared categories; p_ij = n_ij / n the proportions of the K x K table (rows rater 1, columns rater 2); p_i. and p_.j its margins; agreement weights w_ij with w_ii = 1, 0 <= w_ij <= 1 and w_ij = w_ji."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "kappa_w = (p_o - p_e) / (1 - p_e), p_o = sum_ij w_ij p_ij, p_e = sum_ij w_ij p_i. p_.j; defined only when p_e < 1. Unweighted kappa: w = identity."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "With wbar_i = sum_j w_ij p_.j and wbar_j = sum_i w_ij p_i.: non-null Var(kappa) = [sum_ij p_ij (w_ij - (wbar_i + wbar_j)(1 - kappa))^2 - (kappa - p_e (1 - kappa))^2] / (n (1 - p_e)^2); null Var_0 = [sum_ij p_i. p_.j (w_ij - (wbar_i + wbar_j))^2 - p_e^2] / (n (1 - p_e)^2). Wald interval kappa +/- z_(1 - alpha/2) SE; test z = kappa / SE_0. Linear weights 1 - |i - j| / (K - 1); quadratic 1 - (i - j)^2 / (K - 1)^2."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "20 patients, stage 1-4, two nurses: {{agree}} of {{n}} exact agreements, p_o = {{po}}, p_e = {{pe}}, unweighted kappa = ({{po}} - {{pe}}) / (1 - {{pe}}) = {{kappa}} (SE {{se}}; 95% Wald CI {{ci_low}} to {{ci_high}}; z = {{z_stat}}, p = {{p}}). Quadratic weights: p_o = {{po_q}}, p_e = {{pe_q}}, weighted kappa = {{kappa_q}} (95% CI {{q_low}} to {{q_high}}). Near misses (one stage apart) keep most of their credit under quadratic weights."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Synthetic: 20 patients whose pressure-ulcer stage (1-4, ordinal) was graded independently by two nurses.",
+    "r_check": "a <- c(1, 1, 2, 2, 3, 3, 4, 4, 1, 2, 3, 4, 2, 2, 1, 3, 4, 3, 2, 1)\nb <- c(1, 2, 2, 2, 3, 4, 4, 3, 1, 2, 3, 4, 1, 2, 1, 3, 4, 2, 2, 1)\nK <- 4; tab <- table(factor(a, levels = 1:K), factor(b, levels = 1:K)); n <- sum(tab); p <- tab / n\nr <- rowSums(p); cc <- colSums(p); i <- matrix(1:K, K, K)\nkap <- function(w) { po <- sum(w * p); pe <- sum(w * outer(r, cc)); k <- (po - pe) / (1 - pe)\n  ws <- outer(as.vector(w %*% cc), as.vector(crossprod(w, r)), \"+\")\n  v1 <- (sum(p * (w - ws * (1 - k))^2) - (k - pe * (1 - k))^2) / (n * (1 - pe)^2)\n  v0 <- (sum(outer(r, cc) * (w - ws)^2) - pe^2) / (n * (1 - pe)^2)\n  c(po = po, pe = pe, k = k, se = sqrt(v1), se0 = sqrt(v0)) }\nu <- kap(diag(K)); q <- kap(1 - (i - t(i))^2 / (K - 1)^2); z <- qnorm(0.975)\nc(n = n, agree = sum(diag(tab)), po = u[[\"po\"]], pe = u[[\"pe\"]], kappa = u[[\"k\"]], se = u[[\"se\"]],\n  ci_low = u[[\"k\"]] - z * u[[\"se\"]], ci_high = u[[\"k\"]] + z * u[[\"se\"]], z_stat = u[[\"k\"]] / u[[\"se0\"]],\n  p = 2 * pnorm(-abs(u[[\"k\"]] / u[[\"se0\"]])), po_q = q[[\"po\"]], pe_q = q[[\"pe\"]], kappa_q = q[[\"k\"]],\n  q_low = q[[\"k\"]] - z * q[[\"se\"]], q_high = q[[\"k\"]] + z * q[[\"se\"]])",
+    "values": {
+      "n": 20,
+      "agree": 15,
+      "po": 0.75,
+      "pe": 0.2575,
+      "kappa": 0.6632996632996634,
+      "se": 0.12986028790740972,
+      "ci_low": 0.40877817597913807,
+      "ci_high": 0.9178211506201888,
+      "z_stat": 5.109649065503997,
+      "p": 3.227577547090607e-07,
+      "po_q": 0.9722222222222222,
+      "pe_q": 0.7477777777777778,
+      "kappa_q": 0.8898678414096916,
+      "q_low": 0.7962296873172336,
+      "q_high": 0.9835059955021495
+    },
+    "kinds": {
+      "n": "count",
+      "agree": "count",
+      "z_stat": "stat",
+      "se": "se"
+    },
+    "text": "Unweighted Cohen's kappa = {{kappa}} (95% CI {{ci_low}} to {{ci_high}}), percent agreement {{po}}; quadratic-weighted kappa = {{kappa_q}} (n = {{n}})."
+  },
+  "assumptions": [
+    "The two raters rate the same subjects independently (no conferring, no access to the other rating).",
+    "Subjects are independent: one row per subject.",
+    "Categories are exhaustive and mutually exclusive; weighted kappa needs a declared category order.",
+    "The two raters are the raters of interest (kappa describes these two raters).",
+    "Wald interval: enough subjects for the large-sample normal approximation; otherwise prefer the bootstrap."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.A02",
+      "when": "Three or more raters (Fleiss' or Light's kappa)."
+    },
+    {
+      "lesson": "method.A03",
+      "when": "Missing ratings, a varying number of raters, or a chance model less sensitive to prevalence (Gwet's AC1)."
+    },
+    {
+      "lesson": "method.A05",
+      "when": "Continuous scores rather than categories (intraclass correlation)."
+    },
+    {
+      "lesson": "method.C25",
+      "when": "Testing whether two raters' marginal proportions of a binary rating differ (systematic difference, McNemar), a different question from agreement."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Kappa = .62, so agreement is 'substantial' and the instrument is reliable.",
+      "right": "Kappa = .62 (95% CI ...), with percent agreement and the category prevalence; judged against the intended use.",
+      "why": "Benchmark labels such as Landis & Koch's are arbitrary, and kappa depends on prevalence and the marginal distributions."
+    },
+    {
+      "wrong": "The z test was significant, so the raters agree well.",
+      "right": "The z test only rejects kappa = 0; report kappa with its interval.",
+      "why": "Agreement slightly above chance is 'significant' in a large sample."
+    },
+    {
+      "wrong": "Using weighted kappa for nominal categories, or choosing the weights that give the largest value.",
+      "right": "Unweighted kappa for nominal categories; prespecified weights for ordered categories.",
+      "why": "Weights need distances between categories, and they change the estimand."
+    },
+    {
+      "wrong": "Reporting percent agreement alone.",
+      "right": "Report percent agreement together with kappa and the marginal distributions.",
+      "why": "Percent agreement ignores the agreement expected by chance."
+    },
+    {
+      "wrong": "Dropping a category nobody used, which changes K and the weights.",
+      "right": "Keep the declared category set and order (empty rows and columns are kept).",
+      "why": "Weighted kappa depends on K and on the positions of the categories."
+    }
+  ],
+  "limitations": [
+    "Two raters only (more raters: method.A02 or method.A03).",
+    "Complete rating pairs only; incompletely rated subjects are excluded and counted.",
+    "Kappa depends on prevalence and marginal distributions and is not comparable across differently composed samples.",
+    "No benchmark labels are produced."
+  ],
+  "inputs": [
+    "Two categorical rater variables with the same categories (ordinal with a declared order for weights)",
+    "Optional custom K x K agreement-weight matrix"
+  ],
+  "outputs": [
+    "Percent agreement (pairs, agreements, p_o, excluded subjects)",
+    "Confusion matrix in the declared category order",
+    "Kappa table: p_o, p_e, kappa, SE, Wald CI, null SE, z, p and the optional bootstrap CI",
+    "Agreement-weight matrix (weighted kappa)"
+  ],
+  "code": {
+    "method_id": "agree_kappa"
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.A01.kappa_hand",
+    "exr.A01.prevalence"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Number of subjects with both ratings and the number excluded for a missing rating",
+      "Category set and order, and the weights with their justification",
+      "Percent agreement and the confusion matrix (or both raters' marginal distributions)",
+      "Kappa with its interval and the interval method",
+      "Prevalence of the categories as context, not a benchmark label"
+    ],
+    "examples": {
+      "apa7": "Two nurses gave the same pressure-ulcer stage for {{agree}} of {{n}} patients (proportion of agreement {{po}}). Cohen's unweighted kappa was {{kappa}}, 95% CI [{{ci_low}}, {{ci_high}}] (Fleiss-Cohen-Everitt standard error), and quadratic-weighted kappa was {{kappa_q}}, 95% CI [{{q_low}}, {{q_high}}].",
+      "clinical": "Exact agreement on ulcer stage: {{agree}}/{{n}} patients ({{po}}). Kappa {{kappa}} (95% CI {{ci_low}} to {{ci_high}}); quadratic-weighted kappa {{kappa_q}} (95% CI {{q_low}} to {{q_high}}).",
+      "general": "Cohen's kappa, two raters, K = 4 ordered stages, n = {{n}} complete pairs: exact agreements {{agree}}, p_o = {{po}}; unweighted kappa {{kappa}} (Wald 95% CI {{ci_low}} to {{ci_high}}); quadratic agreement weights: kappa_w {{kappa_q}} (95% CI {{q_low}} to {{q_high}})."
+    },
+    "not_to_write": [
+      "'Kappa = .62 indicates substantial agreement (Landis & Koch).'",
+      "'The raters agreed (p < .001).'",
+      "'Weighted kappa was used because it was higher.'"
+    ]
+  },
+  "valid_cases": [
+    "Two nurses grading pressure-ulcer stage 1-4 (declared ordinal; linear or quadratic weights)",
+    "Two radiologists classifying images as normal / benign / malignant (unweighted)",
+    "One rater classifying the same records on two occasions (the two occasions as the two columns)"
+  ],
+  "invalid_cases": [
+    "Both raters used one single category (p_e = 1: kappa refused; percent agreement still shown)",
+    "Weighted kappa with nominal categories (refused)",
+    "Three or more raters (use method.A02 or method.A03)",
+    "Continuous measurements (use the ICC, Bland-Altman or the CCC)",
+    "Several rows per subject treated as independent subjects"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.A01]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.A01]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.A01]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.A01]",
+    "tests/test_v160_agree.py::test_A01_cohen_unweighted_numpy_and_native",
+    "tests/test_v160_agree.py::test_A01_percent_agreement_confusion_matrix_and_missing_pairs",
+    "tests/test_v160_agree.py::test_A01_weighted_kappa_ordinal",
+    "tests/test_v160_agree.py::test_A01_reversed_levels_adverse",
+    "tests/test_v160_agree.py::test_A01_ci_subject_bootstrap_bootfix",
+    "tests/test_v160_agree.py::test_A01_refuse_degenerate_chance",
+    "tests/test_v160_agree.py::test_A01_refuse_weights_on_nominal",
+    "tests/test_v160_agree.py::test_A01_refuse_custom_weights_invalid"
+  ],
+  "references": [
+    "cohen_1960",
+    "cohen_1968",
+    "fleiss_cohen_everitt_1969",
+    "feinstein_cicchetti_1990",
+    "fleiss_2003",
+    "efron_tibshirani_1993",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-14"
+}

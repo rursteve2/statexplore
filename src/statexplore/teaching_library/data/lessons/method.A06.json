@@ -1,0 +1,282 @@
+{
+  "id": "method.A06",
+  "version": 1,
+  "kind": "method",
+  "status": "conditional",
+  "title": "ICC from variance components (unbalanced or crossed designs)",
+  "summary": "A separately named estimand, ICC_vc, from REML variance components (lme4) for unbalanced one-way, incompletely crossed or fixed-rater designs, with a seeded parametric bootstrap interval. Verification of its calibration is pending, so the lesson is conditional.",
+  "matrix_ids": [
+    "A06"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:agree_icc_vc",
+    "registry:agree_icc_vc?design=oneway",
+    "registry:agree_icc_vc?design=crossed",
+    "registry:agree_icc_vc?design=fixed_raters",
+    "registry:agree_icc_vc?type=agreement",
+    "registry:agree_icc_vc?type=consistency",
+    "registry:agree_icc_vc?unit=single",
+    "registry:agree_icc_vc?unit=average",
+    "registry:agree_icc_vc?occasions=true",
+    "registry:agree_icc_vc?occasions=false"
+  ],
+  "options": {
+    "registry:agree_icc_vc?design=oneway": "One-way: y ~ 1 + (1 | subject). Raters are not identified (different raters per subject), any number of ratings per subject. ICC_vc(1) = sigma_s^2 / (sigma_s^2 + sigma_e^2); consistency is refused (a05.icc.oneway_consistency).",
+    "registry:agree_icc_vc?design=crossed": "Crossed subjects x raters, both random: y ~ 1 + (1 | subject) + (1 | rater). Allows an incomplete crossed design as long as it is connected; a design that splits into disjoint blocks is refused (a06.icc.vc.disconnected).",
+    "registry:agree_icc_vc?design=fixed_raters": "Raters as fixed effects: y ~ rater + (1 | subject). Rater means are removed, so only the consistency form is defined (absolute agreement with fixed raters is not accepted).",
+    "registry:agree_icc_vc?type=agreement": "Absolute agreement: the rater variance sigma_r^2 counts as error, ICC_vc(A,1) = sigma_s^2 / (sigma_s^2 + sigma_r^2 + sigma_e^2) (crossed design).",
+    "registry:agree_icc_vc?type=consistency": "Consistency: rater variance is not error, ICC_vc(C,1) = sigma_s^2 / (sigma_s^2 + sigma_e^2).",
+    "registry:agree_icc_vc?unit=single": "Single rating: the error terms enter undivided.",
+    "registry:agree_icc_vc?unit=average": "Average of k ratings: error terms divided by k. Needs the same k for every subject; varying k is refused (a06.icc.vc.average_unbalanced).",
+    "registry:agree_icc_vc?occasions=true": "The 'rater' column holds fixed time occasions of a test-retest design (same subjects measured repeatedly); the result is labelled test-retest.",
+    "registry:agree_icc_vc?occasions=false": "The 'rater' column holds raters (inter-rater design)."
+  },
+  "synonyms": [
+    "ICC_vc",
+    "variance-component ICC",
+    "REML ICC",
+    "mixed-model ICC",
+    "unbalanced ICC",
+    "ICC with missing ratings",
+    "lme4 ICC",
+    "generalizability coefficient"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability",
+      "repeated_change"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "repeated_measures",
+      "clustered"
+    ],
+    "family": "Agreement and measurement error"
+  },
+  "facts": {
+    "estimand": "ICC_vc = sigma_s^2 / (sigma_s^2 + error variance), with the variance components estimated by REML from a linear mixed model (lme4); a named estimand distinct from the ANOVA ICC (they coincide for balanced complete data when the ANOVA components are positive).",
+    "null": "not applicable: no test is reported.",
+    "statistic": "not applicable: no test statistic; the REML criterion is reported.",
+    "interval": "Parametric bootstrap (lme4::bootMer, use.u = FALSE), percentile, default B = 1000, seeded; failed or non-converged refits counted and excluded; withheld when more than 5 % fail."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "The same question as the ordinary ICC - how much of the variation in ratings reflects real differences between subjects - but for designs where not every rater rated every subject, or subjects have different numbers of ratings."
+      },
+      {
+        "id": "how",
+        "heading": "How it works",
+        "text": "Instead of ANOVA mean squares, a mixed model estimates the variance between subjects, between raters and the residual variance directly from all available ratings. The ICC is built from these variance components and called ICC_vc to show it is a different calculation."
+      },
+      {
+        "id": "caution",
+        "heading": "Status and caution",
+        "text": "This route is conditional: the calibration of its interval is still being verified. Small designs often give a variance component of exactly 0 (a 'singular' fit), which is reported and flagged."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "data",
+        "heading": "Data (long format)",
+        "text": "One row per rating: score, subject and rater (or occasion). Rows with a missing value are excluded and counted. Each subject x rater cell may hold one rating. At least 3 subjects."
+      },
+      {
+        "id": "models",
+        "heading": "Models",
+        "text": "One-way: y ~ 1 + (1 | s). Crossed: y ~ 1 + (1 | s) + (1 | r). Fixed raters: y ~ r + (1 | s). REML estimates of sigma_s^2, sigma_r^2 (crossed) and sigma_e^2 are shown in a variance-component table."
+      },
+      {
+        "id": "forms",
+        "heading": "Forms",
+        "text": "Agreement (crossed): sigma_s^2 / (sigma_s^2 + (sigma_r^2 + sigma_e^2) / k). Consistency and fixed raters: sigma_s^2 / (sigma_s^2 + sigma_e^2 / k). k = 1 for single ratings and the common number of ratings for average forms."
+      },
+      {
+        "id": "interval",
+        "heading": "Interval",
+        "text": "Parametric bootstrap: new data are simulated from the fitted model, the model is refitted and the ICC recomputed; the percentile interval uses the valid refits. B, seed and RNG are reported."
+      },
+      {
+        "id": "flags",
+        "heading": "Refusals and flags",
+        "text": "Average form with varying k (a06.icc.vc.average_unbalanced), a disconnected crossed design (a06.icc.vc.disconnected), one-way consistency (a05.icc.oneway_consistency). Flags: singular fit with a boundary estimate (a06.icc.vc.singular), more than 5 % failed refits (interval withheld, a06.icc.vc.unstable_bootstrap)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "relation",
+        "heading": "Relation to the ANOVA ICC",
+        "text": "For a balanced complete table, REML variance components equal the ANOVA (expected mean square) estimates when these are positive, so ICC_vc equals the corresponding McGraw & Wong form. With missing cells the ANOVA estimates are not defined, while REML uses all ratings under a missing-at-random assumption."
+      },
+      {
+        "id": "boundary",
+        "heading": "Boundary estimates",
+        "text": "REML cannot estimate a variance below 0. Where the ANOVA ICC would be negative, ICC_vc sits at 0 or is pulled to the boundary, so the two can differ. A singular fit is reported on the boundary and flagged; its bootstrap interval is disclosed with the flag."
+      },
+      {
+        "id": "connected",
+        "heading": "Connectedness",
+        "text": "In a crossed design, rater and subject variances are separable only when subjects and raters form one connected network (raters share subjects). Disjoint blocks of raters and subjects are refused."
+      },
+      {
+        "id": "simulation",
+        "heading": "Simulation",
+        "text": "SIM13 shows how subject, rater and error variance shape the ICC and how unstable the variance components are with few raters."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "y_ij = mu + s_i + r_j + e_ij with s_i ~ N(0, sigma_s^2), r_j ~ N(0, sigma_r^2) (crossed, random) or fixed rater effects, e_ij ~ N(0, sigma_e^2); observed cells only; k_i ratings for subject i."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "ICC_vc(A,1) = sigma_s^2 / (sigma_s^2 + sigma_r^2 + sigma_e^2); ICC_vc(C,1) = sigma_s^2 / (sigma_s^2 + sigma_e^2); ICC_vc(1) = sigma_s^2 / (sigma_s^2 + sigma_e^2) for the one-way model (raters unidentified, sigma_e^2 includes them). Average forms divide the error terms by a common k."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm",
+        "text": "1. Fit the mixed model by REML (lme4::lmer). 2. Plug the variance components into the estimand. 3. Parametric bootstrap: simulate B data sets from the fitted fixed effects and variance components (use.u = FALSE), refit, recompute; non-converged refits are invalid. 4. Percentile interval of the valid replicates (type 7 quantiles)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "8 subjects x 3 raters with {{ratings}} of 24 ratings observed (3 missing). REML components: sigma_s^2 = {{var_s}}, sigma_r^2 = {{var_r}}, sigma_e^2 = {{var_e}}. ICC_vc(A,1) = {{icc_vc_a1}}, ICC_vc(C,1) = {{icc_vc_c1}}; the gap is the rater variance counted as error in the agreement form."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Synthetic: 8 subjects scored by 3 raters on a 0-15 scale; 3 of the 24 ratings are missing.",
+    "r_check": "d <- data.frame(s = factor(rep(1:8, each = 3)), r = factor(rep(c(\"R1\", \"R2\", \"R3\"), 8)),\n  y = c(9, 10, 8, 6, 7, 5, 12, 13, 11, 4, 6, 4, 8, 9, 9, 11, 11, 10, 5, 6, 4, 7, 9, 7))\nd <- d[-c(3, 10, 20), ]\nf <- lme4::lmer(y ~ 1 + (1 | s) + (1 | r), data = d, REML = TRUE)\nvc <- as.data.frame(lme4::VarCorr(f)); vs <- vc$vcov[vc$grp == \"s\"]; vr <- vc$vcov[vc$grp == \"r\"]\nve <- vc$vcov[vc$grp == \"Residual\"]\nc(ratings = nrow(d), var_s = vs, var_r = vr, var_e = ve, icc_vc_a1 = vs / (vs + vr + ve), icc_vc_c1 = vs / (vs + ve))",
+    "values": {
+      "ratings": 21,
+      "var_s": 6.759579747114077,
+      "var_r": 0.575755941220744,
+      "var_e": 0.27901648892673153,
+      "icc_vc_a1": 0.887741936510364,
+      "icc_vc_c1": 0.9603590716714164
+    },
+    "kinds": {
+      "ratings": "count"
+    },
+    "text": "ICC_vc(A,1) = {{icc_vc_a1}} and ICC_vc(C,1) = {{icc_vc_c1}} (REML variance components, {{ratings}} ratings)."
+  },
+  "assumptions": [
+    "Linear mixed model with normal random effects and errors; one rating per subject x rater cell.",
+    "Missing ratings are missing at random given the observed data.",
+    "Crossed designs are connected.",
+    "Random raters represent the rater population (crossed); fixed raters describe these raters."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.A05",
+      "when": "Complete balanced tables (ANOVA ICC with McGraw & Wong intervals)."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "Fitting and checking the underlying linear mixed model in general."
+    },
+    {
+      "lesson": "method.A08",
+      "when": "Agreement of two methods with replicated measurements (repeated Bland-Altman)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Reporting ICC_vc as 'the ICC(2,1)' without saying it comes from REML variance components.",
+      "right": "Name it ICC_vc(A,1) from REML variance components in an unbalanced design.",
+      "why": "It is a different estimator and equals the ANOVA form only for balanced complete data."
+    },
+    {
+      "wrong": "Reading a boundary (singular) estimate as 'no rater variance at all'.",
+      "right": "Report the boundary estimate with the singular-fit flag and its uncertainty.",
+      "why": "With few raters the variance is poorly identified; 0 is an estimate on the boundary."
+    },
+    {
+      "wrong": "Averaging ratings per subject first and then computing an ICC.",
+      "right": "Model the individual ratings (long format).",
+      "why": "Averages of different numbers of ratings have unequal precision."
+    }
+  ],
+  "limitations": [
+    "Conditional route: interval calibration is still being verified.",
+    "No test; the parametric bootstrap relies on the normal mixed model.",
+    "Average forms need a common k.",
+    "Only one rating per subject x rater cell."
+  ],
+  "inputs": [
+    "Score (continuous), subject identifier and rater / occasion identifier in long format"
+  ],
+  "outputs": [
+    "ICC_vc table: label, subjects, raters, ratings, estimate, bootstrap CI, singular flag, REML criterion",
+    "Variance components (REML) with SDs"
+  ],
+  "code": {
+    "method_id": "agree_icc_vc"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM13"
+  ],
+  "exercises": [
+    "exr.A06.vc_hand",
+    "exr.A06.when"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Model (one-way, crossed, fixed raters), type and unit; the label ICC_vc",
+      "Subjects, raters, ratings and the range of ratings per subject",
+      "Variance components and whether the fit was singular",
+      "Estimate with the parametric bootstrap interval (B, seed, failed refits)"
+    ],
+    "examples": {
+      "apa7": "Using REML variance components ({{ratings}} ratings), single-rating reliability was ICC_vc(A,1) = {{icc_vc_a1}} for absolute agreement and ICC_vc(C,1) = {{icc_vc_c1}} for consistency.",
+      "clinical": "Variance-component ICC from {{ratings}} available ratings: absolute agreement {{icc_vc_a1}}, consistency {{icc_vc_c1}} (single rater).",
+      "general": "lme4 REML, y ~ 1 + (1 | subject) + (1 | rater), {{ratings}} ratings: ICC_vc(A,1) {{icc_vc_a1}}; ICC_vc(C,1) {{icc_vc_c1}}."
+    },
+    "not_to_write": [
+      "'ICC(2,1) = ...' for a variance-component estimate from incomplete data.",
+      "'The rater variance was zero' (for a singular boundary fit)."
+    ]
+  },
+  "valid_cases": [
+    "Wound areas measured by 3 of 5 nurses per patient, varying by shift (crossed, connected)",
+    "Each patient measured by a varying number of unidentified observers (one-way)",
+    "Test-retest with a missed occasion for some subjects (occasions = true)"
+  ],
+  "invalid_cases": [
+    "Average form when subjects have different numbers of ratings (refused)",
+    "Two groups of raters who rated disjoint groups of subjects (disconnected: refused)",
+    "Several ratings by the same rater of the same subject in this route"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.A06]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.A06]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.A06]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.A06]",
+    "tests/test_v160_agree.py::test_A06_test_retest_occasions_balanced",
+    "tests/test_v160_agree.py::test_A06_icc_vc_crossed_and_fixed",
+    "tests/test_v160_agree.py::test_A06_icc_vc_oneway_unbalanced_and_balanced_equals_anova",
+    "tests/test_v160_agree.py::test_A06_bootstrap_seeded_reproducible",
+    "tests/test_v160_agree.py::test_A06_singular_reported",
+    "tests/test_v160_agree.py::test_A06_refusals",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM13]"
+  ],
+  "references": [
+    "mcgraw_wong_1996",
+    "shrout_fleiss_1979",
+    "bates_2015_lme4",
+    "davison_hinkley_1997",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-14"
+}

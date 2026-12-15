@@ -74,6 +74,9 @@ class AnalysisSpec:
     # W1.03: slots whose variable may be constant in the analysed rows (a paired column, an all-success binary outcome);
     # the builder handles the degenerate case itself with an explicit status. Every other slot keeps the refusal.
     constant_ok: tuple[str, ...] = ()
+    # v1.6.0 (A06): slots whose variable may have many categories (a rater identifier); the "id" / "variables" slots
+    # always may
+    many_levels_ok: tuple[str, ...] = ()
     # Optional expensive check run by run_analysis only (the worker), never by the GUI's pre-run validation (AUD6-02)
     preflight: Callable[[Dataset, dict[str, list[str]], dict[str, Any]], None] | None = None
 
@@ -193,7 +196,8 @@ def validate(spec: AnalysisSpec, ds: Dataset, vars_: dict[str, list[str]], opts:
         frame = ds.analysis_frame(list(dict.fromkeys(chosen_all))).dropna()
         for slot in spec.slots:
             for n in vars_.get(slot.key, []):
-                why = variable_problem(ds, n, frame, allow_many_levels=slot.key in ("id", "variables"),
+                why = variable_problem(ds, n, frame, allow_many_levels=slot.key in ("id", "variables")
+                                       or slot.key in spec.many_levels_ok,
                                        allow_constant=slot.key in spec.constant_ok)
                 if why:
                     raise AnalysisInputError(why)

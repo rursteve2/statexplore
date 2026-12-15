@@ -1,0 +1,335 @@
+{
+  "id": "method.A05",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Intraclass correlation (ICC) for a balanced subjects x raters table",
+  "summary": "Reliability of continuous ratings from ANOVA mean squares with every choice explicit: one-way or two-way model, absolute agreement or consistency, single or average rating, random or fixed raters, McGraw & Wong (1996) exact or approximate intervals, negative estimates kept, and test-retest over fixed occasions.",
+  "matrix_ids": [
+    "A05"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:agree_icc",
+    "registry:agree_icc?model=oneway",
+    "registry:agree_icc?model=twoway",
+    "registry:agree_icc?type=agreement",
+    "registry:agree_icc?type=consistency",
+    "registry:agree_icc?unit=single",
+    "registry:agree_icc?unit=average",
+    "registry:agree_icc?universe=undeclared",
+    "registry:agree_icc?universe=random",
+    "registry:agree_icc?universe=fixed",
+    "registry:agree_icc?design=raters",
+    "registry:agree_icc?design=occasions"
+  ],
+  "options": {
+    "registry:agree_icc?model=oneway": "One-way random model: each subject is rated by a different set of raters, so rater differences cannot be separated from error. Only absolute agreement exists (consistency is refused, a05.icc.oneway_consistency); McGraw & Wong ICC(1) / ICC(k), Shrout & Fleiss ICC(1,1) / ICC(1,k).",
+    "registry:agree_icc?model=twoway": "Two-way model: the same raters rate every subject, so the rater (column) effect is estimated and either counted as error (absolute agreement) or removed (consistency). The rater universe must be declared.",
+    "registry:agree_icc?type=agreement": "Absolute agreement ICC(A,.): systematic rater differences (one rater scoring higher) count as disagreement. Use it when raters must be interchangeable on the scale. Interval: McGraw & Wong approximate (Satterthwaite-type) interval, labelled approximate.",
+    "registry:agree_icc?type=consistency": "Consistency ICC(C,.): rater offsets are removed, so only the ordering and spacing of subjects matter. Use it when a constant rater shift is irrelevant or corrected. Interval: exact F-based.",
+    "registry:agree_icc?unit=single": "Reliability of one rating by one rater (ICC(.,1)): the relevant form when, in practice, a single rater will score each subject.",
+    "registry:agree_icc?unit=average": "Reliability of the mean of the k ratings (ICC(.,k)), the Spearman-Brown step-up of the single form: relevant only when the mean of k raters is what will be used in practice.",
+    "registry:agree_icc?universe=undeclared": "The rater universe is not declared: a two-way ICC is refused (a05.icc.ambiguous_universe) because the label and the generalisation depend on it. Choose random or fixed.",
+    "registry:agree_icc?universe=random": "Random raters: these raters stand for a population of raters and the result is meant to generalise to other raters (two-way random model; Shrout & Fleiss ICC(2,.) for absolute agreement).",
+    "registry:agree_icc?universe=fixed": "Fixed raters: the result applies to these raters only (two-way mixed model; Shrout & Fleiss ICC(3,.) for consistency). Point formulas equal the random-rater ones; the label and the inference differ.",
+    "registry:agree_icc?design=raters": "Columns are raters (inter-rater reliability).",
+    "registry:agree_icc?design=occasions": "Columns are fixed time occasions in time order (test-retest): the same subjects measured repeatedly. Occasion means with the shift from the first occasion (paired t interval) are added; a systematic practice or order shift lowers absolute agreement but not consistency."
+  },
+  "synonyms": [
+    "ICC",
+    "intraclass correlation",
+    "intraclass correlation coefficient",
+    "inter-rater reliability",
+    "test-retest reliability",
+    "ICC(2,1)",
+    "ICC(3,1)",
+    "ICC(1,1)",
+    "ICC(A,1)",
+    "ICC(C,1)",
+    "McGraw and Wong",
+    "Shrout and Fleiss",
+    "absolute agreement",
+    "consistency"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability",
+      "repeated_change"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "repeated_measures"
+    ],
+    "family": "Agreement and measurement error"
+  },
+  "facts": {
+    "estimand": "The share of the variance of a rating (single) or of a mean of k ratings (average) that is due to true differences between subjects: sigma_s^2 / (sigma_s^2 + error terms), where absolute agreement counts rater variance as error and consistency does not; estimated from ANOVA mean squares (McGraw & Wong 1996).",
+    "null": "ICC = 0 (no between-subject variance beyond error).",
+    "statistic": "F = MS_subjects / MS_error (MS_within for one-way, MS_residual for two-way) on (n - 1, n (k - 1)) or (n - 1, (n - 1)(k - 1)) df.",
+    "interval": "Exact F-based interval for one-way and consistency forms; McGraw & Wong's approximate (Satterthwaite-type) interval for absolute agreement, labelled approximate; average-measure bounds follow from the single-measure ones."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Several raters (or the same instrument on several occasions) measure the same subjects on a continuous scale. How much of the spread in the scores reflects real differences between subjects rather than rater differences and random error? The ICC answers this as a proportion up to 1."
+      },
+      {
+        "id": "forms",
+        "heading": "There are several ICCs",
+        "text": "You must decide: are the raters different for each subject (one-way) or the same for all (two-way)? Should a rater who scores everybody higher count as disagreement (absolute agreement) or not (consistency)? Will one rating or the mean of several be used (single or average)? Should the result generalise to other raters (random) or describe these raters (fixed)? Each answer changes the number."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "An ICC depends strongly on how different the subjects are: the same raters get a high ICC in a varied sample and a low one in a homogeneous sample. There is no universal 'good' value; the measurement error in score units (SEM, method.A09) is often easier to judge."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "data",
+        "heading": "Data",
+        "text": "A complete, balanced table: one row per subject, one column per rater (or occasion). Rows without any rating are excluded and counted; a partly missing row is refused (a05.icc.unbalanced) - use the variance-component ICC (method.A06) for unbalanced data."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and labels",
+        "text": "Every result names its form explicitly, e.g. 'ICC(A,1) two-way random, absolute agreement, single measure [McGraw & Wong ICC(A,1); Shrout & Fleiss ICC(2,1)]'. The table 'All ICC forms' shows every form on the same data so the effect of each choice is visible."
+      },
+      {
+        "id": "random_fixed",
+        "heading": "Random versus fixed raters",
+        "text": "Two-way random and two-way mixed models give the same point formulas; what differs is the interpretation. Random raters: the result is meant to hold for other raters from the same population. Fixed raters: it describes these raters only. The universe must be declared; otherwise the route is refused (a05.icc.ambiguous_universe)."
+      },
+      {
+        "id": "intervals",
+        "heading": "Intervals and test",
+        "text": "One-way and consistency forms have exact F-based intervals. Absolute agreement uses McGraw & Wong's approximate interval with Satterthwaite-type df, labelled approximate. The F test is of ICC = 0, which is rarely in doubt; the interval is the useful part."
+      },
+      {
+        "id": "negative",
+        "heading": "Negative estimates",
+        "text": "When the error mean square exceeds the subject mean square the estimate is negative. It is kept as computed and flagged (a05.icc.negative), never truncated to 0: truncation would hide a design problem or a sample with almost no between-subject variance."
+      },
+      {
+        "id": "test_retest",
+        "heading": "Test-retest",
+        "text": "With 'columns are fixed time occasions' the same table gives test-retest reliability, plus the mean shift from the first occasion with a paired t interval. Absolute agreement then counts a practice effect as error; consistency ignores it."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "which_form",
+        "heading": "Choosing the form",
+        "text": "Choose the form from the intended use, before looking at the numbers. If clinicians will interchangeably use one rating from any trained rater, ICC(A,1) with random raters is relevant. If a fixed panel's mean will be used, an average form applies. Reporting the largest of the forms is selective reporting."
+      },
+      {
+        "id": "spread",
+        "heading": "Dependence on between-subject spread",
+        "text": "ICC = sigma_s^2 / (sigma_s^2 + error): the same error variance gives a higher ICC when subjects differ more. Comparing ICCs across samples with different spread compares samples, not instruments. Report the SEM (method.A09) and the sample SD alongside."
+      },
+      {
+        "id": "approx",
+        "heading": "Absolute-agreement intervals",
+        "text": "The ICC(A,1) interval combines rater and error mean squares and has no exact distribution; McGraw & Wong's Satterthwaite-type approximation is used and its coverage can deviate in small samples, especially with large rater variance. The interval is labelled approximate."
+      },
+      {
+        "id": "simulation",
+        "heading": "Simulation",
+        "text": "The ICC / variance-components simulation (SIM13) shows how subject spread, rater offsets and error change ICC(A,1) and ICC(C,1), and how wide the intervals are for small n and k."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "x_ij, i = 1..n subjects, j = 1..k raters. MSR (subjects, df n - 1), MSC (raters, df k - 1), MSE (residual, df (n - 1)(k - 1)) from the two-way ANOVA without interaction; MSW (within subjects, df n (k - 1)) from the one-way ANOVA."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "One-way: rho = sigma_s^2 / (sigma_s^2 + sigma_w^2). Two-way absolute agreement: rho_A = sigma_s^2 / (sigma_s^2 + sigma_r^2 + sigma_e^2). Consistency: rho_C = sigma_s^2 / (sigma_s^2 + sigma_e^2). Average forms replace each error term by its value divided by k."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "ICC(1) = (MSR - MSW) / (MSR + (k - 1) MSW). ICC(C,1) = (MSR - MSE) / (MSR + (k - 1) MSE). ICC(A,1) = (MSR - MSE) / (MSR + (k - 1) MSE + k (MSC - MSE) / n). ICC(C,k) = (MSR - MSE) / MSR; ICC(A,k) = (MSR - MSE) / (MSR + (MSC - MSE) / n). Exact CI for ICC(C,1): F_L = F / F_(1-alpha/2; n-1, (n-1)(k-1)), F_U = F x F_(1-alpha/2; (n-1)(k-1), n-1), bounds (F_L - 1) / (F_L + k - 1) and (F_U - 1) / (F_U + k - 1). ICC(A,1): McGraw & Wong's bounds with Satterthwaite df v from a = k rho / (n (1 - rho)), b = 1 + k rho (n - 1) / (n (1 - rho))."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Shrout & Fleiss's (1979) illustration: {{n}} subjects x {{k}} judges. MSR = {{MSR}}, MSC = {{MSC}}, MSE = {{MSE}}, MSW = {{MSW}}. ICC(1) = {{icc_1}}; ICC(C,1) = {{icc_c1}} (exact 95% CI {{c1_low}} to {{c1_high}}); ICC(A,1) = {{icc_a1}} (approximate 95% CI {{a1_low}} to {{a1_high}}); ICC(A,k) = {{icc_ak}}. F = {{F_c}} on {{df1}} and {{df2}} df, p = {{p}}. The large judge mean square (rater offsets) makes absolute agreement much lower than consistency."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Shrout & Fleiss's (1979) published illustration: 6 targets rated by the same 4 judges (no personal data).",
+    "r_check": "x <- rbind(c(9, 2, 5, 8), c(6, 1, 3, 2), c(8, 4, 6, 8), c(7, 1, 2, 6), c(10, 5, 6, 9), c(6, 2, 4, 7))\nn <- nrow(x); k <- ncol(x); gm <- mean(x); rm <- rowMeans(x); cm <- colMeans(x)\nMSR <- k * sum((rm - gm)^2) / (n - 1); MSC <- n * sum((cm - gm)^2) / (k - 1)\nMSE <- sum((x - outer(rm, rep(1, k)) - outer(rep(1, n), cm) + gm)^2) / ((n - 1) * (k - 1))\nMSW <- sum((x - rm)^2) / (n * (k - 1))\nicc1 <- (MSR - MSW) / (MSR + (k - 1) * MSW); iccC <- (MSR - MSE) / (MSR + (k - 1) * MSE)\niccA <- (MSR - MSE) / (MSR + (k - 1) * MSE + k * (MSC - MSE) / n); iccAk <- (MSR - MSE) / (MSR + (MSC - MSE) / n)\nFc <- MSR / MSE; df1 <- n - 1; df2 <- (n - 1) * (k - 1)\nFL <- Fc / qf(0.975, df1, df2); FU <- Fc * qf(0.975, df2, df1)\naa <- k * iccA / (n * (1 - iccA)); bb <- 1 + k * iccA * (n - 1) / (n * (1 - iccA))\nv <- (aa * MSC + bb * MSE)^2 / ((aa * MSC)^2 / (k - 1) + (bb * MSE)^2 / ((n - 1) * (k - 1)))\nFs <- qf(0.975, n - 1, v); Fs2 <- qf(0.975, v, n - 1)\nc(n = n, k = k, MSR = MSR, MSC = MSC, MSE = MSE, MSW = MSW, icc_1 = icc1, icc_c1 = iccC, icc_a1 = iccA, icc_ak = iccAk,\n  c1_low = (FL - 1) / (FL + k - 1), c1_high = (FU - 1) / (FU + k - 1),\n  a1_low = n * (MSR - Fs * MSE) / (Fs * (k * MSC + (k * n - k - n) * MSE) + n * MSR),\n  a1_high = n * (Fs2 * MSR - MSE) / (k * MSC + (k * n - k - n) * MSE + n * Fs2 * MSR),\n  F_c = Fc, df1 = df1, df2 = df2, p = pf(Fc, df1, df2, lower.tail = FALSE))",
+    "values": {
+      "n": 6,
+      "k": 4,
+      "MSR": 11.241666666666667,
+      "MSC": 32.486111111111114,
+      "MSE": 1.0194444444444444,
+      "MSW": 6.263888888888889,
+      "icc_1": 0.1657417684054754,
+      "icc_c1": 0.7148407148407149,
+      "icc_a1": 0.28976377952755905,
+      "icc_ak": 0.6200505475989891,
+      "c1_low": 0.3424647650339253,
+      "c1_high": 0.9458582599553595,
+      "a1_low": 0.018786513374712027,
+      "a1_high": 0.761084369648953,
+      "F_c": 11.02724795640327,
+      "df1": 5,
+      "df2": 15,
+      "p": 0.0001345665164843369
+    },
+    "kinds": {
+      "n": "count",
+      "k": "count",
+      "F_c": "stat",
+      "df1": "df",
+      "df2": "df"
+    },
+    "text": "ICC(A,1) = {{icc_a1}} (95% CI {{a1_low}} to {{a1_high}}); ICC(C,1) = {{icc_c1}} (95% CI {{c1_low}} to {{c1_high}}); n = {{n}}, k = {{k}}."
+  },
+  "assumptions": [
+    "A complete balanced subjects x raters (or occasions) table.",
+    "Subjects are independent; ratings are on an interval scale.",
+    "Two-way ANOVA without interaction: a subject x rater interaction is absorbed into error.",
+    "Normally distributed subject effects and errors for the F-based intervals.",
+    "The rater universe (random / fixed) is declared and matches the intended generalisation."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.A06",
+      "when": "Unbalanced or incomplete designs (ICC from REML variance components)."
+    },
+    {
+      "lesson": "method.A07",
+      "when": "Agreement of two methods in measurement units (Bland-Altman limits)."
+    },
+    {
+      "lesson": "method.A09",
+      "when": "Measurement error in score units (SEM, MDC) or Lin's concordance."
+    },
+    {
+      "lesson": "method.A01",
+      "when": "Categorical ratings (kappa)."
+    },
+    {
+      "lesson": "method.C52",
+      "when": "Internal consistency of items summed into a scale (Cronbach's alpha)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "ICC = .80, so reliability is good (Koo & Li).",
+      "right": "Report the ICC form, its interval and the SEM, and judge them against the intended use.",
+      "why": "Benchmark labels ignore the sample's spread and the uncertainty of the estimate."
+    },
+    {
+      "wrong": "Reporting 'the ICC' without the model, type, unit and rater universe.",
+      "right": "State the full form, e.g. ICC(A,1), two-way random, absolute agreement, single measure.",
+      "why": "The forms can differ widely on the same data."
+    },
+    {
+      "wrong": "Reporting the average-measure ICC when single raters will be used in practice.",
+      "right": "Report the single-measure form when one rating will be used.",
+      "why": "The average form is always at least as large and describes a mean of k ratings."
+    },
+    {
+      "wrong": "Truncating a negative ICC to 0.",
+      "right": "Report the negative estimate as computed and investigate the design.",
+      "why": "Truncation hides that error variance exceeds between-subject variance."
+    },
+    {
+      "wrong": "Using consistency for test-retest when a practice effect matters.",
+      "right": "Use absolute agreement and report the occasion shift.",
+      "why": "Consistency ignores systematic shifts between occasions."
+    }
+  ],
+  "limitations": [
+    "Balanced complete tables only (unbalanced: method.A06).",
+    "No subject x rater interaction term (single rating per cell).",
+    "Absolute-agreement intervals are approximate.",
+    "ICC values are specific to the sample's between-subject spread."
+  ],
+  "inputs": [
+    "2 to 30 continuous rater or occasion columns (one row per subject)"
+  ],
+  "outputs": [
+    "Intraclass correlation table: explicit label, n, k, estimate, CI and method, F, df, p",
+    "ANOVA mean squares (subjects, raters, residual, within)",
+    "All ICC forms on the same data",
+    "Occasion means and shifts (test-retest design)"
+  ],
+  "code": {
+    "method_id": "agree_icc"
+  },
+  "examples": [],
+  "simulations": [
+    "SIM13"
+  ],
+  "exercises": [
+    "exr.A05.icc_hand",
+    "exr.A05.form"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Full ICC form: model, type, unit, rater universe (McGraw & Wong and Shrout & Fleiss labels)",
+      "Number of subjects and raters (or occasions)",
+      "Estimate with CI and the CI method",
+      "Between-subject SD of the sample and the SEM, as context",
+      "Occasion shifts for test-retest"
+    ],
+    "examples": {
+      "apa7": "Inter-rater reliability for single ratings was ICC(A,1) = {{icc_a1}}, 95% CI [{{a1_low}}, {{a1_high}}] (two-way random effects, absolute agreement; McGraw & Wong, 1996), and consistency ICC(C,1) = {{icc_c1}}, 95% CI [{{c1_low}}, {{c1_high}}], n = {{n}} targets, k = {{k}} judges.",
+      "clinical": "Single-rater absolute agreement ICC(A,1) {{icc_a1}} (95% CI {{a1_low}} to {{a1_high}}); consistency ICC(C,1) {{icc_c1}} (95% CI {{c1_low}} to {{c1_high}}) for {{n}} subjects and {{k}} raters; the difference reflects systematic rater offsets.",
+      "general": "ICC from two-way ANOVA (n = {{n}}, k = {{k}}): ICC(A,1) {{icc_a1}} (approximate 95% CI {{a1_low}} to {{a1_high}}); ICC(C,1) {{icc_c1}} (exact 95% CI {{c1_low}} to {{c1_high}})."
+    },
+    "not_to_write": [
+      "'The ICC was .75, indicating good reliability.'",
+      "'ICC = 0 (negative values set to zero).'",
+      "'ICC(3,k) was used' (without saying why the mean of k fixed raters is relevant)."
+    ]
+  },
+  "valid_cases": [
+    "Four physiotherapists measuring knee flexion of the same patients (two-way, random raters)",
+    "Each patient's blood pressure read by two different nurses from a large pool (one-way)",
+    "A questionnaire completed twice two weeks apart (occasions, absolute agreement)"
+  ],
+  "invalid_cases": [
+    "Some subjects missing a rating (refused; use method.A06)",
+    "One-way model with consistency (refused: not defined)",
+    "Two-way model without a declared rater universe (refused)",
+    "Categorical ratings (use kappa, method.A01 / A02)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.A05]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.A05]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.A05]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.A05]",
+    "tests/test_v160_agree.py::test_A05_icc_forms_mcgraw_wong",
+    "tests/test_v160_agree.py::test_A05_agreement_vs_consistency_scale_offset",
+    "tests/test_v160_agree.py::test_A05_negative_retained",
+    "tests/test_v160_agree.py::test_A05_refusals",
+    "tests/test_v160_agree.py::test_A06_test_retest_occasions_balanced",
+    "tests/test_v150_teach_sim.py::test_T05_sim_default_runs_and_records[SIM13]"
+  ],
+  "references": [
+    "mcgraw_wong_1996",
+    "shrout_fleiss_1979",
+    "weir_2005",
+    "de_vet_2006",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-14"
+}

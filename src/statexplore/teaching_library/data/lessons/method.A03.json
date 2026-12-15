@@ -1,0 +1,310 @@
+{
+  "id": "method.A03",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Krippendorff's alpha and Gwet's AC1 / AC2",
+  "summary": "Agreement coefficients for any number of raters that use every available rating: Krippendorff's alpha (nominal, ordinal, interval or ratio distance, from the coincidence matrix of pairable values) and Gwet's AC1 (nominal) / AC2 (linear, quadratic or ordinal weights) with Gwet's variance.",
+  "matrix_ids": [
+    "A03"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:agree_kripp",
+    "registry:agree_kripp?coefficient=kripp",
+    "registry:agree_kripp?coefficient=ac1",
+    "registry:agree_kripp?coefficient=ac2",
+    "registry:agree_kripp?metric=nominal",
+    "registry:agree_kripp?metric=ordinal",
+    "registry:agree_kripp?metric=interval",
+    "registry:agree_kripp?metric=ratio",
+    "registry:agree_kripp?metric=circular",
+    "registry:agree_kripp?metric=bipolar",
+    "registry:agree_kripp?ac2_weights=linear",
+    "registry:agree_kripp?ac2_weights=quadratic",
+    "registry:agree_kripp?ac2_weights=ordinal",
+    "registry:agree_kripp?bootstrap=true",
+    "registry:agree_kripp?bootstrap=false"
+  ],
+  "options": {
+    "registry:agree_kripp?coefficient=kripp": "Krippendorff's alpha = 1 - D_o / D_e from the coincidence matrix of pairable values (units with at least 2 ratings); the distance (metric) defines what counts as disagreement. Interval: subject (unit) bootstrap.",
+    "registry:agree_kripp?coefficient=ac1": "Gwet's AC1 for nominal categories: chance agreement from the category proportions in a way that stays below 1 and is less sensitive to a dominant category. Gwet (2008) variance conditional on the raters and a t(n - 1) interval (upper bound capped at 1).",
+    "registry:agree_kripp?coefficient=ac2": "Gwet's AC2: the weighted version for ordered categories, with the weights chosen under 'AC2 weights'. Needs ordinal rater variables; refused for nominal ones (a03.gwet.weights_nominal).",
+    "registry:agree_kripp?metric=nominal": "Nominal distance: any two different categories disagree fully (squared distance 1). For unordered categories.",
+    "registry:agree_kripp?metric=ordinal": "Ordinal distance (Krippendorff 2011): based on how many pairable values lie between two categories, so it uses only their order, not numeric spacing. Needs ordered categories.",
+    "registry:agree_kripp?metric=interval": "Interval distance: squared difference of the numeric values. For scores with meaningful differences; alpha is then close to an ICC-type coefficient.",
+    "registry:agree_kripp?metric=ratio": "Ratio distance ((c - k) / (c + k))^2 for non-negative values with a true zero: differences matter relative to size. Negative values are refused (a03.kripp.ratio_negative).",
+    "registry:agree_kripp?metric=circular": "Circular distance (e.g. angles, months) is not verified and is refused (a03.kripp.distance_unverified); choose nominal, ordinal, interval or ratio.",
+    "registry:agree_kripp?metric=bipolar": "Bipolar distance is not verified and is refused (a03.kripp.distance_unverified); choose nominal, ordinal, interval or ratio.",
+    "registry:agree_kripp?ac2_weights=linear": "AC2 with linear agreement weights 1 - |i - j| / (K - 1).",
+    "registry:agree_kripp?ac2_weights=quadratic": "AC2 with quadratic agreement weights 1 - (i - j)^2 / (K - 1)^2 (the default): near misses keep most of their credit.",
+    "registry:agree_kripp?ac2_weights=ordinal": "AC2 with Gwet's ordinal weights, built from the number of category steps between two ratings (1 - M_ij / max M, M_ij = (|i - j| + 1) |i - j| / 2).",
+    "registry:agree_kripp?bootstrap=true": "Krippendorff's alpha: percentile interval from resampling units (all their ratings together), seeded, B recorded; withheld when more than 5 % of replicates have an undefined alpha (flag a03.unstable_bootstrap). Gwet's AC always uses its analytic interval.",
+    "registry:agree_kripp?bootstrap=false": "Krippendorff's alpha without an interval (point estimate, D_o, D_e and the coincidence matrix). Gwet's AC keeps its analytic t interval."
+  },
+  "synonyms": [
+    "Krippendorff's alpha",
+    "Krippendorff alpha",
+    "Gwet's AC1",
+    "Gwet AC2",
+    "AC1",
+    "AC2",
+    "agreement coefficient",
+    "coincidence matrix",
+    "inter-coder reliability",
+    "content analysis reliability",
+    "agreement with missing ratings"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability"
+    ],
+    "variables": [
+      "nominal",
+      "ordinal",
+      "continuous",
+      "binary"
+    ],
+    "design": [
+      "repeated_measures"
+    ],
+    "family": "Agreement and measurement error"
+  },
+  "facts": {
+    "estimand": "Krippendorff: alpha = 1 - D_o / D_e, observed over expected disagreement among all pairable values under the chosen distance. Gwet: AC = (p_a - p_e) / (1 - p_e) with Gwet's chance agreement p_e = (sum of weights) / (q (q - 1)) x sum_k pi_k (1 - pi_k).",
+    "null": "Krippendorff: not applicable (no test is reported). Gwet: AC = 0, two-sided t test with n - 1 df.",
+    "statistic": "Krippendorff: not applicable. Gwet: t = AC / SE with the Gwet (2008) variance conditional on the raters, df n - 1.",
+    "interval": "Krippendorff: percentile unit (subject) bootstrap, seeded, B recorded (withheld when more than 5 % of replicates are undefined). Gwet: AC +/- t_(n-1) SE, upper bound capped at 1."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Several coders or raters classify the same units, but not every rater rated every unit. How well do the available ratings agree beyond chance? Krippendorff's alpha and Gwet's AC use every rating that is there instead of dropping incompletely rated units."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "1 means perfect agreement and 0 agreement at the level of chance; negative values mean systematic disagreement. Alpha uses a 'distance' that says how serious each disagreement is (nominal, ordinal, interval, ratio). Gwet's AC1 uses a chance model that stays stable when one category is very common."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The coefficients do not say who is right, and the two families are different estimands: alpha and AC1 on the same data are not expected to be equal. There is no universal acceptable value."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "data",
+        "heading": "Data and missing ratings",
+        "text": "One column per rater, one row per unit. Krippendorff uses units with at least 2 ratings (pairable values); a unit with 1 rating drops out. Gwet uses units with at least 1 rating for the category proportions and units with at least 2 for the observed agreement. Units without ratings are excluded and counted."
+      },
+      {
+        "id": "kripp",
+        "heading": "Krippendorff's alpha",
+        "text": "Every pair of values within a unit is entered into a coincidence matrix, each unit's pairs weighted 1 / (m_u - 1). D_o is the mean distance between paired values and D_e the mean distance between all pairable values regardless of unit; alpha = 1 - D_o / D_e. When every value is identical, D_e = 0 and alpha is undefined (refused, a03.undefined_expected)."
+      },
+      {
+        "id": "gwet",
+        "heading": "Gwet's AC1 / AC2",
+        "text": "p_a is the mean proportion of agreeing rating pairs within units (weighted for AC2); chance agreement uses pi_k (1 - pi_k) for the mean category proportions pi_k over the q declared categories, which keeps it small when one category dominates. The variance (Gwet 2008) is conditional on the raters; the t interval's upper bound is capped at 1."
+      },
+      {
+        "id": "interval",
+        "heading": "Intervals",
+        "text": "Alpha: units are resampled with all their ratings (unit bootstrap, percentile). Hayes & Krippendorff's bespoke resampling algorithm is not used; resampling independent units is the standard bootstrap (Zapf et al. 2016). Gwet: analytic interval."
+      },
+      {
+        "id": "refusals",
+        "heading": "When StatExplore refuses",
+        "text": "Circular or bipolar distances (a03.kripp.distance_unverified), the ratio distance with negative values (a03.kripp.ratio_negative), AC2 weights on nominal variables (a03.gwet.weights_nominal) and D_e = 0 (a03.undefined_expected)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "distance",
+        "heading": "Choosing the distance",
+        "text": "The distance must match the measurement level: nominal for unordered categories, ordinal for ranked categories with unknown spacing, interval for scores with equal steps, ratio for non-negative amounts with a true zero. Choose it before analysis; a different distance gives a different estimand."
+      },
+      {
+        "id": "prevalence",
+        "heading": "Kappa-type coefficients and prevalence",
+        "text": "Kappa, Fleiss' kappa and alpha use chance agreement from the observed category distribution, so a dominant category drives chance agreement up and the coefficient down. AC1 uses a chance term that reaches its maximum for uniform proportions and stays small for skewed ones. Neither is 'correct'; report the category distribution and say which chance model you used."
+      },
+      {
+        "id": "raters",
+        "heading": "Raters conditional or random",
+        "text": "Gwet's variance treats the raters as fixed (conditional on these raters) and the units as sampled. Alpha's unit bootstrap also resamples units only. Generalising to other raters needs more raters and a design that samples them."
+      },
+      {
+        "id": "small",
+        "heading": "Small samples",
+        "text": "With few units the bootstrap distribution of alpha can be lumpy and replicates can be undefined; the count of invalid replicates is reported and the interval withheld above 5 %."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Units u with m_u >= 2 pairable values; n_uc the number of values of category c in unit u; coincidences o_ck = sum_u (n_uc n_uk - [c = k] n_uc) / (m_u - 1); n_c = sum_k o_ck; n = sum_c n_c pairable values; squared distance delta^2_ck. Gwet: r_i ratings of unit i, r_ik in category k, q categories, agreement weights w_kl."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "alpha = 1 - D_o / D_e, D_o = (1 / n) sum_ck o_ck delta^2_ck, D_e = (1 / (n (n - 1))) sum_ck n_c n_k delta^2_ck. Gwet: AC = (p_a - p_e) / (1 - p_e)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Distances: nominal delta^2 = [c != k]; interval (c - k)^2; ratio ((c - k) / (c + k))^2; ordinal (sum_{g = c..k} n_g - (n_c + n_k) / 2)^2. Gwet: p_a = mean over units with r_i >= 2 of sum_k r_ik (r*_ik - 1) / (r_i (r_i - 1)), r*_ik = sum_l w_kl r_il; pi_k = mean_i r_ik / r_i; p_e = (sum_kl w_kl) / (q (q - 1)) sum_k pi_k (1 - pi_k). AC1: w = identity, so p_e = sum_k pi_k (1 - pi_k) / (q - 1). Var(AC) = sum_i (AC*_i - AC)^2 / (n (n - 1)) with Gwet's (2008) linearised unit terms."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Krippendorff's (2011) worked example: {{units}} units, 4 observers, values 1-5, missing ratings. {{pairable_units}} units are pairable with {{pairable}} pairable values. Nominal: D_o = {{Do_nom}}, D_e = {{De_nom}}, alpha = {{alpha_nom}}; interval distance: alpha = {{alpha_int}}. Gwet's AC1 (q = 5 categories): p_a = {{pa}}, p_e = {{pe_ac1}}, AC1 = {{ac1}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Krippendorff's (2011) published illustration: 12 units coded by 4 observers on values 1-5 with missing codes (no personal data).",
+    "r_check": "x <- rbind(c(1, 1, NA, 1), c(2, 2, 3, 2), c(3, 3, 3, 3), c(3, 3, 3, 3), c(2, 2, 2, 2), c(1, 2, 3, 4),\n  c(4, 4, 4, 4), c(1, 1, 2, 1), c(2, 2, 2, 2), c(NA, 5, 5, 5), c(NA, NA, 1, 1), c(NA, NA, 3, NA))\nK <- 5; cnt <- t(apply(x, 1, function(v) tabulate(v[!is.na(v)], K)))\nalpha <- function(cnt, d2) { mu <- rowSums(cnt); cp <- cnt[mu >= 2, , drop = FALSE]; mu <- mu[mu >= 2]\n  wc <- cp / (mu - 1); o <- crossprod(wc, cp); diag(o) <- diag(o) - colSums(wc); nc <- rowSums(o); N <- sum(nc)\n  Do <- sum(o * d2) / N; De <- sum(outer(nc, nc) * d2) / (N * (N - 1)); c(N = N, Do = Do, De = De, a = 1 - Do / De) }\nan <- alpha(cnt, 1 - diag(K)); ai <- alpha(cnt, outer(1:K, 1:K, \"-\")^2)\nri <- rowSums(cnt); two <- ri >= 2; pa <- sum((rowSums(cnt^2) - ri)[two] / (ri[two] * (ri[two] - 1))) / sum(two)\npiv <- colMeans(cnt / ri); pe1 <- sum(piv * (1 - piv)) / (K - 1); ac1 <- (pa - pe1) / (1 - pe1)\nc(units = nrow(x), pairable_units = sum(two), pairable = an[[\"N\"]], Do_nom = an[[\"Do\"]], De_nom = an[[\"De\"]],\n  alpha_nom = an[[\"a\"]], alpha_int = ai[[\"a\"]], pa = pa, pe_ac1 = pe1, ac1 = ac1)",
+    "values": {
+      "units": 12,
+      "pairable_units": 11,
+      "pairable": 40,
+      "Do_nom": 0.2,
+      "De_nom": 0.7794871794871794,
+      "alpha_nom": 0.7434210526315789,
+      "alpha_int": 0.8491071428571428,
+      "pa": 0.8181818181818182,
+      "pe_ac1": 0.19032118055555555,
+      "ac1": 0.775444068126995
+    },
+    "kinds": {
+      "units": "count",
+      "pairable_units": "count",
+      "pairable": "count"
+    },
+    "text": "Krippendorff's alpha (nominal) = {{alpha_nom}}, (interval) = {{alpha_int}}; Gwet's AC1 = {{ac1}} ({{pairable}} pairable values)."
+  },
+  "assumptions": [
+    "Ratings of a unit are made independently by the raters.",
+    "Units are independent; missing ratings are unrelated to the true category (missing at random by design).",
+    "The distance (alpha) or weights (AC2) match the measurement level and are chosen in advance.",
+    "Gwet's analytic variance is conditional on the raters; the bootstrap resamples units only."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.A01",
+      "when": "Two raters with complete pairs (Cohen's kappa)."
+    },
+    {
+      "lesson": "method.A02",
+      "when": "Complete nominal ratings with a fixed number per subject (Fleiss) or fully crossed raters (Light)."
+    },
+    {
+      "lesson": "method.A05",
+      "when": "Continuous scores in a complete subjects x raters table (ICC)."
+    },
+    {
+      "lesson": "method.A06",
+      "when": "Continuous scores with missing ratings (variance-component ICC)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Using the nominal distance for an ordered 1-5 severity scale because it gives a larger alpha.",
+      "right": "Choose the distance from the measurement level before analysis (ordinal or interval).",
+      "why": "The distance defines the estimand; choosing it by result is selective reporting."
+    },
+    {
+      "wrong": "Reporting AC1 as a 'corrected kappa' that fixes kappa's paradoxes.",
+      "right": "Report AC1 as a coefficient with its own chance model, alongside the category distribution.",
+      "why": "AC1 and kappa answer different questions about chance agreement."
+    },
+    {
+      "wrong": "Dropping incompletely rated units before computing alpha.",
+      "right": "Let alpha use every pairable value; report the number of units with fewer than 2 ratings.",
+      "why": "Alpha is designed for missing ratings; listwise deletion wastes data and can bias the sample."
+    },
+    {
+      "wrong": "alpha = .80 is the accepted standard for reliable coding.",
+      "right": "Report alpha with its interval and judge it against the consequences of coding errors.",
+      "why": "Fixed thresholds ignore the use of the data and the uncertainty of the estimate."
+    }
+  ],
+  "limitations": [
+    "Only the nominal, ordinal, interval and ratio distances are verified (circular, bipolar and custom refused).",
+    "The alpha interval is a unit bootstrap (no analytic SE); Gwet's interval is conditional on the raters.",
+    "Coefficients describe these raters; they are not variance-component reliabilities."
+  ],
+  "inputs": [
+    "2 to 50 rater columns (categorical for nominal / ordinal / AC; numeric for interval / ratio)"
+  ],
+  "outputs": [
+    "Krippendorff table: pairable units and values, D_o, D_e, alpha, bootstrap CI; coincidence matrix",
+    "Gwet table: units, p_a, p_e, AC1 / AC2, SE, t interval, t, df, p"
+  ],
+  "code": {
+    "method_id": "agree_kripp"
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.A03.alpha_hand",
+    "exr.A03.distance"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Coefficient and distance (alpha) or weights (AC2), with the reason",
+      "Units, raters, pairable values and units dropped for fewer than 2 ratings",
+      "Estimate with its interval and method (unit bootstrap B, seed; or Gwet's t interval)",
+      "Category distribution (for nominal / ordinal data)"
+    ],
+    "examples": {
+      "apa7": "Coding agreement among four observers ({{pairable}} pairable values) was Krippendorff's alpha = {{alpha_nom}} with the nominal distance and {{alpha_int}} with the interval distance; Gwet's AC1 was {{ac1}}.",
+      "clinical": "Inter-observer agreement on the 5-category code: Krippendorff's alpha {{alpha_nom}} (nominal; interval {{alpha_int}}), Gwet's AC1 {{ac1}}, using all {{pairable}} pairable ratings.",
+      "general": "Krippendorff's alpha (coincidence matrix, {{pairable}} pairable values): nominal {{alpha_nom}}, interval {{alpha_int}}. Gwet's AC1 (q = 5): {{ac1}}."
+    },
+    "not_to_write": [
+      "'Alpha exceeded the .80 standard, so the coding is reliable.'",
+      "'AC1 corrects kappa.'"
+    ]
+  },
+  "valid_cases": [
+    "Content-analysis coders where each transcript was coded by 2 to 4 of 6 coders",
+    "Three clinicians grading severity 1-5 with some grades missing (ordinal alpha or AC2)",
+    "A screening item with a rare positive category (AC1 as a prevalence-robust chance model)"
+  ],
+  "invalid_cases": [
+    "Angles or months with the circular distance (refused: not verified)",
+    "Ratio distance with negative values (refused)",
+    "AC2 with nominal categories (refused)",
+    "All ratings identical (expected disagreement 0: refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.A03]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.A03]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.A03]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.A03]",
+    "tests/test_v160_agree.py::test_A03_kripp_missing_raters_coincidence",
+    "tests/test_v160_agree.py::test_A03_kripp_2011_worked_example",
+    "tests/test_v160_agree.py::test_A03_kripp_bootstrap_bootfix_units",
+    "tests/test_v160_agree.py::test_A03_gwet_ac1_ac2",
+    "tests/test_v160_agree.py::test_A03_prevalence_skew_kappa_vs_ac1",
+    "tests/test_v160_agree.py::test_A03_refusals"
+  ],
+  "references": [
+    "krippendorff_2011",
+    "gwet_2008",
+    "gwet_2014",
+    "zapf_2016",
+    "feinstein_cicchetti_1990",
+    "efron_tibshirani_1993",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-14"
+}

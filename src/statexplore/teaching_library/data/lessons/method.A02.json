@@ -1,0 +1,287 @@
+{
+  "id": "method.A02",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Several raters: Fleiss' and Light's kappa",
+  "summary": "Chance-corrected agreement of three or more raters on categories: Fleiss' kappa (the same number of ratings per subject, raters need not be the same people) or Light's kappa (the mean of all pairwise Cohen kappas for fully crossed raters), with a pairwise agreement matrix. The two are not interchangeable.",
+  "matrix_ids": [
+    "A02"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:agree_multi",
+    "registry:agree_multi?method=fleiss",
+    "registry:agree_multi?method=light",
+    "registry:agree_multi?weighted=true",
+    "registry:agree_multi?weighted=false",
+    "registry:agree_multi?bootstrap=true",
+    "registry:agree_multi?bootstrap=false"
+  ],
+  "options": {
+    "registry:agree_multi?method=fleiss": "Fleiss' kappa: every subject has the same number m >= 2 of ratings, which may come from different raters for different subjects. Chance agreement comes from the pooled category proportions. A varying number of ratings is refused (a02.fleiss.varying_raters). Also gives category-specific kappas and a z test with the Fleiss, Nee & Landis (1979) null SE.",
+    "registry:agree_multi?method=light": "Light's kappa: the unweighted mean of the Cohen kappas of all rater pairs; every rater must rate every subject (fully crossed), otherwise refused (a02.light.not_crossed). Each pair keeps its own marginal distributions, so it is a different estimand from Fleiss' kappa.",
+    "registry:agree_multi?weighted=true": "A weighted (ordinal) Fleiss / Light kappa is refused (a02.fleiss.weighted): no verified chance-agreement convention is implemented. For ordered categories use Gwet's AC2 or Krippendorff's alpha with the ordinal distance (method.A03).",
+    "registry:agree_multi?weighted=false": "The unweighted coefficient (only identical categories count as agreement); this is the analysed version.",
+    "registry:agree_multi?bootstrap=true": "Percentile interval from resampling whole subjects (all their ratings together), seeded with B recorded. This is the interval for both coefficients: no closed-form non-null variance is used. Withheld when more than 5 % of the replicates are degenerate (flag a02.unstable_bootstrap).",
+    "registry:agree_multi?bootstrap=false": "No interval: the point estimate, the z test (Fleiss) and the pairwise matrix only. Use this only for a quick look; report an interval in a write-up."
+  },
+  "synonyms": [
+    "Fleiss' kappa",
+    "Fleiss kappa",
+    "Light's kappa",
+    "multi-rater kappa",
+    "multirater agreement",
+    "kappa for several raters",
+    "pairwise agreement matrix",
+    "Siegel and Castellan kappa"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability"
+    ],
+    "variables": [
+      "nominal",
+      "binary",
+      "ordinal"
+    ],
+    "design": [
+      "repeated_measures"
+    ],
+    "family": "Agreement and measurement error"
+  },
+  "facts": {
+    "estimand": "Fleiss: kappa = (P_bar - P_e) / (1 - P_e), P_bar the mean proportion of agreeing rating pairs within subjects and P_e = sum p_j^2 from the pooled category proportions. Light: the mean of the Cohen kappas of all rater pairs (fully crossed raters).",
+    "null": "Fleiss: kappa = 0 (z test with the Fleiss, Nee & Landis 1979 null SE). Light: no test is reported.",
+    "statistic": "Fleiss: z = kappa / SE_0, standard normal. Light: not applicable (no test).",
+    "interval": "Percentile subject (unit) bootstrap for either coefficient, seeded, B recorded; withheld when more than 5 % of the replicates are degenerate."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Three or more nurses classify the same wounds as healing, static or deteriorating. How much do their classifications agree beyond what chance would produce? With two raters this is Cohen's kappa; with more raters there are two common generalisations, Fleiss' and Light's kappa."
+      },
+      {
+        "id": "two_versions",
+        "heading": "Two different coefficients",
+        "text": "Fleiss' kappa looks at all the ratings of each subject together and compares the agreement with what the overall category proportions would give by chance; the raters do not need to be the same people. Light's kappa computes Cohen's kappa for every pair of raters and averages them; every rater must rate every subject. They usually give different numbers and are not interchangeable."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A kappa does not show who is right, and there is no universal threshold for 'acceptable' agreement. The pairwise agreement matrix shows whether one rater disagrees with all the others."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "data",
+        "heading": "Data",
+        "text": "One column per rater (or per rating slot), one row per subject, categorical ratings with the same categories. Subjects without any rating are excluded and counted. Fleiss needs the same number of ratings per subject; Light needs a rating from every rater. Missing ratings are never imputed."
+      },
+      {
+        "id": "fleiss",
+        "heading": "Fleiss' kappa",
+        "text": "For subject i with n_ij ratings in category j and m ratings in all, P_i = sum_j n_ij (n_ij - 1) / (m (m - 1)) is the proportion of agreeing pairs. kappa = (P_bar - P_e) / (1 - P_e), P_e = sum_j p_j^2 with p_j the pooled proportion of ratings in category j. Category-specific kappas are shown. The z test uses the Fleiss, Nee & Landis (1979) null SE."
+      },
+      {
+        "id": "light",
+        "heading": "Light's kappa",
+        "text": "The Cohen kappa of each rater pair, averaged with equal weights. Because each pair keeps its own margins, rater bias affects Light's and Fleiss' kappa differently."
+      },
+      {
+        "id": "interval",
+        "heading": "Interval",
+        "text": "The interval is a subject bootstrap: subjects are resampled with all their ratings. There is no established closed-form non-null variance for Fleiss' kappa, and the bootstrap avoids inventing one."
+      },
+      {
+        "id": "refusals",
+        "heading": "When StatExplore refuses",
+        "text": "Varying numbers of ratings with Fleiss (a02.fleiss.varying_raters), incompletely crossed raters with Light (a02.light.not_crossed), a weighted version (a02.fleiss.weighted) and chance agreement 1, e.g. every rating in one category (a02.fleiss.degenerate_chance)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "not_interchangeable",
+        "heading": "Why the two differ",
+        "text": "Fleiss' P_e uses the pooled category distribution, as if each subject's ratings came from exchangeable raters; it generalises Scott's pi rather than Cohen's kappa. Light's kappa averages pairwise Cohen kappas, each with its own pair-specific margins. With equal rater margins they are close; with systematic rater differences they can differ noticeably. State which one you report."
+      },
+      {
+        "id": "pairwise",
+        "heading": "Pairwise agreement matrix",
+        "text": "For every rater pair: subjects rated by both, exact percent agreement and unweighted Cohen kappa (pairwise available data). It locates a rater who disagrees with all others, which a single summary hides."
+      },
+      {
+        "id": "ordinal",
+        "heading": "Ordered categories",
+        "text": "No weighted Fleiss / Light kappa is offered. For ordered categories use Gwet's AC2 or Krippendorff's alpha with the ordinal or interval distance (method.A03); for continuous scores use the ICC (method.A05)."
+      },
+      {
+        "id": "prevalence",
+        "heading": "Prevalence",
+        "text": "As with Cohen's kappa, a dominant category raises P_e and can make kappa small despite high raw agreement. Report the category proportions with the coefficient; Gwet's AC1 is an alternative chance model."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "n subjects, m ratings per subject (Fleiss), K categories, n_ij the number of ratings of subject i in category j, p_j = sum_i n_ij / (n m), q_j = 1 - p_j. For Light: R fully crossed raters and their R (R - 1) / 2 pairs."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Fleiss: kappa_F = (P_bar - P_e) / (1 - P_e), P_i = (sum_j n_ij^2 - m) / (m (m - 1)), P_bar = mean P_i, P_e = sum_j p_j^2. Light: kappa_L = mean over pairs (r, s) of Cohen's kappa_rs."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Fleiss, Nee & Landis (1979) null SE: SE_0 = sqrt(2) / (sum_j p_j q_j sqrt(n m (m - 1))) x sqrt((sum_j p_j q_j)^2 - sum_j p_j q_j (q_j - p_j)); z = kappa_F / SE_0. Category-specific kappa_j = 1 - sum_i n_ij (m - n_ij) / (n m (m - 1) p_j q_j). Interval: percentile of the subject-bootstrap distribution."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "{{n}} wounds, {{m}} nurses, 3 categories: P_bar = {{Pbar}}, P_e = {{Pe}}, Fleiss' kappa = {{fleiss}} (null SE {{se0}}, z = {{z_stat}}, p = {{p}}). Pairwise Cohen kappas: {{k12}}, {{k13}} and {{k23}}; Light's kappa = their mean = {{light}}. The two coefficients are close here but are computed differently."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Synthetic: 10 wounds each classified by the same 3 nurses as 1 healing, 2 static or 3 deteriorating.",
+    "r_check": "x <- rbind(c(1, 1, 1), c(1, 1, 2), c(2, 2, 2), c(3, 3, 3), c(1, 2, 2), c(2, 2, 3), c(3, 3, 2),\n  c(1, 1, 1), c(2, 2, 2), c(3, 2, 3))\nK <- 3; n <- nrow(x); m <- ncol(x)\ncnt <- t(apply(x, 1, function(v) tabulate(v, K)))\npj <- colSums(cnt) / (n * m); qj <- 1 - pj\nPbar <- mean((rowSums(cnt^2) - m) / (m * (m - 1))); Pe <- sum(pj^2); fk <- (Pbar - Pe) / (1 - Pe)\nspq <- sum(pj * qj); se0 <- sqrt(2) / (spq * sqrt(n * m * (m - 1))) * sqrt(spq^2 - sum(pj * qj * (qj - pj)))\nck <- function(a, b) { t <- table(factor(a, levels = 1:K), factor(b, levels = 1:K)) / length(a)\n  pe <- sum(rowSums(t) * colSums(t)); (sum(diag(t)) - pe) / (1 - pe) }\nk12 <- ck(x[, 1], x[, 2]); k13 <- ck(x[, 1], x[, 3]); k23 <- ck(x[, 2], x[, 3])\nc(n = n, m = m, Pbar = Pbar, Pe = Pe, fleiss = fk, se0 = se0, z_stat = fk / se0, p = 2 * pnorm(-abs(fk / se0)),\n  k12 = k12, k13 = k13, k23 = k23, light = mean(c(k12, k13, k23)))",
+    "values": {
+      "n": 10,
+      "m": 3,
+      "Pbar": 0.6666666666666666,
+      "Pe": 0.3488888888888889,
+      "fleiss": 0.48805460750853236,
+      "se0": 0.13030363324172886,
+      "z_stat": 3.745518028673326,
+      "p": 0.00018002191771843775,
+      "k12": 0.701492537313433,
+      "k13": 0.41176470588235303,
+      "k23": 0.36507936507936506,
+      "light": 0.49277886942505034
+    },
+    "kinds": {
+      "n": "count",
+      "m": "count",
+      "z_stat": "stat",
+      "se0": "se"
+    },
+    "text": "Fleiss' kappa = {{fleiss}} (z = {{z_stat}}, p = {{p}}); Light's kappa = {{light}} ({{m}} raters, n = {{n}})."
+  },
+  "assumptions": [
+    "Ratings of a subject are made independently by different raters.",
+    "Subjects are independent.",
+    "Fleiss: the same number of ratings per subject; raters are treated as exchangeable.",
+    "Light: every rater rates every subject (fully crossed).",
+    "Nominal categories (no weighted version)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.A01",
+      "when": "Exactly two raters (Cohen's kappa, optionally weighted)."
+    },
+    {
+      "lesson": "method.A03",
+      "when": "Missing ratings, a varying number of raters, or ordered categories (Krippendorff's alpha, Gwet's AC1 / AC2)."
+    },
+    {
+      "lesson": "method.A05",
+      "when": "Continuous scores (intraclass correlation)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Reporting 'Fleiss' kappa' computed as the mean of pairwise Cohen kappas.",
+      "right": "Name the coefficient that was computed: the mean pairwise Cohen kappa is Light's kappa.",
+      "why": "Fleiss' and Light's kappa use different chance models and are not interchangeable."
+    },
+    {
+      "wrong": "Dropping raters or subjects until Fleiss' kappa can be computed, without saying so.",
+      "right": "Use a coefficient that handles missing ratings (method.A03) or state the filtering.",
+      "why": "Selective filtering changes the population of subjects and raters."
+    },
+    {
+      "wrong": "Labelling the result with a universal benchmark ('moderate agreement').",
+      "right": "Report kappa, its bootstrap interval, the category proportions and the pairwise matrix.",
+      "why": "Kappa depends on prevalence and rater margins; benchmark labels are arbitrary."
+    }
+  ],
+  "limitations": [
+    "Unweighted (nominal) coefficients only.",
+    "Fleiss needs a fixed number of ratings per subject; Light needs fully crossed raters.",
+    "The interval is a bootstrap percentile interval (no closed-form non-null SE).",
+    "No test for Light's kappa."
+  ],
+  "inputs": [
+    "2 to 30 categorical rater (or rating-slot) columns with the same categories"
+  ],
+  "outputs": [
+    "Fleiss' kappa table (P_bar, P_e, kappa, null SE, z, p, bootstrap CI) with category-specific kappas",
+    "or Light's kappa table (raters, pairs, kappa, bootstrap CI)",
+    "Pairwise agreement matrix: n, percent agreement and Cohen kappa per rater pair"
+  ],
+  "code": {
+    "method_id": "agree_multi"
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.A02.fleiss_hand",
+    "exr.A02.which_kappa"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Which coefficient (Fleiss or Light) and why",
+      "Number of subjects, raters and ratings per subject; subjects excluded",
+      "Coefficient with its bootstrap interval (B, seed)",
+      "Category proportions and the pairwise agreement matrix (or its range)"
+    ],
+    "examples": {
+      "apa7": "Agreement of {{m}} nurses classifying {{n}} wounds was Fleiss' kappa = {{fleiss}}, z = {{z_stat}}, p = {{p}}; Light's kappa (mean pairwise Cohen kappa) was {{light}}.",
+      "clinical": "Three-category wound status, {{m}} nurses, {{n}} wounds: Fleiss' kappa {{fleiss}} (z = {{z_stat}}, p = {{p}}); mean pairwise (Light's) kappa {{light}}.",
+      "general": "Fleiss' kappa ({{m}} ratings per subject, n = {{n}}): {{fleiss}}; z test (Fleiss-Nee-Landis null SE) z = {{z_stat}}, p = {{p}}. Light's kappa: {{light}}."
+    },
+    "not_to_write": [
+      "'Fleiss' kappa (mean of the pairwise kappas) was ...'",
+      "'Agreement was moderate (kappa between .41 and .60).'"
+    ]
+  },
+  "valid_cases": [
+    "Three nurses classifying wound status for every patient (Fleiss or Light)",
+    "Different pairs of clinicians from a pool rating each case twice (Fleiss, m = 2)",
+    "Five coders labelling every interview transcript with one theme (Light, fully crossed)"
+  ],
+  "invalid_cases": [
+    "Some subjects rated by 2 raters and others by 3 (Fleiss refused; use method.A03)",
+    "A weighted version for ordered categories (refused; use AC2 or Krippendorff's ordinal alpha)",
+    "Every rating in one category (chance agreement 1: refused)",
+    "Continuous measurements (use method.A05)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.A02]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.A02]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.A02]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.A02]",
+    "tests/test_v160_agree.py::test_A02_fleiss_fixed_count_and_category",
+    "tests/test_v160_agree.py::test_A02_light_mean_pairwise_and_A04_agreement_matrix",
+    "tests/test_v160_agree.py::test_A04_agreement_matrix_pairwise_n_with_missing",
+    "tests/test_v160_agree.py::test_A02_fleiss_bootstrap_bootfix",
+    "tests/test_v160_agree.py::test_A02_refuse_varying_raters_light_not_crossed_and_weighted"
+  ],
+  "references": [
+    "fleiss_1971",
+    "fleiss_nee_landis_1979",
+    "light_1971",
+    "cohen_1960",
+    "fleiss_2003",
+    "zapf_2016",
+    "efron_tibshirani_1993",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-14"
+}
