@@ -169,6 +169,8 @@ def test_I03_gui_two_level_plan_run_and_refusal(window, qtbot, tmp_path):
     rec = records.verify(page.current_result.values["mi_pooled"])
     assert rec["status"] in ("ok", "warning"), rec.get("message")
     assert rec["route_id"] == "MI-R12" and rec["df_com"] == "Inf" and {t["term"] for t in rec["terms"]} >= {"x", "w"}
+    _edu_check(page, tmp_path / "edu_mixed", rec, {"est": "pooled_app[, 'estimate']", "se": "pooled_app[, 'se']",
+                                                    "df": "pooled_app[, 'df']"}, lme4=True)
     ed = page.con_editor
     assert "x" in ed.display
     ed.set_weight("x", 1.0)
@@ -238,6 +240,20 @@ def test_I02_I05_I06_I08_gui_measurement_routes(window, qtbot, tmp_path):
 
     rec = run("alpha", ITEMS)
     assert rec["status"] == "ok" and rec["route_id"] == "I05.pool.alpha.transformed"
+    from statexplore.export.edu_code import EQUIVALENT_ESTIMAND_DIFFERENT_METHOD, for_result
+    from statexplore.mi.store import ExportConsent
+    from tests import v150_rcode_harness as H
+
+    edu = for_result(page.current_result)
+    assert edu.status == EQUIVALENT_ESTIMAND_DIFFERENT_METHOD, edu.reason
+    out = tmp_path / "edu_alpha"
+    out.mkdir()
+    (out / "analysis.R").write_bytes(edu.code.encode("utf-8"))
+    s.export_long(out / "imputations_long.csv", ExportConsent(row_level=True, include_original=True))
+    r_ = H.run_fresh(out, {"a": "alpha_app"})
+    assert r_.returncode == 0, r_.stderr[-2000:]
+    c = rec["terms"][0]["coefficient"]
+    assert r_.values["a"][:3] == pytest.approx([c["estimate"], c["ci_low"], c["ci_high"]], rel=1e-8)
     assert "Calibration status" in " ".join(rec["notes"]) or rec["calibration"]["status"] == "PASS"
     rec = run("efa", ITEMS)                                   # 2 factors for 4 items: refused with its id
     assert rec["status"] == "refused" and rec["capability_id"] == "i06.efa.structure_mismatch"
@@ -252,3 +268,24 @@ def test_I02_I05_I06_I08_gui_measurement_routes(window, qtbot, tmp_path):
     rec = run("score", (), outcome="total")
     assert rec["status"] in ("ok", "warning"), rec.get("message")
     assert any("computed by wellbeing v1" in n for n in rec["notes"])
+
+
+def _edu_check(page, out, rec, probes, lme4=False):
+    """T04: the concise 'Your analysis in R' code of a stored v1.6.0 MI result, run in a FRESH native Rscript on the
+    app's own consented long export, reproduces the stored pooled numbers (rel 1e-8)."""
+    from statexplore.export.edu_code import EQUIVALENT_ESTIMAND_DIFFERENT_METHOD, for_result
+    from statexplore.mi.store import ExportConsent
+    from tests import v150_rcode_harness as H
+
+    edu = for_result(page.current_result)
+    assert edu.status == EQUIVALENT_ESTIMAND_DIFFERENT_METHOD, edu.reason
+    assert ("lme4::lmer" in edu.code) is lme4
+    out.mkdir()
+    (out / "analysis.R").write_bytes(edu.code.encode("utf-8"))
+    page.current_set.export_long(out / "imputations_long.csv", ExportConsent(row_level=True, include_original=True))
+    r = H.run_fresh(out, probes)
+    assert r.returncode == 0, r.stderr[-3000:]
+    for j, t in enumerate(rec["terms"]):
+        assert r.values["est"][j] == pytest.approx(t["qbar"], rel=1e-8, abs=1e-12), t["term"]
+        assert r.values["se"][j] == pytest.approx(t["se"], rel=1e-8), t["term"]
+        assert r.values["df"][j] == pytest.approx(float(t["df"]), rel=1e-8), t["term"]

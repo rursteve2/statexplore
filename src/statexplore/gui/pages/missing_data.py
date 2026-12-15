@@ -849,7 +849,11 @@ class MissingDataPage(QWidget):
                 self.production_key = rec.get("production_key", d.get("production_key", kind))
                 self.variables = {k: list(v) for k, v in (d.get("variables") or {}).items()}
                 self.options = dict(d.get("options") or {})
+                self.level = float(d.get("level", 0.95))
                 self._d = d
+
+            def has_custom(self):
+                return False
 
             def to_dict(self):
                 return dict(self._d)
@@ -884,7 +888,13 @@ class MissingDataPage(QWidget):
                 rec = SM.run(session.worker, ds, design, y, [x for x in sel if x != y], frames, ident,
                              set_plan=s.manifest["plan"] | {"variables": [v_["name"] for v_ in s.variables]},
                              workdir=workdir)
-            return results.pooled_result(rec, s, _Spec(rec), ds, None)
+            sp = _Spec(rec)
+            edu = None
+            if kind == "alpha":                     # concise code: alpha pooled on ln(1 - alpha) (I05)
+                from ...mi import edu_binding, engine
+
+                edu = edu_binding.edu_values(engine.plan_from_manifest(s.manifest), s, sp, ds, rec)
+            return results.pooled_result(rec, s, sp, ds, edu)
 
         self.state.run_r(job, isolation.bound(self.state, ctx, self._pooled_done, self._stale_done),
                          isolation.bound(self.state, ctx, self._pooled_failed, self._stale_done))
@@ -974,7 +984,10 @@ class MissingDataPage(QWidget):
             rec = PM.run(session.worker, ds, spec.model, s.completed_all(), results.set_identity(s),
                          set_plan=s.manifest["plan"], level=spec.level, contrast_specs=spec.contrast_specs,
                          joint_specs=spec.joint_specs, contrast_adjust=spec.contrast_adjust, workdir=workdir)
-            return results.pooled_result(rec, s, spec, ds, None)
+            from ...mi import edu_binding, engine
+
+            edu = edu_binding.edu_values(engine.plan_from_manifest(s.manifest), s, spec, ds, rec)
+            return results.pooled_result(rec, s, spec, ds, edu)
 
         self.state.run_r(job, isolation.bound(self.state, ctx, self._pooled_done, self._stale_done),
                          isolation.bound(self.state, ctx, self._pooled_failed, self._stale_done))

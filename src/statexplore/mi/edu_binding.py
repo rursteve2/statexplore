@@ -57,6 +57,13 @@ def analysis_of(spec: Any, ds: Any, levels: dict[str, list[Any]]) -> dict[str, A
     opts = spec.options or {}
     model = CONCISE.get(key, key)
     out: dict[str, Any] = {"model": model, "conf": float(spec.level), "production_key": key}
+    if key in ("mixed_lmm", "mixed_glmm"):           # v1.6.0 I04: lme4 model per completed dataset
+        res = {**out, **_mixed_analysis(spec, levels)}
+        if res["model"] in ("lmer", "glmer") and spec.has_custom():
+            res["custom"] = custom_of(spec, ds)
+        return res
+    if key == "mi_alpha":                            # v1.6.0 I05: alpha pooled on ln(1 - alpha)
+        return {**out, "model": "alpha", "items": list(v.get("items", [])), "dfcom": "Inf"}
     if key in ("t_one_sample", "t_independent", "t_welch", "lm", "logistic", "glm_poisson"):
         out["outcome"] = v["dependent"][0]
     if key == "t_paired":
@@ -85,7 +92,7 @@ def analysis_of(spec: Any, ds: Any, levels: dict[str, list[Any]]) -> dict[str, A
     if key in INFINITE_DF:
         out["dfcom"] = "Inf"
     if getattr(spec, "has_custom", None) and spec.has_custom() and out["model"] in ("lm", "logistic", "poisson"):
-        out["custom"] = custom_of(spec, ds, record_custom=None)
+        out["custom"] = custom_of(spec, ds)
     if key in ("t_one_sample", "t_independent", "t_welch", "t_paired"):
         # v1.5.1 (SX150-AUD-007): the selected alternative and the test value, so the concise code tests what the
         # app's pooled route tests (keys only present when they differ from the two-sided test of 0)
@@ -121,7 +128,7 @@ def _coef_key(ds: Any, term: str) -> dict[str, str] | None:
     return {"var": term}
 
 
-def custom_of(spec: Any, ds: Any, record_custom: Any = None) -> dict[str, Any]:
+def custom_of(spec: Any, ds: Any) -> dict[str, Any]:
     """v1.6.0 I07: the custom contrasts / joint tests of `spec` with weights keyed by concise coefficient names (see
     _coef_key); {"available": False, "reason"} when a weight has no concise coefficient name."""
     from . import contrasts as C
@@ -162,6 +169,25 @@ def _display_name(ds: Any, t: str) -> str:
     from .routes import _display
 
     return _display(ds, t)
+
+
+def _mixed_analysis(spec: Any, levels: dict[str, list[Any]]) -> dict[str, Any]:
+    m = spec.model
+    plain = all(k.tf == "" for t in m.fixed for k in t) and all(k.tf == "" for b in m.random for k in b.slopes)
+    if not plain or m.offset or len(m.random) != 1 or m.family not in ("gaussian", "binomial"):
+        return {"model": "mixed_terms"}             # transforms / offsets / several blocks: no concise call here
+    b = m.random[0]
+    out = {"model": "lmer" if m.family == "gaussian" else "glmer", "outcome": m.outcome,
+           "fixed": [":".join(k.var for k in t) for t in m.r_terms()], "group": b.group[0],
+           "slopes": [k.var for k in b.slopes], "intercept": b.intercept, "correlated": b.correlated,
+           "reml": m.method == "REML", "family": m.family, "dfcom": "Inf"}
+    if m.family == "binomial":
+        lv = levels.get(m.outcome, [])
+        ev = m.event if m.event is not None else (lv[1] if len(lv) > 1 else None)
+        if ev is not None and ev in lv:              # glmer models P(last level): the event goes last
+            lv.remove(ev)
+            lv.append(ev)
+    return out
 
 
 def edu_values(plan: Any, s: Any, spec: Any, ds: Any, record: dict[str, Any] | None = None) -> dict[str, Any]:
