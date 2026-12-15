@@ -1,0 +1,229 @@
+{
+  "id": "method.F09",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Comparing factor solutions, explicit selection and loading diagnostics",
+  "summary": "Side-by-side comparison of stored PCA / EFA solutions after permutation / sign alignment (Tucker congruence), same-sample checks with flagged N differences, descriptive loading diagnostics with your own thresholds, a publication table, and an explicit, reasoned, append-only selection record. Items are never deleted automatically.",
+  "matrix_ids": [
+    "F09"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:fa_efa",
+    "registry:fa_pca"
+  ],
+  "options": {},
+  "synonyms": [
+    "compare factor solutions",
+    "factor selection",
+    "cross-loading",
+    "loading diagnostics",
+    "publication table",
+    "factor congruence",
+    "item retention"
+  ],
+  "browse": {
+    "objective": [
+      "describe",
+      "agreement_reliability"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "one_sample",
+      "observational"
+    ],
+    "family": "Factor analysis"
+  },
+  "facts": {
+    "estimand": "Tucker congruence between each reference factor and its matched factor of another stored solution (best permutation and signs, exhaustive), descriptive loading flags, and the user's recorded selection.",
+    "null": "not applicable: comparison is descriptive.",
+    "statistic": "not applicable: no test statistic.",
+    "interval": "not applicable: no interval."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Do different choices (number of factors, extraction, rotation) give similar factors, and which solution will you report? The comparison lines the factors up before comparing them."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Congruence close to 1 means two factors have nearly the same loading profile. Flags mark cross-loadings, items without a salient loading and low communalities using thresholds YOU set."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Flags are prompts to inspect, not deletion rules: StatExplore never removes items (f09.auto_delete). There is no universal cutoff (for loadings, KMO, explained variance, fit indices or sample size / item ratios): judge the numbers against the purpose, the content of the items and the sample."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimand",
+        "heading": "Alignment",
+        "text": "Factor order and signs are arbitrary, so each solution is aligned to a reference you choose: the permutation maximising the summed |congruence| and the signs making matched congruences positive. A match with |congruence| < 0.85 is shown as unmatched, never forced."
+      },
+      {
+        "id": "sample",
+        "heading": "Same sample?",
+        "text": "Solutions are compared as same-sample only with identical n, sample flow, matrix type and items; otherwise they are labelled different-sample (f09.compare.different_samples) and the N difference is flagged."
+      },
+      {
+        "id": "selection",
+        "heading": "Explicit selection",
+        "text": "Your choice of factor count, extraction, rotation, matrix and items is recorded with a reason and a digest; the history is append-only and feeds the Scale Development assistant's factor step, which still asks you to confirm any new scale version."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "There is no universal cutoff (for loadings, KMO, explained variance, fit indices or sample size / item ratios): judge the numbers against the purpose, the content of the items and the sample. Stored results are immutable: comparisons never refit."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "thresholds",
+        "heading": "Descriptive thresholds",
+        "text": "Defaults (salient |loading| 0.30, low communality 0.20) are display settings; pattern or structure basis is selectable and stated."
+      },
+      {
+        "id": "pub_table",
+        "heading": "Publication table",
+        "text": "Pattern (and structure for oblique solutions), communalities / uniquenesses, Phi, matrix type, N, extraction, rotation; PCA labelled as components."
+      },
+      {
+        "id": "items",
+        "heading": "Item decisions",
+        "text": "Removing an item changes the construct and the sample of content; justify it by content as well as numbers and re-run the analysis on the new item set."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "A (p x m): reference pattern; B (p x m'): other pattern; C = congruence matrix."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "C_kl = a_k'b_l / sqrt(a_k'a_k b_l'b_l); permutation pi maximising sum_k |C_k,pi(k)|; signs s_k = sign(C_k,pi(k))."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Aligned B*: column k = s_k b_pi(k); unmatched when |C_k,pi(k)| < 0.85."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Solution B lists the factors in the other order with one reflected: the naive congruence of column 1 with column 1 is {{raw11}}, after alignment the congruences are {{aligned1}} and {{aligned2}} (signs {{sign1}} and {{sign2}})."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Two 4-item two-factor solutions: A = [(.7, .1), (.65, .05), (.1, .6), (0, .7)] and B = [(.12, -.68), (.02, -.66), (.62, .08), (.69, -.03)].",
+    "r_check": "A <- matrix(c(.7, .65, .1, 0, .1, .05, .6, .7), 4); B <- matrix(c(.12, .02, .62, .69, -.68, -.66, .08, -.03), 4)\nC <- crossprod(A, B) / sqrt(outer(colSums(A^2), colSums(B^2)))\nperm <- if (abs(C[1, 2]) + abs(C[2, 1]) > abs(C[1, 1]) + abs(C[2, 2])) c(2, 1) else c(1, 2)\nc1 <- C[1, perm[1]]; c2 <- C[2, perm[2]]\nc(raw11 = C[1, 1], aligned1 = abs(c1), aligned2 = abs(c2), sign1 = sign(c1), sign2 = sign(c2))",
+    "values": {
+      "raw11": 0.17694385004760152,
+      "aligned1": 0.9815512838572975,
+      "aligned2": 0.998991306911631,
+      "sign1": -1,
+      "sign2": 1
+    },
+    "text": "After alignment: congruence {{aligned1}} and {{aligned2}}.",
+    "kinds": {
+      "sign1": "estimate",
+      "sign2": "estimate"
+    }
+  },
+  "assumptions": [
+    "Solutions computed on the same respondents for a same-sample comparison.",
+    "Comparable item sets."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.F05",
+      "when": "Evidence about the number of factors."
+    },
+    {
+      "lesson": "method.F08",
+      "when": "Bootstrap stability of one solution."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Factor 1 of solution A and factor 1 of solution B are the same factor.",
+      "right": "Align first: factor order and signs are arbitrary.",
+      "why": "Unaligned columns may be different factors (a naive column-1 congruence is far from 1 in the numeric example)."
+    },
+    {
+      "wrong": "Delete every item with a cross-loading above .3.",
+      "right": "Inspect flagged items with content knowledge; any removal is your explicit, recorded choice.",
+      "why": "Mechanical deletion capitalises on chance and narrows the construct."
+    }
+  ],
+  "limitations": [
+    "Exhaustive alignment up to 9 factors.",
+    "Comparisons of stored results only."
+  ],
+  "inputs": [
+    "Two or more stored fa_efa / fa_pca results"
+  ],
+  "outputs": [
+    "Side-by-side comparison",
+    "Loading diagnostics",
+    "Selection record",
+    "Publication table"
+  ],
+  "code": {
+    "method_id": "fa_efa"
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.F09.align",
+    "exr.F09.auto_delete"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Which solutions were compared, on which sample",
+      "Alignment rule and congruences",
+      "Your selection and its reasons"
+    ],
+    "examples": {
+      "apa7": "After permutation and sign alignment, the factors of the two solutions had congruences of {{aligned1}} and {{aligned2}}.",
+      "clinical": "The alternative solution reproduced both factors (congruence {{aligned1}} and {{aligned2}} after alignment).",
+      "general": "Aligned congruences: {{aligned1}}, {{aligned2}}."
+    },
+    "not_to_write": [
+      "'Items with cross-loadings were removed automatically.'"
+    ]
+  },
+  "valid_cases": [
+    "Choosing between 2- and 3-factor solutions",
+    "Documenting item retention decisions"
+  ],
+  "invalid_cases": [
+    "Comparing solutions from different samples as if paired (labelled)",
+    "Automatic item deletion (refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.F09]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.F09]",
+    "tests/test_v160_efa_teach.py::test_T01_F_lessons_four_levels_and_pinned_conventions[method.F09]",
+    "tests/test_v160_efa_teach.py::test_T03_F_numeric_examples_match_independent_numpy[method.F09]"
+  ],
+  "references": [
+    "tucker_1951",
+    "lorenzo_seva_ten_berge_2006",
+    "fabrigar_1999"
+  ],
+  "reviewed": "2026-12-14",
+  "notes": null
+}

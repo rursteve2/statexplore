@@ -1,0 +1,106 @@
+{
+  "bartlett_1937": {
+    "citation": "Bartlett, M. S. (1937). The statistical conception of mental factors. British Journal of Psychology, 28(1), 97-104.",
+    "kind": "primary"
+  },
+  "bartlett_1950": {
+    "citation": "Bartlett, M. S. (1950). Tests of significance in factor analysis. British Journal of Statistical Psychology, 3(2), 77-85.",
+    "kind": "primary"
+  },
+  "bernaards_jennrich_2005": {
+    "citation": "Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms and software for arbitrary rotation criteria in factor analysis. Educational and Psychological Measurement, 65(5), 676-696 (R package GPArotation).",
+    "kind": "software"
+  },
+  "browne_2001": {
+    "citation": "Browne, M. W. (2001). An overview of analytic rotation in exploratory factor analysis. Multivariate Behavioral Research, 36(1), 111-150.",
+    "kind": "primary"
+  },
+  "buja_eyuboglu_1992": {
+    "citation": "Buja, A., & Eyuboglu, N. (1992). Remarks on parallel analysis. Multivariate Behavioral Research, 27(4), 509-540.",
+    "kind": "primary"
+  },
+  "gabriel_1971": {
+    "citation": "Gabriel, K. R. (1971). The biplot graphic display of matrices with application to principal component analysis. Biometrika, 58(3), 453-467.",
+    "kind": "primary"
+  },
+  "glorfeld_1995": {
+    "citation": "Glorfeld, L. W. (1995). An improvement on Horn's parallel analysis methodology for selecting the correct number of factors to retain. Educational and Psychological Measurement, 55(3), 377-393.",
+    "kind": "primary"
+  },
+  "grice_2001": {
+    "citation": "Grice, J. W. (2001). Computing and evaluating factor scores. Psychological Methods, 6(4), 430-450.",
+    "kind": "primary"
+  },
+  "harman_1976": {
+    "citation": "Harman, H. H. (1976). Modern Factor Analysis (3rd ed.). University of Chicago Press.",
+    "kind": "textbook"
+  },
+  "hendrickson_white_1964": {
+    "citation": "Hendrickson, A. E., & White, P. O. (1964). Promax: A quick method for rotation to oblique simple structure. British Journal of Statistical Psychology, 17(1), 65-70.",
+    "kind": "primary"
+  },
+  "humphreys_ilgen_1969": {
+    "citation": "Humphreys, L. G., & Ilgen, D. R. (1969). Note on a criterion for the number of common factors. Educational and Psychological Measurement, 29(3), 571-578.",
+    "kind": "primary"
+  },
+  "jennrich_2001": {
+    "citation": "Jennrich, R. I. (2001). A simple general procedure for orthogonal rotation. Psychometrika, 66(2), 289-306.",
+    "kind": "primary"
+  },
+  "jennrich_2002": {
+    "citation": "Jennrich, R. I. (2002). A simple general method for oblique rotation. Psychometrika, 67(1), 7-19.",
+    "kind": "primary"
+  },
+  "jolliffe_2002": {
+    "citation": "Jolliffe, I. T. (2002). Principal Component Analysis (2nd ed.). Springer.",
+    "kind": "textbook"
+  },
+  "joreskog_1967": {
+    "citation": "Joreskog, K. G. (1967). Some contributions to maximum likelihood factor analysis. Psychometrika, 32(4), 443-482.",
+    "kind": "primary"
+  },
+  "kaiser_1958": {
+    "citation": "Kaiser, H. F. (1958). The varimax criterion for analytic rotation in factor analysis. Psychometrika, 23(3), 187-200.",
+    "kind": "primary"
+  },
+  "kaiser_1974": {
+    "citation": "Kaiser, H. F. (1974). An index of factorial simplicity. Psychometrika, 39(1), 31-36.",
+    "kind": "primary"
+  },
+  "lawley_maxwell_1971": {
+    "citation": "Lawley, D. N., & Maxwell, A. E. (1971). Factor Analysis as a Statistical Method (2nd ed.). Butterworths.",
+    "kind": "textbook"
+  },
+  "lorenzo_seva_ten_berge_2006": {
+    "citation": "Lorenzo-Seva, U., & ten Berge, J. M. F. (2006). Tucker's congruence coefficient as a meaningful index of factor similarity. Methodology, 2(2), 57-64.",
+    "kind": "primary"
+  },
+  "oconnor_2000": {
+    "citation": "O'Connor, B. P. (2000). SPSS and SAS programs for determining the number of components using parallel analysis and Velicer's MAP test. Behavior Research Methods, Instruments, & Computers, 32(3), 396-402.",
+    "kind": "primary"
+  },
+  "olsson_1979": {
+    "citation": "Olsson, U. (1979). Maximum likelihood estimation of the polychoric correlation coefficient. Psychometrika, 44(4), 443-460.",
+    "kind": "primary"
+  },
+  "steiger_1990": {
+    "citation": "Steiger, J. H. (1990). Structural model evaluation and modification: An interval estimation approach. Multivariate Behavioral Research, 25(2), 173-180.",
+    "kind": "primary"
+  },
+  "ten_berge_1999": {
+    "citation": "ten Berge, J. M. F., Krijnen, W. P., Wansbeek, T., & Shapiro, A. (1999). Some new results on correlation-preserving factor scores prediction methods. Linear Algebra and its Applications, 289, 311-318.",
+    "kind": "primary"
+  },
+  "tucker_1951": {
+    "citation": "Tucker, L. R. (1951). A method for synthesis of factor analysis studies (Personnel Research Section Report No. 984). Department of the Army.",
+    "kind": "primary"
+  },
+  "tucker_lewis_1973": {
+    "citation": "Tucker, L. R., & Lewis, C. (1973). A reliability coefficient for maximum likelihood factor analysis. Psychometrika, 38(1), 1-10.",
+    "kind": "primary"
+  },
+  "velicer_1976": {
+    "citation": "Velicer, W. F. (1976). Determining the number of components from the matrix of partial correlations. Psychometrika, 41(3), 321-327.",
+    "kind": "primary"
+  }
+}

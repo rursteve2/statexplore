@@ -1,0 +1,259 @@
+{
+  "id": "method.F07",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Rotation: varimax, quartimax, equamax, oblimin, promax, geomin; pattern vs structure",
+  "summary": "Rotations of the extracted factors with recorded normalization, tuning and starts; orthogonal rotations keep Phi = I (pattern = structure), oblique rotations report the PATTERN, the STRUCTURE = P Phi and the factor correlations Phi. Rotation never changes fit or communalities; signs and order are arbitrary.",
+  "matrix_ids": [
+    "F07",
+    "F08"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:fa_efa?rotation=none",
+    "registry:fa_efa?rotation=varimax",
+    "registry:fa_efa?rotation=quartimax",
+    "registry:fa_efa?rotation=equamax",
+    "registry:fa_efa?rotation=oblimin",
+    "registry:fa_efa?rotation=promax",
+    "registry:fa_efa?rotation=geomin_oblique",
+    "registry:fa_efa?rotation=geomin_orthogonal"
+  ],
+  "options": {
+    "registry:fa_efa?rotation=none": "Unrotated solution (one of infinitely many equivalent orientations).",
+    "registry:fa_efa?rotation=varimax": "Varimax, orthogonal (Phi = I, pattern = structure); GPArotation with Kaiser normalization, identity + 50 seeded random starts (seed 1606), minimum criterion, every attempt kept.",
+    "registry:fa_efa?rotation=quartimax": "Quartimax, orthogonal; same multistart rule.",
+    "registry:fa_efa?rotation=equamax": "Equamax = orthogonal Crawford-Ferguson with kappa = m/(2p); same multistart rule.",
+    "registry:fa_efa?rotation=oblimin": "Oblimin with gamma = 0 (quartimin), oblique: pattern, structure = P Phi and Phi reported; same multistart rule.",
+    "registry:fa_efa?rotation=promax": "Promax (stats::promax, power 4, from varimax with Kaiser normalization), oblique, deterministic (no starts).",
+    "registry:fa_efa?rotation=geomin_oblique": "Geomin oblique (GPArotation geominQ, delta = 0.01), identity + 100 seeded starts (conditional route).",
+    "registry:fa_efa?rotation=geomin_orthogonal": "Geomin orthogonal (geominT, delta = 0.01), identity + 100 seeded starts (conditional route)."
+  },
+  "synonyms": [
+    "rotation",
+    "varimax",
+    "quartimax",
+    "equamax",
+    "oblimin",
+    "quartimin",
+    "promax",
+    "geomin",
+    "pattern matrix",
+    "structure matrix",
+    "factor correlation",
+    "oblique rotation",
+    "orthogonal rotation",
+    "Kaiser normalization"
+  ],
+  "browse": {
+    "objective": [
+      "describe",
+      "agreement_reliability"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "one_sample",
+      "observational"
+    ],
+    "family": "Factor analysis"
+  },
+  "facts": {
+    "estimand": "The rotated pattern P, factor correlations Phi (identity for orthogonal rotations) and structure S = P Phi of the extracted solution, at the minimum of the rotation criterion over the recorded starts.",
+    "null": "not applicable: rotation is a choice of coordinates; no test.",
+    "statistic": "not applicable: the rotation criterion value is reported but is not a test statistic.",
+    "interval": "not applicable: see method.F08 for bootstrap stability of rotated loadings."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "The extracted factors can be turned (rotated) without changing how well they explain the correlations. Rotation looks for an orientation where each item loads mainly on one factor, which is easier to read."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Orthogonal rotations (varimax ...) keep factors uncorrelated: one loading table. Oblique rotations (oblimin, promax) let factors correlate: read the PATTERN (an item's unique relation to a factor), the STRUCTURE (its plain correlation with the factor) and Phi (factor correlations)."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "No rotation is 'correct'; signs and the order of factors are arbitrary. There is no universal cutoff (for loadings, KMO, explained variance, fit indices or sample size / item ratios): judge the numbers against the purpose, the content of the items and the sample."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimand",
+        "heading": "Pattern, structure and Phi",
+        "text": "Pattern P: regression weights of the item on the factors (others held constant). Structure S = P Phi: correlations of items with factors. They coincide only when Phi = I. Communalities diag(P Phi P') and reproduced correlations are unchanged by any rotation."
+      },
+      {
+        "id": "settings",
+        "heading": "Recorded settings",
+        "text": "GPArotation with Kaiser normalization, eps 1e-5, maxit 2000; identity + 50 random orthogonal starts from seed 1606 (geomin: 100); the minimum criterion is selected and every attempt is kept. Equamax = Crawford-Ferguson kappa = m/(2p); oblimin gamma = 0; promax = stats::promax power 4 (deterministic); geomin delta = 0.01. No converged start: refused (f07.rot.nonconvergence)."
+      },
+      {
+        "id": "orientation",
+        "heading": "Signs and order",
+        "text": "Each factor is reflected so its largest-|pattern| is positive and factors are ordered by the sum of squared pattern coefficients; Phi is reflected accordingly. Comparisons across solutions align factors first (method.F09)."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "There is no universal cutoff (for loadings, KMO, explained variance, fit indices or sample size / item ratios): judge the numbers against the purpose, the content of the items and the sample. Report pattern AND structure (and Phi) for oblique solutions, labelled."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "choice",
+        "heading": "Orthogonal or oblique?",
+        "text": "Forcing Phi = I when factors correlate moves their correlation into cross-loadings (see SIM15). An oblique rotation estimates Phi; if it is near 0 the solutions agree."
+      },
+      {
+        "id": "local_minima",
+        "heading": "Local minima",
+        "text": "Rotation criteria can have several minima; the multistart table shows how many distinct minima were found. Selection is by the criterion only, never by agreement with an expected answer."
+      },
+      {
+        "id": "geomin",
+        "heading": "Geomin",
+        "text": "Geomin (delta 0.01) suits complex structures with cross-loadings but has many local minima (100 starts); conditional route."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "A: unrotated loadings; T: rotation; orthogonal L = A T; oblique P = A (T')^-1, Phi = T'T; Kaiser normalization divides rows by h_j = sqrt(sum_k a_jk^2) before rotation."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Minimise Q(L) (varimax: -(1/4) sum_k sum_j (l_jk^2 - mean_j l_jk^2)^2; quartimin: (1/4) sum_j sum_{k!=l} l_jk^2 l_jl^2) by gradient projection (Jennrich 2001, 2002)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "S = P Phi; h2_j = sum_k sum_l p_jk p_jl phi_kl; reproduced r_ij = p_i' Phi p_j."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Pattern rows (.7, 0), (.6, .1), (0, .7), (.1, .6) with phi = .4: item 1's structure coefficients are {{s11}} and {{s12}} although its pattern on factor 2 is 0; item 3's structure on factor 1 is {{s31}}; communalities {{h2_1}} and {{h2_2}}; reproduced r13 = {{r13}}. An orthogonal equivalent solution rotated by 30 degrees keeps item 2's communality at {{h2_2_rot}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "A two-factor pattern P = [(.7, 0), (.6, .1), (0, .7), (.1, .6)] with factor correlation .4.",
+    "r_check": "P <- matrix(c(.7, .6, 0, .1, 0, .1, .7, .6), 4); Phi <- matrix(c(1, .4, .4, 1), 2)\nS <- P %*% Phi; h2 <- rowSums(S * P); Rm <- P %*% Phi %*% t(P)\nL0 <- P %*% t(chol(Phi))   # orthogonal solution with the same reproduced correlations\nth <- pi / 6; T <- matrix(c(cos(th), sin(th), -sin(th), cos(th)), 2); L <- L0 %*% T\nc(s11 = S[1, 1], s12 = S[1, 2], s31 = S[3, 1], h2_1 = h2[1], h2_2 = h2[2], r13 = Rm[1, 3],\n  h2_2_rot = sum(L[2, ]^2))",
+    "values": {
+      "s11": 0.7,
+      "s12": 0.27999999999999997,
+      "s31": 0.27999999999999997,
+      "h2_1": 0.48999999999999994,
+      "h2_2": 0.418,
+      "r13": 0.19599999999999998,
+      "h2_2_rot": 0.4179999999999999
+    },
+    "text": "Structure of item 1 on factor 2 = {{s12}} (pattern 0)."
+  },
+  "assumptions": [
+    "A rotation changes only the coordinates of an extracted solution.",
+    "Kaiser normalization (recorded)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.F02",
+      "when": "Extraction and fit."
+    },
+    {
+      "lesson": "method.F09",
+      "when": "Comparing rotations."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Item 1 correlates .28 with factor 2, so it cross-loads.",
+      "right": "That is a STRUCTURE coefficient; its PATTERN coefficient on factor 2 is 0 - the correlation comes through the factor correlation.",
+      "why": "Structure = pattern x Phi."
+    },
+    {
+      "wrong": "Varimax and oblimin gave different loadings, so one of them is wrong.",
+      "right": "They are different coordinate choices of the same fitted model.",
+      "why": "Rotational indeterminacy."
+    }
+  ],
+  "limitations": [
+    "Starts and criteria as recorded; geomin conditional.",
+    "Rotations of one factor are not applicable (stated)."
+  ],
+  "inputs": [
+    "An extracted solution with m >= 2"
+  ],
+  "outputs": [
+    "Pattern loadings",
+    "Structure coefficients",
+    "Factor correlations (Phi)",
+    "Rotation attempts",
+    "Loading heat map (pattern / structure toggle)"
+  ],
+  "code": {
+    "method_id": "fa_efa"
+  },
+  "examples": [
+    "ex.F07"
+  ],
+  "simulations": [
+    "SIM15"
+  ],
+  "exercises": [
+    "exr.F07.structure",
+    "exr.F07.pattern_meaning"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Rotation, normalization, starts and criterion",
+      "Pattern AND structure for oblique solutions, labelled",
+      "Phi"
+    ],
+    "examples": {
+      "apa7": "With an oblimin rotation, item 1 had pattern coefficients .70 and 0 but structure coefficients {{s11}} and {{s12}} because the factors correlated .40.",
+      "clinical": "Item 1: pattern 0 on factor 2 but structure {{s12}} (factor correlation .40); structure on factor 1 {{s11}}.",
+      "general": "Item 1 structure coefficients: {{s11}} (F1), {{s12}} (F2); pattern on F2 = 0; phi = .40."
+    },
+    "not_to_write": [
+      "'The items load above .3 on both factors' (without saying pattern or structure).",
+      "'Varimax showed the true factors.'"
+    ]
+  },
+  "valid_cases": [
+    "Correlated symptom clusters (oblique)",
+    "Comparing orthogonal and oblique solutions"
+  ],
+  "invalid_cases": [
+    "Rotation without convergence (refused)",
+    "Interpreting factor signs as findings"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.F07]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.F07]",
+    "tests/test_v160_efa_teach.py::test_T01_F_lessons_four_levels_and_pinned_conventions[method.F07]",
+    "tests/test_v160_efa_teach.py::test_T03_F_numeric_examples_match_independent_numpy[method.F07]"
+  ],
+  "references": [
+    "kaiser_1958",
+    "hendrickson_white_1964",
+    "jennrich_2001",
+    "jennrich_2002",
+    "browne_2001",
+    "bernaards_jennrich_2005"
+  ],
+  "reviewed": "2026-12-14",
+  "notes": null
+}

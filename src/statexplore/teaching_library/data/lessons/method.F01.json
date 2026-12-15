@@ -1,0 +1,262 @@
+{
+  "id": "method.F01",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Principal component analysis (PCA): eigenvalues, loadings, scores and biplot",
+  "summary": "Eigendecomposition of the correlation or covariance matrix: eigenvalues and explained variance, loadings in two labelled definitions (eigenvector coefficients and variable-component correlations), row-aligned scores and a biplot with an explicit scaling. Components summarise TOTAL variance; they are not common factors.",
+  "matrix_ids": [
+    "F01"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:fa_pca",
+    "registry:fa_pca?basis=correlation",
+    "registry:fa_pca?basis=covariance",
+    "registry:fa_pca?rotate=none",
+    "registry:fa_pca?rotate=varimax",
+    "registry:fa_pca?scores=none",
+    "registry:fa_pca?scores=raw",
+    "registry:fa_pca?scores=standardized",
+    "registry:fa_pca?biplot_alpha=1",
+    "registry:fa_pca?biplot_alpha=0"
+  ],
+  "options": {
+    "registry:fa_pca?basis=correlation": "PCA of the correlation matrix: standardized items, total variance = p.",
+    "registry:fa_pca?basis=covariance": "PCA of the covariance matrix (n - 1): items in their own units, so high-variance items dominate; variable-component correlations divide by each item's SD.",
+    "registry:fa_pca?rotate=none": "Components as extracted (ordered by eigenvalue).",
+    "registry:fa_pca?rotate=varimax": "Varimax rotation of the kept components (GPArotation, Kaiser normalization, identity + 50 seeded starts, minimum criterion), labelled 'rotated components (not common factors)'.",
+    "registry:fa_pca?scores=none": "No component scores.",
+    "registry:fa_pca?scores=raw": "Row-aligned scores Z V with the training means / SDs frozen; rows with a missing item get no score.",
+    "registry:fa_pca?scores=standardized": "Scores Z V / sqrt(eigenvalue): unit variance; components with a zero eigenvalue get none.",
+    "registry:fa_pca?biplot_alpha=1": "Biplot alpha = 1 (row principal, 'form'): rows = U D (the scores), columns = V.",
+    "registry:fa_pca?biplot_alpha=0": "Biplot alpha = 0 (column principal, 'covariance'): rows = sqrt(n - 1) U, columns = V D / sqrt(n - 1) (variable-component correlations for a correlation PCA)."
+  },
+  "synonyms": [
+    "principal component analysis",
+    "PCA",
+    "principal components",
+    "eigenvalues",
+    "explained variance",
+    "biplot",
+    "component scores",
+    "component loadings"
+  ],
+  "browse": {
+    "objective": [
+      "describe",
+      "agreement_reliability"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "one_sample",
+      "observational"
+    ],
+    "family": "Factor analysis"
+  },
+  "facts": {
+    "estimand": "Eigenvalues lambda_k and eigenvectors V of the declared matrix (correlation R by default, or the covariance S with n - 1); explained share lambda_k / trace; loadings V (unit length) or V sqrt(lambda) [/ SD for a covariance PCA] = item-component correlations.",
+    "null": "not applicable: PCA is a descriptive decomposition; no test.",
+    "statistic": "not applicable: no test statistic.",
+    "interval": "not applicable: no interval is reported for eigenvalues or loadings."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Can many related items be summarised by a few weighted sums (components) that keep most of their total variation? The first component captures the largest share, the second the largest share left, and so on."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Eigenvalues show how much variance each component carries (for a correlation PCA the total is the number of items). Loadings show how strongly each item goes with each component; the scree plot shows where the eigenvalues level off. A component's sign is arbitrary."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Components are not latent factors: PCA does not separate shared from unique variance. There is no universal cutoff (for loadings, KMO, explained variance, fit indices or sample size / item ratios): judge the numbers against the purpose, the content of the items and the sample."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "R = V diag(lambda) V'. Explained share of component k = lambda_k / trace(R) (= lambda_k / p for a correlation PCA). Two loading definitions are shown and labelled: unit-length eigenvector coefficients, and variable-component correlations V sqrt(lambda) (divided by the item SD for a covariance PCA)."
+      },
+      {
+        "id": "sample",
+        "heading": "Sample and basis",
+        "text": "Listwise complete cases on all items; a correlation PCA standardizes the items, a covariance PCA keeps their units so items with large variance dominate. A constant item is refused (f01.pca.constant_column)."
+      },
+      {
+        "id": "signs",
+        "heading": "Signs and order",
+        "text": "Each component is reflected so that its largest-|coefficient| is positive; this is a convention for comparability, not a finding. Components with eigenvalue <= 1e-10 x the largest are reported as zero (rank deficient, f01.pca.rank_deficient) - nothing is ridged."
+      },
+      {
+        "id": "scores",
+        "heading": "Scores and biplot",
+        "text": "Scores Z V use the training means / SDs (frozen); rows with a missing item get no score; a matrix input has no scores (f01.pca.matrix_only_scores). The biplot states its scaling: alpha = 1 (row principal, form) or alpha = 0 (column principal, covariance)."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "There is no universal cutoff (for loadings, KMO, explained variance, fit indices or sample size / item ratios): judge the numbers against the purpose, the content of the items and the sample. Rotated components (varimax) remain components."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "pca_vs_fa",
+        "heading": "PCA versus common-factor analysis",
+        "text": "PCA decomposes R with ones on the diagonal; common-factor analysis models R = Lambda Phi Lambda' + Psi and fits only the shared part. With few items or low communalities PCA loadings are larger than factor loadings. Use EFA (method.F02) when the goal is latent constructs."
+      },
+      {
+        "id": "biplot",
+        "heading": "Biplot scaling",
+        "text": "From the SVD Z = U D V', alpha = 1 puts the scores (U D) on the rows and V on the columns, preserving distances between respondents; alpha = 0 puts sqrt(n - 1) U on the rows and V D / sqrt(n - 1) on the columns, so arrow lengths and angles reflect item variances and correlations (Gabriel 1971). Arrows may be stretched for display; the scale is stated."
+      },
+      {
+        "id": "retention",
+        "heading": "How many components?",
+        "text": "Scree, parallel analysis and MAP (method.F05) are descriptive evidence; the number kept is your choice."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Z: n x p standardized (or centred) data; R = Z'Z / (n - 1); V: eigenvectors; lambda: eigenvalues in decreasing order."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "R = sum_k lambda_k v_k v_k'; share_k = lambda_k / sum lambda; loading_jk = v_jk sqrt(lambda_k) (/ s_j for a covariance PCA); scores T = Z V (standardized: Z V diag(lambda)^-1/2)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Sign rule: v_k <- v_k sign(v_ik) with i = argmax |v_ik|. Biplot: Z = U D V'; alpha = 1: G = U D, H = V; alpha = 0: G = sqrt(n - 1) U, H = V D / sqrt(n - 1)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "For the 4 x 4 correlation matrix below the eigenvalues are {{ev1}} and {{ev2}} (of {{sum_ev}} in total), so component 1 explains {{pct1}} %; item 1's eigenvector coefficient is {{vec11}} and its correlation with component 1 is {{load11}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "A 4 x 4 correlation matrix of four symptom items (r12 = .60, r13 = .50, r14 = .30, r23 = .45, r24 = .25, r34 = .20).",
+    "r_check": "R <- matrix(c(1, .6, .5, .3, .6, 1, .45, .25, .5, .45, 1, .2, .3, .25, .2, 1), 4)\ne <- eigen(R, symmetric = TRUE); v <- e$vectors[, 1]; v <- v * sign(v[which.max(abs(v))])\nc(ev1 = e$values[1], ev2 = e$values[2], pct1 = 100 * e$values[1] / 4, vec11 = v[1],\n  load11 = v[1] * sqrt(e$values[1]), sum_ev = sum(e$values))",
+    "values": {
+      "ev1": 2.1948698149636154,
+      "ev2": 0.848541819160151,
+      "pct1": 54.87174537409039,
+      "vec11": 0.5724011473876752,
+      "load11": 0.8480176249197284,
+      "sum_ev": 4
+    },
+    "text": "Component 1 has eigenvalue {{ev1}} ({{pct1}} % of {{sum_ev}}); item 1 loads {{load11}}."
+  },
+  "assumptions": [
+    "Items measured on interval-like scales (or a declared latent matrix).",
+    "Independent respondents.",
+    "Linear relations between items (correlation / covariance describe them)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.F02",
+      "when": "Latent common factors (shared variance) rather than total-variance summaries."
+    },
+    {
+      "lesson": "method.F05",
+      "when": "Evidence for how many components / factors to keep."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The first component explains 55 %, so the items measure one construct.",
+      "right": "PCA summarises total variance; dimensionality needs retention evidence and a common-factor model.",
+      "why": "A large first component also arises with several correlated constructs."
+    },
+    {
+      "wrong": "Component 2 is negative, so its items measure the opposite.",
+      "right": "Signs of components are arbitrary; only signs WITHIN a component carry meaning.",
+      "why": "v and -v are equally valid eigenvectors."
+    }
+  ],
+  "limitations": [
+    "Descriptive only (no intervals or tests).",
+    "Scores only from raw data, complete rows.",
+    "Covariance PCA only on the listwise Pearson / covariance basis."
+  ],
+  "inputs": [
+    "2 to 100 items (raw data or a correlation matrix)"
+  ],
+  "outputs": [
+    "Eigenvalues and explained variance",
+    "Component loadings: eigenvector coefficients",
+    "Component loadings: variable-component correlations",
+    "Rotated components (varimax, optional)",
+    "Component scores (optional)",
+    "Scree plot, biplot"
+  ],
+  "code": {
+    "method_id": "fa_pca"
+  },
+  "examples": [
+    "ex.F01"
+  ],
+  "simulations": [
+    "SIM15"
+  ],
+  "exercises": [
+    "exr.F01.share",
+    "exr.F01.pca_vs_efa"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Matrix analysed (correlation / covariance) and n",
+      "Eigenvalues and explained shares",
+      "Which loading definition is reported",
+      "Retention evidence and your choice"
+    ],
+    "examples": {
+      "apa7": "A PCA of the correlation matrix of four items gave a first eigenvalue of {{ev1}} ({{pct1}} % of the variance); item 1 correlated {{load11}} with the first component.",
+      "clinical": "In a principal component analysis of four symptom items the first component had eigenvalue {{ev1}} ({{pct1}} % of total variance); item 1 loading {{load11}}.",
+      "general": "PCA (correlation matrix): eigenvalue 1 = {{ev1}} ({{pct1}} %), loading of item 1 on PC1 = {{load11}}."
+    },
+    "not_to_write": [
+      "'Component 1 is the latent depression factor.'",
+      "'Loadings above 0.4 are significant.'"
+    ]
+  },
+  "valid_cases": [
+    "Summarising a battery of tests by a few weighted totals",
+    "Exploring the structure of a symptom checklist before EFA"
+  ],
+  "invalid_cases": [
+    "A constant item (refused)",
+    "Scores from a correlation-matrix input (refused)",
+    "Testing a hypothesised factor structure (CFA, not available)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.F01]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.F01]",
+    "tests/test_v160_efa_teach.py::test_T01_F_lessons_four_levels_and_pinned_conventions[method.F01]",
+    "tests/test_v160_efa_teach.py::test_T03_F_numeric_examples_match_independent_numpy[method.F01]"
+  ],
+  "references": [
+    "jolliffe_2002",
+    "gabriel_1971",
+    "kaiser_1958",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-14",
+  "notes": null
+}

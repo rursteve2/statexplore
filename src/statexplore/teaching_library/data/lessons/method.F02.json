@@ -1,0 +1,269 @@
+{
+  "id": "method.F02",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Exploratory factor analysis: ML, principal axis and MINRES extraction",
+  "summary": "Common-factor model R = Lambda Phi Lambda' + Psi for the number of factors YOU choose, extracted by maximum likelihood, iterated principal axis or minimum residual, with explicit iteration controls, Heywood and convergence checks, reproduced and residual correlations, and normal-theory ML fit statistics only where valid.",
+  "matrix_ids": [
+    "F02"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:fa_efa",
+    "registry:fa_efa?method=ml",
+    "registry:fa_efa?method=pa",
+    "registry:fa_efa?method=minres",
+    "registry:fa_efa?fit_tests=auto",
+    "registry:fa_efa?fit_tests=require"
+  ],
+  "options": {
+    "registry:fa_efa?method=ml": "Maximum likelihood (psych::fa fm = 'ml'; objective = factanal's); ML fit statistics where valid.",
+    "registry:fa_efa?method=pa": "Iterated principal axis (SMC start, |change of summed communalities| < 1e-6, at most 1000 iterations); non-convergence refused (f02.efa.nonconvergence).",
+    "registry:fa_efa?method=minres": "Minimum residual (MINRES / ULS): minimises the squared below-diagonal residuals (psych default).",
+    "registry:fa_efa?fit_tests=auto": "ML fit statistics reported only for ML on a Pearson matrix of complete continuous data with known n; otherwise a note says why they are absent.",
+    "registry:fa_efa?fit_tests=require": "Fit statistics required: refused when not valid (f02.efa.fit_tests_invalid_matrix)."
+  },
+  "synonyms": [
+    "exploratory factor analysis",
+    "EFA",
+    "common factor analysis",
+    "maximum likelihood factor analysis",
+    "principal axis factoring",
+    "PAF",
+    "MINRES",
+    "minimum residual",
+    "communality",
+    "uniqueness",
+    "Heywood case"
+  ],
+  "browse": {
+    "objective": [
+      "describe",
+      "agreement_reliability"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "one_sample",
+      "observational"
+    ],
+    "family": "Factor analysis"
+  },
+  "facts": {
+    "estimand": "Loadings Lambda, uniquenesses Psi = 1 - communalities and (after an oblique rotation) Phi of the m-factor model R = Lambda Phi Lambda' + Psi for the user-chosen m; ML minimises F = log|Sigma| - log|R| + tr(Sigma^-1 R) - p, MINRES the squared below-diagonal residuals, PAF iterates communalities.",
+    "null": "ML only (Pearson, complete data, known n): exactly m common factors reproduce the population matrix.",
+    "statistic": "ML only: chi2 = (n - 1 - (2p + 5)/6 - 2m/3) F with df = ((p - m)^2 - (p + m))/2; RMSEA, TLI and BIC derived from it.",
+    "interval": "RMSEA 90 % interval by inverting the noncentral chi-square; no intervals for loadings (bootstrap stability in method.F08)."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Can the correlations among many items be explained by a few unobserved common factors? Each item is modelled as common factors plus its own unique part."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Loadings say how strongly an item depends on each factor; the communality is the share of an item's variance explained by all factors, the uniqueness the rest. Residual correlations show what the factors do not explain. You choose the number of factors, the extraction and the rotation."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "EFA does not prove that the factors exist or what they mean, and a good fit does not make one solution the true one. There is no universal cutoff (for loadings, KMO, explained variance, fit indices or sample size / item ratios): judge the numbers against the purpose, the content of the items and the sample."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "For the chosen m: Lambda (p x m), Psi (diagonal) and Phi; communality h2_j = diag(Lambda Phi Lambda')_j, uniqueness 1 - h2_j; reproduced correlations Lambda Phi Lambda' and residuals R - reproduced (RMSR of the off-diagonal residuals)."
+      },
+      {
+        "id": "methods",
+        "heading": "Extraction methods",
+        "text": "ML: psych::fa(fm = 'ml'), objective identical to factanal. PAF: SMC start, iterate until the summed communalities change by < 1e-6, at most 1000 iterations. MINRES: least squares on the off-diagonal residuals. ML and MINRES convergence is checked by the projected gradient at the solution (non-convergence refused, f02.efa.nonconvergence)."
+      },
+      {
+        "id": "heywood",
+        "heading": "Improper solutions",
+        "text": "A uniqueness at the lower bound 0.005 or a communality >= 1 is a Heywood case: reported and refused (f02.efa.heywood), never clipped. Too many factors for ML (negative df) is refused (f02.efa.too_many_factors); a non-positive-definite matrix is refused (f02.efa.non_pd)."
+      },
+      {
+        "id": "fit",
+        "heading": "ML fit statistics",
+        "text": "Shown only for ML on a complete-data Pearson matrix with known n; otherwise a note explains why (f02.efa.fit_tests_invalid_matrix). Requiring them on another matrix is refused."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "There is no universal cutoff (for loadings, KMO, explained variance, fit indices or sample size / item ratios): judge the numbers against the purpose, the content of the items and the sample. Compare competing numbers of factors on the same sample (method.F09)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "estimators",
+        "heading": "Choosing the estimator",
+        "text": "ML gives likelihood-based fit statistics under multivariate normality; PAF and MINRES make no distributional assumption and are often more stable with small samples or weak factors. All three estimate the same model; they differ in the discrepancy minimised."
+      },
+      {
+        "id": "indeterminacy",
+        "heading": "Rotational indeterminacy",
+        "text": "Lambda is identified only up to a rotation: Lambda T with T orthogonal (or Lambda T'^-1 with Phi = T'T) reproduces the same correlations. The unrotated solution is one arbitrary orientation; see method.F07."
+      },
+      {
+        "id": "ordinal",
+        "heading": "Ordinal items",
+        "text": "Use a polychoric / tetrachoric matrix (method.F03) or confirm interval treatment; ML chi-square is not valid for latent matrices."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "p items, m factors, R the analysed correlation matrix, Sigma = Lambda Lambda' + Psi (unrotated, Phi = I), n the sample size."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "ML: minimise F(Psi) = log|Sigma| - log|R| + tr(Sigma^-1 R) - p over Psi >= 0.005, Lambda from the eigenvectors of Psi^-1/2 R Psi^-1/2; MINRES: minimise sum_{i<j} (r_ij - sigma_ij)^2."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "chi2 = (n - 1 - (2p + 5)/6 - 2m/3) F; df = ((p - m)^2 - (p + m))/2; RMSEA = sqrt(max((chi2 - df) / (df (n - 1)), 0)); TLI = (chi2_0/df0 - chi2/df) / (chi2_0/df0 - 1) with F0 = -log|R|; BIC = chi2 - df ln n."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "One ML factor for the 4 x 4 matrix (n = 200): item 1 loads {{lam1}} (uniqueness {{psi1}}); F = {{objective}}, chi2 = {{chi2}} on {{df}} df, RMSEA = {{rmsea}}; the reproduced correlation of items 1 and 2 is {{r12_reproduced}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "The 4 x 4 correlation matrix of method.F01 with n = 200; one factor, ML (factanal, tightly converged; the numpy reference minimises the same objective independently).",
+    "r_check": "R <- matrix(c(1, .6, .5, .3, .6, 1, .45, .25, .5, .45, 1, .2, .3, .25, .2, 1), 4)\nfit <- factanal(covmat = R, factors = 1, n.obs = 200, rotation = \"none\",\n  control = list(opt = list(factr = 1)))\nlam <- fit$loadings[, 1]; lam <- lam * sign(lam[which.max(abs(lam))]); psi <- fit$uniquenesses\nchi <- (200 - 1 - (2 * 4 + 5) / 6 - 2 / 3) * fit$criteria[[\"objective\"]]; df <- ((4 - 1)^2 - (4 + 1)) / 2\nc(lam1 = lam[[1]], psi1 = psi[[1]], objective = fit$criteria[[\"objective\"]], chi2 = chi, df = df,\n  rmsea = sqrt(max((chi - df) / (df * 199), 0)), r12_reproduced = lam[[1]] * lam[[2]])",
+    "values": {
+      "lam1": 0.8248368555298871,
+      "psi1": 0.31964415861537226,
+      "objective": 0.0009637210527317919,
+      "chi2": 0.18904994651088652,
+      "df": 2,
+      "rmsea": 0,
+      "r12_reproduced": 0.6013784906640084
+    },
+    "text": "ML: loading {{lam1}}, uniqueness {{psi1}}, chi2 = {{chi2}} ({{df}} df), RMSEA {{rmsea}}.",
+    "kinds": {
+      "df": "df",
+      "chi2": "stat"
+    }
+  },
+  "assumptions": [
+    "Linear common-factor model; uncorrelated unique parts.",
+    "ML fit statistics: multivariate normality, complete data, independent respondents.",
+    "Enough items per factor for an identified, overdetermined solution."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.F01",
+      "when": "A total-variance summary (components) is enough."
+    },
+    {
+      "lesson": "method.F05",
+      "when": "Choosing the number of factors."
+    },
+    {
+      "lesson": "method.F07",
+      "when": "Rotating the extracted factors; pattern vs structure."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The chi-square is not significant, so the model is correct.",
+      "right": "A non-significant chi-square means the data do not contradict exact fit; other models may fit as well.",
+      "why": "Fit statistics cannot prove a model."
+    },
+    {
+      "wrong": "A communality of 1.02 can be set to 0.995 and the analysis continued.",
+      "right": "A Heywood case is an improper solution: it is reported and refused, never fixed silently.",
+      "why": "Clipping hides a misspecified or overfactored model."
+    }
+  ],
+  "limitations": [
+    "Number of factors chosen by you (never automatic).",
+    "Fit statistics only for ML on complete-data Pearson.",
+    "No confirmatory factor analysis (CFA / SEM workspace is future scope)."
+  ],
+  "inputs": [
+    "3 to 100 items (raw data or a correlation matrix with n)"
+  ],
+  "outputs": [
+    "Pattern / loadings",
+    "Unrotated loadings",
+    "Extraction and rotation",
+    "Residual correlations",
+    "ML fit statistics (when valid)"
+  ],
+  "code": {
+    "method_id": "fa_efa"
+  },
+  "examples": [
+    "ex.F02"
+  ],
+  "simulations": [
+    "SIM15"
+  ],
+  "exercises": [
+    "exr.F02.df",
+    "exr.F02.heywood"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Matrix type and n",
+      "Extraction method, number of factors and why",
+      "Rotation",
+      "Communalities / uniquenesses",
+      "Fit statistics only when valid, with their limits"
+    ],
+    "examples": {
+      "apa7": "A one-factor maximum likelihood EFA (n = 200) gave a loading of {{lam1}} for item 1; chi2({{df}}) = {{chi2}}, RMSEA = {{rmsea}}.",
+      "clinical": "In 200 patients a one-factor ML model gave item 1 a loading of {{lam1}}; chi-square {{chi2}} on {{df}} df, RMSEA {{rmsea}}.",
+      "general": "ML EFA, 1 factor, n = 200: loading item 1 = {{lam1}}; chi2 = {{chi2}}, df = {{df}}, RMSEA = {{rmsea}}."
+    },
+    "not_to_write": [
+      "'The model fits (RMSEA < .05), so the questionnaire is valid.'",
+      "'EFA confirmed our three factors.'"
+    ]
+  },
+  "valid_cases": [
+    "Exploring the dimensions of a new questionnaire",
+    "Checking whether symptom items share common factors"
+  ],
+  "invalid_cases": [
+    "Heywood case or non-convergence (refused)",
+    "ML with negative df (refused)",
+    "Testing a fixed hypothesised structure (CFA)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.F02]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.F02]",
+    "tests/test_v160_efa_teach.py::test_T01_F_lessons_four_levels_and_pinned_conventions[method.F02]",
+    "tests/test_v160_efa_teach.py::test_T03_F_numeric_examples_match_independent_numpy[method.F02]"
+  ],
+  "references": [
+    "joreskog_1967",
+    "lawley_maxwell_1971",
+    "harman_1976",
+    "fabrigar_1999",
+    "steiger_1990",
+    "tucker_lewis_1973",
+    "revelle_psych"
+  ],
+  "reviewed": "2026-12-14",
+  "notes": null
+}

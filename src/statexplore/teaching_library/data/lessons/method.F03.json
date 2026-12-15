@@ -1,0 +1,390 @@
+{
+  "id": "method.F03",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Correlation matrices for factor analysis; KMO and Bartlett's test",
+  "summary": "The matrix every PCA / EFA starts from: Pearson (listwise or pairwise), polychoric, tetrachoric or mixed, with thresholds, per-pair n, eigenvalues and a positive-definiteness check (no hidden smoothing); Kaiser-Meyer-Olkin sampling adequacy and Bartlett's sphericity test only where valid.",
+  "matrix_ids": [
+    "F03",
+    "F04"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:fa_matrix",
+    "registry:fa_matrix?input=raw",
+    "registry:fa_matrix?input=matrix",
+    "registry:fa_matrix?matrix=pearson",
+    "registry:fa_matrix?matrix=pearson_pairwise",
+    "registry:fa_matrix?matrix=polychoric",
+    "registry:fa_matrix?matrix=tetrachoric",
+    "registry:fa_matrix?matrix=mixed",
+    "registry:fa_matrix?matrix_type=pearson_complete",
+    "registry:fa_matrix?matrix_type=pearson_pairwise",
+    "registry:fa_matrix?matrix_type=polychoric",
+    "registry:fa_matrix?matrix_type=unknown",
+    "registry:fa_matrix?ordinal_as_interval=true",
+    "registry:fa_matrix?ordinal_as_interval=false",
+    "registry:fa_matrix?smooth=none",
+    "registry:fa_matrix?smooth=eigen_consented",
+    "registry:fa_matrix?smooth_consent=true",
+    "registry:fa_matrix?smooth_consent=false",
+    "registry:fa_pca?input=raw",
+    "registry:fa_pca?input=matrix",
+    "registry:fa_pca?matrix=pearson",
+    "registry:fa_pca?matrix=pearson_pairwise",
+    "registry:fa_pca?matrix=polychoric",
+    "registry:fa_pca?matrix=tetrachoric",
+    "registry:fa_pca?matrix=mixed",
+    "registry:fa_pca?matrix_type=pearson_complete",
+    "registry:fa_pca?matrix_type=pearson_pairwise",
+    "registry:fa_pca?matrix_type=polychoric",
+    "registry:fa_pca?matrix_type=unknown",
+    "registry:fa_pca?ordinal_as_interval=true",
+    "registry:fa_pca?ordinal_as_interval=false",
+    "registry:fa_pca?smooth=none",
+    "registry:fa_pca?smooth=eigen_consented",
+    "registry:fa_pca?smooth_consent=true",
+    "registry:fa_pca?smooth_consent=false",
+    "registry:fa_retention?input=raw",
+    "registry:fa_retention?input=matrix",
+    "registry:fa_retention?matrix=pearson",
+    "registry:fa_retention?matrix=pearson_pairwise",
+    "registry:fa_retention?matrix=polychoric",
+    "registry:fa_retention?matrix=tetrachoric",
+    "registry:fa_retention?matrix=mixed",
+    "registry:fa_retention?matrix_type=pearson_complete",
+    "registry:fa_retention?matrix_type=pearson_pairwise",
+    "registry:fa_retention?matrix_type=polychoric",
+    "registry:fa_retention?matrix_type=unknown",
+    "registry:fa_retention?ordinal_as_interval=true",
+    "registry:fa_retention?ordinal_as_interval=false",
+    "registry:fa_retention?smooth=none",
+    "registry:fa_retention?smooth=eigen_consented",
+    "registry:fa_retention?smooth_consent=true",
+    "registry:fa_retention?smooth_consent=false",
+    "registry:fa_efa?input=raw",
+    "registry:fa_efa?input=matrix",
+    "registry:fa_efa?matrix=pearson",
+    "registry:fa_efa?matrix=pearson_pairwise",
+    "registry:fa_efa?matrix=polychoric",
+    "registry:fa_efa?matrix=tetrachoric",
+    "registry:fa_efa?matrix=mixed",
+    "registry:fa_efa?matrix_type=pearson_complete",
+    "registry:fa_efa?matrix_type=pearson_pairwise",
+    "registry:fa_efa?matrix_type=polychoric",
+    "registry:fa_efa?matrix_type=unknown",
+    "registry:fa_efa?ordinal_as_interval=true",
+    "registry:fa_efa?ordinal_as_interval=false",
+    "registry:fa_efa?smooth=none",
+    "registry:fa_efa?smooth=eigen_consented",
+    "registry:fa_efa?smooth_consent=true",
+    "registry:fa_efa?smooth_consent=false"
+  ],
+  "options": {
+    "registry:fa_matrix?input=raw": "Raw data, one row per respondent: listwise complete cases on every selected item after the view's filters; the excluded n is reported.",
+    "registry:fa_matrix?input=matrix": "Correlation-matrix input: the selected p columns hold a square correlation matrix in exactly p rows, checked symmetric (|r_ij - r_ji| <= 1e-8), unit diagonal and |r| <= 1; you declare its type and n (0 = unknown). A matrix has no respondents: scores are refused (f01.pca.matrix_only_scores, f08.scores.matrix_only) and sample-size statistics need the declared n.",
+    "registry:fa_matrix?matrix=pearson": "Pearson correlations of the listwise sample (stats::cor).",
+    "registry:fa_matrix?matrix=pearson_pairwise": "Pairwise deletion: each correlation uses the rows observed on that pair, so every entry may describe different respondents; a per-pair n table and a positive-definiteness check are shown, and Bartlett's test / ML fit statistics are not applied (f04.bartlett.invalid_matrix).",
+    "registry:fa_matrix?matrix=polychoric": "Two-step polychoric correlations (psych::polychoric, correct = 0, smooth = FALSE): thresholds = qnorm of each item's cumulative marginal proportions, then pairwise ML for rho; listwise sample; at most 8 categories. An empty bivariate cell or an unobserved declared category is refused (f03.polychoric.sparse_cells): no hidden continuity correction.",
+    "registry:fa_matrix?matrix=tetrachoric": "Tetrachoric correlations of binary items (psych::tetrachoric, correct = 0, smooth = FALSE), two-step; empty cells refused (f03.polychoric.sparse_cells).",
+    "registry:fa_matrix?matrix=mixed": "Mixed latent matrix (conditional route): Pearson between continuous items, polyserial between continuous and ordinal, polychoric between ordinal items (psych::mixedCor, correct = 0, smooth = FALSE).",
+    "registry:fa_matrix?matrix_type=pearson_complete": "Declared type of an input matrix: Pearson from complete data. With a declared n Bartlett's test and the ML fit statistics may be reported.",
+    "registry:fa_matrix?matrix_type=pearson_pairwise": "Declared type of an input matrix: Pearson with pairwise deletion; Bartlett refused (f04.bartlett.invalid_matrix), ML fit statistics not reported.",
+    "registry:fa_matrix?matrix_type=polychoric": "Declared type of an input matrix: polychoric / tetrachoric; Bartlett refused (f04.bartlett.invalid_matrix), ML fit statistics not reported.",
+    "registry:fa_matrix?matrix_type=unknown": "Declared type of an input matrix: unknown; only descriptive results (eigenvalues, KMO, extraction); Bartlett refused (f04.bartlett.invalid_matrix).",
+    "registry:fa_matrix?ordinal_as_interval=true": "You confirm that ordinal / binary item codes are used as interval scores in a Pearson matrix (recorded with the result).",
+    "registry:fa_matrix?ordinal_as_interval=false": "Without that confirmation a Pearson matrix of ordinal / binary items is refused (f03.matrix.ordinal_unconfirmed); use a polychoric / tetrachoric matrix instead.",
+    "registry:fa_matrix?smooth=none": "No smoothing (default): a non-positive-definite matrix is reported and every model that needs a PD matrix is refused (f02.efa.non_pd, f04.kmo.singular, f06.map.singular); nothing is ridged.",
+    "registry:fa_matrix?smooth=eigen_consented": "Eigenvalue smoothing (psych::cor.smooth) of a non-PD matrix, only with your consent: the original matrix is kept, a sensitivity table compares both eigenvalue sets, results are labelled 'smoothed' and Bartlett / ML fit statistics are not reported. Without consent: Refused (f03.matrix.hidden_smoothing).",
+    "registry:fa_matrix?smooth_consent=true": "Your explicit consent to eigenvalue smoothing (used only when smoothing is selected and the matrix is not positive definite).",
+    "registry:fa_matrix?smooth_consent=false": "No consent: selecting smoothing is refused (f03.matrix.hidden_smoothing).",
+    "registry:fa_pca?input=raw": "Raw data, one row per respondent: listwise complete cases on every selected item after the view's filters; the excluded n is reported.",
+    "registry:fa_pca?input=matrix": "Correlation-matrix input: the selected p columns hold a square correlation matrix in exactly p rows, checked symmetric (|r_ij - r_ji| <= 1e-8), unit diagonal and |r| <= 1; you declare its type and n (0 = unknown). A matrix has no respondents: scores are refused (f01.pca.matrix_only_scores, f08.scores.matrix_only) and sample-size statistics need the declared n.",
+    "registry:fa_pca?matrix=pearson": "Pearson correlations of the listwise sample (stats::cor).",
+    "registry:fa_pca?matrix=pearson_pairwise": "Pairwise deletion: each correlation uses the rows observed on that pair, so every entry may describe different respondents; a per-pair n table and a positive-definiteness check are shown, and Bartlett's test / ML fit statistics are not applied (f04.bartlett.invalid_matrix).",
+    "registry:fa_pca?matrix=polychoric": "Two-step polychoric correlations (psych::polychoric, correct = 0, smooth = FALSE): thresholds = qnorm of each item's cumulative marginal proportions, then pairwise ML for rho; listwise sample; at most 8 categories. An empty bivariate cell or an unobserved declared category is refused (f03.polychoric.sparse_cells): no hidden continuity correction.",
+    "registry:fa_pca?matrix=tetrachoric": "Tetrachoric correlations of binary items (psych::tetrachoric, correct = 0, smooth = FALSE), two-step; empty cells refused (f03.polychoric.sparse_cells).",
+    "registry:fa_pca?matrix=mixed": "Mixed latent matrix (conditional route): Pearson between continuous items, polyserial between continuous and ordinal, polychoric between ordinal items (psych::mixedCor, correct = 0, smooth = FALSE).",
+    "registry:fa_pca?matrix_type=pearson_complete": "Declared type of an input matrix: Pearson from complete data. With a declared n Bartlett's test and the ML fit statistics may be reported.",
+    "registry:fa_pca?matrix_type=pearson_pairwise": "Declared type of an input matrix: Pearson with pairwise deletion; Bartlett refused (f04.bartlett.invalid_matrix), ML fit statistics not reported.",
+    "registry:fa_pca?matrix_type=polychoric": "Declared type of an input matrix: polychoric / tetrachoric; Bartlett refused (f04.bartlett.invalid_matrix), ML fit statistics not reported.",
+    "registry:fa_pca?matrix_type=unknown": "Declared type of an input matrix: unknown; only descriptive results (eigenvalues, KMO, extraction); Bartlett refused (f04.bartlett.invalid_matrix).",
+    "registry:fa_pca?ordinal_as_interval=true": "You confirm that ordinal / binary item codes are used as interval scores in a Pearson matrix (recorded with the result).",
+    "registry:fa_pca?ordinal_as_interval=false": "Without that confirmation a Pearson matrix of ordinal / binary items is refused (f03.matrix.ordinal_unconfirmed); use a polychoric / tetrachoric matrix instead.",
+    "registry:fa_pca?smooth=none": "No smoothing (default): a non-positive-definite matrix is reported and every model that needs a PD matrix is refused (f02.efa.non_pd, f04.kmo.singular, f06.map.singular); nothing is ridged.",
+    "registry:fa_pca?smooth=eigen_consented": "Eigenvalue smoothing (psych::cor.smooth) of a non-PD matrix, only with your consent: the original matrix is kept, a sensitivity table compares both eigenvalue sets, results are labelled 'smoothed' and Bartlett / ML fit statistics are not reported. Without consent: Refused (f03.matrix.hidden_smoothing).",
+    "registry:fa_pca?smooth_consent=true": "Your explicit consent to eigenvalue smoothing (used only when smoothing is selected and the matrix is not positive definite).",
+    "registry:fa_pca?smooth_consent=false": "No consent: selecting smoothing is refused (f03.matrix.hidden_smoothing).",
+    "registry:fa_retention?input=raw": "Raw data, one row per respondent: listwise complete cases on every selected item after the view's filters; the excluded n is reported.",
+    "registry:fa_retention?input=matrix": "Correlation-matrix input: the selected p columns hold a square correlation matrix in exactly p rows, checked symmetric (|r_ij - r_ji| <= 1e-8), unit diagonal and |r| <= 1; you declare its type and n (0 = unknown). A matrix has no respondents: scores are refused (f01.pca.matrix_only_scores, f08.scores.matrix_only) and sample-size statistics need the declared n.",
+    "registry:fa_retention?matrix=pearson": "Pearson correlations of the listwise sample (stats::cor).",
+    "registry:fa_retention?matrix=pearson_pairwise": "Pairwise deletion: each correlation uses the rows observed on that pair, so every entry may describe different respondents; a per-pair n table and a positive-definiteness check are shown, and Bartlett's test / ML fit statistics are not applied (f04.bartlett.invalid_matrix).",
+    "registry:fa_retention?matrix=polychoric": "Two-step polychoric correlations (psych::polychoric, correct = 0, smooth = FALSE): thresholds = qnorm of each item's cumulative marginal proportions, then pairwise ML for rho; listwise sample; at most 8 categories. An empty bivariate cell or an unobserved declared category is refused (f03.polychoric.sparse_cells): no hidden continuity correction.",
+    "registry:fa_retention?matrix=tetrachoric": "Tetrachoric correlations of binary items (psych::tetrachoric, correct = 0, smooth = FALSE), two-step; empty cells refused (f03.polychoric.sparse_cells).",
+    "registry:fa_retention?matrix=mixed": "Mixed latent matrix (conditional route): Pearson between continuous items, polyserial between continuous and ordinal, polychoric between ordinal items (psych::mixedCor, correct = 0, smooth = FALSE).",
+    "registry:fa_retention?matrix_type=pearson_complete": "Declared type of an input matrix: Pearson from complete data. With a declared n Bartlett's test and the ML fit statistics may be reported.",
+    "registry:fa_retention?matrix_type=pearson_pairwise": "Declared type of an input matrix: Pearson with pairwise deletion; Bartlett refused (f04.bartlett.invalid_matrix), ML fit statistics not reported.",
+    "registry:fa_retention?matrix_type=polychoric": "Declared type of an input matrix: polychoric / tetrachoric; Bartlett refused (f04.bartlett.invalid_matrix), ML fit statistics not reported.",
+    "registry:fa_retention?matrix_type=unknown": "Declared type of an input matrix: unknown; only descriptive results (eigenvalues, KMO, extraction); Bartlett refused (f04.bartlett.invalid_matrix).",
+    "registry:fa_retention?ordinal_as_interval=true": "You confirm that ordinal / binary item codes are used as interval scores in a Pearson matrix (recorded with the result).",
+    "registry:fa_retention?ordinal_as_interval=false": "Without that confirmation a Pearson matrix of ordinal / binary items is refused (f03.matrix.ordinal_unconfirmed); use a polychoric / tetrachoric matrix instead.",
+    "registry:fa_retention?smooth=none": "No smoothing (default): a non-positive-definite matrix is reported and every model that needs a PD matrix is refused (f02.efa.non_pd, f04.kmo.singular, f06.map.singular); nothing is ridged.",
+    "registry:fa_retention?smooth=eigen_consented": "Eigenvalue smoothing (psych::cor.smooth) of a non-PD matrix, only with your consent: the original matrix is kept, a sensitivity table compares both eigenvalue sets, results are labelled 'smoothed' and Bartlett / ML fit statistics are not reported. Without consent: Refused (f03.matrix.hidden_smoothing).",
+    "registry:fa_retention?smooth_consent=true": "Your explicit consent to eigenvalue smoothing (used only when smoothing is selected and the matrix is not positive definite).",
+    "registry:fa_retention?smooth_consent=false": "No consent: selecting smoothing is refused (f03.matrix.hidden_smoothing).",
+    "registry:fa_efa?input=raw": "Raw data, one row per respondent: listwise complete cases on every selected item after the view's filters; the excluded n is reported.",
+    "registry:fa_efa?input=matrix": "Correlation-matrix input: the selected p columns hold a square correlation matrix in exactly p rows, checked symmetric (|r_ij - r_ji| <= 1e-8), unit diagonal and |r| <= 1; you declare its type and n (0 = unknown). A matrix has no respondents: scores are refused (f01.pca.matrix_only_scores, f08.scores.matrix_only) and sample-size statistics need the declared n.",
+    "registry:fa_efa?matrix=pearson": "Pearson correlations of the listwise sample (stats::cor).",
+    "registry:fa_efa?matrix=pearson_pairwise": "Pairwise deletion: each correlation uses the rows observed on that pair, so every entry may describe different respondents; a per-pair n table and a positive-definiteness check are shown, and Bartlett's test / ML fit statistics are not applied (f04.bartlett.invalid_matrix).",
+    "registry:fa_efa?matrix=polychoric": "Two-step polychoric correlations (psych::polychoric, correct = 0, smooth = FALSE): thresholds = qnorm of each item's cumulative marginal proportions, then pairwise ML for rho; listwise sample; at most 8 categories. An empty bivariate cell or an unobserved declared category is refused (f03.polychoric.sparse_cells): no hidden continuity correction.",
+    "registry:fa_efa?matrix=tetrachoric": "Tetrachoric correlations of binary items (psych::tetrachoric, correct = 0, smooth = FALSE), two-step; empty cells refused (f03.polychoric.sparse_cells).",
+    "registry:fa_efa?matrix=mixed": "Mixed latent matrix (conditional route): Pearson between continuous items, polyserial between continuous and ordinal, polychoric between ordinal items (psych::mixedCor, correct = 0, smooth = FALSE).",
+    "registry:fa_efa?matrix_type=pearson_complete": "Declared type of an input matrix: Pearson from complete data. With a declared n Bartlett's test and the ML fit statistics may be reported.",
+    "registry:fa_efa?matrix_type=pearson_pairwise": "Declared type of an input matrix: Pearson with pairwise deletion; Bartlett refused (f04.bartlett.invalid_matrix), ML fit statistics not reported.",
+    "registry:fa_efa?matrix_type=polychoric": "Declared type of an input matrix: polychoric / tetrachoric; Bartlett refused (f04.bartlett.invalid_matrix), ML fit statistics not reported.",
+    "registry:fa_efa?matrix_type=unknown": "Declared type of an input matrix: unknown; only descriptive results (eigenvalues, KMO, extraction); Bartlett refused (f04.bartlett.invalid_matrix).",
+    "registry:fa_efa?ordinal_as_interval=true": "You confirm that ordinal / binary item codes are used as interval scores in a Pearson matrix (recorded with the result).",
+    "registry:fa_efa?ordinal_as_interval=false": "Without that confirmation a Pearson matrix of ordinal / binary items is refused (f03.matrix.ordinal_unconfirmed); use a polychoric / tetrachoric matrix instead.",
+    "registry:fa_efa?smooth=none": "No smoothing (default): a non-positive-definite matrix is reported and every model that needs a PD matrix is refused (f02.efa.non_pd, f04.kmo.singular, f06.map.singular); nothing is ridged.",
+    "registry:fa_efa?smooth=eigen_consented": "Eigenvalue smoothing (psych::cor.smooth) of a non-PD matrix, only with your consent: the original matrix is kept, a sensitivity table compares both eigenvalue sets, results are labelled 'smoothed' and Bartlett / ML fit statistics are not reported. Without consent: Refused (f03.matrix.hidden_smoothing).",
+    "registry:fa_efa?smooth_consent=true": "Your explicit consent to eigenvalue smoothing (used only when smoothing is selected and the matrix is not positive definite).",
+    "registry:fa_efa?smooth_consent=false": "No consent: selecting smoothing is refused (f03.matrix.hidden_smoothing)."
+  },
+  "synonyms": [
+    "correlation matrix",
+    "polychoric",
+    "tetrachoric",
+    "KMO",
+    "Kaiser-Meyer-Olkin",
+    "measure of sampling adequacy",
+    "MSA",
+    "Bartlett's test of sphericity",
+    "anti-image",
+    "positive definite",
+    "smoothing"
+  ],
+  "browse": {
+    "objective": [
+      "describe",
+      "agreement_reliability"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "one_sample",
+      "observational"
+    ],
+    "family": "Factor analysis"
+  },
+  "facts": {
+    "estimand": "The analysed correlation matrix of the declared type (with thresholds for latent matrices), its eigenvalues and positive definiteness; KMO = sum r^2 / (sum r^2 + sum partial r^2) over off-diagonal pairs and MSA per item.",
+    "null": "Bartlett: the population correlation matrix is the identity (Pearson, complete multivariate-normal data).",
+    "statistic": "Bartlett chi2 = -(n - 1 - (2p + 5)/6) ln|R| on p(p - 1)/2 df; KMO / MSA are descriptive.",
+    "interval": "not applicable: no intervals for correlations, KMO or the test."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Which correlations should a factor analysis use, and are the items related enough to share factors? KMO compares the correlations with the partial correlations left after removing all other items."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Choose the matrix that fits the items: Pearson for continuous scores, polychoric for ordered categories, tetrachoric for yes / no items. Check the smallest eigenvalue (positive = positive definite). KMO near 1 means the correlations are mostly shared; Bartlett's test only asks whether ANY correlation is non-zero."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A significant Bartlett test does not show that factor analysis is appropriate, and KMO is not a pass / fail gate. There is no universal cutoff (for loadings, KMO, explained variance, fit indices or sample size / item ratios): judge the numbers against the purpose, the content of the items and the sample."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Pearson: listwise (default) or pairwise with per-pair n. Polychoric / tetrachoric: two-step (thresholds from marginal proportions, then pairwise ML), correct = 0, smooth = FALSE. KMO from the anti-image: partial r_ij = -Q_ij / sqrt(Q_ii Q_jj), Q = R^-1."
+      },
+      {
+        "id": "validity",
+        "heading": "Matrix validity",
+        "text": "Positive definite = smallest eigenvalue > 1e-10 x largest. A non-PD or singular matrix is reported; KMO / Bartlett are refused (f04.kmo.singular) and nothing is smoothed unless you consent (f03.matrix.hidden_smoothing); the original matrix and a sensitivity comparison are kept."
+      },
+      {
+        "id": "sparse",
+        "heading": "Sparse categories",
+        "text": "An empty bivariate cell or an unobserved declared category refuses the polychoric matrix (f03.polychoric.sparse_cells): no hidden continuity correction. Collapse categories explicitly if that is defensible."
+      },
+      {
+        "id": "bartlett",
+        "heading": "When Bartlett applies",
+        "text": "Only for a Pearson matrix from complete data with known n (f04.bartlett.invalid_matrix for pairwise, polychoric, mixed, smoothed or unknown matrices; f04.bartlett.n_unknown without n)."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "There is no universal cutoff (for loadings, KMO, explained variance, fit indices or sample size / item ratios): judge the numbers against the purpose, the content of the items and the sample."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "pairwise",
+        "heading": "Pairwise deletion",
+        "text": "Each correlation then describes different respondents; the matrix can be indefinite and no single n applies. Prefer listwise or multiple imputation (Missing Data workspace)."
+      },
+      {
+        "id": "latent",
+        "heading": "Latent-response matrices",
+        "text": "Polychoric correlations estimate correlations of underlying normal responses, not of the observed codes; they assume bivariate normal latent responses and are unstable with sparse tables. Mixed matrices combine Pearson, polyserial and polychoric entries."
+      },
+      {
+        "id": "ordinal_codes",
+        "heading": "Ordinal codes as interval",
+        "text": "A Pearson matrix of ordinal codes needs your explicit confirmation (f03.matrix.ordinal_unconfirmed)."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "R: p x p correlation matrix, Q = R^-1, n sample size, tau: thresholds."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "KMO = sum_{i!=j} r_ij^2 / (sum_{i!=j} r_ij^2 + sum_{i!=j} a_ij^2) with a_ij = -Q_ij / sqrt(Q_ii Q_jj); MSA_j uses column j only; thresholds tau_k = Phi^-1(cumulative proportion k)."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Bartlett: chi2 = -(n - 1 - (2p + 5)/6) ln|R|, df = p(p - 1)/2, p = upper tail."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "For the 3 x 3 matrix (n = 150): KMO = {{kmo}} (item 1 MSA {{msa1}}); Bartlett chi2 = {{chi2}} on {{df}} df, {{p_bartlett}}. A 4-category item with counts 10, 25, 40, 25 has thresholds {{tau1}}, {{tau2}}, {{tau3}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "A 3 x 3 correlation matrix (r12 = .5, r13 = .4, r23 = .3), n = 150; one 4-category item with counts 10, 25, 40, 25.",
+    "r_check": "R <- matrix(c(1, .5, .4, .5, 1, .3, .4, .3, 1), 3)\nk <- psych::KMO(R); b <- psych::cortest.bartlett(R, n = 150)\ntau <- qnorm(cumsum(c(10, 25, 40)) / 100)   # thresholds of a 4-category item with counts 10, 25, 40, 25\nc(kmo = k$MSA, msa1 = k$MSAi[[1]], chi2 = b$chisq, df = b$df, p_bartlett = b$p.value,\n  tau1 = tau[1], tau2 = tau[2], tau3 = tau[3])",
+    "values": {
+      "kmo": 0.6278611324060891,
+      "msa1": 0.5937886033451811,
+      "chi2": 70.35093537211146,
+      "df": 3,
+      "p_bartlett": 3.590130230621836e-15,
+      "tau1": -1.2815515655446008,
+      "tau2": -0.3853204664075676,
+      "tau3": 0.6744897501960817
+    },
+    "text": "KMO {{kmo}}; Bartlett chi2 = {{chi2}} ({{df}} df), {{p_bartlett}}.",
+    "kinds": {
+      "df": "df",
+      "chi2": "stat",
+      "p_bartlett": "p"
+    }
+  },
+  "assumptions": [
+    "Pearson: interval-like scores; Bartlett additionally multivariate normality and complete data.",
+    "Polychoric: ordered categories from underlying bivariate-normal responses."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.F02",
+      "when": "Fitting the common-factor model to the matrix."
+    },
+    {
+      "lesson": "method.F01",
+      "when": "Components of the matrix."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Bartlett's test is significant, so the data are suitable for factor analysis.",
+      "right": "It only rejects an identity matrix; suitability depends on the items, sample and purpose.",
+      "why": "With moderate n almost any real item set rejects the identity."
+    },
+    {
+      "wrong": "The polychoric matrix was not positive definite, so the software smoothed it and we continued.",
+      "right": "Smoothing is applied only with explicit consent, labelled, with the original matrix and a sensitivity comparison kept.",
+      "why": "Hidden smoothing changes the data analysed without the reader knowing."
+    }
+  ],
+  "limitations": [
+    "Polychoric at most 8 categories, listwise only.",
+    "Mixed matrix: conditional route.",
+    "Bartlett only for complete-data Pearson with n."
+  ],
+  "inputs": [
+    "2 to 100 items, or a correlation matrix with declared type and n"
+  ],
+  "outputs": [
+    "Analysed correlation matrix",
+    "Matrix diagnostics",
+    "Eigenvalues",
+    "Thresholds",
+    "Pairwise n",
+    "Sampling adequacy (KMO)",
+    "Anti-image partial correlations",
+    "Bartlett's test of sphericity"
+  ],
+  "code": {
+    "method_id": "fa_matrix"
+  },
+  "examples": [
+    "ex.F03"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.F03.df",
+    "exr.F03.bartlett_polychoric"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Matrix type, sample rule and n",
+      "Positive definiteness / smoothing",
+      "KMO and MSA range",
+      "Bartlett only when valid"
+    ],
+    "examples": {
+      "apa7": "The correlation matrix (n = 150) had KMO = {{kmo}}; Bartlett's test, chi2({{df}}) = {{chi2}}, {{p_bartlett}}, rejected an identity matrix.",
+      "clinical": "Sampling adequacy KMO = {{kmo}}; Bartlett's sphericity chi-square {{chi2}} on {{df}} df, {{p_bartlett}} (n = 150).",
+      "general": "KMO = {{kmo}}; Bartlett chi2 = {{chi2}}, df = {{df}}, {{p_bartlett}}."
+    },
+    "not_to_write": [
+      "'KMO > .6 means the data are factorable.'",
+      "'Bartlett confirmed the factor structure.'"
+    ]
+  },
+  "valid_cases": [
+    "Choosing polychoric correlations for 4-point items",
+    "Checking positive definiteness before EFA"
+  ],
+  "invalid_cases": [
+    "Polychoric with empty cells (refused)",
+    "Bartlett on a pairwise or polychoric matrix (refused)",
+    "Smoothing without consent (refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.F03]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.F03]",
+    "tests/test_v160_efa_teach.py::test_T01_F_lessons_four_levels_and_pinned_conventions[method.F03]",
+    "tests/test_v160_efa_teach.py::test_T03_F_numeric_examples_match_independent_numpy[method.F03]"
+  ],
+  "references": [
+    "kaiser_1974",
+    "bartlett_1950",
+    "olsson_1979",
+    "revelle_psych"
+  ],
+  "reviewed": "2026-12-14",
+  "notes": null
+}

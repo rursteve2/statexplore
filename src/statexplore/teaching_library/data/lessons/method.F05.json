@@ -1,0 +1,264 @@
+{
+  "id": "method.F05",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "How many factors? Scree, parallel analysis and Velicer's MAP",
+  "summary": "Descriptive retention evidence: eigenvalues for the PCA criterion (R) and the common-factor criterion (SMC-reduced R), parallel analysis with a seeded permutation or normal null (rank-specific percentile or mean), and Velicer's MAP (squared) with O'Connor's fourth-power variant. The number of factors is always your choice.",
+  "matrix_ids": [
+    "F05",
+    "F06"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:fa_retention",
+    "registry:fa_retention?pa=true",
+    "registry:fa_retention?pa=false",
+    "registry:fa_retention?pa_null=permutation",
+    "registry:fa_retention?pa_null=normal",
+    "registry:fa_retention?pa_stat=quantile",
+    "registry:fa_retention?pa_stat=mean",
+    "registry:fa_retention?map=true",
+    "registry:fa_retention?map=false",
+    "registry:fa_retention?auto_select=true",
+    "registry:fa_retention?auto_select=false"
+  ],
+  "options": {
+    "registry:fa_retention?pa=true": "Parallel analysis: observed eigenvalues compared rank by rank with the null eigenvalues of B seeded replicates (PCA and common-factor criteria separately).",
+    "registry:fa_retention?pa=false": "No parallel analysis (scree and MAP only); required for a matrix input.",
+    "registry:fa_retention?pa_null=permutation": "Column-permutation null (default): each item permuted independently, keeping every item's distribution (Buja & Eyuboglu 1992); RNG Mersenne-Twister / Inversion / Rejection from the recorded seed; the polychoric route recomputes polychoric correlations per replicate (B capped at 500).",
+    "registry:fa_retention?pa_null=normal": "Multivariate-normal null (Horn 1965). For a polychoric matrix: Refused (f05.pa.ordinal_normal_null).",
+    "registry:fa_retention?pa_stat=quantile": "Rank-specific percentile of the null eigenvalues (default 95th, R quantile type 7; Glorfeld 1995).",
+    "registry:fa_retention?pa_stat=mean": "Mean of the null eigenvalues (Horn's original rule; more factors pass).",
+    "registry:fa_retention?map=true": "Velicer MAP (average squared partial correlation, m = 0..p - 1, including 0) and O'Connor's fourth-power variant, labelled.",
+    "registry:fa_retention?map=false": "MAP not computed.",
+    "registry:fa_retention?auto_select=true": "Refused (f05.retention.auto_select): the number of factors is never chosen automatically.",
+    "registry:fa_retention?auto_select=false": "Default: the criteria are shown; you choose the number of factors."
+  },
+  "synonyms": [
+    "number of factors",
+    "factor retention",
+    "parallel analysis",
+    "Horn's parallel analysis",
+    "scree plot",
+    "Velicer MAP",
+    "minimum average partial",
+    "Kaiser criterion"
+  ],
+  "browse": {
+    "objective": [
+      "describe",
+      "agreement_reliability"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "one_sample",
+      "observational"
+    ],
+    "family": "Factor analysis"
+  },
+  "facts": {
+    "estimand": "Eigenvalues of R (PCA criterion) and of the SMC-reduced R (common-factor criterion); the rank-specific null percentile (or mean) of B seeded null replicates; MAP(m) = mean squared (or fourth power) partial correlation after removing m principal components, m = 0..p - 1.",
+    "null": "Parallel analysis: items unrelated in the population (permutation null keeps each item's distribution).",
+    "statistic": "not applicable: rank-by-rank comparison, no test statistic or p-value; suggested count = leading ranks whose observed eigenvalue exceeds the null value.",
+    "interval": "not applicable: the null percentile is a reference value, not an interval."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How many factors are worth looking at? Several rules give evidence: where the scree plot flattens, how many eigenvalues beat those of random data (parallel analysis), and where the average partial correlation is smallest (MAP)."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Read the table rank by rank: a factor is supported by parallel analysis while its observed eigenvalue is larger than the null value. MAP's minimum (which may be 0 factors) is another view. The rules often disagree."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "No rule finds 'the true number'. StatExplore never selects it automatically (f05.retention.auto_select). There is no universal cutoff (for loadings, KMO, explained variance, fit indices or sample size / item ratios): judge the numbers against the purpose, the content of the items and the sample."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimand",
+        "heading": "Two criteria",
+        "text": "PCA criterion: eigenvalues of R. Common-factor criterion: eigenvalues of R with the diagonal replaced by the squared multiple correlations (SMC = 1 - 1/diag(R^-1)), Humphreys & Ilgen (1969). They answer different questions (components vs common factors) and are shown separately."
+      },
+      {
+        "id": "null",
+        "heading": "The null replicates",
+        "text": "Permutation (default): each item permuted independently, so marginal distributions are kept; or multivariate normal. B = 1000, seed recorded (Mersenne-Twister / Inversion / Rejection), so the null can be regenerated exactly. Normal null for polychoric matrices refused (f05.pa.ordinal_normal_null); polychoric PA recomputes the polychoric matrix per replicate (B <= 500)."
+      },
+      {
+        "id": "rule",
+        "heading": "Comparison rule",
+        "text": "Rank-specific: observed eigenvalue k vs the 95th percentile (type 7) of the null eigenvalue k (Glorfeld 1995), or the mean. Suggested count = number of LEADING ranks that exceed (ties do not exceed)."
+      },
+      {
+        "id": "map",
+        "heading": "MAP",
+        "text": "Velicer (1976): after partialling out the first m principal components, the average squared partial correlation; the minimum over m = 0..p - 1 (including zero factors) is reported, with O'Connor's fourth-power variant labelled separately. A singular matrix is refused (f06.map.singular)."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "There is no universal cutoff (for loadings, KMO, explained variance, fit indices or sample size / item ratios): judge the numbers against the purpose, the content of the items and the sample. Report all criteria and your reasoned choice."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "eigen_gt_1",
+        "heading": "Eigenvalue > 1",
+        "text": "The 'Kaiser criterion' (eigenvalues of R above 1) overextracts with many items and is not offered as a rule."
+      },
+      {
+        "id": "sampling",
+        "heading": "Sampling variability",
+        "text": "Leading null eigenvalues exceed 1 because of sampling error; parallel analysis accounts for that at the given n and p. Weak or highly correlated factors may be missed."
+      },
+      {
+        "id": "choice",
+        "heading": "Make the choice explicit",
+        "text": "Compare neighbouring numbers of factors on the same sample (method.F09) for interpretability and stability before choosing."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "R (p x p), eigenpairs (lambda_k, v_k), A_m = first m columns of V diag(lambda)^1/2, B null replicates."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "MAP(m) = (1/(p(p - 1))) sum_{i!=j} (r*_ij(m))^2 with C_m = R - A_m A_m', r*_ij = C_ij / sqrt(C_ii C_jj); MAP(0) uses R itself."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "SMC_j = 1 - 1/(R^-1)_jj; suggested count = max k such that lambda_i > q_i for all i <= k, q_i = null quantile (type 7) or mean of the i-th null eigenvalue."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "For the 4 x 4 matrix of method.F01: MAP(0) = {{map0}}, MAP(1) = {{map1}}, MAP(2) = {{map2}}, minimum at m = {{argmin}}; first eigenvalue {{ev_pca1}} for R and {{ev_fa1}} for the SMC-reduced R."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "The 4 x 4 correlation matrix of method.F01.",
+    "r_check": "R <- matrix(c(1, .6, .5, .3, .6, 1, .45, .25, .5, .45, 1, .2, .3, .25, .2, 1), 4)\ne <- eigen(R, symmetric = TRUE)\nmap <- sapply(0:3, function(m) { C <- if (m == 0) R else R - e$vectors[, 1:m, drop = FALSE] %*%\n  diag(e$values[1:m], m) %*% t(e$vectors[, 1:m, drop = FALSE]); Rs <- C / sqrt(outer(diag(C), diag(C)))\n  mean(Rs[row(Rs) != col(Rs)]^2) })\nRr <- R; diag(Rr) <- 1 - 1 / diag(solve(R))\nc(map0 = map[1], map1 = map[2], map2 = map[3], argmin = which.min(map) - 1, ev_pca1 = e$values[1],\n  ev_fa1 = eigen(Rr, symmetric = TRUE)$values[1])",
+    "values": {
+      "map0": 0.1675,
+      "map1": 0.1123071445876804,
+      "map2": 0.3912491244574957,
+      "argmin": 1,
+      "ev_pca1": 2.1948698149636154,
+      "ev_fa1": 1.5502734164394976
+    },
+    "text": "MAP is smallest at m = {{argmin}} (MAP(1) = {{map1}}).",
+    "kinds": {
+      "argmin": "count"
+    }
+  },
+  "assumptions": [
+    "Retention rules are heuristics; their performance depends on n, p, communalities and factor correlations.",
+    "Parallel analysis: independent respondents; the null keeps (permutation) or ignores (normal) item distributions."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.F02",
+      "when": "Fitting the chosen number of factors."
+    },
+    {
+      "lesson": "method.F09",
+      "when": "Comparing solutions with neighbouring numbers of factors."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Parallel analysis said 3, so the questionnaire has 3 factors.",
+      "right": "Parallel analysis suggests 3; MAP, scree, content and stability also inform YOUR choice.",
+      "why": "Retention rules are descriptive and can disagree."
+    },
+    {
+      "wrong": "Compare the observed eigenvalues of R with the null of the SMC-reduced matrix.",
+      "right": "Compare like with like: PCA criterion with PCA null, common-factor criterion with common-factor null.",
+      "why": "The two criteria have different scales."
+    }
+  ],
+  "limitations": [
+    "Parallel analysis needs raw data (not a matrix input).",
+    "Pairwise and mixed matrices: scree and MAP only.",
+    "Polychoric PA capped at B = 500."
+  ],
+  "inputs": [
+    "3 to 100 items"
+  ],
+  "outputs": [
+    "Scree: eigenvalues",
+    "Parallel analysis",
+    "Velicer MAP",
+    "Scree / PA plot"
+  ],
+  "code": {
+    "method_id": "fa_retention"
+  },
+  "examples": [
+    "ex.F05"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.F05.pa_count",
+    "exr.F05.disagree"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Criteria used, null type, B, seed and percentile",
+      "Suggested counts per criterion",
+      "Your choice and its reasons"
+    ],
+    "examples": {
+      "apa7": "Velicer's MAP reached its minimum at m = {{argmin}} (MAP = {{map1}}); the number of factors was chosen after comparing this with parallel analysis and item content.",
+      "clinical": "MAP minimum at {{argmin}} factor(s) (average squared partial {{map1}}); retention decided together with parallel analysis and clinical content.",
+      "general": "MAP minimum: m = {{argmin}} (MAP = {{map1}})."
+    },
+    "not_to_write": [
+      "'Parallel analysis determined that there are 3 factors.'",
+      "'We kept factors with eigenvalue > 1.'"
+    ]
+  },
+  "valid_cases": [
+    "Deciding how many symptom clusters to examine",
+    "Reporting retention evidence transparently"
+  ],
+  "invalid_cases": [
+    "Automatic selection (refused)",
+    "Normal null for a polychoric matrix (refused)",
+    "PA from a matrix input"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.F05]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.F05]",
+    "tests/test_v160_efa_teach.py::test_T01_F_lessons_four_levels_and_pinned_conventions[method.F05]",
+    "tests/test_v160_efa_teach.py::test_T03_F_numeric_examples_match_independent_numpy[method.F05]"
+  ],
+  "references": [
+    "horn_1965",
+    "glorfeld_1995",
+    "buja_eyuboglu_1992",
+    "humphreys_ilgen_1969",
+    "velicer_1976",
+    "oconnor_2000"
+  ],
+  "reviewed": "2026-12-14",
+  "notes": null
+}

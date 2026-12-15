@@ -1368,12 +1368,13 @@
   },
   {
     "term": "Exploratory factor analysis",
-    "definition": "A model explaining correlations among items by a smaller number of latent common factors, Sigma = Lambda Phi Lambda' + Psi. Not available in StatExplore 1.5.",
+    "definition": "A model explaining correlations among items by a smaller number of latent common factors, Sigma = Lambda Phi Lambda' + Psi. Not available in StatExplore 1.5; available from 1.6 in the Factor Analysis workspace (method.F02).",
     "synonyms": [
       "EFA",
       "factor analysis"
     ],
     "see": [
+      "method.F02",
       "unsupported.reliability_efa",
       "unsupported.sem"
     ]
@@ -1693,6 +1694,165 @@
     "see": [
       "method.C10",
       "concept.contrast_coding"
+    ]
+  },
+  {
+    "term": "Principal component",
+    "definition": "A weighted sum of the items along an eigenvector of the correlation (or covariance) matrix; components summarise total variance and are not common factors.",
+    "synonyms": [
+      "PCA",
+      "principal component analysis"
+    ],
+    "see": [
+      "method.F01"
+    ]
+  },
+  {
+    "term": "Pattern coefficient",
+    "definition": "In an oblique factor solution, the regression weight of an item on a factor with the other factors held constant (the pattern matrix P).",
+    "synonyms": [
+      "pattern loading",
+      "pattern matrix"
+    ],
+    "see": [
+      "method.F07"
+    ]
+  },
+  {
+    "term": "Structure coefficient",
+    "definition": "The correlation of an item with a factor: S = P Phi. Equal to the pattern coefficient only when the factors are uncorrelated.",
+    "synonyms": [
+      "structure matrix"
+    ],
+    "see": [
+      "method.F07"
+    ]
+  },
+  {
+    "term": "Factor correlation",
+    "definition": "The correlation between two common factors after an oblique rotation (the matrix Phi); orthogonal rotations fix Phi to the identity.",
+    "synonyms": [
+      "Phi",
+      "interfactor correlation"
+    ],
+    "see": [
+      "method.F07"
+    ]
+  },
+  {
+    "term": "Communality",
+    "definition": "The share of an item's variance explained by the common factors, diag(P Phi P'); unchanged by rotation.",
+    "synonyms": [
+      "h2"
+    ],
+    "see": [
+      "method.F02"
+    ]
+  },
+  {
+    "term": "Uniqueness",
+    "definition": "The share of an item's variance not explained by the common factors (1 - communality for a correlation matrix).",
+    "synonyms": [
+      "unique variance",
+      "psi"
+    ],
+    "see": [
+      "method.F02"
+    ]
+  },
+  {
+    "term": "Heywood case",
+    "definition": "An improper factor solution with a communality of 1 or more (uniqueness at or below its lower bound); StatExplore reports and refuses it, never clips it.",
+    "synonyms": [
+      "improper solution",
+      "ultra-Heywood case"
+    ],
+    "see": [
+      "method.F02"
+    ]
+  },
+  {
+    "term": "Parallel analysis",
+    "definition": "Retention evidence comparing each observed eigenvalue with the same-rank eigenvalue of seeded null data (permutation or normal); descriptive, never an automatic choice.",
+    "synonyms": [
+      "Horn's parallel analysis"
+    ],
+    "see": [
+      "method.F05"
+    ]
+  },
+  {
+    "term": "MAP (minimum average partial)",
+    "definition": "Velicer's criterion: the average squared partial correlation after removing m principal components, m = 0, 1, ...; its minimum is retention evidence (O'Connor's fourth-power variant is labelled separately).",
+    "synonyms": [
+      "Velicer MAP",
+      "minimum average partial"
+    ],
+    "see": [
+      "method.F05"
+    ]
+  },
+  {
+    "term": "KMO (Kaiser-Meyer-Olkin)",
+    "definition": "Sampling adequacy: the sum of squared correlations divided by the sum of squared correlations and squared partial (anti-image) correlations; per item: MSA. Descriptive, no universal cutoff.",
+    "synonyms": [
+      "Kaiser-Meyer-Olkin",
+      "measure of sampling adequacy",
+      "MSA"
+    ],
+    "see": [
+      "method.F03"
+    ]
+  },
+  {
+    "term": "Bartlett's test of sphericity",
+    "definition": "Chi-square test that a Pearson correlation matrix of complete multivariate-normal data is the identity; rejecting it does not show that factor analysis is appropriate.",
+    "synonyms": [
+      "sphericity test"
+    ],
+    "see": [
+      "method.F03"
+    ]
+  },
+  {
+    "term": "Factor rotation",
+    "definition": "Re-expressing an extracted factor solution in other coordinates (orthogonal: varimax, quartimax, equamax; oblique: oblimin, promax, geomin) without changing its fit or communalities.",
+    "synonyms": [
+      "rotation"
+    ],
+    "see": [
+      "method.F07"
+    ]
+  },
+  {
+    "term": "Kaiser normalization",
+    "definition": "Dividing each item's loadings by the square root of its communality before rotation (and multiplying back after), so items with large communalities do not dominate the criterion.",
+    "synonyms": [
+      "row normalization"
+    ],
+    "see": [
+      "method.F07"
+    ]
+  },
+  {
+    "term": "Tucker congruence",
+    "definition": "Similarity of two loading vectors: a'b / sqrt(a'a b'b); used after permutation and sign alignment to compare factors across solutions or bootstrap replicates.",
+    "synonyms": [
+      "congruence coefficient"
+    ],
+    "see": [
+      "method.F08",
+      "method.F09"
+    ]
+  },
+  {
+    "term": "Factor indeterminacy",
+    "definition": "Many different score vectors are consistent with the same common-factor model; factor scores are estimates, and different methods (regression, Bartlett, ten Berge) give different scores.",
+    "synonyms": [
+      "factor score indeterminacy"
+    ],
+    "see": [
+      "method.F08"
     ]
   }
 ]
