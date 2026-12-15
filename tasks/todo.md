@@ -1326,3 +1326,5 @@ ping owner for idle perf window; 2–3 agents at a time. Workstreams A–K in wo
 - [ ] (owner batch) L08 nonlinear REML refused; L05 Gamma Laplace refused; optimizer stopping-rule tightening (glmer tolPwrss, GLMMadaptive, mmrm factr, nlmeControl) — integrator-accepted, disclose
 - [ ] test_a5_teach EXT_A4_08 slot inventory = BY_KEY (needs supersession); long/power keys into PF127 registry; long/power roster ids; SIM16/17 registered; C48/advanced_multilevel lessons after F/H
 - [ ] gen/xwalk.py, gen/pkgs.py absolute paths -> relative
+- [x] V amd merged (423a403): V02 GLMM validation refused (OWN-160-09, bias 7.2 MCSE); CLMM/MMRM new-cluster only
+- [ ] (ifix r3) amd ids v02.forecast.unsupported_engine, v02.validation.{glmm,clmm,mmrm}.uncalibrated, v03.preprocess.full_data_learned; AMD worked example + typed 0.12 records for amd_structured_*; inherited AMD_VALIDATION_DEFERRED texts -> point to new workspace; V03 switch to I training-only API if added
