@@ -32,8 +32,8 @@ from controller import contract, x15, x17
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = 'ATA-CONTRACT-1.10.0'
-IDS = ['ATA-220', 'ATA-221', 'ATA-222', 'ATA-223', 'ATA-224']
-PENDING = ['ATA-225', 'ATA-226', 'ATA-227']     # reserved for workstreams G / I / V (never planned until added by data)
+IDS = ['ATA-220', 'ATA-221', 'ATA-222', 'ATA-223', 'ATA-224', 'ATA-225', 'ATA-226', 'ATA-227']
+PENDING: list = []      # round 2: G / I / V merged; ATA-225 / 226 / 227 added by data
 CONTRACT = ROOT / 'reference/contracts/ATA_Contract_v1_10_0.csv'
 CASE_MAP = ROOT / 'reference/x20/X20_Case_Map.csv'
 CHECKS = ROOT / 'reference/x20/X20_Checks.csv'
@@ -50,9 +50,12 @@ REFERENCES = {
     'pf111_expected.json': '94ddaf1278b18a0bc63c2315f8809ecbc09979eee51082fba240fa054b599041',
     'pf113_expected.json': '5127b49856ba11deff741d6f000eb2d3294b5a9d0eb9344c232c0317f495e8da',
     'pf114_expected.json': '04f707e2bab070fa1b80d38266a2f72778798eace6d257a67bdc718dadc9ee81',
+    'pf117_expected.json': '801c906fa70226c0ce21b2a916ca5845aa96524146fccfabd044585db16f4984',
+    'pf124_expected.csv': '453c29d0d8f8e6ae90630927b2b315610539dc1ce44b033c8d046dbf0e373ff8',
+    'pf125_folds_binary_cluster.csv': 'd259d16ca1ef801e7f730a2b5f52baf741c7185eaa01d68258af1bedbca39cd3',
     'pf115_expected_oracle.json': '973063fe2c5403878cb85b7bedfd59a4addc2db5d5c9373890732f22447de655',
 }
-KINDS = ('number', 'n_used', 'typed', 'route', 'refusal', 'cell')
+KINDS = ('number', 'n_used', 'typed', 'route', 'refusal', 'cell', 'value')
 OK_STATUS = ('ok', 'warning')
 
 
@@ -77,19 +80,76 @@ def ref_value(spec):
     name, path = spec.split('#', 1)
     if name not in _REF_CACHE:
         b = reference(name).decode('utf-8')
-        _REF_CACHE[name] = ({(r['case'], r['metric']): float(r['value']) for r in csv.DictReader(b.splitlines())}
-                            if name.endswith('.csv') else json.loads(b))
+        _REF_CACHE[name] = list(csv.DictReader(b.splitlines())) if name.endswith('.csv') else json.loads(b)
     data = _REF_CACHE[name]; toks = path.split('|')
     if name.endswith('.csv'):
-        if len(toks) != 2:
-            raise contract.ContractError('CSV reference needs case|metric: ' + spec)
-        return data[(toks[0], toks[1])]
+        return csv_ref(data, toks, spec)
     for t in toks[:-1]:
         data = data[int(t)] if isinstance(data, list) else data[t]
     last = toks[-1].split(',')
     if len(last) > 1:
         return [data[k] for k in last]
     return data[int(last[0])] if isinstance(data, list) else data[last[0]]
+
+
+def _num_or_text(v):
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return v
+    return int(f) if f.is_integer() and '.' not in str(v) and 'e' not in str(v).lower() else f
+
+
+def csv_ref(rows, toks, spec):
+    """Three CSV reference layouts: (case, metric, value) -> 'case|metric'; (key, expected) -> 'key'; any other table ->
+    'col=val|...|column' = the list of `column` values of the matching rows (file order)."""
+    cols = set(rows[0]) if rows else set()
+    if {'case', 'metric', 'value'} <= cols and len(toks) == 2 and '=' not in toks[0]:
+        hit = [r for r in rows if (r['case'], r['metric']) == (toks[0], toks[1])]
+        if len(hit) != 1:
+            raise contract.ContractError('reference row missing or ambiguous: ' + spec)
+        return float(hit[0]['value'])
+    if {'key', 'expected'} <= cols and len(toks) == 1:
+        hit = [r for r in rows if r['key'] == toks[0]]
+        if len(hit) != 1:
+            raise contract.ContractError('reference key missing or ambiguous: ' + spec)
+        return _num_or_text(hit[0]['expected']) if hit[0]['expected'] not in ('Inf', '-Inf') else float(hit[0]['expected'])
+    flt = [t.split('=', 1) for t in toks[:-1]]
+    if not all(len(f) == 2 for f in flt) or toks[-1] not in cols:
+        raise contract.ContractError('CSV reference path not understood: ' + spec)
+    return [_num_or_text(r[toks[-1]]) for r in rows if all(r.get(k) == v for k, v in flt)]
+
+
+def walk(obj, path):
+    """A path into a worker record: '|'-separated tokens; an integer indexes a list, 'key=value' selects the list element
+    whose key equals value (exactly one), any other token is a dict key. None when absent."""
+    for t in path.split('|'):
+        if isinstance(obj, list):
+            if '=' in t:
+                k, v = t.split('=', 1)
+                hit = [x for x in obj if isinstance(x, dict) and str(x.get(k)) == v]
+                if len(hit) != 1:
+                    return None
+                obj = hit[0]
+            elif t.lstrip('-').isdigit() and -len(obj) <= int(t) < len(obj):
+                obj = obj[int(t)]
+            else:
+                return None
+        elif isinstance(obj, dict) and t in obj:
+            obj = obj[t]
+        else:
+            return None
+    return obj
+
+
+def rows_of(spec, n):
+    """'*' every row; 'a:b' the slice; an integer one row."""
+    if spec == '*':
+        return list(range(n))
+    if ':' in spec:
+        a, b = spec.split(':')
+        return list(range(int(a), min(int(b), n))) if int(b) <= n else None
+    return [int(spec)] if int(spec) < n else None
 
 
 def checks():
@@ -186,13 +246,24 @@ def _eval_row(r, sub, ck):
     if sub is None:
         ck.put(cid, False, None, r['ref'], detail='sub-configuration %s not returned' % r['sub']); return
     want = r['ref'][6:] if r['ref'].startswith('EXACT:') else None
+    if kind == 'value':
+        a = x20_value(sub, r['column'])
+        if want is not None:
+            ck.put(cid, a == want, a, want); return
+        o = ref_value(r['ref'])
+        if isinstance(o, list) or isinstance(a, list):
+            ok = isinstance(a, list) and isinstance(o, list) and len(a) == len(o) and all(
+                (x == y) if r['tol'] == 'exact' else close(x, y, r['tol']) for x, y in zip(a, o))
+        else:
+            ok = close(a, o, r['tol'])
+        ck.put(cid, bool(ok), a, o); return
     if kind == 'refusal':
         ref = sub.get('refusal') or {}
         text = ' '.join([str(ref.get('message') or '')] + [str(m) for m in ref.get('messages') or []])
         ok = bool(ref) and ref.get('id') == want and f'[{want}]' in text and ('lternative' in text or bool(ref.get('alternative')))
         ok = ok and not [t for t in sub.get('tables') or [] if t.get('name') in ('Fixed effects', 'Reliability coefficients')]
         ck.put(cid, bool(ok), {'id': ref.get('id'), 'status': sub.get('status')}, want); return
-    if sub.get('status') not in OK_STATUS or sub.get('refusal'):
+    if sub.get('status') not in OK_STATUS or sub.get('refusal'):   # (value checks above may read a refused record)
         ck.put(cid, False, {'status': sub.get('status'), 'refusal': sub.get('refusal')}, r['ref'], detail='positive configuration did not complete'); return
     if kind == 'typed':
         schema, cap = want.split('|'); ty = sub.get('typed') or {}
@@ -210,14 +281,22 @@ def _eval_row(r, sub, ck):
         col = _column(t, cols[0]); a = col[int(r['row'])] if col and len(col) > int(r['row']) else None
         ck.put(cid, a == want, a, want); return
     o = ref_value(r['ref'])
-    if r['row'] == '*':                                  # one column, every row, against a list
-        a = _column(t, cols[0]); o = list(o)
+    if r['row'] == '*' or ':' in r['row']:              # one column, every row / a row slice, against a list
+        c = _column(t, cols[0]); idx = rows_of(r['row'], len(c or []))
+        a = None if c is None or idx is None else [c[i] for i in idx]; o = list(o)
     else:                                                # one row, one or several columns
         i = int(r['row'])
         a = [(_column(t, c) or [None] * (i + 1))[i] if len(_column(t, c) or []) > i else None for c in cols]
         o = list(o) if isinstance(o, list) else [o]
     ok = bool(a is not None and len(a) == len(o) and all(close(x, y, r['tol']) for x, y in zip(a, o)))
     ck.put(cid, ok, a, o)
+
+
+def x20_value(sub, path):
+    """The worker record behind a 'value' path: 'values|...' (AnalysisResult values), 'record|...' (route record)."""
+    head, _, rest = path.partition('|')
+    base = sub.get('values') if head == 'values' else sub.get('record') if head == 'record' else None
+    return walk(base, rest) if base is not None and rest else None
 
 
 def evaluate(c, d, case, refs, worker_sha=None, module_root=None, process_required=True):

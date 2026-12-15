@@ -3,7 +3,7 @@ StatExplore 1.6.0 (candidate) ATA Pilot Kit  (Application Testing Adapter v0.11.
 
 This kit runs the Application Testing Adapter against the v1.6.0 candidate program itself (it reports version 1.6.0):
 the program under test is StatExplore.exe of StatExplore-1.6.0-portable.zip (its --ata-pilot / --ata-pilot-x19 / --ata-pilot-x20 / --ata-gui
-test seams are part of the application; normal launch, --selftest and --acceptance are unaffected). It runs 48 cases:
+test seams are part of the application; normal launch, --selftest and --acceptance are unaffected). It runs 51 cases:
 the 39 cases of ATA-CONTRACT-1.8.0, unchanged (every case, check, tolerance and reference byte-identical): the eight
 accepted W0 pilots ATA-001 ... ATA-008 and refusal ATA-R01 (1.3), ATA-101 ... ATA-114 and refusal ATA-R02 (1.4.x),
 ATA-201 ... ATA-206 (1.5.0), ATA-207 ... ATA-209 (1.6.0), ATA-210 ... ATA-213 (1.7.0), ATA-214 and ATA-215 (1.8.0) - and
@@ -19,7 +19,9 @@ the program's own code, data-driven, each with a refusal control): ATA-220 relia
 analysis vs closed forms and native psych), ATA-221 agreement (Cohen kappa and ICC(A,1) with exact route ids vs closed
 forms and native irr / psych), ATA-222 principal components (explained variance vs an independent eigensystem),
 ATA-223 structured mixed models (crossed LMM; negative-binomial GLMM by adaptive quadrature on GLMMadaptive 0.9-9) and
-ATA-224 longitudinal growth (centred quadratic growth vs an analytic oracle).
+ATA-224 longitudinal growth (centred quadratic growth vs an analytic oracle), ATA-225 multilevel mediation (level-specific
+paths and indirect effects vs an independent oracle), ATA-226 multiple-imputation custom contrasts (pooled record 1.1 vs
+native R) and ATA-227 grouped validation partitions of structured model discovery (vs a committed independent partition).
 It is internal qualification evidence, NOT a release acceptance certificate.
 
 Step 0 - BEFORE extracting: check the downloaded ZIPs against the SHA-256 values in the release notes, e.g.

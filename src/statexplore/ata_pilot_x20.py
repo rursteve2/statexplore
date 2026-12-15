@@ -21,19 +21,95 @@ try:  # frozen QA build / candidate source with the seam module
 except ImportError:  # sibling worker file (source pilot)
     from pilot_worker import sha, dump, _env
 
-X20 = ('ATA-220', 'ATA-221', 'ATA-222', 'ATA-223', 'ATA-224')
-X20_HASHES = {'ATA-220': '9a6e08e9bd2a29c22a76140831971a7e10e201859240e0d75b09ef09f2992e99', 'ATA-221': '71cb44a9d47129c66e45c017326fb46e4b95f7bb21f52f2b09e1f7b13282ec41', 'ATA-222': 'aca6cf45765a41be89a0fea151dc4918fefae15ddb8df3ba2c03845e4e68318f',
-              'ATA-223': 'a21ceb04f4a4c6f909b238a0601a4d4d7f768bd1ef6dafd803535e0478ba2004', 'ATA-224': '9d6ea86f9bcb25bdab0db00b15689ebe6872e13d55d0afb16c419d76fb6b3d13'}
-ENTRIES = ('framework', 'agreement')   # analysis.framework.run_analysis (Analysis Builder) | analysis.agreement.run (Agreement page)
+X20 = ('ATA-220', 'ATA-221', 'ATA-222', 'ATA-223', 'ATA-224', 'ATA-225', 'ATA-226', 'ATA-227')
+X20_HASHES = {'ATA-220': '9a6e08e9bd2a29c22a76140831971a7e10e201859240e0d75b09ef09f2992e99',
+              'ATA-221': '71cb44a9d47129c66e45c017326fb46e4b95f7bb21f52f2b09e1f7b13282ec41',
+              'ATA-222': 'aca6cf45765a41be89a0fea151dc4918fefae15ddb8df3ba2c03845e4e68318f',
+              'ATA-223': 'a21ceb04f4a4c6f909b238a0601a4d4d7f768bd1ef6dafd803535e0478ba2004',
+              'ATA-224': '9d6ea86f9bcb25bdab0db00b15689ebe6872e13d55d0afb16c419d76fb6b3d13',
+              'ATA-225': 'a8c9be513cf7bdd926d58e45d25f5c2566eca8fc6ca4479e1ad319b201c88303',
+              'ATA-226': '70c9f55f1bea6734520d462d6a5027934cfa3aae8520d2e74636ea3f0439dffa',
+              'ATA-227': '9c13a8845da7a912e2bc2f387501bfc4e1982559368b609437d8e13b6579f0f9'}
+# analysis.framework.run_analysis (Analysis Builder) | analysis.agreement.run (Agreement page) | analysis.mlmed.run (Multilevel
+# Mediation & Moderation page) | mi.routes.run on declared fixed completions (pooled record sx-mi-pooled-result/1.1) |
+# discovery.amd16_cv partitions / check_config (Structured Model Discovery validation)
+ENTRIES = ('framework', 'agreement', 'mlmed', 'mi_pooled', 'amd_partitions', 'amd_check')
 
 
-def _import(path, measures):
+def _import(path, measures, labels=None):
     from statexplore.core.importers import import_file
     ds = import_file(path)
     for v, m in measures.items():
         if ds.var(v).measure.value != m:
             ds.set_variable_field(v, 'measure', m)
+    for v, lab in (labels or {}).items():
+        ds.var(v).value_labels = {int(k): x for k, x in lab.items()}
     return ds
+
+
+def _jsonable(x):
+    """JSON-safe copy: non-finite floats as {'exceptional_number': ...} (the pilot_worker convention), others via str."""
+    import math
+    def f(v):
+        if isinstance(v, float) and not math.isfinite(v):
+            return {'exceptional_number': 'nan' if v != v else 'positive_infinity' if v > 0 else 'negative_infinity'}
+        if isinstance(v, dict):
+            return {str(k): f(w) for k, w in v.items()}
+        if isinstance(v, (list, tuple)):
+            return [f(w) for w in v]
+        if hasattr(v, 'item') and not isinstance(v, (str, bytes)):
+            try:
+                return f(v.item())
+            except Exception:
+                return str(v)
+        return v if isinstance(v, (str, int, float, bool)) or v is None else str(v)
+    return f(x)
+
+
+def _completed(ds, path):
+    import pandas as pd
+    long = pd.read_csv(path)
+    out = []
+    for i in sorted(long['.imp'].unique()):
+        f = long[long['.imp'] == i].drop(columns=['.imp', '.id']).reset_index(drop=True)
+        f.index = ds.raw.index
+        out.append(f)
+    return out
+
+
+def run_record(w, ds, sub, data, out):
+    """Entries that return a record (not an AnalysisResult): the record is evidence for 'value' checks."""
+    rec = {'sub': sub['sub'], 'status': None, 'refusal': None, 'tables': [], 'n_used': None, 'route': None,
+           'messages': [], 'typed': None, 'record': None}
+    try:
+        if sub['entry'] == 'mi_pooled':
+            from statexplore.mi import records as MR
+            from statexplore.mi import routes as R
+            spec = R.MIAnalysisSpec(**sub['spec'])
+            r = R.run(w, ds, spec, _completed(ds, data / sub['completions']), R.SetIdentity(set_id='ATA-' + sub['sub'], plan_id='fixture',
+                      plan_hash='n/a', m_planned=sub.get('m', 0)), workdir=out / 'mi' / sub['sub'])
+            r.pop('script', None)
+            sealed = MR.seal(r)
+            rec['record'] = _jsonable({**r, 'reader': {'schema': MR.verify(sealed)['schema'], 'readable': list(MR.READABLE)}})
+            rec['status'] = r.get('status')
+        else:
+            from statexplore.analysis import model_builder as MB
+            from statexplore.discovery import amd16_cv as CV
+            m = MB.guided(**sub['model'])
+            v = CV.ValidationSpec(**sub['spec'])
+            if sub['entry'] == 'amd_check':
+                CV.check_config(ds, [(1, m)], v)
+                rec['status'] = 'ok'
+            else:
+                u = CV.unit_frame(ds, [(1, m)], v)
+                parts = CV.partitions(u, v)
+                cov = CV.verify_parts(u, parts, v)
+                rec['record'] = _jsonable({'parts': [{'part': p['part'], 'train': list(p['train']), 'test': list(p['test'])} for p in parts],
+                                           'coverage': cov})
+                rec['status'] = 'ok'
+    except Exception as e:
+        rec['status'] = 'RAISED'; rec['refusal'] = _refusal_of(exc=e); rec['traceback'] = traceback.format_exc()[-3000:]
+    return rec
 
 
 def _table(t):
@@ -79,6 +155,9 @@ def run_sub(sess_factory, ds, sub, out):
     try:
         if entry == 'framework':
             res, _a = run_analysis(sess, ds, BY_KEY[sub['key']], sub['variables'], sub['options'])
+        elif entry == 'mlmed':
+            from statexplore.analysis import mlmed as MED
+            res, _a = MED.run(sess, ds, sub['key'], sub['variables'], sub['options'])
         else:
             from statexplore.analysis import agreement as AG
             res, _a = AG.run(sess, ds, sub['key'], sub['variables'], sub['options'])
@@ -95,6 +174,7 @@ def run_sub(sess_factory, ds, sub, out):
     rec['route'] = next((vals[k].get('route') for k in ('agreement', 'reliability', 'factor', 'long') if isinstance(vals.get(k), dict)
                          and vals[k].get('route')), None)
     rec['engine_choice'] = vals.get('engine_choice')
+    rec['values'] = _jsonable({k: vals[k] for k in ('routes', 'mlmed', 'refusal') if k in vals})
     if rec['refusal'] is None:
         rec['typed'] = _typed(res)
     script = getattr(res, 'script', None) or ''
@@ -123,8 +203,11 @@ def run_x20(case, path, out, rscript, rlib, config):
     recs = []
     with RWorker(rscript, extra_env=ext) as w:
         for sub in subs:
-            ds = _import(data / sub['dataset'], sub.get('measures') or {})
-            recs.append(run_sub(lambda s: RSession(w, out / 'session' / s), ds, sub, out))
+            ds = _import(data / sub['dataset'], sub.get('measures') or {}, sub.get('labels'))
+            if sub['entry'] in ('mi_pooled', 'amd_partitions', 'amd_check'):
+                recs.append(run_record(w, ds, sub, data, out))
+            else:
+                recs.append(run_sub(lambda s: RSession(w, out / 'session' / s), ds, sub, out))
     dump(out / 'routes.json', {'subs': recs})
     dump(out / 'worker_status.json', {'status': 'COMPLETED'})
 

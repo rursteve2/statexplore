@@ -34,11 +34,11 @@ class Pure0110(unittest.TestCase):
         self.assertEqual((A.ADAPTER_VERSION, x20.VERSION, review.CONTRACT_VERSION), ('0.11.0', 'ATA-CONTRACT-1.10.0', 'ATA-CONTRACT-1.10.0'))
         self.assertEqual(A.CANDIDATE_APP_VERSION, '1.6.0')
         self.assertEqual((A.CANDIDATE_RULE['0.10.1'], A.CANDIDATE_RULE['0.10.0'], A.CANDIDATE_RULE['0.11.0']), ('1.5.1', '1.5.0', '1.6.0'))
-        self.assertEqual(x20.IDS, ['ATA-220', 'ATA-221', 'ATA-222', 'ATA-223', 'ATA-224'])
+        self.assertEqual(x20.IDS, ['ATA-220', 'ATA-221', 'ATA-222', 'ATA-223', 'ATA-224', 'ATA-225', 'ATA-226', 'ATA-227'])
         self.assertEqual(A.PLANNED, A.IDS_110); self.assertEqual(A.IDS_110, A.IDS_19 + x20.IDS)
-        self.assertEqual((len(A.IDS), len(A.IDS_19), len(A.PLANNED)), (39, 43, 48))   # the 43 inherited cases preserved, 5 added
+        self.assertEqual((len(A.IDS), len(A.IDS_19), len(A.PLANNED)), (39, 43, 51))   # the 43 inherited cases preserved, 8 added (G / I / V included)
         self.assertEqual(set(review._M0110) - set(review._M0101), set(x20.FILES))
-        self.assertTrue(set(x20.PENDING).isdisjoint(A.PLANNED))                    # G / I / V reserved, never planned
+        self.assertEqual(x20.PENDING, [])                                            # round 2: nothing reserved any more
 
     def test_inherited_contract_unchanged(self):
         # ATA-CONTRACT-1.9.0 and every older contract file unchanged (the pins of test_v0100 / test_x19 hold too)
@@ -79,7 +79,7 @@ class Pure0110(unittest.TestCase):
         import pilot_worker_x20 as W
         self.assertEqual(W.X20, tuple(x20.IDS))
         self.assertEqual(W.X20_HASHES, {r['case_id']: r['dataset_sha256'] for r in x20.case_map()})
-        self.assertEqual(W.ENTRIES, ('framework', 'agreement'))
+        self.assertEqual(W.ENTRIES, ('framework', 'agreement', 'mlmed', 'mi_pooled', 'amd_partitions', 'amd_check'))
 
     def test_kit_texts(self):
         bk = (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8')
@@ -89,7 +89,7 @@ class Pure0110(unittest.TestCase):
                   'Candidate_Runtime_Inventory_1.6.0.json', 'Approved_R_Package_Additions_1.6.0.csv', '"controller.x20"'):
             self.assertIn(n, spec, n)
         kit = (ROOT / 'launcher/README_KIT.txt').read_text(encoding='utf-8')
-        self.assertIn('Application Testing Adapter v0.11.0, ATA-CONTRACT-1.10.0', kit); self.assertIn('48 cases', kit)
+        self.assertIn('Application Testing Adapter v0.11.0, ATA-CONTRACT-1.10.0', kit); self.assertIn('51 cases', kit)
         self.assertIn('159 R packages', kit); self.assertIn('GLMMadaptive', kit)
         readme = (ROOT / 'README.md').read_text(encoding='utf-8')
         self.assertIn('v0.11.0', readme.splitlines()[0])
@@ -182,6 +182,37 @@ class Runtime160(unittest.TestCase):
 
 
 # ---- x20 scorer on synthetic evidence ---------------------------------------------------------------------------------------
+def _set_path(root, path, value):
+    """Create the nested record a 'value' path reads (dict keys, 'k=v' list elements, integer list indexes)."""
+    toks = path.split('|'); cur = root
+    for i, t in enumerate(toks):
+        last = i == len(toks) - 1
+        nxt = None if last else toks[i + 1]
+        make = (lambda: []) if nxt is not None and ('=' in nxt or nxt.lstrip('-').isdigit()) else (lambda: {})
+        if isinstance(cur, list):
+            if '=' in t:
+                k, v = t.split('=', 1)
+                el = next((x for x in cur if str(x.get(k)) == v), None)
+                if el is None:
+                    el = {k: v}; cur.append(el)
+                cur = el if not last else cur
+                if last:
+                    raise AssertionError('a k=v token cannot be the last one')
+            else:
+                j = int(t)
+                while len(cur) <= j:
+                    cur.append(None)
+                if last:
+                    cur[j] = value
+                else:
+                    cur[j] = cur[j] if cur[j] is not None else make(); cur = cur[j]
+        else:
+            if last:
+                cur[t] = value
+            else:
+                cur = cur.setdefault(t, make())
+
+
 def _good_subs():
     """Synthetic worker records that satisfy every check row exactly (built from the pinned references, as a positive control
     of the scorer; never application output)."""
@@ -198,6 +229,9 @@ def _good_subs():
             s['route'] = want
         elif r['kind'] == 'n_used':
             s['n_used'] = x20.ref_value(r['ref'])
+        elif r['kind'] == 'value':
+            head, _, rest = r['column'].partition('|')
+            _set_path(s.setdefault(head, {}), rest, want if want is not None else x20.ref_value(r['ref']))
         else:
             t = next((t for t in s['tables'] if t['name'] == r['table']), None)
             if t is None:
@@ -205,8 +239,9 @@ def _good_subs():
             vals = [want] if r['kind'] == 'cell' else x20.ref_value(r['ref'])
             vals = vals if isinstance(vals, list) else [vals]
             cols = r['column'].split(',')
-            if r['row'] == '*':
-                pairs = [(cols[0], i, v) for i, v in enumerate(vals)]
+            if r['row'] == '*' or ':' in r['row']:
+                a0 = int(r['row'].split(':')[0]) if ':' in r['row'] else 0
+                pairs = [(cols[0], a0 + i, v) for i, v in enumerate(vals)]
             else:
                 pairs = [(c, int(r['row']), v) for c, v in zip(cols, vals)]
             for c, i, v in pairs:
@@ -229,8 +264,8 @@ def _score(case, subs):
 class X20Scorer(unittest.TestCase):
     def test_contract_case_map_checks_references(self):
         rows = x20.load_contract()
-        self.assertEqual(len(rows), 36); self.assertEqual({r['case_id'] for r in rows}, set(x20.IDS))
-        self.assertEqual(len(x20.checks()), 49)
+        self.assertEqual(len(rows), 50); self.assertEqual({r['case_id'] for r in rows}, set(x20.IDS))
+        self.assertEqual(len(x20.checks()), 113)
         cm = x20.case_map()
         self.assertEqual([r['case_id'] for r in cm], x20.IDS)
         for name in x20.REFERENCES:
@@ -246,7 +281,7 @@ class X20Scorer(unittest.TestCase):
             bundle = json.loads(x20.x17.fixture_path(r['fixture']).read_text(encoding='utf-8'))
             for sub in r['configuration']['fields']['subs']:
                 self.assertIn(sub['dataset'], bundle['datasets'])
-                self.assertIn(sub['entry'], ('framework', 'agreement'))
+                self.assertIn(sub['entry'], ('framework', 'agreement', 'mlmed', 'mi_pooled', 'amd_partitions', 'amd_check'))
 
     def test_build_script_reproduces_the_committed_files(self):
         import subprocess
@@ -285,6 +320,16 @@ class X20Scorer(unittest.TestCase):
         red('ATA-223', cell('nb2_ri_aghq', 'Model fit', 'engine', 0, lambda v: 'glmer.nb'), 'ATA-223.nb2_engine')
         red('ATA-223', cell('crossed_reml', 'Fixed effects', 'se', 1, lambda v: v * 1.01), 'ATA-223.crossed_se')
         red('ATA-224', lambda s: s['units_undeclared'].update(status='ok', refusal=None), 'ATA-224.refusal')
+        def con(s):
+            c = next(x for x in s['K1_contrasts']['record']['custom']['contrasts'] if x['id'] == 'C2'); c['qbar'] += 1e-8
+        red('ATA-226', con, 'ATA-226.contrasts')
+        red('ATA-226', lambda s: s['K1_contrasts']['record'].__setitem__('schema', 'sx-mi-pooled-result/1.0'), 'ATA-226.schema')
+        red('ATA-226', lambda s: s['route_without_coefficients']['record']['custom'].__setitem__('capability_id', 'x'), 'ATA-226.refusal')
+        def part(s):
+            p = next(x for x in s['binary_cluster_parts']['record']['parts'] if x['part'] == '3'); p['test'] = p['test'][1:]
+        red('ATA-227', part, 'ATA-227.partitions')
+        red('ATA-225', lambda s: s['med111_fixed']['values']['routes'].__setitem__(1, 'M01.med111.random.between'), 'ATA-225.routes')
+        red('ATA-225', lambda s: s['med111_fixed']['values']['mlmed']['quantities'].__setitem__('ind.within', 0.2), 'ATA-225.indirect')
         # a positive configuration that came back refused fails every one of its checks (never a silent pass)
         s = copy.deepcopy(base['ATA-224']); s['quadratic_ri_ml'].update(status='invalid', refusal={'id': 'x'})
         got = _score('ATA-224', s)
