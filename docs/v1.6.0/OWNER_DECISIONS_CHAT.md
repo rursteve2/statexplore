@@ -24,3 +24,8 @@
 |---|---|
 | INT-160-01 | Word/PDF/HTML exports default to the new X01 report profile; the v1.4 export profile stays as a warned legacy option only. Basis: owner's conditional acceptance of INT-151-07 ("keep historical export profile for compatibility only; future reports must not display false zero p …") and handoff 02 X01 ("don't preserve wrong output as new default"). Old golden tests that pin the v1.4 default are retained against the explicit legacy profile / pinned historical version, with new tests for the new default (INT-151-10 precedent). |
 | INT-160-02 | The 19-section GUI inventory pins (tests/test_gui.py, tests/test_acceptance_workflow.py) are superseded by a versioned v1.6.0 inventory test listing the inherited 19 sections unchanged plus the new registered workspaces; the old assertion is kept as a historical check of the inherited subset. |
+
+## Owner decisions, 2026-12-14 (later)
+| ID | Decision |
+|---|---|
+| OWN-160-16 | **A08 repeated-measures Bland–Altman limits interval** (cluster-bootstrap percentile covered 0.890 vs 0.95): implement a standard alternative interval (MOVER, Zou 2013) with a new predeclared calibration; if it passes ship it, otherwise ship the A08 point estimates with the interval withheld behind a typed flag. |
