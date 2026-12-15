@@ -446,3 +446,11 @@ for _s in _EFA_SPECS:
     if _s.id in DATASETS:
         raise ValueError(f"duplicate teaching dataset {_s.id}")
     DATASETS[_s.id] = _s
+
+# v1.6.0 integration (ifix): agreement teaching datasets (teaching_library/datasets_agree.py)
+from .datasets_agree import SPECS as _AGREE_SPECS  # noqa: E402
+
+for _s in _AGREE_SPECS:
+    if _s.id in DATASETS:
+        raise ValueError(f"duplicate teaching dataset {_s.id}")
+    DATASETS[_s.id] = _s

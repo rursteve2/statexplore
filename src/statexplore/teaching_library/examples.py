@@ -644,3 +644,9 @@ from .examples_mixed import register as _register_mixed  # noqa: E402
 
 _register_mixed(_add, _v, _steps, _CHECKS, TOLERANCE)
 EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})
+
+# v1.6.0 integration (ifix): agreement worked examples (teaching_library/examples_agree.py)
+from .examples_agree import register as _register_agree  # noqa: E402
+
+_register_agree(_add, _v, _steps, _CHECKS, TOLERANCE)
+EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})

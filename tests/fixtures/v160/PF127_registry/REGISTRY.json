@@ -1,0 +1,38 @@
+{
+  "schema": "sx-pf127-registry/1",
+  "campaign": "PF127 (v1.6.0 teaching worked examples)",
+  "base": "tests/fixtures/v150/V15-PF14 (v1.5.0 datasets and worked examples; immutable, unchanged)",
+  "datasets": {
+    "ds.wellbeing6": "PF127_rel_teaching/data/ds.wellbeing6.csv",
+    "ds.symptoms12": "PF127_rel_teaching/data/ds.symptoms12.csv",
+    "ds.pain_ordinal5": "PF127_rel_teaching/data/ds.pain_ordinal5.csv",
+    "ds.quiz8": "PF127_rel_teaching/data/ds.quiz8.csv",
+    "ds.efa_symptoms9": "PF127_efa_teaching/data/ds.efa_symptoms9.csv",
+    "ds.efa_climate8": "PF127_efa_teaching/data/ds.efa_climate8.csv",
+    "ds.efa_ability6": "PF127_efa_teaching/data/ds.efa_ability6.csv",
+    "ds.pain_wards_long": "PF127_mixed_teaching/data/ds.pain_wards_long.csv",
+    "ds.falls_wards": "PF127_mixed_teaching/data/ds.falls_wards.csv",
+    "ds.ulcer_staging": "PF127_agree_teaching/data/ds.ulcer_staging.csv",
+    "ds.wound_area": "PF127_agree_teaching/data/ds.wound_area.csv",
+    "ds.mobility_raters_long": "PF127_agree_teaching/data/ds.mobility_raters_long.csv",
+    "ds.bp_devices_long": "PF127_agree_teaching/data/ds.bp_devices_long.csv"
+  },
+  "references": {
+    "PF127_rel_teaching/examples_expected.json": {
+      "script": "PF127_rel_teaching/examples_reference.R", "workstream": "B (rel)",
+      "examples": ["ex.R01", "ex.R02", "ex.R03", "ex.R05", "ex.R06", "ex.R07", "ex.R08"],
+      "sha256": "ba1f9cb0f9bf992078cff3c9711d48e56d0df876047abc2b7dc98f0fe6f90514"},
+    "PF127_efa_teaching/examples_expected.json": {
+      "script": "PF127_efa_teaching/examples_reference.R", "workstream": "D (efa)",
+      "examples": ["ex.F01", "ex.F02", "ex.F03", "ex.F05", "ex.F07", "ex.F08"],
+      "sha256": "a1476d5ac396adff0480f453683be42f289d41b46c5dacdc08589dda44578078"},
+    "PF127_mixed_teaching/examples_expected.json": {
+      "script": "PF127_mixed_teaching/examples_reference.R", "workstream": "E (mixed)",
+      "examples": ["ex.L02", "ex.L04"],
+      "sha256": "a01cb2e78f7f51a00da25bf7db36bcf11cfbff2c8e2c72fab500d189040fbe06"},
+    "PF127_agree_teaching/examples_expected.json": {
+      "script": "PF127_agree_teaching/examples_reference.R", "workstream": "ifix (agreement, C routes)",
+      "examples": ["ex.A01", "ex.A02", "ex.A03", "ex.A04", "ex.A05", "ex.A06", "ex.A07", "ex.A08", "ex.A09", "ex.A09m"],
+      "sha256": "bd9660696b0f2e906dae5cf785ff1613804d66a21f65130211d0f740c6750e18"}
+  }
+}
