@@ -1,0 +1,248 @@
+{
+  "id": "method.R02",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "McDonald's omega total (congeneric one-factor model)",
+  "summary": "Reliability of the unit-weighted sum under a one-factor model with unequal loadings: the observed-denominator and model-implied omega, standardized and weighted versions, omega if deleted and dimensionality diagnostics.",
+  "matrix_ids": [
+    "R02"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:rel_omega",
+    "registry:rel_omega?ci=bca",
+    "registry:rel_omega?ci=percentile",
+    "registry:rel_omega?ci=none",
+    "registry:rel_omega?ci=wald",
+    "registry:rel_omega?sample_rule=listwise",
+    "registry:rel_omega?sample_rule=pairwise",
+    "registry:rel_omega?ordinal_as_interval=true",
+    "registry:rel_omega?ordinal_as_interval=false",
+    "registry:rel_omega?if_deleted=true",
+    "registry:rel_omega?if_deleted=false"
+  ],
+  "options": {
+    "registry:rel_omega?ci=bca": "Respondent bootstrap (B resamples of whole response vectors, seed recorded, index matrix stored by SHA-256) with the bias-corrected and accelerated (BCa) interval; jackknife acceleration on the same sample. More than 5 % invalid replicates withholds the interval (r08.ci.unstable_bootstrap). With a declared cluster variable whole clusters are resampled.",
+    "registry:rel_omega?ci=percentile": "Respondent bootstrap percentile interval (quantile type 7 of the valid replicates); same resamples and invalid-replicate rule as BCa.",
+    "registry:rel_omega?ci=none": "No interval: only the point estimate is reported.",
+    "registry:rel_omega?ci=wald": "Refused (r08.ci.unverified_method): a generic Wald interval is not verified for this coefficient.",
+    "registry:rel_omega?sample_rule=listwise": "Listwise complete cases on every item: every coefficient and every column uses the same respondents; the excluded n is reported.",
+    "registry:rel_omega?sample_rule=pairwise": "Refused (r01.alpha.pairwise): pairwise-deletion covariances mix different respondents per item pair.",
+    "registry:rel_omega?ordinal_as_interval=true": "You confirm that the ordinal / binary category codes are used as interval scores.",
+    "registry:rel_omega?ordinal_as_interval=false": "Without confirmation, ordinal or binary items are refused (r02.omega.ordinal_unconfirmed); use ordinal reliability instead.",
+    "registry:rel_omega?if_deleted=true": "Omega is refit without each item on the same respondents (omega if deleted).",
+    "registry:rel_omega?if_deleted=false": "No refits per deleted item (faster)."
+  },
+  "synonyms": [
+    "omega total",
+    "McDonald's omega",
+    "congeneric reliability",
+    "composite reliability",
+    "factor-model reliability"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability",
+      "describe"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "one_sample"
+    ],
+    "family": "Measurement"
+  },
+  "facts": {
+    "estimand": "omega_t = (sum lambda)^2 / 1'S1 (observed total-score variance, primary) and (sum lambda)^2 / ((sum lambda)^2 + sum psi) (model-implied), from a one-factor ML fit.",
+    "null": "not applicable: a descriptive coefficient; the fit chi-square is a diagnostic only.",
+    "statistic": "not applicable for omega; the factanal likelihood-ratio chi-square is reported as a diagnostic.",
+    "interval": "Respondent bootstrap BCa (default) or percentile refitting the model per replicate; Heywood / nonconvergent replicates are invalid; Wald refused."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How reliable is the total score when the items are allowed to be different-strength indicators of one common attribute? Omega uses a one-factor model for this."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "Two versions are shown: the primary one divides by the observed variance of the total; the second divides by the variance the model implies. They agree when the model fits exactly. Read the dimensionality diagnostics before trusting either."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "There is no universal cutoff: how much reliability is enough depends on the use (group comparison or an individual decision), the construct and the population. Reliability is not validity, and a high coefficient does not show that the items are unidimensional."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Model: item = lambda_j F + e_j, Var(F) = 1, uncorrelated errors with variances psi_j. True-score variance of the sum = (sum lambda_j)^2."
+      },
+      {
+        "id": "fit",
+        "heading": "Fit",
+        "text": "stats::factanal on the item correlation matrix (ML is scale-invariant; loadings rescaled by the item SD) from 10 deterministic starts, the lowest objective chosen; every attempt is listed."
+      },
+      {
+        "id": "refusals",
+        "heading": "Refusals",
+        "text": "A uniqueness at the lower bound (Heywood case) is refused (r02.omega.heywood), never clipped; fewer than 3 items (r02.omega.underidentified); no converged start (r02.omega.nonconvergence); correlated errors need a CFA (r02.omega.correlated_errors); ordinal items need your explicit interval treatment or the ordinal route (r02.omega.ordinal_unconfirmed)."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "Omega is conditional on the one-factor model; residual correlations, the chi-square and RMSEA are shown as diagnostics, not as a pass / fail rule. There is no universal cutoff: how much reliability is enough depends on the use (group comparison or an individual decision), the construct and the population. Reliability is not validity, and a high coefficient does not show that the items are unidimensional."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "denominators",
+        "heading": "Observed vs model-implied denominator",
+        "text": "Under misfit 1'S1 differs from (sum lambda)^2 + sum psi. The observed denominator keeps omega the share of the ACTUAL total-score variance explained by the common factor (Bentler 2009); the model-implied version is shown so that no choice is hidden."
+      },
+      {
+        "id": "weights",
+        "heading": "Weights and standardized items",
+        "text": "Weighted omega (w'lambda)^2 / w'Sw for declared weights; the standardized version uses the correlation matrix (sum of z-scores)."
+      },
+      {
+        "id": "ifdeleted",
+        "heading": "Omega if deleted",
+        "text": "Refit without each item on the same respondents; an inadmissible refit is typed in its row, never replaced."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Loadings lambda (covariance metric), uniquenesses psi, sample covariance S, weights w (default 1)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "omega_obs = (w'lambda)^2 / w'Sw; omega_model = (w'lambda)^2 / ((w'lambda)^2 + sum w_j^2 psi_j)."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm",
+        "text": "Minimise F = log|Sigma| + tr(R Sigma^-1) - log|R| - k with Sigma = lambda lambda' + diag(psi), psi >= 0.005 (factanal), multistart, objective-only selection; Heywood if any psi lies within 1e-4 of 0.005."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Correlation-metric loadings 0.8, 0.7, 0.6, 0.5 (sum {{sum_lambda}}, sum of uniquenesses {{sum_psi}}) and an observed 1'R1 = {{sum_R}}: omega_obs = {{sum_lambda}}^2 / {{sum_R}} = {{omega_obs}}; omega_model = {{omega_model}}; weighted (1, 1, 2, 2) observed omega {{omega_w_obs}}; standardized alpha of the same matrix {{alpha_std}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "A given 4 x 4 item correlation matrix and given one-factor loadings (as if from a fit).",
+    "r_check": "R <- matrix(c(1, .58, .46, .42, .58, 1, .43, .33, .46, .43, 1, .31, .42, .33, .31, 1), 4)\nl <- c(.8, .7, .6, .5); p <- 1 - l^2; w <- c(1, 1, 2, 2)\nc(omega_obs = sum(l)^2 / sum(R), omega_model = sum(l)^2 / (sum(l)^2 + sum(p)),\n  omega_w_obs = sum(w * l)^2 / drop(t(w) %*% R %*% w), sum_R = sum(R), sum_lambda = sum(l),\n  sum_psi = sum(p), alpha_std = 4 / 3 * (1 - 4 / sum(R)))",
+    "values": {
+      "omega_obs": 0.7461368653421634,
+      "omega_model": 0.7494456762749446,
+      "omega_w_obs": 0.6777227722772278,
+      "sum_R": 9.06,
+      "sum_lambda": 2.6,
+      "sum_psi": 2.26,
+      "alpha_std": 0.7446651949963208
+    },
+    "text": "omega_obs {{omega_obs}}, omega_model {{omega_model}}."
+  },
+  "assumptions": [
+    "One common factor (congeneric items), uncorrelated errors.",
+    "Admissible solution (all uniquenesses > 0).",
+    "Numeric item scores (ordinal codes only with explicit confirmation)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.R01",
+      "when": "Tau-equivalent items or a quick lower bound: alpha."
+    },
+    {
+      "lesson": "method.R03",
+      "when": "Several group factors: omega hierarchical (exploratory)."
+    },
+    {
+      "lesson": "method.R06",
+      "when": "Ordinal items: latent-response and Green-Yang reliability."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Omega is always better than alpha, so omega shows the scale is unidimensional.",
+      "right": "Omega is conditional on the one-factor model; check the dimensionality diagnostics.",
+      "why": "Under multidimensionality omega total mixes several factors."
+    },
+    {
+      "wrong": "Report the model-implied omega only.",
+      "right": "Report the observed-denominator omega (primary) and say which denominator was used.",
+      "why": "They differ when the model misfits."
+    }
+  ],
+  "limitations": [
+    "Correlated errors refused (CFA planned for v1.8).",
+    "Heywood solutions refused, never clipped."
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": "rel_omega"
+  },
+  "examples": [
+    "ex.R02"
+  ],
+  "simulations": [
+    "SIM12"
+  ],
+  "exercises": [
+    "exr.R02.numeric",
+    "exr.R02.denominator"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Model and estimator (one-factor ML)",
+      "Which denominator",
+      "Interval method and invalid replicate counts",
+      "Dimensionality diagnostics"
+    ],
+    "examples": {
+      "apa7": "Omega total (one-factor ML, observed total-score variance) was {{omega_obs}}; the model-implied value was {{omega_model}}.",
+      "clinical": "Reliability of the total score under a one-factor model: omega {{omega_obs}} (model-implied {{omega_model}}).",
+      "general": "omega_t (observed 1'S1) = {{omega_obs}}; omega_t (model-implied) = {{omega_model}}."
+    },
+    "not_to_write": [
+      "'Omega above .80 proves the scale measures one construct.'"
+    ]
+  },
+  "valid_cases": [
+    "A unidimensional symptom scale with unequal item strengths"
+  ],
+  "invalid_cases": [
+    "Fewer than 3 items",
+    "Items with correlated method effects (CFA needed)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.R02]",
+    "tests/test_v160_rel_omega.py::test_R02_omega_one500_obj_par_and_variants",
+    "tests/test_v160_rel_omega.py::test_R02_heywood_refused_not_clipped",
+    "tests/test_v160_rel_teach.py::test_T03_rel_numeric_examples_match_independent_numpy"
+  ],
+  "references": [
+    "mcdonald_1999",
+    "bentler_2009",
+    "kelley_pornprasertmanit_2016",
+    "revelle_zinbarg_2009",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-14",
+  "notes": null
+}

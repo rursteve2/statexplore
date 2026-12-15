@@ -1,0 +1,197 @@
+{
+  "id": "method.R07",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "KR-20 and KR-21 for 0/1 items",
+  "summary": "Kuder-Richardson coefficients for items explicitly scored 0/1: KR-20 equals raw alpha; KR-21 assumes equal item difficulty and is labelled restrictive.",
+  "matrix_ids": [
+    "R07"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:rel_kr",
+    "registry:rel_kr?ci=none",
+    "registry:rel_kr?ci=feldt",
+    "registry:rel_kr?ci=wald",
+    "registry:rel_kr?sample_rule=listwise",
+    "registry:rel_kr?sample_rule=pairwise"
+  ],
+  "options": {
+    "registry:rel_kr?ci=none": "No interval: only the point estimate is reported.",
+    "registry:rel_kr?ci=feldt": "Feldt (1965) F interval: assumes essentially tau-equivalent items with normal errors; df n - 1 and (n - 1)(k - 1). Refused with a cluster variable.",
+    "registry:rel_kr?ci=wald": "Refused (r08.ci.unverified_method): a generic Wald interval is not verified for this coefficient.",
+    "registry:rel_kr?sample_rule=listwise": "Listwise complete cases on every item: every coefficient and every column uses the same respondents; the excluded n is reported.",
+    "registry:rel_kr?sample_rule=pairwise": "Refused (r01.alpha.pairwise): pairwise-deletion covariances mix different respondents per item pair."
+  },
+  "synonyms": [
+    "KR-20",
+    "KR-21",
+    "Kuder-Richardson",
+    "test reliability",
+    "dichotomous items"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability",
+      "describe"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "one_sample"
+    ],
+    "family": "Measurement"
+  },
+  "facts": {
+    "estimand": "KR-20 = k/(k-1)[1 - sum s_j^2 / s_X^2] (n - 1 variances; = raw alpha); KR-21 = k/(k-1)[1 - M(k - M) / (k sigma_X^2)] with population moments.",
+    "null": "not applicable: descriptive.",
+    "statistic": "not applicable.",
+    "interval": "Feldt F interval for KR-20 on request; none for KR-21."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "For a test scored right / wrong, how consistent is the total score? KR-20 is alpha for 0/1 items."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "KR-21 is a shortcut that needs equal item difficulty; with unequal difficulties it is lower and a warning is shown (r07.kr21.unequal_difficulty)."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "There is no universal cutoff: how much reliability is enough depends on the use (group comparison or an individual decision), the construct and the population. Reliability is not validity, and a high coefficient does not show that the items are unidimensional."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "coding",
+        "heading": "Coding",
+        "text": "Items must be explicitly scored 0/1; anything else is refused (r07.kr.non_binary)."
+      },
+      {
+        "id": "convention",
+        "heading": "Variance convention",
+        "text": "KR-20 uses n - 1 variances for items and total (identical to raw alpha); KR-21 uses the total's mean M and population variance as originally defined. The warning threshold on the spread of the item proportions is descriptive and configurable."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "kr21",
+        "heading": "Why KR-21 is lower",
+        "text": "KR-21 replaces sum p_j(1 - p_j) by its value under equal difficulty, which is the maximum for a given mean; with unequal p_j it understates reliability. It is not a relabelled alpha."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "p_j proportion correct, total X with mean M and population variance sigma_X^2."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "KR-20 = raw alpha of 0/1 items."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "KR-20 = k/(k-1)(1 - sum s_j^2 / s_X^2); KR-21 = k/(k-1)(1 - M(k - M)/(k sigma_X^2))."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Ten students, five questions (proportions correct from {{p_lowest}} to {{p_highest}}): KR-20 = {{kr20}} (= alpha {{alpha}}), KR-21 = {{kr21}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "10 synthetic students x 5 questions scored 0/1.",
+    "r_check": "K <- cbind(c(1,1,1,0,1,1,0,1,1,0), c(1,0,1,0,1,1,0,1,0,0), c(1,1,1,1,1,0,0,1,1,1),\n  c(0,0,1,0,1,1,0,1,0,0), c(1,0,1,0,0,1,0,1,1,0))\nk <- 5; t <- rowSums(K); M <- mean(t); s2 <- mean((t - M)^2)\nkr20 <- k / (k - 1) * (1 - sum(apply(K, 2, var)) / var(t))\nc(kr20 = kr20, kr21 = k / (k - 1) * (1 - M * (k - M) / (k * s2)), alpha = kr20,\n  p_lowest = min(colMeans(K)), p_highest = max(colMeans(K)))",
+    "values": {
+      "kr20": 0.7698961937716263,
+      "kr21": 0.7231833910034602,
+      "alpha": 0.7698961937716263,
+      "p_lowest": 0.4,
+      "p_highest": 0.8
+    },
+    "kinds": {
+      "p_lowest": "probability",
+      "p_highest": "probability"
+    },
+    "text": "KR-20 {{kr20}}, KR-21 {{kr21}}."
+  },
+  "assumptions": [
+    "Items explicitly scored 0/1",
+    "KR-21: equal item difficulty"
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.R06",
+      "when": "Latent-response (tetrachoric) reliability of binary items."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Report KR-21 as a better alpha.",
+      "right": "Report KR-20 (= alpha); KR-21 is a restrictive approximation.",
+      "why": "KR-21 assumes equal difficulty."
+    }
+  ],
+  "limitations": [
+    "KR-21 has no interval"
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": "rel_kr"
+  },
+  "examples": [
+    "ex.R07"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.R07.numeric",
+    "exr.R07.kr21"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "0/1 scoring rule",
+      "KR-20; KR-21 only with its equal-difficulty assumption"
+    ],
+    "examples": {
+      "apa7": "KR-20 was {{kr20}} (KR-21, which assumes equal item difficulty, was {{kr21}}).",
+      "clinical": "Internal consistency of the 0/1 items: KR-20 {{kr20}} (KR-21 {{kr21}}, assumes equal difficulty).",
+      "general": "KR-20 = {{kr20}}; KR-21 = {{kr21}} (restrictive)."
+    },
+    "not_to_write": [
+      "'KR-21 shows the test is reliable.'"
+    ]
+  },
+  "valid_cases": [
+    "A knowledge quiz scored right / wrong"
+  ],
+  "invalid_cases": [
+    "Items scored 1-5 (refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.R07]",
+    "tests/test_v160_rel_alpha.py::test_R07_kr20_equals_alpha_kr21_restrictive_warned",
+    "tests/test_v160_rel_teach.py::test_T03_rel_numeric_examples_match_independent_numpy"
+  ],
+  "references": [
+    "kuder_richardson_1937",
+    "feldt_1965",
+    "cronbach_1951"
+  ],
+  "reviewed": "2026-12-14",
+  "notes": null
+}

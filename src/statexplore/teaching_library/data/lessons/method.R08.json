@@ -1,0 +1,210 @@
+{
+  "id": "method.R08",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Reliability intervals and same-sample scale comparisons",
+  "summary": "How StatExplore attaches uncertainty to reliability coefficients (respondent / cluster bootstrap BCa with a recorded seed and stored resamples, or Feldt) and compares two scale versions on identical respondents.",
+  "matrix_ids": [
+    "R08"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:rel_compare",
+    "registry:rel_compare?coefficient=alpha",
+    "registry:rel_compare?coefficient=omega_total",
+    "registry:rel_compare?sample_rule=same_sample",
+    "registry:rel_compare?sample_rule=each_own",
+    "registry:rel_compare?ordinal_as_interval=true",
+    "registry:rel_compare?ordinal_as_interval=false",
+    "registry:rel_compare?ci=bca",
+    "registry:rel_compare?ci=percentile",
+    "registry:rel_compare?ci=none",
+    "registry:rel_compare?ci=wald"
+  ],
+  "options": {
+    "registry:rel_compare?coefficient=alpha": "Compare raw alpha of the two versions.",
+    "registry:rel_compare?coefficient=omega_total": "Compare omega total (observed denominator, one-factor ML) of the two versions.",
+    "registry:rel_compare?sample_rule=same_sample": "Both versions are computed on identical respondents (complete on every item of either version); the bootstrap resamples them jointly (paired).",
+    "registry:rel_compare?sample_rule=each_own": "Refused (r08.compare.different_samples) as a paired comparison: coefficients on different respondents are only a descriptive, labelled changed-sample comparison.",
+    "registry:rel_compare?ordinal_as_interval=true": "You confirm that the ordinal / binary category codes are used as interval scores.",
+    "registry:rel_compare?ordinal_as_interval=false": "Without confirmation, ordinal or binary items are refused (r02.omega.ordinal_unconfirmed); use ordinal reliability instead.",
+    "registry:rel_compare?ci=bca": "Respondent bootstrap (B resamples of whole response vectors, seed recorded, index matrix stored by SHA-256) with the bias-corrected and accelerated (BCa) interval; jackknife acceleration on the same sample. More than 5 % invalid replicates withholds the interval (r08.ci.unstable_bootstrap). With a declared cluster variable whole clusters are resampled.",
+    "registry:rel_compare?ci=percentile": "Respondent bootstrap percentile interval (quantile type 7 of the valid replicates); same resamples and invalid-replicate rule as BCa.",
+    "registry:rel_compare?ci=none": "No interval: only the point estimate is reported.",
+    "registry:rel_compare?ci=wald": "Refused (r08.ci.unverified_method): a generic Wald interval is not verified for this coefficient."
+  },
+  "synonyms": [
+    "bootstrap interval",
+    "BCa",
+    "Feldt interval",
+    "compare scale versions",
+    "paired bootstrap",
+    "reliability difference"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability",
+      "describe"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal",
+      "binary"
+    ],
+    "design": [
+      "one_sample"
+    ],
+    "family": "Measurement"
+  },
+  "facts": {
+    "estimand": "Difference of a reliability coefficient (raw alpha or omega total) between two item sets on identical respondents; intervals for single coefficients as declared per route.",
+    "null": "not applicable: no test; the interval describes the difference.",
+    "statistic": "not applicable.",
+    "interval": "Paired respondent (or cluster) bootstrap BCa / percentile with stored resamples; Wald refused."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Does the long or the short version of a scale have higher reliability, in the SAME people? And how precise is a reliability estimate?"
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The difference A - B and its bootstrap interval come from the same resampled respondents for both versions."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Coefficients from different samples are not a paired comparison (refused: r08.compare.different_samples). There is no universal cutoff: how much reliability is enough depends on the use (group comparison or an individual decision), the construct and the population. Reliability is not validity, and a high coefficient does not show that the items are unidimensional."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "bootstrap",
+        "heading": "Bootstrap",
+        "text": "B resamples (default 2000) of whole respondents (or clusters) from one L'Ecuyer-CMRG stream started by the recorded seed; the index matrix is stored by SHA-256 and the replicate values are kept. Invalid replicates are counted, never redrawn, and excluded; more than 5 % invalid withholds the interval (r08.ci.unstable_bootstrap)."
+      },
+      {
+        "id": "bca",
+        "heading": "BCa",
+        "text": "Bias correction z0 = qnorm(share of replicates below the estimate); acceleration from the leave-one-out jackknife on the same sample; endpoints are type-7 quantiles at the adjusted levels."
+      },
+      {
+        "id": "feldt",
+        "heading": "Feldt",
+        "text": "An analytic F interval for raw alpha / KR-20 under tau-equivalence and normal errors."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "clusters",
+        "heading": "Clustered respondents",
+        "text": "With a declared cluster variable whole clusters are resampled and the jackknife leaves out one cluster at a time."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "theta_hat estimate, theta*_b replicates, theta_(i) jackknife values, a = sum d^3 / (6 (sum d^2)^1.5) with d = mean(theta_(.)) - theta_(i)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Delta = theta(A) - theta(B) on identical respondents."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "BCa levels alpha_1,2 = Phi(z0 + (z0 + z_q)/(1 - a(z0 + z_q))); Feldt [1 - (1 - alpha_hat) F_{0.975}, 1 - (1 - alpha_hat) F_{0.025}] with df n - 1 and (n - 1)(k - 1)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "On the same 10 respondents, version A (4 items) alpha {{alpha_a}} and version B (items 1-3) alpha {{alpha_b}}: difference {{diff}}. The Feldt 95% interval for version A is {{feldt_low}} to {{feldt_high}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "10 synthetic respondents x 4 items scored 1-5 (a short nursing workload scale), all positively keyed.",
+    "r_check": "d <- data.frame(i1 = c(4, 3, 5, 2, 4, 3, 5, 2, 4, 3), i2 = c(4, 2, 5, 2, 3, 3, 4, 1, 5, 2),\n  i3 = c(3, 3, 4, 1, 4, 2, 5, 2, 4, 3), i4 = c(5, 3, 4, 2, 3, 4, 4, 1, 3, 3))\nal <- function(X) { k <- ncol(X); k / (k - 1) * (1 - sum(apply(X, 2, var)) / var(rowSums(X))) }\na <- al(d); b <- al(d[, 1:3])\nc(alpha_a = a, alpha_b = b, diff = a - b, feldt_low = 1 - (1 - a) * qf(0.975, 9, 27),\n  feldt_high = 1 - (1 - a) * qf(0.025, 9, 27))",
+    "values": {
+      "alpha_a": 0.9085328422344997,
+      "alpha_b": 0.9193083573487031,
+      "diff": -0.010775515114203382,
+      "feldt_low": 0.7593631168812166,
+      "feldt_high": 0.9744822498244566
+    },
+    "text": "Difference {{diff}}."
+  },
+  "assumptions": [
+    "Identical respondents for both versions",
+    "Independent respondents or declared clusters"
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.R01",
+      "when": "Intervals for alpha itself."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The short form is less reliable because its alpha in study 2 was lower than the long form's in study 1.",
+      "right": "Compare on identical respondents (paired bootstrap).",
+      "why": "Samples differ in composition."
+    }
+  ],
+  "limitations": [
+    "Different-sample comparisons are descriptive only"
+  ],
+  "inputs": [],
+  "outputs": [],
+  "code": {
+    "method_id": "rel_compare"
+  },
+  "examples": [
+    "ex.R08"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.R08.paired"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Both coefficients, the difference and its interval method (B, seed)",
+      "Same-sample statement"
+    ],
+    "examples": {
+      "apa7": "On identical respondents, alpha was {{alpha_a}} for the long and {{alpha_b}} for the short version (difference {{diff}}).",
+      "clinical": "Same patients: long form alpha {{alpha_a}}, short form {{alpha_b}}, difference {{diff}}.",
+      "general": "Paired comparison: alpha(A) {{alpha_a}}, alpha(B) {{alpha_b}}, A - B = {{diff}}."
+    },
+    "not_to_write": [
+      "'Version B is more reliable' from coefficients of different samples."
+    ]
+  },
+  "valid_cases": [
+    "Long vs short form on the same sample"
+  ],
+  "invalid_cases": [
+    "Comparing coefficients from two different studies as paired (refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.R08]",
+    "tests/test_v160_rel_alpha.py::test_R08_compare_same_sample_paired_bootfix",
+    "tests/test_v160_rel_alpha.py::test_R08_alpha_bca_bootfix_on_pinned_index",
+    "tests/test_v160_rel_teach.py::test_T03_rel_numeric_examples_match_independent_numpy"
+  ],
+  "references": [
+    "efron_1987",
+    "efron_tibshirani_1993",
+    "feldt_1965",
+    "kelley_pornprasertmanit_2016"
+  ],
+  "reviewed": "2026-12-14",
+  "notes": null
+}
