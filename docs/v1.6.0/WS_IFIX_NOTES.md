@@ -171,3 +171,47 @@ test_v150_docs.py, test_v150_rcode_static.py, test_v160_agree.py, test_v160_efa_
   solution's own rows.
 - Proposed kit / PF: PF127 registry as a PF v0.18.0 campaign; MC-A08-MOVER raw evidence into PF110; kit GUI case
   "Save factor scores as variables" (confirmation + lineage) and "Agreement: repeated BA with MOVER interval".
+
+## Round 2 (2026-12-15, after the merges of F long, H power and ifix; dev/v160 09a7bc5 merged fast-forward)
+
+Broad merged-tree run `E:\sx_v160_work\logs\merge2.txt`: 8 failed / 2841 passed. Fixes (commit 6e119a1):
+1. **Roster** (`gen/roster_b.py`, workstream `INT`, appended, prefix byte-identical): +16 ids of F (`l06.wb.inconsistent`,
+   `l06.wb.conditional`, `l07.time.undeclared`, `l08.resid.*` (4), `l08.df.unavailable`, `l08.nonlinear.reml_unverified`,
+   `l08.option.unsupported`) and H (`p01.known_cov_family`, `p03.capacity_exceeded`, `p06.excess_failures`,
+   `p06.partial_result`, `p06.resume_mismatch`, `p06.too_many_processes`); 670 rows; CONTRACTS / WS_BIND_NOTES counts.
+   **Lesson routing:** `render._mixed_longitudinal_routes` for Longitudinal Growth & Covariance workspace results
+   (component first: wb / Mundlak -> method.L06, growth form -> L07, residual structure / nonlinear -> L08, then the
+   structured family routes); Analysis Builder `mixed_longitudinal` results already reached L07 / L08. Power results are
+   not stored project results and have no typed kind (WS_POWER_NOTES 4), so no result routing is needed.
+   Tests: `test_v160_ifix_registry.py::test_INT_every_declared_refusal_id_is_a_roster_row`,
+   `::test_INT_every_new_kind_reaches_its_lesson`, `::test_INT_mixed_longitudinal_workspace_routes_by_component[*]`.
+2. **PF127 registry:** datasets ds.typing_wb, ds.hip_mobility, ds.bp_visits (F) and ds.pilot_wards, ds.pilot_scale (H);
+   references PF127_long_teaching (key_map ex.L06-08 -> app ids ex.W06-08, documented in that fixture) and
+   PF127_power_teaching (ex.SP01 / SP04). Fresh `Rscript --vanilla` reruns of both references reproduced the committed
+   outputs byte for byte (registry README).
+3. `tests/test_v160_power_teach.py::test_T03_glossary_terms_and_library_files_registered`: the 7 power terms are looked
+   up by name (present once, contiguous, in order; their `see` lessons checked) instead of "the last 7 entries".
+4. `tests/test_v150_docs.py::test_T02_docs_method_coverage_has_every_matrix_row_and_the_live_code_status` (v1.5.0
+   records): **root cause fixed, not bound.** H's education routes cited the v1.6.0 requirement ids P01-P06 as
+   `method_ids`, which in the v1.5 coverage matrix (06) are different methods (P01 = one-sample t power), so the
+   published v1.5 status of P01 saw an ILLUSTRATIVE_TEMPLATE route. The power routes now cite `v1.6:P01` ...
+   (`export/edu_code_routes/power.py`); `tests/test_v160_power_educode.py` line 66 updated accordingly; new guard
+   `test_v160_ifix_registry.py::test_INT_v160_edu_routes_do_not_reuse_v15_coverage_method_ids`. No other extension route
+   reuses a v1.5 coverage id.
+5. **EXT-A4-08 supersession (INT-160-02 pattern):** `tests/test_a5_teach.py::test_EXT_A4_08_every_level_and_style_renders_
+   for_every_analysis_kind` keeps its slot inventory as the historical check of the inherited (non-extension) keys;
+   replacement `tests/test_v160_ifix_report.py::test_EXT_A4_08_v160_every_level_and_style_renders_for_every_v160_kind[*]`
+   runs EVERY v1.6.0 key (23, none excluded) through its production route on its PF127 worked example and requires every
+   level x style with all report sections non-empty and no None / nan (24 passed).
+Also: `unsupported.advanced_multilevel` (status generic: every topic now available, L02 / L04 / L06 / P01 / P06) and
+`method.C48` (L06, P01 / P06 added) updated within the same unpublished v1.6.0 revision (version stays 2); SIM16 (long)
+and SIM17 (power) filled in the EXTENDING.md allocation table and the uniqueness test now requires every hooked SIM id
+to be in the table and vice versa; `gen/xwalk.py` / `gen/pkgs.py` read and write relative to the worktree (regenerated
+byte-identical).
+
+**Round 2 result:** `E:\sx_v160_work\runifix2.bat` (= `runmerge2.bat` with this worktree's paths +
+`test_v160_ifix_report.py`) on 6e119a1: **2891 passed, 8 skipped, 0 failed** in 26:25 (`logs\ifix_run2.txt`, JUnit
+`ifix_run2.xml`: 2899 tests, 0 failures, 0 errors). Skips are the same 8 declared ones as round 1. Red: `logs\merge2.txt`
+(8 failed). Remaining for the next round: workstreams G (med), I (mi), V (amd) - their ids, datasets / examples and
+kinds will need the same registry / routing / EXT-A4-08 coverage (the tests fail closed when a new key, id or dataset is
+not registered).
