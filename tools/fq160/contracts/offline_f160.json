@@ -1,0 +1,197 @@
+{
+  "contract": "offline_f160",
+  "version": "1.0.0-F160.0",
+  "status": "PREDECLARED_UNBOUND",
+  "decision": "OWN-160-02 (2026-12-14): temporary Windows Firewall outbound-block rules for ONLY the portable StatExplore.exe and its bundled R / child executables, positive network control, effective firewall state record, one admin prompt, rules removed afterwards",
+  "protocol": "docs/v1.6.0/binding/PERF_OFFLINE_PROTOCOL.md Part B (pre-registered 2026-12-14); 11_Final_Qualification_and_Publication_Protocol.md Offline",
+  "derived_from": "F151 runner 1.0.0-F151.0: f151_offline.py, offline/SX151_Offline_Firewall.ps1, Run_Offline_F151.cmd, contracts/offline_f151.json (6 programs; extended to every bundled executable)",
+  "binding_rule": "Every value starting with @@UNBOUND is a placeholder; f160_offline.py round refuses (UNBOUND_PLACEHOLDER, BLOCKED) while any remains outside keys named reference_*. Bind from the frozen candidate: programs = `f160_offline.py inventory --portable <extracted candidate>` verbatim; hashes computed from the artifacts, never copied from a log; ps1_sha256 = SHA-256 of offline/SX160_Offline_Firewall.ps1 as sealed.",
+  "candidate": {
+    "version": "@@UNBOUND: 1.6.0 candidate version",
+    "build": "@@UNBOUND: full build commit (40 hex)",
+    "exe_sha256": "@@UNBOUND: SHA-256 of StatExplore.exe in the frozen portable",
+    "portable_zip_sha256": "@@UNBOUND: SHA-256 of the frozen portable ZIP",
+    "acceptance_fixtures_zip_sha256": "@@UNBOUND: SHA-256 of the SX-ACC-1.6.0-1 acceptance kit ZIP"
+  },
+  "ps1_sha256": "@@UNBOUND: SHA-256 of offline/SX160_Offline_Firewall.ps1",
+  "rule_prefix": "SX160-OFFLINE-",
+  "rule_name": "SX160-OFFLINE-<YYYYMMDD_HHMMSS_8hex>-<n>, n = 1..len(programs) in contract order",
+  "rule_scope": "New-NetFirewallRule -Direction Outbound -Action Block -Program <exact path> -Profile Any -Enabled True; no port / address / protocol / ICMP / interface type / interface alias / service / package / user / machine / IPsec narrowing; verified in -PolicyStore ActiveStore with every filter",
+  "programs": "@@UNBOUND: the exact disk inventory (every *.exe and *.com under the portable, relative, '/', ordinal-sorted) of the frozen candidate",
+  "programs_rule": "Inventory from disk at round start (Python and, independently, the elevated PowerShell stage) must EQUAL this list, case-sensitive; any difference refuses the round (INVENTORY_MISMATCH, BLOCKED, no rule created).",
+  "reference_programs_v151": [
+    "R/Tcl/bin/tclsh86.exe",
+    "R/Tcl/bin/wish86.exe",
+    "R/bin/R.exe",
+    "R/bin/Rscript.exe",
+    "R/bin/x64/R.exe",
+    "R/bin/x64/RSetReg.exe",
+    "R/bin/x64/Rcmd.exe",
+    "R/bin/x64/Rfe.exe",
+    "R/bin/x64/Rgui.exe",
+    "R/bin/x64/Rscript.exe",
+    "R/bin/x64/Rterm.exe",
+    "R/bin/x64/open.exe",
+    "StatExplore.exe",
+    "rlib/processx/bin/x64/interrupt.exe",
+    "rlib/processx/bin/x64/px.exe",
+    "rlib/processx/bin/x64/sock.exe",
+    "rlib/processx/bin/x64/supervisor.exe",
+    "rlib/ps/bin/x64/interrupt.exe",
+    "rlib/ps/bin/x64/px.exe"
+  ],
+  "reference_programs_v151_note": "Found on disk 2026-12-15 in the official v1.5.1 portable (19 files). Differs from the protocol Part B informal expectation by R/Tcl/bin/tclsh86.exe and R/Tcl/bin/wish86.exe (bundled Tcl/Tk of R); the inventory-from-disk rule covers them. No executable under _internal/. GLMMadaptive (v1.6) is pure R and adds none.",
+  "elevation": "ONE elevated powershell.exe started by f160_offline.py with Start-Process -Verb RunAs -Wait (one UAC prompt) from a normal console; if the console is already elevated the same script runs directly. Declined / not elevated => BLOCKED (NOT_ELEVATED), never PASS.",
+  "known_limitation": "The workload is started from the elevated stage (as in F151). Program-path firewall rules apply regardless of the process integrity level; recorded in every session.",
+  "probe": {
+    "host": "cloud.r-project.org",
+    "port": 443,
+    "timeout_s": 10,
+    "rscript_rel": "R/bin/x64/Rscript.exe",
+    "script": "5-line R probe (f160_offline.probe_r_source): socketConnection(host, 443, timeout = 10), hold 2.5 s, print SXPROBE|host|port|CONNECTED or ERROR: <message>|seconds; exit 0 / 1",
+    "control": "the runner's own python.exe: socket.create_connection((host, 443), 10) (not blocked)",
+    "steps": {
+      "1": "before any rule (monitor running): bundled probe CONNECTED, else BLOCKED (CONTROL1_HOST_OFFLINE)",
+      "2": "rules active and verified: bundled probe ERROR (R ran and reported a connection error; INVALID = R did not run is NOT accepted) AND control CONNECTED; else the workload is not run (CONTROL_FAILED)",
+      "3": "after verified removal: bundled probe CONNECTED (restoration), else CONTROL_FAILED"
+    }
+  },
+  "state_record": {
+    "captures": [
+      "before (after control 1, before the first rule)",
+      "during (rules verified)",
+      "after (rules removed)"
+    ],
+    "commands": [
+      "Get-NetFirewallProfile -PolicyStore PersistentStore and ActiveStore (Enabled, DefaultInbound/OutboundAction, AllowLocalFirewallRules, ... 18 fields)",
+      "Get-NetConnectionProfile (InterfaceAlias, NetworkCategory, IPv4/IPv6Connectivity; network name not recorded)",
+      "netsh advfirewall show allprofiles",
+      "Get-NetFirewallRule -PolicyStore PersistentStore and ActiveStore: every rule (Name, DisplayName, Group, Direction, Action, Enabled, Profile, EdgeTraversalPolicy)",
+      "netstat -ano"
+    ],
+    "unchanged_rule": "rules_before_PersistentStore == rules_after_PersistentStore (parsed JSON equality); profiles before == after in both stores; netsh text before == after; the DURING persistent snapshot adds exactly the created names. ActiveStore rule snapshots are recorded (dynamic service rules may change) and must contain no SX160 name after removal."
+  },
+  "monitor": {
+    "interval_ms": 1000,
+    "max_sample_gap_s": 30,
+    "scope": "every process whose image path is under the extracted portable (Get-Process Path), Get-NetTCPConnection + Get-NetUDPEndpoint by OwningProcess; phases PRE / BLOCKED / POST from the stage's phase file",
+    "classes": {
+      "loopback": "127.x / ::1 / unspecified",
+      "LISTEN": "listening socket",
+      "EXTERNAL_CONNECTED": "Established / CloseWait / FinWait1 / FinWait2 / Closing / LastAck to a non-loopback address = a successful connection",
+      "EXTERNAL_ATTEMPT": "SynSent",
+      "EXTERNAL_OTHER": "other TCP state",
+      "UDP_BOUND": "UDP endpoint on a non-loopback address"
+    },
+    "fail_rule": "any EXTERNAL_CONNECTED row in the BLOCKED phase => MONITOR_CONNECTION; no END row, an unreadable monitored-name process, no BLOCKED sample covering workload start..end, or a sample gap > max_sample_gap_s => MONITOR_INVALID",
+    "status": "supplementary evidence only; a socket monitor alone is never a PASS (11 Offline)"
+  },
+  "gui_launch_observe_s": 20,
+  "timeouts_s": {
+    "selftest_full": 3600,
+    "kit_subset": 10800
+  },
+  "workload_steps": [
+    "selftest_full",
+    "gui_launch",
+    "kit_subset"
+  ],
+  "kit": {
+    "id": "@@UNBOUND: SX-ACC-1.6.0-1 (kit contract id and version)",
+    "kit_dir": "@@UNBOUND: folder of the extracted acceptance kit (e.g. StatExplore-1.6.0-Acceptance-Kit)",
+    "inherited_subset": "D,I,A5,B1,F1,C15,P15,R15,T15,M15,G15",
+    "v160_cases": {
+      "reliability": "@@UNBOUND: case id(s) for reliability (alpha / omega)",
+      "agreement": "@@UNBOUND: case id(s) for agreement (kappa / ICC)",
+      "efa": "@@UNBOUND: case id(s) for EFA",
+      "crossed_lmm": "@@UNBOUND: case id(s) for the crossed LMM",
+      "nb2_glmm": "@@UNBOUND: case id(s) for the NB2 GLMM (GLMMadaptive)",
+      "simulation_power_cancel": "@@UNBOUND: case id(s) for simulation power including Cancel",
+      "mi_2level": "@@UNBOUND: case id(s) for two-level multiple imputation",
+      "edu_code_copy_export": "@@UNBOUND: case id(s) for education code copy / export",
+      "viz_plot_export": "@@UNBOUND: case id(s) for Visualization Studio plot export",
+      "project_save_reopen_replay": "@@UNBOUND: case id(s) for project save / reopen and replay"
+    },
+    "command": [
+      "--acceptance",
+      "--fixtures",
+      "{kit}/fixtures",
+      "--out",
+      "{out}",
+      "--only",
+      "{cases}",
+      "--expect-build",
+      "{build12}",
+      "--expect-sha256",
+      "{exe_sha256}"
+    ],
+    "command_note": "inherited F151 kit invocation; re-check against the SX-ACC-1.6.0-1 kit CLI at binding",
+    "qt_platform": "offscreen",
+    "qt_platform_note": "inherited F151 (offscreen kit subset); set to 'real' at binding if a bound v1.6 case needs the real display / native dialogs",
+    "results_glob": "StatExplore_*_Acceptance_Results_*.zip",
+    "pass": "exit 0, exactly one results ZIP whose SHA256SUMS manifest verifies, verdict.overall == PASS, verdict.requested == inherited_subset + all v160_cases ids"
+  },
+  "workflow_coverage": {
+    "start": [
+      "selftest_full",
+      "gui_launch"
+    ],
+    "import": [
+      "selftest_full",
+      "kit:I"
+    ],
+    "model": [
+      "selftest_full",
+      "kit:crossed_lmm",
+      "kit:efa",
+      "kit:reliability",
+      "kit:agreement"
+    ],
+    "multiple_imputation": [
+      "kit:mi_2level"
+    ],
+    "education_copy_export": [
+      "kit:edu_code_copy_export"
+    ],
+    "plotting": [
+      "selftest_full",
+      "kit:viz_plot_export"
+    ],
+    "save_reopen": [
+      "selftest_full",
+      "kit:project_save_reopen_replay"
+    ],
+    "cancellation": [
+      "kit:simulation_power_cancel",
+      "kit:B1"
+    ],
+    "replay": [
+      "kit:project_save_reopen_replay"
+    ],
+    "new_dependency_glmmadaptive_fit": [
+      "kit:nb2_glmm"
+    ]
+  },
+  "workflow_coverage_note": "11 Offline items -> steps. selftest_full = the app's --selftest --full (CSV import, one real analysis per workspace incl. lme4 / nlme / mmrm / glmer / clmm / geepack / survey / MASS NB2, exports incl. PDF); its exact content is re-read from the candidate's statexplore/__main__.py at binding. gui_launch = real-display start, alive 20 s. Items reached ONLY through kit cases: multiple imputation, education copy/export, cancellation, replay and the GLMMadaptive fit (new dependency). Each item passes only if every listed step / kit run passed.",
+  "evidence": [
+    "session.json",
+    "contract_used.json",
+    "inventory.json",
+    "offline_firewall.json",
+    "probe_step{1,2,3}.json + .R + _console.log",
+    "state_{before,during,after}.json",
+    "rules_{before,during,after}_{PersistentStore,ActiveStore}.json",
+    "profiles_{before,during,after}_{PersistentStore,ActiveStore}.json",
+    "connection_profile_{before,during,after}.json",
+    "netsh_allprofiles_{before,during,after}.txt",
+    "netstat_{before,during,after}.txt",
+    "netmon.csv",
+    "phase.txt",
+    "offline_workload.json",
+    "selftest.log / selftest.txt",
+    "kit.log + kit/ results ZIP",
+    "workload_console.log",
+    "SHA256SUMS.txt; packaged as Results/SX_F160_OFFLINE_<stamp>.zip and re-verified"
+  ],
+  "pass_rule": "PASS only when f160_offline.verify_evidence() finds no failure: elevated; disk inventory (Python and PowerShell) == programs; exactly one rule per program named SX160-OFFLINE-<stamp>-<n>, present in the ActiveStore as an enabled outbound block of the exact program path with no narrowing; no other SX160 rule; control 1 CONNECTED before the rules, control 2 bundled ERROR + control CONNECTED, control 3 CONNECTED after removal; events in order; workload exit 0 with every step passed, kit cases == contract, every workflow item covered, no surviving process; monitor covers the blocked window with no EXTERNAL_CONNECTED row while blocked; every created name absent from both stores; unrelated rules / profiles / netsh unchanged. BLOCKED (never PASS) when the round could not run (not elevated / declined, unbound contract, inventory mismatch, stale rules, control 1 offline, monitor not started) and no rule was created; FAIL otherwise."
+}
