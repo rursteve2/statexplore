@@ -202,3 +202,24 @@ def test_L12_cluster_deletion_influence_vs_independent_refits(r_session, tmp_pat
         r = inf[inf.cluster == lev].iloc[0]
         assert r.status in ("ok", "warning") and abs(r.cooks_distance - cd) <= 1e-3 * max(1, cd)
     assert "never dropped" in next(t for t in res.tables if t.name == "Cluster-deletion influence").notes
+
+
+def test_L12_plot_data_trajectory_and_caterpillar(r_session, tmp_path):
+    """Figures are verified through their underlying data: trajectory curves (fixed-only exp(x'b + log e), marginal =
+    lognormal mean exp(x'b + log e + s2/2), closed form) and caterpillar intervals (mode +/- 1.96 conditional SD)."""
+    ds, d = load(tmp_path, "PF114_glmm", "pois_ri")
+    m, res = fit(r_session, ds, "y ~ x + (1 | g) + offset(log(e))", MS.StructOptions(trajectory_x="x"),
+                 family="poisson", approximation="laplace", **GL)
+    assert len(res.plots) == 3, res.messages
+    fv = res.values["fit"]
+    b = np.array([fv["beta"][k] for k in fv["beta_names"]])
+    s2u = np.array(fv["G"][0]["matrix"], float)[0, 0]
+    tr = fv["plot_data"]["trajectory"]
+    x = np.array(tr["x"])
+    assert x[0] == pytest.approx(d.x.min()) and x[-1] == pytest.approx(d.x.max()) and len(x) == 41
+    assert np.allclose(tr["fixed_only"], np.exp(b[0] + b[1] * x), rtol=1e-12)           # exposure 1: log(1) = 0
+    assert np.allclose(tr["marginal"], np.exp(b[0] + b[1] * x + s2u / 2), rtol=1e-9)
+    cp = pd.DataFrame(fv["plot_data"]["caterpillar"])
+    re = pd.DataFrame(fv["ranef"])
+    assert set(cp.block_id) == {"re:g:1"} and len(cp) == len(re) == 40
+    assert np.allclose(np.sort(cp.hi - cp.lo), np.sort(2 * 1.96 * re.cond_sd), rtol=1e-12)

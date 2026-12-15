@@ -69,6 +69,9 @@ class StructOptions:
     vpc: bool = False
     vpc_at: list[dict[str, Any]] = field(default_factory=list)
     interval_label: str = "fixed"          # "fixed" (plug-in, labelled) | "full" -> refused
+    plots: bool = True                      # caterpillar / residual / trajectory PNGs (optional, never fatal)
+    trajectory_x: str | None = None         # numeric fixed predictor for the trajectory view (L12.plot.trajectory)
+    plot_paths: list[str] = field(default_factory=list)   # filled by run()
     contrasts: list[dict[str, Any]] = field(default_factory=list)  # L09: {"label", "weights": {column id: w}}
 
 
@@ -347,6 +350,8 @@ def build_script(ds: Dataset, m: MB.StructuredModel, des: MB.Design, o: StructOp
         L += _diag_lines(ds, m, eng, o)
     if o.influence:
         L += _influence_lines(m, eng, o)
+    if o.plots and o.plot_paths:
+        L += _plot_lines(ds, m, o)
     L += _recommend_lines(m, eng)
     return STRUCT_R + "sx_main <- function() {\n  " + "\n  ".join("\n".join(L).split("\n")) + "\n}\nsx_result <- sx_main()\n"
 
@@ -691,7 +696,8 @@ def _recommend_lines(m: MB.StructuredModel, eng: str) -> list[str]:
           "suggestion = character())",
           "sx_tabs[[length(sx_tabs) + 1]] <- sx_table(\"Suggestions (not applied)\", sx_rec, notes = \"Evidence-based "
           "suggestions only: the fitted model is never refitted or replaced automatically [l12.recommend.auto_refit].\")",
-          "list(tables = sx_tabs, checks = sx_checks, n_used = nrow(sx_d), n_excluded = sx_n_excl, values = sx_vals)"]
+          "list(tables = sx_tabs, checks = sx_checks, n_used = nrow(sx_d), n_excluded = sx_n_excl, values = sx_vals, "
+          "plot_issues = I(if (exists(\"sx_plot_issues\")) sx_plot_issues else character()))"]
     return L
 
 
@@ -706,10 +712,14 @@ def run(session: Any, ds: Dataset, s: Any, opts: StructOptions | None = None) ->
     o = opts or StructOptions(conf=getattr(s, "conf", 0.95))
     ds2 = view(ds, s) if hasattr(s, "treatments") else ds
     m, des, flags = validate(ds2, s, o)
+    if o.plots:
+        o.plot_paths = [session.new_plot_path().as_posix() for _ in range(3)]
+    if o.trajectory_x is not None and (o.trajectory_x not in _fixed_vars(m) or ds2.var(o.trajectory_x).is_categorical):
+        raise StructInputError("The trajectory variable must be a numeric fixed predictor of the model.")
     body = build_script(ds2, m, des, o)
     eng = m.selected_engine()
     pk = ENGINE_PACKAGES[eng] + (["pbkrtest"] if m.inference == "kenward_roger" else []) + \
-        (["detectseparation"] if m.family == "binomial" else [])
+        (["detectseparation"] if m.family == "binomial" else []) + (["ggplot2"] if o.plots else [])
     title = f"Structured mixed model: {MB.FAMILY_TEXT[m.family]} ({m.approximation_label()})"
     inputs = {"analysis": KIND, "model": m.to_dict(), "options": o.__dict__,
               "formula": MB.formula_text(m), "filters": [f.describe() for f in ds2.filters]}
@@ -767,7 +777,17 @@ def run(session: Any, ds: Dataset, s: Any, opts: StructOptions | None = None) ->
         if "[l04.nb2.poisson_boundary]" in c:
             result.values["flags"].append(Flag("l04.nb2.poisson_boundary", c).as_dict())
     result.messages = [_rename(x, names) for x in result.messages]
-    return result, {}
+    from pathlib import Path
+
+    artifacts: dict[str, bytes] = {}
+    for pth in o.plot_paths:
+        pp = Path(pth)
+        if pp.is_file():
+            artifacts[f"plots/{pp.name}"] = pp.read_bytes()
+            result.plots.append(f"plots/{pp.name}")
+    for note in _as_list(raw.get("plot_issues")):
+        result.messages.append(f"Plot note: {note}")
+    return result, artifacts
 
 
 def recommendation_action(action: str) -> None:
@@ -1071,3 +1091,74 @@ def typed_kinds() -> dict:
     from ..core.typed_result import TypedKind
 
     return {KIND: TypedKind(typed_body, {"estimand": ("quantity",)})}
+
+
+def _plot_lines(ds: Dataset, m: MB.StructuredModel, o: StructOptions) -> list[str]:
+    """Optional figures from the SAME fit (never fatal): caterpillar of the random-effect modes +/- 1.96 conditional
+    SD per block id; Pearson / conditional residuals vs fitted; trajectories (individual observed traces for the
+    first 8 groups of block 1, the fixed-only curve and, for nonlinear links, the marginal curve over the observed
+    range of `trajectory_x`, other numeric predictors at their analysed mean, factors at the reference level).
+    The plotted data are stored in values (plot_data) so they can be verified without the images."""
+    a = _a(ds)
+    p1, p2, p3 = o.plot_paths
+    L = ["sx_plot_issues <- character()", "sx_pd <- list()",
+         "tryCatch({",
+         "  if (!is.null(sx_re)) { cp <- sx_re; cp$block_id <- sx_blocks$id[cp$block]",
+         "    cp$lo <- cp$mode - 1.96 * cp$cond_sd; cp$hi <- cp$mode + 1.96 * cp$cond_sd",
+         "    cp$level <- stats::reorder(paste(cp$block_id, cp$level), cp$mode)",
+         "    g <- ggplot2::ggplot(cp, ggplot2::aes(x = mode, y = level)) + ggplot2::geom_point(size = 0.8) +",
+         "      ggplot2::geom_errorbarh(ggplot2::aes(xmin = lo, xmax = hi), height = 0) +",
+         "      ggplot2::facet_wrap(~ block_id + effect, scales = \"free\") + ggplot2::geom_vline(xintercept = 0, linetype = 2) +",
+         "      ggplot2::labs(x = \"conditional mode (link scale) +/- 1.96 conditional SD\", y = NULL,",
+         "        title = \"Random-effect modes by block\") + ggplot2::theme_bw() +",
+         "      ggplot2::theme(axis.text.y = ggplot2::element_blank())",
+         f"    ggplot2::ggsave({r_str(p1)}, g, width = 7, height = 5, dpi = 110)",
+         "    sx_pd$caterpillar <- list(block_id = cp$block_id, level = as.character(cp$level), effect = cp$effect,",
+         "      mode = cp$mode, lo = cp$lo, hi = cp$hi) }",
+         "  if (exists(\"sx_pear\")) { rd <- data.frame(fitted = sx_muc, residual = sx_pear)",
+         "    g <- ggplot2::ggplot(rd, ggplot2::aes(fitted, residual)) + ggplot2::geom_point(alpha = 0.5) +",
+         "      ggplot2::geom_hline(yintercept = 0, linetype = 2) + ggplot2::theme_bw() +",
+         "      ggplot2::labs(x = \"conditional fitted mean\", y = \"Pearson residual\", title = \"Residuals vs fitted\")",
+         f"    ggplot2::ggsave({r_str(p2)}, g, width = 6, height = 4, dpi = 110) }}",
+         "}, error = function(e) sx_plot_issues <<- c(sx_plot_issues, conditionMessage(e)))"]
+    if o.trajectory_x and m.family != "ordinal":
+        tx = a(o.trajectory_x)
+        others = [v for v in _fixed_vars(m) if v != o.trajectory_x]
+        cols = [f"{tx} = sx_grid"]
+        for v in others:
+            if ds.var(v).is_categorical:
+                cols.append(f"{a(v)} = factor(levels(sx_d${a(v)})[1], levels = levels(sx_d${a(v)}))")
+            else:
+                cols.append(f"{a(v)} = mean(sx_d${a(v)})")
+        if m.offset and m.offset not in [o.trajectory_x] + others:
+            cols.append(f"{a(m.offset)} = 1")
+        ycol = "sx_d$sx_y" if (m.family == "binomial" and not m.trials) else f"sx_d${a(m.outcome)}"
+        L += ["tryCatch({",
+              f"  sx_grid <- seq(min(sx_d${tx}), max(sx_d${tx}), length.out = 41)",
+              f"  sx_tg <- data.frame({', '.join(cols)})",
+              f"  sx_ginv <- {GINV_R[m.link_]}",
+              "  Xg <- stats::model.matrix(stats::delete.response(stats::terms(sx_rhs)), sx_tg)",
+              "  bb <- sx_beta[colnames(Xg)]; bb[is.na(bb)] <- 0",
+              "  eg <- as.numeric(Xg %*% bb) + " + ("as.numeric(stats::model.offset(stats::model.frame("
+                                                     "stats::delete.response(stats::terms(sx_fixed)), sx_tg)))"
+                                                     if m.offset else "0"),
+              "  Zg <- stats::model.matrix(sx_zf[[1]], sx_tg)",
+              "  marg <- if (" + ("TRUE" if m.link_ == "identity" else "FALSE") + ") eg else "
+              f"vapply(seq_along(eg), function(i) if (ncol(Zg) <= 2) sx_marg(eg[i], Zg[i, ], sx_G[[1]], sx_ginv, {Q_MARG}) "
+              "else NA_real_, 0)",
+              "  tr <- data.frame(x = sx_grid, fixed_only = sx_ginv(eg), marginal = marg)",
+              "  gl <- utils::head(levels(sx_d$sx_g1), 8); obs <- sx_d[sx_d$sx_g1 %in% gl, ]",
+              f"  obs <- data.frame(x = obs${tx}, y = {ycol.replace('sx_d$', 'obs$')}, group = obs$sx_g1)",
+              "  g <- ggplot2::ggplot() + ggplot2::geom_line(data = obs[order(obs$group, obs$x), ],",
+              "      ggplot2::aes(x, y, group = group, colour = group), alpha = 0.6) +",
+              "    ggplot2::geom_line(data = tr, ggplot2::aes(x, fixed_only, linetype = \"fixed-only (u = 0)\"), linewidth = 1) +",
+              "    ggplot2::geom_line(data = tr, ggplot2::aes(x, marginal, linetype = \"marginal (averaged over u)\"), linewidth = 1) +",
+              "    ggplot2::scale_linetype_manual(NULL, values = c(\"fixed-only (u = 0)\" = 1, \"marginal (averaged over u)\" = 2)) +",
+              f"    ggplot2::labs(x = {r_str(ds.var(o.trajectory_x).display_name)}, y = {r_str(ds.var(m.outcome).display_name)},",
+              "      colour = sx_blocks$label[1], title = \"Observed traces (first 8 groups), fixed-only and marginal curves\") +",
+              "    ggplot2::theme_bw()",
+              f"  ggplot2::ggsave({r_str(p3)}, g, width = 7, height = 4.5, dpi = 110)",
+              "  sx_pd$trajectory <- as.list(tr)",
+              "}, error = function(e) sx_plot_issues <<- c(sx_plot_issues, conditionMessage(e)))"]
+    L.append("sx_vals$plot_data <- sx_pd")
+    return L
