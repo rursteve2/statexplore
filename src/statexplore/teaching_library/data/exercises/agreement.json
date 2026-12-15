@@ -1,0 +1,386 @@
+[
+ {
+  "id": "exr.A01.kappa_hand",
+  "type": "worked_numeric",
+  "objective": "Compute Cohen's kappa from a 2 x 2 table.",
+  "lessons": [
+   "method.A01"
+  ],
+  "prompt": "Two raters classify 50 wound photographs as infected or not infected. Both say 'infected' for 20, both say 'not infected' for 15; rater 1 says infected and rater 2 not for 5, and the reverse for 10. Compute Cohen's unweighted kappa (3 decimals).",
+  "mode": "numeric",
+  "answer": 0.4,
+  "tolerance": 0.0005,
+  "r_check": "tab <- matrix(c(20, 10, 5, 15), 2); p <- tab / sum(tab); po <- sum(diag(p))\npe <- sum(rowSums(p) * colSums(p)); (po - pe) / (1 - pe)",
+  "hint": "p_o = (20 + 15) / 50. Rater 1 says infected 25 times, rater 2 30 times: p_e = (25 x 30 + 25 x 20) / 50^2.",
+  "rationale": "p_o = 0.70 and p_e = 0.50, so kappa = (0.70 - 0.50) / (1 - 0.50) = 0.40: the raters remove 40 % of the disagreement that chance alone would leave."
+ },
+ {
+  "id": "exr.A01.prevalence",
+  "type": "interpret_coefficient",
+  "objective": "Explain a low kappa with high agreement.",
+  "lessons": [
+   "method.A01"
+  ],
+  "prompt": "Two raters agree on 95 % of 200 screening results, but almost all results are 'negative', and kappa is much lower than 0.95. Which statement is right?",
+  "mode": "choice",
+  "options": [
+   "The raters disagree badly, because kappa is low.",
+   "Chance agreement p_e is high when one category dominates, so kappa is modest; report p_o, the marginal distributions and kappa together.",
+   "Kappa cannot be low when agreement is 95 %, so it must have been computed wrongly.",
+   "Percent agreement should replace kappa because kappa is biased."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "Not quite: they agree on 95 % of results; kappa is low because chance agreement is also high.",
+   "Correct: this is the prevalence effect; the full picture needs p_o, the margins and kappa.",
+   "Kappa = (p_o - p_e) / (1 - p_e) is low whenever p_e is close to p_o, which happens with extreme prevalence.",
+   "Percent agreement ignores chance agreement; report both rather than replacing one with the other."
+  ],
+  "rationale": "With a dominant category both raters say 'negative' most of the time by habit alone, so p_e is close to p_o and kappa is small. This is a property of the estimand, not an error."
+ },
+ {
+  "id": "exr.A02.fleiss_hand",
+  "type": "worked_numeric",
+  "objective": "Compute Fleiss' kappa from its parts.",
+  "lessons": [
+   "method.A02"
+  ],
+  "prompt": "Four raters classify each of 30 subjects. The mean proportion of agreeing rating pairs per subject is P_bar = 0.72 and the pooled category proportions are 0.6 and 0.4. Compute Fleiss' kappa (3 decimals).",
+  "mode": "numeric",
+  "answer": 0.4166666667,
+  "tolerance": 0.0005,
+  "r_check": "Pbar <- 0.72; Pe <- 0.6^2 + 0.4^2; (Pbar - Pe) / (1 - Pe)",
+  "hint": "P_e = sum p_j^2; kappa = (P_bar - P_e) / (1 - P_e).",
+  "rationale": "P_e = 0.36 + 0.16 = 0.52, so kappa = (0.72 - 0.52) / 0.48 = 0.4167."
+ },
+ {
+  "id": "exr.A02.which_kappa",
+  "type": "identify_design",
+  "objective": "Choose between Fleiss' and Light's kappa.",
+  "lessons": [
+   "method.A02"
+  ],
+  "prompt": "Each of 40 patients is assessed by 2 clinicians drawn from a pool of 12; different patients have different clinicians. Which coefficient fits?",
+  "mode": "choice",
+  "options": [
+   "Light's kappa",
+   "Fleiss' kappa with m = 2 ratings per subject",
+   "Cohen's kappa treating 'first' and 'second' clinician as two fixed raters",
+   "The mean of the pairwise kappas of the 12 clinicians"
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "Light's kappa needs every rater to rate every subject; here raters differ between patients.",
+   "Correct: Fleiss' kappa needs the same number of ratings per subject, not the same raters.",
+   "'First' and 'second' are not the same two people for every patient, so Cohen's fixed-rater kappa does not describe a real pair of raters.",
+   "Most clinician pairs share no patients, so the pairwise kappas cannot be computed."
+  ],
+  "rationale": "Fleiss' kappa treats the ratings of a subject as exchangeable and needs only a fixed number of ratings per subject; Light's kappa needs fully crossed raters."
+ },
+ {
+  "id": "exr.A03.alpha_hand",
+  "type": "worked_numeric",
+  "objective": "Compute alpha from D_o and D_e.",
+  "lessons": [
+   "method.A03"
+  ],
+  "prompt": "In a coincidence matrix the observed disagreement is D_o = 0.15 and the expected disagreement is D_e = 0.60 (same distance). Compute Krippendorff's alpha (3 decimals).",
+  "mode": "numeric",
+  "answer": 0.75,
+  "tolerance": 0.0005,
+  "r_check": "Do <- 0.15; De <- 0.60; 1 - Do / De",
+  "hint": "alpha = 1 - D_o / D_e.",
+  "rationale": "alpha = 1 - 0.15 / 0.60 = 0.75: observed disagreement is a quarter of the disagreement expected between unrelated values."
+ },
+ {
+  "id": "exr.A03.distance",
+  "type": "concept_quiz",
+  "objective": "Match the distance to the measurement level.",
+  "lessons": [
+   "method.A03"
+  ],
+  "prompt": "Coders rate pain behaviour as none < mild < moderate < severe; the spacing between categories is unknown. Which Krippendorff distance fits?",
+  "mode": "choice",
+  "options": [
+   "Nominal",
+   "Ordinal",
+   "Ratio",
+   "Circular"
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "Nominal treats mild-vs-moderate as seriously as none-vs-severe and ignores the order.",
+   "Correct: the ordinal distance uses the order (and the frequencies between categories), not numeric spacing.",
+   "Ratio needs numeric values with a true zero.",
+   "Circular is for cyclic scales and is not verified in StatExplore (refused)."
+  ],
+  "rationale": "The distance must match the measurement level; ordered categories with unknown spacing call for the ordinal distance."
+ },
+ {
+  "id": "exr.A04.w_hand",
+  "type": "worked_numeric",
+  "objective": "Compute Kendall's W without ties.",
+  "lessons": [
+   "method.A04"
+  ],
+  "prompt": "Three raters rank 6 subjects without ties. The sum of squared deviations of the subjects' rank sums from their mean is S = 150. Compute Kendall's W (3 decimals).",
+  "mode": "numeric",
+  "answer": 0.9523809524,
+  "tolerance": 0.0005,
+  "r_check": "S <- 150; m <- 3; n <- 6; 12 * S / (m^2 * (n^3 - n))",
+  "hint": "W = 12 S / (m^2 (n^3 - n)); n^3 - n = 210.",
+  "rationale": "W = 1800 / (9 x 210) = 0.952: the rankings are nearly identical."
+ },
+ {
+  "id": "exr.A04.meaning",
+  "type": "interpret_coefficient",
+  "objective": "Interpret W correctly.",
+  "lessons": [
+   "method.A04"
+  ],
+  "prompt": "Two judges score 10 essays; judge B always gives exactly 2 points more than judge A. What is Kendall's W, and what does it say?",
+  "mode": "choice",
+  "options": [
+   "W = 1: the judges order the essays identically, although their scores differ.",
+   "W = 0: the judges never give the same score.",
+   "W is about 0.5 because the scores differ by a constant.",
+   "W cannot be computed when scores differ."
+  ],
+  "correct": [
+   0
+  ],
+  "feedback": [
+   "Correct: within-judge ranks are identical, so W = 1; W ignores the constant shift.",
+   "W is about ranks, not about equal scores.",
+   "A constant shift leaves every rank unchanged.",
+   "Scores are ranked within each judge; W is defined."
+  ],
+  "rationale": "Kendall's W measures concordance of rank order; a systematic shift does not change ranks. Agreement on the score scale needs an absolute-agreement ICC or Bland-Altman limits."
+ },
+ {
+  "id": "exr.A05.icc_hand",
+  "type": "worked_numeric",
+  "objective": "Compute ICC(C,1) from mean squares.",
+  "lessons": [
+   "method.A05"
+  ],
+  "prompt": "A two-way ANOVA of 10 subjects x 3 raters gives MS_subjects = 24, MS_raters = 9 and MS_residual = 2. Compute the consistency ICC for a single rating, ICC(C,1) (3 decimals).",
+  "mode": "numeric",
+  "answer": 0.7857142857,
+  "tolerance": 0.0005,
+  "r_check": "MSR <- 24; MSE <- 2; k <- 3; (MSR - MSE) / (MSR + (k - 1) * MSE)",
+  "hint": "ICC(C,1) = (MSR - MSE) / (MSR + (k - 1) MSE); the rater mean square is not used.",
+  "rationale": "(24 - 2) / (24 + 2 x 2) = 22 / 28 = 0.786. The absolute-agreement form would also count the rater mean square and be lower."
+ },
+ {
+  "id": "exr.A05.form",
+  "type": "identify_design",
+  "objective": "Choose the ICC form from the intended use.",
+  "lessons": [
+   "method.A05"
+  ],
+  "prompt": "In a clinic any one of many trained nurses will measure a wound once, and the measurement will be compared with a fixed treatment threshold. In a reliability study 3 nurses from that pool measure 30 wounds. Which ICC form matches the intended use?",
+  "mode": "choice",
+  "options": [
+   "ICC(C,k), two-way mixed (fixed raters), consistency, average of 3",
+   "ICC(A,1), two-way random raters, absolute agreement, single measure",
+   "ICC(C,1), two-way mixed, consistency, single measure",
+   "ICC(1), one-way, because the nurses are a sample"
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "In practice one nurse measures once, so the average form is not relevant; offsets also matter against a fixed threshold.",
+   "Correct: one rating, any nurse from the pool (random raters), compared with a fixed threshold so systematic offsets matter (absolute agreement).",
+   "Consistency ignores a nurse who measures systematically larger, which matters against a fixed threshold.",
+   "The same 3 nurses measured every wound, so a two-way model can separate rater effects."
+  ],
+  "rationale": "The form follows from the use: single rating, generalisation to other raters, and absolute values compared with a threshold give ICC(A,1) with random raters."
+ },
+ {
+  "id": "exr.A06.vc_hand",
+  "type": "worked_numeric",
+  "objective": "Build ICC_vc from variance components.",
+  "lessons": [
+   "method.A06"
+  ],
+  "prompt": "A crossed REML model gives variance components subject 6.0, rater 1.5 and residual 2.5. Compute the absolute-agreement single-rating ICC_vc(A,1) (3 decimals).",
+  "mode": "numeric",
+  "answer": 0.6,
+  "tolerance": 0.0005,
+  "r_check": "vs <- 6.0; vr <- 1.5; ve <- 2.5; vs / (vs + vr + ve)",
+  "hint": "ICC_vc(A,1) = sigma_s^2 / (sigma_s^2 + sigma_r^2 + sigma_e^2).",
+  "rationale": "6 / (6 + 1.5 + 2.5) = 0.600. The consistency form would leave out the rater variance: 6 / 8.5 = 0.706."
+ },
+ {
+  "id": "exr.A06.when",
+  "type": "identify_design",
+  "objective": "Choose between the ANOVA ICC and ICC_vc.",
+  "lessons": [
+   "method.A06"
+  ],
+  "prompt": "Five nurses measure wound areas, but each patient is measured only by the 2 or 3 nurses on duty, and every nurse shares patients with the others. Which analysis fits?",
+  "mode": "choice",
+  "options": [
+   "The ANOVA ICC after deleting patients with a missing nurse",
+   "ICC_vc from a crossed REML model, single-rating form",
+   "ICC_vc average form with k = 3",
+   "Cronbach's alpha over the nurse columns"
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "Deleting incompletely measured patients would leave almost no data and change the sample.",
+   "Correct: an incomplete but connected crossed design suits the variance-component ICC.",
+   "Patients have 2 or 3 ratings, so the average form with one k is refused.",
+   "Alpha is for items of a scale, and the missing cells prevent it anyway."
+  ],
+  "rationale": "The ANOVA ICC needs a complete table; the variance-component ICC uses all ratings of a connected crossed design, and only the single-rating form is defined when k varies."
+ },
+ {
+  "id": "exr.A07.loa_hand",
+  "type": "worked_numeric",
+  "objective": "Compute an upper limit of agreement.",
+  "lessons": [
+   "method.A07"
+  ],
+  "prompt": "The differences B - A between two blood-pressure devices have mean 2.0 mmHg and SD 5.0 mmHg. Compute the upper 95 % limit of agreement (2 decimals, z = qnorm(0.975)).",
+  "mode": "numeric",
+  "answer": 11.79981992,
+  "tolerance": 0.005,
+  "r_check": "2.0 + qnorm(0.975) * 5.0",
+  "hint": "Upper limit = bias + z SD with z = 1.959964.",
+  "rationale": "2.0 + 1.96 x 5.0 = 11.80 mmHg: for about 95 % of patients device B reads at most 11.8 mmHg above A (and at least 7.8 mmHg below it)."
+ },
+ {
+  "id": "exr.A07.ci_vs_loa",
+  "type": "interpret_ci",
+  "objective": "Distinguish limits of agreement from their CIs.",
+  "lessons": [
+   "method.A07"
+  ],
+  "prompt": "A report gives: upper limit of agreement 9.0 mmHg, 95% CI 7.4 to 11.6 mmHg. What does the interval 7.4 to 11.6 describe?",
+  "mode": "choice",
+  "options": [
+   "The range of differences for 95 % of patients",
+   "The uncertainty of the estimated upper limit, given the sample size",
+   "The interval for the mean difference (bias)",
+   "The range in which the two methods are equivalent"
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "That is what the limits of agreement themselves describe.",
+   "Correct: the CI of a limit shows how precisely that limit is estimated from n pairs.",
+   "The bias has its own, separate t interval.",
+   "Equivalence needs a prespecified acceptable difference; the CI alone does not define it."
+  ],
+  "rationale": "Limits of agreement describe individual differences; each limit is an estimate with its own confidence interval (exact Carkeet or approximate Bland-Altman)."
+ },
+ {
+  "id": "exr.A08.sd_hand",
+  "type": "worked_numeric",
+  "objective": "Combine variance components into the SD of a single difference.",
+  "lessons": [
+   "method.A08"
+  ],
+  "prompt": "With paired replicates, the between-subject variance of the differences is 4.0 and the within-subject variance is 5.0. Compute the SD of a single future difference (3 decimals).",
+  "mode": "numeric",
+  "answer": 3.0,
+  "tolerance": 0.0005,
+  "r_check": "sqrt(4.0 + 5.0)",
+  "hint": "SD = sqrt(s2_between + s2_within).",
+  "rationale": "sqrt(4 + 5) = 3.000; the 95 % limits are bias +/- 1.96 x 3.000."
+ },
+ {
+  "id": "exr.A08.naive",
+  "type": "spot_mistake",
+  "objective": "Recognise clustered method-comparison data.",
+  "lessons": [
+   "method.A08"
+  ],
+  "prompt": "A study compares two devices on 15 patients with 4 paired readings each and reports ordinary Bland-Altman limits from the 60 pairs. What is the main problem?",
+  "mode": "choice",
+  "options": [
+   "Nothing: more pairs give more precise limits.",
+   "The 60 pairs are not independent, so the limits and their intervals are too narrow.",
+   "Bland-Altman analysis needs at least 100 pairs.",
+   "The differences should have been tested for normality first."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "The pairs come from only 15 patients; treating them as 60 independent pairs overstates the information.",
+   "Correct: use repeated-measures limits and a cluster bootstrap over patients.",
+   "There is no such minimum; the issue is dependence.",
+   "Normality is a secondary concern here; the dependence is the main error."
+  ],
+  "rationale": "Repeated readings of a patient share that patient's bias; ignoring this underestimates the SD of a single difference for a new patient."
+ },
+ {
+  "id": "exr.A09.mdc_hand",
+  "type": "worked_numeric",
+  "objective": "Compute SEM and MDC95.",
+  "lessons": [
+   "method.A09"
+  ],
+  "prompt": "A mobility score has SD 8 points in your sample and a published test-retest reliability of 0.84. Compute the MDC at 95 % (2 decimals).",
+  "mode": "numeric",
+  "answer": 8.869784476,
+  "tolerance": 0.005,
+  "r_check": "sem <- 8 * sqrt(1 - 0.84); qnorm(0.975) * sqrt(2) * sem",
+  "hint": "SEM = SD sqrt(1 - rel) = 3.2; MDC95 = 1.96 sqrt(2) SEM.",
+  "rationale": "SEM = 8 x 0.4 = 3.2 points; MDC95 = 1.96 x 1.414 x 3.2 = 8.87 points. An individual change smaller than this cannot be distinguished from measurement error at that level."
+ },
+ {
+  "id": "exr.A09.ccc_vs_r",
+  "type": "worked_numeric",
+  "objective": "Compute Lin's CCC from summary statistics.",
+  "lessons": [
+   "method.A09"
+  ],
+  "prompt": "Two methods have (n-denominator) variances 4 and 4, covariance 3.6 and means 10 and 11. Compute Lin's CCC (3 decimals). Pearson's r is 0.9.",
+  "mode": "numeric",
+  "answer": 0.8,
+  "tolerance": 0.0005,
+  "r_check": "2 * 3.6 / (4 + 4 + (10 - 11)^2)",
+  "hint": "CCC = 2 s_xy / (s_x^2 + s_y^2 + (mean_x - mean_y)^2).",
+  "rationale": "CCC = 7.2 / 9 = 0.800, below r = 0.9 because the 1-unit location shift moves the points away from the identity line."
+ },
+ {
+  "id": "exr.A09.mdc_meaning",
+  "type": "concept_quiz",
+  "objective": "Separate MDC from clinical importance.",
+  "lessons": [
+   "method.A09"
+  ],
+  "prompt": "A patient's pain score improves by more than the MDC95. What can you say?",
+  "mode": "choice",
+  "options": [
+   "The improvement is clinically important.",
+   "The change probably exceeds measurement error; its clinical importance needs a separate criterion.",
+   "The treatment caused the improvement.",
+   "The change is statistically significant for the group."
+  ],
+  "correct": [
+   1
+  ],
+  "feedback": [
+   "The MDC is a measurement-error threshold, not an importance threshold.",
+   "Correct: MDC concerns detectability beyond error; importance needs an anchor-based MCID.",
+   "A detectable change in one patient says nothing about its cause.",
+   "The MDC concerns an individual's change, not a group test."
+  ],
+  "rationale": "MDC = z sqrt(2) SEM separates real change from measurement noise for one individual; it says nothing about clinical importance or causation."
+ }
+]

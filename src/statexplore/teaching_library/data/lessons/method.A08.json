@@ -1,0 +1,266 @@
+{
+  "id": "method.A08",
+  "version": 1,
+  "kind": "method",
+  "status": "conditional",
+  "title": "Bland-Altman limits with repeated measurements",
+  "summary": "Limits of agreement when each subject is measured several times by both methods: Bland & Altman (2007) variance decomposition for a true value that is constant or varies within the subject, or a linear mixed model on the paired differences (Parker et al. 2016), with cluster (subject) bootstrap intervals. The future comparison must be declared. Calibration verification is pending, so the lesson is conditional.",
+  "matrix_ids": [
+    "A08"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:agree_ba_repeated",
+    "registry:agree_ba_repeated?method=true_constant",
+    "registry:agree_ba_repeated?method=true_varies",
+    "registry:agree_ba_repeated?method=lmm",
+    "registry:agree_ba_repeated?paired=true",
+    "registry:agree_ba_repeated?paired=false",
+    "registry:agree_ba_repeated?future_target=undeclared",
+    "registry:agree_ba_repeated?future_target=single"
+  ],
+  "options": {
+    "registry:agree_ba_repeated?method=true_constant": "Bland & Altman (2007), true value constant within a subject (e.g. replicate readings within minutes): differences of the subject means plus the within-subject variances of each method, Var(single difference) = Var(d_i) + (1 - mean(1/m_A)) s2_wA + (1 - mean(1/m_B)) s2_wB. Replicates need not be paired and their numbers may differ.",
+    "registry:agree_ba_repeated?method=true_varies": "Bland & Altman (2007), true value varies (e.g. readings over a day): uses the paired differences, one-way ANOVA on subject; Var(single difference) = s2_between + s2_within with s2_between = (MSB - MSW) / lambda. A negative s2_between is set to 0 and flagged (a08.ba.negative_component). Needs paired replicates.",
+    "registry:agree_ba_repeated?method=lmm": "Linear mixed model on the paired differences, d ~ 1 + (1 | subject) by REML (Parker et al. 2016): bias = intercept, SD of a future single difference = sqrt(s2_subject + s2_residual). Needs paired replicates.",
+    "registry:agree_ba_repeated?paired=true": "Each row is a simultaneous A / B pair, so within-row differences are meaningful (required by 'true value varies' and the LMM).",
+    "registry:agree_ba_repeated?paired=false": "Replicates of A and B were not taken in simultaneous pairs; only the 'true value constant' method is valid, the others are refused (a08.ba.unpaired_replicates).",
+    "registry:agree_ba_repeated?future_target=undeclared": "The future comparison is not declared: refused (a08.ba.target_undeclared), because the limits depend on what will be compared later.",
+    "registry:agree_ba_repeated?future_target=single": "The limits refer to a single future measurement by each method on a new subject, the usual clinical use."
+  },
+  "synonyms": [
+    "repeated measures Bland-Altman",
+    "Bland-Altman with replicates",
+    "multiple observations per subject",
+    "mixed-effects limits of agreement",
+    "Bland Altman 2007",
+    "replicated method comparison"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability"
+    ],
+    "variables": [
+      "continuous"
+    ],
+    "design": [
+      "repeated_measures",
+      "clustered"
+    ],
+    "family": "Agreement and measurement error"
+  },
+  "facts": {
+    "estimand": "Bias and limits bias +/- z SD for the difference between a single future measurement by each method on a new subject, where SD includes between- and within-subject variation of the differences.",
+    "null": "not applicable: no test is reported.",
+    "statistic": "not applicable: estimation only.",
+    "interval": "Cluster (subject) bootstrap: whole subjects are resampled with all their rows; percentile interval for the bias and each limit, default B = 2000, seeded; withheld when more than 5 % of replicates are invalid."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Two devices measure each patient's heart rate three times. How far apart will the two devices be for a single reading on a new patient? The ordinary Bland-Altman method assumes one pair per patient; here the repeated readings of the same patient must not be treated as different patients."
+      },
+      {
+        "id": "why",
+        "heading": "Why it matters",
+        "text": "Readings of the same patient are more alike than readings of different patients. Treating them as independent understates the variability of differences, so ordinary limits are too narrow."
+      },
+      {
+        "id": "caution",
+        "heading": "Status",
+        "text": "This route is conditional: its interval calibration is still being verified. You must declare what the limits are for (a single future measurement by each method)."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "data",
+        "heading": "Data",
+        "text": "Long format: subject, method A and method B, one row per replicate. Rows without a subject are excluded. Per method the available replicates are used; methods that need pairs use rows with both values."
+      },
+      {
+        "id": "methods",
+        "heading": "Three methods",
+        "text": "True value constant: replicates estimate the same value, so within-subject variation is pure measurement error of each method. True value varies: paired replicates track a changing value, and the paired differences are decomposed into between- and within-subject parts. LMM: a mixed model on the paired differences estimates the same two parts by REML."
+      },
+      {
+        "id": "interval",
+        "heading": "Interval",
+        "text": "Subjects are resampled with all their rows (cluster bootstrap), never individual rows; percentile intervals for the bias and both limits with B, seed and the number of invalid replicates."
+      },
+      {
+        "id": "refusals",
+        "heading": "Refusals and flags",
+        "text": "Undeclared future comparison (a08.ba.target_undeclared); unpaired replicates with a paired method (a08.ba.unpaired_replicates). Flags: negative between-subject component set to 0 (a08.ba.negative_component); interval withheld when more than 5 % of replicates fail (a08.unstable_bootstrap)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "which",
+        "heading": "Choosing the method",
+        "text": "Choose from how the data were collected: replicates taken so quickly that the true value cannot change suit 'true value constant'; paired readings over time suit 'true value varies' or the LMM. The LMM extends naturally to more variance sources; the method-of-moments version is closed form."
+      },
+      {
+        "id": "naive",
+        "heading": "The naive analysis",
+        "text": "Pooling all rows as independent pairs uses the SD of all differences, which mixes within- and between-subject variation with the wrong weights and ignores clustering in the interval. Its limits are typically too narrow, especially when subjects differ in their bias."
+      },
+      {
+        "id": "future",
+        "heading": "The future comparison",
+        "text": "Limits for a single future reading by each method differ from limits for the mean of several readings. StatExplore currently supports the single-measurement target and asks you to declare it."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Subjects i = 1..n with m_i paired replicates, N = sum m_i; differences d_it = B_it - A_it; subject means d_i, grand mean d_bar; MSB and MSW from the one-way ANOVA of d on subject; lambda = (N^2 - sum m_i^2) / ((n - 1) N)."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "For a new subject's single pair: bias mu_d and limits mu_d +/- z sqrt(sigma_b^2 + sigma_w^2), sigma_b^2 the between-subject variance of the subject-level bias and sigma_w^2 the within-subject variance of the differences."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "True value varies: s2_w = MSW, s2_b = (MSB - MSW) / lambda (set to 0 if negative), SD = sqrt(max(s2_b, 0) + s2_w), bias = mean of all paired differences. True value constant: Var = Var(subject mean differences) + (1 - mean(1/m_A)) s2_wA + (1 - mean(1/m_B)) s2_wB. LMM: d_it = beta0 + u_i + e_it, SD = sqrt(sigma_u^2 + sigma_e^2) from REML."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "{{n}} patients with 3 paired heart-rate readings each ({{N}} pairs). Bias = {{bias}} beats/min. MSB = {{msb}}, MSW = {{msw}}, lambda = {{lambda}}, so s2_between = {{s2_between}} and the SD of a single difference = {{sd_single}}; 95% limits {{lower}} to {{upper}}. The naive SD of all {{N}} differences, {{naive_sd}}, is smaller and would give limits that are too narrow."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Synthetic: 6 patients, heart rate measured 3 times by a chest-strap monitor (A) and a wrist device (B) simultaneously.",
+    "r_check": "d <- data.frame(s = rep(1:6, each = 3),\n  A = c(72, 74, 73, 85, 83, 86, 64, 66, 65, 90, 92, 91, 78, 77, 80, 70, 69, 71),\n  B = c(75, 76, 76, 85, 84, 87, 66, 69, 67, 94, 97, 95, 79, 77, 81, 73, 73, 74))\nd$d <- d$B - d$A; n <- 6; N <- nrow(d); mi <- as.numeric(table(d$s)); gm <- mean(d$d); sm <- tapply(d$d, d$s, mean)\nmsb <- sum(mi * (sm - gm)^2) / (n - 1); msw <- sum((d$d - sm[as.character(d$s)])^2) / (N - n)\nlam <- (N^2 - sum(mi^2)) / ((n - 1) * N); sb <- (msb - msw) / lam; sdv <- sqrt(max(sb, 0) + msw); z <- qnorm(0.975)\nc(n = n, N = N, bias = gm, msb = msb, msw = msw, lambda = lam, s2_between = sb, sd_single = sdv,\n  lower = gm - z * sdv, upper = gm + z * sdv, naive_sd = sd(d$d))",
+    "values": {
+      "n": 6,
+      "N": 18,
+      "bias": 2.3333333333333335,
+      "msb": 6.4,
+      "msw": 0.3333333333333333,
+      "lambda": 3,
+      "s2_between": 2.0222222222222226,
+      "sd_single": 1.534781924429512,
+      "lower": -0.6747839626715844,
+      "upper": 5.341450629338251,
+      "naive_sd": 1.4552137502179978
+    },
+    "kinds": {
+      "n": "count",
+      "N": "count"
+    },
+    "text": "Bias {{bias}} beats/min; 95% limits of agreement {{lower}} to {{upper}} (SD of a single difference {{sd_single}}; {{n}} patients, {{N}} paired readings)."
+  },
+  "assumptions": [
+    "Subjects are independent; replicates within a subject are not.",
+    "Differences are approximately normal with constant bias and spread over the range.",
+    "The method matches the collection design (constant versus varying true value; paired or not).",
+    "The future comparison is a single measurement by each method on a new subject."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.A07",
+      "when": "One pair per subject (ordinary Bland-Altman)."
+    },
+    {
+      "lesson": "method.A06",
+      "when": "Reliability of one method with replicates (variance-component ICC)."
+    },
+    {
+      "lesson": "method.C48",
+      "when": "General linear mixed models for repeated measurements."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Treating 3 readings per patient as 3 independent patients in an ordinary Bland-Altman analysis.",
+      "right": "Use a repeated-measures method that separates between- and within-subject variation.",
+      "why": "Clustered rows make the ordinary limits and their intervals too narrow."
+    },
+    {
+      "wrong": "Averaging each patient's readings first and reporting limits for the averages as if for single readings.",
+      "right": "State the target; limits for averages are narrower than limits for single readings.",
+      "why": "Averaging removes part of the within-subject variance."
+    },
+    {
+      "wrong": "Bootstrapping individual rows.",
+      "right": "Resample whole subjects (cluster bootstrap).",
+      "why": "Row resampling ignores the dependence within subjects."
+    }
+  ],
+  "limitations": [
+    "Conditional route: interval calibration is still being verified.",
+    "Only the single-measurement future comparison is supported.",
+    "Normal-theory limits; no regression-based limits for repeated data."
+  ],
+  "inputs": [
+    "Subject identifier and methods A and B (continuous), long format with replicates"
+  ],
+  "outputs": [
+    "Repeated-measures bias and limits with cluster-bootstrap CIs",
+    "Variance decomposition of the differences"
+  ],
+  "code": {
+    "method_id": "agree_ba_repeated"
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.A08.sd_hand",
+    "exr.A08.naive"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Method (true value constant, varies, LMM) and why it fits the design",
+      "Subjects and replicates per subject",
+      "Declared future comparison",
+      "Bias and limits with the cluster-bootstrap intervals (B, seed)",
+      "Variance components, including any boundary value"
+    ],
+    "examples": {
+      "apa7": "Accounting for repeated readings (Bland & Altman, 2007, true value varying), the wrist device read on average {{bias}} beats/min higher, with 95% limits of agreement for single readings from {{lower}} to {{upper}} ({{n}} patients, {{N}} paired readings).",
+      "clinical": "Wrist minus chest-strap heart rate: bias {{bias}} beats/min; single-reading limits {{lower}} to {{upper}} beats/min ({{n}} patients x 3 readings, {{N}} pairs).",
+      "general": "Repeated-measures Bland-Altman (true value varies), n = {{n}} subjects, N = {{N}} pairs: bias {{bias}}, limits {{lower}} to {{upper}}."
+    },
+    "not_to_write": [
+      "'Bland-Altman analysis of all readings (treated as independent pairs) ...'",
+      "'Limits of agreement' without saying whether they refer to single or averaged readings."
+    ]
+  },
+  "valid_cases": [
+    "Two heart-rate devices worn together, 3 simultaneous readings per patient (true value varies / LMM)",
+    "Duplicate laboratory assays per sample by two methods, unpaired (true value constant)",
+    "Repeated spirometry readings by two devices within one visit"
+  ],
+  "invalid_cases": [
+    "Future comparison not declared (refused)",
+    "Unpaired replicates with the 'true value varies' or LMM method (refused)",
+    "One pair per subject (use method.A07)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.A08]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.A08]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.A08]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.A08]",
+    "tests/test_v160_agree.py::test_A08_repeated_measures_loa",
+    "tests/test_v160_agree.py::test_A08_cluster_bootstrap_bootfix",
+    "tests/test_v160_agree.py::test_A08_refusals"
+  ],
+  "references": [
+    "bland_altman_2007",
+    "bland_altman_1999",
+    "parker_2016",
+    "bates_2015_lme4",
+    "davison_hinkley_1997",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-14"
+}

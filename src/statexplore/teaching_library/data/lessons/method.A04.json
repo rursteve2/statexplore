@@ -1,0 +1,253 @@
+{
+  "id": "method.A04",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Kendall's W: concordance of rankings",
+  "summary": "Kendall's coefficient of concordance W for m raters who rank (or score) the same n subjects: 0 = no agreement in the rankings, 1 = identical rankings, with the tie correction and the chi-square test.",
+  "matrix_ids": [
+    "A04"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:agree_kendall"
+  ],
+  "options": {},
+  "synonyms": [
+    "Kendall's W",
+    "Kendall W",
+    "coefficient of concordance",
+    "concordance of rankings",
+    "agreement of rankings",
+    "rank agreement"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability"
+    ],
+    "variables": [
+      "rankable",
+      "ordinal",
+      "continuous"
+    ],
+    "design": [
+      "repeated_measures"
+    ],
+    "family": "Agreement and measurement error"
+  },
+  "facts": {
+    "estimand": "W = 12 S / (m^2 (n^3 - n) - m T): the variance of the subjects' rank sums relative to its maximum (identical rankings), with S the sum of squared deviations of the rank sums and T = sum (t^3 - t) the tie correction over every rater's tie groups.",
+    "null": "The m rankings are independent (no concordance; every ordering equally likely within each rater).",
+    "statistic": "chi-square = m (n - 1) W with n - 1 degrees of freedom (large-sample approximation).",
+    "interval": "not applicable: no confidence interval for W is reported."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Three senior nurses each rank six care-plan priorities from most to least urgent. Do they put the priorities in a similar order? Kendall's W is 1 when all rankings are identical and 0 when the rankings show no common order."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "W is between 0 and 1. The test asks whether the rankings agree more than independent random rankings would. Scores (for example 0-10 ratings) are first turned into ranks within each rater, so W is about the order of the subjects, not about the raters giving the same numbers."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A large W does not mean the raters give the same scores (one rater could score everyone 3 points higher) and does not tell you that the shared order is correct. A significant test only says the rankings are not independent."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "data",
+        "heading": "Data",
+        "text": "One column per rater, one row per subject; ranks or scores (scores are ranked within each rater, average ranks for ties). Every subject must be ranked by every rater: incomplete rankings are refused (a04.kendall.incomplete); rows without any ranking are excluded and counted."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "R_i is the sum of the ranks subject i received, S = sum (R_i - mean R)^2. Without ties W = 12 S / (m^2 (n^3 - n)); with ties the denominator subtracts m T, T = sum over raters of sum (t^3 - t) over their tie groups. Both W and the uncorrected value are shown."
+      },
+      {
+        "id": "test",
+        "heading": "Test",
+        "text": "chi-square = m (n - 1) W on n - 1 df. The approximation is rough for very small n or m; W itself is descriptive."
+      },
+      {
+        "id": "refusals",
+        "heading": "When StatExplore refuses",
+        "text": "Incomplete rankings (a04.kendall.incomplete: use Krippendorff's ordinal alpha, method.A03, which allows missing ratings) and rankings where every rater tied all subjects (a04.kendall.all_tied: the tie-corrected denominator is 0)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "friedman",
+        "heading": "Relation to Friedman's test",
+        "text": "Kendall's W and the Friedman statistic are the same information: Friedman's chi-square = m (n - 1) W when the raters are treated as blocks and the subjects as treatments. The Friedman lesson (method.C34) tests whether treatments differ; W describes how concordant the blocks are."
+      },
+      {
+        "id": "spearman",
+        "heading": "Relation to Spearman correlations",
+        "text": "Without ties the mean Spearman correlation over all rater pairs is r_bar = (m W - 1) / (m - 1). W therefore summarises pairwise rank agreement; with two raters it is a linear function of Spearman's rho."
+      },
+      {
+        "id": "scale",
+        "heading": "Ranks, not values",
+        "text": "W ignores location and scale differences between raters. For agreement on the measurement scale use the ICC with absolute agreement (method.A05) or Bland-Altman limits (method.A07)."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "m raters, n subjects, r_ij the (average) rank of subject i given by rater j, R_i = sum_j r_ij, R_bar = m (n + 1) / 2, S = sum_i (R_i - R_bar)^2, t the sizes of tie groups within a rater."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "W = 12 S / (m^2 (n^3 - n) - m T), T = sum_j sum_groups (t^3 - t); W = 1 for identical rankings and 0 when all R_i are equal."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Uncorrected W_0 = 12 S / (m^2 (n^3 - n)). Test: chi-square = m (n - 1) W, df = n - 1, upper-tail p. Mean pairwise Spearman (no ties) = (m W - 1) / (m - 1)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "{{m}} nurses rank {{n}} priorities; one nurse ties two priorities (T = {{T_ties}}). S = {{S}}, W = {{W}} (uncorrected {{W_uncorrected}}); chi-square = {{chi_sq}}, df = {{df}}, p = {{p}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Synthetic: 3 nurses rank 6 care-plan priorities (1 = most urgent); the third nurse gives two priorities a tied rank.",
+    "r_check": "x <- cbind(r1 = c(1, 2, 3, 4, 5, 6), r2 = c(2, 1, 3, 4, 6, 5), r3 = c(1, 2.5, 2.5, 5, 4, 6))\nR <- apply(x, 2, rank); n <- nrow(R); m <- ncol(R); Ri <- rowSums(R); S <- sum((Ri - mean(Ri))^2)\nTt <- sum(apply(R, 2, function(r) { t <- as.numeric(table(r)); sum(t^3 - t) }))\nW <- 12 * S / (m^2 * (n^3 - n) - m * Tt); chi <- m * (n - 1) * W\nc(n = n, m = m, S = S, T_ties = Tt, W = W, W_uncorrected = 12 * S / (m^2 * (n^3 - n)), chi_sq = chi, df = n - 1,\n  p = pchisq(chi, n - 1, lower.tail = FALSE))",
+    "values": {
+      "n": 6,
+      "m": 3,
+      "S": 140,
+      "T_ties": 6,
+      "W": 0.8974358974358975,
+      "W_uncorrected": 0.8888888888888888,
+      "chi_sq": 13.461538461538462,
+      "df": 5,
+      "p": 0.019416970553497153
+    },
+    "kinds": {
+      "n": "count",
+      "m": "count",
+      "T_ties": "count",
+      "chi_sq": "stat",
+      "df": "df"
+    },
+    "text": "Kendall's W = {{W}}, chi-square({{df}}) = {{chi_sq}}, p = {{p}} ({{m}} raters, {{n}} subjects)."
+  },
+  "assumptions": [
+    "Every rater ranks every subject (complete rankings).",
+    "Raters rank independently of each other.",
+    "Subjects are distinct units ranked once per rater.",
+    "The chi-square approximation needs a reasonable number of subjects."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C34",
+      "when": "Testing whether conditions differ across matched blocks (Friedman test)."
+    },
+    {
+      "lesson": "method.A03",
+      "when": "Incomplete rankings or ordered categories (Krippendorff's ordinal alpha)."
+    },
+    {
+      "lesson": "method.A05",
+      "when": "Agreement on the measurement scale itself (absolute-agreement ICC)."
+    },
+    {
+      "lesson": "method.C16",
+      "when": "Two rankings only (Spearman correlation)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "W = .90, so the nurses give the same scores.",
+      "right": "W = .90 means the nurses order the subjects similarly; scores can still differ systematically.",
+      "why": "W uses within-rater ranks and ignores location and scale."
+    },
+    {
+      "wrong": "A significant chi-square shows strong agreement.",
+      "right": "The test only rejects independent rankings; report W as the size of concordance.",
+      "why": "With many subjects even weak concordance is significant."
+    },
+    {
+      "wrong": "Filling a missing rank with the subject's mean rank to keep the subject.",
+      "right": "Rank complete subjects only (stated) or use Krippendorff's ordinal alpha.",
+      "why": "Imputed ranks are not observations and distort W."
+    }
+  ],
+  "limitations": [
+    "Complete rankings only.",
+    "No confidence interval for W.",
+    "Rank-based: insensitive to systematic differences in scores between raters."
+  ],
+  "inputs": [
+    "2 to 50 rater columns of ranks or scores (rankable)"
+  ],
+  "outputs": [
+    "W, uncorrected W, tie correction T, chi-square, df, p",
+    "Rank sums per subject"
+  ],
+  "code": {
+    "method_id": "agree_kendall"
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.A04.w_hand",
+    "exr.A04.meaning"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Number of raters and subjects",
+      "Whether ties occurred and the tie correction",
+      "W with the chi-square test (df) and p",
+      "That W concerns rank order, not score agreement"
+    ],
+    "examples": {
+      "apa7": "Concordance of the {{m}} nurses' rankings of {{n}} priorities was Kendall's W = {{W}}, chi-square({{df}}) = {{chi_sq}}, p = {{p}}.",
+      "clinical": "{{m}} senior nurses ranked {{n}} care priorities with concordance W = {{W}} (tie-corrected; chi-square {{chi_sq}}, df {{df}}, p = {{p}}).",
+      "general": "Kendall's W (tie-corrected, m = {{m}}, n = {{n}}): {{W}}; chi-square = {{chi_sq}}, df = {{df}}, p = {{p}}."
+    },
+    "not_to_write": [
+      "'The raters gave identical scores (W = .9).'",
+      "'W > .7 indicates strong agreement.'"
+    ]
+  },
+  "valid_cases": [
+    "A panel ranking candidate quality indicators",
+    "Judges scoring the same performances 0-10 (ranked within judge)",
+    "Clinicians ordering triage vignettes by urgency"
+  ],
+  "invalid_cases": [
+    "Some subjects not ranked by every rater (refused; use method.A03)",
+    "Every rater gave all subjects the same rank (refused)",
+    "Assessing whether raters give the same numeric scores (use method.A05 or method.A07)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.A04]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.A04]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.A04]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.A04]",
+    "tests/test_v160_agree.py::test_A04_kendall_w",
+    "tests/test_v160_agree.py::test_A04_refuse_all_tied_and_incomplete"
+  ],
+  "references": [
+    "kendall_babington_smith_1939",
+    "kendall_gibbons_1990",
+    "conover_1999",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-14"
+}
