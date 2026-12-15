@@ -23,6 +23,12 @@ Branch `v16/infra` from `dev/v160` e475285. Requirement ids: X04 (library wiring
   spec, confirmed=)`, `restore_long(wide_ds)`, `ReshapeSpec(..., absent=, time_coding=)`; inspector
   `analysis.structure_checks.inspect(ds, person, time, values, group=, nested=, coding=)`, `check_nesting`,
   `connected_components(ds, a, b)` (E/F/C: use these for crossed designs and repeated-measures eligibility).
+- X01 report precision (single authority `core.numfmt`): `p_report(p, alpha=, log10_p=, status=, style=)` for every
+  NEW interpretation / report / export text (statuses ok / missing / nonestimable / not_computed), `p_apa(p, alpha=)`,
+  `p_text_misleading(text, p, alpha=)`, `REPORT_PROFILE`, `legacy_profile(acknowledged=True)` (yields
+  `LEGACY_WARNING`, which must be shown). Read-time notices for any stored result:
+  `analysis.read_time_notices.notices(result)` (already used by result view / PDF, Word, Excel, teaching render);
+  `collapsed_level_notices(manifest, original)` for imputation sets.
 - D04 ops (derived variables): `group_mean`, `center_grand`, `center_within`, `between_grand` with params
   `{group, eligible: [filter dicts], weight: observation|person}`; `reverse` `{min, max}`.
 
@@ -245,3 +251,47 @@ sample digest and singleton flag; stale sample refused in both directions and ac
 `test_v160_infra_d01.py::test_D01_R_twin_matches_python_for_v160_ops`.
 **GUI:** Dataset Explorer > New derived variable: D04 ops with group, weighting and "eligible rows = current row
 filters" (recorded); preview/confirm dialog shows the singleton flag; lineage panel shows status.
+
+## X01 — reporting precision (INT-151-07 / INT-151-08; closeout CF-01, CF-02, CF-27)
+
+**Contract pinned.**
+- New profile `sx-report-precision/1.6.0` in `core/numfmt.py`: a p is never shown as 0 / .000 / 1.000 (for p < 1),
+  never `= <bound>`; underflow is `p < 1e-300` with the log10 tail when known, else "(log tail not recorded)"; digits
+  are added until the shown value is on the same side of the user's alpha and of .1/.05/.01/.001 as p, else the
+  honest bound; missing / nonestimable / not computed are distinct texts. Plain style uses the default Policy (never
+  the user's display preference or exact view), so new report bytes do not depend on presentation settings.
+- New interpretations (`interpret._p`, `teaching._fmt_p`) use `numfmt.p_apa`: identical to the inherited text whenever
+  that text is honest (checked on 20,000 random p), corrected only when misleading (0.0499996: `.050` → `.0499996`;
+  0.99965: `1.000` → `.9997`; with alpha 0.0005, 0.0004: `< .001` → `.0004`). Stored interpretations are returned
+  byte for byte (`brief` returns the stored text); fixture projects verified.
+- Read-time notices (`analysis/read_time_notices.py`): INT-151-08 notice only when a stored `p = .xxx` is actually
+  rounded onto/across alpha or a conventional level for a p of the stored tables (records that are not misleading
+  render byte-identically); the v1.5.0 one-sided MI notice (SX151-MI-D7) is carried through the same aggregator;
+  `collapsed_level_notices` detects a stored text level set that omits observed categories (SX151-KL-01).
+- Legacy (v1.4) rendering for new outputs only via `numfmt.legacy_profile(acknowledged=True)`, which yields the
+  warning the caller must show; without acknowledgment it is refused.
+
+**Deviation / NEEDS-OWNER (CF-01).** The inherited Word / PDF / report-view export default stays the v1.4 profile:
+the binding (CONTRACTS §10 X01) keeps `export_profile` / `_fmt_p_text_v14` untouched, and the frozen golden tests
+`tests/test_v150_prec_v14_profile.py` (GOLD docx paragraphs/cells, PDF v14 HTML) and
+`test_v150_prec_policy.py::test_A11_v14_profile_and_export_profile_flags` pin that default. The closeout row CF-01
+asks for the historical profile only as a warned legacy rendering. Options: (a) keep as is (corrected rendering via
+the existing "apply display precision to exports" opt-in + new reports on the new profile); (b) switch the inherited
+export default to `REPORT_PROFILE` with `legacy_profile` as the warned option — requires the owner to supersede those
+golden tests (new golden files), a 2-line change in `export/exporters.py` and `gui/widgets/report_view.py`.
+**PARTIAL:** `collapsed_level_notices` is implemented and tested, but not yet shown in the Missing Data workspace
+(the imputation-set list there is workstream I's surface); wire it where a set's manifest is displayed.
+
+**Red/green:** `E:\sx_v160_work\infra\redgreen\X01_red.txt` (baseline e475285 `_p` / `_fmt_p`: `.050`, `.010`,
+`1.000`, `.025` at alpha .025) and `X01_green.txt` (candidate texts, unchanged stored text, notice);
+script `x01_redgreen.py` there.
+**Tests** `tests/test_v160_infra_x01.py` (16 passed): adversarial grid around every level and user alphas
+(0.05/0.025/0.01/0.0005/0.2) against an exact-decimal oracle for `p_apa` and `p_report`; statuses; equality with the
+inherited text whenever honest (20,000 p); stored bytes unchanged + notice only when misleading (synthetic and every
+fixture project with a stored interpretation, oracle re-derived in the test); legacy only with acknowledgment and
+warning; inherited export profile unchanged; collapsed-level notice.
+Existing tests run (all pass): test_a6_tch_report, test_f140_interp, test_f140_od02, test_v150_prec_policy,
+test_v150_prec_v14_profile, test_v151_fix2, test_alpha3_audit11, test_v150_carry_a07 (235 passed); test_a7_teach,
+test_f140_faud, test_research_tools, test_v13, test_v150_prec_gui, test_v151_teach_report, test_teaching (513 passed).
+**ATA note for K:** new interpretation text of inherited analyses differs from v1.5.1 only when the 3-decimal text was
+misleading; run the ATA source pilot on the candidate to confirm no accepted case sits on such a boundary.

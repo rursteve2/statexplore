@@ -596,3 +596,95 @@ def kind_of_column(name: str) -> str:
     if "%" in n or n.endswith(("_pct", "_percent")):
         return "percent"
     return "estimate"
+
+
+# ---- v1.6.0 X01 (INT-151-07 / INT-151-08): versioned report precision profile ----------------------------------------
+# New interpretations and reports (GUI, Word / PDF, HTML, teaching, exports of v1.6.0 surfaces) use THIS profile:
+# a p value is never shown as 0, an inequality is never written after '=', and a shown p is never rounded onto or
+# across the user's alpha or a conventional level (digits are added, else the honest bound is shown). Historical stored
+# texts keep their bytes (read-time notices: analysis.read_time_notices); the v1.4 profile stays available only as an
+# explicitly acknowledged legacy rendering that carries LEGACY_WARNING.
+REPORT_PROFILE = "sx-report-precision/1.6.0"
+LEGACY_PROFILE = "sx-report-precision/1.4"
+LEGACY_WARNING = ("Legacy number rendering (StatExplore 1.4 profile) was requested: p values may be rounded onto or "
+                  "across the significance level (for example p = 0.0499996 shown as 0.0500). Use the default "
+                  "report profile for reporting.")
+P_STATUS = ("ok", "missing", "nonestimable", "not_computed")
+
+
+def _alpha_refs(alpha) -> tuple[float, ...]:
+    out = []
+    for a in (alpha if isinstance(alpha, (list, tuple)) else (alpha,)):
+        a = _plain(a)
+        if isinstance(a, (int, float)) and not isinstance(a, bool) and math.isfinite(float(a)) and 0 < float(a) < 1:
+            out.append(float(a))
+    return tuple(out)
+
+
+def p_apa(p, *, alpha=None) -> str:
+    """APA-style p phrase of the report profile: 'p = .023', 'p < .001' only when .001 is not above any reference,
+    digits added until the shown value is on the same side of the user's alpha and every conventional level as p
+    (never p = 0 / p = .000; underflow as the honest bound). The inherited text when it is already honest."""
+    p = _plain(p)
+    if p is None or isinstance(p, bool) or not isinstance(p, (int, float)) or math.isnan(float(p)):
+        return "p not available"
+    v = float(p)
+    refs = tuple(sorted(set(P_REFS + _alpha_refs(alpha))))
+    if v <= 0 or v < 1e-300:
+        return "p < 1e-300 (log tail not recorded)"
+    if v < 0.001 and min(refs) >= 0.001:
+        return "p < .001"
+    if v < 1e-4:
+        t = fmt_p(v, refs=refs)
+        return f"p {t}" if t.startswith(("<", ">")) else f"p = {t}"
+    k = 3
+    s = f"{v:.{k}f}"
+    while k < 12 and (float(s) == 0.0 or any((float(s) > r) != (v > r) or (float(s) < r) != (v < r)
+                                             for r in refs + (1.0,))):       # never p = 1.000 for p < 1
+        k += 1
+        s = f"{v:.{k}f}"
+    return "p = " + (s[1:] if s.startswith("0.") else s)
+
+
+def p_report(p, *, alpha=None, log10_p=None, status: str | None = None, style: str = "plain") -> str:
+    """The report-profile p phrase: missing ('p not available'), nonestimable ('p not estimable'), not computed and
+    estimated p are distinct; an underflowed p is a bound with its log tail; the user's alpha is a reference."""
+    if status not in (None, *P_STATUS):
+        raise ValueError(f"unknown p status {status!r}")
+    if status == "nonestimable":
+        return "p not estimable"
+    if status == "not_computed":
+        return "p not computed"
+    p = _plain(p)
+    if status == "missing" or p is None or (isinstance(p, float) and math.isnan(p)):
+        return "p not available"
+    lg = _plain(log10_p)
+    lg = float(lg) if isinstance(lg, (int, float)) and not isinstance(lg, bool) else None
+    if float(p) <= 0 and (lg is None or not math.isfinite(lg)):
+        return "p < 1e-300 (log tail not recorded)"
+    if style == "apa" and (lg is None or lg >= -300):
+        return p_apa(p, alpha=alpha)
+    return p_phrase(p, log10_p=lg, policy=Policy(), refs=_alpha_refs(alpha))
+
+
+def p_text_misleading(text: str, p, *, alpha=None) -> float | None:
+    """The reference level (user alpha or conventional) that the shown p `text` (e.g. '.050', '0.0500') is rounded
+    onto or across for the true `p`, or None when the text is honest."""
+    s = shown_value(text if not text.startswith(".") else "0" + text)
+    v = _plain(p)
+    if s is None or not isinstance(v, (int, float)) or isinstance(v, bool):
+        return None
+    for r in sorted(set(P_REFS + _alpha_refs(alpha))):
+        if (s > r) != (v > r) or (s < r) != (v < r):
+            return r
+    return None
+
+
+@contextlib.contextmanager
+def legacy_profile(*, acknowledged: bool):
+    """The v1.4 rendering for a NEW report, only on explicit request: yields LEGACY_WARNING, which the caller must
+    show with the output. Refused without the acknowledgment (no silent legacy output)."""
+    if not acknowledged:
+        raise ValueError("legacy (v1.4) number rendering needs an explicit acknowledgment of its warning")
+    with v14_profile():
+        yield LEGACY_WARNING

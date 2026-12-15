@@ -300,7 +300,7 @@ def result_report(result: Any, style: str, typed: dict[str, Any] | None = None, 
     mi = mi_disclosure(result)
     if mi:
         lines.append(mi)
-        from ..mi.results import read_time_notices
+        from ..analysis.read_time_notices import notices as read_time_notices   # v1.6.0 X01
 
         lines += read_time_notices(result)    # SX151-MI-D7: read-time notice; the stored record is unchanged
     shown = 0
