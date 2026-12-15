@@ -1,0 +1,996 @@
+{
+ "alpha": 0.05,
+ "draw_order": "docs/v1.6.0/WS_POWER_NOTES.md section 1.1 (pinned before any app output)",
+ "known_cov": {
+  "k": [
+   4,
+   8
+  ],
+  "n": [
+   20,
+   40,
+   80
+  ],
+  "note": "PF054 (v0.17.0) design: n participants in two arms by alternation (id 0..n-1, arm = id mod 2), k centred times, G=[[1.2,.15],[.15,.3]], sigma .8; GLS z test, two-sided .05; between = arm (.6), growth = arm x time (.25)"
+ },
+ "rare_refusal": {
+  "analysis": {
+   "approximation": "laplace",
+   "engine": "structured",
+   "fixed": [
+    [
+     "trt"
+    ]
+   ],
+   "inference": "z",
+   "random": [
+    {
+     "group": [
+      "cluster"
+     ]
+    }
+   ],
+   "target": "trt",
+   "target_r": "trt"
+  },
+  "dgp": {
+   "G": [
+    [
+     0.3
+    ]
+   ],
+   "arms": [
+    10,
+    10
+   ],
+   "beta": {
+    "intercept": -3.8918202981106265,
+    "time": 0.0,
+    "trt": 0.5,
+    "trt_time": 0.0,
+    "x": 0.0
+   },
+   "family": "binomial",
+   "sigma": 1.0,
+   "sizes": [
+    5
+   ],
+   "structure": "two_level",
+   "times": []
+  },
+  "expect": "p02.rare_outcome"
+ },
+ "scenarios": {
+  "bin_alt": {
+   "R": 300,
+   "analysis": {
+    "approximation": "laplace",
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ]
+    ],
+    "inference": "z",
+    "random": [
+     {
+      "group": [
+       "cluster"
+      ]
+     }
+    ],
+    "target": "trt",
+    "target_r": "trt"
+   },
+   "dgp": {
+    "G": [
+     [
+      0.3
+     ]
+    ],
+    "arms": [
+     10,
+     10
+    ],
+    "beta": {
+     "intercept": -0.8472978603872036,
+     "time": 0.0,
+     "trt": 0.7,
+     "trt_time": 0.0,
+     "x": 0.0
+    },
+    "family": "binomial",
+    "sigma": 1.0,
+    "sizes": [
+     15
+    ],
+    "structure": "two_level",
+    "times": []
+   },
+   "seed": 119012
+  },
+  "bin_null": {
+   "R": 1000,
+   "analysis": {
+    "approximation": "laplace",
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ]
+    ],
+    "inference": "z",
+    "random": [
+     {
+      "group": [
+       "cluster"
+      ]
+     }
+    ],
+    "target": "trt",
+    "target_r": "trt"
+   },
+   "dgp": {
+    "G": [
+     [
+      0.3
+     ]
+    ],
+    "arms": [
+     20,
+     20
+    ],
+    "beta": {
+     "intercept": -0.8472978603872036,
+     "time": 0.0,
+     "trt": 0.0,
+     "trt_time": 0.0,
+     "x": 0.0
+    },
+    "family": "binomial",
+    "sigma": 1.0,
+    "sizes": [
+     15
+    ],
+    "structure": "two_level",
+    "times": []
+   },
+   "gate": "type1",
+   "seed": 119011
+  },
+  "crossed_alt": {
+   "R": 300,
+   "analysis": {
+    "crossed": [
+     [
+      "subject",
+      "item"
+     ]
+    ],
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ]
+    ],
+    "inference": "satterthwaite",
+    "method": "REML",
+    "random": [
+     {
+      "group": [
+       "subject"
+      ]
+     },
+     {
+      "group": [
+       "item"
+      ]
+     }
+    ],
+    "target": "trt",
+    "target_r": "trt"
+   },
+   "dgp": {
+    "G": [
+     [
+      0.36
+     ]
+    ],
+    "arms": [
+     10,
+     10
+    ],
+    "beta": {
+     "intercept": 0.0,
+     "time": 0.0,
+     "trt": 0.5,
+     "trt_time": 0.0,
+     "x": 0.0
+    },
+    "family": "gaussian",
+    "items": 8,
+    "reps": 1,
+    "sd_item": 0.4,
+    "sigma": 1.0,
+    "structure": "crossed"
+   },
+   "seed": 119008
+  },
+  "gee_bin_alt": {
+   "R": 300,
+   "analysis": {
+    "corstr": "exchangeable",
+    "engine": "gee",
+    "fixed": [
+     [
+      "trt"
+     ]
+    ],
+    "target": "trt",
+    "target_r": "trt"
+   },
+   "dgp": {
+    "G": [
+     [
+      0.3
+     ]
+    ],
+    "arms": [
+     10,
+     10
+    ],
+    "beta": {
+     "intercept": -0.8472978603872036,
+     "time": 0.0,
+     "trt": 0.7,
+     "trt_time": 0.0,
+     "x": 0.0
+    },
+    "family": "binomial",
+    "sigma": 1.0,
+    "sizes": [
+     15
+    ],
+    "structure": "two_level",
+    "times": []
+   },
+   "seed": 119017
+  },
+  "gee_bin_null": {
+   "R": 1000,
+   "analysis": {
+    "corstr": "exchangeable",
+    "engine": "gee",
+    "fixed": [
+     [
+      "trt"
+     ]
+    ],
+    "target": "trt",
+    "target_r": "trt"
+   },
+   "dgp": {
+    "G": [
+     [
+      0.3
+     ]
+    ],
+    "arms": [
+     25,
+     25
+    ],
+    "beta": {
+     "intercept": -0.8472978603872036,
+     "time": 0.0,
+     "trt": 0.0,
+     "trt_time": 0.0,
+     "x": 0.0
+    },
+    "family": "binomial",
+    "sigma": 1.0,
+    "sizes": [
+     15
+    ],
+    "structure": "two_level",
+    "times": []
+   },
+   "gate": "type1",
+   "seed": 119018
+  },
+  "nb2_alt": {
+   "R": 200,
+   "analysis": {
+    "approximation": "laplace",
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ]
+    ],
+    "inference": "z",
+    "random": [
+     {
+      "group": [
+       "cluster"
+      ]
+     }
+    ],
+    "target": "trt",
+    "target_r": "trt"
+   },
+   "dgp": {
+    "G": [
+     [
+      0.2
+     ]
+    ],
+    "arms": [
+     10,
+     10
+    ],
+    "beta": {
+     "intercept": 1.0986122886681098,
+     "time": 0.0,
+     "trt": 0.4,
+     "trt_time": 0.0,
+     "x": 0.0
+    },
+    "family": "nb2",
+    "sigma": 1.0,
+    "sizes": [
+     8
+    ],
+    "structure": "two_level",
+    "theta": 2.0,
+    "times": []
+   },
+   "seed": 119015
+  },
+  "nested3_alt": {
+   "R": 300,
+   "analysis": {
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ]
+    ],
+    "inference": "satterthwaite",
+    "method": "REML",
+    "random": [
+     {
+      "group": [
+       "site",
+       "cluster"
+      ],
+      "nested": true
+     }
+    ],
+    "target": "trt",
+    "target_r": "trt"
+   },
+   "dgp": {
+    "G": [
+     [
+      0.25
+     ]
+    ],
+    "arms": [
+     4,
+     4
+    ],
+    "assign_level": 3,
+    "beta": {
+     "intercept": 0.0,
+     "time": 0.0,
+     "trt": 0.8,
+     "trt_time": 0.0,
+     "x": 0.0
+    },
+    "clusters_per_site": 3,
+    "family": "gaussian",
+    "sd3": 0.4,
+    "sigma": 1.0,
+    "sites": 8,
+    "sizes": [
+     4
+    ],
+    "structure": "three_level"
+   },
+   "seed": 119009
+  },
+  "ordinal_alt": {
+   "R": 200,
+   "analysis": {
+    "approximation": "laplace",
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ]
+    ],
+    "inference": "z",
+    "random": [
+     {
+      "group": [
+       "cluster"
+      ]
+     }
+    ],
+    "target": "trt",
+    "target_r": "trt"
+   },
+   "dgp": {
+    "G": [
+     [
+      0.3
+     ]
+    ],
+    "arms": [
+     10,
+     10
+    ],
+    "beta": {
+     "intercept": 0.0,
+     "time": 0.0,
+     "trt": 0.6,
+     "trt_time": 0.0,
+     "x": 0.0
+    },
+    "family": "ordinal",
+    "sigma": 1.0,
+    "sizes": [
+     8
+    ],
+    "structure": "two_level",
+    "thresholds": [
+     -1.0,
+     0.0,
+     1.0
+    ],
+    "times": []
+   },
+   "seed": 119016
+  },
+  "pois_offset_alt": {
+   "R": 300,
+   "analysis": {
+    "approximation": "laplace",
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ]
+    ],
+    "inference": "z",
+    "offset": true,
+    "random": [
+     {
+      "group": [
+       "cluster"
+      ]
+     }
+    ],
+    "target": "trt",
+    "target_r": "trt"
+   },
+   "dgp": {
+    "G": [
+     [
+      0.2
+     ]
+    ],
+    "arms": [
+     10,
+     10
+    ],
+    "beta": {
+     "intercept": 0.6931471805599453,
+     "time": 0.0,
+     "trt": 0.3,
+     "trt_time": 0.0,
+     "x": 0.0
+    },
+    "exposure": [
+     0.5,
+     2.0
+    ],
+    "family": "poisson",
+    "sigma": 1.0,
+    "sizes": [
+     8
+    ],
+    "structure": "two_level",
+    "times": []
+   },
+   "seed": 119013
+  },
+  "pois_offset_null": {
+   "R": 1000,
+   "analysis": {
+    "approximation": "laplace",
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ]
+    ],
+    "inference": "z",
+    "offset": true,
+    "random": [
+     {
+      "group": [
+       "cluster"
+      ]
+     }
+    ],
+    "target": "trt",
+    "target_r": "trt"
+   },
+   "dgp": {
+    "G": [
+     [
+      0.2
+     ]
+    ],
+    "arms": [
+     20,
+     20
+    ],
+    "beta": {
+     "intercept": 0.6931471805599453,
+     "time": 0.0,
+     "trt": 0.0,
+     "trt_time": 0.0,
+     "x": 0.0
+    },
+    "exposure": [
+     0.5,
+     2.0
+    ],
+    "family": "poisson",
+    "sigma": 1.0,
+    "sizes": [
+     8
+    ],
+    "structure": "two_level",
+    "times": []
+   },
+   "gate": "type1",
+   "seed": 119014
+  },
+  "ri_alt": {
+   "R": 500,
+   "analysis": {
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ]
+    ],
+    "inference": "satterthwaite",
+    "method": "REML",
+    "random": [
+     {
+      "group": [
+       "cluster"
+      ]
+     }
+    ],
+    "target": "trt",
+    "target_r": "trt"
+   },
+   "dgp": {
+    "G": [
+     [
+      0.25
+     ]
+    ],
+    "arms": [
+     8,
+     8
+    ],
+    "beta": {
+     "intercept": 0.0,
+     "time": 0.0,
+     "trt": 0.6,
+     "trt_time": 0.0,
+     "x": 0.0
+    },
+    "family": "gaussian",
+    "sigma": 1.0,
+    "sizes": [
+     5
+    ],
+    "structure": "two_level",
+    "times": []
+   },
+   "seed": 119002
+  },
+  "ri_kr_alt": {
+   "R": 200,
+   "analysis": {
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ]
+    ],
+    "inference": "kenward_roger",
+    "method": "REML",
+    "random": [
+     {
+      "group": [
+       "cluster"
+      ]
+     }
+    ],
+    "target": "trt",
+    "target_r": "trt"
+   },
+   "dgp": {
+    "G": [
+     [
+      0.25
+     ]
+    ],
+    "arms": [
+     8,
+     8
+    ],
+    "beta": {
+     "intercept": 0.0,
+     "time": 0.0,
+     "trt": 0.6,
+     "trt_time": 0.0,
+     "x": 0.0
+    },
+    "family": "gaussian",
+    "sigma": 1.0,
+    "sizes": [
+     5
+    ],
+    "structure": "two_level",
+    "times": []
+   },
+   "seed": 119003
+  },
+  "ri_null": {
+   "R": 2000,
+   "analysis": {
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ]
+    ],
+    "inference": "satterthwaite",
+    "method": "REML",
+    "random": [
+     {
+      "group": [
+       "cluster"
+      ]
+     }
+    ],
+    "target": "trt",
+    "target_r": "trt"
+   },
+   "dgp": {
+    "G": [
+     [
+      0.25
+     ]
+    ],
+    "arms": [
+     8,
+     8
+    ],
+    "beta": {
+     "intercept": 0.0,
+     "time": 0.0,
+     "trt": 0.0,
+     "trt_time": 0.0,
+     "x": 0.0
+    },
+    "family": "gaussian",
+    "sigma": 1.0,
+    "sizes": [
+     5
+    ],
+    "structure": "two_level",
+    "times": []
+   },
+   "gate": "type1",
+   "seed": 119001
+  },
+  "rs_alt": {
+   "R": 500,
+   "analysis": {
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ],
+     [
+      "time"
+     ],
+     [
+      "trt",
+      "time"
+     ]
+    ],
+    "inference": "satterthwaite",
+    "method": "REML",
+    "random": [
+     {
+      "group": [
+       "cluster"
+      ],
+      "slopes": [
+       "time"
+      ]
+     }
+    ],
+    "target": "trt*time",
+    "target_r": "trt:time"
+   },
+   "dgp": {
+    "G": [
+     [
+      1.2,
+      0.15
+     ],
+     [
+      0.15,
+      0.3
+     ]
+    ],
+    "arms": [
+     10,
+     10
+    ],
+    "attrition": {
+     "dropout": 0.1,
+     "intermittent": 0.05
+    },
+    "beta": {
+     "intercept": 0.0,
+     "time": 0.1,
+     "trt": 0.0,
+     "trt_time": 0.25,
+     "x": 0.0
+    },
+    "family": "gaussian",
+    "sigma": 0.8,
+    "sizes": [
+     5
+    ],
+    "structure": "two_level",
+    "times": [
+     0,
+     1,
+     2,
+     3
+    ]
+   },
+   "seed": 119005
+  },
+  "rs_irregular_mar": {
+   "R": 300,
+   "analysis": {
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ],
+     [
+      "time"
+     ],
+     [
+      "trt",
+      "time"
+     ]
+    ],
+    "inference": "satterthwaite",
+    "method": "REML",
+    "random": [
+     {
+      "group": [
+       "cluster"
+      ],
+      "slopes": [
+       "time"
+      ]
+     }
+    ],
+    "target": "trt*time",
+    "target_r": "trt:time"
+   },
+   "dgp": {
+    "G": [
+     [
+      1.2,
+      0.15
+     ],
+     [
+      0.15,
+      0.3
+     ]
+    ],
+    "arms": [
+     6,
+     14
+    ],
+    "attrition": {
+     "dropout": 0.0,
+     "intermittent": 0.0,
+     "mar_a": -2.5,
+     "mar_b": 0.5
+    },
+    "beta": {
+     "intercept": 0.0,
+     "time": 0.1,
+     "trt": 0.0,
+     "trt_time": 0.3,
+     "x": 0.0
+    },
+    "family": "gaussian",
+    "rho": 0.3,
+    "sigma": 0.8,
+    "sizes": [
+     5
+    ],
+    "structure": "two_level",
+    "times": [
+     0,
+     0.5,
+     1.5,
+     3
+    ]
+   },
+   "seed": 119006
+  },
+  "rs_null": {
+   "R": 2000,
+   "analysis": {
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ],
+     [
+      "time"
+     ],
+     [
+      "trt",
+      "time"
+     ]
+    ],
+    "inference": "satterthwaite",
+    "method": "REML",
+    "random": [
+     {
+      "group": [
+       "cluster"
+      ],
+      "slopes": [
+       "time"
+      ]
+     }
+    ],
+    "target": "trt*time",
+    "target_r": "trt:time"
+   },
+   "dgp": {
+    "G": [
+     [
+      1.2,
+      0.15
+     ],
+     [
+      0.15,
+      0.3
+     ]
+    ],
+    "arms": [
+     10,
+     10
+    ],
+    "attrition": {
+     "dropout": 0.1,
+     "intermittent": 0.05
+    },
+    "beta": {
+     "intercept": 0.0,
+     "time": 0.1,
+     "trt": 0.0,
+     "trt_time": 0.0,
+     "x": 0.0
+    },
+    "family": "gaussian",
+    "sigma": 0.8,
+    "sizes": [
+     5
+    ],
+    "structure": "two_level",
+    "times": [
+     0,
+     1,
+     2,
+     3
+    ]
+   },
+   "gate": "type1",
+   "seed": 119004
+  },
+  "tiny_failures": {
+   "R": 200,
+   "analysis": {
+    "engine": "structured",
+    "fixed": [
+     [
+      "trt"
+     ],
+     [
+      "time"
+     ],
+     [
+      "trt",
+      "time"
+     ]
+    ],
+    "inference": "satterthwaite",
+    "method": "REML",
+    "random": [
+     {
+      "group": [
+       "cluster"
+      ],
+      "slopes": [
+       "time"
+      ]
+     }
+    ],
+    "target": "trt*time",
+    "target_r": "trt:time"
+   },
+   "dgp": {
+    "G": [
+     [
+      0.5,
+      0.0
+     ],
+     [
+      0.0,
+      0.05
+     ]
+    ],
+    "arms": [
+     3,
+     3
+    ],
+    "beta": {
+     "intercept": 0.0,
+     "time": 0.0,
+     "trt": 0.0,
+     "trt_time": 0.2,
+     "x": 0.0
+    },
+    "family": "gaussian",
+    "sigma": 1.0,
+    "sizes": [
+     5
+    ],
+    "structure": "two_level",
+    "times": [
+     0,
+     1,
+     2
+    ]
+   },
+   "seed": 119007
+  }
+ },
+ "schema": "sx-pf119-designs/1"
+}
