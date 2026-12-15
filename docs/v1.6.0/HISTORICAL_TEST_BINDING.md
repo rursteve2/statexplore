@@ -40,3 +40,17 @@ binding predicate is true there, so all four bound tests ran and passed. Raw out
 `E:\sx_v160_work\ifix\redgreen\rec151_binding.txt` / `.xml`. On the v1.6.0 integration branch the same selection:
 38 passed, 6 declared skips (the four bound tests and the two v1.5.0-bound tests)
 (`E:\sx_v160_work\ifix\redgreen\docs_green.txt`); before the binding: 4 failed (`docs_red.txt`).
+
+## v1.6.0 capability register (integration round 3, 2026-12-15)
+
+The v1.6.0 successor of the bound capability-register check:
+`tests/test_v160_ifix3.py::test_V160_capability_register_is_generated_and_has_every_live_id`. The register
+`docs/v1.6.0/capability_register_v1.6.0.csv` is written ONLY by `docs/v1.6.0/make_capability_register.py` (run with the
+application's Python; `--check` compares) and the test requires the committed bytes to equal the generator's output.
+Content: every row of the published v1.5.1 register carried (its v1.5.1 text and status kept as history columns), every
+live id of the v1.5.1 families added since, and the v1.6.0 families (extension capabilities incl. the two Structured
+Model Discovery workspace kinds as `cap:<key>`, every extension refusal / flag id, every extension education-code
+route) with the binding route roster's planned disposition per id (refusal / flag ids) or per capability family. The
+test recomputes the live id set and the roster dispositions independently, carries the v1.5.1 rows field by field,
+and has an adverse control (a dropped id is detected). Qualification statuses (G0-G6) are not part of this register.
+The v1.5.1-bound test above stays bound and unchanged.

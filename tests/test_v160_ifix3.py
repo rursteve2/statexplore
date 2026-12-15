@@ -359,3 +359,70 @@ def test_OWN_160_19_smoothed_matrix_downstream_refusals_state_sensitivity_only(r
     plain = run_analysis(r_session, d, BY_KEY["fa_matrix"], items, {"matrix": "pearson_pairwise"})[0]
     assert any("Nothing was smoothed" in m for m in plain.messages)
     assert not any("OWN-160-19" in m for m in plain.messages)
+
+
+# ---------------------------------------------------------------------------------------------- task 5: v1.6.0 register
+
+def _capreg():
+    import importlib.util
+    from pathlib import Path
+
+    p = Path(__file__).resolve().parents[1] / "docs" / "v1.6.0" / "make_capability_register.py"
+    spec = importlib.util.spec_from_file_location("make_capability_register_v160", p)
+    g = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(g)
+    return g
+
+
+def _missing_live_ids(rows) -> set:
+    """Every live capability / refusal id (v1.5.1 families + v1.6.0 hooks), computed here from the registries."""
+    from statexplore import extensions as ext
+    from statexplore.core import registry as R
+    from statexplore.core import typed_result as TR
+    from statexplore.core.refusals import definitions
+    from statexplore.export import edu_code_routes as E
+    from statexplore.mi.capabilities import MI_CAPABILITIES
+    from statexplore.mi.route_capabilities import METRIC_REFUSALS, ROUTE_IDS, ROUTE_REFUSAL_IDS
+
+    live = (set(R.UI_REFUSALS) | set(MI_CAPABILITIES) | set(METRIC_REFUSALS) | set(ROUTE_IDS.values())
+            | set(ROUTE_REFUSAL_IDS.values()) | {f"mi_pool:{k}" for k in R.registry()}
+            | {r.route_id for r in E.routes().values() if r.status == "NOT_AVAILABLE"}
+            | set(definitions()) | {f"cap:{k}" for _m, d in ext._values("CAPABILITIES") for k in d}
+            | {f"cap:{k}" for k, tk in TR.ext_kinds().items() if tk.capability is not None}
+            | {r.route_id for r in ext.extension_routes(E.Route)})
+    return live - {r["id"] for r in rows}
+
+
+def test_V160_capability_register_is_generated_and_has_every_live_id():
+    import csv
+    import io
+    from pathlib import Path
+
+    g = _capreg()
+    root = Path(__file__).resolve().parents[1]
+    committed = (root / "docs" / "v1.6.0" / "capability_register_v1.6.0.csv").read_bytes()
+    assert g.render(g.build()).encode("utf-8") == committed           # the generator's output, never hand-edited
+    rows = list(csv.DictReader(io.StringIO(committed.decode("utf-8"))))
+    assert len({r["id"] for r in rows}) == len(rows)
+    assert not _missing_live_ids(rows), sorted(_missing_live_ids(rows))
+    assert _missing_live_ids([r for r in rows if r["id"] != "m01.random_slopes.unverified"]) == \
+        {"m01.random_slopes.unverified"}                                # adverse control: a dropped id is detected
+    old = list(csv.DictReader((root / "docs" / "v1.5.1" / "capability_register_v1.5.1.csv").open(encoding="utf-8")))
+    have = {r["id"]: r for r in rows}
+    for r in old:                                                       # v1.5.1 carried (history kept verbatim)
+        c = have[r["id"]]
+        assert c["v160_kind"] == "CARRIED_V151" and c["v151_status"] == r["v151_status"], r["id"]
+        assert c["v151_capability"] == r["capability"] and c["v151_status_text"] == r["status"], r["id"]
+    roster = list(csv.DictReader((root / "docs" / "v1.6.0" / "binding" / "ROUTE_ROSTER.csv").open(encoding="utf-8")))
+    for r in rows:                                                      # statuses per route roster
+        if r["family"] == "V160_REFUSAL":
+            want = sorted({x["planned_disposition"].split(" ")[0] for x in roster
+                           if r["id"] in x["refusal_or_flag_id"].replace(";", " ").split()})
+            assert want and r["roster_disposition"] == "; ".join(want), (r["id"], r["roster_disposition"])
+        if r["family"] == "V160_CAPABILITY":
+            assert r["roster_disposition"] and r["live_status"], r["id"]
+    for k, want in (("m01.random_slopes.unverified", "REFUSE_WITH_REASON"), ("m03.few_clusters", "IMPLEMENT"),
+                    ("i04.pool.unsupported_model", "REFUSE_WITH_REASON")):
+        assert have[k]["roster_disposition"] == want
+    assert {"cap:amd_structured_search", "cap:mlmed_mediation", "cap:rel_alpha"} <= set(have)
+    assert not any("PASS" in r["live_status"] or "PASS" in r["roster_disposition"] for r in rows)   # no G claims
