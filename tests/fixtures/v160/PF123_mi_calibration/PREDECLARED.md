@@ -80,3 +80,9 @@ design (linearisation). Pooling: Rubin with Barnard-Rubin df, complete-data df =
 Estimands: census OLS slope of y on x and the population mean of y. R = 500. Bands: slope bias delta 0.02, mean bias
 delta 0.05, coverage band at R = 500. Decision (OWN-160-08): the feasibility route ships only if every C5 check
 passes; otherwise it stays refused (`mi.route.r14.refused`).
+
+## Addendum 1 (before any C4 replicate result was seen; 2026-12-15)
+C4 invalid bootstrap fit = factanal error OR any uniqueness <= 0.005 (Heywood at factanal's lower bound) OR minimum
+aligned Tucker congruence < 0.90 (the CONTRACTS.md invalid-replicate rule made concrete for factanal). The same
+conditions on an imputation's own fit = structure mismatch. A replicate with a mismatch or > 5 % invalid bootstrap
+fits in any imputation is WITHHELD; a withheld rate above 5 % of replicates is a FAIL of the route (as in C3).
