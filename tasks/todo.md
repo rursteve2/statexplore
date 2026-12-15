@@ -1315,3 +1315,7 @@ ping owner for idle perf window; 2–3 agents at a time. Workstreams A–K in wo
 - [ ] fresh-context AI review (G5) — GO/HOLD
 - [ ] registers, release notes, acceptance record, README; publish v1.6.0 Latest (OWN-160-01)
 - [ ] (records/docs ws) OWN-151-07 into docs/v1.5.1 make_registers.py; OWN-160-14 sanitized replacement fixtures + identifier-scan gate; attach 8 INT-151-11 derivatives to v1.6.0 release (OWN-160-13)
+- [ ] (records) historical binding of tests/test_v151_docs.py src_digest/register tests to v1.5.1 build (as docs/v1.5.1/HISTORICAL_TEST_BINDING.md did for v1.5.0)
+- [ ] (J/integrator) v1.6.0 worked-example registry + fixture (T06 test fails for every new registry key; V15-PF14 immutable); update method.C52 / unsupported.reliability_efa texts
+- [ ] SIM id allocation across workstreams (B SIM12, C SIM13)
+- [ ] A06 MC-A06-FULL result (E:\sx_v160_work\agree\mc_full\full_a06.csv, ETA ~22:30) -> keep or typed refusal (OWN-160-09)
