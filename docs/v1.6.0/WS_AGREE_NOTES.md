@@ -177,3 +177,10 @@ seeded bootstrap / bootMer / cluster-bootstrap intervals. Exception: A07 exact l
 - The Analysis Builder path (generic) does not call `agreement.finalize`: data-level refusals appear as a FAILED result
   whose message carries the id, reason and alternative; the Agreement workspace shows them as typed refusals.
 - A08 bootstrap and A06 bootMer are slow for large designs (default B 2000 / 1000).
+
+## Addendum (integrator, 2026-12-14 22:25): MC-A06-FULL result
+The predeclared A06 coverage calibration finished: coverage 0.9494 over 1,998 valid replicates (2 withheld by the
+predeclared invalid-replicate rule), MCSE 0.0049, z = -0.11 against nominal 0.95 -> PASS. A06 unbalanced/crossed
+variance-component ICC ships as implemented (no OWN-160-09 refusal). Raw evidence committed:
+`tests/fixtures/v160/PF110_icc_ba/mc/full_a06.csv` and `mc_full_a06.log` (source snapshot per
+`E:\sx_v160_work\agree\mc_full_commit.txt`).
