@@ -1,0 +1,349 @@
+{
+  "id": "method.L04",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Generalized linear mixed models: Poisson, NB2, Gamma and binary outcomes; Laplace vs quadrature; conditional vs marginal",
+  "summary": "Count (Poisson, negative binomial NB2), positive skewed (Gamma, log link), binary / binomial and ordinal outcomes with random effects: exposure offsets applied once, the Laplace approximation versus adaptive Gauss-Hermite quadrature, conditional versus marginal predictions on nonlinear links, and latent versus observation-scale variance partitions.",
+  "matrix_ids": [
+    "L04",
+    "L05",
+    "L10",
+    "L11"
+  ],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "mixedstruct:family=binomial",
+    "mixedstruct:family=poisson",
+    "mixedstruct:family=nb2",
+    "mixedstruct:family=gamma",
+    "mixedstruct:family=ordinal",
+    "mixedstruct:engine=glmer",
+    "mixedstruct:engine=glmer.nb",
+    "mixedstruct:engine=GLMMadaptive",
+    "mixedstruct:engine=clmm",
+    "mixedstruct:approximation=laplace",
+    "mixedstruct:approximation=aghq",
+    "mixedstruct:offset",
+    "mixedstruct:predict",
+    "mixedstruct:vpc",
+    "registry:mixed_structured?family=binomial",
+    "registry:mixed_structured?family=poisson",
+    "registry:mixed_structured?family=nb2",
+    "registry:mixed_structured?family=gamma",
+    "registry:mixed_structured?family=ordinal",
+    "registry:mixed_structured?link=logit",
+    "registry:mixed_structured?link=probit",
+    "registry:mixed_structured?link=cloglog",
+    "registry:mixed_structured?link=log",
+    "registry:mixed_structured?approximation=laplace",
+    "registry:mixed_structured?approximation=aghq"
+  ],
+  "options": {
+    "registry:mixed_structured?family=binomial": "Binary (event = declared category, default the last observed) or events/trials outcome.",
+    "registry:mixed_structured?family=poisson": "Poisson counts, log link; exposure as offset(log(exposure)) in the model terms, once.",
+    "registry:mixed_structured?family=nb2": "Negative binomial NB2 (glmer.nb by Laplace, GLMMadaptive by quadrature); never replaced by Poisson.",
+    "registry:mixed_structured?family=gamma": "Gamma with log link by adaptive quadrature only (Laplace Refused: l05.gamma.laplace_unverified).",
+    "registry:mixed_structured?family=ordinal": "Ordinal cumulative-link mixed model (ordinal::clmm).",
+    "registry:mixed_structured?link=logit": "Logit link (binomial, ordinal): coefficients are conditional log odds ratios.",
+    "registry:mixed_structured?link=probit": "Probit link (binomial, ordinal); latent level-1 variance 1 for the VPC.",
+    "registry:mixed_structured?link=cloglog": "Complementary log-log link (binomial); latent level-1 variance pi^2/6.",
+    "registry:mixed_structured?link=log": "Log link (Poisson, NB2, Gamma): exp(coefficients) are conditional rate / mean ratios.",
+    "registry:mixed_structured?approximation=laplace": "Laplace approximation (lme4::glmer / glmer.nb; clmm).",
+    "registry:mixed_structured?approximation=aghq": "Adaptive Gauss-Hermite quadrature with the stated number of nodes per dimension (one grouping factor; glmer for a scalar random intercept, otherwise GLMMadaptive).",
+    "mixedstruct:family=binomial": "Binary or events/trials outcome (cbind(events, trials - events)) with logit, probit or cloglog link; separation in the fixed part is Refused (l05.binary.separation).",
+    "mixedstruct:family=poisson": "Poisson counts with log link; exposure as offset(log(exposure)) once.",
+    "mixedstruct:family=nb2": "Negative binomial NB2 (Var = mu + mu^2 / theta); theta at the Poisson boundary is flagged, inference withheld and the model is never switched to Poisson (l04.nb2.poisson_boundary).",
+    "mixedstruct:family=gamma": "Gamma with log link, fitted by adaptive quadrature only; the Laplace Gamma fit failed its verification and is Refused (l05.gamma.laplace_unverified); other links are Refused (l05.gamma.link).",
+    "mixedstruct:family=ordinal": "Ordinal cumulative-link mixed model (ordinal::clmm, logit or probit); nominal / scale effects are Refused (l05.clmm.nominal_effects).",
+    "mixedstruct:engine=glmer": "lme4::glmer: Laplace (nAGQ = 1) for binomial / Poisson, or adaptive quadrature for ONE scalar random intercept; PIRLS tolerance 1e-12 (a recorded fallback to lme4's default only if that fails).",
+    "mixedstruct:engine=glmer.nb": "lme4::glmer.nb: NB2 by Laplace with the alternating theta profile.",
+    "mixedstruct:engine=GLMMadaptive": "GLMMadaptive::mixed_model: integrated ML by adaptive Gauss-Hermite quadrature (Q = 15 per dimension by default) for one grouping factor: NB2, Gamma, Poisson with random slopes.",
+    "mixedstruct:engine=clmm": "ordinal::clmm: Laplace, or quadrature for a scalar random intercept.",
+    "mixedstruct:approximation=laplace": "Laplace approximation of the integrated likelihood (ML); crossed and nested random effects are possible.",
+    "mixedstruct:approximation=aghq": "Adaptive Gauss-Hermite quadrature (integrated ML, Q nodes per random-effect dimension); one grouping factor only (crossed / nested: Refused, l04.aghq.crossed). Never compared with a Laplace fit as one estimator (l04.compare.unlike_approximation).",
+    "mixedstruct:offset": "Exposure offset log(exposure) with coefficient fixed at 1, applied exactly once (twice: Refused, l04.exposure.twice); exposure must be finite and > 0 (l04.exposure.nonpositive).",
+    "mixedstruct:predict": "Conditional (u = u_hat), fixed-only g^-1(x'b) (u = 0) and marginal E_u[g^-1(x'b + z'u)] (Gauss-Hermite, Q = 30 per dimension, node convergence checked at Q = 60); intervals contain fixed-effect uncertainty only.",
+    "mixedstruct:vpc": "Latent-scale VPC: logit pi^2/3, probit 1, cloglog pi^2/6 as level-1 variance; Poisson observation scale by the lognormal approximation (Nakagawa et al. 2017); NB2 / Gamma observation scale Refused (l10.icc.obs_scale_unverified)."
+  },
+  "synonyms": [
+    "GLMM",
+    "generalized linear mixed model",
+    "Poisson mixed model",
+    "negative binomial mixed model",
+    "Gamma mixed model",
+    "count mixed model",
+    "Laplace approximation",
+    "adaptive Gauss-Hermite quadrature",
+    "AGHQ",
+    "glmer",
+    "GLMMadaptive",
+    "marginal prediction",
+    "latent ICC"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "repeated_change"
+    ],
+    "variables": [
+      "count",
+      "binary",
+      "continuous",
+      "ordinal"
+    ],
+    "design": [
+      "clustered",
+      "longitudinal",
+      "repeated_measures"
+    ],
+    "family": "Mixed and longitudinal"
+  },
+  "facts": {
+    "estimand": "Fixed effects beta of g(E[y | u]) = X beta + offset + Z u (conditional, subject-specific, on the link scale; exp(beta) are conditional rate or odds ratios) and the random-effect covariance G (and NB2 theta / Gamma shape), by ML of the integrated likelihood under the named approximation, on the listwise complete cases.",
+    "null": "Per fixed coefficient H0: beta_j = 0; nested-model comparisons H0: the extra parameters are 0 (same family, link, engine and approximation).",
+    "statistic": "Wald z = estimate / SE (asymptotic); likelihood-ratio statistic for nested models fitted with the same approximation. Satterthwaite / Kenward-Roger df do not apply (l11.df.glmm).",
+    "interval": "Wald CI on the link scale, exponentiated for rate / odds ratios."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "For counts (falls per ward-month), yes/no outcomes or skewed positive amounts measured in groups, a generalized linear mixed model combines the right outcome distribution with random effects for the groups. Exposure such as patient-days is entered once, as an offset, so that the model describes rates."
+      },
+      {
+        "id": "conditional",
+        "heading": "Conditional, not average",
+        "text": "A rate or odds ratio from a mixed model compares two situations WITHIN the same ward (conditional, subject-specific). Averaged over wards, the effect on the probability or rate scale is generally different: for nonlinear links the average of predictions is not the prediction for an average ward."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "There is no universal ICC or VPC threshold: whether between-cluster variation matters depends on the outcome, the design and the decision; the same VPC can be large for one question and negligible for another. A mixed model describes associations conditional on the random effects; it does not turn an observational comparison into a causal effect (no causal claim from the design alone). A small p value for a ward-level programme does not show that the programme caused fewer falls unless wards were randomised."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimand",
+        "heading": "Model and estimand",
+        "text": "g(E[y | u]) = x'beta + log(exposure) + z'u. Poisson: Var = mu; NB2: Var = mu + mu^2 / theta; Gamma (log link): Var = mu^2 / shape. Fixed effects are on the link scale; exp(beta) are rate ratios (log link) or odds ratios (logit), conditional on u."
+      },
+      {
+        "id": "offset",
+        "heading": "Exposure offset once",
+        "text": "offset(log(patient_days)) fixes the coefficient of log exposure at 1, so the model is for the rate per patient-day. Declaring the exposure AND writing it in the formula, or adding it also as a predictor, would count it twice: refused (l04.exposure.twice). Exposure must be finite and positive (l04.exposure.nonpositive)."
+      },
+      {
+        "id": "approximation",
+        "heading": "Laplace or adaptive quadrature",
+        "text": "The likelihood integrates over the random effects. The Laplace approximation (lme4::glmer, glmer.nb) works for crossed and nested designs. Adaptive Gauss-Hermite quadrature (Q = 15 nodes per dimension by default) integrates more accurately for one grouping factor: lme4::glmer for a single random intercept, GLMMadaptive::mixed_model for NB2, Gamma and random slopes. They are different estimators: StatExplore never compares or ranks a Laplace fit against a quadrature fit as if they were one (l04.compare.unlike_approximation), and never substitutes one engine or family for another (l04.family_substitution)."
+      },
+      {
+        "id": "families",
+        "heading": "Family-specific rules",
+        "text": "NB2 with theta at the Poisson boundary is flagged and its inference withheld; the model is never switched to Poisson (l04.nb2.poisson_boundary). Gamma uses the log link and adaptive quadrature only; the Laplace Gamma route failed its predeclared verification and is refused (l05.gamma.laplace_unverified). Binary outcomes with separation are refused (l05.binary.separation)."
+      },
+      {
+        "id": "vpc",
+        "heading": "Variance partition",
+        "text": "On the latent scale of a logit model the level-1 variance is pi^2/3 (probit 1, cloglog pi^2/6), giving VPC = sigma_u^2 / (sigma_u^2 + pi^2/3). For a Poisson model an observation-scale VPC uses the lognormal approximation ln(1 + 1/lambda) (Nakagawa et al. 2017) and depends on the mean; NB2 / Gamma observation-scale VPCs are not offered (l10.icc.obs_scale_unverified). There is no universal ICC or VPC threshold: whether between-cluster variation matters depends on the outcome, the design and the decision; the same VPC can be large for one question and negligible for another."
+      },
+      {
+        "id": "interpretation",
+        "heading": "Interpretation",
+        "text": "Report which approximation was used, the conditional nature of the ratios, and predictions on the probability / rate scale for stated covariate values. A mixed model describes associations conditional on the random effects; it does not turn an observational comparison into a causal effect (no causal claim from the design alone)."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "predictions",
+        "heading": "Three kinds of prediction",
+        "text": "Conditional: g^-1(x'b + offset + z'u_hat) for a known ward. Fixed-only: g^-1(x'b + offset), the prediction for a ward with u = 0 (a 'typical' ward, not the average ward). Marginal: E_u[g^-1(x'b + offset + z'u)], integrated by Gauss-Hermite quadrature with Q = 30 per dimension and checked at Q = 60. For the log link the marginal mean is exp(x'b + sigma_u^2 / 2) exactly; for logit there is no closed form. The plug-in intervals contain fixed-effect uncertainty only and are labelled so."
+      },
+      {
+        "id": "comparison",
+        "heading": "Comparisons",
+        "text": "Likelihood-ratio tests and information criteria only between models with the same family, link, engine and approximation on the same rows (l11.compare.incompatible_likelihood). Inference is Wald z; small-sample df corrections are defined for Gaussian models only (l11.df.glmm)."
+      },
+      {
+        "id": "diagnostics",
+        "heading": "Diagnostics",
+        "text": "Pearson residuals with the family variance function, dispersion ratio, observed vs expected zeros (descriptive only; not a test of zero inflation and no zero-inflated model is fitted, l12.zero_inflation_claim), simulated randomized-quantile residuals for the lme4 engines."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "y_ij | u_i ~ F(mu_ij) with g(mu_ij) = x_ij' beta + log(E_ij) + z_ij' u_i, u_i ~ N(0, G); F = Poisson, NB2(theta), Gamma(shape), Bernoulli / Binomial or cumulative link."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Integrated likelihood L(beta, G) = prod_i Int prod_j f(y_ij | u) phi(u; 0, G) du, maximized over beta, G (and theta / shape). Conditional effects beta; marginal quantities are integrals of g^-1 over u."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm",
+        "text": "Laplace: the integrand is approximated by a Gaussian at the conditional mode u_hat (penalized iteratively reweighted least squares, tolerance 1e-12 in StatExplore). AGHQ: the integral is a weighted sum over Q nodes per dimension centred at u_hat and scaled by its curvature (Q = 1 is Laplace). Marginal prediction: sum_k w_k g^-1(eta + sqrt(2) sigma_u x_k) / sqrt(pi) for Gauss-Hermite nodes x_k."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Logit model with beta0 = -1 and random-intercept variance 1: the conditional probability for a ward with u = 0 is {{prob_cond}}, the marginal (population-average) probability is {{prob_marg}}, and the latent-scale VPC is {{vpc_latent}}. Poisson model with log mean log(2) and ward variance 0.3: conditional mean {{mu_cond}}, marginal mean exp(log 2 + 0.3 / 2) = {{mu_marg}}, observation-scale VPC (lognormal approximation) {{vpc_obs}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Population values: logit random-intercept model (beta0 = -1, sigma_u^2 = 1) and Poisson random-intercept model (log mean log 2, sigma_u^2 = 0.3).",
+    "r_check": "b0 <- -1; s2u <- 1\nprob_marg <- integrate(function(u) plogis(b0 + u) * dnorm(u, 0, sqrt(s2u)), -Inf, Inf, rel.tol = 1e-12)$value\ng0 <- log(2); s2p <- 0.3\nc(prob_cond = plogis(b0), prob_marg = prob_marg, vpc_latent = s2u / (s2u + pi^2 / 3),\n  mu_cond = exp(g0), mu_marg = exp(g0 + s2p / 2),\n  vpc_obs = s2p / (s2p + log(1 + 1 / exp(g0 + s2p / 2))))",
+    "values": {
+      "prob_cond": 0.2689414213699951,
+      "prob_marg": 0.30326532985631677,
+      "vpc_latent": 0.23310739837085143,
+      "mu_cond": 2.0,
+      "mu_marg": 2.323668485456566,
+      "vpc_obs": 0.4559811333609208
+    },
+    "kinds": {
+      "prob_cond": "probability",
+      "prob_marg": "probability",
+      "vpc_latent": "probability",
+      "vpc_obs": "probability"
+    },
+    "text": "Conditional probability {{prob_cond}} vs marginal {{prob_marg}}; latent VPC {{vpc_latent}}."
+  },
+  "assumptions": [
+    "The outcome distribution (Poisson, NB2, Gamma, Bernoulli / Binomial, cumulative link) and link are appropriate given the random effects.",
+    "Normal random effects with the declared covariance; independent groups.",
+    "Exposure correctly measured and positive; its effect is proportional (coefficient 1 on the log scale).",
+    "Missing data missing at random given the model (complete cases are analysed)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.L02",
+      "when": "Continuous approximately normal outcomes: linear mixed model."
+    },
+    {
+      "lesson": "method.C49",
+      "when": "The inherited binary / ordinal mixed models of the longitudinal workspace."
+    },
+    {
+      "lesson": "method.C50",
+      "when": "Population-average (marginal) effects with robust SE: GEE."
+    },
+    {
+      "lesson": "method.C43",
+      "when": "Single-level counts with an offset: Poisson regression."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Report the GLMM odds ratio as the population-average odds ratio.",
+      "right": "Call it conditional (within a ward); give marginal predictions on the probability scale if the average is wanted.",
+      "why": "With a nonlinear link the average over wards of g^-1(...) is not g^-1 of the average."
+    },
+    {
+      "wrong": "Add log(patient_days) as a predictor and also as the offset.",
+      "right": "Enter the exposure once as offset(log(patient_days)).",
+      "why": "Counting the exposure twice changes the model; StatExplore refuses it (l04.exposure.twice)."
+    },
+    {
+      "wrong": "Prefer the Laplace fit because its AIC is lower than the quadrature fit's.",
+      "right": "Compare models fitted with the same approximation and engine.",
+      "why": "Different approximations are different estimators of the likelihood; their values are not comparable."
+    },
+    {
+      "wrong": "The latent ICC is 0.23, so 23 % of the falls are due to wards.",
+      "right": "Report it as the latent-scale VPC with its definition, or an observation-scale VPC where it is defined.",
+      "why": "The latent and observation scales answer different questions; there is no universal threshold either."
+    }
+  ],
+  "limitations": [
+    "Wald z inference; no small-sample df for GLMMs.",
+    "Adaptive quadrature integrates one grouping factor only.",
+    "Gamma only by adaptive quadrature (log link).",
+    "No zero-inflated or hurdle models; no observation-scale VPC for NB2 / Gamma."
+  ],
+  "inputs": [
+    "count, binary / events-trials, positive continuous or ordinal outcome; fixed predictors; grouping factor(s); optional exposure (offset)"
+  ],
+  "outputs": [
+    "Fixed effects (with rate / odds ratios)",
+    "Random effects (variance components)",
+    "Grouping levels",
+    "Model fit",
+    "Residual diagnostics",
+    "Predictions (conditional / fixed-only / marginal) and VPC when requested"
+  ],
+  "code": {
+    "method_id": "mixed_structured"
+  },
+  "examples": [
+    "ex.L04"
+  ],
+  "simulations": [
+    "SIM14"
+  ],
+  "exercises": [
+    "exr.L04.latent_vpc",
+    "exr.L04.marginal",
+    "exr.L04.offset",
+    "exr.L04.approx",
+    "exr.L04.crude_rr"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Family, link and exposure (offset)",
+      "Approximation (Laplace or AGHQ with Q) and engine",
+      "Numbers of observations and groups",
+      "Conditional rate / odds ratios with CIs, labelled conditional",
+      "Marginal predictions at stated values if population averages are discussed",
+      "Which scale a VPC is on"
+    ],
+    "examples": {
+      "apa7": "In a logistic random-intercept model (Laplace approximation), the predicted probability was {{prob_cond}} for a ward with an average random effect and {{prob_marg}} averaged over wards; the latent-scale VPC was {{vpc_latent}}.",
+      "clinical": "For a typical ward (random effect 0) the event probability was {{prob_cond}}; averaged over all wards it was {{prob_marg}} (mixed logistic model, ward random intercept; latent-scale VPC {{vpc_latent}}).",
+      "general": "Mixed logistic model: conditional P(event | u = 0) = {{prob_cond}}, marginal P = {{prob_marg}}, latent VPC = {{vpc_latent}}."
+    },
+    "not_to_write": [
+      "'The programme reduced falls by 40 %' (a conditional rate ratio from non-randomised wards).",
+      "'The ICC is above 0.1, so clustering matters.'"
+    ]
+  },
+  "valid_cases": [
+    "Falls per ward-month with patient-days as exposure",
+    "Infections per unit with device-days",
+    "Binary complication per patient within surgeons"
+  ],
+  "invalid_cases": [
+    "Exposure zero or missing (refused until filtered explicitly)",
+    "Gamma GLMM by Laplace (refused)",
+    "Comparing a Laplace and a quadrature fit (refused)"
+  ],
+  "tests": [
+    "tests/test_v160_mixed_teach.py::test_T01_L04_lesson_states_the_pinned_conventions",
+    "tests/test_v160_mixed_teach.py::test_T01_lesson_numeric_examples_match_independent_numpy",
+    "tests/test_v160_mixed_teach.py::test_T03_exercise_answers_independent",
+    "tests/test_v160_mixed_educode.py::test_T04_route_status_by_engine",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R"
+  ],
+  "references": [
+    "breslow_clayton_1993",
+    "bates_2015_lme4",
+    "rizopoulos_glmmadaptive",
+    "pinheiro_chao_2006",
+    "liu_pierce_1994",
+    "nakagawa_johnson_schielzeth_2017",
+    "goldstein_browne_rasbash_2002",
+    "zeger_liang_albert_1988",
+    "hilbe_2011",
+    "venables_ripley_2002",
+    "ordinal_pkg",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-14",
+  "notes": null
+}

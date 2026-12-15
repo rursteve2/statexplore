@@ -1694,5 +1694,88 @@
       "method.C10",
       "concept.contrast_coding"
     ]
+  },
+  {
+    "term": "Variance partition coefficient",
+    "definition": "Share of the outcome variance at given predictor values that lies between groups at a level of a mixed model; with random slopes it depends on those values, and for non-Gaussian models it depends on the scale (latent or observation). No universal threshold.",
+    "synonyms": [
+      "VPC",
+      "ICC at x"
+    ],
+    "see": [
+      "method.L02",
+      "method.L04"
+    ]
+  },
+  {
+    "term": "Random slope",
+    "definition": "A group-specific deviation of a predictor's effect (e.g. each patient's own change per week), with a variance and usually a covariance with the random intercept.",
+    "synonyms": [
+      "random coefficient"
+    ],
+    "see": [
+      "method.L02"
+    ]
+  },
+  {
+    "term": "Nested random effects",
+    "definition": "Grouping factors where each lower-level unit belongs to exactly one higher-level unit (patients within wards); written (1 | ward) + (1 | ward:patient). IDs reused across wards need the nesting declared.",
+    "synonyms": [
+      "hierarchical grouping"
+    ],
+    "see": [
+      "method.L02"
+    ]
+  },
+  {
+    "term": "Crossed random effects",
+    "definition": "Grouping factors whose levels combine freely (patients rated by several nurses); the same ID means the same unit in every group.",
+    "synonyms": [
+      "cross-classified random effects"
+    ],
+    "see": [
+      "method.L02"
+    ]
+  },
+  {
+    "term": "Singular fit",
+    "definition": "A mixed-model fit with a variance estimated at zero or a random-effect correlation at +/-1 (boundary of the parameter space); reported, not simplified automatically.",
+    "synonyms": [
+      "boundary fit"
+    ],
+    "see": [
+      "method.L02"
+    ]
+  },
+  {
+    "term": "Generalized linear mixed model",
+    "definition": "A generalized linear model (Poisson, negative binomial, Gamma, binomial, ordinal) with random effects on the link scale; its coefficients are conditional on the random effects.",
+    "synonyms": [
+      "GLMM"
+    ],
+    "see": [
+      "method.L04"
+    ]
+  },
+  {
+    "term": "Laplace approximation",
+    "definition": "Approximation of the integrated GLMM likelihood by a Gaussian at the conditional mode of the random effects (equivalent to quadrature with one node).",
+    "synonyms": [
+      "nAGQ = 1"
+    ],
+    "see": [
+      "method.L04"
+    ]
+  },
+  {
+    "term": "Adaptive Gauss-Hermite quadrature",
+    "definition": "Numerical integration of the GLMM likelihood over the random effects with Q nodes per dimension, centred and scaled at the conditional mode; for one grouping factor.",
+    "synonyms": [
+      "AGHQ",
+      "adaptive quadrature"
+    ],
+    "see": [
+      "method.L04"
+    ]
   }
 ]

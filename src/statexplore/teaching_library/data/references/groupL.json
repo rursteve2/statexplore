@@ -1,0 +1,31 @@
+{
+  "goldstein_browne_rasbash_2002": {
+    "citation": "Goldstein, H., Browne, W., & Rasbash, J. (2002). Partitioning variation in multilevel models. Understanding Statistics, 1(4), 223-231.",
+    "doi": "10.1207/S15328031US0104_02",
+    "kind": "primary"
+  },
+  "liu_pierce_1994": {
+    "citation": "Liu, Q., & Pierce, D. A. (1994). A note on Gauss-Hermite quadrature. Biometrika, 81(3), 624-629.",
+    "doi": "10.1093/biomet/81.3.624",
+    "kind": "primary"
+  },
+  "luke_2017": {
+    "citation": "Luke, S. G. (2017). Evaluating significance in linear mixed-effects models in R. Behavior Research Methods, 49(4), 1494-1502.",
+    "doi": "10.3758/s13428-016-0809-y",
+    "kind": "primary"
+  },
+  "nakagawa_johnson_schielzeth_2017": {
+    "citation": "Nakagawa, S., Johnson, P. C. D., & Schielzeth, H. (2017). The coefficient of determination R2 and intra-class correlation coefficient from generalized linear mixed-effects models revisited and expanded. Journal of the Royal Society Interface, 14(134), 20170213.",
+    "doi": "10.1098/rsif.2017.0213",
+    "kind": "primary"
+  },
+  "pinheiro_chao_2006": {
+    "citation": "Pinheiro, J. C., & Chao, E. C. (2006). Efficient Laplacian and adaptive Gaussian quadrature algorithms for multilevel generalized linear mixed models. Journal of Computational and Graphical Statistics, 15(1), 58-81.",
+    "doi": "10.1198/106186006X96962",
+    "kind": "primary"
+  },
+  "rizopoulos_glmmadaptive": {
+    "citation": "Rizopoulos, D. (2025). GLMMadaptive: Generalized Linear Mixed Models using Adaptive Gaussian Quadrature. R package version 0.9-9.",
+    "kind": "software"
+  }
+}
