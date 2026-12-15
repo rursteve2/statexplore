@@ -29,3 +29,10 @@
 | ID | Decision |
 |---|---|
 | OWN-160-16 | **A08 repeated-measures Bland–Altman limits interval** (cluster-bootstrap percentile covered 0.890 vs 0.95): implement a standard alternative interval (MOVER, Zou 2013) with a new predeclared calibration; if it passes ship it, otherwise ship the A08 point estimates with the interval withheld behind a typed flag. |
+
+## Owner decisions, 2026-12-15
+| ID | Decision |
+|---|---|
+| OWN-160-17 | **I04 MMRM/GEE pooling after MI:** not implemented in v1.6.0; ships as a typed refusal with reason and the LMM/GLMM alternative; roadmap backlog. |
+| OWN-160-18 | **Estimator-property calibration misses ship with disclosure:** R08 sample-alpha point bias (matches Feldt exact expectation), PF112 C2 EFA Φ attenuation (0.006–0.011, < δ 0.02), P02 GEE null Type I 0.071 (3.05 MCSE, small-sample sandwich, 50 clusters), I03 2-level random-slope coverage 0.919 vs band 0.920 — routes ship; each recorded as P4 known estimator property with raw evidence in release notes, lessons and defect register; no tolerance changed. |
+| OWN-160-19 | **F03 consented smoothing:** stays a sensitivity display only (smoothed matrix + sensitivity table); KMO/Bartlett/EFA on the smoothed matrix stay refused with a clear reason; no eigenvalue floor added. |
