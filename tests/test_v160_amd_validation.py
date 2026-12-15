@@ -269,3 +269,7 @@ def test_V02_calibration_outcome_is_the_shipped_gate(tmp_path):
     for case in ("ordinal_cluster", "mmrm_cluster"):
         ds, m, v = _setup(tmp_path, case)
         CV.check_config(ds, [(1, m)], v)
+    ds, m, _ = _setup(tmp_path, "ordinal_cluster")        # calibrated for new clusters only
+    with pytest.raises(Refused) as e:
+        CV.check_config(ds, [(1, m)], CV.ValidationSpec(target="forecast", origins=(1.0,)))
+    assert e.value.rid == "v02.validation.clmm.uncalibrated" and "cluster" in e.value.detail

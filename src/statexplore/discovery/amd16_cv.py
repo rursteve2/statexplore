@@ -79,11 +79,11 @@ LEARNED_OPS = ("zscore", "center", "factor_score")
 #   clmm  PASSED: 3 thresholds at 2.49 / 0.50 / 2.03 MCSE, all |mean| <= 0.0011; power control 36.2 / 9.5 / 43.2 MCSE.
 #   mmrm  PASSED: mean -0.00039, 0.18 MCSE (delta 0.05).
 CALIBRATION: dict[str, dict[str, Any]] = {
-    "glmm": {"status": "failed", "refusal": "v02.validation.glmm.uncalibrated",
+    "glmm": {"targets": ("cluster",), "status": "failed", "refusal": "v02.validation.glmm.uncalibrated",
              "evidence": "mean bias 0.00224 = 7.2 MCSE (R = 200; band 3 MCSE and 0.01)"},
-    "clmm": {"status": "passed", "refusal": "v02.validation.clmm.uncalibrated",
+    "clmm": {"targets": ("cluster",), "status": "passed", "refusal": "v02.validation.clmm.uncalibrated",
              "evidence": "max 2.49 MCSE, |mean| <= 0.0011 (R = 200); power control >= 9.5 MCSE"},
-    "mmrm": {"status": "passed", "refusal": "v02.validation.mmrm.uncalibrated",
+    "mmrm": {"targets": ("cluster",), "status": "passed", "refusal": "v02.validation.mmrm.uncalibrated",
              "evidence": "0.18 MCSE, mean -0.00039 (R = 200)"},
 }
 
@@ -192,6 +192,9 @@ def check_config(ds: Any, models: list[tuple[int, Any]], v: ValidationSpec, rule
         raise Refused("mi.route.r18.refused", "model selection inside multiply imputed training parts")
     kinds = {_family_kind(m) for _, m in models}
     for kd in sorted(kinds & set(CALIBRATION)):
+        if CALIBRATION[kd]["status"] == "passed" and v.target not in CALIBRATION[kd]["targets"]:
+            raise Refused(CALIBRATION[kd]["refusal"], f"calibrated for the target(s) "
+                                                      f"{', '.join(CALIBRATION[kd]['targets'])} only")
         if CALIBRATION[kd]["status"] != "passed":
             raise Refused(CALIBRATION[kd]["refusal"], f"calibration {CALIBRATION[kd]['status']}: "
                                                       f"{CALIBRATION[kd].get('evidence', '')}")
