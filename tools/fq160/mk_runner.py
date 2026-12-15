@@ -113,13 +113,13 @@ def main(argv) -> int:
             if p.is_file() and '__pycache__' not in p.parts:
                 (dest / d / p.relative_to(HERE / d)).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(p, dest / d / p.relative_to(HERE / d))
-    (dest / 'contracts' / 'stage_inventory_f160.json').write_text(json.dumps(stage_inventory(), indent=1, sort_keys=True) + '\n', encoding='utf-8')
-    (dest / 'binding_F160.diff').write_text(port_f160.diff(dest), encoding='utf-8')   # review diff F151 -> F160 (before the in-place port)
+    (dest / 'contracts' / 'stage_inventory_f160.json').write_text(json.dumps(stage_inventory(), indent=1, sort_keys=True) + '\n', encoding='utf-8', newline='\n')
+    (dest / 'binding_F160.diff').write_text(port_f160.diff(dest), encoding='utf-8', newline='\n')   # review diff F151 -> F160 (before the in-place port)
     ported = port_f160.port(dest, dest)                          # F151 modules -> their F160 counterparts (token + patch port)
     f151b = json.loads((dest / 'BINDING_F151.json').read_text(encoding='utf-8'))
-    (dest / 'BINDING_F160.json').write_text(json.dumps(port_f160.make_binding(f151b, ata_reference()), indent=1) + '\n', encoding='utf-8')
+    (dest / 'BINDING_F160.json').write_text(json.dumps(port_f160.make_binding(f151b, ata_reference()), indent=1) + '\n', encoding='utf-8', newline='\n')
     rows = sorted(p.relative_to(dest).as_posix() for p in dest.rglob('*') if p.is_file() and p.name != 'RUNNER_SHA256SUMS_F160.txt')
-    (dest / 'RUNNER_SHA256SUMS_F160.txt').write_text(''.join(f'{hashlib.sha256((dest / r).read_bytes()).hexdigest()}  {r}\n' for r in rows), encoding='utf-8')
+    (dest / 'RUNNER_SHA256SUMS_F160.txt').write_text(''.join(f'{hashlib.sha256((dest / r).read_bytes()).hexdigest()}  {r}\n' for r in rows), encoding='utf-8', newline='\n')
     inv = stage_inventory()['summary']
     print(f'ported: {", ".join(ported)}')
     print(f'RUNNER ASSEMBLED: {dest} ({len(rows)} files); Q1 {inv["Q1"]} stages ({inv["Q1_new"]} new), Q2 {inv["Q2"]} ({inv["Q2_new"]} new); BINDING_F160.json UNBOUND')

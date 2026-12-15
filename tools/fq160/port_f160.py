@@ -99,6 +99,14 @@ PATCHES = {
     'f160.py': [
         ('"""StatExplore v1.5.1 Final Qualification runner 1.0.0-F151.0:', '"""StatExplore v1.6.0 Final Qualification runner 1.0.0-F160.0 (port of 1.0.0-F151.0, tools/fq160/port_f160.py):', 1),
         ("VERSION = '1.0.0-F160.0'\nPREDECESSOR = '1.0.0-F150.2'", "VERSION = '1.0.0-F160.0'\nPREDECESSOR = '1.0.0-F151.0'", 1),
+        # F160: performance is REQUIRED (not deferred) and is bound only before the PERF round (owner-attended, after Q1 / Q2
+        # may have run on the same bytes, protocol 11 "may be distinct runs"): the perf contract file may stay a placeholder
+        # for every other round; the PERF round requires it bound and sealed.
+        ("    holes = [p for s in sections for p in unbound_paths(b[s], s)]",
+         "    late = () if round_or_sections == 'PERF' else (PERF_CONTRACT,)   # F160: perf binds only before the PERF round\n"
+         "    holes = [p for s in sections for p in unbound_paths(b[s], s) if not (s == 'contract_files' and p[len('contract_files.'):] in late)]", 1),
+        ("    for name, h in b['contract_files'].items():\n        f = root / name",
+         "    for name, h in b['contract_files'].items():\n        if name in late and is_unbound(h):\n            continue\n        f = root / name", 1),
     ],
     'f160_stages.py': [
         ("SOURCE_SUITE_STAGES = V150_STAGES + V151_STAGES", "V160_STAGES = f160.V160_STAGES                 # F160 new: v160_<ws> (f160_rules.WS160) + v160_other\n"
