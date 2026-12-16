@@ -152,13 +152,27 @@ def test_F160_roster_freeze_accepts_exact_parametrized_ids():
 
 
 def test_F160_suite_of_record_uses_the_candidate_R_runtime_when_given():
-    """6. (after the freeze commit; the frozen run used a wrapper setting the same variables) the generated suite of
-    record had no R runtime: the clean extract has no r/library, so the R worker could not start."""
+    """6. the generated suite of record had no R runtime: the clean extract has no r/library, so the R worker could not
+    start. The extra library is the approved-additions library only, never the whole portable library (red: the
+    empty-library negative controls of qa/ata_adapter/tests/test_negative_controls.py completed instead of failing)."""
     import mk_suite_of_record as MS
-    bat = MS.render_bat(Path("E:/s"), Path("E:/w"), "py", {"suite_g1": ["tests/test_a.py"]}, None, Path("E:/app"))
-    app = str(Path("E:/app"))
+    app, extra = str(Path("E:/app")), str(Path("E:/addl"))
+    bat = MS.render_bat(Path("E:/s"), Path("E:/w"), "py", {"suite_g1": ["tests/test_a.py"]}, None, Path("E:/app"), Path("E:/addl"))
     for k in (f"STATEXPLORE_RSCRIPT={app}\\R\\bin\\x64\\Rscript.exe", f"STATEXPLORE_R_LIB={app}\\rlib",
-              f"STATEXPLORE_R_LIB_EXTRA={app}\\rlib", f"R_LIBS_USER={app}\\rlib"):
+              f"STATEXPLORE_R_LIB_EXTRA={extra}"):
         assert k in bat, k
+    assert "R_LIBS_USER" not in bat and "R_LIBS_SITE" not in bat and f"STATEXPLORE_R_LIB_EXTRA={app}" not in bat
     assert bat.index("STATEXPLORE_RSCRIPT") < bat.index("-m pytest")
     assert "STATEXPLORE_RSCRIPT" not in MS.render_bat(Path("E:/s"), Path("E:/w"), "py", {"a": ["tests/test_a.py"]}, None)
+
+
+def test_F160_check_junit_counts_passed_subtests_from_the_stage_log(tmp_path):
+    """7. pytest-subtests adds passed subtests to the JUnit header 'tests' without testcase elements; check_junit read
+    that as a truncated file (ata_configured: 462 vs 447 with '15 subtests passed')."""
+    import check_junit as CJ
+    (tmp_path / "logs").mkdir()
+    (tmp_path / "logs" / "st.log").write_text("...\n6 failed, 441 passed, 15 subtests passed in 2512.28s\n", encoding="utf-8")
+    assert CJ.subtests_passed(tmp_path / "logs" / "st.log") == 15
+    assert CJ.subtests_passed(tmp_path / "logs" / "none.log") == 0
+    (tmp_path / "logs" / "st2.log").write_text("3 passed in 1s\n", encoding="utf-8")
+    assert CJ.subtests_passed(tmp_path / "logs" / "st2.log") == 0

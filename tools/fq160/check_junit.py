@@ -14,6 +14,7 @@ Exit 0 only when every node PASSED or was a declared SKIP; the JSON is written i
 from __future__ import annotations
 
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -49,6 +50,14 @@ def read(junit: Path) -> tuple[dict, dict]:
     return out, head
 
 
+def subtests_passed(log: Path) -> int:
+    if not log.is_file():
+        return 0
+    tail = log.read_text(encoding='utf-8', errors='replace')[-2000:]
+    m = re.findall(r'(\d+) subtests passed', tail)
+    return int(m[-1]) if m else 0
+
+
 def reconcile(roster: dict, declared: dict, folder: Path) -> dict:
     res = {'runner': R.VERSION, 'stages': {}, 'totals': {}, 'problems': []}
     tot = {'PASS': 0, 'FAIL': 0, 'ERROR': 0, 'SKIP': 0, 'NOT_RUN': 0}
@@ -69,7 +78,10 @@ def reconcile(roster: dict, declared: dict, folder: Path) -> dict:
                 if row['outcome'] == 'SKIP':
                     skipped.append(n)
         n_cases = sum(len(r) for r in got.values())
-        if head['tests'] != n_cases or head['skipped'] != counts['SKIP'] or head['failures'] != counts['FAIL'] or head['errors'] != counts['ERROR']:
+        # pytest-subtests counts every passed subtest in the header 'tests' without a <testcase> element; the number is
+        # taken from the stage's own console log ("N subtests passed"), never assumed (found at the v1.6.0 freeze)
+        sub = subtests_passed(folder.parent / 'logs' / f'{st}.log')
+        if head['tests'] != n_cases + sub or head['skipped'] != counts['SKIP'] or head['failures'] != counts['FAIL'] or head['errors'] != counts['ERROR']:
             res['problems'].append(f'{st}: JUnit header totals {head} differ from the testcases counted {counts} (truncated?)')
         missing = sorted(set(want) - set(got)); extra = sorted(set(got) - set(want)); dup = sorted(n for n, r in got.items() if len(r) > 1)
         if missing:
