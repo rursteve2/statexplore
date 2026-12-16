@@ -17,12 +17,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from controller.adapter import evaluate, readcsv, PLANNED as IDS  # noqa: E402   (adapter 0.10.0: the current plan, 1.8.0 + 1.9.0 cases)
-from controller import review, contract, x14, x15, x16, x17, x18, x19  # noqa: E402
+from controller import review, contract, x14, x15, x16, x17, x18, x19, x20  # noqa: E402
 
 EVID = os.environ.get('ATA_EVIDENCE_ZIP')
 FIXT = os.environ.get('ATA_FIXTURES_ZIP')
 # every case map of the current contract (BETA1-ATA-02: the inventory stopped at 1.6.0, so ATA-210..215 raised KeyError)
-CASES = {c['case_id']: c for c in readcsv(ROOT / 'reference/Pilot_Case_Map.csv') + readcsv(ROOT / 'reference/Refusal_Case_Map.csv') + x14.case_map() + x15.case_map() + x16.case_map() + x17.case_map() + x18.case_map() + x19.case_map()}
+CASES = {c['case_id']: c for c in readcsv(ROOT / 'reference/Pilot_Case_Map.csv') + readcsv(ROOT / 'reference/Refusal_Case_Map.csv') + x14.case_map() + x15.case_map() + x16.case_map() + x17.case_map() + x18.case_map() + x19.case_map() + x20.case_map()}
 KEYS = readcsv(ROOT / 'reference/Pilot_Reference_Keys.csv')
 ROSTERS = readcsv(ROOT / 'reference/Pilot_Expected_Input_Rosters.csv') + x14.rosters()   # + ATA-CONTRACT-1.4
 need_evidence = unittest.skipUnless(EVID and FIXT, 'ATA_EVIDENCE_ZIP / ATA_FIXTURES_ZIP not set')

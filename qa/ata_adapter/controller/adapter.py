@@ -146,7 +146,7 @@ def process_failure(d,kind,required=True):
         if rec['killed']!=killed:raise ProcessEvidenceError(f'{label} process record and status file disagree about the kill')
         if killed and st.get('reason')!=rec['reason']:raise ProcessEvidenceError(f'{label} process record and status file disagree about the kill reason')   # AUD-W0D-05
         if not killed and rec['exit_code'] is None:   # never started: it cannot have produced output (AUD-W0D-09 / -11)
-            if kind=='worker':extra=sorted({q.name for q in d.iterdir()}-{'input.csv',PROCESS_FILE,'worker.log','review_error.txt'})
+            if kind=='worker':extra=sorted({q.name for q in d.iterdir()}-{'input.csv','x20_config.json',PROCESS_FILE,'worker.log','review_error.txt'})   # 0.11.0: x20_config.json is a controller input, like input.csv
             else:g=d/'gui';extra=['gui'] if g.exists() and (not g.is_dir() or any(g.iterdir())) else []
             if extra:raise ProcessEvidenceError(f'{label} process record says not started, but the case folder holds output ({", ".join(extra[:5])})')
             return f'{label} {rec["reason"]}'
