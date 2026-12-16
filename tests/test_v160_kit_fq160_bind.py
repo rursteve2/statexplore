@@ -190,3 +190,17 @@ def test_F160_ata_binding_reads_the_configured_subtest_counts():
     ata` crashed with int(dict). Now the passed count is bound and failed / skipped subtests refuse."""
     src = (FQ / "bind_f160.py").read_text(encoding="utf-8")
     assert "if isinstance(sub, dict):" in src and "configured suite subtests not all passed" in src
+
+
+def test_F160_assembled_runner_passes_its_own_file_manifest(runner):
+    """9. (after the freeze commit) runner.local_manifest() checks SHA256SUMS.txt, the inherited F151 list, which names
+    the modules the port rewrites: the first real Q1 was BLOCKED 'Runner file changed: Run_Combined_Qualification.bat'.
+    mk_runner restates the hashes of the assembled files (history kept in SHA256SUMS_F151.txt)."""
+    code = ("import sys, json; sys.path.insert(0, '.'); import runner; print(json.dumps(runner.local_manifest()))")
+    p = subprocess.run([sys.executable, "-B", "-c", code], cwd=runner, capture_output=True, text=True, timeout=300)
+    assert p.returncode == 0, (p.stdout + p.stderr)[-2000:]
+    assert int(p.stdout.strip().splitlines()[-1]) >= 170
+    assert (runner / "SHA256SUMS_F151.txt").is_file()
+    old = (runner / "SHA256SUMS_F151.txt").read_text(encoding="utf-8").split()
+    new = (runner / "SHA256SUMS.txt").read_text(encoding="utf-8").split()
+    assert old[1::2] == new[1::2] and old[0::2] != new[0::2]                     # same list, restated hashes
