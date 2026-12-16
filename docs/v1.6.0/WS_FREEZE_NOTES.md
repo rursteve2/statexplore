@@ -227,3 +227,28 @@ v1.6 method stage incl. `q2_v160_independent_seeds`.
 5. The JUnit / runner evidence contains the host name (`hostname=` in pytest JUnit); the evidence ZIP must pass the
    sanitizer / identifier gate before publication (G6).
 6. The §2 operator steps of the manual plan were not performed by hand; automated real-display kit evidence only.
+
+## 6. Publication bundle (OWN-160-23; assembled, NOT published)
+
+`tools/release/mk_release_v160.py` (no rebuild) wrote `E:\sx_v160_work\publish\` (`assets\` + `SHA256SUMS.txt`,
+`RELEASE_MANIFEST.json`, `RELEASE_BODY_DRAFT.md`, `ledgers\`) and the hand-finished body `RELEASE_BODY.md` (G4 deferral
+stated plainly). Assets: the exact frozen portable, source, acceptance kit and ATA pilot kit; PF v0.18.0 public-1
+(rebuilt deterministically = the pinned 0b954b22…); the 8 INT-151-11 derivatives (OWN-160-13); two privacy derivatives:
+- `StatExplore-1.6.0-Evidence.zip`: built from a raw evidence folder (suite of record JUnit / logs / reconciliation,
+  kit results, ATA pilots + configured recon, Q1 / Q2 archives incl. the blocked attempts, binding, post-freeze runner
+  diffs, red / green logs) passed through `tools/sanitize_evidence_v151.py sanitize` (157 members changed: host / user
+  redacted, manifests re-issued; ledger `publish_work\evidence_public.LEDGER.csv`); its `verify` reports 0 privacy hits,
+  0 parse errors and only pre-existing manifest notes (the intentional `ata_adverse/bad_checksum.zip` adverse control;
+  `candidate_SHA256SUMS.txt` lists files that are separate assets). The Q1 / Q2 archives inside are therefore
+  derivatives: their SHA-256 differ from the pinned private originals (BINDING_F160 quotes the originals).
+- `StatExplore-1.6.0-Qualification-Runner.zip`: the bound runner (run outputs excluded) through
+  `tools/v160_closeout/privacy_derivative.py` (VERIFIED; 6 members redacted - the inherited F151 capture
+  `a6/capture5.zip` carries the withheld folder identifier, as the 1.5.1 runner did; ledger `publish_work\runner_pub\`).
+First builder run refused (identifier gate: that runner capture), kept as `publish_work\refused_run1`. Second run: 15
+assets, identifier gate PASS. Extra scans over all 15 assets (scratch scripts in `freeze\gate\`): computer name, the
+Windows account name in path form (`Users\<name>`, `home/<name>`; positive control: 14 hits in the raw evidence), the
+second user identifier and the withheld folder: 0 hits. Bare first-name and e-mail scans: only public, intended or
+third-party occurrences (LICENSE copyright holder / `AppPublisher`, third-party citations in R / SciPy texts, the
+GitHub account in URLs, a synthetic test address) plus ONE pre-existing real e-mail occurrence in
+`docs/release-audit-v1.0.0.md` (the commit author address, in every source ZIP since 1.0.0 and in public git metadata) -
+inside the frozen source ZIP, so it cannot change without a re-freeze (owner / coordinator decision).
