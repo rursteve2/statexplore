@@ -170,8 +170,8 @@ plus the v1.6.0 ENV_PRIVATE / source-layout ones; nothing hard-coded, every row 
   implemented - PF v0.18.0 gap).
 - **Q1 of record: `SX_F160_Q1_20261216_053307_7eb35a02.zip` (SHA-256 20ebb6c6…3cee6): 46 PASS_WITHIN_SCOPE, 16
   REVIEW_REQUIRED, 0 FAIL / BLOCKED / NOT_RUN stages.** Developer triage of every REVIEW_REQUIRED (not the G5
-  independent review): 13 source-suite stages are REVIEW only because of declared skips (NOT_RUN rows: suite_g1 6, g3 1,
-  g4 12, g6 234, g7 4, v150_rcode / carry / migui 1 each, v150_other 3, v151_other 3, v160_infra2 4, v160_infra 4,
+  independent review): 13 source-suite stages are REVIEW only because of skips (NOT_RUN rows: suite_g1 6, g3 1,
+  g4 12 (11 HRS-data-absent skips of the runner's real-data exclusion + 1 declared; label corrected after G5 P4-2), g6 234, g7 4, v150_rcode / carry / migui 1 each, v150_other 3, v151_other 3, v160_infra2 4, v160_infra 4,
   v160_prefreeze 1; 0 FAIL, every skip reconciled, as F151); `matched_power`: 12 / 12 matched exact pins PASS
   (MATCHED_IDENTICAL), Q2-POWER-ENV FAIL because the inherited anchor is the owner's historical Q1 host (Python 3.14 /
   Windows 11) - same disposition as F151; `pf017`: 6 predeclared NOT_RUN campaigns + 2 REVIEW (inherited F151
@@ -252,3 +252,20 @@ third-party occurrences (LICENSE copyright holder / `AppPublisher`, third-party 
 GitHub account in URLs, a synthetic test address) plus ONE pre-existing real e-mail occurrence in
 `docs/release-audit-v1.0.0.md` (the commit author address, in every source ZIP since 1.0.0 and in public git metadata) -
 inside the frozen source ZIP, so it cannot change without a re-freeze (owner / coordinator decision).
+
+### 6.1 Bundle after the G5 review (GO, f6cee02)
+
+Rebuilt into `E:\sx_v160_work\publish\` (previous bundle kept as `publish_work\bundle_v1`): the evidence now also
+holds the raw calibration replicates of the OWN-160-09 refusals (folder `calibration`: `m01_med`, `v02_amd`,
+`mi_c1_c5`; 0 identity hits in them) and `ledgers/DERIVATIVE_LEDGER_v1.6.0.csv` (= the committed
+`docs/v1.6.0/qualification/DERIVATIVE_LEDGER_v1.6.0.csv`: every changed member of the two privacy derivatives with
+original / derivative SHA-256 and redaction counts; runner 8955941… → 2e8dbd7f…, Q1 20ebb6c6… → eedfce1c…, Q2
+803bf2cb… → 392f086c…; the sanitizer is deterministic - the same derivative hashes as in bundle v1). New
+`StatExplore-1.6.0-Evidence.zip` 9f608f596a3444fcb9701d919f479bfa8a741ef97da6412d7741279321b1a71c; every other asset
+unchanged. `RELEASE_MANIFEST.json` / `RELEASE_BODY.md` label the runner a privacy derivative of `runner_bound_raw.zip`;
+`publish_work\QUALIFIED_SHA256SUMS.txt` lists the qualified raw runner, `BUILDER_INPUT_SHA256SUMS.txt` is the
+builder's input list (it needs the copied asset's hash). One builder run was refused on a directory-style citation in
+the release notes (reworded; `publish_work\refused_run3`).
+Scans on the final bundle (15 assets + body + manifest): identifier gate (withheld folder) PASS; computer name, second
+user identifier and the account name in path form 0 hits; e-mail scan: only the accepted commit address (OWN-160-24) and
+a synthetic test address in the source ZIP.

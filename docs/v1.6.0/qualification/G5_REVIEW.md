@@ -128,7 +128,7 @@ the Windows user name, the computer name, `\Users\<name>`, the owner email and "
   runner reports declared 1 / actual 12). The substance is correct, but the label is wrong.
 - **P4-3** The EFA oblimin/geomin default uses Kaiser normalization (labelled and documented), which differs from the
   `psych::fa` default. Consider stating this in the release notes for users comparing with psych.
-- **P4-4** The public author identity is in published assets: "Stephen" in LICENSE and `packaging/statexplore.iss`
+- **P4-4** The public author identity is in published assets: the author name in LICENSE and `packaging/statexplore.iss`
   AppPublisher, and the owner email in `docs/release-audit-v1.0.0.md` (source ZIP). Both are pre-existing and were
   published in earlier releases. Owner awareness only. There is no computer name or user path.
 - **P4-5** The release notes §4.1 mention the local path `E:\sx_v160_work\<ws>\…`. It is not personal but is
