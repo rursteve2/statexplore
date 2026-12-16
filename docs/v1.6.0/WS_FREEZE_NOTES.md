@@ -216,12 +216,13 @@ v1.6 method stage incl. `q2_v160_independent_seeds`.
 
 ### 4.9 Open items / owner decisions
 
-1. G4 offline and matched performance (owner-attended) - PENDING; the block plan above needs owner acceptance (≈ 17 h vs
-   ~11–12 h) or a dated protocol revision before the first candidate measurement.
+1. G4 offline and matched performance (owner-attended) - PENDING. Block plan decided: OWN-160-21 / PERF-REV-2 (e3a8be3,
+   committed before any candidate measurement): B1–B3 matched + calibration / timing A of the four heaviest new-only
+   workloads ≈ 10.5 h; the other new-only workloads get a developer-run functional smoke (not run yet).
 2. G5 fresh-context AI review of Q1 / Q2 and the evidence - PENDING (Q1 evidence was pinned on developer triage so Q2
    could run on the same bytes).
-3. Runner tool fixes after the freeze commit (defects 8, 9, 10: `bind_f160.py`, `mk_runner.py`, `port_f160.py` /
-   `f160_stages.py`) applied to the bound runner copy; candidate product bytes untouched. Accept, or re-freeze.
+3. Runner tool fixes after the freeze commit (defects 8, 9, 10) applied to the bound runner copy: accepted and disclosed
+   (OWN-160-22), no re-freeze.
 4. PF v0.18.0: PF121 / PF128 / PF130 absent; per-campaign comparator re-execution not implemented (`pf018` = identity).
 5. The JUnit / runner evidence contains the host name (`hostname=` in pytest JUnit); the evidence ZIP must pass the
    sanitizer / identifier gate before publication (G6).

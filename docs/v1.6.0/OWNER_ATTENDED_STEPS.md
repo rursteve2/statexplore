@@ -57,7 +57,7 @@ If a round is interrupted (window closed, PC restarted): `Run_Offline_F160.cmd -
 `<stamp>` is printed at the start and is the name of the run folder), then check that no `SX160-OFFLINE-*` rule remains
 (`wf.msc` → Outbound Rules).
 
-## B. Matched performance (OWN-160-03 / -12 / -20, PERF-REV-1) — idle, attended blocks
+## B. Matched performance (OWN-160-03 / -12 / -20 / -21, PERF-REV-1 + PERF-REV-2) — idle, attended blocks
 
 Open a **normal** Command Prompt and set, for every block:
 
@@ -88,27 +88,31 @@ One block per idle window (7 / 7 / 6 repetitions + 8 warm-ups each). A LOADED / 
 block `perf_block.bat E:\sx_v160_work\perf\G4_v160 4` (~50 min). Status at any time:
 `"%SX_PERF_PYTHON%" -B sx_bench_frozen.py status --session E:\sx_v160_work\perf\G4_v160`.
 
-### B4–B9. New-only workloads: calibration first, then timing (2 warm-ups + 5 each, PERF-REV-1)
+### B4–B5. New-only workloads under PERF-REV-2 (OWN-160-21): the four heaviest, calibration then timing
 
 The id list **must be in quotes** (cmd splits unquoted commas). `<F151>` =
 `E:\sx_v160_work\freeze\perf\f151_runner\StatExplore-1.5.1-Qualification-Runner`, `<APP>` =
-`E:\sx_v160_work\freeze\perf\art\v160\StatExplore`. Driver estimates at the freeze (`--estimate-only`, 2026-12-16):
-all new ids together 2.85 h > the 2.5 h session cap, so they are split:
+`E:\sx_v160_work\freeze\perf\art\v160\StatExplore`. Estimates: driver `--estimate-only` at the freeze.
 
 | Block | Command | Estimate |
 |---|---|---|
 | B4 calibration A | `perf_new_block.bat calibration <APP> E:\sx_v160_work\perf\NW_cal_A "LM-W02,MI-W11,ME-W01,PW-W01" <F151>` | ~1.9 h |
-| B5 calibration B | `perf_new_block.bat calibration <APP> E:\sx_v160_work\perf\NW_cal_B "SC-W01,SC-W02,RE-W01,RE-W02,AG-W01,FA-W01,FA-W02,LM-W01,LM-W03,ED-W01,AM-W01" <F151>` | ~0.95 h |
-| B6 calibration inherited | `perf_new_block.bat calibration <APP> E:\sx_v160_work\perf\NW_cal_I "MI-W01,MI-W02,MI-W03,MI-W04,MI-W05,MI-W06,MI-W07,MI-W08,MI-W09,MI-W10,TE-W01,TE-W02,TE-W03" <F151>` | ~2.45 h |
-| B7 timing A | `perf_new_block.bat timing <APP> E:\sx_v160_work\perf\NW_tim_A "LM-W02,MI-W11,ME-W01,PW-W01" <F151> E:\sx_v160_work\perf\NW_cal_A\summary.json` | ~1.9 h |
-| B8 timing B | `perf_new_block.bat timing <APP> E:\sx_v160_work\perf\NW_tim_B "SC-W01,SC-W02,RE-W01,RE-W02,AG-W01,FA-W01,FA-W02,LM-W01,LM-W03,ED-W01,AM-W01" <F151> E:\sx_v160_work\perf\NW_cal_B\summary.json` | ~0.95 h |
-| B9 timing inherited | `perf_new_block.bat timing <APP> E:\sx_v160_work\perf\NW_tim_I "MI-W01,…,TE-W03" (same list as B6) <F151> E:\sx_v160_work\perf\NW_cal_I\summary.json` | ~2.4 h |
+| B5 timing A | `perf_new_block.bat timing <APP> E:\sx_v160_work\perf\NW_tim_A "LM-W02,MI-W11,ME-W01,PW-W01" <F151> E:\sx_v160_work\perf\NW_cal_A\summary.json` | ~1.9 h |
 
-B5 and B8 can share one idle window (B5 then B8, ~1.9 h). **Total owner-attended idle time ≈ 6.6 h (matched) + ≈ 10.6 h
-(new workloads) ≈ 17 h in about 8 windows**, not the ~11–12 h of OWN-160-20 (the PERF-REV-1 text estimated the new
-workloads at ~4–5 h; calibration alone is 2 + 5 runs, the same size as timing). Nothing is changed without the owner:
-either accept this plan, or decide a dated protocol revision (e.g. fewer variants / sizes) **before** the first candidate
-measurement.
+**Total owner-attended idle time ≈ 6.6 h (B1–B3) + 3.8 h (B4–B5) ≈ 10.5 h in 5 windows** (OWN-160-21).
+
+### Developer-run functional smoke of the other new-only workloads (unattended; no timing claim; NOT run yet)
+
+PERF-REV-2 item 3: one run per variant at the predeclared full size, completion and result checks only, recorded as
+SMOKE (never a G4 timing PASS). Run by the developer when the PC is not used for an attended block:
+
+```
+set SX_PERF_PYTHON=<main checkout>\.venv\Scripts\python.exe
+cd /d E:\sx_v160_work\freeze\src_extract\statexplore-1.6.0\tools
+"%SX_PERF_PYTHON%" -B perf_newwl_v160.py session --mode smoke --full-params --source-tree E:\sx_v160_work\freeze\src_extract\statexplore-1.6.0\src --work E:\sx_v160_work\perf\NW_smoke --ids "SC-W01,SC-W02,RE-W01,RE-W02,AG-W01,FA-W01,FA-W02,LM-W01,LM-W03,ED-W01,AM-W01,MI-W01,MI-W02,MI-W03,MI-W04,MI-W05,MI-W06,MI-W07,MI-W08,MI-W09,MI-W10,TE-W01,TE-W02,TE-W03" --f151-runner E:\sx_v160_work\freeze\perf\f151_runner\StatExplore-1.5.1-Qualification-Runner
+```
+
+(Measured basis of the v1.6 ids at full size, 2026-12-15 kit smoke: ~6 min; the inherited MI / TE ids add about 40 min.)
 
 ### After the blocks (developer)
 
@@ -116,8 +120,8 @@ measurement.
 gets a root cause and an owner disposition (no threshold changes). Then in `<RUNNER>`: `bind_f160.py perf --session
 E:\sx_v160_work\perf\G4_v160\session.json --source-dir E:\sx_v160_work\freeze\src_extract\statexplore-1.6.0
 --calibration <calibration summary>` and `bind_f160.py seal` (only the perf contract is still open).
-Note for the binding: `bind_f160.py perf` takes ONE calibration summary; with the three calibration sessions above the
-developer merges their budgets (or binds per session after a small tool change) - a tooling step, no measurement.
+Binding: `bind_f160.py perf --calibration E:\sx_v160_work\perf\NW_cal_A\summary.json` (one calibration session under
+PERF-REV-2).
 
 ## C. What is NOT asked of the owner
 

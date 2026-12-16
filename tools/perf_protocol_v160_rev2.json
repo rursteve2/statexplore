@@ -1,0 +1,71 @@
+{
+ "id": "PERF-REV-2",
+ "date": "2026-12-16",
+ "decision": "OWN-160-21",
+ "supersedes_in_part": "PERF-REV-1",
+ "document": "docs/v1.6.0/binding/PERF_OFFLINE_PROTOCOL.md, Revision 2 (2026-12-16)",
+ "committed_before_any_candidate_measurement": true,
+ "matched": {
+  "unchanged_from": "PERF-REV-1",
+  "session": "E:/sx_v160_work/perf/G4_v160 (initialised under PERF-REV-1, kept)"
+ },
+ "new_workloads": {
+  "timed": {
+   "ids": [
+    "LM-W02",
+    "MI-W11",
+    "ME-W01",
+    "PW-W01"
+   ],
+   "calibration": {
+    "warmup": 2,
+    "reps": 5
+   },
+   "timing": {
+    "warmup": 2,
+    "reps": 5
+   },
+   "sessions": [
+    "calibration A",
+    "timing A"
+   ]
+  },
+  "smoke_only": {
+   "ids": [
+    "SC-W01",
+    "SC-W02",
+    "RE-W01",
+    "RE-W02",
+    "AG-W01",
+    "FA-W01",
+    "FA-W02",
+    "LM-W01",
+    "LM-W03",
+    "ED-W01",
+    "AM-W01",
+    "MI-W01",
+    "MI-W02",
+    "MI-W03",
+    "MI-W04",
+    "MI-W05",
+    "MI-W06",
+    "MI-W07",
+    "MI-W08",
+    "MI-W09",
+    "MI-W10",
+    "TE-W01",
+    "TE-W02",
+    "TE-W03"
+   ],
+   "mode": "session --mode smoke --full-params",
+   "claim": "functional completion only; no timing, budget or performance claim"
+  }
+ },
+ "unchanged": [
+  "driver parameters (PW-W01/adaptive_cap half_width 0.015)",
+  "thresholds",
+  "ceilings",
+  "2.5 h session cap",
+  "workload definitions"
+ ]
+}
