@@ -37,3 +37,9 @@
 | OWN-160-18 | **Estimator-property calibration misses ship with disclosure:** R08 sample-alpha point bias (matches Feldt exact expectation), PF112 C2 EFA Φ attenuation (0.006–0.011, < δ 0.02), P02 GEE null Type I 0.071 (3.05 MCSE, small-sample sandwich, 50 clusters), I03 2-level random-slope coverage 0.919 vs band 0.920 — routes ship; each recorded as P4 known estimator property with raw evidence in release notes, lessons and defect register; no tolerance changed. |
 | OWN-160-19 | **F03 consented smoothing:** stays a sensitivity display only (smoothed matrix + sensitivity table); KMO/Bartlett/EFA on the smoothed matrix stay refused with a clear reason; no eigenvalue floor added. |
 | OWN-160-20 | **Matched performance scope (2026-12-15):** full four-version comparison (v1.4.0/v1.5.0/v1.5.1/v1.6.0; 2 warm-ups + 20 repeats; ~7.3 h in 3 attended idle blocks). New-only v1.6 workloads (not shared across versions) get 5 timed repeats under a dated protocol revision committed before any candidate measurement (protocol 11's 20-repeat minimum applies to common workloads); ME-W01 included. Total ~11–12 h in ~5 blocks. |
+
+## Owner decisions, 2026-12-16
+| ID | Decision |
+|---|---|
+| OWN-160-21 | **Performance scope revision (PERF-REV-2, before any candidate measurement):** full matched four-version comparison unchanged (2 warm-ups + 20 repeats, B1–B3). New-only v1.6 workloads: only the 4 heaviest (LM-W02, MI-W11, ME-W01, PW-W01) are calibrated and timed (2 warm-ups + 5 repeats); the remaining new-only/inherited-new workloads get a functional smoke run only (no timing claim), disclosed in the release notes and acceptance record. Total ~10.5 h attended. |
+| OWN-160-22 | **Post-freeze runner tool fixes** (d662610, 86168db, c15635e): accepted and disclosed; the runner is its own artifact, product bytes unchanged; diffs and frozen copies kept as evidence; no re-freeze. |
