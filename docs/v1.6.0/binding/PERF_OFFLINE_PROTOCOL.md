@@ -49,6 +49,31 @@ original text below stays as pre-registered; where it differs, this revision gov
 5. **Totals.** Matched ~7.3 h in 3 blocks + new workloads (calibration + timing at 2 + 5) ~4–5 h in ~2 blocks: about
    11–12 h in ~5 owner-attended idle blocks (OWN-160-20). Session cap per new-workload session stays 2.5 h.
 
+## Revision 2 — 2026-12-16 (PERF-REV-2, owner decision OWN-160-21)
+
+Dated revision made and committed **before any v1.6.0 candidate measurement** (the frozen candidate 3b4309b exists; the
+matched session `E:\sx_v160_work\perf\G4_v160` was initialised under PERF-REV-1 on 2026-12-16 - identity checks and
+the randomized schedule only, no timing run - and no calibration or timing run of any workload has been made).
+Machine-readable: `tools/perf_protocol_v160_rev2.json` (id `PERF-REV-2`). Revision 1 stays in force where not changed.
+
+1. **Matched session - unchanged.** v1.4.0 / v1.5.0 / v1.5.1 / v1.6.0, 2 warm-ups + 20 repeats, 3 attended blocks
+   (7 / 7 / 6), thresholds, workloads, metrics and the LOADED rule exactly as Part A + Revision 1. The session already
+   initialised under PERF-REV-1 stays valid and is not re-initialised.
+2. **New-only workloads (A7) - timed scope reduced to the four heaviest.** Only `LM-W02`, `MI-W11`, `ME-W01` and `PW-W01`
+   (all their variants) are calibrated (2 warm-ups + 5) and timed (2 warm-ups + 5) under the A7 budget rule, absolute
+   ceilings and the 2.5 h session cap (one calibration session "A", one timing session "A" with its budgets).
+3. **Every other A7 workload gets a functional smoke run only** (no timing, budget or performance claim): the v1.6.0
+   new-only `SC-W01`, `SC-W02`, `RE-W01`, `RE-W02`, `AG-W01`, `FA-W01`, `FA-W02`, `LM-W01`, `LM-W03`, `ED-W01`, `AM-W01` and
+   the inherited new-only `MI-W01` … `MI-W10`, `TE-W01` … `TE-W03`. Driver mode `session --mode smoke --full-params`
+   (one run per variant at the predeclared full size, completion and result checks only); developer-run, unattended,
+   result recorded as SMOKE (never PASS of G4 timing). The reduction is disclosed in the release notes and the
+   acceptance record.
+4. **Unchanged:** driver parameters (incl. PW-W01 half-width 0.015), repeat counts of PERF-REV-1, thresholds, ceilings,
+   the predeclared workload definitions. The new-workload driver still records `PERF-REV-1` in its session manifest
+   (repeats / parameters); PERF-REV-2 governs which ids are run in which mode and is cited in the evidence.
+5. **Totals.** Matched ~6.6 h (3 blocks, harness estimate) + calibration A ~1.9 h + timing A ~1.9 h ≈ 10.5 h in 5
+   attended windows (OWN-160-21); smoke runs are not attended.
+
 ## Part A — matched performance
 
 ### A1. Artifacts
