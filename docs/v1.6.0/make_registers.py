@@ -39,7 +39,7 @@ GATES = {   # protocol 11 (handoff) gates G0-G6; the scope text is the binding p
           "ATA-CONTRACT-1.10.0 (frozen + killed pilots, configured suite)",
     "G3": "regression: entire source suite of record on the frozen roster (runner F160, JUnit reconciled, declared skips "
           "only)",
-    "G4": "matched performance (PERF_OFFLINE_PROTOCOL Part A + revision PERF-REV-1, OWN-160-20) and actual offline "
+    "G4": "matched performance (PERF_OFFLINE_PROTOCOL Part A + revisions PERF-REV-1 / PERF-REV-2, OWN-160-20 / -21) and actual offline "
           "firewall-block qualification (Part B, OWN-160-02)",
     "G5": "Q1 / Q2 on the same frozen build + fresh-context AI review (developer side; not independent certification)",
     "G6": "acceptance: no open P0-P2, dispositions, identifier gate on every public asset (OWN-160-14), owner authorization "
@@ -52,8 +52,9 @@ QUAL_RUNS = [   # (run_key, scope, gate)
     ("KIT_REAL_DISPLAY", "acceptance kit SX-ACC-1.6.0-1, real display", "G2"),
     ("ATA_CONFIGURED", "configured ATA", "G2"),
     ("PERF_MATCHED", "matched performance v1.4.0 / v1.5.0 / v1.5.1 / v1.6.0, 2 + 20 in 3 blocks (PERF-REV-1)", "G4"),
-    ("PERF_NEW_CALIBRATION", "new-workload calibration 2 + 5 (PERF-REV-1)", "G4"),
-    ("PERF_NEW_TIMING", "new-workload timing 2 + 5 (PERF-REV-1)", "G4"),
+    ("PERF_NEW_CALIBRATION", "new-workload calibration A 2 + 5: LM-W02, MI-W11, ME-W01, PW-W01 (PERF-REV-2)", "G4"),
+    ("PERF_NEW_TIMING", "new-workload timing A 2 + 5: the same four (PERF-REV-2)", "G4"),
+    ("PERF_NEW_SMOKE", "functional smoke of the other new-only workloads, no timing claim (PERF-REV-2, developer-run)", "G4"),
     ("OFFLINE", "firewall-block offline run (OWN-160-02)", "G4"),
     ("Q1", "Q1 round (runner F160, operator agent)", "G5"),
     ("Q2", "Q2 round (runner F160, operator agent)", "G5"),
@@ -138,6 +139,12 @@ LIMITS = [   # owner-decided limitations / scope (id, area, summary, decision)
      "the smoothed matrix stay refused; no eigenvalue floor", "OWN-160-19"),
     ("SX160-KL-EDU-NA", "Your analysis in R", "AMD validation, Statistical Screening (non-count), internal stability "
      "summaries and R Console results keep NOT_AVAILABLE with reasons", "OWN-160-10"),
+    ("SX160-KL-PERF-REV2", "performance (G4)", "PERF-REV-2: only LM-W02, MI-W11, ME-W01 and PW-W01 of the new-only "
+     "workloads are calibrated and timed; the other new-only and inherited-new workloads (SC, RE, AG, FA, LM-W01 / W03, ED, "
+     "AM, MI-W01..W10, TE-W01..W03) get a functional smoke run only, no timing claim", "OWN-160-21"),
+    ("SX160-KL-RUNNER-POSTFREEZE", "qualification runner", "runner tool fixes after the freeze commit (d662610, 86168db, "
+     "c15635e) applied to the bound runner; product bytes unchanged; the source ZIP of 3b4309b carries the pre-fix tools; "
+     "diffs and frozen copies kept", "OWN-160-22"),
     ("SX160-KL-PF018-GAPS", "Permanent Fixtures v0.18.0", "PF121, PF128 and PF130 have no fixture folder; present "
      "campaigns lack per-campaign verifiers and acceptance addenda (CAMPAIGN_INVENTORY_v0180.csv); nothing fabricated",
      "-"),
