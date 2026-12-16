@@ -204,3 +204,15 @@ def test_F160_assembled_runner_passes_its_own_file_manifest(runner):
     old = (runner / "SHA256SUMS_F151.txt").read_text(encoding="utf-8").split()
     new = (runner / "SHA256SUMS.txt").read_text(encoding="utf-8").split()
     assert old[1::2] == new[1::2] and old[0::2] != new[0::2]                     # same list, restated hashes
+
+
+def test_F160_q1_stage_bodies_empty_stage_and_pf018_input(runner):
+    """10. (after the freeze commit; first complete Q1) v160_other, an empty predeclared stage, ran pytest without file
+    arguments and collected the whole tree (ROSTER_EXTRA_ROW); the pf018 stage read c['inputs'] (KeyError) instead of the
+    discovered input archive c['found']['pf018']."""
+    st = (runner / "f160_stages.py").read_text(encoding="utf-8")
+    assert "if not spec['files'] and not spec['synthetic_canonical']:" in st and "empty predeclared stage" in st
+    assert "c['inputs']" not in st and "arc = c['found'].get('pf018')" in st
+    p = subprocess.run([sys.executable, "-B", "-c", "import ast,sys; ast.parse(open('f160_stages.py',encoding='utf-8').read())"],
+                       cwd=runner, capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
