@@ -85,16 +85,18 @@ RUN_RESULTS: dict[str, tuple[str, str, str, str, str]] = {   # key -> (commit, e
                        "ACCOUNTED (QUALIFICATION RUN): 447 testcases passed + 15 subtests, ATA_REQUIRE_FROZEN=1, "
                        "CPython 3.11 + 3.13", "PASS", ">= the inherited configured inventory 429 (bind_f160 ata check)"),
     "Q1": (FROZEN, "E:/sx160fq/Results/SX_F160_Q1_20261216_053307_7eb35a02.zip (20ebb6c6...)",
-           "62 stages: 46 PASS_WITHIN_SCOPE, 16 REVIEW_REQUIRED (13 declared-skip suites, matched_power host anchor, pf017 "
-           "inherited NOT_RUN, pf018 identity only), 0 FAIL / BLOCKED", "REVIEW_REQUIRED",
-           "developer triage in WS_FREEZE_NOTES 4.4; G5 independent review pending"),
+           "62 stages: 46 PASS_WITHIN_SCOPE, 16 REVIEW_REQUIRED (13 skip-only suites, matched_power host anchor, pf017 "
+           "inherited NOT_RUN, pf018 identity only), 0 FAIL / BLOCKED stages; raw check-level FAIL Q2-POWER-ENV (historical "
+           "anchor host); 2 BLOCKED stages of Q1 053010 (runner defect) retried with --retry-blocked", "REVIEW_REQUIRED",
+           "dispositioned by the G5 review (GO, f6cee02)"),
     **{k: ("not run", "not run before the release (post-release: docs/v1.6.0/OWNER_ATTENDED_STEPS.md)", "not run",
             "DEFERRED", "DEFERRED_OWNER_APPROVED (OWN-160-23); not PASS")
        for k in ("PERF_MATCHED", "PERF_NEW_CALIBRATION", "PERF_NEW_TIMING", "PERF_NEW_SMOKE", "OFFLINE")},
     "Q2": (FROZEN, "E:/sx160fq/Results/SX_F160_Q2_20261216_071603_4fad25b9.zip (803bf2cb...)",
            "40 stages: 32 PASS_WITHIN_SCOPE, 8 REVIEW_REQUIRED (path_long inherited long-path refusal, matched_power host "
-           "anchor, 3 declared-skip suites, pf017, pf018, q2_v160_adversarial declared skips), 0 FAIL / BLOCKED",
-           "REVIEW_REQUIRED", "developer triage in WS_FREEZE_NOTES 4.7; G5 independent review pending"),
+           "anchor, 3 declared-skip suites, pf017, pf018, q2_v160_adversarial declared skips), 0 FAIL / BLOCKED stages; raw "
+           "check-level FAIL Q2-POWER-ENV (historical anchor host)",
+           "REVIEW_REQUIRED", "dispositioned by the G5 review (GO, f6cee02)"),
 }
 GATE_RESULTS = {   # gate -> (commit, artifact_sha256, evidence, raw_status, reviewer_disposition)
     "G4": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647",
@@ -102,16 +104,19 @@ GATE_RESULTS = {   # gate -> (commit, artifact_sha256, evidence, raw_status, rev
            "DEFERRED_OWNER_APPROVED (OWN-160-23): offline and matched performance deferred to post-release manual "
            "owner testing; not PASS"),
     "G0": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647", "G0_IDENTITY; Q1 identity_g0",
-           "PASS", "PENDING (G5 review)"),
+           "PASS", "GO (G5 fresh review, docs/v1.6.0/qualification/G5_REVIEW.md, f6cee02)"),
     "G1": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647",
-           "SUITE_OF_RECORD v160 stages; Q1 route_registry_crosswalk; Q1 / Q2 pf018", "REVIEW_REQUIRED",
-           "PENDING (PF v0.18.0 identity only; PF121 / PF128 / PF130 absent)"),
+           "SUITE_OF_RECORD v160 stages; Q1 route_registry_crosswalk; Q1 / Q2 pf018", "PASS",
+           "GO (G5 review f6cee02); PF v0.18.0 identity only and PF121 / PF128 / PF130 absent accepted as a known gap (OWN-160-25)"),
     "G2": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647",
-           "KIT_REAL_DISPLAY; ATA_PILOTS; ATA_CONFIGURED", "PASS", "PENDING (G5 review)"),
+           "KIT_REAL_DISPLAY; ATA_PILOTS; ATA_CONFIGURED", "PASS", "GO (G5 fresh review, docs/v1.6.0/qualification/G5_REVIEW.md, f6cee02)"),
     "G3": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647", "SUITE_OF_RECORD", "PASS",
-           "PENDING (G5 review)"),
-    "G5": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647", "Q1; Q2", "REVIEW_REQUIRED",
-           "PENDING (fresh-context review not yet done)"),
+           "GO (G5 fresh review, docs/v1.6.0/qualification/G5_REVIEW.md, f6cee02)"),
+    "G5": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647", "Q1; Q2 (raw REVIEW_REQUIRED stages dispositioned)", "PASS",
+           "GO (G5 fresh review, docs/v1.6.0/qualification/G5_REVIEW.md, f6cee02)"),
+    "G6": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647",
+           "no open P0-P2; P3-1..3 closed (OWN-160-25, ledger, evidence); P4 dispositioned; identifier gate PASS on the "
+           "bundle", "READY", "PENDING: owner publication authorization (OWN-160-01) on the exact bundle"),
 }
 DEV_RUNS = [   # developer-side broad runs recorded in the workstream notes (never qualification evidence)
     ("DEV_IFIX3_BROAD", "ws ifix3 broad run (all test_v160_* + 20 inherited files)", "fd24a8c",
@@ -154,7 +159,21 @@ LIMITS = [   # owner-decided limitations / scope (id, area, summary, decision)
      "diffs and frozen copies kept", "OWN-160-22"),
     ("SX160-KL-PF018-GAPS", "Permanent Fixtures v0.18.0", "PF121, PF128 and PF130 have no fixture folder; present "
      "campaigns lack per-campaign verifiers and acceptance addenda (CAMPAIGN_INVENTORY_v0180.csv); nothing fabricated",
-     "-"),
+     "OWN-160-25"),
+]
+REVIEW_P4 = [   # G5 review (docs/v1.6.0/qualification/G5_REVIEW.md, f6cee02) P4 findings -> disposition
+    ("G5-P4-1", "records", "Q1 / Q2 stage-level summary omitted the raw check-level FAIL Q2-POWER-ENV (historical anchor host) "
+     "and the 2 BLOCKED stages of Q1 053010 retried after a runner patch", "DISCLOSED: stated in the release body, run register "
+     "and acceptance record"),
+    ("G5-P4-2", "records", "suite_g4's 12 NOT_RUN in Q1 were labelled declared skips; 11 are HRS-data-absent skips (runner "
+     "real-data exclusion), 1 declared", "FIXED: relabelled in WS_FREEZE_NOTES 4.4"),
+    ("G5-P4-3", "EFA", "oblimin / geomin default uses Kaiser normalization (labelled), which differs from the psych::fa "
+     "default", "DISCLOSED: release notes 4.2"),
+    ("G5-P4-4", "privacy", "public author identity (LICENSE copyright holder, AppPublisher, commit e-mail in an old audit "
+     "doc) in published assets; pre-existing, published before", "ACCEPTED: OWN-160-24 (owner awareness; tree cleaned after "
+     "publication)"),
+    ("G5-P4-5", "records", "host-specific local path in release notes 4.1", "FIXED: removed; raw calibration replicates now in "
+     "the evidence ZIP"),
 ]
 
 
@@ -196,6 +215,9 @@ def defects() -> list[list[str]]:
             pid, route, check, result = (x.strip() for x in m.groups())
             out.append([pid, "KNOWN_ESTIMATOR_PROPERTY", route, f"{check}: {result}",
                         "docs/v1.6.0/KNOWN_ESTIMATOR_PROPERTIES.md", "OWN-160-18", "DISCLOSED", PENDING])
+    for rid, area, summary, disp in REVIEW_P4:
+        out.append([rid, "REVIEW_FINDING_P4", area, summary, "docs/v1.6.0/qualification/G5_REVIEW.md",
+                    "OWN-160-24" if disp.startswith("ACCEPTED") else "-", disp, "none"])
     for lid, area, summary, dec in LIMITS:
         out.append([lid, "KNOWN_LIMITATION", area, summary, "docs/v1.6.0/RELEASE_NOTES_v1.6.0.md", dec,
                     "DISCLOSED", PENDING])

@@ -170,8 +170,8 @@ plus the v1.6.0 ENV_PRIVATE / source-layout ones; nothing hard-coded, every row 
   implemented - PF v0.18.0 gap).
 - **Q1 of record: `SX_F160_Q1_20261216_053307_7eb35a02.zip` (SHA-256 20ebb6c6…3cee6): 46 PASS_WITHIN_SCOPE, 16
   REVIEW_REQUIRED, 0 FAIL / BLOCKED / NOT_RUN stages.** Developer triage of every REVIEW_REQUIRED (not the G5
-  independent review): 13 source-suite stages are REVIEW only because of declared skips (NOT_RUN rows: suite_g1 6, g3 1,
-  g4 12, g6 234, g7 4, v150_rcode / carry / migui 1 each, v150_other 3, v151_other 3, v160_infra2 4, v160_infra 4,
+  independent review): 13 source-suite stages are REVIEW only because of skips (NOT_RUN rows: suite_g1 6, g3 1,
+  g4 12 (11 HRS-data-absent skips of the runner's real-data exclusion + 1 declared; label corrected after G5 P4-2), g6 234, g7 4, v150_rcode / carry / migui 1 each, v150_other 3, v151_other 3, v160_infra2 4, v160_infra 4,
   v160_prefreeze 1; 0 FAIL, every skip reconciled, as F151); `matched_power`: 12 / 12 matched exact pins PASS
   (MATCHED_IDENTICAL), Q2-POWER-ENV FAIL because the inherited anchor is the owner's historical Q1 host (Python 3.14 /
   Windows 11) - same disposition as F151; `pf017`: 6 predeclared NOT_RUN campaigns + 2 REVIEW (inherited F151

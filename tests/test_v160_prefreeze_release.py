@@ -82,7 +82,7 @@ def test_REL160_registers_generated_and_qualification_pending():
     # freeze records (docs/v1.6.0/WS_FREEZE_NOTES.md): bound results only; a gate is never complete before its review,
     # G4 (owner-attended) and G6 stay NOT_RUN until their evidence exists
     for r in gates:
-        assert r["raw_status"] in ("NOT_RUN", "PASS", "REVIEW_REQUIRED", "FAIL", "DEFERRED"), r
+        assert r["raw_status"] in ("NOT_RUN", "PASS", "REVIEW_REQUIRED", "FAIL", "DEFERRED", "READY"), r
         assert r["qualification_pending"] == f"PENDING:{r['gate']}" or (r["raw_status"] == "PASS" and not
                                                                         r["reviewer_disposition"].startswith("PENDING")) \
             or (r["raw_status"] == "DEFERRED" and r["qualification_pending"] == "DEFERRED_OWNER_APPROVED"
