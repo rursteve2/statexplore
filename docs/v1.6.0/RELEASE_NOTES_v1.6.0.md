@@ -80,8 +80,8 @@ fresh native Rscript against the production results (`edu.mixed.mblogit`, `edu.o
 | `mi.route.r14.refused` | I08 survey-design imputation (OWN-160-08) | C5 REVIEW: mean coverage 0.914 (z 3.70); every check must pass | `WS_MI_NOTES.md` §9 |
 
 Raw replicate evidence for these rows (calibration scripts, per-replicate JSON Lines / CSV, logs and summaries) is in
-the release evidence `StatExplore-1.6.0-Evidence.zip` under `evidence/calibration/` (`m01_med/`, `v02_amd/`,
-`mi_c1_c5/`; privacy-scanned); the committed summaries are the files named in the table.
+the release evidence `StatExplore-1.6.0-Evidence.zip`, folder `calibration` (subfolders `m01_med`, `v02_amd`,
+`mi_c1_c5`; privacy-scanned); the committed summaries are the files named in the table.
 
 ### 4.2 Owner-decided refusals and scope
 - **EFA rotation default:** oblimin / geomin rotations use Kaiser normalization (labelled in the output), which differs
