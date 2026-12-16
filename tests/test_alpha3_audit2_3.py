@@ -821,7 +821,12 @@ def test_aud8_03_effect_size_spellings_find_exactly_the_anova_family(qtbot, quer
     shown = {page.tree.topLevelItem(i).child(j).data(0, 0x0100) for i in range(page.tree.topLevelItemCount())
              for j in range(page.tree.topLevelItem(i).childCount())
              if not page.tree.topLevelItem(i).isHidden() and not page.tree.topLevelItem(i).child(j).isHidden()}
-    assert shown == {"anova_oneway", "anova_welch", "anova_factorial", "anova_rm", "anova_mixed", "ancova"}
+    anova = {"anova_oneway", "anova_welch", "anova_factorial", "anova_rm", "anova_mixed", "ancova"}
+    # v1.6.0 successor rule (docs/v1.6.0/WS_FREEZE_NOTES.md section 5): the plain word "omega" now also names McDonald's
+    # omega reliability routes (rel_omega, rel_omega_h, rel_ordinal); every ANOVA-family member must still be found and
+    # nothing else; every other spelling (incl. "ω", "ω²", "omega squared") stays exactly the ANOVA family
+    extra = {"rel_omega", "rel_omega_h", "rel_ordinal"} if query == "omega" else set()
+    assert shown == anova | extra
 
 
 @pytest.mark.parametrize("query", ["χ²", "chi²", "chi"])
