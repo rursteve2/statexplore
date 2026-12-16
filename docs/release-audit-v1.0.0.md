@@ -49,7 +49,7 @@ package library. The result is recorded in section 6.
 ## 5. Repository checks before going public
 - No credentials or tokens (scan); no data files tracked (HRS data is not redistributed).
 - MIT license; third-party notices for the bundled R, R packages, Python and Qt.
-- The commit author email (`rursteve2@yahoo.com`) is visible in the public history.
+- The commit author email (`<author e-mail>`) is visible in the public history.
 
 ## 6. Packaged-build self-test and release files
 - `dist\StatExplore\StatExplore.exe --selftest --full`: **OK** (bundled R 4.6.2 at `R\`, packages at `rlib\`;
