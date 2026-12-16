@@ -252,3 +252,20 @@ third-party occurrences (LICENSE copyright holder / `AppPublisher`, third-party 
 GitHub account in URLs, a synthetic test address) plus ONE pre-existing real e-mail occurrence in
 `docs/release-audit-v1.0.0.md` (the commit author address, in every source ZIP since 1.0.0 and in public git metadata) -
 inside the frozen source ZIP, so it cannot change without a re-freeze (owner / coordinator decision).
+
+### 6.1 Bundle after the G5 review (GO, f6cee02)
+
+Rebuilt into `E:\sx_v160_work\publish\` (previous bundle kept as `publish_work\bundle_v1`): the evidence now also
+holds the raw calibration replicates of the OWN-160-09 refusals (folder `calibration`: `m01_med`, `v02_amd`,
+`mi_c1_c5`; 0 identity hits in them) and `ledgers/DERIVATIVE_LEDGER_v1.6.0.csv` (= the committed
+`docs/v1.6.0/qualification/DERIVATIVE_LEDGER_v1.6.0.csv`: every changed member of the two privacy derivatives with
+original / derivative SHA-256 and redaction counts; runner 8955941… → 2e8dbd7f…, Q1 20ebb6c6… → eedfce1c…, Q2
+803bf2cb… → 392f086c…; the sanitizer is deterministic - the same derivative hashes as in bundle v1). New
+`StatExplore-1.6.0-Evidence.zip` 9f608f596a3444fcb9701d919f479bfa8a741ef97da6412d7741279321b1a71c; every other asset
+unchanged. `RELEASE_MANIFEST.json` / `RELEASE_BODY.md` label the runner a privacy derivative of `runner_bound_raw.zip`;
+`publish_work\QUALIFIED_SHA256SUMS.txt` lists the qualified raw runner, `BUILDER_INPUT_SHA256SUMS.txt` is the
+builder's input list (it needs the copied asset's hash). One builder run was refused on a directory-style citation in
+the release notes (reworded; `publish_work\refused_run3`).
+Scans on the final bundle (15 assets + body + manifest): identifier gate (withheld folder) PASS; computer name, second
+user identifier and the account name in path form 0 hits; e-mail scan: only the accepted commit address (OWN-160-24) and
+a synthetic test address in the source ZIP.
