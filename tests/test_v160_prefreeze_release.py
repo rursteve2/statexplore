@@ -79,11 +79,20 @@ def test_REL160_registers_generated_and_qualification_pending():
     assert set(OWN09) | set(P4) <= set(dfx) and all(dfx[i]["decision_ids"] == "OWN-160-09" for i in OWN09)
     gates = _rows("Gate_Register_v1.6.0.csv")
     assert [r["gate"] for r in gates] == [f"G{i}" for i in range(7)]
-    assert all(r["raw_status"] == "NOT_RUN" and r["qualification_pending"] == f"PENDING:{r['gate']}" for r in gates)
+    # freeze records (docs/v1.6.0/WS_FREEZE_NOTES.md): bound results only; a gate is never complete before its review,
+    # G4 (owner-attended) and G6 stay NOT_RUN until their evidence exists
+    for r in gates:
+        assert r["raw_status"] in ("NOT_RUN", "PASS", "REVIEW_REQUIRED", "FAIL"), r
+        assert r["qualification_pending"] == f"PENDING:{r['gate']}" or (r["raw_status"] == "PASS" and not
+                                                                        r["reviewer_disposition"].startswith("PENDING"))
+        assert (r["raw_status"] == "NOT_RUN") == (r["evidence"] == "PENDING"), r
+    assert {r["gate"]: r["raw_status"] for r in gates}["G4"] == "NOT_RUN"
     runs = _rows("Run_Register_v1.6.0.csv")
     qual = [r for r in runs if r["kind"] == "QUALIFICATION"]
     assert {r["run_key"] for r in qual} >= {"PERF_MATCHED", "OFFLINE", "SUITE_OF_RECORD", "Q1", "Q2"}
-    assert all(r["status"] == "NOT_RUN" for r in qual)
+    assert all(r["status"] in ("NOT_RUN", "PASS", "REVIEW_REQUIRED", "FAIL") for r in qual)
+    assert all(r["status"] == "NOT_RUN" for r in qual if r["run_key"].startswith(("PERF_", "OFFLINE")))
+    assert all((r["status"] == "NOT_RUN") == (r["evidence_path"] == "PENDING") for r in qual)
     assert all(r["qualification_pending"] == "none" for r in runs if r["kind"].startswith("DEVELOPER"))
     tr = _rows("requirements_traceability_v1.6.0.csv")
     roster = list(csv.DictReader((D / "binding" / "ROUTE_ROSTER.csv").open(encoding="utf-8")))
