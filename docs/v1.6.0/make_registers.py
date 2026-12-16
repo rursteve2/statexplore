@@ -88,12 +88,19 @@ RUN_RESULTS: dict[str, tuple[str, str, str, str, str]] = {   # key -> (commit, e
            "62 stages: 46 PASS_WITHIN_SCOPE, 16 REVIEW_REQUIRED (13 declared-skip suites, matched_power host anchor, pf017 "
            "inherited NOT_RUN, pf018 identity only), 0 FAIL / BLOCKED", "REVIEW_REQUIRED",
            "developer triage in WS_FREEZE_NOTES 4.4; G5 independent review pending"),
+    **{k: ("not run", "not run before the release (post-release: docs/v1.6.0/OWNER_ATTENDED_STEPS.md)", "not run",
+            "DEFERRED", "DEFERRED_OWNER_APPROVED (OWN-160-23); not PASS")
+       for k in ("PERF_MATCHED", "PERF_NEW_CALIBRATION", "PERF_NEW_TIMING", "PERF_NEW_SMOKE", "OFFLINE")},
     "Q2": (FROZEN, "E:/sx160fq/Results/SX_F160_Q2_20261216_071603_4fad25b9.zip (803bf2cb...)",
            "40 stages: 32 PASS_WITHIN_SCOPE, 8 REVIEW_REQUIRED (path_long inherited long-path refusal, matched_power host "
            "anchor, 3 declared-skip suites, pf017, pf018, q2_v160_adversarial declared skips), 0 FAIL / BLOCKED",
            "REVIEW_REQUIRED", "developer triage in WS_FREEZE_NOTES 4.7; G5 independent review pending"),
 }
 GATE_RESULTS = {   # gate -> (commit, artifact_sha256, evidence, raw_status, reviewer_disposition)
+    "G4": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647",
+           "not run before the release; post-release procedure docs/v1.6.0/OWNER_ATTENDED_STEPS.md", "DEFERRED",
+           "DEFERRED_OWNER_APPROVED (OWN-160-23): offline and matched performance deferred to post-release manual "
+           "owner testing; not PASS"),
     "G0": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647", "G0_IDENTITY; Q1 identity_g0",
            "PASS", "PENDING (G5 review)"),
     "G1": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647",
@@ -202,7 +209,8 @@ def gates() -> list[list[str]]:
         if g in GATE_RESULTS:
             c, sha, ev, raw, disp = GATE_RESULTS[g]
             done = raw == "PASS" and not disp.startswith("PENDING")
-            out.append([g, scope, c, sha, ev, raw, disp, "none" if done else f"PENDING:{g}"])
+            out.append([g, scope, c, sha, ev, raw, disp, "none" if done else ("DEFERRED_OWNER_APPROVED" if raw == "DEFERRED"
+                                                                                else f"PENDING:{g}")])
         else:
             out.append([g, scope, PENDING, PENDING, PENDING, "NOT_RUN", PENDING, f"PENDING:{g}"])
     return out
@@ -217,7 +225,8 @@ def runs() -> list[list[str]]:
     for key, scope, g in QUAL_RUNS:
         if key in RUN_RESULTS:
             c, ev, raw, status, note = RUN_RESULTS[key]
-            out.append([key, scope, "QUALIFICATION", c, ev, raw, status, g, "none" if status == "PASS" else f"PENDING:{key}",
+            pend = "none" if status == "PASS" else ("DEFERRED_OWNER_APPROVED" if status == "DEFERRED" else f"PENDING:{key}")
+            out.append([key, scope, "QUALIFICATION", c, ev, raw, status, g, pend,
                         note])
         else:
             out.append([key, scope, "QUALIFICATION", PENDING, PENDING, PENDING, "NOT_RUN", g, f"PENDING:{key}", ""])
