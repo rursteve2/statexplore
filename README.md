@@ -50,7 +50,10 @@ reports version **1.6.0** (window title `StatExplore 1.6.0`). Download it from t
   sensitivity display only (OWN-160-19); four known estimator properties are disclosed with their results
   ([KNOWN_ESTIMATOR_PROPERTIES.md](docs/v1.6.0/KNOWN_ESTIMATOR_PROPERTIES.md), OWN-160-18).
 - **Testing:** acceptance kit `SX-ACC-1.6.0-1`, testing adapter 0.11.0, Permanent Fixtures v0.18.0 (campaigns
-  PF105–PF130). The qualification of the release bytes is recorded in the release notes.
+  PF105–PF130). The qualification of the release bytes is recorded in the release notes. **Not run before the
+  release:** the offline (firewall-block) qualification and the matched performance comparison were deferred by the
+  owner to post-release manual testing (OWN-160-23); they are recorded as DEFERRED, not passed, and
+  [OWNER_ATTENDED_STEPS.md](docs/v1.6.0/OWNER_ATTENDED_STEPS.md) is the post-release procedure.
 
 **New in 1.5.1.** A corrective release of 1.5.0 after an independent post-release audit; no new features. The
 application reports version **1.5.1** (window title `StatExplore 1.5.1`). Download it from the

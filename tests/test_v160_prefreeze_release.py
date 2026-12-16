@@ -82,16 +82,18 @@ def test_REL160_registers_generated_and_qualification_pending():
     # freeze records (docs/v1.6.0/WS_FREEZE_NOTES.md): bound results only; a gate is never complete before its review,
     # G4 (owner-attended) and G6 stay NOT_RUN until their evidence exists
     for r in gates:
-        assert r["raw_status"] in ("NOT_RUN", "PASS", "REVIEW_REQUIRED", "FAIL"), r
+        assert r["raw_status"] in ("NOT_RUN", "PASS", "REVIEW_REQUIRED", "FAIL", "DEFERRED"), r
         assert r["qualification_pending"] == f"PENDING:{r['gate']}" or (r["raw_status"] == "PASS" and not
-                                                                        r["reviewer_disposition"].startswith("PENDING"))
+                                                                        r["reviewer_disposition"].startswith("PENDING")) \
+            or (r["raw_status"] == "DEFERRED" and r["qualification_pending"] == "DEFERRED_OWNER_APPROVED"
+                and "OWN-160-23" in r["reviewer_disposition"])
         assert (r["raw_status"] == "NOT_RUN") == (r["evidence"] == "PENDING"), r
-    assert {r["gate"]: r["raw_status"] for r in gates}["G4"] == "NOT_RUN"
+    assert {r["gate"]: r["raw_status"] for r in gates}["G4"] == "DEFERRED"            # OWN-160-23, never PASS
     runs = _rows("Run_Register_v1.6.0.csv")
     qual = [r for r in runs if r["kind"] == "QUALIFICATION"]
     assert {r["run_key"] for r in qual} >= {"PERF_MATCHED", "OFFLINE", "SUITE_OF_RECORD", "Q1", "Q2"}
-    assert all(r["status"] in ("NOT_RUN", "PASS", "REVIEW_REQUIRED", "FAIL") for r in qual)
-    assert all(r["status"] == "NOT_RUN" for r in qual if r["run_key"].startswith(("PERF_", "OFFLINE")))
+    assert all(r["status"] in ("NOT_RUN", "PASS", "REVIEW_REQUIRED", "FAIL", "DEFERRED") for r in qual)
+    assert all(r["status"] == "DEFERRED" for r in qual if r["run_key"].startswith(("PERF_", "OFFLINE")))
     assert all((r["status"] == "NOT_RUN") == (r["evidence_path"] == "PENDING") for r in qual)
     assert all(r["qualification_pending"] == "none" for r in runs if r["kind"].startswith("DEVELOPER"))
     tr = _rows("requirements_traceability_v1.6.0.csv")
