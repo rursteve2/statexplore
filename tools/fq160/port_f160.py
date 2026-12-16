@@ -99,6 +99,14 @@ PATCHES = {
     'f160.py': [
         ('"""StatExplore v1.5.1 Final Qualification runner 1.0.0-F151.0:', '"""StatExplore v1.6.0 Final Qualification runner 1.0.0-F160.0 (port of 1.0.0-F151.0, tools/fq160/port_f160.py):', 1),
         ("VERSION = '1.0.0-F160.0'\nPREDECESSOR = '1.0.0-F150.2'", "VERSION = '1.0.0-F160.0'\nPREDECESSOR = '1.0.0-F151.0'", 1),
+        # F160: performance is REQUIRED (not deferred) and is bound only before the PERF round (owner-attended, after Q1 / Q2
+        # may have run on the same bytes, protocol 11 "may be distinct runs"): the perf contract file may stay a placeholder
+        # for every other round; the PERF round requires it bound and sealed.
+        ("    holes = [p for s in sections for p in unbound_paths(b[s], s)]",
+         "    late = () if round_or_sections == 'PERF' else (PERF_CONTRACT,)   # F160: perf binds only before the PERF round\n"
+         "    holes = [p for s in sections for p in unbound_paths(b[s], s) if not (s == 'contract_files' and p[len('contract_files.'):] in late)]", 1),
+        ("    for name, h in b['contract_files'].items():\n        f = root / name",
+         "    for name, h in b['contract_files'].items():\n        if name in late and is_unbound(h):\n            continue\n        f = root / name", 1),
     ],
     'f160_stages.py': [
         ("SOURCE_SUITE_STAGES = V150_STAGES + V151_STAGES", "V160_STAGES = f160.V160_STAGES                 # F160 new: v160_<ws> (f160_rules.WS160) + v160_other\n"
@@ -108,6 +116,14 @@ PATCHES = {
          "Q2_NEW = F150_Q2_NEW + ['v151_mcar', 'v151_routes', 'pf018', 'v160_rel', 'v160_agree', 'v160_efa', 'v160_mixed', 'v160_long',\n"
          "                        'v160_power', 'v160_med', 'v160_mi', 'v160_amd', 'q2_v160_adversarial', 'q2_v160_independent_seeds']\n"
          "Q2_SUITES = ('q2_v160_adversarial', 'q2_v160_independent_seeds')   # predeclared file selections (contracts/source_suites_f160.json)", 1),
+        # an empty predeclared stage (v160_other: every v1.6.0 test file is in a named workstream stage) collects nothing;
+        # without this guard pytest got no file argument and collected the whole tree (ROSTER_EXTRA_ROW, found at the freeze)
+        ("    spec = suite_spec(name); src = c['source']\n",
+         "    spec = suite_spec(name); src = c['source']\n"
+         "    if not spec['files'] and not spec['synthetic_canonical']:\n"
+         "        r.dump(d / 'planned.json', spec)\n"
+         "        return {'status': PASS, 'counts': {}, 'total': 0, 'scope': f'empty predeclared stage {name}: no test file is "
+         "assigned to it by the frozen stage rule, nothing to run (not a test result)'}\n", 1),
         ("    if name in SOURCE_SUITE_STAGES:\n        return v150_suite(name, c, d)",
          "    if name in SOURCE_SUITE_STAGES or name in Q2_SUITES:\n        return v150_suite(name, c, d)\n"
          "    if name == 'identity_g0':\n        return identity_g0(c, d)\n"
@@ -169,7 +185,10 @@ def pf018(c, d):
     pin = (f160.B['inputs'].get('pf018') or {}).get('sha256')
     if pin is None or f160.is_unbound(pin):
         return {'status': 'BLOCKED', 'scope': 'PF v0.18.0', 'reason': 'PF v0.18.0 archive not bound (inputs.pf018)'}
-    f160.verify_archive(c['inputs']['pf018'], pin, 'PF v0.18.0')
+    arc = c['found'].get('pf018')          # the discovered input archive (the context has no 'inputs'; found at the freeze)
+    if arc is None:
+        return {'status': 'BLOCKED', 'scope': 'PF v0.18.0', 'reason': 'PF v0.18.0 archive not found in the inputs folder'}
+    f160.verify_archive(arc, pin, 'PF v0.18.0')
     return {'status': REVIEW, 'scope': 'PF v0.18.0 archive identity verified; comparator re-execution per campaign is reviewed with the PF acceptance addendum'}
 '''
 

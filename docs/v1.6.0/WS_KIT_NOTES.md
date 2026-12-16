@@ -411,7 +411,10 @@ Python = the existing Windows Python 3.11.1 venv (`SX_PERF_PYTHON`); everything 
      --official-sums E:\sx_v160_work\in\References\Baseline_Assets.csv --official-sums E:\sx_v160_work\baseline\v1.4.0\SHA256SUMS.txt
      --official-sums ...\v1.5.0\SHA256SUMS.txt --official-sums ...\v1.5.1\SHA256SUMS.txt
      --reps-per-block 7 --sx001 <PF v0.16.0>\datasets\SX001_Independent_Groups.csv
+     --protocol-revision tools\perf_protocol_v160_rev1.json
    ```
+   (`--protocol-revision` added at the freeze, PERF-REV-1 / OWN-160-20: `init` refuses a session that differs from the
+   revision and records it in `session.json`.)
    (or `--spec FILE` with the same fields as JSON, as in the dry run.)
 3. Owner: `tools\perf_block.bat E:\sx_v160_work\perf\G4_<stamp> 1` (verify -> attestation + Enter -> block 1). Check the
    first run's `loaded=` line. Then blocks 2 and 3 (one per idle window), each printing the next command;
@@ -893,9 +896,9 @@ Prerequisites: G / I / V merged (or a recorded owner decision); integrator versi
 7. Kit of record on the REAL display: `Run_Acceptance.cmd <exe> -RealDisplay` (owner attended for N1).
 8. Q1 (real display) → independent review → `bind_f160.py evidence --q1 <SX_F160_Q1_*.zip> --after-review` → Q2.
 9. **Owner, idle blocks** (message the owner first; heavy apps closed): `sx_bench_frozen.py init --session
-   E:\sx_v160_work\perf160 --artifact v140=… --artifact v150=… --artifact v151=… --artifact cand=…,sha256=<bound>
-   --candidate cand --primary v151 --seed 20261214 --warmup 2 --reps 20 --reps-per-block 7` (or `--block-minutes 120`,
-   owner choice), then per block `tools\perf_block.bat <session> <k>` (k = 1..3/4); `compare-session`. New workloads:
+   E:\sx_v160_work\perf160 --artifact v140=… --artifact v150=… --artifact v151=… --artifact v160=…,sha256=<bound>
+   --candidate v160 --primary v151 --seed 20261214 --warmup 2 --reps 20 --reps-per-block 7
+   --protocol-revision tools\perf_protocol_v160_rev1.json` (PERF-REV-1 fixes 7 per block; labels per the revision), then per block `tools\perf_block.bat <session> <k>` (k = 1..3/4); `compare-session`. New workloads:
    `tools\perf_new_block.bat` calibration then timing (after the 4.9 (1) decision).
 10. **Owner, one elevation**: `tools\fq160\Run_Offline_F160.cmd <portable zip> <kit zip>` from a normal console (one UAC
     prompt); if killed: `Run_Offline_F160.cmd -cleanup <stamp>`; evidence `Results\SX_F160_OFFLINE_<stamp>.zip`.

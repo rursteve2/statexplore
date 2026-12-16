@@ -30,30 +30,81 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 VERSION = "1.6.0"
 PENDING = "PENDING"
-GATES = {   # protocol 11 (handoff) gates; the scope text is the binding plan, the status is PENDING until evidence
-    "G0": "baseline and frozen-candidate identity (portable, source, kit, ATA, runner, PF v0.18.0 hashes; build "
-          "metadata 1.6.0, candidate null)",
-    "G1": "source suite of record on the frozen roster (runner F160, JUnit reconciled, declared skips only)",
-    "G2": "acceptance kit SX-ACC-1.6.0-1 on the real display (frozen candidate)",
-    "G3": "configured ATA (adapter 0.11.0, ATA-CONTRACT-1.10.0) on the frozen candidate",
+GATES = {   # protocol 11 (handoff) gates G0-G6; the scope text is the binding plan, the status comes from RESULTS only
+    "G0": "identity: v1.5.1 baseline / ancestry and the exact frozen candidate (portable, exe, source, kit, ATA, runtime, "
+          "PF v0.18.0, roster, runner manifests; build metadata 1.6.0, candidate null, clean)",
+    "G1": "science: route registry CORE / VERIFY dispositions, native R and independent oracles, refusals (source suite "
+          "v1.6 stages, PF v0.18.0, route crosswalk)",
+    "G2": "integration: acceptance kit SX-ACC-1.6.0-1 on the real display (483 / 12, N1) and ATA adapter 0.11.0 / "
+          "ATA-CONTRACT-1.10.0 (frozen + killed pilots, configured suite)",
+    "G3": "regression: entire source suite of record on the frozen roster (runner F160, JUnit reconciled, declared skips "
+          "only)",
     "G4": "matched performance (PERF_OFFLINE_PROTOCOL Part A + revision PERF-REV-1, OWN-160-20) and actual offline "
           "firewall-block qualification (Part B, OWN-160-02)",
-    "G5": "Q1 / Q2 review rounds (developer-side fresh-context review; not independent certification)",
-    "G6": "identifier gate on every public asset (OWN-160-14) and the publication record (OWN-160-01)",
+    "G5": "Q1 / Q2 on the same frozen build + fresh-context AI review (developer side; not independent certification)",
+    "G6": "acceptance: no open P0-P2, dispositions, identifier gate on every public asset (OWN-160-14), owner authorization "
+          "(OWN-160-01)",
 }
 QUAL_RUNS = [   # (run_key, scope, gate)
-    ("G0_IDENTITY", "frozen candidate identity manifest", "G0"),
-    ("SUITE_OF_RECORD", "source suite of record (Q1 stages, frozen roster)", "G1"),
+    ("G0_IDENTITY", "frozen candidate identity manifest + binding (hashes, provenance, inventory)", "G0"),
+    ("ATA_PILOTS", "ATA source / frozen / killed pilots (adapter 0.11.0)", "G2"),
+    ("SUITE_OF_RECORD", "source suite of record (clean extract, frozen roster, ATA env)", "G3"),
     ("KIT_REAL_DISPLAY", "acceptance kit SX-ACC-1.6.0-1, real display", "G2"),
-    ("ATA_CONFIGURED", "configured ATA", "G3"),
+    ("ATA_CONFIGURED", "configured ATA", "G2"),
     ("PERF_MATCHED", "matched performance v1.4.0 / v1.5.0 / v1.5.1 / v1.6.0, 2 + 20 in 3 blocks (PERF-REV-1)", "G4"),
     ("PERF_NEW_CALIBRATION", "new-workload calibration 2 + 5 (PERF-REV-1)", "G4"),
     ("PERF_NEW_TIMING", "new-workload timing 2 + 5 (PERF-REV-1)", "G4"),
     ("OFFLINE", "firewall-block offline run (OWN-160-02)", "G4"),
-    ("Q1", "Q1 review round", "G5"),
-    ("Q2", "Q2 review round", "G5"),
+    ("Q1", "Q1 round (runner F160, operator agent)", "G5"),
+    ("Q2", "Q2 round (runner F160, operator agent)", "G5"),
     ("IDENTIFIER_GATE", "identifier gate over the staged release assets", "G6"),
 ]
+# Bound results (filled from evidence only; anything absent stays PENDING / NOT_RUN). Values:
+# (commit, artifact_sha256, evidence, raw_result, status) for runs; (commit, artifact_sha256, evidence, raw_status,
+# reviewer_disposition) for gates.
+FROZEN = "3b4309b47641b6deb65977f7d58f5e85f158ab63"   # frozen candidate (attempt 4; WS_FREEZE_NOTES.md section 2)
+RUN_RESULTS: dict[str, tuple[str, str, str, str, str]] = {   # key -> (commit, evidence, raw_result, status, note)
+    "G0_IDENTITY": (FROZEN, "freeze/candidate_SHA256SUMS.txt; E:/sx160fq/BINDING_F160.json (hashes, provenance, inventory)",
+                    "portable 92c336a7..., exe 5066ef98..., source b6f3f2be..., kit 9aa72e7a..., ATA kit e15a8ca3...; "
+                    "_build.json 1.6.0 / candidate null / clean; ancestry 2d8f5fd + 241076d + fa919a9 checked; runtime "
+                    "inventory = INVENTORY_PIN_160 (8882 files, 159 packages)", "PASS",
+                    "developer-side binding; the runner's identity_g0 stage re-checks in Q1"),
+    "ATA_PILOTS": (FROZEN, "freeze/ata/pilots (source, frozen, killed)", "source and frozen: 49 CONTRACT_PASS + 2 REFUSAL_PASS, "
+                   "32 A3 GUI_PASS, runtime 8882 files verified; killed pilot (--timeout 3): genuine BLOCKED cases",
+                   "PASS", "adapter 0.11.0, controller digest d4fda1f6..."),
+    "SUITE_OF_RECORD": (FROZEN, "freeze/sor/run (junit/, logs/, reconciliation.json, suite_manifest.json)",
+                        "RECONCILED: 9957 roster nodes, 9693 PASS, 0 FAIL, 0 ERROR, 264 declared skips, 0 NOT_RUN",
+                        "PASS", "clean source extract, frozen roster F160, ATA env; earlier attempts kept as evidence"),
+    "KIT_REAL_DISPLAY": (FROZEN, "freeze/kitx/.../results (StatExplore_v1.6.0_Acceptance_Results_20261216_012825_072.zip "
+                         "999d9ccb...; native_dialogs_results_20261216_014611.json)",
+                         "SX-ACC-1.6.0-1 real display: 483 / 483 PASS, 0 FAIL, 0 BLOCKED, 12 measurements recorded, 16 native "
+                         "dialog interactions, 0 Qt widget dialogs; standalone N1 9 / 9", "PASS",
+                         "automated real display (UI Automation), not a person's session"),
+    "ATA_CONFIGURED": (FROZEN, "freeze/ata/out_q (recon.json, adapter_configured.xml, py313_unittest.txt)",
+                       "ACCOUNTED (QUALIFICATION RUN): 447 testcases passed + 15 subtests, ATA_REQUIRE_FROZEN=1, "
+                       "CPython 3.11 + 3.13", "PASS", ">= the inherited configured inventory 429 (bind_f160 ata check)"),
+    "Q1": (FROZEN, "E:/sx160fq/Results/SX_F160_Q1_20261216_053307_7eb35a02.zip (20ebb6c6...)",
+           "62 stages: 46 PASS_WITHIN_SCOPE, 16 REVIEW_REQUIRED (13 declared-skip suites, matched_power host anchor, pf017 "
+           "inherited NOT_RUN, pf018 identity only), 0 FAIL / BLOCKED", "REVIEW_REQUIRED",
+           "developer triage in WS_FREEZE_NOTES 4.4; G5 independent review pending"),
+    "Q2": (FROZEN, "E:/sx160fq/Results/SX_F160_Q2_20261216_071603_4fad25b9.zip (803bf2cb...)",
+           "40 stages: 32 PASS_WITHIN_SCOPE, 8 REVIEW_REQUIRED (path_long inherited long-path refusal, matched_power host "
+           "anchor, 3 declared-skip suites, pf017, pf018, q2_v160_adversarial declared skips), 0 FAIL / BLOCKED",
+           "REVIEW_REQUIRED", "developer triage in WS_FREEZE_NOTES 4.7; G5 independent review pending"),
+}
+GATE_RESULTS = {   # gate -> (commit, artifact_sha256, evidence, raw_status, reviewer_disposition)
+    "G0": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647", "G0_IDENTITY; Q1 identity_g0",
+           "PASS", "PENDING (G5 review)"),
+    "G1": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647",
+           "SUITE_OF_RECORD v160 stages; Q1 route_registry_crosswalk; Q1 / Q2 pf018", "REVIEW_REQUIRED",
+           "PENDING (PF v0.18.0 identity only; PF121 / PF128 / PF130 absent)"),
+    "G2": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647",
+           "KIT_REAL_DISPLAY; ATA_PILOTS; ATA_CONFIGURED", "PASS", "PENDING (G5 review)"),
+    "G3": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647", "SUITE_OF_RECORD", "PASS",
+           "PENDING (G5 review)"),
+    "G5": (FROZEN, "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647", "Q1; Q2", "REVIEW_REQUIRED",
+           "PENDING (fresh-context review not yet done)"),
+}
 DEV_RUNS = [   # developer-side broad runs recorded in the workstream notes (never qualification evidence)
     ("DEV_IFIX3_BROAD", "ws ifix3 broad run (all test_v160_* + 20 inherited files)", "fd24a8c",
      "logs/ifix3.txt, logs/ifix3.xml", "3548 passed, 11 skipped, 1 failed (FQ160 stage rule: integ2)",
@@ -141,7 +192,12 @@ def gates() -> list[list[str]]:
     out = [["gate", "scope", "candidate_commit", "artifact_sha256", "evidence", "raw_status", "reviewer_disposition",
             "qualification_pending"]]
     for g, scope in GATES.items():
-        out.append([g, scope, PENDING, PENDING, PENDING, "NOT_RUN", PENDING, f"PENDING:{g}"])
+        if g in GATE_RESULTS:
+            c, sha, ev, raw, disp = GATE_RESULTS[g]
+            done = raw == "PASS" and not disp.startswith("PENDING")
+            out.append([g, scope, c, sha, ev, raw, disp, "none" if done else f"PENDING:{g}"])
+        else:
+            out.append([g, scope, PENDING, PENDING, PENDING, "NOT_RUN", PENDING, f"PENDING:{g}"])
     return out
 
 
@@ -152,7 +208,12 @@ def runs() -> list[list[str]]:
         out.append([key, scope, "DEVELOPER_SIDE (not candidate qualification)", tree, ev, res, "REVIEW_REQUIRED", "-",
                     "none", f"never qualification evidence; {note}"])
     for key, scope, g in QUAL_RUNS:
-        out.append([key, scope, "QUALIFICATION", PENDING, PENDING, PENDING, "NOT_RUN", g, f"PENDING:{key}", ""])
+        if key in RUN_RESULTS:
+            c, ev, raw, status, note = RUN_RESULTS[key]
+            out.append([key, scope, "QUALIFICATION", c, ev, raw, status, g, "none" if status == "PASS" else f"PENDING:{key}",
+                        note])
+        else:
+            out.append([key, scope, "QUALIFICATION", PENDING, PENDING, PENDING, "NOT_RUN", g, f"PENDING:{key}", ""])
     return out
 
 

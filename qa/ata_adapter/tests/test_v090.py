@@ -19,7 +19,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(Path(__file__).resolve().parent))
-from controller import adapter as A, review, runtime, x14, x15, x16, x17, x18, x18gui, x19, pf034c  # noqa: E402
+from controller import adapter as A, review, runtime, x14, x15, x16, x17, x18, x18gui, x19, x20, pf034c  # noqa: E402
 
 FIXT = os.environ.get('ATA_FIXTURES_ZIP')
 LEG80 = [p for p in os.environ.get('ATA_LEGACY80_ZIPS', '').split(os.pathsep) if p]
@@ -336,8 +336,9 @@ class Legacy080(unittest.TestCase):
             # (2) + the current contract label and every current contract-file digest (the current manifest fields): the
             #     runtime-rule check (a 0.8.0 run used the 1.4.0-alpha.7 rule, not runtime.RULE_CURRENT)
             mm.update({'contract': review.CONTRACT_VERSION,
-                       **{k: A.sha(f) for k, f in {**x14.FILES, **x15.FILES, **x16.FILES, **x17.FILES, **x18.FILES, **x19.FILES}.items()}})
-            self.assertEqual(tuple(sorted(mm)), review._M0100)
+                       **{k: A.sha(f) for k, f in {**x14.FILES, **x15.FILES, **x16.FILES, **x17.FILES, **x18.FILES, **x19.FILES,
+                                                   **x20.FILES}.items()}})   # adapter 0.11.0: + the 1.10.0 digests
+            self.assertEqual(tuple(sorted(mm)), review._M0110)
             self.assertEqual(mm['runtime_rule'], runtime.RULE_CANDIDATE)
             (src / 'run_manifest.json').write_text(json.dumps(mm), encoding='utf-8')
             with self.assertRaisesRegex(ValueError, 'unknown runtime rule'):

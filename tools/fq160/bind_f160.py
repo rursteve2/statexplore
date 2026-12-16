@@ -44,6 +44,7 @@ OWNERS = {'candidate.': 'provenance', 'inputs.pf018': 'hashes (--pf018)', 'input
           'ata.': 'ata', 'source_suites.of_record_note': 'groups', 'source_suites.total_nodes': 'groups',
           'source_suites.developer_declared_skips': 'groups', 'source_suites.': 'seal', 'contract_files.': 'seal',
           'perf.': 'perf', 'offline.': 'offline', 'evidence.': 'evidence'}
+PERF_LATE = 'contracts/perf_f160.json'   # the only contract file that may be sealed after Q1 / Q2 (bound by `perf`)
 FNV_NOTE = 'FNV-1a 64 over the node ids in UTF-16 order (= b3_extra.fnv)'
 Q2_SUITES = {   # predeclared file selections of the two Q2-only v1.6 stages (substrings of tests/test_v160_*.py names)
     'q2_v160_adversarial': ('refus', 'leakage', 'adverse', 'boundary', 'privacy_gate'),
@@ -68,6 +69,19 @@ def placeholders(o, p='') -> list[str]:
     return [p[:-1]] if isinstance(o, str) and o.startswith(MARK) else []
 
 
+def open_placeholders(o) -> list[str]:
+    """Placeholder VALUES of a contract file (keys named reference_* are history and exempt, as f160_offline.py's rule;
+    text that merely mentions the marker, e.g. a binding_rule sentence, is not a placeholder)."""
+    return [p for p in placeholders(o) if not p.split('.')[0].startswith('reference_')]
+
+
+def is_skeleton(p: Path) -> bool:
+    try:
+        return bool(open_placeholders(json.loads(p.read_text(encoding='utf-8'))))
+    except ValueError:
+        return MARK in p.read_text(encoding='utf-8')
+
+
 def owner(path: str):
     return next((s for k, s in OWNERS.items() if path.startswith(k)), None)
 
@@ -79,8 +93,23 @@ def load() -> dict:
     return b
 
 
+def split_path(d: dict, dotted: str) -> list[str]:
+    """Split a dotted binding path into keys; a key that itself contains dots (a file name such as runtime.StatExplore.exe
+    or contract_files.contracts/acceptance_f160.json) is matched against the keys that exist at its level."""
+    keys, rest = [], dotted
+    while '.' in rest:
+        if isinstance(d, dict) and rest in d:
+            break
+        parts = rest.split('.')
+        hit = next((i for i in range(len(parts) - 1, 0, -1) if isinstance(d, dict) and '.'.join(parts[:i]) in d
+                    and isinstance(d['.'.join(parts[:i])], dict)), 1)
+        head = '.'.join(parts[:hit]); keys.append(head); rest = '.'.join(parts[hit:])
+        d = d.get(head, {}) if isinstance(d, dict) else {}
+    return keys + [rest]
+
+
 def put(b: dict, dotted: str, value):
-    keys = dotted.split('.'); d = b
+    keys = split_path(b, dotted); d = b
     for k in keys[:-1]:
         d = d.setdefault(k, {})
     old = d.get(keys[-1])
@@ -98,12 +127,12 @@ def commit(b: dict, files: dict | None = None):
     """Write the contract files and the binding once (everything was computed before)."""
     for rel, data in (files or {}).items():
         p = ROOT / rel
-        if p.is_file() and MARK not in p.read_text(encoding='utf-8') and p.read_bytes() != data:
+        if p.is_file() and not is_skeleton(p) and p.read_bytes() != data:
             refuse('REBIND', f'{rel} is already bound with other bytes')
     for rel, data in (files or {}).items():
         (ROOT / rel).parent.mkdir(parents=True, exist_ok=True); (ROOT / rel).write_bytes(data)
     b['binding_status'] = 'BOUND' if not placeholders(b) else 'PARTIAL'
-    BF.write_text(json.dumps(b, indent=1) + '\n', encoding='utf-8')
+    BF.write_text(json.dumps(b, indent=1) + '\n', encoding='utf-8', newline='\n')
 
 
 def zmember(z, suffix):
@@ -197,7 +226,11 @@ def cmd_ata(b, a):
     need(rec.get('status') in ('ACCOUNTED', 'RECONCILED') and int(rec.get('testcases', 0)) >= R.ATA_REFERENCE['inherited_configured_inventory'],
          f'configured suite {rec.get("status")} {rec.get("testcases")}')
     need('set ATA_REQUIRE_FROZEN=1' in a.env_bat.read_text(encoding='utf-8', errors='replace').replace('\r', ''), 'env.bat without ATA_REQUIRE_FROZEN=1')
-    put(b, 'ata.configured_testcases', int(rec['testcases'])); put(b, 'ata.configured_subtests', int(rec.get('subtests', 0)))
+    sub = rec.get('subtests', 0)       # run_configured_suite writes {'passed': n, 'failed': n, 'skipped': n} (found at the freeze)
+    if isinstance(sub, dict):
+        need(not sub.get('failed') and not sub.get('skipped'), f'configured suite subtests not all passed: {sub}')
+        sub = sub.get('passed', 0)
+    put(b, 'ata.configured_testcases', int(rec['testcases'])); put(b, 'ata.configured_subtests', int(sub))
     put(b, 'ata.configured_env_bat_sha256', R.sha(a.env_bat))
 
 
@@ -268,7 +301,7 @@ def cmd_perf(b, a):
 
 def cmd_offline(b, a):
     data = a.contract.read_bytes()
-    need(MARK.encode() not in data, 'the offline contract still has placeholders', 'UNBOUND_PLACEHOLDER')
+    need(not open_placeholders(json.loads(data)), 'the offline contract still has placeholders', 'UNBOUND_PLACEHOLDER')
     put(b, 'offline.contract_sha256', hashlib.sha256(data).hexdigest()); put(b, 'offline.programs', json.loads(data).get('programs'))
     return {'contracts/offline_f160.json': data}
 
@@ -280,7 +313,9 @@ def cmd_seal(b, a):
     need(not p.is_file() or p.read_bytes() == inv, 'contracts/stage_inventory_f160.json differs from the predeclared stage inventory')
     for rel in list(b['contract_files']):
         q = ROOT / rel
-        need(q.is_file() and MARK not in q.read_text(encoding='utf-8'), f'{rel} missing or still a skeleton', 'UNBOUND_PLACEHOLDER')
+        if rel == PERF_LATE and not q.is_file():
+            continue        # performance binds later (owner-attended); `seal` is run again after `perf` to seal it
+        need(q.is_file() and not open_placeholders(json.loads(q.read_text(encoding='utf-8'))), f'{rel} missing or still a skeleton', 'UNBOUND_PLACEHOLDER')
         put(b, f'contract_files.{rel}', R.sha(q))
     for key, rel in (('b3_source_groups_f160_sha256', 'contracts/b3_source_groups_f160.json'), ('source_suites_f160_sha256', 'contracts/source_suites_f160.json'),
                      ('q2_recovery_f160_sha256', 'contracts/q2_recovery_f160.json')):
