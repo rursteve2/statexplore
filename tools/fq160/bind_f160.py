@@ -226,7 +226,11 @@ def cmd_ata(b, a):
     need(rec.get('status') in ('ACCOUNTED', 'RECONCILED') and int(rec.get('testcases', 0)) >= R.ATA_REFERENCE['inherited_configured_inventory'],
          f'configured suite {rec.get("status")} {rec.get("testcases")}')
     need('set ATA_REQUIRE_FROZEN=1' in a.env_bat.read_text(encoding='utf-8', errors='replace').replace('\r', ''), 'env.bat without ATA_REQUIRE_FROZEN=1')
-    put(b, 'ata.configured_testcases', int(rec['testcases'])); put(b, 'ata.configured_subtests', int(rec.get('subtests', 0)))
+    sub = rec.get('subtests', 0)       # run_configured_suite writes {'passed': n, 'failed': n, 'skipped': n} (found at the freeze)
+    if isinstance(sub, dict):
+        need(not sub.get('failed') and not sub.get('skipped'), f'configured suite subtests not all passed: {sub}')
+        sub = sub.get('passed', 0)
+    put(b, 'ata.configured_testcases', int(rec['testcases'])); put(b, 'ata.configured_subtests', int(sub))
     put(b, 'ata.configured_env_bat_sha256', R.sha(a.env_bat))
 
 

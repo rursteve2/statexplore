@@ -183,3 +183,10 @@ def test_F160_check_junit_counts_passed_subtests_from_the_stage_log(tmp_path):
     assert CJ.subtests_passed(tmp_path / "logs" / "none.log") == 0
     (tmp_path / "logs" / "st2.log").write_text("3 passed in 1s\n", encoding="utf-8")
     assert CJ.subtests_passed(tmp_path / "logs" / "st2.log") == 0
+
+
+def test_F160_ata_binding_reads_the_configured_subtest_counts():
+    """8. (after the freeze commit) run_configured_suite's recon.json states subtests as a dict of counts; `bind_f160.py
+    ata` crashed with int(dict). Now the passed count is bound and failed / skipped subtests refuse."""
+    src = (FQ / "bind_f160.py").read_text(encoding="utf-8")
+    assert "if isinstance(sub, dict):" in src and "configured suite subtests not all passed" in src
