@@ -161,8 +161,15 @@ def test_F160_suite_of_record_uses_the_candidate_R_runtime_when_given():
     for k in (f"STATEXPLORE_RSCRIPT={app}\\R\\bin\\x64\\Rscript.exe", f"STATEXPLORE_R_LIB={app}\\rlib",
               f"STATEXPLORE_R_LIB_EXTRA={extra}"):
         assert k in bat, k
-    assert "R_LIBS_USER" not in bat and "R_LIBS_SITE" not in bat and f"STATEXPLORE_R_LIB_EXTRA={app}" not in bat
+    assert f"STATEXPLORE_R_LIB_EXTRA={app}" not in bat
     assert bat.index("STATEXPLORE_RSCRIPT") < bat.index("-m pytest")
+    # fresh-Rscript replays of the source stages need the portable rlib on R_LIBS (red on 4c76cfd: 24 FAIL in suite_g1,
+    # "there is no package called 'jsonlite'"); the ata_configured stage runs without it (its negative controls)
+    assert f'R_LIBS_USER={app}\\rlib' in bat and f'R_LIBS_SITE={app}\\rlib' in bat
+    two = MS.render_bat(Path("E:/s"), Path("E:/w"), "py", {"suite_g1": ["tests/test_a.py"], "ata_configured": ["qa/ata_adapter/tests/test_q.py"]},
+                        None, Path("E:/app"), Path("E:/addl"))
+    i_src, i_clear, i_ata = two.index("tests\\test_a.py"), two.index('set "R_LIBS_USER="'), two.index("qa\\ata_adapter")
+    assert i_src < i_clear < i_ata and 'set "R_LIBS_SITE="' in two
     assert "STATEXPLORE_RSCRIPT" not in MS.render_bat(Path("E:/s"), Path("E:/w"), "py", {"a": ["tests/test_a.py"]}, None)
 
 

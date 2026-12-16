@@ -61,6 +61,8 @@ def render_bat(src: Path, work: Path, python: str, stages: dict, env_bat: Path |
         if not fs:
             lines.append(f'echo {st} EMPTY_STAGE >> {q(work / "logs" / "steps.txt")}')
             continue
+        if app and st == R.ATA_SUITE_STAGE:
+            lines += ['set "R_LIBS_USER="', 'set "R_LIBS_SITE="']
         files = ' '.join(f.replace('/', '\\') for f in fs)
         lines.append(f'{q(python)} -m pytest -q -rfEs -p no:cacheprovider --basetemp={q(work / "tmp" / ("bt_" + st))} '
                      f'--junitxml={q(work / "junit" / (st + ".xml"))} {files} > {q(work / "logs" / (st + ".log"))} 2>&1')
@@ -76,8 +78,12 @@ def runtime_lines(app: Path, work: Path, extra: Path | None = None) -> list[str]
     """The frozen candidate's bundled R runtime (a clean source extract has no r/library; found at the v1.6.0 freeze):
     Rscript and the baseline library of the portable; the approved-additions library (GLMMadaptive only, OWN-160-05) as
     the X04 extra library, never the whole portable library (that would defeat the empty-library negative controls).
-    R_LIBS_* stay unset (as in every developer run); the HRS test file stays the locally authorized default."""
+    R_LIBS_USER / R_LIBS_SITE = the portable rlib for the source stages (fresh-Rscript replays; the portable R has no
+    site library), cleared again before the ata_configured stage, which runs with the configured-suite environment only
+    (its empty-library negative controls must not find packages through R_LIBS). The HRS test file stays the locally
+    authorized default."""
     out = [f'set "STATEXPLORE_RSCRIPT={app}\\R\\bin\\x64\\Rscript.exe"', f'set "STATEXPLORE_R_LIB={app}\\rlib"',
+           f'set "R_LIBS_USER={app}\\rlib"', f'set "R_LIBS_SITE={app}\\rlib"',     # fresh-Rscript replays (F151 suite env)
            f'set "R_PROFILE_USER={work}\\no_Rprofile"', f'set "R_ENVIRON_USER={work}\\no_Renviron"']
     if extra:
         out.append(f'set "STATEXPLORE_R_LIB_EXTRA={extra}"')
