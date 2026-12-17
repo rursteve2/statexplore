@@ -55,7 +55,7 @@ DEFAULT_RSCRIPT = r"C:\Program Files\R\R-4.6.2\bin\x64\Rscript.exe"
 DEFAULT_ORACLE_LIB = "E:/sx_v160_work/rlib_oracle"
 PASS_STATES = ("REFERENCE_PASS", "REFERENCE_PASS_WITH_DEFERRALS", "NO_REFERENCE_SCRIPT")
 SEED_RX = re.compile(r"set\.seed\(([^)]*)\)|default_rng\(([^)]*)\)|\bSEED\w*\s*=\s*(\d+)")
-USER_RX = re.compile(r"([A-Za-z]:[\\/]+Users[\\/]+)[^\\/\s\"']+", re.I)
+USER_RX = re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s\"']+", re.I)
 
 
 class SpecError(Exception):
@@ -207,7 +207,7 @@ def compare_file(name: str, committed: bytes, rerun: bytes, tol: dict | None, op
     info = (tol or {}).get("info_tier")
     res = {"file": name, "byte_identical": committed == rerun, "values": 0, "exact": 0, "within_tolerance": 0,
            "diff": 0, "diff_within_info_tier": 0, "rows": [], "max_abs_diff": 0.0}
-    low = name.lower()
+    low = (opts.get("produced") or name).lower()      # the format follows the produced file (labels may differ)
     try:
         if low.endswith(".json"):
             a, b = flatten_json(json.loads(committed)), flatten_json(json.loads(rerun))
@@ -263,6 +263,10 @@ class Env:
         self.keep = a.keep_sandbox
         venv = Path(sys.executable).resolve().parents[1]
         self.priv: list[tuple[str, str]] = [(str(venv), "<APP_VENV>"), (venv.as_posix(), "<APP_VENV>")]
+        for lib, label in zip(self.app_libs, ("<APP_LIB>", "<APP_LIB_V160>")):   # junction targets as R reports them
+            real = Path(os.path.realpath(lib))
+            if real != Path(lib):
+                self.priv += [(str(real), label), (real.as_posix(), label)]
 
     def sanitize(self, text: str, sb: Path | None = None) -> str:
         pairs = list(self.priv)
@@ -273,7 +277,7 @@ class Env:
             text = text.replace(old, new)
             if re.match(r"^[A-Za-z]:", old):
                 text = text.replace(old[0].swapcase() + old[1:], new)
-        return USER_RX.sub(r"\1<user>", text)
+        return USER_RX.sub("<USERPROFILE>", text)
 
 
 def prelude(libs: list[str], session_out: str) -> str:
