@@ -1328,3 +1328,20 @@ ping owner for idle perf window; 2–3 agents at a time. Workstreams A–K in wo
 - [ ] gen/xwalk.py, gen/pkgs.py absolute paths -> relative
 - [x] V amd merged (423a403): V02 GLMM validation refused (OWN-160-09, bias 7.2 MCSE); CLMM/MMRM new-cluster only
 - [ ] (ifix r3) amd ids v02.forecast.unsupported_engine, v02.validation.{glmm,clmm,mmrm}.uncalibrated, v03.preprocess.full_data_learned; AMD worked example + typed 0.12 records for amd_structured_*; inherited AMD_VALIDATION_DEFERRED texts -> point to new workspace; V03 switch to I training-only API if added
+
+# v1.6.1 corrective (AUD160-001..003) — plan (2026-12-17)
+
+Input: `E:\Downloads\StatExplore_v1.6.1_Consolidated_Correction_Handoff.zip` (copies + hash check `E:\sx_v161_work\in`).
+Baseline v1.6.0 build 3b4309b. Branch dev/v161 (worktree `E:\sx_v161_integ`, helpers `E:\sx_v161_work`).
+Owner answers 2026-12-17: OWN-161-01 PF practical fill; OWN-161-02 OWN-160-01..25 re-confirmed; OWN-161-03 P2 ratified;
+OWN-161-04 conflicting duplicate counts once, flagged. Private frozen candidate + GitHub DRAFT only; no publication.
+
+- [x] AUD160-001/-002/-003 code fix + permanent regression tests (4b611b8; red 23 fail on v1.6.0 src / green 41 pass)
+- [ ] Fresh-context review of the fix (before the qualification chain)
+- [ ] PF v0.19.0 practical fill (shared verifier, native reruns, PF121/PF128, PF130 from v1.6.1 gates) — ws pf
+- [ ] Traceability reconciliation tool (703 rows / 84 families) — ws trace
+- [ ] Version 1.6.1, kit SX-ACC-1.6.1-1 (+AUD160 checks), ATA bind, runner FQ161, perf/offline contracts rebound
+- [ ] Freeze build, suite of record, kit, ATA pilots, Q1/Q2, traceability on the v1.6.1 SoR
+- [ ] OWNER_ATTENDED_STEPS v1.6.1: offline A1/A2 + four-version perf (exact session setup + block commands)
+- [ ] Registers, release notes, README, defect/decision registers (AUD160-001..003, OWN-161-01..04)
+- [ ] G5 fresh-context review of the frozen candidate; push dev/v161; tag; GitHub DRAFT release; await owner
