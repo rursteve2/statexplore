@@ -5,6 +5,8 @@ Suggestions only: the user confirms them by setting variable roles.
 from __future__ import annotations
 
 import datetime as _dt
+import math
+import numbers
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -100,8 +102,10 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
     if k < 2:
         raise ValueError("At least two occasions are needed.")
     # v1.6.1 AUD160-003: a declared numeric time must be finite (NaN / +/-inf would become a missing or unbounded time)
-    if any(isinstance(tv, (float, np.floating)) and not np.isfinite(tv) for tv in spec.time_values):
-        _refuse("d03.reshape.invalid_spec", "declared time values must be finite numbers")
+    # (review G5-01: also a missing declared time -- None / pd.NA / NaT -- and a non-finite Decimal)
+    if any(_is_missing(tv) or (isinstance(tv, numbers.Number) and not isinstance(tv, bool)
+                               and not _finite_number(tv)) for tv in spec.time_values):
+        _refuse("d03.reshape.invalid_spec", "declared time values must be finite numbers or labels, never missing")
     for new, cols in spec.measures.items():
         if len(cols) != k:
             raise ValueError(f"{new}: {len(cols)} columns for {k} occasions.")
@@ -189,8 +193,12 @@ def _lv(v: Any) -> tuple[str, Any]:
 def _finite_times(col: pd.Series, non_numeric: str) -> pd.Series:
     """v1.6.1 AUD160-003: numeric time values of `col`; missing stays missing, while a non-missing value that is not a
     number or is +/-infinity is refused (it would otherwise become a missing time or a rank / gap of its own)."""
-    x = pd.to_numeric(col, errors="coerce").astype(float)
     name = f"{col.name}: " if col.name is not None else ""
+    try:
+        x = pd.to_numeric(col, errors="coerce").astype(float)
+    except OverflowError:        # review G5-05: an integer beyond the float range is a typed refusal, not a crash
+        _refuse("d03.reshape.invalid_spec", f"{name}a time value is outside the floating-point range; a time must "
+                                            "be a finite number or missing")
     nonnum = x.isna() & col.notna()
     if nonnum.any():
         _refuse("d03.reshape.invalid_spec", f"{name}{non_numeric} ({int(nonnum.sum())} value(s), e.g. "
@@ -200,6 +208,13 @@ def _finite_times(col: pd.Series, non_numeric: str) -> pd.Series:
         _refuse("d03.reshape.invalid_spec", f"{name}{int(inf.sum())} non-finite time value(s) (+/-infinity, e.g. "
                                             f"{col[inf].iloc[0]!r}); a time must be a finite number or missing")
     return x
+
+
+def _finite_number(v: Any) -> bool:
+    try:
+        return math.isfinite(float(v))
+    except (OverflowError, TypeError, ValueError):
+        return False
 
 
 def _is_missing(v: Any) -> bool:

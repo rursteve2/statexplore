@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import math
 import random
+from decimal import Decimal
 
 import numpy as np
 import pandas as pd
@@ -25,8 +26,8 @@ from statexplore.core.structure import LongToWideSpec, ReshapeSpec, TimeCoding, 
 NUM = TimeCoding("numeric", units="days")
 
 
-def _ds(data: dict) -> Dataset:
-    f = pd.DataFrame(data)
+def _ds(data: dict, index=None) -> Dataset:
+    f = pd.DataFrame(data, index=index)
     return Dataset(f, [_infer_meta(i, c, f[c]) for i, c in enumerate(f)], SourceInfo("synthetic.csv", "csv"))
 
 
@@ -207,6 +208,10 @@ def test_AUD160_001_002_randomized_grid_matches_bruteforce_oracle(nested):
                    ("missing", r.missing_visits), ("conflicts", r.conflicting_cells))}}
         assert got == o, (rows, nested)
         pd.testing.assert_frame_equal(_snapshot(ds), before)
+        # review G5-02 / G5-09: the same rows under a non-unique index label give the same report
+        dsi = _ds({c: ds.raw[c].tolist() for c in ("pid", "site", "t", "y", "z")}, index=[i // 2 for i in range(n)])
+        ri = inspect(dsi, ["pid"], "t", ["y", "z"], group="site", nested=nested, coding=NUM)
+        assert (ri.lines(), ri.ties) == (r.lines(), r.ties), (rows, nested)
 
 
 # ---- AUD160-003: time coding --------------------------------------------------------------------------------------------
@@ -335,3 +340,36 @@ def test_R1_F3_ambiguous_key_hides_visit_conflicts_and_eligibility():
     text = "\n".join(r.lines())
     assert r.key_kind == "reused_undeclared" and "not reported while the person key is ambiguous" in text
     assert "repeated-measures eligible" not in text and "conflicting observed" not in text
+
+
+# ---- fresh-context review G5 (v1.6.1) -----------------------------------------------------------------------------------
+
+def test_G5_02_non_unique_index_identical_duplicates_are_no_tie_or_conflict():
+    ds = _ds({"pid": [1, 1, 2, 2], "t": [0.0, 0.0, 0.0, 1.0], "y": [5.0, 5.0, 1.0, 2.0]}, index=[0, 1, 0, 1])
+    r = inspect(ds, ["pid"], "t", ["y"], coding=NUM)
+    assert len(r.duplicate_cells) == 1 and r.ties == 0 and r.conflicting_cells == {"y": 0}
+    assert r.eligible_distinct == {"y": 1}
+
+
+def test_G5_03_no_value_variable_means_no_tie():
+    r = inspect(_ds({"pid": [1, 1], "t": [0.0, 0.0]}), ["pid"], "t", [], coding=NUM)
+    assert len(r.duplicate_cells) == 1 and r.ties == 0
+
+
+@pytest.mark.parametrize("tv", [[1, None], [pd.NA, 2], [pd.NaT, 2], [Decimal("Infinity"), 2], [1, Decimal("NaN")]])
+def test_G5_01_declared_time_values_missing_or_non_finite_refused(tv):
+    wide = _ds({"id": [1, 2], "y_1": [1.0, 2.0], "y_2": [3.0, 4.0]})
+    before = _snapshot(wide)
+    with pytest.raises(DeriveRefused) as e:
+        wide_to_long(wide, ReshapeSpec("id", {"y": ["y_1", "y_2"]}, tv))
+    assert e.value.rid == "d03.reshape.invalid_spec"
+    pd.testing.assert_frame_equal(_snapshot(wide), before)
+    for ok in ([Decimal("1"), Decimal("2")], ["pre", "post"]):
+        assert len(wide_to_long(wide, ReshapeSpec("id", {"y": ["y_1", "y_2"]}, ok)).raw) == 4
+
+
+@pytest.mark.parametrize("kind", ["numeric", "occasion_index"])
+def test_G5_05_integer_beyond_float_range_is_a_typed_refusal(kind):
+    with pytest.raises(DeriveRefused) as e:
+        TimeCoding(kind, units="d").encode(pd.Series([0, 10 ** 400], dtype=object, name="t"))
+    assert e.value.rid == "d03.reshape.invalid_spec"

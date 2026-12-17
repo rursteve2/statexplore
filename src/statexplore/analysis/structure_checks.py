@@ -103,7 +103,8 @@ def inspect(ds: Dataset, person: list[str], time: str, values: list[str], *, gro
     from ..core.structure import TimeCoding, _finite_times
 
     cols = list(dict.fromkeys(list(person) + [time] + list(values) + ([group] if group else [])))
-    f = ds.analysis_frame(cols, filtered=True)
+    # review G5-02: positional labels, so duplicate-cell lookups never pick up rows that share an index label
+    f = ds.analysis_frame(cols, filtered=True).reset_index(drop=True)
     n_filtered_out = int(len(ds.analysis_frame(cols, filtered=False)) - len(f))
     notes: list[str] = []
     reused = 0
@@ -149,7 +150,7 @@ def inspect(ds: Dataset, person: list[str], time: str, values: list[str], *, gro
     dcells = cells[dmask]
     for (kk, _tt), idx in dcells.groupby(["k", "t"], sort=False).groups.items():
         sub = vf.loc[idx]
-        if len(sub.drop_duplicates()) > 1:
+        if values and len(sub.drop_duplicates()) > 1:     # review G5-03: no value variable -> no tie
             ties += 1
         for v in values:
             if sub[v].dropna().nunique() > 1:
