@@ -1,0 +1,88 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "439a308d8e59",
+ "route_id": "edu.rel_kr",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "17a0555afdeeea19055a04fd637ca87b4a1b386b75434453f3339845943ae6cf",
+ "rows": 300,
+ "columns": [
+  {
+   "name": "q1",
+   "type": "categorical",
+   "levels": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "name": "q2",
+   "type": "categorical",
+   "levels": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "name": "q3",
+   "type": "categorical",
+   "levels": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "name": "q4",
+   "type": "categorical",
+   "levels": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "name": "q5",
+   "type": "categorical",
+   "levels": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "name": "q6",
+   "type": "categorical",
+   "levels": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "name": "q7",
+   "type": "categorical",
+   "levels": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "name": "q8",
+   "type": "categorical",
+   "levels": [
+    "0",
+    "1"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "rasch300.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 300,
+ "paths": "relative to this folder",
+ "packages": []
+}

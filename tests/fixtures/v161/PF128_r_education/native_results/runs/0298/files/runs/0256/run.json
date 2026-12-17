@@ -1,0 +1,35 @@
+{
+ "run": 256,
+ "test": "tests/test_v160_power_educode.py::test_T04_sim_code_reproduces_app_datasets_and_decisions[gee_binary]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<TMP>\\test_T04_sim_code_reproduces_a3\\sim.R"
+ ],
+ "returncode": 0,
+ "seconds": 0.74,
+ "files": [
+  {
+   "file": "app/template/design_template.csv",
+   "sha256": "05336364986fd839002a4c3b1d00ce4df0a9b20f92ad39e0bf41dd81ec0f6775",
+   "bytes": 632,
+   "copied": true
+  },
+  {
+   "file": "sim.R",
+   "sha256": "6d88cbcb38b94e763881f4238043856cd55a2086a7e91eb055b7f199db6f572d",
+   "bytes": 247,
+   "copied": true
+  },
+  {
+   "file": "sim_body.R",
+   "sha256": "7eef7ea18d24a197f20497be25d1f13a9b717f323a080e62695e8305134a6f89",
+   "bytes": 5180,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.sim_power|ILLUSTRATIVE_TEMPLATE"
+ ]
+}

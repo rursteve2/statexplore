@@ -1,0 +1,91 @@
+row_in_view,event,log(x),grp:a
+1,none,0.4617,therapy é
+2,event,-0.0186,control
+3,event,0.6644,control
+4,event,0.7092,therapy é
+5,event,0.8984,therapy é
+6,none,1.5252,control
+7,event,-0.9199,control
+8,none,0.5847,therapy é
+9,none,,control
+10,none,-0.045,control
+11,none,-0.8701,therapy é
+12,event,0.547,control
+13,none,0.0091,control
+14,event,0.8586,therapy é
+15,event,-2.1516,control
+16,event,0.4513,therapy é
+17,none,0.5031,therapy é
+18,event,1.6062,therapy é
+19,none,0.5879,therapy é
+20,event,1.1804,therapy é
+21,none,0.7609,control
+22,event,1.0115,therapy é
+23,event,0.0202,control
+24,none,-0.2755,therapy é
+25,event,-0.1798,control
+26,none,-2.1795,therapy é
+27,event,0.574,therapy é
+28,event,0.0493,control
+29,event,-0.1035,therapy é
+30,event,0.4617,control
+31,event,-0.2389,therapy é
+32,none,-0.8296,control
+33,event,-0.6694,control
+34,event,0.8189,control
+35,none,-0.1532,control
+36,none,-0.2293,therapy é
+37,event,-0.5399,therapy é
+38,event,1.8003,therapy é
+39,none,-0.5348,control
+40,none,-1.5909,therapy é
+41,event,0.5524,therapy é
+42,none,0.4351,therapy é
+43,none,-0.3424,therapy é
+44,event,1.2462,therapy é
+45,event,0.0635,therapy é
+46,none,-0.9882,control
+47,event,-1.4621,control
+48,none,0.5543,therapy é
+49,event,0.1959,therapy é
+50,event,-0.4663,control
+51,event,0.7489,control
+52,none,-0.823,therapy é
+53,event,-0.1513,control
+54,none,-0.829,therapy é
+55,none,-1.1742,control
+56,none,1.2693,control
+57,event,-0.3569,control
+58,event,1.911,control
+59,none,-0.6427,control
+60,event,-0.1214,control
+61,none,-0.6598,control
+62,none,0.5799,therapy é
+63,none,-1.1717,therapy é
+64,event,1.8272,therapy é
+65,event,0.7993,therapy é
+66,none,0.3531,therapy é
+67,none,-0.7627,control
+68,none,-1.6083,therapy é
+69,event,2.566,therapy é
+70,event,1.6117,control
+71,event,0.4654,therapy é
+72,event,0.8643,therapy é
+73,event,-0.2264,therapy é
+74,event,0.6498,therapy é
+75,none,1.2145,therapy é
+76,event,-0.7234,therapy é
+77,none,-0.6875,control
+78,event,-0.974,therapy é
+79,none,0.1675,therapy é
+80,none,0.1331,control
+81,none,-0.5675,control
+82,none,1.2092,control
+83,event,0.8341,control
+84,event,-0.8802,therapy é
+85,event,0.0819,control
+86,event,1.6305,therapy é
+87,none,-0.5248,control
+88,none,-0.5617,therapy é
+89,none,-0.8867,control
+90,none,-0.7183,control

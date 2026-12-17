@@ -1,0 +1,56 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "3fd932dc14d9",
+ "route_id": "edu.other.model_comparison",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "dca4c547d35876ae348589e673c985b16d55040391740f9dfe27e426e89ee7e7",
+ "rows": 90,
+ "columns": [
+  {
+   "name": "score (pre)",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "log(x)",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "grp:a",
+   "type": "categorical",
+   "levels": [
+    "control",
+    "therapy é"
+   ]
+  },
+  {
+   "name": "Größe",
+   "type": "categorical",
+   "levels": [
+    "large",
+    "medium",
+    "small"
+   ]
+  },
+  {
+   "name": "back`tick",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "basic.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 87,
+ "paths": "relative to this folder",
+ "packages": []
+}

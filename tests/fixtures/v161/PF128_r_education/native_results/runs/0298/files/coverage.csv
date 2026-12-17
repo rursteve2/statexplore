@@ -1,0 +1,119 @@
+route_id,status,method_ids,fresh_R_runs_in_tests,coverage
+edu.agree_ba,EXACT_EQUIVALENT,A07,1,RUN
+edu.agree_ba_repeated,EXACT_EQUIVALENT,A08,1,RUN
+edu.agree_ccc,EXACT_EQUIVALENT,A09,1,RUN
+edu.agree_icc,EXACT_EQUIVALENT,A05 A06,2,RUN
+edu.agree_icc_vc,EXACT_EQUIVALENT,A06,1,RUN
+edu.agree_kappa,EXACT_EQUIVALENT,A01,1,RUN
+edu.agree_kendall,EXACT_EQUIVALENT,A04,1,RUN
+edu.agree_kripp,EXACT_EQUIVALENT,A03,3,RUN
+edu.agree_multi,EXACT_EQUIVALENT,A02 A04,2,RUN
+edu.agree_sem,EXACT_EQUIVALENT,A09,1,RUN
+edu.alpha,EXACT_EQUIVALENT,C52,1,RUN
+edu.ancova,EXACT_EQUIVALENT,C08,2,RUN
+edu.anova_factorial,EXACT_EQUIVALENT,C07 C10,2,RUN
+edu.anova_mixed,EXACT_EQUIVALENT,C09,1,RUN
+edu.anova_oneway,EXACT_EQUIVALENT,C05 C10,1,RUN
+edu.anova_rm,EXACT_EQUIVALENT,C09,1,RUN
+edu.anova_welch,EXACT_EQUIVALENT,C06,1,RUN
+edu.assoc_2x2,EXACT_EQUIVALENT,C27,1,RUN
+edu.assoc_table,EXACT_EQUIVALENT,C23 C24,2,RUN
+edu.binom_exact,EXACT_EQUIVALENT,C21,1,RUN
+edu.boot_mean,EXACT_EQUIVALENT,C14,1,RUN
+edu.boot_paired,EXACT_EQUIVALENT,C14,1,RUN
+edu.boot_two_group,EXACT_EQUIVALENT,C14,1,RUN
+edu.cochran_q,EXACT_EQUIVALENT,C26,1,RUN
+edu.cor_matrix,EXACT_EQUIVALENT,C15 C16 C18,1,RUN
+edu.cor_pair,EXACT_EQUIVALENT,C15 C16 C18,4,RUN
+edu.cor_partial,EXACT_EQUIVALENT,C17,1,RUN
+edu.design.anova,EXACT_EQUIVALENT,P07 P11 P12,1,RUN
+edu.design.chi_square,EXACT_EQUIVALENT,P10 P11 P12,1,RUN
+edu.design.correlation,EXACT_EQUIVALENT,P06 P11 P12,1,RUN
+edu.design.one_prop,EXACT_EQUIVALENT,P04 P11 P12,1,RUN
+edu.design.one_t,EXACT_EQUIVALENT,P01 P11 P12,1,RUN
+edu.design.paired_t,EXACT_EQUIVALENT,P02 P11 P12,1,RUN
+edu.design.regression_incremental,EXACT_EQUIVALENT,P09 P11 P12,1,RUN
+edu.design.regression_overall,EXACT_EQUIVALENT,P08 P11 P12,1,RUN
+edu.design.two_prop,EXACT_EQUIVALENT,P05 P11 P12,1,RUN
+edu.design.two_t,EXACT_EQUIVALENT,P03 P11 P12,2,RUN
+edu.dunn,EXACT_EQUIVALENT,C36,1,RUN
+edu.eda.crosstab,EXACT_EQUIVALENT,C51 C23,1,RUN
+edu.eda.describe,EXACT_EQUIVALENT,C51,1,RUN
+edu.eda.eda_plot,EXACT_EQUIVALENT,X11,8,RUN
+edu.eda.frequencies,EXACT_EQUIVALENT,C51,1,RUN
+edu.equivalence_tost,EXACT_EQUIVALENT,C38,1,RUN
+edu.fa_efa,EXACT_EQUIVALENT,F02 F07 F08,4,RUN
+edu.fa_matrix,EXACT_EQUIVALENT,F03 F04,2,RUN
+edu.fa_pca,EXACT_EQUIVALENT,F01,2,RUN
+edu.fa_retention,EXACT_EQUIVALENT,F05 F06,2,RUN
+edu.friedman,EXACT_EQUIVALENT,C34,1,RUN
+edu.glm_gamma,EXACT_EQUIVALENT,C46,1,RUN
+edu.glm_nb2,EXACT_EQUIVALENT,C44,1,RUN
+edu.glm_poisson,EXACT_EQUIVALENT,C43,1,RUN
+edu.glm_quasipoisson,EXACT_EQUIVALENT,C45,1,RUN
+edu.gof_chisq,EXACT_EQUIVALENT,C22,1,RUN
+edu.kruskal_wallis,EXACT_EQUIVALENT,C33,1,RUN
+edu.ks_two_sample,EXACT_EQUIVALENT,C35,1,RUN
+edu.likert_sensitivity,EXACT_EQUIVALENT,C41 X02,1,RUN
+edu.lm,EXACT_EQUIVALENT,C11,4,RUN
+edu.lm_hierarchical,EXACT_EQUIVALENT,C12,1,RUN
+edu.lm_robust,EXACT_EQUIVALENT,C13,1,RUN
+edu.logistic,EXACT_EQUIVALENT,C40,1,RUN
+edu.mann_whitney,EXACT_EQUIVALENT,C32,1,RUN
+edu.mcnemar,EXACT_EQUIVALENT,C25,1,RUN
+edu.mediation,EXACT_EQUIVALENT,C47,2,RUN
+edu.mixed.clmm,EXACT_EQUIVALENT,C49,1,RUN
+edu.mixed.geepack,EXACT_EQUIVALENT,C50,1,RUN
+edu.mixed.glmer,EXACT_EQUIVALENT,C49,1,RUN
+edu.mixed.lme4,EXACT_EQUIVALENT,C48,1,RUN
+edu.mixed.mblogit,EXACT_EQUIVALENT,C49,1,RUN
+edu.mixed.mmrm,EXACT_EQUIVALENT,C48,1,RUN
+edu.mixed.nlme,EXACT_EQUIVALENT,C48,1,RUN
+edu.mixed_longitudinal,EXACT_EQUIVALENT,L06 L07 L08,15,RUN
+edu.mixed_struct_compare,NOT_AVAILABLE,L11,0,NOT_AVAILABLE (no code shipped)
+edu.mixed_structured,EXACT_EQUIVALENT,L01 L02 L03 L04 L05,12,RUN
+edu.mlmed_mediation,EXACT_EQUIVALENT,M01 M02 M03 M04,8,RUN
+edu.mlmed_moderation,EXACT_EQUIVALENT,M05,2,RUN
+edu.multinom_reg,EXACT_EQUIVALENT,C42,1,RUN
+edu.noninferiority,EXACT_EQUIVALENT,C39,1,RUN
+edu.ordinal_reg,EXACT_EQUIVALENT,C41,1,RUN
+edu.other.amd_validation,NOT_AVAILABLE,X09,0,NOT_AVAILABLE (no code shipped)
+edu.other.approach_comparison,EXACT_EQUIVALENT,X02,1,RUN
+edu.other.count,EXACT_EQUIVALENT,X08,2,RUN
+edu.other.mixed_comparison,EXACT_EQUIVALENT,C48,3,RUN
+edu.other.model_comparison,EXACT_EQUIVALENT,X02,4,RUN
+edu.other.r_console,NOT_AVAILABLE,X06,0,NOT_AVAILABLE (no code shipped)
+edu.other.screening,NOT_AVAILABLE,X08,0,NOT_AVAILABLE (no code shipped)
+edu.other.stable,NOT_AVAILABLE,X08,0,NOT_AVAILABLE (no code shipped)
+edu.other.teaching_plot,EXACT_EQUIVALENT,X05,2,RUN
+edu.pairwise_wilcoxon,EXACT_EQUIVALENT,C37,1,RUN
+edu.plan_alpha_precision,EXACT_EQUIVALENT,v1.6:P04,1,RUN
+edu.plan_icc_power,EXACT_EQUIVALENT,v1.6:P04,1,RUN
+edu.plan_icc_precision,EXACT_EQUIVALENT,v1.6:P04,1,RUN
+edu.plan_kappa_precision,EQUIVALENT_ESTIMAND_DIFFERENT_METHOD,v1.6:P04,1,RUN
+edu.plan_loa_precision,EXACT_EQUIVALENT,v1.6:P04,1,RUN
+edu.plan_recruitment,EXACT_EQUIVALENT,v1.6:P03,1,RUN
+edu.prop_one,EXACT_EQUIVALENT,C19,1,RUN
+edu.prop_two,EXACT_EQUIVALENT,C20,1,RUN
+edu.rel_alpha,EXACT_EQUIVALENT,R01 R04 R08,2,RUN
+edu.rel_compare,EXACT_EQUIVALENT,R08,1,RUN
+edu.rel_kr,EXACT_EQUIVALENT,R07,1,RUN
+edu.rel_omega,EXACT_EQUIVALENT,R02 R08,1,RUN
+edu.rel_omega_h,EXACT_EQUIVALENT,R03,2,RUN
+edu.rel_ordinal,EXACT_EQUIVALENT,R06,1,RUN
+edu.rel_split_half,EXACT_EQUIVALENT,R05 R08,2,RUN
+edu.sign_one_sample,EXACT_EQUIVALENT,C28,1,RUN
+edu.sign_paired,EXACT_EQUIVALENT,C29,1,RUN
+edu.sim_power,ILLUSTRATIVE_TEMPLATE,v1.6:P01 v1.6:P02 v1.6:P03 v1.6:P06,11,RUN
+edu.survey.crosstab,EXACT_EQUIVALENT,C55,1,RUN
+edu.survey.linear,EXACT_EQUIVALENT,C54,2,RUN
+edu.survey.logistic,EXACT_EQUIVALENT,C54,1,RUN
+edu.survey.mean,EXACT_EQUIVALENT,C53,1,RUN
+edu.survey.proportion,EXACT_EQUIVALENT,C53,1,RUN
+edu.survey.rank,EXACT_EQUIVALENT,C56,1,RUN
+edu.t_independent,EXACT_EQUIVALENT,C02,1,RUN
+edu.t_one_sample,EXACT_EQUIVALENT,C01,4,RUN
+edu.t_paired,EXACT_EQUIVALENT,C04,1,RUN
+edu.t_welch,EXACT_EQUIVALENT,C03,4,RUN
+edu.wilcoxon_one_sample,EXACT_EQUIVALENT,C30,1,RUN
+edu.wilcoxon_paired,EXACT_EQUIVALENT,C31,1,RUN

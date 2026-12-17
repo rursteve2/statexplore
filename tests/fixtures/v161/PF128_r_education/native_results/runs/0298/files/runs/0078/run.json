@@ -1,0 +1,41 @@
+{
+ "run": 78,
+ "test": "tests/test_v150_rcode_routes.py::test_R04_V15_PF15_design_route_minimal_n_and_power[P_one_prop_4]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 0.22,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "ab1bd0bf3fa7385b2e6c29e0e0abac92f9328d565a9b997fd8114e73680ee134",
+   "bytes": 831,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "78ff791413bbba3294dbb2d210e1826157c4e561d978426695a0030006e12d21",
+   "bytes": 1813,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "e4a277c770308c980a3a75b0e66e15c79c76e126fcf50a35d3b36558c2780c6f",
+   "bytes": 91,
+   "copied": true
+  },
+  {
+   "file": "Rplots.pdf",
+   "sha256": "a24b5f82e4c1668557880d408c62314d29fcaafc11a123d7534f513364c81d2a",
+   "bytes": 5402,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.design.one_prop|EXACT_EQUIVALENT"
+ ]
+}

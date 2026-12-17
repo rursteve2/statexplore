@@ -1,0 +1,57 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "4361906ef6c6",
+ "route_id": "edu.survey.proportion",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "67be559f742e6fa3ae68a0c433684e2fcd21a5fbff19a079aba9e768b0d0d176",
+ "rows": 240,
+ "columns": [
+  {
+   "name": "sex",
+   "type": "categorical",
+   "levels": [
+    "female",
+    "male"
+   ]
+  },
+  {
+   "name": "wt",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "psu",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "stratum",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "survey.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 240,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "survey",
+   "tested_version": "4.5"
+  }
+ ]
+}

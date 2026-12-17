@@ -1,0 +1,45 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "89b7cb61da36",
+ "route_id": "edu.other.approach_comparison",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "19a94b3b020cb22578c73a83ce3e3555245b9e814a771c588220b48dc3516ec7",
+ "rows": 88,
+ "columns": [
+  {
+   "name": "score (pre)",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "grp:a",
+   "type": "categorical",
+   "levels": [
+    "control",
+    "therapy é"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "basic.csv",
+  "filters": [
+   "score (pre) is not missing",
+   "grp:a is not missing"
+  ],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 88,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "car",
+   "tested_version": "3.1-5"
+  }
+ ]
+}

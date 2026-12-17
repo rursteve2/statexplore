@@ -1,0 +1,53 @@
+{
+ "run": 290,
+ "test": "tests/test_v160_agree_integration.py::test_T04_agreement_route_agrees_in_fresh_R[icc_Ck]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 0.16,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "44f6e24c5305a6b1c30cb28c0f1774f3e50b806236731870af1fba7ab871cbb5",
+   "bytes": 579,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "aec5b71d63b6630ed6ec1ac2a6d48953a8788daf7a181f51a20e0a1f468bc930",
+   "bytes": 2378,
+   "copied": true
+  },
+  {
+   "file": "analysis_data.csv",
+   "sha256": "b3da6c61ae5d86285b66602c045b36b109e316a9e54c22af7601c8402f6836b6",
+   "bytes": 924,
+   "copied": true
+  },
+  {
+   "file": "bundle_inventory.json",
+   "sha256": "fd485cc5fbf13c758037a5e53e8c55ea40dd14b4baa305f1727f44e4b822a3ab",
+   "bytes": 925,
+   "copied": true
+  },
+  {
+   "file": "input_manifest.json",
+   "sha256": "331425e2a1ca84a86db52f97b124ff86578fa633ca0437a13d14398d8b2592d5",
+   "bytes": 810,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "24293e2c0bf280c48816aa0e351b87109b3c2e484a4bccc0a48f0624df327a7d",
+   "bytes": 94,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.agree_icc|EXACT_EQUIVALENT"
+ ]
+}

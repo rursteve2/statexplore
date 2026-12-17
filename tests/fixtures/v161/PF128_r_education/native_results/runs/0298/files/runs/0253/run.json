@@ -1,0 +1,35 @@
+{
+ "run": 253,
+ "test": "tests/test_v160_power_educode.py::test_T04_sim_code_reproduces_app_datasets_and_decisions[ar1_covariate_dropout]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<TMP>\\test_T04_sim_code_reproduces_a0\\sim.R"
+ ],
+ "returncode": 0,
+ "seconds": 2.01,
+ "files": [
+  {
+   "file": "app/template/design_template.csv",
+   "sha256": "cadfb4fd473df99b46b168c90efdb1c2fc83526ed8b90d91c1d2c76ee5addb88",
+   "bytes": 1006,
+   "copied": true
+  },
+  {
+   "file": "sim.R",
+   "sha256": "c9f255092c95b74e4210d83613017ff00cee3deb2df94049bc6badf25f915378",
+   "bytes": 247,
+   "copied": true
+  },
+  {
+   "file": "sim_body.R",
+   "sha256": "4ca98d08647e750699d12cbe33ee88a8889b309793dca1f024c31e04a4d52ee6",
+   "bytes": 5767,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.sim_power|ILLUSTRATIVE_TEMPLATE"
+ ]
+}

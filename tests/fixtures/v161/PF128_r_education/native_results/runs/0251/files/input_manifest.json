@@ -1,0 +1,85 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "e509e447655a",
+ "route_id": "edu.mixed_structured",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "cd16f7ff92b3e2903a2b03d333027e95b209d37e46bbc7d82bc437daa36d95c5",
+ "rows": 320,
+ "columns": [
+  {
+   "name": "y",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "x",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "g",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22",
+    "23",
+    "24",
+    "25",
+    "26",
+    "27",
+    "28",
+    "29",
+    "30",
+    "31",
+    "32",
+    "33",
+    "34",
+    "35",
+    "36",
+    "37",
+    "38",
+    "39",
+    "40"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "gamma_ri.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 320,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "GLMMadaptive",
+   "tested_version": "0.9-9"
+  }
+ ]
+}

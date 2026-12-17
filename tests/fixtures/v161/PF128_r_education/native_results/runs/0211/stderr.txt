@@ -1,0 +1,7 @@
+
+Attaching package: 'GPArotation'
+
+The following objects are masked from 'package:psych':
+
+    equamax, varimin
+

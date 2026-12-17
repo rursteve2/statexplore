@@ -1,0 +1,40 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "848edb53c5dd",
+ "route_id": "edu.assoc_2x2",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "300114301da4052044e73fabec219478a7ef067279b093681e577d45a8f850bb",
+ "rows": 90,
+ "columns": [
+  {
+   "name": "event",
+   "type": "categorical",
+   "levels": [
+    "event",
+    "none"
+   ]
+  },
+  {
+   "name": "grp:a",
+   "type": "categorical",
+   "levels": [
+    "control",
+    "therapy é"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "basic.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 90,
+ "paths": "relative to this folder",
+ "packages": []
+}

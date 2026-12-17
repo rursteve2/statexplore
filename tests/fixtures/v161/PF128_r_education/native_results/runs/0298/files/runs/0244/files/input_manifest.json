@@ -1,0 +1,78 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "f24b10a20e65",
+ "route_id": "edu.mixed_structured",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "0826f5f3bc6000200edc9a4d19ae4933b234904b19a980bef3c949bcd6a35d9c",
+ "rows": 240,
+ "columns": [
+  {
+   "name": "falls",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "patient_days",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "programme",
+   "type": "categorical",
+   "levels": [
+    "No",
+    "Yes"
+   ]
+  },
+  {
+   "name": "staffing",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "ward",
+   "type": "categorical",
+   "levels": [
+    "W01",
+    "W02",
+    "W03",
+    "W04",
+    "W05",
+    "W06",
+    "W07",
+    "W08",
+    "W09",
+    "W10",
+    "W11",
+    "W12",
+    "W13",
+    "W14",
+    "W15",
+    "W16",
+    "W17",
+    "W18",
+    "W19",
+    "W20"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "synthetic_falls_wards.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 240,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "lme4",
+   "tested_version": "2.1-0"
+  }
+ ]
+}

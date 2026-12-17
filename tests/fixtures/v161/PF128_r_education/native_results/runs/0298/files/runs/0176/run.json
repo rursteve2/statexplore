@@ -1,0 +1,35 @@
+{
+ "run": 176,
+ "test": "tests/test_v150_rcode_static.py::test_R05_V15_PF15_template_runs_in_fresh_R[P10]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 0.2,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "73dd5125ac13713efb6d88b4f7960a271d08c0c7d36227c934706f30fe9da627",
+   "bytes": 451,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "165c978e0dbec029b3ab8b1da6e2c7a3ad18f8a46b8820619b86b7c156c37cf4",
+   "bytes": 532,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "66d5152f43e7813e210fa30ed0065a57f4adfd4eaf3222c52e1ba757d3d72b01",
+   "bytes": 29,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "template.P10|ILLUSTRATIVE_TEMPLATE"
+ ]
+}

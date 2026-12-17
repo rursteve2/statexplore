@@ -1,0 +1,85 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "ce9c3daf026c",
+ "route_id": "edu.mixed_longitudinal",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "a7b8858b85653c59707132010bebf41b88bdc36cb8faf843d06ba5a442962f63",
+ "rows": 600,
+ "columns": [
+  {
+   "name": "size",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "unit",
+   "type": "categorical",
+   "levels": [
+    "L01",
+    "L02",
+    "L03",
+    "L04",
+    "L05",
+    "L06",
+    "L07",
+    "L08",
+    "L09",
+    "L10",
+    "L11",
+    "L12",
+    "L13",
+    "L14",
+    "L15",
+    "L16",
+    "L17",
+    "L18",
+    "L19",
+    "L20",
+    "L21",
+    "L22",
+    "L23",
+    "L24",
+    "L25",
+    "L26",
+    "L27",
+    "L28",
+    "L29",
+    "L30",
+    "L31",
+    "L32",
+    "L33",
+    "L34",
+    "L35",
+    "L36",
+    "L37",
+    "L38",
+    "L39",
+    "L40"
+   ]
+  },
+  {
+   "name": "day",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "logis.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 600,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "nlme",
+   "tested_version": "3.1-171"
+  }
+ ]
+}

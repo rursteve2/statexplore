@@ -1,0 +1,41 @@
+{
+ "run": 152,
+ "test": "tests/test_v150_rcode_static.py::test_R05_V15_PF15_template_runs_in_fresh_R[MI01]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 0.73,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "73dd5125ac13713efb6d88b4f7960a271d08c0c7d36227c934706f30fe9da627",
+   "bytes": 451,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "de688c8cb27ac04c9c50df7e2d1af5e6476e8f915d7cf5e4d6d30c1acec4ddb9",
+   "bytes": 1229,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "66d5152f43e7813e210fa30ed0065a57f4adfd4eaf3222c52e1ba757d3d72b01",
+   "bytes": 29,
+   "copied": true
+  },
+  {
+   "file": "Rplots.pdf",
+   "sha256": "def0678272c80595bbd44ce5699b2eb2fcd8fb80be2b5e870870a7e3ffe37c97",
+   "bytes": 4392,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "template.MI01|ILLUSTRATIVE_TEMPLATE"
+ ]
+}

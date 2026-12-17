@@ -1,0 +1,50 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "add9cf977c65",
+ "route_id": "edu.agree_icc_vc",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "606d44f127ab028d3be713619f5522c407abe91355e9b0207cf15bfe642d2ab8",
+ "rows": 139,
+ "columns": [
+  {
+   "name": "score",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "subject",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "rater",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "vc_crossed.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 40,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "lme4",
+   "tested_version": "2.1-0"
+  }
+ ]
+}

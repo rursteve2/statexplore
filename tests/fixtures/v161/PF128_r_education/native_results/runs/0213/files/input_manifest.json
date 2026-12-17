@@ -1,0 +1,153 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "43f7788112c2",
+ "route_id": "edu.fa_efa",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "81f6cf7432677e433a7948764c2db0d46da2a03ffc8cc5bd293529441d8e60eb",
+ "rows": 800,
+ "columns": [
+  {
+   "name": "i01",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i02",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i03",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i04",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i05",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i06",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i07",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i08",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i09",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i10",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i11",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i12",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i13",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i14",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i15",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i16",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i17",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i18",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i19",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i20",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i21",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i22",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i23",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i24",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "cont24.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 800,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "psych",
+   "tested_version": "2.6.9"
+  },
+  {
+   "package": "GPArotation",
+   "tested_version": "2026.8-2"
+  }
+ ]
+}

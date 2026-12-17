@@ -1,0 +1,47 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "ff9b28feefbd",
+ "route_id": "edu.mediation",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "807a496b22d673fee322d77032f556a91c58ff16e21aeb95833dcc7f591befac",
+ "rows": 90,
+ "columns": [
+  {
+   "name": "log(x)",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "back`tick",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "score (pre)",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "grp:a",
+   "type": "categorical",
+   "levels": [
+    "control",
+    "therapy é"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "basic.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 87,
+ "paths": "relative to this folder",
+ "packages": []
+}

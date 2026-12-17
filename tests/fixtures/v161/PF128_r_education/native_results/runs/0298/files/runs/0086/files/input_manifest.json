@@ -1,0 +1,51 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "0a29b3e8d057",
+ "route_id": "edu.lm",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "8195fcea0e486d6fdfb20fe997aa65c550adeee3da0f3eeb7a7b24fdd3fce9fe",
+ "rows": 60,
+ "columns": [
+  {
+   "name": "x\"); system(\"calc\"); #",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "log(x)",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "g`r\\p",
+   "type": "categorical",
+   "levels": [
+    "a b",
+    "q\"t"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "evil.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 60,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "car",
+   "tested_version": "3.1-5"
+  },
+  {
+   "package": "lmtest",
+   "tested_version": "0.9-40"
+  }
+ ]
+}

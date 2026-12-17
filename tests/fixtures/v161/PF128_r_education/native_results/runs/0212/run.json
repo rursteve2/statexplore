@@ -1,0 +1,53 @@
+{
+ "run": 212,
+ "test": "tests/test_v160_efa_educode.py::test_T04_factor_route_agrees_in_fresh_R[efa_minres_geomin_bartlett]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 0.51,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "9a3d6e75018621be87f7b4affd174abc73edd40e6be8e0b292bb2f9ebbc7d579",
+   "bytes": 699,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "28ce9ca4a4b8ff8f944907b45992806556f15153f1977411f7da0603d8d7f847",
+   "bytes": 4712,
+   "copied": true
+  },
+  {
+   "file": "analysis_data.csv",
+   "sha256": "81f6cf7432677e433a7948764c2db0d46da2a03ffc8cc5bd293529441d8e60eb",
+   "bytes": 174159,
+   "copied": true
+  },
+  {
+   "file": "bundle_inventory.json",
+   "sha256": "46524651ed8313aaeaf24803f5bb0930156912507d5c29e7b3b1b45f7b3cdad7",
+   "bytes": 929,
+   "copied": true
+  },
+  {
+   "file": "input_manifest.json",
+   "sha256": "bbec0e5510c404a1a766b56ce250888668096be76c0e248b0e3a99e67768ea2c",
+   "bytes": 2282,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "ad55ec5fad6dbbd92c2bbd4148f34803213fb70a4dc1243ea67e48db766995e1",
+   "bytes": 66421,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.fa_efa|EXACT_EQUIVALENT"
+ ]
+}

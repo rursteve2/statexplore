@@ -1,0 +1,42 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "2f1d80be6e2e",
+ "route_id": "edu.t_welch",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "a6b47f00b8f7ce9655a17796726c53ced312d57fe9eddfa459edd2edcd70ef6c",
+ "rows": 60,
+ "columns": [
+  {
+   "name": "x\"); system(\"calc\"); #",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "g`r\\p",
+   "type": "categorical",
+   "levels": [
+    "a b",
+    "q\"t"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "evil.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 60,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "car",
+   "tested_version": "3.1-5"
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "run": 259,
+ "test": "tests/test_v160_power_educode.py::test_T04_sim_code_reproduces_app_datasets_and_decisions[nested3_site]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<TMP>\\test_T04_sim_code_reproduces_a6\\sim.R"
+ ],
+ "returncode": 0,
+ "seconds": 2.1,
+ "files": [
+  {
+   "file": "app/template/design_template.csv",
+   "sha256": "0a62c8da62694491c39c29c4ff205013e4aaaf164f9472005ea1d78bef2eb720",
+   "bytes": 839,
+   "copied": true
+  },
+  {
+   "file": "sim.R",
+   "sha256": "0b54dc660a52b19dc49f72554713f5b3b4efe45a7f54939c8a92fa205b5a441f",
+   "bytes": 247,
+   "copied": true
+  },
+  {
+   "file": "sim_body.R",
+   "sha256": "f9d66a77bdfd427d1073cc6f19624f4c6fcffdb6e022dfb5159b8103596a5cc0",
+   "bytes": 5728,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.sim_power|ILLUSTRATIVE_TEMPLATE"
+ ]
+}

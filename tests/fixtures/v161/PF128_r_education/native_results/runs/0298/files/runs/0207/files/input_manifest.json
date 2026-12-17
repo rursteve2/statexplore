@@ -1,0 +1,117 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "40093c56bbcc",
+ "route_id": "edu.fa_matrix",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "473a7ae49f340182428e7843d3ae06c7c4851bbe6d9eef710e3a21b034f7ce3d",
+ "rows": 600,
+ "columns": [
+  {
+   "name": "i01",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ]
+  },
+  {
+   "name": "i02",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ]
+  },
+  {
+   "name": "i03",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ]
+  },
+  {
+   "name": "i04",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ]
+  },
+  {
+   "name": "i05",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ]
+  },
+  {
+   "name": "i06",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ]
+  },
+  {
+   "name": "i07",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ]
+  },
+  {
+   "name": "i08",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "ord8.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 600,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "psych",
+   "tested_version": "2.6.9"
+  }
+ ]
+}

@@ -1,0 +1,93 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "139e65bab217",
+ "route_id": "edu.rel_omega_h",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "badb903ede521dbc08d91a6cfecac3130135321a732e0a2f6f70c97305734f9f",
+ "rows": 1000,
+ "columns": [
+  {
+   "name": "h1",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "h2",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "h3",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "h4",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "h5",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "h6",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "h7",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "h8",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "h9",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "h10",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "h11",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "h12",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "hier3.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 1000,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "psych",
+   "tested_version": "2.6.9"
+  },
+  {
+   "package": "GPArotation",
+   "tested_version": "2026.8-2"
+  }
+ ]
+}

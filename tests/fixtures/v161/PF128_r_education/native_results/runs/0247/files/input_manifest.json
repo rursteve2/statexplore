@@ -1,0 +1,90 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "62ff994d3ac3",
+ "route_id": "edu.mixed_structured",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "07f756a216882bd37acd21dd30c53e2d8232b6f8b3254d6c12d5c9dbfcaa0b23",
+ "rows": 320,
+ "columns": [
+  {
+   "name": "k",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "n",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "x",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "g",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22",
+    "23",
+    "24",
+    "25",
+    "26",
+    "27",
+    "28",
+    "29",
+    "30",
+    "31",
+    "32",
+    "33",
+    "34",
+    "35",
+    "36",
+    "37",
+    "38",
+    "39",
+    "40"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "bin_trials.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 320,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "lme4",
+   "tested_version": "2.1-0"
+  }
+ ]
+}
