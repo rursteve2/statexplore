@@ -404,3 +404,10 @@
   textually (merge_teach.py) so pinned bytes and CRLF stay unchanged.
 - GUI_PAGES from parallel workstreams can collide (two "Scale Development" pages) or anchor on each other in
   discovery order; run a MainWindow smoke test after every merge.
+
+## Archived native test runs (v1.6.1)
+- pytest's JUnit XML writes the machine's host name (`hostname=`) and the local UTC offset into every file. Never
+  archive a junit.xml as a fixture without sanitizing those first, and run the identifier gate against the host and
+  user name taken from the runtime environment (plus nested archives) BEFORE committing evidence, not only at freeze:
+  the PF128 leak cost a history rewrite and a full re-freeze.
+- Run the fresh-context review before (or alongside) the long build chain, so its fixes fold into a single freeze.
