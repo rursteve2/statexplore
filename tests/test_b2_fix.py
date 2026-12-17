@@ -316,7 +316,7 @@ def test_beta2_aud_04_xver_qualification_mode_never_accepts_source_or_missing_fr
 FAKE_TEST = "import unittest\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        self.assertTrue(True)\n"
 
 
-def _fake_tree(tmp_path: Path, modules=("test_adapter", "test_xver", "test_process_records", "test_v090", "test_v0100", "test_v0101")) -> Path:   # + adapter 0.10.0, + adapter 0.10.1
+def _fake_tree(tmp_path: Path, modules=("test_adapter", "test_xver", "test_process_records", "test_v090", "test_v0100", "test_v0101", "test_v0111")) -> Path:   # + adapter 0.10.0, + adapter 0.10.1, + adapter 0.11.1
     tree = tmp_path / "tree"
     (tree / "qa" / "ata_adapter" / "tests").mkdir(parents=True)
     (tree / "tools").mkdir()

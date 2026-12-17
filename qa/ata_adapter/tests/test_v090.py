@@ -34,7 +34,7 @@ class Pure090(unittest.TestCase):
         # adapter 0.10.0 (v1.5.0, test_v0100) moved 0.9.0 to --legacy: its candidate rule (1.4.0), contract (1.8.0) and its 39
         # cases are kept; the current versions are pinned in test_v0100
         self.assertEqual(x18.VERSION, 'ATA-CONTRACT-1.8.0'); self.assertEqual(review.LEGACY['0.9.0']['contract'], x18.VERSION)
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.10.0', '0.10.1')},   # 0.10.0 / 0.10.1: test_v0100 / test_v0101
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.10.0', '0.10.1', '0.11.0')},   # 0.10.0 / 0.10.1 / 0.11.0: test_v0100 / test_v0101 / test_v0110
                          {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                           '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0'})
         self.assertEqual(A.IDS, A.IDS_18); self.assertEqual(len(A.IDS), 39)              # the 39 contract / refusal cases preserved
