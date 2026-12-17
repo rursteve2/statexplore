@@ -1,5 +1,5 @@
 # Your analysis in R: Gwet's AC2
-# StatExplore result 6acddc4a5757 (2026-12-17T01:33:33); generated from the recorded analysis, not from the current
+# StatExplore result 99d91fa99bbb (2026-12-17T02:17:38); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

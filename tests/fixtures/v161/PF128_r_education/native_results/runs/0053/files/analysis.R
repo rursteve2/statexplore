@@ -1,5 +1,5 @@
 # Your analysis in R: Gamma regression (log link)
-# StatExplore result 6fd18c21bc23 (2026-12-17T01:26:24); generated from the recorded analysis, not from the current
+# StatExplore result 52a58d34a84c (2026-12-17T02:10:14); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

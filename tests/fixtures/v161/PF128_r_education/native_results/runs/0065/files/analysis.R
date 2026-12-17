@@ -1,5 +1,5 @@
 # Your analysis in R: survey-weighted logistic regression
-# StatExplore result 8e3d029416b5 (2026-12-17T01:26:44); generated from the recorded analysis, not from the current
+# StatExplore result 46febdaa157f (2026-12-17T02:10:35); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

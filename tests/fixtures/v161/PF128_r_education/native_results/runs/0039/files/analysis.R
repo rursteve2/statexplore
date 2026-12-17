@@ -1,5 +1,5 @@
 # Your analysis in R: Kruskal-Wallis test
-# StatExplore result 85688d974af4 (2026-12-17T01:26:16); generated from the recorded analysis, not from the current
+# StatExplore result 9a5edf9b68bb (2026-12-17T02:10:05); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

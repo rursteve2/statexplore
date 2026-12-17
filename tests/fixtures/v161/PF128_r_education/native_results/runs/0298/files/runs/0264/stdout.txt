@@ -1,1 +1,0 @@
-SXOUT {"recruited":[60,92,69],"clusters":[5,8,6],"capacity":[60,96,72]} 

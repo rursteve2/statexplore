@@ -1,5 +1,5 @@
 # Your analysis in R: multilevel mediation (level-specific indirect effects)
-# StatExplore result a3c06e58df4f (2026-12-17T01:29:45); generated from the recorded analysis, not from the current
+# StatExplore result b0fdcf740eb3 (2026-12-17T02:13:45); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

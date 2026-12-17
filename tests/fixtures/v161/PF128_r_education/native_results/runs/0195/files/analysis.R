@@ -1,5 +1,5 @@
 # Your analysis in R: exploratory plot (bar_clustered)
-# StatExplore result b60b3c229875 (2026-12-17T01:28:20); generated from the recorded analysis, not from the current
+# StatExplore result 5a4c950e13a6 (2026-12-17T02:12:16); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

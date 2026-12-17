@@ -1,5 +1,5 @@
 # Your analysis in R: sign test
-# StatExplore result a167ebe35f92 (2026-12-17T01:26:13); generated from the recorded analysis, not from the current
+# StatExplore result 32932e72468d (2026-12-17T02:10:02); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

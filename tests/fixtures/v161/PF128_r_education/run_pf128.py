@@ -103,6 +103,7 @@ def install(arc: Archive):
     import statexplore.export.edu_code as EC
 
     real_run = subprocess.run
+    arc.real_run = real_run                    # the runner's own R calls (version query) are not archived
     is_r = lambda argv: bool(argv) and str(argv[0]).lower().replace("\\", "/").split("/")[-1] in ("rscript.exe", "rscript")
 
     def run(*a, **kw):
@@ -159,7 +160,7 @@ def r_versions(arc: Archive, rscript: str, libs: list[str]) -> dict:
             "cat(jsonlite::toJSON(list(r = R.version.string, packages = as.list(v)), auto_unbox = TRUE))\n")
     f = arc.out / "_versions.R"
     f.write_text(code, encoding="utf-8")
-    p = subprocess.run([rscript, "--vanilla", str(f)], capture_output=True, text=True)
+    p = arc.real_run([rscript, "--vanilla", str(f)], capture_output=True, text=True)
     f.unlink()
     return json.loads(p.stdout) if p.returncode == 0 else {"error": p.stderr[-500:]}
 

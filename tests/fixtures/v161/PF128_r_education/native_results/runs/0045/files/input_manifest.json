@@ -1,7 +1,7 @@
 {
  "manifest_schema": 1,
  "statexplore": "1.6.0",
- "result_id": "8568d503cb16",
+ "result_id": "720a5ff089bf",
  "route_id": "edu.noninferiority",
  "status": "EXACT_EQUIVALENT",
  "script": "analysis.R",

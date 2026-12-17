@@ -1,7 +1,7 @@
 {
  "manifest_schema": 1,
  "statexplore": "1.6.0",
- "result_id": "514986630206",
+ "result_id": "cc1b800fabe8",
  "route_id": "edu.likert_sensitivity",
  "status": "EXACT_EQUIVALENT",
  "script": "analysis.R",

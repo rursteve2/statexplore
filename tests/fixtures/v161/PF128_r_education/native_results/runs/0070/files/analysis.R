@@ -1,5 +1,5 @@
 # Your analysis in R: frequency tables
-# StatExplore result 66614a9ebeb2 (2026-12-17T01:26:49); generated from the recorded analysis, not from the current
+# StatExplore result 59537265905f (2026-12-17T02:10:40); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

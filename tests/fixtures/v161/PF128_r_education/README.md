@@ -33,11 +33,10 @@ generators) - "its PF dataset" for every route is the dataset its source test us
 | `native_results/environment.json` | R version, versions of every package the archived scripts load, Python, duration |
 | `SHA256SUMS.txt` | file digests |
 
-## Result of the archived run (2026-12-17, v1.6.1 tree)
+## Result of the archived run (2026-12-17 07:09 UTC, v1.6.1 tree)
 
-- pytest: 344 passed, 1 skipped (the declared V150-REV-06 superseded test); 8.5 min.
-- 298 Rscript runs archived: 297 runs of the tests + run 0298 = the runner's own package-version query (recorded by
-  the same hook; listed under the last test in runs.csv). 295 return code 0; 3 non-zero BY DESIGN (adverse tests asserting a clear
+- pytest: 344 passed, 1 skipped (the declared V150-REV-06 superseded test); 8.9 min.
+- 297 fresh native Rscript runs archived; 294 return code 0; 3 non-zero BY DESIGN (adverse tests asserting a clear
   failure: missing input file, changed coding / rows, missing package with install instructions).
 - Route coverage: 113 shipped routes (status not NOT_AVAILABLE), every one with at least one fresh native run in the
   suite (GAP 0); 5 NOT_AVAILABLE routes ship no code (owner decisions OWN-160-10).

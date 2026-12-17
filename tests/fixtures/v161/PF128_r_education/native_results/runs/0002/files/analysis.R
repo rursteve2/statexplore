@@ -1,5 +1,5 @@
 # Your analysis in R: independent-samples t-test (Student)
-# StatExplore result 98d201adcff3 (2026-12-17T01:25:43); generated from the recorded analysis, not from the current
+# StatExplore result 78551d10ad1d (2026-12-17T02:09:31); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

@@ -1,5 +1,5 @@
 # Your analysis in R: comparison of residual specifications
-# StatExplore result d203f5ce3d79 (2026-12-17T01:28:15); generated from the recorded analysis, not from the current
+# StatExplore result 564e8ee6bcce (2026-12-17T02:12:10); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

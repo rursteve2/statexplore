@@ -1,5 +1,5 @@
 # Your analysis in R: exploratory plot (histogram)
-# StatExplore result 67143d6e9e7d (2026-12-17T01:28:24); generated from the recorded analysis, not from the current
+# StatExplore result 738e8f30700d (2026-12-17T02:12:21); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

@@ -1,5 +1,5 @@
 # Your analysis in R: exploratory plot (bar_percent)
-# StatExplore result 6b4c7e001117 (2026-12-17T01:28:22); generated from the recorded analysis, not from the current
+# StatExplore result 97b7f7365f16 (2026-12-17T02:12:17); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

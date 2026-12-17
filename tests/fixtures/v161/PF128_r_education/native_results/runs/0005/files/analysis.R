@@ -1,5 +1,5 @@
 # Your analysis in R: one-way ANOVA
-# StatExplore result 302fc455f560 (2026-12-17T01:25:47); generated from the recorded analysis, not from the current
+# StatExplore result 9057527bf921 (2026-12-17T02:09:35); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

@@ -1,5 +1,5 @@
 # Your analysis in R: design-based rank test
-# StatExplore result 0422128221f4 (2026-12-17T01:26:47); generated from the recorded analysis, not from the current
+# StatExplore result 5f6ad5a22b82 (2026-12-17T02:10:39); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

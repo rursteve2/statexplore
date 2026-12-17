@@ -1,7 +1,7 @@
 {
  "manifest_schema": 1,
  "statexplore": "1.6.0",
- "result_id": "4361906ef6c6",
+ "result_id": "a5624ed36f97",
  "route_id": "edu.survey.proportion",
  "status": "EXACT_EQUIVALENT",
  "script": "analysis.R",

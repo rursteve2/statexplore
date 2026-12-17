@@ -1,5 +1,5 @@
 # Your analysis in R: Likert sensitivity: Gaussian vs ordinal model
-# StatExplore result 514986630206 (2026-12-17T01:26:22); generated from the recorded analysis, not from the current
+# StatExplore result cc1b800fabe8 (2026-12-17T02:10:11); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

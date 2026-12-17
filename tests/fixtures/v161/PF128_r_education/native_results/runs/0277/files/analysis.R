@@ -1,5 +1,5 @@
 # Your analysis in R: split-half reliability (declared split)
-# StatExplore result d5c91bbf1162 (2026-12-17T01:33:28); generated from the recorded analysis, not from the current
+# StatExplore result 60b1946c231d (2026-12-17T02:17:33); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

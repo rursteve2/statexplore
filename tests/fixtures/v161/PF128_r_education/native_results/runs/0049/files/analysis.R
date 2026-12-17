@@ -1,5 +1,5 @@
 # Your analysis in R: multinomial logistic regression
-# StatExplore result 6aa9c380b3d9 (2026-12-17T01:26:23); generated from the recorded analysis, not from the current
+# StatExplore result de96500a64ac (2026-12-17T02:10:12); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

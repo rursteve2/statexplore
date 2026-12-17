@@ -1,7 +1,7 @@
 {
  "manifest_schema": 1,
  "statexplore": "1.6.0",
- "result_id": "4c8394ee7613",
+ "result_id": "435d426e1e7f",
  "route_id": "edu.anova_welch",
  "status": "EXACT_EQUIVALENT",
  "script": "analysis.R",

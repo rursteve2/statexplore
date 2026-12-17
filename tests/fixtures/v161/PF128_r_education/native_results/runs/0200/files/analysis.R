@@ -1,5 +1,5 @@
 # Your analysis in R: exploratory plot (scatter)
-# StatExplore result ddba4a9b5c4b (2026-12-17T01:28:27); generated from the recorded analysis, not from the current
+# StatExplore result a2f64b55c4f2 (2026-12-17T02:12:24); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

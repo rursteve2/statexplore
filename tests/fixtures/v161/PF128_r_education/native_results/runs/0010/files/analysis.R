@@ -1,5 +1,5 @@
 # Your analysis in R: repeated-measures ANOVA
-# StatExplore result 1dae70a23023 (2026-12-17T01:25:58); generated from the recorded analysis, not from the current
+# StatExplore result cc1bd50e387c (2026-12-17T02:09:46); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

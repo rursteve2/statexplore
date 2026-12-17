@@ -7,7 +7,7 @@
   "_run_probe.R"
  ],
  "returncode": 0,
- "seconds": 2.37,
+ "seconds": 2.19,
  "files": [
   {
    "file": "_run_probe.R",
@@ -29,7 +29,7 @@
   },
   {
    "file": "Rplots.pdf",
-   "sha256": "39f237115349d681ee8e82ee56db3aebae3160bad4fb712c87a24a7e1424abc7",
+   "sha256": "0149c15bd169cdb837d72b8956252a9b5eacf62f75e26c0c88416ca2c55ac450",
    "bytes": 4299,
    "copied": true
   }

@@ -1,2 +1,0 @@
-Error: Data file not found: analysis_data.csv. Export the prepared data from StatExplore (with your consent) next to this script, or point data_file to your own copy.
-Execution halted

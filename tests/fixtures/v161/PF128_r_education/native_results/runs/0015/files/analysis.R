@@ -1,5 +1,5 @@
 # Your analysis in R: linear regression with HC3 robust standard errors
-# StatExplore result 4036335ecb5f (2026-12-17T01:26:05); generated from the recorded analysis, not from the current
+# StatExplore result 5ef60ffdd5da (2026-12-17T02:09:54); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

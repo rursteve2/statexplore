@@ -1,5 +1,5 @@
 # Your analysis in R: Welch t-test
-# StatExplore result eda0e6b1ee51 (2026-12-17T01:25:44); generated from the recorded analysis, not from the current
+# StatExplore result bbd8d8d44e9a (2026-12-17T02:09:32); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

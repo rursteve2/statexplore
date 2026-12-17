@@ -1,5 +1,5 @@
 # Your analysis in R: multinomial logistic mixed model (mclogit::mblogit, PQL)
-# StatExplore result 6360b2e73951 (2026-12-17T01:28:06); generated from the recorded analysis, not from the current
+# StatExplore result 376135a9a90e (2026-12-17T02:12:01); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

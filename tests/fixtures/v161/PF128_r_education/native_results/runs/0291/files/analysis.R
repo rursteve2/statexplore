@@ -1,5 +1,5 @@
 # Your analysis in R: ICC from REML variance components
-# StatExplore result add9cf977c65 (2026-12-17T01:33:35); generated from the recorded analysis, not from the current
+# StatExplore result 03e8fb1ae63d (2026-12-17T02:17:41); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

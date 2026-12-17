@@ -7,7 +7,7 @@
   "<TMP>\\test_T04_sim_code_reproduces_a9\\sim.R"
  ],
  "returncode": 0,
- "seconds": 2.0,
+ "seconds": 2.13,
  "files": [
   {
    "file": "app/template/design_template.csv",

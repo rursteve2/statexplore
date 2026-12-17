@@ -1,5 +1,5 @@
 # Your analysis in R: bootstrap CI of a paired mean difference
-# StatExplore result 26756b23dfd3 (2026-12-17T01:26:06); generated from the recorded analysis, not from the current
+# StatExplore result 99b94cfbd20f (2026-12-17T02:09:55); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

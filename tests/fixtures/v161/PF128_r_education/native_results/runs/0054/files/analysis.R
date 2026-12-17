@@ -1,5 +1,5 @@
 # Your analysis in R: simple mediation (X -> M -> Y)
-# StatExplore result 008dfca46dce (2026-12-17T01:26:26); generated from the recorded analysis, not from the current
+# StatExplore result 961e130ed637 (2026-12-17T02:10:15); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

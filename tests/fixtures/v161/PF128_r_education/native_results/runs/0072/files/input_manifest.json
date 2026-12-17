@@ -1,7 +1,7 @@
 {
  "manifest_schema": 1,
  "statexplore": "1.6.0",
- "result_id": "fe810e49446b",
+ "result_id": "848731fd8ffd",
  "route_id": "edu.ancova",
  "status": "EXACT_EQUIVALENT",
  "script": "analysis.R",

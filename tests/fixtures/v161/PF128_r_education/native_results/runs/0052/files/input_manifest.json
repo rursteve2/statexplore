@@ -1,7 +1,7 @@
 {
  "manifest_schema": 1,
  "statexplore": "1.6.0",
- "result_id": "d33a9b2e283d",
+ "result_id": "eb242d0dc097",
  "route_id": "edu.glm_quasipoisson",
  "status": "EXACT_EQUIVALENT",
  "script": "analysis.R",

@@ -1,5 +1,5 @@
 # Your analysis in R: noninferiority test
-# StatExplore result 8568d503cb16 (2026-12-17T01:26:19); generated from the recorded analysis, not from the current
+# StatExplore result 720a5ff089bf (2026-12-17T02:10:08); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

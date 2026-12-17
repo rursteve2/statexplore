@@ -1,5 +1,5 @@
 # Your analysis in R: count-outcome screening (one-predictor count models)
-# StatExplore result 183e9a333402 (2026-12-17T01:28:32); generated from the recorded analysis, not from the current
+# StatExplore result ee25007e7335 (2026-12-17T02:12:28); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

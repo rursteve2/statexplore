@@ -1,5 +1,5 @@
 # Your analysis in R: Cochran's Q test
-# StatExplore result bfc03c722745 (2026-12-17T01:26:12); generated from the recorded analysis, not from the current
+# StatExplore result 72ae5e415ad5 (2026-12-17T02:10:01); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

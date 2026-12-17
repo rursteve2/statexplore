@@ -1,5 +1,5 @@
 # Your analysis in R: bootstrap CI of a difference of two means
-# StatExplore result 2b9d1e66cabc (2026-12-17T01:26:07); generated from the recorded analysis, not from the current
+# StatExplore result ce5b0a52dd32 (2026-12-17T02:09:56); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

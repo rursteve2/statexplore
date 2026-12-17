@@ -1,5 +1,5 @@
 # Your analysis in R: Dunn post-hoc test
-# StatExplore result 569e2be5c1eb (2026-12-17T01:26:17); generated from the recorded analysis, not from the current
+# StatExplore result 3792fc155ab0 (2026-12-17T02:10:06); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

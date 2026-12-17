@@ -1,5 +1,5 @@
 # Your analysis in R: model comparison
-# StatExplore result 4fec1f1e2821 (2026-12-17T01:28:16); generated from the recorded analysis, not from the current
+# StatExplore result 586e6b45ec42 (2026-12-17T02:12:12); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

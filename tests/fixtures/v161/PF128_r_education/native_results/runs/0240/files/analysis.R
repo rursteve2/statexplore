@@ -1,5 +1,5 @@
 # Your analysis in R: multilevel moderation (conditional effects at declared moderator values)
-# StatExplore result 8110a0e5466e (2026-12-17T01:30:13); generated from the recorded analysis, not from the current
+# StatExplore result b855c0a988cc (2026-12-17T02:14:14); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

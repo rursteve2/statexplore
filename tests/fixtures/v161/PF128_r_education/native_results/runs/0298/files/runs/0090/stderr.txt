@@ -1,3 +1,0 @@
-Loading required package: carData
-Error: nrow(your_data) == 88 is not TRUE
-Execution halted

@@ -1,5 +1,5 @@
 # Your analysis in R: exploratory factor analysis
-# StatExplore result 1c2d827962e8 (2026-12-17T01:28:38); generated from the recorded analysis, not from the current
+# StatExplore result 39eee2a6e0f3 (2026-12-17T02:12:34); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

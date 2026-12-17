@@ -1,7 +1,7 @@
 {
  "manifest_schema": 1,
  "statexplore": "1.6.0",
- "result_id": "9f4d65fa4795",
+ "result_id": "a309d3efea64",
  "route_id": "edu.mcnemar",
  "status": "EXACT_EQUIVALENT",
  "script": "analysis.R",

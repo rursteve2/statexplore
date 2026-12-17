@@ -1,7 +1,7 @@
 {
  "manifest_schema": 1,
  "statexplore": "1.6.0",
- "result_id": "f24b10a20e65",
+ "result_id": "70292afd43d0",
  "route_id": "edu.mixed_structured",
  "status": "EXACT_EQUIVALENT",
  "script": "analysis.R",

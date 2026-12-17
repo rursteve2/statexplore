@@ -1,7 +1,7 @@
 {
  "manifest_schema": 1,
  "statexplore": "1.6.0",
- "result_id": "66614a9ebeb2",
+ "result_id": "59537265905f",
  "route_id": "edu.eda.frequencies",
  "status": "EXACT_EQUIVALENT",
  "script": "analysis.R",

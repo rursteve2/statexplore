@@ -17,7 +17,7 @@
   },
   {
    "file": "analysis.R",
-   "sha256": "0e52c722342e1341c1e5f81b867597b350b8dce2674e4a7d35c8a27da29d8ba4",
+   "sha256": "19b21b075edaef1bc5eb0b5fd0df5d5b95799ba6a8d02dbc2727ab79eff33a25",
    "bytes": 2636,
    "copied": true
   },
@@ -29,13 +29,13 @@
   },
   {
    "file": "bundle_inventory.json",
-   "sha256": "addb074bf81f8cdb82a2ce9cfcf47dc5e1d2b136f84842a48b44f9ea5e5248fc",
+   "sha256": "744afc7a0e935ccb16fa80eefdaa493fde0a5b3c74d1eaa88554677a2d99c74f",
    "bytes": 926,
    "copied": true
   },
   {
    "file": "input_manifest.json",
-   "sha256": "86e049cf236f0bd1780d44daf3fffaded9badb1aaa9fe209aebdfe7c9184f163",
+   "sha256": "25a92783fcf402ae8e55c021932746e10711100967cc126416e3b3ff152d666e",
    "bytes": 748,
    "copied": true
   },
@@ -47,7 +47,7 @@
   },
   {
    "file": "Rplots.pdf",
-   "sha256": "60a4039659faa7202cd2ca76170547f18bb90caf1469061bdcce026e6a702a49",
+   "sha256": "0a912f09ac2016c695412f944edb181cd53c8f2f9a238363884674ef2b3b8721",
    "bytes": 4272,
    "copied": true
   }

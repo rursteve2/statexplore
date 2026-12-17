@@ -1,5 +1,5 @@
 # Your analysis in R: GEE, population-average model (geepack)
-# StatExplore result 5ed86c2e2896 (2026-12-17T01:26:35); generated from the recorded analysis, not from the current
+# StatExplore result 3adc91215c54 (2026-12-17T02:10:25); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

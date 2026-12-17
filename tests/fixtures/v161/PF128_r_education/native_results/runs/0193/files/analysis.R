@@ -1,5 +1,5 @@
 # Your analysis in R: interaction plot from a fitted model
-# StatExplore result be3d25399371 (2026-12-17T01:28:19); generated from the recorded analysis, not from the current
+# StatExplore result 9c0341646a24 (2026-12-17T02:12:15); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

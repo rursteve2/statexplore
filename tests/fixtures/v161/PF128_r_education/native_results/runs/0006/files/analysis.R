@@ -1,5 +1,5 @@
 # Your analysis in R: Welch one-way ANOVA
-# StatExplore result 4c8394ee7613 (2026-12-17T01:25:50); generated from the recorded analysis, not from the current
+# StatExplore result 435d426e1e7f (2026-12-17T02:09:38); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

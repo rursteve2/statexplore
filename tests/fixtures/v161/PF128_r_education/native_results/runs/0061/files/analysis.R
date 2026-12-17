@@ -1,5 +1,5 @@
 # Your analysis in R: ordinal mixed model (ordinal::clmm)
-# StatExplore result b5d16edd4533 (2026-12-17T01:26:38); generated from the recorded analysis, not from the current
+# StatExplore result 945bdfdf33a7 (2026-12-17T02:10:29); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

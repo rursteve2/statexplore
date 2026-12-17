@@ -1,5 +1,5 @@
 # Your analysis in R: compare approaches
-# StatExplore comparison 89b7cb61da36 (2026-12-17T01:28:34): 4 fits, each written as its own result's code; nothing
+# StatExplore comparison 294f6e8328de (2026-12-17T02:12:30): 4 fits, each written as its own result's code; nothing
 # is ranked or selected.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.
@@ -13,7 +13,7 @@ for (pkg in c("car")) if (!requireNamespace(pkg, quietly = TRUE))
 library(car)
 
 # ---- Approach 1: Student t (pooled variance) ----
-# result 410eaf4a1bc0, status EXACT_EQUIVALENT
+# result 01a42de6f050, status EXACT_EQUIVALENT
 # your_data: the prepared analysis data of this result, analysis_data.csv (StatExplore: 'Export prepared data',
 # written only with your consent). It holds the rows of the recorded analysis view, one column per variable
 # below, categories written as their labels. With your own copy, keep the same columns and coding.
@@ -36,7 +36,7 @@ aggregate(`score (pre)` ~ `grp:a`, data = your_data, FUN = function(v) c(n = len
 
 sx_tap_1 <- tryCatch(unname(test$statistic), error = function(e) NA_real_)
 # ---- Approach 2: Welch t (unequal variances) ----
-# result 70a5776b467f, status EXACT_EQUIVALENT
+# result 1c5ce6d85f7c, status EXACT_EQUIVALENT
 # your_data: the prepared analysis data of this result, analysis_data.csv (StatExplore: 'Export prepared data',
 # written only with your consent). It holds the rows of the recorded analysis view, one column per variable
 # below, categories written as their labels. With your own copy, keep the same columns and coding.
@@ -59,7 +59,7 @@ aggregate(`score (pre)` ~ `grp:a`, data = your_data, FUN = function(v) c(n = len
 
 sx_tap_2 <- tryCatch(unname(test$statistic), error = function(e) NA_real_)
 # ---- Approach 3: Mann-Whitney U (rank based) ----
-# result 6b84f982b0a3, status EXACT_EQUIVALENT
+# result 7a68484e83a2, status EXACT_EQUIVALENT
 # your_data: the prepared analysis data of this result, analysis_data.csv (StatExplore: 'Export prepared data',
 # written only with your consent). It holds the rows of the recorded analysis view, one column per variable
 # below, categories written as their labels. With your own copy, keep the same columns and coding.
@@ -83,7 +83,7 @@ U <- unname(test$statistic); c(prob_superiority = U / (length(x) * length(z)),
 
 sx_tap_3 <- tryCatch(unname(test$statistic), error = function(e) NA_real_)
 # ---- Approach 4: Bootstrap difference in means ----
-# result 84d470ba8d66, status EXACT_EQUIVALENT
+# result a39674defcdf, status EXACT_EQUIVALENT
 # your_data: the prepared analysis data of this result, analysis_data.csv (StatExplore: 'Export prepared data',
 # written only with your consent). It holds the rows of the recorded analysis view, one column per variable
 # below, categories written as their labels. With your own copy, keep the same columns and coding.

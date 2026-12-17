@@ -1,1 +1,0 @@
-Number of categories should be increased  in order to count frequencies. 

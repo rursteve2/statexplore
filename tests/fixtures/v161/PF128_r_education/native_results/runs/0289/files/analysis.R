@@ -1,5 +1,5 @@
 # Your analysis in R: intraclass correlation (McGraw & Wong)
-# StatExplore result ebdc5b5fa079 (2026-12-17T01:33:34); generated from the recorded analysis, not from the current
+# StatExplore result c3354d8b8b9a (2026-12-17T02:17:39); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

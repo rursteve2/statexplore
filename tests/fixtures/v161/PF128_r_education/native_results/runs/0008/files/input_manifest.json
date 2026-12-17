@@ -1,7 +1,7 @@
 {
  "manifest_schema": 1,
  "statexplore": "1.6.0",
- "result_id": "50c1f0a1b121",
+ "result_id": "c2701bf07540",
  "route_id": "edu.anova_factorial",
  "status": "EXACT_EQUIVALENT",
  "script": "analysis.R",

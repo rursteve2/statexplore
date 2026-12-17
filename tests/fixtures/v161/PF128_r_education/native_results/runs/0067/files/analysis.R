@@ -1,5 +1,5 @@
 # Your analysis in R: survey-adjusted cross-tabulation (Rao-Scott)
-# StatExplore result 8a06a77d37fb (2026-12-17T01:26:46); generated from the recorded analysis, not from the current
+# StatExplore result a645355877b3 (2026-12-17T02:10:37); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

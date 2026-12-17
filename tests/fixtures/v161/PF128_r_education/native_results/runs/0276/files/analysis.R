@@ -1,5 +1,5 @@
 # Your analysis in R: omega hierarchical (exploratory)
-# StatExplore result 8bc9cb131eff (2026-12-17T01:33:28); generated from the recorded analysis, not from the current
+# StatExplore result 78cba4fe5eec (2026-12-17T02:17:33); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

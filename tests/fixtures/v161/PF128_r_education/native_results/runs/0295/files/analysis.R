@@ -1,5 +1,5 @@
 # Your analysis in R: standard error of measurement and MDC
-# StatExplore result 3302ef8a4265 (2026-12-17T01:33:39); generated from the recorded analysis, not from the current
+# StatExplore result bcd16571fcb8 (2026-12-17T02:17:44); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

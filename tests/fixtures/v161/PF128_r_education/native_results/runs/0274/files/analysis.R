@@ -1,5 +1,5 @@
 # Your analysis in R: McDonald's omega total (one-factor ML)
-# StatExplore result 53f7ae6f336a (2026-12-17T01:33:26); generated from the recorded analysis, not from the current
+# StatExplore result d83014db1b8b (2026-12-17T02:17:31); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

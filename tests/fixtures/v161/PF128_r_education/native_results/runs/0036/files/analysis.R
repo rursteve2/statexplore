@@ -1,5 +1,5 @@
 # Your analysis in R: Wilcoxon signed-rank test
-# StatExplore result 5dc9357b47b2 (2026-12-17T01:26:13); generated from the recorded analysis, not from the current
+# StatExplore result ea9d02da2e89 (2026-12-17T02:10:03); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

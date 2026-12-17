@@ -1,5 +1,5 @@
 # Your analysis in R: ANCOVA
-# StatExplore result 9f3dbd27c918 (2026-12-17T01:25:56); generated from the recorded analysis, not from the current
+# StatExplore result 124480fe9049 (2026-12-17T02:09:44); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

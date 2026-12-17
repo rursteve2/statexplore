@@ -1,5 +1,5 @@
 # Your analysis in R: correlation matrix, KMO and Bartlett's test
-# StatExplore result c3057c78ba28 (2026-12-17T01:28:34); generated from the recorded analysis, not from the current
+# StatExplore result 9442e6357918 (2026-12-17T02:12:31); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

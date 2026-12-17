@@ -1,5 +1,5 @@
 # Your analysis in R: factorial ANOVA (Type 3 SS)
-# StatExplore result 1f66dcc94c2b (2026-12-17T01:25:50); generated from the recorded analysis, not from the current
+# StatExplore result 0191a2b78fa7 (2026-12-17T02:09:38); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

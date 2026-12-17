@@ -1,7 +1,7 @@
 {
  "inventory_schema": 1,
  "statexplore": "1.6.0",
- "created": "2026-12-17T01:26:08",
+ "created": "2026-12-17T02:09:57",
  "bundle_kind": "runnable",
  "bundle_kind_label": "runnable code with the analysis data included (with the user's consent)",
  "data_included": true,
@@ -14,7 +14,7 @@
    "path": "analysis.R",
    "kind": "script",
    "bytes": 2983,
-   "sha256": "f2787b2656c5adb038110ead8e6cd339c691b38d75b8c960706acf62714b4a99"
+   "sha256": "6f63e81f7288f2dfe7381cc17a1d553165851b06ef1bdb09f4317aa8fb065e04"
   },
   {
    "path": "analysis_data.csv",
@@ -26,7 +26,7 @@
    "path": "input_manifest.json",
    "kind": "manifest",
    "bytes": 822,
-   "sha256": "faa776a54f60af15c56b163434a1d06932699803240712ec6b6fba703b00b8bf"
+   "sha256": "4556b412af09da240b98a2514913528f8d901b4b0b05b0f430b22edcd76e6a02"
   }
  ],
  "policy": "new folder per export; nothing in the parent folder was overwritten or deleted"

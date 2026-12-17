@@ -1,5 +1,5 @@
 # Your analysis in R: repeated-measures model with a residual covariance structure (mmrm)
-# StatExplore result e89924d82c63 (2026-12-17T01:28:57); generated from the recorded analysis, not from the current
+# StatExplore result 48c6458d777a (2026-12-17T02:12:54); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

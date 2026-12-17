@@ -1,5 +1,5 @@
 # Your analysis in R: linear mixed model with serially correlated residuals (nlme::lme)
-# StatExplore result dc34e5321ba7 (2026-12-17T01:29:01); generated from the recorded analysis, not from the current
+# StatExplore result a3ab4bed0b0a (2026-12-17T02:12:58); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

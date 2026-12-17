@@ -1,5 +1,5 @@
 # Your analysis in R: ordinal (latent-response) reliability and Green-Yang omega
-# StatExplore result 924c2710ff30 (2026-12-17T01:33:30); generated from the recorded analysis, not from the current
+# StatExplore result 32d0306d0923 (2026-12-17T02:17:35); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

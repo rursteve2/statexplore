@@ -1,5 +1,5 @@
 # Your analysis in R: nonlinear growth model with a random asymptote (nlme::nlme)
-# StatExplore result ce9c3daf026c (2026-12-17T01:29:03); generated from the recorded analysis, not from the current
+# StatExplore result c30e695f28f5 (2026-12-17T02:13:00); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

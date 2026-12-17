@@ -1,5 +1,5 @@
 # Your analysis in R: scree, parallel analysis and MAP
-# StatExplore result 49ce01a755f0 (2026-12-17T01:28:41); generated from the recorded analysis, not from the current
+# StatExplore result c0815c35b1a2 (2026-12-17T02:12:37); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

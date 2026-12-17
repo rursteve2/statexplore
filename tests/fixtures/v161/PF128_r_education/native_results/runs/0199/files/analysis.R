@@ -1,5 +1,5 @@
 # Your analysis in R: exploratory plot (boxplot)
-# StatExplore result aa5f9071d736 (2026-12-17T01:28:26); generated from the recorded analysis, not from the current
+# StatExplore result 660513636cff (2026-12-17T02:12:22); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

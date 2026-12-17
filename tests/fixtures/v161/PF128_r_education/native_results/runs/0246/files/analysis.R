@@ -1,5 +1,5 @@
 # Your analysis in R: generalized linear mixed model (lme4::glmer)
-# StatExplore result 3918d56cff99 (2026-12-17T01:30:32); generated from the recorded analysis, not from the current
+# StatExplore result f9f59df90ce9 (2026-12-17T02:14:34); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

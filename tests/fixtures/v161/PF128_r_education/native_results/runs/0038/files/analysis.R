@@ -1,5 +1,5 @@
 # Your analysis in R: Mann-Whitney U test
-# StatExplore result 71978548e5b5 (2026-12-17T01:26:15); generated from the recorded analysis, not from the current
+# StatExplore result 91cf3b0d3ce7 (2026-12-17T02:10:04); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.

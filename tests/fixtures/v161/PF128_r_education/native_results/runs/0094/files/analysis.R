@@ -1,5 +1,5 @@
 # Your analysis in R: linear regression
-# StatExplore result f81c52d4709e (2026-12-17T01:27:02); generated from the recorded analysis, not from the current
+# StatExplore result a47943d0f413 (2026-12-17T02:10:54); generated from the recorded analysis, not from the current
 # settings.
 # Status EXACT_EQUIVALENT: same data, coding, model and method as the StatExplore result; the developer tests run
 # this code in a fresh R session and compare its numbers with the stored result.
