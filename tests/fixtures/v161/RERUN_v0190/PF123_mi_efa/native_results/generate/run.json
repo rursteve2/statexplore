@@ -1,0 +1,28 @@
+{
+ "verifier": "1.0.0",
+ "step": "generate",
+ "kind": "generator",
+ "lang": "R",
+ "script": "generate.R",
+ "script_sha256": "9b5fa2d86c083a09620d04995f13a41c8573bd5fb431f49added16cf8d05f27d",
+ "as_run_sha256": "470d10ade83505f50d9b921327fc7e69b412232f3d41fed5f89de1966e0f342c",
+ "command": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF123_mi_efa\\generate.R"
+ ],
+ "substitutions": [],
+ "libs": [
+  "E:/sx_v161_pf/r/library",
+  "E:/sx_v161_pf/r/library_v160"
+ ],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 1.3,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": [
+  "123201",
+  "123202"
+ ]
+}

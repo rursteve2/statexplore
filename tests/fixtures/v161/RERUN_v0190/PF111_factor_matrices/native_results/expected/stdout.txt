@@ -1,0 +1,1 @@
+ok ['cont12', 'cont24', 'rankdef', 'const', 'ord8', 'bin6', 'mixed', 'sparse', 'pairwise_npd', 'heywood', 'null8', 'tiny5', 'corr12_matrix']

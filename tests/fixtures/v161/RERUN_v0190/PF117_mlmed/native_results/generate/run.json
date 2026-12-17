@@ -1,0 +1,25 @@
+{
+ "verifier": "1.0.0",
+ "step": "generate",
+ "kind": "generator",
+ "lang": "python",
+ "script": "generate.py",
+ "script_sha256": "543ace7585083a6fc52aeb6b2522e928386026c74872f1cb662439a7e5987ce6",
+ "as_run_sha256": "543ace7585083a6fc52aeb6b2522e928386026c74872f1cb662439a7e5987ce6",
+ "command": [
+  "<APP_VENV>\\Scripts\\python.exe",
+  "-I",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF117_mlmed\\generate.py"
+ ],
+ "substitutions": [],
+ "libs": [],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 0.7,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": [
+  "117001",
+  "SEED"
+ ]
+}

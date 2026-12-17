@@ -1,0 +1,23 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 4060,
+ "files": 4,
+ "files_byte_identical": 4,
+ "folder": "tests/fixtures/v160/PF120_planning",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF120",
+ "seconds": 42.7,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "factor_ordinal1": "PASS_EXACT",
+  "factor_strong2": "PASS_EXACT",
+  "factor_weak2": "PASS_EXACT",
+  "p04_reference": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 4060,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

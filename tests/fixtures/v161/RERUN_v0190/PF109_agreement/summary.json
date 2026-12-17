@@ -1,0 +1,21 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 2604,
+ "files": 15,
+ "files_byte_identical": 15,
+ "folder": "tests/fixtures/v160/PF109_agreement",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF109",
+ "seconds": 2.2,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "generate": "PASS_EXACT",
+  "native_reference": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 2604,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

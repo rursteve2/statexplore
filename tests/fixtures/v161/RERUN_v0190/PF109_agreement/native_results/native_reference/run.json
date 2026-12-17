@@ -1,0 +1,29 @@
+{
+ "verifier": "1.0.0",
+ "step": "native_reference",
+ "kind": "reference",
+ "lang": "R",
+ "script": "native_reference.R",
+ "script_sha256": "5eb4c0803a02beb78c6f02fabafcbaf02a458ad29e6b844119663bc3fdafb0ad",
+ "as_run_sha256": "00f9e2d727ab57da82f90eabfe0673f2903a49a5c4f50981eed582d7c94a939d",
+ "command": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF109_agreement\\native_reference.R",
+  "<SANDBOX>/tests/fixtures/v160/PF109_agreement",
+  "E:/sx_v160_work/rlib_oracle",
+  "E:/sx_v161_pf/r/library"
+ ],
+ "substitutions": [],
+ "libs": [
+  "E:/sx_v160_work/rlib_oracle",
+  "E:/sx_v161_pf/r/library",
+  "E:/sx_v161_pf/r/library_v160"
+ ],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 1.0,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": []
+}

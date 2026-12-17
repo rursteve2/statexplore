@@ -1,0 +1,24 @@
+{
+ "verifier": "1.0.0",
+ "step": "addendum_boundary",
+ "kind": "oracle",
+ "lang": "python",
+ "script": "addendum_boundary.py",
+ "script_sha256": "bb87f8dbecf9834c0658de4dd2932d7456c41afe610b103bd1d9067d161c77af",
+ "as_run_sha256": "bb87f8dbecf9834c0658de4dd2932d7456c41afe610b103bd1d9067d161c77af",
+ "command": [
+  "<APP_VENV>\\Scripts\\python.exe",
+  "-I",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF113_struct_lmm\\addendum_boundary.py"
+ ],
+ "substitutions": [],
+ "libs": [],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 1.4,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": [
+  "113002"
+ ]
+}

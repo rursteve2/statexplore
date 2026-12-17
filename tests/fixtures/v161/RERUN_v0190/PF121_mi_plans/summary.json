@@ -1,0 +1,22 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 9893,
+ "files": 11,
+ "files_byte_identical": 11,
+ "folder": "tests/fixtures/v161/PF121_mi_plans",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF121",
+ "seconds": 4.4,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "generate": "PASS_EXACT",
+  "oracle": "PASS_EXACT",
+  "replay": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 9893,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

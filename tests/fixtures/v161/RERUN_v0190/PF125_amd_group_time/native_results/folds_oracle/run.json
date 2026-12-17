@@ -1,0 +1,22 @@
+{
+ "verifier": "1.0.0",
+ "step": "folds_oracle",
+ "kind": "oracle",
+ "lang": "python",
+ "script": "tests/v160_amd_oracle.py",
+ "script_sha256": "4b7a668a285dc48f29029c2c23be3285ba1ee81fdfa263d905a406c67a795cd5",
+ "as_run_sha256": "4b7a668a285dc48f29029c2c23be3285ba1ee81fdfa263d905a406c67a795cd5",
+ "command": [
+  "<APP_VENV>\\Scripts\\python.exe",
+  "-I",
+  "<SANDBOX>\\tests\\v160_amd_oracle.py"
+ ],
+ "substitutions": [],
+ "libs": [],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 0.2,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": []
+}

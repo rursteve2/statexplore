@@ -1,0 +1,6 @@
+# Raw warnings and failures - tests/fixtures/v160/X01_EXPORT (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## make_report_profile_golden.py: NOT_REFERENCE (golden written by the application) (not executed in this rerun; see acceptance_addendum.md)
+
+## oracle_x01.py: NO_REFERENCE_SCRIPT (oracle module, no committed output) (not executed in this rerun; see acceptance_addendum.md)
+

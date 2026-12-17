@@ -1,0 +1,10 @@
+# Raw warnings and failures - tests/fixtures/v160/PF122_mixed_pool (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step oracle (oracle.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+[pf019] script call .libPaths(c("E:/sx_v16_mi/r/library", "E:/sx_v16_mi/r/library_v160")) neutralised: the pinned library path is kept
+
+## step generate (generate.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+[pf019] script call .libPaths(c("E:/sx_v16_mi/r/library", "E:/sx_v16_mi/r/library_v160")) neutralised: the pinned library path is kept
+

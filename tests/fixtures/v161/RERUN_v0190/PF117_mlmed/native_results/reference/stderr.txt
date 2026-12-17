@@ -1,0 +1,1 @@
+[pf019] script call .libPaths(c("E:/sx_v160_work/rlib_oracle", "E:/sx_v16_med/r/library", "E:/sx_v16_med/r/library_v160",  "E:/sx_v160_work/rlib_oracle", "<APP_LIB>",  "<APP_LIB_V160>", "C:/Program Files/R/R-4.6.2/library" )) neutralised: the pinned library path is kept

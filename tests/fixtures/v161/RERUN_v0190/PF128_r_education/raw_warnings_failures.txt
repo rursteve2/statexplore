@@ -1,0 +1,4 @@
+# Raw warnings and failures - tests/fixtures/v161/PF128_r_education (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## run_pf128.py: NOT_REFERENCE (the campaign run itself: application suite + fresh native Rscript runs; re-executing it reproduces the campaign, see README.md) (not executed in this rerun; see acceptance_addendum.md)
+

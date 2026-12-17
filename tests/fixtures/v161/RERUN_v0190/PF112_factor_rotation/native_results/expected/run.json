@@ -1,0 +1,22 @@
+{
+ "verifier": "1.0.0",
+ "step": "expected",
+ "kind": "oracle",
+ "lang": "python",
+ "script": "expected.py",
+ "script_sha256": "fd0c28e59ed7e5ba9006d6d4eedbba7d95d454875dedd5a64d6425e04f53cddf",
+ "as_run_sha256": "fd0c28e59ed7e5ba9006d6d4eedbba7d95d454875dedd5a64d6425e04f53cddf",
+ "command": [
+  "<APP_VENV>\\Scripts\\python.exe",
+  "-I",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF112_factor_rotation\\expected.py"
+ ],
+ "substitutions": [],
+ "libs": [],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 5.0,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": []
+}

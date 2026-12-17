@@ -1,0 +1,12 @@
+# Raw warnings and failures - tests/fixtures/v160/PF110_icc_ba (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step generate (generate.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_reference (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+[pf019] script call .libPaths(c("E:/sx_v160_work/rlib_oracle", "E:/sx_v161_pf/r/library")) neutralised: the pinned library path is kept
+
+## mc/mc_closed.py, mc/mc_mover.py, mc/mc_pilot.py: NOT_REFERENCE (application calibration) (not executed in this rerun; see acceptance_addendum.md)
+

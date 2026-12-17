@@ -1,0 +1,31 @@
+{
+ "verifier": "1.0.0",
+ "step": "native_rs_irregular_mar",
+ "kind": "reference (native refit)",
+ "lang": "R",
+ "script": "native_reference.R",
+ "script_sha256": "fb287ec00a0d188f6149787cb9e1056c80e4e0501244f1772f0ff4c11ec0c84c",
+ "as_run_sha256": "3a495658cb748e60c590c9a013ae5b0c75ebfc250ce675535ddc24523429da3a",
+ "command": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF119_refit_power\\native_reference.R",
+  "<SANDBOX>/tests/fixtures/v160/PF119_refit_power/designs.json",
+  "<SANDBOX>/tests/fixtures/v160/PF119_refit_power",
+  "rs_irregular_mar"
+ ],
+ "substitutions": [],
+ "libs": [
+  "E:/sx_v160_work/rlib_oracle",
+  "E:/sx_v161_pf/r/library",
+  "E:/sx_v161_pf/r/library_v160"
+ ],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 16.7,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": [
+  "seed"
+ ]
+}

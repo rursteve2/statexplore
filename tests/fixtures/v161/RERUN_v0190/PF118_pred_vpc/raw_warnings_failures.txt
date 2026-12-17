@@ -1,0 +1,4 @@
+# Raw warnings and failures - tests/fixtures/v160/PF118_pred_vpc (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## pred_oracle.py: NO_REFERENCE_SCRIPT (oracle module, no committed output) (not executed in this rerun; see acceptance_addendum.md)
+

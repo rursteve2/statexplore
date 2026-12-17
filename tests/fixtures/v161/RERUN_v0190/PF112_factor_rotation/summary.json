@@ -1,0 +1,24 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 31519,
+ "files": 4,
+ "files_byte_identical": 4,
+ "folder": "tests/fixtures/v160/PF112_factor_rotation",
+ "manifest_ok": true,
+ "not_reference": {
+  "mc/mc_run.py + mc/mc_recovery.R": "NOT_REFERENCE (application calibration)",
+  "mc/truth.py": "NOT_REFERENCE (population truth of the app calibration)"
+ },
+ "pf": "PF112",
+ "seconds": 9.5,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "expected": "PASS_EXACT",
+  "reference": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 31519,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

@@ -1,0 +1,173 @@
+{
+  "r_version": "R version 4.6.2 (2026-10-29 ucrt)",
+  "platform": "x86_64-w64-mingw32",
+  "lib_paths": ["E:/sx_v160_work/rlib_oracle", "<APP_LIB>", "<APP_LIB_V160>", "C:/Program Files/R/R-4.6.2/library"],
+  "rng_kind": ["Mersenne-Twister", "Inversion", "Rejection"],
+  "loaded_namespaces": [
+    {
+      "package": "backports",
+      "version": "1.5.1",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "base",
+      "version": "4.6.2",
+      "lib": null
+    },
+    {
+      "package": "broom",
+      "version": "1.0.13",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "cli",
+      "version": "3.6.6",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "compiler",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "datasets",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "dplyr",
+      "version": "1.2.1",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "generics",
+      "version": "0.1.4",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "glue",
+      "version": "1.8.1",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "graphics",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "grDevices",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "grid",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "jsonlite",
+      "version": "2.0.0",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "lattice",
+      "version": "0.23.1",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "lifecycle",
+      "version": "1.0.5",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "magrittr",
+      "version": "2.0.5",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "methods",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "mice",
+      "version": "3.20.0",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "nnet",
+      "version": "7.3.21",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "pillar",
+      "version": "1.11.1",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "pkgconfig",
+      "version": "2.0.3",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "purrr",
+      "version": "1.2.2",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "R6",
+      "version": "2.6.1",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "Rcpp",
+      "version": "1.1.2",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "rlang",
+      "version": "1.3.0",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "rpart",
+      "version": "4.1.27",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "stats",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "tibble",
+      "version": "3.3.1",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "tidyr",
+      "version": "1.3.2",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "tidyselect",
+      "version": "1.2.1",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "tools",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "utils",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "vctrs",
+      "version": "0.7.3",
+      "lib": "<APP_LIB>"
+    }
+  ]
+}

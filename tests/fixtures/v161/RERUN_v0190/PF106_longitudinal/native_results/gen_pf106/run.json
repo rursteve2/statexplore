@@ -1,0 +1,26 @@
+{
+ "verifier": "1.0.0",
+ "step": "gen_pf106",
+ "kind": "generator",
+ "lang": "python",
+ "script": "gen_pf106.py",
+ "script_sha256": "163256d1bc89063785280395772eb25aafd1eec7aea27389e0817f3113a5bf1f",
+ "as_run_sha256": "163256d1bc89063785280395772eb25aafd1eec7aea27389e0817f3113a5bf1f",
+ "command": [
+  "<APP_VENV>\\Scripts\\python.exe",
+  "-I",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF106_longitudinal\\gen_pf106.py",
+  "<SANDBOX>/tests/fixtures/v160/PF106_longitudinal"
+ ],
+ "substitutions": [],
+ "libs": [],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 0.2,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": [
+  "106",
+  "SEED"
+ ]
+}

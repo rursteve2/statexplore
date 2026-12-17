@@ -1,0 +1,21 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 27826,
+ "files": 5,
+ "files_byte_identical": 5,
+ "folder": "tests/fixtures/v160/PF123_mi_efa",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF123",
+ "seconds": 2.9,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "generate": "PASS_EXACT",
+  "oracle": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 27826,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

@@ -1,0 +1,22 @@
+{
+ "verifier": "1.0.0",
+ "step": "expected_addendum",
+ "kind": "oracle",
+ "lang": "python",
+ "script": "expected_addendum.py",
+ "script_sha256": "0858bf8ab50880fbe81de0b18e26426638498ec46b80523c064a114fca8c6890",
+ "as_run_sha256": "0858bf8ab50880fbe81de0b18e26426638498ec46b80523c064a114fca8c6890",
+ "command": [
+  "<APP_VENV>\\Scripts\\python.exe",
+  "-I",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF116_covariance\\expected_addendum.py"
+ ],
+ "substitutions": [],
+ "libs": [],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 6.6,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": []
+}

@@ -1,0 +1,23 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 130564,
+ "files": 14,
+ "files_byte_identical": 14,
+ "folder": "tests/fixtures/v160/PF108_omega_ordinal",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF108",
+ "seconds": 12.6,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "generate": "PASS_EXACT",
+  "generate_add1": "PASS_EXACT",
+  "reference": "PASS_EXACT",
+  "reference_add1": "PASS_EXACT"
+ },
+ "tolerance": "NO_TOLERANCE_DECLARED",
+ "values": 130564,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

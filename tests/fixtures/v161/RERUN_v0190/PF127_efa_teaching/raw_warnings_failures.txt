@@ -1,0 +1,6 @@
+# Raw warnings and failures - tests/fixtures/v160/PF127_efa_teaching (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step examples_reference (examples_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+

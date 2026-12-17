@@ -1,0 +1,90 @@
+{
+  "icc_width": [
+    {
+      "bonett_n": 68,
+      "exact_n": 68,
+      "width_at_exact_n": 0.19936617563017997
+    },
+    {
+      "bonett_n": 98,
+      "exact_n": 97,
+      "width_at_exact_n": 0.29913379237401766
+    },
+    {
+      "bonett_n": 37,
+      "exact_n": 40,
+      "width_at_exact_n": 0.098884013052475156
+    },
+    {
+      "bonett_n": 65,
+      "exact_n": 64,
+      "width_at_exact_n": 0.24941719050388364
+    }
+  ],
+  "icc_width_at_n": [
+    {
+      "expected_width": 0.26136806295918935
+    },
+    {
+      "expected_width": 0.39962618608357853
+    },
+    {
+      "expected_width": 0.23026895174263057
+    }
+  ],
+  "icc_power": [
+    {
+      "power_at_n": 0.70123576822071942,
+      "n_for_target": 39
+    },
+    {
+      "power_at_n": 0.79274608515796885,
+      "n_for_target": 72
+    }
+  ],
+  "alpha": [
+    {
+      "bonett_n": 139,
+      "feldt_width_at_n": 0.12006899631980653,
+      "exact_n": 142
+    },
+    {
+      "bonett_n": 156,
+      "feldt_width_at_n": 0.25308735133686305,
+      "exact_n": 160
+    }
+  ],
+  "loa": [
+    {
+      "expected_width": 1.295033577832998
+    },
+    {
+      "expected_width": 1.9595190787641639
+    },
+    {
+      "expected_width": 0.68108551882809165
+    }
+  ],
+  "loa_n": [
+    {
+      "n": 74
+    },
+    {
+      "n": 105
+    }
+  ],
+  "kappa": [
+    {
+      "p_undefined": 3.0132530735687435e-11,
+      "expected_width_defined": 0.47937215369680719
+    },
+    {
+      "p_undefined": 1.5474942468924861e-06,
+      "expected_width_defined": 0.61374146827254084
+    },
+    {
+      "p_undefined": 0.10042610745098633,
+      "expected_width_defined": 0.51910025364251355
+    }
+  ]
+}

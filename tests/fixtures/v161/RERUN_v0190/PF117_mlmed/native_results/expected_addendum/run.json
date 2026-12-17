@@ -1,0 +1,22 @@
+{
+ "verifier": "1.0.0",
+ "step": "expected_addendum",
+ "kind": "oracle",
+ "lang": "python",
+ "script": "expected_addendum.py",
+ "script_sha256": "838dd8561fd6fb8aa12aed10db2da61b545c1c1ee6d398ebb6dd167d8d6fa30f",
+ "as_run_sha256": "838dd8561fd6fb8aa12aed10db2da61b545c1c1ee6d398ebb6dd167d8d6fa30f",
+ "command": [
+  "<APP_VENV>\\Scripts\\python.exe",
+  "-I",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF117_mlmed\\expected_addendum.py"
+ ],
+ "substitutions": [],
+ "libs": [],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 313.0,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": []
+}

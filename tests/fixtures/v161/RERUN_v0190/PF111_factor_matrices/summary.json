@@ -1,0 +1,22 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 53136,
+ "files": 16,
+ "files_byte_identical": 16,
+ "folder": "tests/fixtures/v160/PF111_factor_matrices",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF111",
+ "seconds": 7.0,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "expected": "PASS_EXACT",
+  "generate": "PASS_EXACT",
+  "reference": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 53136,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

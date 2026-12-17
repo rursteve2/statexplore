@@ -1,0 +1,23 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 6469,
+ "files": 6,
+ "files_byte_identical": 6,
+ "folder": "tests/fixtures/v160/PF115_within_growth",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF115",
+ "seconds": 21.6,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "expected": "PASS_EXACT",
+  "generate": "PASS_EXACT",
+  "reference": "PASS_EXACT",
+  "reference_addendum": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 6469,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}
