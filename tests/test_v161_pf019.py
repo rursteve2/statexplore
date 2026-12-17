@@ -101,8 +101,20 @@ def _campaign(tmp: Path, script: str = ORACLE, expected: str | None = None, tol=
     return repo, d, spec
 
 
+def _app_libs() -> list[str]:
+    """The application's pinned R libraries: the developer checkout's r/library (+ r/library_v160) junctions, or - in an
+    environment without them, e.g. the suite of record's clean source extract - the libraries that environment
+    declares for the application (STATEXPLORE_R_LIB / STATEXPLORE_R_LIB_EXTRA: the frozen portable's rlib and the
+    approved-additions library). v1.6.1 freeze: the clean extract has no r/library, so jsonlite was not found."""
+    dev = [REPO / "r" / "library", REPO / "r" / "library_v160"]
+    if dev[0].is_dir():
+        return [str(x) for x in dev]
+    env = [os.environ.get(k) for k in ("STATEXPLORE_R_LIB", "STATEXPLORE_R_LIB_EXTRA")]
+    return [x for x in env if x] or [str(x) for x in dev]
+
+
 def _verify(tmp: Path, repo: Path, spec: dict) -> tuple[dict, Path]:
-    a = type("A", (), {"rscript": V.DEFAULT_RSCRIPT, "oracle_lib": V.DEFAULT_ORACLE_LIB, "app_lib": [str(REPO / "r" / "library"), str(REPO / "r" / "library_v160")],
+    a = type("A", (), {"rscript": V.DEFAULT_RSCRIPT, "oracle_lib": V.DEFAULT_ORACLE_LIB, "app_lib": _app_libs(),
                        "sandbox": str(tmp / "sb"), "keep_sandbox": False})()
     env = V.Env(a, repo)
     out = tmp / "rec"
