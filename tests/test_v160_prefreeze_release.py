@@ -28,16 +28,17 @@ def _rows(name):
 def test_REL160_version_and_stable_label():
     import statexplore
 
-    assert statexplore.__version__ == "1.6.0" and statexplore.__candidate__ is None    # exe reports 1.6.0, no label
-    assert 'version = "1.6.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    v = statexplore.__version__        # v1.6.1 successor rule: 1.6.1 (pinned exactly by tests/test_v161_records.py)
+    assert v in ("1.6.0", "1.6.1") and statexplore.__candidate__ is None    # exe reports the version, no label
+    assert f'version = "{v}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     iss = (ROOT / "packaging" / "statexplore.iss").read_text(encoding="utf-8")
-    assert "AppVersion=1.6.0\n" in iss and "OutputBaseFilename=StatExplore-1.6.0-Setup" in iss
+    assert f"AppVersion={v}\n" in iss and f"OutputBaseFilename=StatExplore-{v}-Setup" in iss
     assert '"candidate": __candidate__' in (ROOT / "packaging" / "build.py").read_text(encoding="utf-8")
 
 
 def test_REL160_readme_current_version_new_section_downloads_and_limits():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "**Current version: 1.6.0**" in readme and "**New in 1.6.0.**" in readme
+    assert any(f"**Current version: {v}**" in readme for v in ("1.6.0", "1.6.1")) and "**New in 1.6.0.**" in readme   # v1.6.1 successor
     assert readme.index("**New in 1.6.0.**") < readme.index("**New in 1.5.1.**")             # history kept below
     for a in ("StatExplore-1.6.0-portable.zip", "statexplore-1.6.0-source.zip", "StatExplore-1.6.0-Acceptance-Kit.zip",
               "StatExplore_Permanent_Fixtures_v0.18.0.public-1.zip", "releases/tag/v1.6.0", "releases/tag/v1.5.1"):

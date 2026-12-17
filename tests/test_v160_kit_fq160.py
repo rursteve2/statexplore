@@ -6,6 +6,7 @@ otherwise) to prove the inherited acceptance contract and stage lists equal the 
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 import subprocess
@@ -69,9 +70,15 @@ def _contracts():
     from statexplore.acceptance import contract
 
     new = R.contract_from_module(contract)
+    if new["contract"] == "SX-ACC-1.6.1-1":     # v1.6.1 successor rule: SX-ACC-1.6.1-1 = SX-ACC-1.6.0-1 unchanged + X161
+        # (identity of the SX-ACC-1.6.0-1 tables: tests/test_v161_kit.py; the F161 rule: tests/test_v161_kit_fq161.py);
+        # the F160 rule is applied to the SX-ACC-1.6.0-1 tables, i.e. the live contract without X161
+        new = {**new, "contract": "SX-ACC-1.6.0-1",
+               **{k: {c: v for c, v in new[k].items() if c != "X161"} for k in ("inventory", "case_fixtures")},
+               "case_order": [c for c in new["case_order"] if c != "X161"]}
     inh = {"contract": "SX-ACC-1.5.1-1", "inventory": {c: v for c, v in new["inventory"].items() if c not in R.NEW_CASE_IDS},
            "measurements": dict(new["measurements"]), "fixtures": contract.inherited_pins(),
-           "case_fixtures": {c: v for c, v in contract.inherited_case_fixtures().items() if c not in R.NEW_CASE_IDS},
+           "case_fixtures": {c: v for c, v in contract.inherited_case_fixtures().items() if c not in R.NEW_CASE_IDS and c != "X161"},
            "manual_fixtures": dict(new["manual_fixtures"])}
     return new, inh
 
@@ -251,6 +258,18 @@ def test_F160_port_refusals(runner):
     assert json.loads(p.stdout.strip().splitlines()[-1]) == ["UNBOUND_PLACEHOLDER"] * 4 + ["BINDING_MALFORMED", "CONTRACT_MISMATCH"]
 
 
+def _f160_contract_module() -> Path:
+    """The SX-ACC-1.6.0-1 contract module the F160 rule binds. v1.6.1 successor rule: the live contract is SX-ACC-1.6.1-1
+    (+ X161, bound by the F161 rule, tests/test_v161_kit_fq161.py); the F160 binding then uses the byte copy of the v1.6.0
+    build's contract.py (3b4309b) in tests/fixtures/v161, pinned by SHA-256."""
+    live = ROOT / "src/statexplore/acceptance/contract.py"
+    if 'CONTRACT_VERSION = "SX-ACC-1.6.0-1"' in live.read_text(encoding="utf-8"):
+        return live
+    old = ROOT / "tests/fixtures/v161/contract_SX-ACC-1.6.0-1.py"
+    assert hashlib.sha256(old.read_bytes()).hexdigest() == "cbd4a4f5ec112f551b5d342e2a1c910b5ccdb256c4a44669e8d36202f812d400"
+    return old
+
+
 def test_F160_binding_layout_coverage_and_acceptance(runner):
     b = json.loads((runner / "BINDING_F160.json").read_text(encoding="utf-8"))
     assert b["type"] == "StatExplore final qualification binding" and b["runner"] == R.VERSION
@@ -261,7 +280,7 @@ def test_F160_binding_layout_coverage_and_acceptance(runner):
     assert "disposition" not in b["perf"] and "disposition" not in b["offline"]
     p = subprocess.run([sys.executable, "-B", "bind_f160.py", "coverage"], cwd=runner, capture_output=True, text=True)
     assert p.returncode == 0 and "0 without an owning subcommand" in p.stdout
-    p = subprocess.run([sys.executable, "-B", "bind_f160.py", "acceptance", "--contract", str(ROOT / "src/statexplore/acceptance/contract.py")],
+    p = subprocess.run([sys.executable, "-B", "bind_f160.py", "acceptance", "--contract", str(_f160_contract_module())],
                        cwd=runner, capture_output=True, text=True)
     assert p.returncode == 0, p.stdout + p.stderr
     b2 = json.loads((runner / "BINDING_F160.json").read_text(encoding="utf-8"))
@@ -269,7 +288,7 @@ def test_F160_binding_layout_coverage_and_acceptance(runner):
     acc = json.loads((runner / "contracts/acceptance_f160.json").read_text(encoding="utf-8"))
     assert acc["status"] == "BOUND" and acc["contract"] == "SX-ACC-1.6.0-1"
     # a rebind with other bytes is refused (here: hashes cannot be rebound; acceptance is idempotent)
-    p = subprocess.run([sys.executable, "-B", "bind_f160.py", "acceptance", "--contract", str(ROOT / "src/statexplore/acceptance/contract.py")],
+    p = subprocess.run([sys.executable, "-B", "bind_f160.py", "acceptance", "--contract", str(_f160_contract_module())],
                        cwd=runner, capture_output=True, text=True)
     assert p.returncode == 0
 

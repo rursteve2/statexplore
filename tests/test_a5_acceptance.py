@@ -7,7 +7,7 @@ pin, a wrong screening adjustment - fail their own check ids.
 """
 from __future__ import annotations
 
-V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) successor cases (v1.5.0 kit): not part of this contract
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16", "X161")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) / SX-ACC-1.6.1-1 (X161) successor cases (v1.5.0 kit): not part of this contract
 
 import inspect
 import re
@@ -25,7 +25,7 @@ def test_inventory_and_contract_version():
     # beta.2 (WS-KIT, intended): beta.2 = b1-1 unchanged + case B2 (tests/test_b2_kit.py); B2 is left out here
     # beta.3 (WS-KIT, intended): beta.3 = b2-1 unchanged + case B3 (tests/test_b3_kit.py); B3 is left out too;
     # v1.4.0 final: SX-ACC-1.4.0-1 = b3-1 unchanged + case F1 (tests/test_f140_kit.py); F1 is left out as well
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1", "SX-ACC-1.6.0-1")
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1", "SX-ACC-1.6.0-1", "SX-ACC-1.6.1-1")
     assert [c for c in contract.CASE_ORDER if c not in ("B2", "B3", "F1") + V15][-4:] == ["A5", "A6", "A7", "B1"]
     assert [c for c, _ in cases.CASES] == contract.CASE_ORDER
     inv = contract.INVENTORY["A5"]
