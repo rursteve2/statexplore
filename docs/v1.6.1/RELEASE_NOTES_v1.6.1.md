@@ -21,7 +21,7 @@ review), **not independent human certification**.
 | Acceptance kit | `SX-ACC-1.6.1-1` (495 checks / 12 measurements = `SX-ACC-1.6.0-1` unchanged + case X161), SHA-256 PENDING |
 | ATA adapter / contract | 0.11.1 / ATA-CONTRACT-1.10.0 (unchanged); ATA kit SHA-256 PENDING; runtime rule CANDIDATE_INVENTORY_1.6.0 (unchanged) |
 | Qualification runner | 1.0.0-F161.0 (binding PENDING) |
-| Permanent Fixtures | v0.19.0 (workstream pf, OWN-161-01; pin PENDING) |
+| Permanent Fixtures | v0.19.0 (workstream pf, OWN-161-01): private `3b521b36…df49791`, public-1 `38c11d34…f3d71f3` (`tools/pf019/`); PF130 is bound from this candidate's gate evidence after the gates (PF v0.19.1) |
 | R packages | unchanged since v1.6.0 (worker.R and `r/packages.lock.json` byte-identical) |
 
 ### 1.1 Assets (planned, private until the owner decides)
@@ -73,6 +73,10 @@ Every v1.6.0 limitation, refusal and disclosure stays in force unchanged
 stated there; the v1.6.0 records themselves are history and are not rewritten (for example the v1.6.0 Gate register
 still reads G6 READY although v1.6.0 was published, and its Run register omits the two blocked Q1 attempts, now listed in
 the [v1.6.1 Run register](Run_Register_v1.6.1.csv)).
+
+Permanent Fixtures v0.19.0 fill PF121 and PF128 (OWN-161-01); PF130 stays PENDING_CANDIDATE until it is bound from this
+candidate's gate evidence; the remaining reference gaps are listed in `PF019_ALTERNATIVE_EVIDENCE_REQUEST.md` and await
+owner decisions (SX161-KL-PF019; a reference re-run is not an application PASS).
 
 Traceability: the 703 released rows are carried with candidate tests applied only where they genuinely cover the route
 (INT-161-04); `X02.backlog_p4` has no test evidence (NOT FOUND); the mapping is family level for most rows. Mapping is

@@ -19,12 +19,14 @@ What F161 changes (and nothing else):
   * ATA reference: adapter 0.11.1 (candidate version 1.6.1), ATA-CONTRACT-1.10.0 unchanged, runtime rule
     CANDIDATE_INVENTORY_1.6.0 unchanged (no R package changed); the configured suite must not run fewer testcases than
     the accounted v1.6.0 configured run (447).
-  * PF: PF v0.18.0 pins inherited (pf018 stage unchanged); PF v0.19.0 (workstream pf, not merged) is a PLACEHOLDER: the
-    pf019 stage is BLOCKED while PF019_SHA256 is None (never PASS).
+  * PF: PF v0.19.0 (workstream pf, merged) pinned (PF019_SHA256 / PF019_PUBLIC_SHA256); the pf019 stage REPLACES the
+    inherited pf018 stage in Q1 and Q2: archive identity, the complete v0.19.0 manifest, every v0.18.0 member
+    byte-identical, the campaign inventory's reference-rerun statuses; outcome REVIEW, never PASS on the inventory alone.
+    PF v0.18.0 stays bound as the parent identity (inputs.pf018).
   * dispositions: performance and offline REQUIRED, run by the owner personally; never DEFERRED (G4 stays PENDING_OWNER
     until the owner's runs exist).
-  * Q1 = F160 Q1 + the v161_* stages + pf019; Q2 = F160 Q2 + pf019 + q2_v161_aud160 (the AUD160 regression file again
-    under Q2 conditions).
+  * Q1 = F160 Q1 with pf019 in place of pf018 + the v161_* stages; Q2 = F160 Q2 with pf019 in place of pf018 +
+    q2_v161_aud160 (the AUD160 regression file again under Q2 conditions).
   * host path: the bound runner must live under a short root (the v1.6.0 Q1 attempt 2 was BLOCKED by PathTooLongError
     under a 70-character root); a longer root is refused before any stage runs.
 """
@@ -53,11 +55,19 @@ ARCHIVES = {'source': 'statexplore-1.6.1-source.zip', 'portable': 'StatExplore-1
             'kit': 'StatExplore-1.6.1-Acceptance-Kit.zip', 'ata': 'StatExplore-1.6.1-ATA-Pilot-Kit.zip',
             'pf018': 'StatExplore_Permanent_Fixtures_v0.18.0.zip', 'pf018_public': 'StatExplore_Permanent_Fixtures_v0.18.0.public-1.zip',
             'pf019': 'StatExplore_Permanent_Fixtures_v0.19.0.zip', 'pf019_public': 'StatExplore_Permanent_Fixtures_v0.19.0.public-1.zip'}
-# PLACEHOLDER: bound when PF v0.19.0 is merged (workstream pf: tools/pf019, tests/fixtures/v161, PF121 / PF128 / PF130).
-# Setting these is a tooling change committed BEFORE the build commit; while None the pf019 stage is BLOCKED (never PASS)
-# and `bind_f161.py hashes --pf019` refuses.
-PF019_SHA256: str | None = None
-PF019_PUBLIC_SHA256: str | None = None
+# PF v0.19.0 (workstream pf, merged cd91a53; tools/pf019/expected_zip.sha256 / expected_public_zip.sha256, docs/v1.6.1/
+# WS_PF_NOTES.md section 5): set before the build commit. `bind_f161.py hashes --pf019` accepts only these bytes.
+PF019_SHA256: str | None = '3b521b3604660ec4fe3038366613c15aeed470d635298c374ed02e220df49791'
+PF019_PUBLIC_SHA256: str | None = '38c11d3481862eed5456929556d806e1d3d5dda59110bcfe2a1ba2919f3d71f3'
+PF019_ROOT = 'StatExplore_Permanent_Fixtures_v0.19.0'
+PF019_MANIFEST = 'SHA256SUMS_v0190.txt'                 # complete manifest of v0.19.0 (every member but itself)
+PF019_PARENT_MANIFEST = 'SHA256SUMS_v0180.txt'          # the v0.18.0 members, carried byte-identical (append-only)
+PF019_INVENTORY = 'PF105_130/CAMPAIGN_INVENTORY_v0190.csv'
+PF019_RERUN_ACCEPTED = ('REFERENCE_PASS', 'REFERENCE_PASS_WITH_DEFERRALS', 'NO_REFERENCE_SCRIPT')
+PF019_PENDING = {'PF130': 'PENDING_CANDIDATE'}          # bound after the gates (bind_pf130.py -> PF v0.19.1)
+# F161: the pf019 stage replaces the inherited pf018 stage in Q1 and Q2 (v0.19.0 contains every v0.18.0 member
+# byte-identical, checked by the stage); inputs.pf018 stays bound as the parent's identity.
+REPLACED_STAGES = {'pf018': 'pf019'}
 ANCESTORS = {'v1.6.0': '3b4309b47641b6deb65977f7d58f5e85f158ab63', **F160.ANCESTORS}
 SOURCE_PINS = dict(F160.SOURCE_PINS)                 # worker.R / r/packages.lock.json unchanged (hard constraint)
 
@@ -76,8 +86,8 @@ V160_REFERENCE = {
             'configured_subtests': 15}}
 
 # ---------------------------------------------------------------------------------------------- source-suite stages
-WS161 = ('aud160', 'trace', 'kit', 'pf', 'records')
-PENDING_WS161 = ('pf', 'records')                    # may be empty until merged (not a refusal)
+WS161 = ('aud160', 'trace', 'kit', 'pf019', 'records')   # pf019: tests/test_v161_pf019.py (workstream pf, merged)
+PENDING_WS161: tuple = ()                            # every v1.6.1 workstream is merged (pf: cd91a53)
 V161_STAGES = [f'v161_{w}' for w in WS161] + ['v161_other']
 SOURCE_STAGES = SUITE_GROUPS + V150_STAGES + V151_STAGES + V160_STAGES + V161_STAGES
 
@@ -184,8 +194,8 @@ DISPOSITIONS = {'perf': {'status': 'REQUIRED', 'basis': 'OWN-160-03 / -12 / -20 
                                                            'owner (G4 PENDING_OWNER until then); never DEFERRED'}}
 
 # --------------------------------------------------------------------------------------- Q1 / Q2 step lists
-Q1_NEW_F161 = V161_STAGES + ['pf019']
-Q2_NEW_F161 = ['pf019', 'q2_v161_aud160']
+Q1_NEW_F161 = list(V161_STAGES)          # + pf019 in place of pf018 (REPLACED_STAGES)
+Q2_NEW_F161 = ['q2_v161_aud160']         # + pf019 in place of pf018 (REPLACED_STAGES)
 Q2_SUITES = {   # predeclared file selections of the Q2-only suite stages (substrings of the test file names)
     'q2_v160_adversarial': ('refus', 'leakage', 'adverse', 'boundary', 'privacy_gate'),
     'q2_v160_independent_seeds': ('calibrat', 'power_engine', 'efa_rng', 'mi_pmm'),

@@ -117,8 +117,8 @@ PATCHES = {   # F161 file -> [(old, new, count)], applied after the tokens
         ("Q2_SUITES = ('q2_v160_adversarial', 'q2_v160_independent_seeds')",
          "Q2_SUITES = ('q2_v160_adversarial', 'q2_v160_independent_seeds', 'q2_v161_aud160')", 1),
         ("NEW_STAGES = set(Q1_NEW) | set(Q2_NEW)",
-         "Q1_NEW = Q1_NEW + list(f161._R.Q1_NEW_F161)       # F161: v161_* source stages + pf019\n"
-         "Q2_NEW = Q2_NEW + list(f161._R.Q2_NEW_F161)       # F161: pf019 + q2_v161_aud160\n"
+         "Q1_NEW = [f161._R.REPLACED_STAGES.get(s, s) for s in Q1_NEW] + list(f161._R.Q1_NEW_F161)   # F161: pf019 for pf018; v161_*\n"
+         "Q2_NEW = [f161._R.REPLACED_STAGES.get(s, s) for s in Q2_NEW] + list(f161._R.Q2_NEW_F161)   # F161: pf019 for pf018; q2_v161_aud160\n"
          "NEW_STAGES = set(Q1_NEW) | set(Q2_NEW)", 1),
         ("    if name == 'pf018':\n        return pf018(c, d)",
          "    if name == 'pf018':\n        return pf018(c, d)\n    if name == 'pf019':\n        return pf019(c, d)", 1),
@@ -183,20 +183,65 @@ STAGES_APPENDIX = r'''
 # 1.0.0-F161.0 new stages (predeclared in contracts/stage_inventory_f161.json)
 # ======================================================================================================================
 def pf019(c, d):
-    """PF v0.19.0 (workstream pf: PF121 / PF128 / PF130 practical fill, OWN-161-01): the archive identity once its pin
-    exists in f161_rules and inputs.pf019 is bound. While the pin is a PLACEHOLDER the stage is BLOCKED with that reason
-    (never PASS); per-campaign comparator re-execution is reviewed with the PF acceptance addendum (REVIEW_REQUIRED)."""
+    """PF v0.19.0 (workstream pf: PF121 / PF128 / PF130 practical fill, OWN-161-01; replaces the inherited pf018 stage):
+    the archive identity against f161_rules.PF019_SHA256 and inputs.pf019, its complete manifest SHA256SUMS_v0190.txt
+    (every member but the manifest itself listed and equal, nothing extra), every v0.18.0 member byte-identical
+    (SHA256SUMS_v0180.txt), and the campaign inventory's reference-rerun statuses (each in PF019_RERUN_ACCEPTED, PF130
+    PENDING_CANDIDATE until bound). Outcome REVIEW at best: a reference re-run is not an application PASS, and the
+    inventory alone never gives PASS."""
+    import hashlib as _h
+    import io as _io
+    import zipfile as _z
+    R_ = f161._R
     pin = (f161.B['inputs'].get('pf019') or {}).get('sha256')
-    if f161._R.PF019_SHA256 is None or pin is None or f161.is_unbound(pin):
+    if R_.PF019_SHA256 is None or pin is None or f161.is_unbound(pin):
         return {'status': 'BLOCKED', 'scope': 'PF v0.19.0',
                 'reason': 'PF v0.19.0 pin is a PLACEHOLDER (f161_rules.PF019_SHA256 / inputs.pf019 not bound)'}
-    if pin != f161._R.PF019_SHA256:
+    if pin != R_.PF019_SHA256:
         return {'status': 'FAIL', 'scope': 'PF v0.19.0', 'reason': 'inputs.pf019 differs from the predeclared PF019_SHA256'}
     arc = c['found'].get('pf019')
     if arc is None:
         return {'status': 'BLOCKED', 'scope': 'PF v0.19.0', 'reason': 'PF v0.19.0 archive not found in the inputs folder'}
     f161.verify_archive(arc, pin, 'PF v0.19.0')
-    return {'status': REVIEW, 'scope': 'PF v0.19.0 archive identity verified; comparator re-execution per campaign is reviewed with the PF acceptance addendum'}
+    problems, root = [], R_.PF019_ROOT + '/'
+    with _z.ZipFile(arc) as z:
+        names = {n for n in z.namelist() if not n.endswith('/')}
+        def sums(member):
+            out = {}
+            for ln in z.read(root + member).decode('utf-8').splitlines():
+                if ln.strip():
+                    h, _s, rel = ln.partition('  ')
+                    out[rel.strip()] = h.strip()
+            return out
+        full = sums(R_.PF019_MANIFEST)
+        want = {n[len(root):] for n in names if n.startswith(root)} - {R_.PF019_MANIFEST}
+        if set(full) != want or len(names) != len(want) + 1:
+            problems.append(f'manifest: {len(set(full) - want)} listed but absent, {len(want - set(full))} present but unlisted')
+        bad = [r for r, h in full.items() if root + r in names and _h.sha256(z.read(root + r)).hexdigest() != h]
+        if bad:
+            problems.append(f'manifest: {len(bad)} member(s) differ, e.g. {bad[:3]}')
+        parent = sums(R_.PF019_PARENT_MANIFEST)
+        pbad = [r for r, h in parent.items() if full.get(r) != h]
+        if not parent or pbad:
+            problems.append(f'v0.18.0 parent: {len(pbad)} of {len(parent)} member(s) not byte-identical, e.g. {pbad[:3]}')
+        rows = list(csv.DictReader(_io.StringIO(z.read(root + R_.PF019_INVENTORY).decode('utf-8'))))
+    counts = collections.Counter(r['reference_rerun_status'] for r in rows)
+    off = [f"{r['pf']}/{r['folder']}={r['reference_rerun_status']}" for r in rows
+           if r['reference_rerun_status'] not in R_.PF019_RERUN_ACCEPTED]
+    pend = {r['pf']: r['status'] for r in rows if r['pf'] in R_.PF019_PENDING}
+    if off:
+        problems.append(f'inventory: reference re-run status not accepted: {off[:5]}')
+    if pend != R_.PF019_PENDING:
+        problems.append(f'inventory: pending campaigns {pend} differ from {R_.PF019_PENDING}')
+    r.dump(d / 'pf019.json', {'archive': Path(arc).name, 'sha256': pin, 'manifest_members': len(full),
+                              'parent_members': len(parent), 'inventory_rows': len(rows),
+                              'reference_rerun_status': dict(counts), 'pending': pend, 'problems': problems})
+    if problems:
+        return {'status': 'FAIL', 'scope': 'PF v0.19.0', 'reason': '; '.join(problems)}
+    return {'status': REVIEW, 'scope': f'PF v0.19.0 archive identity, complete manifest ({len(full)} members), {len(parent)} '
+                                       f'v0.18.0 members byte-identical, {len(rows)} inventory rows '
+                                       f'{dict(counts)}; PF130 PENDING_CANDIDATE; reference re-runs are not application '
+                                       f'PASS (comparator re-execution reviewed with the PF acceptance addendum)'}
 '''
 
 U = '@@UNBOUND'
@@ -315,8 +360,9 @@ def make_binding(b160: dict) -> dict:
                            'v1.4.0 fa919a9 must also be ancestors')
     for k, n in (('source', R.ARCHIVES['source']), ('portable', R.ARCHIVES['portable']), ('acceptance_fixtures', R.ARCHIVES['kit']), ('ata', R.ARCHIVES['ata'])):
         b['inputs'][k] = {'name': n, 'sha256': U + ': hashes'}
-    b['inputs']['pf019'] = {'name': R.ARCHIVES['pf019'], 'sha256': None,
-                            'status': 'PLACEHOLDER: bound when PF v0.19.0 is merged (f161_rules.PF019_SHA256; bind_f161.py hashes --pf019)'}
+    b['inputs']['pf019'] = ({'name': R.ARCHIVES['pf019'], 'sha256': U + ': hashes --pf019'} if R.PF019_SHA256 else
+                            {'name': R.ARCHIVES['pf019'], 'sha256': None,
+                             'status': 'PLACEHOLDER: bound when PF v0.19.0 is merged (f161_rules.PF019_SHA256; bind_f161.py hashes --pf019)'})
     K = b['acceptance_kit']
     K.update(contract=R.ACCEPTANCE_CONTRACT, inherited_contract=R.INHERITED_ACCEPTANCE, inherited_contract_file=R.INHERITED_ACCEPTANCE_FILE,
              inherited_contract_sha256=R.INHERITED_ACCEPTANCE_SHA256,

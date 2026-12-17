@@ -51,7 +51,7 @@ REBOUND_F161 = {
     'matched_power': 'environment / roster unchanged; candidate identities from BINDING_F161.json',
 }
 NEW_STAGES_F161 = {
-    'pf019': {'rounds': ['Q1', 'Q2'], 'what': 'PF v0.19.0 (PF121 / PF128 / PF130 practical fill, OWN-161-01): archive identity against f161_rules.PF019_SHA256; BLOCKED while that pin is a PLACEHOLDER (never PASS)'},
+    'pf019': {'rounds': ['Q1', 'Q2'], 'replaces': 'pf018', 'what': 'PF v0.19.0 (PF121 / PF128 / PF130 practical fill, OWN-161-01), in place of pf018: archive identity against f161_rules.PF019_SHA256, the complete SHA256SUMS_v0190.txt manifest, every v0.18.0 member byte-identical, inventory reference-rerun statuses; REVIEW at best (never PASS on the inventory alone)'},
     'q2_v161_aud160': {'rounds': ['Q2'], 'what': 'the AUD160-001..003 / R1 regression file(s) (tests/test_v161_aud160*.py) re-run under Q2 conditions (contracts/source_suites_f161.json selection)'},
     **{s: {'rounds': ['Q1'], 'what': f'source suite of record, stage {s} (f161_rules.suite_stage)' + ('; may be empty until merged' if s[5:] in R.PENDING_WS161 else '')}
        for s in R.V161_STAGES},
@@ -67,20 +67,22 @@ def _fq160_mk_runner(fq160: Path):
 
 def stage_inventory(fq160: Path | None = None) -> dict:
     inv = _fq160_mk_runner(fq160 or port_f161.FQ160).stage_inventory()
-    q1 = inv['Q1'] + R.Q1_NEW_F161
-    q2 = inv['Q2'] + R.Q2_NEW_F161
+    q1 = [R.REPLACED_STAGES.get(s, s) for s in inv['Q1']] + R.Q1_NEW_F161     # pf019 in place of pf018
+    q2 = [R.REPLACED_STAGES.get(s, s) for s in inv['Q2']] + R.Q2_NEW_F161
     stages = {k: dict(v) for k, v in inv['stages'].items()}
     for s, ch in REBOUND_F161.items():
         stages[s] = {'kind': 'rebound', 'change': ch}
     for s, v in NEW_STAGES_F161.items():
         stages[s] = {'kind': 'new', **v}
+    for s, by in R.REPLACED_STAGES.items():
+        stages[s] = {'kind': 'replaced', 'by': by, 'note': 'not run by F161: PF v0.19.0 carries every v0.18.0 member byte-identical (checked by ' + by + ')'}
     rounds = {k: dict(v) for k, v in inv['separate_rounds'].items()}
     rounds['PERF'].update(basis=R.DISPOSITIONS['perf']['basis'], protocol='tools/perf_protocol_v161_rev1.json (PERF161-REV-1)')
     rounds['PERFNEW'].update(basis=R.DISPOSITIONS['perf']['basis'] + '; new-only workloads as PERF-REV-2 (4 timed, the rest functional smoke)')
     rounds['OFFLINE'].update(basis=R.DISPOSITIONS['offline']['basis'], tool='f161_offline.py + offline/SX161_Offline_Firewall.ps1 + Run_Offline_F161.cmd')
     return {'runner': R.VERSION, 'predecessor': R.PREDECESSOR, 'Q1': q1, 'Q2': q2, 'stages': stages, 'separate_rounds': rounds,
             'dispositions': R.DISPOSITIONS, 'f160_inventory': {'Q1': len(inv['Q1']), 'Q2': len(inv['Q2'])},
-            'q2_subset_rule': 'Q2 = the F160 Q2 list unchanged + pf019 + q2_v161_aud160; Q2 refuses unless the newest SX_F161_Q1_*.zip is the pinned, reviewed archive (bind_f161.py evidence --after-review)',
+            'q2_subset_rule': 'Q2 = the F160 Q2 list with pf019 in place of pf018 + q2_v161_aud160; Q2 refuses unless the newest SX_F161_Q1_*.zip is the pinned, reviewed archive (bind_f161.py evidence --after-review)',
             'summary': {'Q1': len(q1), 'Q2': len(q2), 'Q1_new_over_F160': len(q1) - len(inv['Q1']), 'Q2_new_over_F160': len(q2) - len(inv['Q2'])}}
 
 

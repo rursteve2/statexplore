@@ -55,7 +55,7 @@ def _new(inh: dict) -> dict:
 # ---- stage rules ---------------------------------------------------------------------------------------------------
 def test_F161_stage_rules_new_and_inherited_unchanged():
     assert R.suite_stage("tests/test_v161_aud160.py") == "v161_aud160" and R.suite_stage("tests/test_v161_trace.py") == "v161_trace"
-    assert R.suite_stage("tests/test_v161_kit_fq161.py") == "v161_kit" and R.suite_stage("tests/test_v161_pf_x.py") == "v161_pf"
+    assert R.suite_stage("tests/test_v161_kit_fq161.py") == "v161_kit" and R.suite_stage("tests/test_v161_pf019.py") == "v161_pf019"
     assert R.suite_stage("tests/test_v161_records_x.py") == "v161_records" and R.suite_stage("tests/test_v161_zzz.py") == "v161_other"
     assert R.suite_stage("tests/test_v160_kit.py") == "v160_kit" and R.suite_stage("tests/test_gui.py") is None
     files = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "tests").glob("test_*.py"))
@@ -87,7 +87,7 @@ def test_F161_identity_ancestry_pins_and_dispositions():
     assert (R.ATA_REFERENCE["cases"], R.ATA_REFERENCE["gui_cases"], R.ATA_REFERENCE["anchors"], R.ATA_REFERENCE["packages"]) == (51, 32, 55, 159)
     assert R.ATA_REFERENCE["runtime_rule"] == "CANDIDATE_INVENTORY_1.6.0" and R.ATA_REFERENCE["inherited_configured_inventory"] == 447
     assert R.ATA_REFERENCE["pilot_kit_dir"] == "StatExplore-1.6.1-ATA-Pilot-Kit"
-    assert R.PF019_SHA256 is None and R.PF019_PUBLIC_SHA256 is None    # PLACEHOLDER until PF v0.19.0 is merged
+    assert len(R.PF019_SHA256) == len(R.PF019_PUBLIC_SHA256) == 64     # PF v0.19.0 merged (cd91a53): pinned before the build commit
     assert R.PF018_SHA256 == R160.PF018_SHA256
     assert R.root_length_problem("E:\\sx161fq") is None
     assert "PathTooLongError" in R.root_length_problem("E:\\sx_v160_work\\freeze\\fq\\FQ160\\StatExplore-1.6.0-Qualification-Runner")
@@ -158,15 +158,20 @@ def test_F161_tools_are_exactly_the_port_of_fq160():
     assert "hit = n in allnodes" in rf and "'v161_'" in rf                                                      # defect 5 + v161
 
 
-def test_F161_bind_refuses_pf019_while_placeholder(tmp_path):
+def test_F161_bind_pf019_accepts_only_the_pinned_bytes(tmp_path):
+    """PF v0.19.0 merged (cd91a53): the pins are the workstream's expected_*.sha256; other bytes are refused."""
     import bind_f161 as BF
 
+    exp = {ln.split()[1]: ln.split()[0] for f in ("expected_zip.sha256", "expected_public_zip.sha256")
+           for ln in (ROOT / "tools/pf019" / f).read_text(encoding="utf-8").splitlines() if ln.strip()}
+    assert (R.PF019_SHA256, R.PF019_PUBLIC_SHA256) == (exp[R.ARCHIVES["pf019"]], exp[R.ARCHIVES["pf019_public"]])
     arc = tmp_path / "StatExplore_Permanent_Fixtures_v0.19.0.zip"; arc.write_bytes(b"x")
-    b = {"inputs": {"pf019": {"name": arc.name, "sha256": None}}}
+    b = {"inputs": {"pf019": {"name": arc.name, "sha256": "@@UNBOUND: hashes --pf019"}}}
     a = argparse.Namespace(source=None, portable=None, kit=None, ata=None, pf018=None, pf019=arc)
-    with pytest.raises(R.Refused, match="UNBOUND_PLACEHOLDER"):
+    with pytest.raises(R.Refused, match="ARCHIVE_HASH_MISMATCH"):
         BF.cmd_hashes(b, a)
-    assert b["inputs"]["pf019"]["sha256"] is None
+    assert b["inputs"]["pf019"]["sha256"].startswith("@@UNBOUND")
+    assert R.REPLACED_STAGES == {"pf018": "pf019"} and "pf019" not in R.Q1_NEW_F161 + R.Q2_NEW_F161
 
 
 def test_F161_groups_contracts_q2_aud160_selection(tmp_path):
@@ -192,9 +197,10 @@ def test_F161_stage_inventory_q1_q2():
 
     inv = MR.stage_inventory()
     assert set(R.V161_STAGES) | {"pf019"} <= set(inv["Q1"]) and {"pf019", "q2_v161_aud160"} <= set(inv["Q2"])
-    assert set(R.V160_STAGES) | {"frozen_acceptance", "ata", "ata_configured", "pf018", "identity_g0"} <= set(inv["Q1"])
+    assert set(R.V160_STAGES) | {"frozen_acceptance", "ata", "ata_configured", "identity_g0"} <= set(inv["Q1"])
+    assert "pf018" not in inv["Q1"] + inv["Q2"] and inv["stages"]["pf018"]["kind"] == "replaced"      # pf019 replaces it
     assert len(inv["Q1"]) == len(set(inv["Q1"])) and len(inv["Q2"]) == len(set(inv["Q2"]))
-    assert inv["summary"]["Q1_new_over_F160"] == len(R.V161_STAGES) + 1 and inv["summary"]["Q2_new_over_F160"] == 2
+    assert inv["summary"]["Q1_new_over_F160"] == len(R.V161_STAGES) and inv["summary"]["Q2_new_over_F160"] == 1
     assert all(v["status"] == "REQUIRED" for v in inv["separate_rounds"].values())
     assert "495" in inv["stages"]["frozen_acceptance"]["change"] and "0.11.1" in inv["stages"]["ata"]["change"]
 
@@ -330,7 +336,7 @@ def test_F161_runner_binding_layout_coverage_and_acceptance(runner):
     c = b["candidate"]
     assert c["version"] == "1.6.1" and c["source_root"] == "statexplore-1.6.1" and c["baseline_build_commit"].startswith("3b4309b4")
     assert [x[:7] for x in c["additional_ancestors"]] == ["2d8f5fd", "241076d", "fa919a9"]
-    assert b["inputs"]["pf019"]["sha256"] is None and "PLACEHOLDER" in b["inputs"]["pf019"]["status"]
+    assert b["inputs"]["pf019"]["sha256"].startswith("@@UNBOUND") and b["inputs"]["pf019"]["name"] == R.ARCHIVES["pf019"]
     assert b["inputs"]["portable"]["name"] == "StatExplore-1.6.1-portable.zip"
     K = b["acceptance_kit"]
     assert (K["contract"], K["inherited_contract"], K["expected_checks"], K["new_cases"]) == ("SX-ACC-1.6.1-1", "SX-ACC-1.6.0-1", 495, ["X161"])
@@ -351,3 +357,69 @@ def test_F161_runner_binding_layout_coverage_and_acceptance(runner):
     assert b2["acceptance_kit"]["checks"] == 495 and b2["acceptance_kit"]["measurements"] == 12 and b2["binding_status"] == "PARTIAL"
     acc = json.loads((runner / "contracts/acceptance_f161.json").read_text(encoding="utf-8"))
     assert acc["status"] == "BOUND" and acc["contract"] == "SX-ACC-1.6.1-1" and acc["inventory"]["X161"] == X161
+
+
+PF019_ZIP = os.environ.get("SX_PF019_ZIP", r"E:\sx_v161_work\pf019\StatExplore_Permanent_Fixtures_v0.19.0.zip")
+
+
+def _pf_zip(path: Path, root: str, members: dict, drop_from_manifest=(), inventory=None) -> Path:
+    import zipfile
+    inv = inventory or ("pf,folder,status,reference_rerun_status\nPF121,PF121_x,PRESENT_COMPLETE,REFERENCE_PASS\n"
+                        "PF130,PF130_candidate,PENDING_CANDIDATE,NO_REFERENCE_SCRIPT\n")
+    members = {**members, "PF105_130/CAMPAIGN_INVENTORY_v0190.csv": inv.encode()}
+    parent = {k: v for k, v in members.items() if k.startswith("old")}
+    members["SHA256SUMS_v0180.txt"] = "".join(f"{hashlib.sha256(v).hexdigest()}  {k}\n" for k, v in parent.items()).encode()
+    full = "".join(f"{hashlib.sha256(v).hexdigest()}  {k}\n" for k, v in members.items() if k not in drop_from_manifest)
+    with zipfile.ZipFile(path, "w") as z:
+        for k, v in members.items():
+            z.writestr(root + "/" + k, v)
+        z.writestr(root + "/SHA256SUMS_v0190.txt", full)
+    return path
+
+
+def test_F161_pf019_stage_checks_manifest_parent_inventory(runner, tmp_path):
+    """The pf019 stage (replacing pf018): REVIEW on a consistent archive; FAIL on an unlisted member, a changed parent
+    member, a reference re-run status outside the accepted set, or PF130 not pending; never PASS."""
+    root = R.PF019_ROOT
+    base = {"old/a.csv": b"1\n", "new/b.csv": b"2\n"}
+    cases = {"good": _pf_zip(tmp_path / "good.zip", root, base),
+             "unlisted": _pf_zip(tmp_path / "unl.zip", root, base, drop_from_manifest=("new/b.csv",)),
+             "rerun": _pf_zip(tmp_path / "rer.zip", root, base, inventory="pf,folder,status,reference_rerun_status\n"
+                              "PF121,PF121_x,PRESENT_COMPLETE,REFERENCE_FAIL\nPF130,PF130_candidate,PENDING_CANDIDATE,NO_REFERENCE_SCRIPT\n"),
+             "pf130": _pf_zip(tmp_path / "p130.zip", root, base, inventory="pf,folder,status,reference_rerun_status\n"
+                              "PF130,PF130_candidate,PRESENT_COMPLETE,REFERENCE_PASS\n")}
+    import zipfile
+    src = cases["good"]; bad = tmp_path / "parent.zip"           # parent member changed after the v0.18.0 manifest
+    with zipfile.ZipFile(src) as zi, zipfile.ZipFile(bad, "w") as zo:
+        for n in zi.namelist():
+            data = zi.read(n)
+            if n.endswith("SHA256SUMS_v0180.txt"):
+                data = data.replace(hashlib.sha256(b"1\n").hexdigest().encode(), b"0" * 64)
+            zo.writestr(n, data)
+    cases["parent"] = bad
+    code = ("import sys, json, hashlib, tempfile; from pathlib import Path; sys.path.insert(0, '.'); import f161, f161_stages as s\n"
+            "out = {}\n"
+            f"for k, p in {json.dumps({k: str(v) for k, v in cases.items()})}.items():\n"
+            "    h = hashlib.sha256(open(p, 'rb').read()).hexdigest(); f161._R.PF019_SHA256 = h\n"
+            "    f161.B['inputs']['pf019'] = {'name': Path(p).name, 'sha256': h}\n"
+            "    out[k] = s.pf019({'found': {'pf019': Path(p)}}, Path(tempfile.mkdtemp()))['status']\n"
+            "print(json.dumps(out))\n")
+    p = _py(runner, code)
+    assert p.returncode == 0, p.stderr[-2000:]
+    o = json.loads(p.stdout.strip().splitlines()[-1])
+    assert o == {"good": "REVIEW_REQUIRED", "unlisted": "FAIL", "rerun": "FAIL", "pf130": "FAIL", "parent": "FAIL"}, o
+
+
+def test_F161_pf019_stage_on_the_real_archive(runner):
+    if not Path(PF019_ZIP).is_file():
+        pytest.skip("declared skip: SX_PF019_ZIP (the private PF v0.19.0 archive) not available")
+    code = ("import sys, json, tempfile; from pathlib import Path; sys.path.insert(0, '.'); import f161, f161_stages as s\n"
+            f"p = Path({str(PF019_ZIP)!r})\n"
+            "f161.B['inputs']['pf019'] = {'name': p.name, 'sha256': f161._R.PF019_SHA256}\n"
+            "d = Path(tempfile.mkdtemp()); r = s.pf019({'found': {'pf019': p}}, d)\n"
+            "print(json.dumps([r['status'], json.load(open(d / 'pf019.json'))]))\n")
+    p = _py(runner, code)
+    assert p.returncode == 0, p.stderr[-2000:]
+    status, rec = json.loads(p.stdout.strip().splitlines()[-1])
+    assert status == "REVIEW_REQUIRED" and rec["problems"] == [], rec
+    assert rec["manifest_members"] == 4889 and rec["inventory_rows"] == 38 and rec["pending"] == {"PF130": "PENDING_CANDIDATE"}

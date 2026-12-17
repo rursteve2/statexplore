@@ -227,6 +227,13 @@ def defects() -> list[list[str]]:
     for eid, area, summary, disp, dec in ERRATA:
         out.append([eid, "RECORD_ERRATUM", "-", area, summary, "docs/v1.6.1/WS_TRACE_NOTES.md; " + disp, dec,
                     "RECORDED", "traceability reconciliation (workstream trace)", "none"])
+    out.append(["SX161-KL-PF019", "KNOWN_LIMITATION", "-", "Permanent Fixtures v0.19.0",
+                "PF v0.19.0 (OWN-161-01 practical fill, append-only over v0.18.0): PF121 / PF128 campaign folders added; "
+                "PF130 PENDING_CANDIDATE until bound from this candidate's gate evidence (bind_pf130.py -> PF v0.19.1); "
+                "reference re-runs 31 REFERENCE_PASS, 1 REFERENCE_PASS_WITH_DEFERRALS (PF123), 6 NO_REFERENCE_SCRIPT; the "
+                "remaining gaps B1-B16 await owner decisions; a reference re-run is not an application PASS",
+                "docs/v1.6.1/WS_PF_NOTES.md; docs/v1.6.1/PF019_ALTERNATIVE_EVIDENCE_REQUEST.md", "OWN-161-01; OWN-160-25",
+                "DISCLOSED (supersedes SX160-KL-PF018-GAPS for v1.6.1)", "workstream pf", PENDING])
     for r in _csv(V160 / "defect_register_v1.6.0.csv"):
         out.append([r["id"], r["kind"], "-", r["area"], r["summary"], r["evidence"], r["decision_ids"],
                     r["status"] + " (carried from v1.6.0)", "v1.6.0", r["qualification_pending"]])
