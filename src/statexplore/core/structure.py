@@ -99,6 +99,9 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
     k = len(spec.time_values)
     if k < 2:
         raise ValueError("At least two occasions are needed.")
+    # v1.6.1 AUD160-003: a declared numeric time must be finite (NaN / +/-inf would become a missing or unbounded time)
+    if any(isinstance(tv, (float, np.floating)) and not np.isfinite(tv) for tv in spec.time_values):
+        _refuse("d03.reshape.invalid_spec", "declared time values must be finite numbers")
     for new, cols in spec.measures.items():
         if len(cols) != k:
             raise ValueError(f"{new}: {len(cols)} columns for {k} occasions.")
@@ -183,6 +186,19 @@ def _lv(v: Any) -> tuple[str, Any]:
     return ("s", str(v))
 
 
+def _finite_times(col: pd.Series, non_numeric: str) -> pd.Series:
+    """v1.6.1 AUD160-003: numeric time values of `col`; missing stays missing, while a non-missing value that is not a
+    number or is +/-infinity is refused (it would otherwise become a missing time or a rank / gap of its own)."""
+    x = pd.to_numeric(col, errors="coerce").astype(float)
+    if (x.isna() & col.notna()).any():
+        _refuse("d03.reshape.invalid_spec", non_numeric)
+    bad = int(np.isinf(x.to_numpy(float)).sum())
+    if bad:
+        _refuse("d03.reshape.invalid_spec", f"{bad} non-finite time value(s) (+/-infinity); a time must be a finite "
+                                            "number or missing")
+    return x
+
+
 @dataclass
 class TimeCoding:
     """Explicit time coding (D03): numeric (with units), datetime (units + ISO origin), ordered visit (declared
@@ -219,10 +235,7 @@ class TimeCoding:
         """Numeric time values of `col` under this coding (missing stays missing)."""
         self.validate()
         if self.kind == "numeric":
-            x = pd.to_numeric(col, errors="coerce")
-            if (x.isna() & col.notna()).any():
-                _refuse("d03.reshape.invalid_spec", "numeric time coding of a non-numeric time variable")
-            return x.astype(float)
+            return _finite_times(col, "numeric time coding of a non-numeric time variable")
         if self.kind == "datetime":
             t = pd.to_datetime(col, errors="coerce")
             if (t.isna() & col.notna()).any():
@@ -235,8 +248,9 @@ class TimeCoding:
             if unknown:
                 _refuse("d03.reshape.invalid_spec", f"time values not among the declared visits: {unknown[:5]}")
             return keys.map(lambda k: np.nan if k is None else float(pos[k])).astype(float)
-        # occasion index: only when the observed times are equally spaced (else a silent equidistant substitution)
-        x = pd.to_numeric(col, errors="coerce").astype(float)
+        # occasion index: only when the observed times are equally spaced (else a silent equidistant substitution);
+        # v1.6.1 AUD160-003: a non-numeric or non-finite value is refused before ranking, never turned into a gap
+        x = _finite_times(col, "occasion-index coding of a non-numeric time value")
         vals = np.sort(x.dropna().unique())
         gaps = np.diff(vals)
         if len(gaps) and not np.allclose(gaps, gaps[0], rtol=0, atol=1e-12 * max(1.0, abs(gaps[0]))):

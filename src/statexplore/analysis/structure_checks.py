@@ -44,22 +44,52 @@ class InspectionReport:
     empty_levels: list[Any]
     missing_visits: dict[str, int]
     absent_cells: int
-    repeated_eligible: int              # persons with >= 2 rows with an observed value (first value variable)
+    # Row-count metric (kept from v1.6.0, relabelled in v1.6.1): identifiable persons with >= 2 ROWS holding an observed
+    # value of the first value variable. Duplicate-time and missing-time rows count here; it is not visit eligibility.
+    repeated_eligible: int
     notes: list[str] = field(default_factory=list)
+    # v1.6.1 (AUD160-001 / -002): rows that cannot be attributed to a visit are reported, never repaired or counted.
+    n_rows_filtered_out: int = 0                                         # rows excluded by the active filters / holdout
+    incomplete_key_rows: int = 0                                         # a part of the declared person key is missing
+    incomplete_key_by_column: dict[str, int] = field(default_factory=dict)
+    missing_time_rows: int = 0                                           # complete key, time value missing
+    # per value variable, over complete-key rows with a valid time: distinct (person, time) cells with an observed
+    # value, persons with >= 2 such distinct times (distinct-visit eligibility), and duplicate cells whose observed
+    # values conflict (OWN-161-04: such a time still counts once toward eligibility; it is reported, not resolved)
+    distinct_visits: dict[str, int] = field(default_factory=dict)
+    eligible_distinct: dict[str, int] = field(default_factory=dict)
+    conflicting_cells: dict[str, int] = field(default_factory=dict)
+    conflicting_persons: dict[str, int] = field(default_factory=dict)
 
     def lines(self) -> list[str]:
-        out = [f"{self.n_rows} rows; person key {' + '.join(self.key)} ({self.key_kind.replace('_', ' ')}): "
-               f"{self.n_persons} persons" + (f", {self.local_ids_reused} local id(s) reused across groups"
-                                              if self.local_ids_reused else ""),
-               f"Duplicate (person, time) cells: {len(self.duplicate_cells)} (ties with different values: {self.ties})",
-               f"Singletons (one row): {len(self.singletons)}; persons with irregular gaps: "
-               f"{self.persons_irregular_gaps}" + (f" (gaps {self.gap_range[0]:g} to {self.gap_range[1]:g})"
-                                                   if self.gap_range else ""),
-               "Missing visits (row present, value missing): " + ", ".join(f"{k} {v}" for k, v in
-                                                                            self.missing_visits.items()),
-               f"Structurally absent visits (no row, declared schedule): {self.absent_cells}",
-               f"Empty declared visits: {self.empty_levels or 'none'}; persons with >= 2 observed values: "
-               f"{self.repeated_eligible}"]
+        out = [f"{self.n_rows} rows" + (f" ({self.n_rows_filtered_out} more excluded by the active filter)"
+                                        if self.n_rows_filtered_out else "")
+               + f"; person key {' + '.join(self.key)} ({self.key_kind.replace('_', ' ')}): "
+               f"{self.n_persons} persons with a complete key" + (f", {self.local_ids_reused} local id(s) reused across groups"
+                                                           if self.local_ids_reused else "")]
+        if self.incomplete_key_rows:
+            out.append(f"Rows with an incomplete person key (not counted as persons; excluded from the checks below): "
+                       f"{self.incomplete_key_rows} (" + ", ".join(f"{k} missing {v}" for k, v in
+                                                                   self.incomplete_key_by_column.items() if v) + ")")
+        if self.missing_time_rows:
+            out.append(f"Rows with a missing time value (excluded from the visit checks below): {self.missing_time_rows}")
+        out += [f"Duplicate (person, time) cells: {len(self.duplicate_cells)} (ties with different values: {self.ties})"]
+        if any(self.conflicting_cells.values()):
+            out.append("Duplicate cells with conflicting observed values (each still counts as one visit; not "
+                       "resolved): " + ", ".join(f"{k} {v} cell(s) in {self.conflicting_persons.get(k, 0)} person(s)"
+                                                 for k, v in self.conflicting_cells.items() if v))
+        out += [f"Singletons (one row): {len(self.singletons)}; persons with irregular gaps: "
+                f"{self.persons_irregular_gaps}" + (f" (gaps between distinct times {self.gap_range[0]:g} to "
+                                                    f"{self.gap_range[1]:g})" if self.gap_range else ""),
+                "Missing visits (row present, value missing): " + ", ".join(f"{k} {v}" for k, v in
+                                                                             self.missing_visits.items()),
+                f"Structurally absent visits (no row, declared schedule): {self.absent_cells}",
+                f"Empty declared visits: {self.empty_levels or 'none'}",
+                "Persons with >= 2 distinct observed visits (repeated-measures eligible): "
+                + (", ".join(f"{k} {v}" for k, v in self.eligible_distinct.items()) or "none")
+                + (" -- no person is eligible" if self.eligible_distinct and not any(self.eligible_distinct.values())
+                   else ""),
+                f"Row count, not visits: persons with >= 2 rows holding an observed value: {self.repeated_eligible}"]
         return out + self.notes
 
 
@@ -69,6 +99,7 @@ def inspect(ds: Dataset, person: list[str], time: str, values: list[str], *, gro
 
     cols = list(dict.fromkeys(list(person) + [time] + list(values) + ([group] if group else [])))
     f = ds.analysis_frame(cols, filtered=True)
+    n_filtered_out = int(len(ds.analysis_frame(cols, filtered=False)) - len(f))
     notes: list[str] = []
     reused = 0
     n_local = int(f[list(person)].dropna().drop_duplicates().shape[0])
@@ -77,46 +108,65 @@ def inspect(ds: Dataset, person: list[str], time: str, values: list[str], *, gro
     if group:
         per = f.dropna(subset=list(person) + [group]).groupby(list(person), sort=False)[group].nunique()
         reused = int((per > 1).sum())
-        if reused:
-            kind = "nested_reused" if nested else "reused_undeclared"
-            if nested:
-                key = [group] + key
-            else:
-                notes.append(f"Local ids are reused across {group}: declare the nesting before reshaping or "
-                             "modelling [d03.keys.ambiguous_nesting].")
+        if nested:           # AUD160-002: a declared nesting defines the key even when no local id is reused
+            key = [group] + key
+            kind = "nested_reused" if reused else "nested_declared"
+        elif reused:
+            kind = "reused_undeclared"
+            notes.append(f"Local ids are reused across {group}: declare the nesting before reshaping or "
+                         "modelling [d03.keys.ambiguous_nesting].")
     coding = coding or TimeCoding("numeric", units="(as recorded)")
-    t = coding.encode(f[time])
-    k = pd.Series(list(zip(*[f[c].tolist() for c in key])), index=f.index)
-    cells = pd.DataFrame({"k": k, "t": t})
+    t_all = coding.encode(f[time])       # refuses invalid non-missing / non-finite times (AUD160-003)
+    # AUD160-001: a row whose declared key is incomplete identifies no person; a row without a time is no visit
+    key_ok = f[key].notna().all(axis=1)
+    by_col = {c: int(f[c].isna().sum()) for c in key}
+    g = f[key_ok]
+    t = t_all[key_ok]
+    k = pd.Series(list(zip(*[g[c].tolist() for c in key])), index=g.index, dtype=object)
+    sizes = pd.DataFrame({"k": k}).groupby("k", sort=False).size()   # rows per identifiable person (first-seen order)
+    singletons = [kk for kk, n in sizes.items() if n == 1]
+    tok = t.notna()
+    n_missing_time = int((~tok).sum())
+    cells = pd.DataFrame({"k": k[tok], "t": t[tok]})
+    vf = g.loc[tok, list(values)]
     counts = cells.groupby(["k", "t"], sort=False).size()
     dups = [(kk, tt, int(n)) for (kk, tt), n in counts.items() if n > 1]
     ties = 0
+    conflicts = {v: 0 for v in values}
+    conflict_persons: dict[str, set] = {v: set() for v in values}
     for kk, tt, _n in dups:
-        sub = f.loc[(cells.k == kk) & (cells.t == tt), list(values)]
+        sub = vf.loc[(cells.k == kk) & (cells.t == tt)]
         if len(sub.drop_duplicates()) > 1:
             ties += 1
-    sizes = cells.groupby("k", sort=False).size()
-    singletons = [kk for kk, n in sizes.items() if n == 1]
+        for v in values:
+            if sub[v].dropna().nunique() > 1:
+                conflicts[v] += 1
+                conflict_persons[v].add(kk)
     irregular, gmin, gmax = 0, np.inf, -np.inf
-    for _kk, g in cells.dropna(subset=["t"]).groupby("k", sort=False):
-        ts = np.sort(g["t"].to_numpy(float))
-        gaps = np.diff(ts)
+    for _kk, gg in cells.groupby("k", sort=False):
+        gaps = np.diff(np.unique(gg["t"].to_numpy(float)))      # gaps between DISTINCT valid times
         if len(gaps):
             gmin, gmax = min(gmin, gaps.min()), max(gmax, gaps.max())
         if len(set(gaps.tolist())) > 1:
             irregular += 1
     schedule = (list(range(1, len(coding.levels) + 1)) if coding.kind == "ordered_visit"
-                else sorted(cells["t"].dropna().unique().tolist()))
+                else sorted(cells["t"].unique().tolist()))
     present = set(zip(cells.k, cells.t))
     absent = sum(1 for kk in sizes.index for tt in schedule if (kk, float(tt)) not in present)
     empty = [lv for i, lv in enumerate(coding.levels or []) if not (cells.t == i + 1).any()] \
         if coding.kind == "ordered_visit" else []
-    missing = {v: int(f[v].isna().sum()) for v in values}
+    missing = {v: int(vf[v].isna().sum()) for v in values}
+    distinct, eligible = {}, {}
+    for v in values:
+        obs = cells[vf[v].notna().to_numpy()].drop_duplicates()
+        distinct[v] = int(len(obs))
+        eligible[v] = int((obs.groupby("k", sort=False).size() >= 2).sum())
     first = values[0] if values else None
-    rep = int((f.assign(_k=k)[f[first].notna()].groupby("_k").size() >= 2).sum()) if first else 0
+    rep = int((pd.DataFrame({"k": k[g[first].notna()]}).groupby("k").size() >= 2).sum()) if first else 0
     return InspectionReport(len(f), key, kind, int(sizes.shape[0]), n_local, reused, dups, ties, singletons, irregular,
                             (float(gmin), float(gmax)) if np.isfinite(gmin) else None, empty, missing, absent, rep,
-                            notes)
+                            notes, n_filtered_out, int((~key_ok).sum()), by_col, n_missing_time, distinct, eligible,
+                            conflicts, {v: len(s) for v, s in conflict_persons.items()})
 
 
 def connected_components(ds: Dataset, a: str, b: str) -> list[list[tuple[str, Any]]]:
