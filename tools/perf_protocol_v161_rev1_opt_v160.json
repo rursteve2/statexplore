@@ -1,0 +1,33 @@
+{
+ "id": "PERF161-REV-1-OPT160",
+ "date": "2026-12-17",
+ "decision": "OPTIONAL v1.6.0 baseline (directive: 'separate v1.6.0 results if owner wants baseline'; owner's choice)",
+ "parent": "PERF161-REV-1 (tools/perf_protocol_v161_rev1.json)",
+ "committed_before_any_candidate_measurement": true,
+ "matched": {
+  "artifacts": [
+   "v160",
+   "v161"
+  ],
+  "candidate": "v161",
+  "primary": "v160",
+  "warmup": 2,
+  "reps": 20,
+  "reps_per_block": 10,
+  "planned_blocks": 2,
+  "seed": 20261214,
+  "max_attempts": 30
+ },
+ "artifacts": {
+  "v160": {
+   "portable_zip": "E:/sx_v160_work/freeze/inputs/StatExplore-1.6.0-portable.zip",
+   "portable_zip_sha256": "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647",
+   "kit_zip": "E:/sx_v160_work/freeze/inputs/StatExplore-1.6.0-Acceptance-Kit.zip",
+   "kit_zip_sha256": "9aa72e7a559eec840ed4b30f4964017f1b5145b0e606ce7f1933d28255148e5c",
+   "official_sums": [
+    "E:/sx_v160_work/publish/assets/SHA256SUMS.txt (33145c3a864ff70da219776788d5e580dd9f4e334b107c2dc0038fa7ec3dfa33; the v1.6.0 release bundle SHA256SUMS)"
+   ]
+  }
+ },
+ "rule": "separate session (E:/sx_v161_work/perf/OPT_v160_v161); same harness, workloads, tiers, thresholds and LOADED rule as PERF161-REV-1; reported separately as 'v1.6.1 vs v1.6.0 (optional)'; never a G4 gate input; nothing is transferred between this session and the four-version session in either direction"
+}

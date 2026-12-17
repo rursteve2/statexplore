@@ -1,0 +1,154 @@
+{
+ "id": "PERF161-REV-1",
+ "date": "2026-12-17",
+ "decision": "OWN-160-20 / OWN-160-21 (PERF-REV-1 / PERF-REV-2), re-confirmed for v1.6.1 by OWN-161-02",
+ "basis": {
+  "PERF-REV-1": {
+   "file": "tools/perf_protocol_v160_rev1.json",
+   "sha256": "c91ce15344519855b4a5560f0de4ae4a1c638085a06f8cfece0b8f14b6039179"
+  },
+  "PERF-REV-2": {
+   "file": "tools/perf_protocol_v160_rev2.json",
+   "sha256": "40b32fcbd9f4e75cbff4bc64a938032cfe10f4cf79a307fe394fd4617a671b59"
+  },
+  "protocol": "docs/v1.6.0/binding/PERF_OFFLINE_PROTOCOL.md Part A (A1-A7) and its revisions 1 / 2"
+ },
+ "change_from_basis": "the v1.6.1 corrective candidate (label v161) takes the place of v1.6.0 (v160) in the four-version matched comparison and in the new-workload calibration / timing; every workload, fixture, tier, warm-up / repetition count, block size, seed, attempt cap, LOADED rule, flag threshold, ceiling, 2.5 h new-workload session cap and decision rule is unchanged (harness SX-BENCH-FROZEN 1.1.0 tools/sx_bench_frozen.py c9e78a78..., driver tools/perf_newwl_v160.py 2c68f9b7..., launchers perf_block.bat ff1e8a77... / perf_new_block.bat 7e2c107a...: byte-identical to the v1.6.0 build 3b4309b).",
+ "committed_before_any_candidate_measurement": true,
+ "matched": {
+  "artifacts": [
+   "v140",
+   "v150",
+   "v151",
+   "v161"
+  ],
+  "candidate": "v161",
+  "primary": "v151",
+  "warmup": 2,
+  "reps": 20,
+  "reps_per_block": 7,
+  "planned_blocks": 3,
+  "seed": 20261214,
+  "max_attempts": 30
+ },
+ "baselines_verified": {
+  "verified": "2026-12-17, SHA-256 of the bytes on disk against the official sums named per artifact (all MATCH); the harness re-verifies the zip SHA-256 and every extracted file at init and at the start of every block",
+  "v140": {
+   "portable_zip": "E:/sx_v160_work/baseline/v1.4.0/StatExplore-1.4.0-portable.zip",
+   "portable_zip_sha256": "1d997e3ead6de2cf15abac692f68740e858b806912b4c5da93de550e04e43766",
+   "kit_zip": "E:/sx_v160_work/baseline/v1.4.0/StatExplore-1.4.0-Acceptance-Kit.zip",
+   "kit_zip_sha256": "6d118e1a2ea1f9fe914450b53cb30f8dea3669866e57108025b79e9e328bbaad",
+   "official_sums": [
+    "E:/sx_v160_work/baseline/v1.4.0/SHA256SUMS.txt (91b1e73a93238f16afe8a99a4e0d74dc5e19ed9b28df42b9d6a4cb995b594fd6; v1.4.0 release SHA256SUMS)",
+    "E:/sx_v160_work/in/References/Baseline_Assets.csv (3a8cf3b602637751eee1704163a71eb0f4f73917d5591f5d5a40fa798198a374; portable only)"
+   ]
+  },
+  "v150": {
+   "portable_zip": "E:/sx_v160_work/baseline/v1.5.0/StatExplore-1.5.0-portable.zip",
+   "portable_zip_sha256": "3066a0692bee77067ae8ff0476993a8812543c0917a7c454bed4665962288458",
+   "kit_zip": "E:/sx_v160_work/baseline/v1.5.0/StatExplore-1.5.0-Acceptance-Kit.zip",
+   "kit_zip_sha256": "786fbb7f80ee0796c1c6ed3444916ffc580856a2014bcbd78fa9400baa6050fb",
+   "official_sums": [
+    "E:/sx_v160_work/baseline/v1.5.0/SHA256SUMS.txt (2302c16c4010acbaa4ee733a813aedbd5777d2228828d7428a4efed13694fc4f; v1.5.0 release SHA256SUMS)",
+    "E:/sx_v160_work/in/References/Baseline_Assets.csv (portable only)"
+   ]
+  },
+  "v151": {
+   "portable_zip": "E:/sx_v160_work/baseline/v1.5.1/StatExplore-1.5.1-portable.zip",
+   "portable_zip_sha256": "589c0f8cb8c8cb74c8a3abf753acd2e8a57a699066643cff9bc1c2b723881b0f",
+   "kit_zip": "E:/sx_v160_work/baseline/v1.5.1/StatExplore-1.5.1-Acceptance-Kit.zip",
+   "kit_zip_sha256": "4e284caccc92f2c49210e48c59a0f1bf3426225f28d9bffc9b2257fd456c20e6",
+   "official_sums": [
+    "E:/sx_v160_work/baseline/v1.5.1/SHA256SUMS.txt (15fc394796cfee6111abb3683056c016b6d28f15342cf25a9e798fe4e2e50356; v1.5.1 release SHA256SUMS)",
+    "E:/sx_v160_work/in/References/Baseline_Assets.csv (portable + kit)"
+   ]
+  }
+ },
+ "candidate_artifact": {
+  "label": "v161",
+  "portable_zip": "@@BUILD: <inputs>/StatExplore-1.6.1-portable.zip",
+  "portable_zip_sha256": "@@BUILD: candidate_SHA256SUMS.txt of the frozen v1.6.1 build",
+  "kit_zip": "@@BUILD: <inputs>/StatExplore-1.6.1-Acceptance-Kit.zip",
+  "kit_zip_sha256": "@@BUILD"
+ },
+ "new_workloads": {
+  "unchanged_from": "PERF-REV-2",
+  "timed": {
+   "ids": [
+    "LM-W02",
+    "MI-W11",
+    "ME-W01",
+    "PW-W01"
+   ],
+   "calibration": {
+    "warmup": 2,
+    "reps": 5
+   },
+   "timing": {
+    "warmup": 2,
+    "reps": 5
+   },
+   "sessions": [
+    "calibration A",
+    "timing A"
+   ],
+   "artifact": "the frozen v1.6.1 candidate (tier B)"
+  },
+  "smoke_only": {
+   "ids": [
+    "SC-W01",
+    "SC-W02",
+    "RE-W01",
+    "RE-W02",
+    "AG-W01",
+    "FA-W01",
+    "FA-W02",
+    "LM-W01",
+    "LM-W03",
+    "ED-W01",
+    "AM-W01",
+    "MI-W01",
+    "MI-W02",
+    "MI-W03",
+    "MI-W04",
+    "MI-W05",
+    "MI-W06",
+    "MI-W07",
+    "MI-W08",
+    "MI-W09",
+    "MI-W10",
+    "TE-W01",
+    "TE-W02",
+    "TE-W03"
+   ],
+   "mode": "session --mode smoke --full-params",
+   "claim": "functional completion only; no timing, budget or performance claim"
+  },
+  "driver_note": "perf_newwl_v160.py keeps its pinned A7 revision file perf_protocol_v160_rev1.json and its internal tier-B host label 'v160' (host folder host_v160); the measured artifact is identified by the StatExplore.exe SHA-256 in every record, which must equal the v1.6.1 candidate's",
+  "aud160_impact": "the v1.6.1 inspector change (AUD160-001 / -002) is reached only by SC-W02 (smoke only: no timing claim). The matched harness workloads (tiers E / K / B) do not call the inspector. Developer source measurement 2026-12-17 (best of 3, same host, not evidence): inspect() 200k clean rows 1 value 2.422 s (v1.6.0 source) -> 2.858 s (v1.6.1 source), 2 values nested 2.563 -> 3.159 s, SC-W02 full-size inspect (100k persons x 10 waves) 7.368 -> 8.832 s; same absent_cells (0)."
+ },
+ "optional_v160_baseline": {
+  "status": "OPTIONAL (owner's choice); a SEPARATE session with its own revision file tools/perf_protocol_v161_rev1_opt_v160.json; never part of the G4 gate, never combined with the four-version session, no pass or flag transferred across builds",
+  "file": "tools/perf_protocol_v161_rev1_opt_v160.json",
+  "artifacts": {
+   "v160": {
+    "portable_zip": "E:/sx_v160_work/freeze/inputs/StatExplore-1.6.0-portable.zip",
+    "portable_zip_sha256": "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647",
+    "kit_zip": "E:/sx_v160_work/freeze/inputs/StatExplore-1.6.0-Acceptance-Kit.zip",
+    "kit_zip_sha256": "9aa72e7a559eec840ed4b30f4964017f1b5145b0e606ce7f1933d28255148e5c",
+    "official_sums": [
+     "E:/sx_v160_work/publish/assets/SHA256SUMS.txt (33145c3a864ff70da219776788d5e580dd9f4e334b107c2dc0038fa7ec3dfa33; the v1.6.0 release bundle SHA256SUMS)"
+    ]
+   }
+  },
+  "alternative": "the v1.6.0 four-version session E:/sx_v160_work/perf/G4_v160 (initialised 2026-12-16 under PERF-REV-1, no block run) can be run unchanged for v1.6.0's own G4 result (3 blocks, ~6.6 h); reported as v1.6.0 evidence only"
+ },
+ "session_plan": {
+  "B0": "init (developer, no timing): session E:/sx_v161_work/perf/G4_v161, 4 artifacts, --reps-per-block 7, --protocol-revision perf_protocol_v161_rev1.json",
+  "B1-B3": "matched four-version blocks, ~2.3 h each (7 / 7 / 6 repetitions + 8 warm-ups), one idle window each; B4 (~50 min) only after a LOADED / killed repetition",
+  "B4-B5": "new-only workloads LM-W02, MI-W11, ME-W01, PW-W01: calibration A (~1.9 h) then timing A (~1.9 h, budgets from calibration A)",
+  "O1-O2": "OPTIONAL v1.6.0 vs v1.6.1 matched session (2 artifacts, 10 repetitions per block, ~1.5 h each)",
+  "total": "required ~10.5 h in 5 owner windows (as OWN-160-21); optional +~3 h in 2 windows"
+ },
+ "gate_rule": "G4 performance stays PENDING_OWNER until the owner's runs of B1-B5 exist and compare-session is reviewed; a flag needs a root cause and an owner disposition, thresholds never change"
+}
