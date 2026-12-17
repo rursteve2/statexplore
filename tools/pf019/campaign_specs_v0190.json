@@ -1,0 +1,3107 @@
+{
+ "schema": "sx-pf019-campaign-specs/1",
+ "library": "0.19.0",
+ "placeholders": {
+  "dir": "sandbox copy of the campaign folder",
+  "fixtures": "sandbox tests/fixtures",
+  "out": "sandbox output folder",
+  "oracle_lib": "pinned oracle R library",
+  "app_lib": "pinned application R library (r/library)",
+  "app_lib2": "pinned v1.6.0 additions library (r/library_v160)"
+ },
+ "campaigns": {
+  "PF105_scale_scoring": {
+   "pf": "PF105",
+   "title": "Scale scoring and lineage",
+   "path": "tests/fixtures/v160/PF105_scale_scoring",
+   "tolerance": {
+    "declared": true,
+    "text": "CF |a-o| <= 1e-10*max(1,|o|) (scores); EXACT for counts / ids / reasons / flags / digests",
+    "source": "contract.json `tiers` + README.md L25-26 (CONTRACTS 0.1)",
+    "rules": [
+     {
+      "rel_max1": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "gen_pf105",
+     "lang": "python",
+     "kind": "generator",
+     "script": "gen_pf105.py",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/data.csv",
+       "committed": "data.csv"
+      },
+      {
+       "produced": "{dir}/ordinal.csv",
+       "committed": "ordinal.csv"
+      },
+      {
+       "produced": "{dir}/definitions.json",
+       "committed": "definitions.json"
+      },
+      {
+       "produced": "{dir}/adverse_names.json",
+       "committed": "adverse_names.json"
+      }
+     ]
+    },
+    {
+     "id": "oracle_pf105",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "oracle_pf105.py",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected_scores.csv",
+       "committed": "expected_scores.csv"
+      },
+      {
+       "produced": "{dir}/expected_reverse.csv",
+       "committed": "expected_reverse.csv"
+      },
+      {
+       "produced": "{dir}/expected_flags.json",
+       "committed": "expected_flags.json"
+      },
+      {
+       "produced": "{dir}/expected_digests.json",
+       "committed": "expected_digests.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF105_scale_scoring/"
+   }
+  },
+  "PF106_longitudinal": {
+   "pf": "PF106",
+   "title": "Longitudinal reshape and inspector",
+   "path": "tests/fixtures/v160/PF106_longitudinal",
+   "tolerance": {
+    "declared": true,
+    "text": "CF |a-o| <= 1e-10*max(1,|o|) (centred values); EXACT for keys / counts / cells",
+    "source": "contract.json `tiers` + README.md L18",
+    "rules": [
+     {
+      "rel_max1": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "gen_pf106",
+     "lang": "python",
+     "kind": "generator",
+     "script": "gen_pf106.py",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/long.csv",
+       "committed": "long.csv"
+      },
+      {
+       "produced": "{dir}/long_dups.csv",
+       "committed": "long_dups.csv"
+      },
+      {
+       "produced": "{dir}/crossed.csv",
+       "committed": "crossed.csv"
+      }
+     ]
+    },
+    {
+     "id": "oracle_pf106",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "oracle_pf106.py",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected_wide.csv",
+       "committed": "expected_wide.csv"
+      },
+      {
+       "produced": "{dir}/expected_center.csv",
+       "committed": "expected_center.csv"
+      },
+      {
+       "produced": "{dir}/expected_inspect.json",
+       "committed": "expected_inspect.json"
+      },
+      {
+       "produced": "{dir}/expected_absent.json",
+       "committed": "expected_absent.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF106_longitudinal/"
+   }
+  },
+  "PF107_reliability": {
+   "pf": "PF107",
+   "title": "Alpha, KR, split/item, intervals",
+   "path": "tests/fixtures/v160/PF107_reliability",
+   "tolerance": {
+    "declared": false,
+    "note": "The folder has no README / contract; no tolerance is declared in it."
+   },
+   "steps": [
+    {
+     "id": "generate",
+     "lang": "python",
+     "kind": "generator+oracle",
+     "script": "generate.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "*.csv",
+       "expected.json"
+      ]
+     }
+    },
+    {
+     "id": "reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_r.json",
+       "committed": "reference_r.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [
+    {
+     "script": "mc_calibration.R",
+     "status": "NOT_REFERENCE (application calibration)",
+     "estimate": "alpha R = 2000 x B = 2000 BCa + omega R = 500 x B = 1000 (~4 s per dataset) + cluster R = 1000 x B = 1000: several hours",
+     "evidence": "runs the application's own helper code (analysis/reliability_r.py REL_R); results in docs/v1.6.0/WS_REL_NOTES.md (calibration section); not a reference script"
+    }
+   ],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF107_reliability/"
+   }
+  },
+  "PF108_omega_ordinal": {
+   "pf": "PF108",
+   "title": "Omega and ordinal reliability",
+   "path": "tests/fixtures/v160/PF108_omega_ordinal",
+   "tolerance": {
+    "declared": false,
+    "note": "The folder has no README / contract; no tolerance is declared in it."
+   },
+   "steps": [
+    {
+     "id": "generate",
+     "lang": "python",
+     "kind": "generator+oracle",
+     "script": "generate.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "*.csv",
+       "expected.json"
+      ],
+      "exclude": [
+       "ord5b.csv"
+      ]
+     }
+    },
+    {
+     "id": "generate_add1",
+     "lang": "python",
+     "kind": "generator+oracle",
+     "script": "generate_add1.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/ord5b.csv",
+       "committed": "ord5b.csv"
+      },
+      {
+       "produced": "{dir}/expected_add1.json",
+       "committed": "expected_add1.json"
+      }
+     ]
+    },
+    {
+     "id": "reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_r.json",
+       "committed": "reference_r.json"
+      }
+     ]
+    },
+    {
+     "id": "reference_add1",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference_add1.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_add1_r.json",
+       "committed": "reference_add1_r.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF108_omega_ordinal/"
+   }
+  },
+  "PF109_agreement": {
+   "pf": "PF109",
+   "title": "Rater agreement",
+   "path": "tests/fixtures/v160/PF109_agreement",
+   "tolerance": {
+    "declared": true,
+    "text": "CF (closed forms) |a-o| <= 1e-10*max(1,|o|); EXACT for counts",
+    "source": "README.md L22 (CONTRACTS.md 0.1)",
+    "rules": [
+     {
+      "rel_max1": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "generate",
+     "lang": "python",
+     "kind": "generator+oracle",
+     "script": "generate.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "*.csv"
+      ],
+      "exclude": [
+       "expected_native.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}",
+      "{oracle_lib}",
+      "{app_lib}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected_native.csv",
+       "committed": "expected_native.csv"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF109_agreement/"
+   }
+  },
+  "PF110_icc_ba": {
+   "pf": "PF110",
+   "title": "ICC, BA, CCC, SEM/MDC",
+   "path": "tests/fixtures/v160/PF110_icc_ba",
+   "tolerance": {
+    "declared": true,
+    "text": "CF closed forms |a-o| <= 1e-10*max(1,|o|); SF rel 1e-7; PAR / OBJ for REML (tightest applied)",
+    "source": "README.md L23-24 (CONTRACTS.md 0.1)",
+    "rules": [
+     {
+      "rel_max1": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "generate",
+     "lang": "python",
+     "kind": "generator+oracle",
+     "script": "generate.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "*.csv"
+      ],
+      "exclude": [
+       "expected_native.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}",
+      "{oracle_lib}",
+      "{app_lib}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected_native.csv",
+       "committed": "expected_native.csv"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [
+    {
+     "script": "mc/mc_closed.py, mc/mc_mover.py, mc/mc_pilot.py",
+     "status": "NOT_REFERENCE (application calibration)",
+     "estimate": "R = 2000 per check (MC-A05 / A06 / A07 / A08)",
+     "evidence": "import statexplore.analysis.agreement_r (production helper library); committed results mc/mc_closed_results.csv, mc/full_a06.csv, full_a08*.csv, logs; PROTOCOL.md"
+    }
+   ],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF110_icc_ba/"
+   }
+  },
+  "PF111_factor_matrices": {
+   "pf": "PF111",
+   "title": "Matrices, PCA, extraction/KMO",
+   "path": "tests/fixtures/v160/PF111_factor_matrices",
+   "tolerance": {
+    "declared": true,
+    "text": "CF |a-o| <= 1e-10*max(1,|o|) (tightest of CF / PAR / OBJ / ROT)",
+    "source": "contract.json `tolerances` (CONTRACTS 0.1)",
+    "rules": [
+     {
+      "rel_max1": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "generate",
+     "lang": "python",
+     "kind": "generator",
+     "script": "generate.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "*.csv",
+       "generating_truth.json"
+      ]
+     }
+    },
+    {
+     "id": "expected",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "expected.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected.json",
+       "committed": "expected.json"
+      }
+     ]
+    },
+    {
+     "id": "reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference.R",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_r.json",
+       "committed": "reference_r.json"
+      }
+     ],
+     "substitute": [
+      [
+       "\"E:/sx_v16_efa/tests/fixtures/v160/PF111_factor_matrices\"",
+       "\"{dir}\""
+      ]
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF111_factor_matrices/"
+   }
+  },
+  "PF112_factor_rotation": {
+   "pf": "PF112",
+   "title": "Rotation, retention, scores/stability",
+   "path": "tests/fixtures/v160/PF112_factor_rotation",
+   "tolerance": {
+    "declared": true,
+    "text": "CF |a-o| <= 1e-10*max(1,|o|) (tightest of CF / PAR / OBJ / ROT)",
+    "source": "contract.json `tolerances` (CONTRACTS 0.1)",
+    "rules": [
+     {
+      "rel_max1": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference.R",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_r.json",
+       "committed": "reference_r.json"
+      },
+      {
+       "produced": "{dir}/pa_draws_tiny5_permutation.csv",
+       "committed": "pa_draws_tiny5_permutation.csv"
+      },
+      {
+       "produced": "{dir}/pa_draws_tiny5_normal.csv",
+       "committed": "pa_draws_tiny5_normal.csv"
+      }
+     ],
+     "substitute": [
+      [
+       "\"E:/sx_v16_efa/tests/fixtures/v160/PF112_factor_rotation\"",
+       "\"{dir}\""
+      ],
+      [
+       "\"E:/sx_v16_efa/tests/fixtures/v160/PF111_factor_matrices\"",
+       "\"{fixtures}/v160/PF111_factor_matrices\""
+      ]
+     ]
+    },
+    {
+     "id": "expected",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "expected.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected.json",
+       "committed": "expected.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [
+    {
+     "script": "mc/mc_run.py + mc/mc_recovery.R",
+     "status": "NOT_REFERENCE (application calibration)",
+     "estimate": "R = 500 replicates (minutes)",
+     "evidence": "sources fa_helpers.R exported from the application (sx_fa_*); committed mc/results.json, results_attempt1_invalid.json, investigation_n2000.json, PROTOCOL.md"
+    },
+    {
+     "script": "mc/truth.py",
+     "status": "NOT_REFERENCE (population truth of the app calibration)",
+     "evidence": "mc/truth.json (input of the application calibration)"
+    }
+   ],
+   "notes": [
+    "expected.py reads the regenerated parallel-analysis draws: in the sandbox it runs on the COMMITTED draws (its own step), independently of the reference step's regenerated copy."
+   ],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF112_factor_rotation/"
+   }
+  },
+  "PF113_struct_lmm": {
+   "pf": "PF113",
+   "title": "Crossed and multi-slope LMM",
+   "path": "tests/fixtures/v160/PF113_struct_lmm",
+   "tolerance": {
+    "declared": true,
+    "text": "OBJ rel 1e-9; PAR fixed abs 1e-4*max(1,|o|); EXACT counts / ids (tightest applied at each value)",
+    "source": "README.md L19-21 (CONTRACTS.md 0.1)",
+    "rules": [
+     {
+      "rel": 1e-09
+     },
+     {
+      "rel_max1": 0.0001
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "generate",
+     "lang": "python",
+     "kind": "generator",
+     "script": "generate.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "*.csv"
+      ],
+      "exclude": [
+       "boundary.csv"
+      ]
+     }
+    },
+    {
+     "id": "expected",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "expected.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected.json",
+       "committed": "expected.json"
+      }
+     ]
+    },
+    {
+     "id": "addendum_boundary",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "addendum_boundary.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/boundary.csv",
+       "committed": "boundary.csv"
+      },
+      {
+       "produced": "{dir}/expected_boundary.json",
+       "committed": "expected_boundary.json"
+      }
+     ]
+    },
+    {
+     "id": "reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference.R",
+     "args": [
+      "{dir}",
+      "{dir}/reference_r.json"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_r.json",
+       "committed": "reference_r.json"
+      }
+     ]
+    },
+    {
+     "id": "calibration_chibar",
+     "lang": "R",
+     "kind": "reference MC (native lme4)",
+     "script": "calibration_chibar.R",
+     "args": [
+      "{dir}/calibration_chibar.json"
+     ],
+     "timeout_min": 90,
+     "outputs": [
+      {
+       "produced": "{dir}/calibration_chibar.json",
+       "committed": "calibration_chibar.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF113_struct_lmm/"
+   }
+  },
+  "PF114_glmm": {
+   "pf": "PF114",
+   "title": "GLMM expansion and diagnostics",
+   "path": "tests/fixtures/v160/PF114_glmm",
+   "tolerance": {
+    "declared": true,
+    "text": "QUAD log-lik abs 1e-5; Laplace abs 1e-6 (tightest applied)",
+    "source": "README.md L25-26 (CONTRACTS.md 0.1)",
+    "rules": [
+     {
+      "abs": 1e-06
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "generate",
+     "lang": "python",
+     "kind": "generator",
+     "script": "generate.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "*.csv"
+      ]
+     }
+    },
+    {
+     "id": "expected",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "expected.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected.json",
+       "committed": "expected.json"
+      }
+     ]
+    },
+    {
+     "id": "reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference.R",
+     "args": [
+      "{dir}",
+      "{dir}/reference_r.json",
+      "{oracle_lib}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_r.json",
+       "committed": "reference_r.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF114_glmm/"
+   }
+  },
+  "PF115_within_growth": {
+   "pf": "PF115",
+   "title": "Within-between and growth",
+   "path": "tests/fixtures/v160/PF115_within_growth",
+   "tolerance": {
+    "declared": true,
+    "text": "OBJ rel 1e-9; PAR estimate abs 1e-4*max(1,|o|), SE / df rel 1e-3 (tightest applied)",
+    "source": "README.md L21-23 (CONTRACTS.md 0.1)",
+    "rules": [
+     {
+      "rel": 1e-09
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "generate",
+     "lang": "python",
+     "kind": "generator",
+     "script": "generate.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/growth.csv",
+       "committed": "growth.csv"
+      },
+      {
+       "produced": "{dir}/growth_dup.csv",
+       "committed": "growth_dup.csv"
+      },
+      {
+       "produced": "{dir}/wb.csv",
+       "committed": "wb.csv"
+      }
+     ]
+    },
+    {
+     "id": "expected",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "expected.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected_oracle.json",
+       "committed": "expected_oracle.json"
+      }
+     ]
+    },
+    {
+     "id": "reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_r.json",
+       "committed": "reference_r.json"
+      }
+     ]
+    },
+    {
+     "id": "reference_addendum",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference_addendum.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_r_addendum.json",
+       "committed": "reference_r_addendum.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF115_within_growth/"
+   }
+  },
+  "PF116_covariance": {
+   "pf": "PF116",
+   "title": "Covariance and comparisons",
+   "path": "tests/fixtures/v160/PF116_covariance",
+   "tolerance": {
+    "declared": true,
+    "text": "PAR fixed abs 1e-4*max(1,|o|), SD abs 1e-3, SE rel 1e-3; logLik abs 1e-5 (tightest applied at each value)",
+    "source": "README.md L21-23",
+    "rules": [
+     {
+      "rel_max1": 0.0001
+     },
+     {
+      "rel": 0.001
+     },
+     {
+      "abs": 1e-05
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "generate",
+     "lang": "python",
+     "kind": "generator",
+     "script": "generate.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "*.csv"
+      ]
+     }
+    },
+    {
+     "id": "expected",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "expected.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected_oracle.json",
+       "committed": "expected_oracle.json"
+      }
+     ]
+    },
+    {
+     "id": "expected_addendum",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "expected_addendum.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected_oracle_addendum.json",
+       "committed": "expected_oracle_addendum.json"
+      }
+     ]
+    },
+    {
+     "id": "expected_addendum2",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "expected_addendum2.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected_oracle_addendum2.json",
+       "committed": "expected_oracle_addendum2.json"
+      }
+     ]
+    },
+    {
+     "id": "reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_r.json",
+       "committed": "reference_r.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF116_covariance/"
+   }
+  },
+  "PF117_mlmed": {
+   "pf": "PF117",
+   "title": "Mediation/moderation",
+   "path": "tests/fixtures/v160/PF117_mlmed",
+   "tolerance": {
+    "declared": true,
+    "text": "CF |a-o| <= 1e-10*max(1,|o|) (tightest applied)",
+    "source": "README.md L26-38 (CONTRACTS.md 0.1 tiers; CF named for the 2-2-1 cluster-level OLS; rel 2e-2 for Var(sigma_ab))",
+    "rules": [
+     {
+      "rel_max1": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "generate",
+     "lang": "python",
+     "kind": "generator",
+     "script": "generate.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "*.csv"
+      ]
+     }
+    },
+    {
+     "id": "expected",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "expected.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected.json",
+       "committed": "expected.json"
+      }
+     ]
+    },
+    {
+     "id": "expected_addendum",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "expected_addendum.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected_addendum.json",
+       "committed": "expected_addendum.json"
+      }
+     ]
+    },
+    {
+     "id": "reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_r.json",
+       "committed": "reference_r.json"
+      }
+     ]
+    },
+    {
+     "id": "reference_addendum",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference_addendum.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_addendum_r.json",
+       "committed": "reference_addendum_r.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [
+    {
+     "script": "calibrate.py",
+     "status": "NOT_REFERENCE (application calibration)",
+     "estimate": "per calibration_plan.json (MC of the application's ML-MED R code)",
+     "evidence": "imports the application source (src/statexplore); committed calibration_plan.json (predeclared) and calibration_results.json"
+    }
+   ],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF117_mlmed/"
+   }
+  },
+  "PF118_pred_vpc": {
+   "pf": "PF118",
+   "title": "Prediction, VPC and influence",
+   "path": "tests/fixtures/v160/PF118_pred_vpc",
+   "tolerance": {
+    "declared": false,
+    "note": "README.md L7 tiers apply to app comparisons."
+   },
+   "steps": [],
+   "deferred": [],
+   "not_reference": [
+    {
+     "script": "pred_oracle.py",
+     "status": "NO_REFERENCE_SCRIPT (oracle module, no committed output)",
+     "evidence": "functions evaluated inside tests/test_v160_mixed_pred.py; no expected values are committed in the folder (GAP: expected) - see PF019_ALTERNATIVE_EVIDENCE_REQUEST.md"
+    }
+   ],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF118_pred_vpc/"
+   }
+  },
+  "PF119_refit_power": {
+   "pf": "PF119",
+   "title": "Model-refit power",
+   "path": "tests/fixtures/v160/PF119_refit_power",
+   "tolerance": {
+    "declared": true,
+    "text": "dataset identity EXACT; known covariance CF |a-o| <= 1e-10*max(1,|o|) (tightest applied)",
+    "source": "README.md L13-20 (CONTRACTS.md 0.1 MC tier, section 7)",
+    "rules": [
+     {
+      "rel_max1": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "native_bin_alt",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "bin_alt"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_bin_alt.csv",
+       "data_bin_alt_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_bin_null",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "bin_null"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_bin_null.csv",
+       "data_bin_null_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_crossed_alt",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "crossed_alt"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_crossed_alt.csv",
+       "data_crossed_alt_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_gee_bin_alt",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "gee_bin_alt"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_gee_bin_alt.csv",
+       "data_gee_bin_alt_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_gee_bin_null",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "gee_bin_null"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_gee_bin_null.csv",
+       "data_gee_bin_null_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_nb2_alt",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "nb2_alt"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_nb2_alt.csv",
+       "data_nb2_alt_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_nested3_alt",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "nested3_alt"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_nested3_alt.csv",
+       "data_nested3_alt_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_ordinal_alt",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "ordinal_alt"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_ordinal_alt.csv",
+       "data_ordinal_alt_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_pois_offset_alt",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "pois_offset_alt"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_pois_offset_alt.csv",
+       "data_pois_offset_alt_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_pois_offset_null",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "pois_offset_null"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_pois_offset_null.csv",
+       "data_pois_offset_null_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_ri_alt",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "ri_alt"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_ri_alt.csv",
+       "data_ri_alt_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_ri_kr_alt",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "ri_kr_alt"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_ri_kr_alt.csv",
+       "data_ri_kr_alt_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_ri_null",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "ri_null"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_ri_null.csv",
+       "data_ri_null_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_rs_alt",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "rs_alt"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_rs_alt.csv",
+       "data_rs_alt_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_rs_irregular_mar",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "rs_irregular_mar"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_rs_irregular_mar.csv",
+       "data_rs_irregular_mar_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_rs_null",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "rs_null"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_rs_null.csv",
+       "data_rs_null_rep*.csv"
+      ]
+     }
+    },
+    {
+     "id": "native_tiny_failures",
+     "lang": "R",
+     "kind": "reference (native refit)",
+     "script": "native_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "tiny_failures"
+     ],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "native_tiny_failures.csv",
+       "data_tiny_failures_rep*.csv"
+      ]
+     }
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [
+    "One step per scenario (`Rscript native_reference.R designs.json <dir> <scenario>`, README table)."
+   ],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF119_refit_power/"
+   }
+  },
+  "PF120_planning": {
+   "pf": "PF120",
+   "title": "Reliability/EFA/GLMM planning",
+   "path": "tests/fixtures/v160/PF120_planning",
+   "tolerance": {
+    "declared": true,
+    "text": "EXACT n; SF rel 1e-7; PAR-like abs 1e-4 (tightest applied)",
+    "source": "README.md L13-17 (CONTRACTS.md 0.1 / 7)",
+    "rules": [
+     {
+      "rel": 1e-07
+     },
+     {
+      "abs": 0.0001
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "p04_reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "p04_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}/expected_p04.json"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected_p04.json",
+       "committed": "expected_p04.json"
+      }
+     ]
+    },
+    {
+     "id": "factor_ordinal1",
+     "lang": "R",
+     "kind": "reference (native replicates)",
+     "script": "factor_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "ordinal1"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/native_factor_ordinal1.csv",
+       "committed": "native_factor_ordinal1.csv"
+      }
+     ]
+    },
+    {
+     "id": "factor_strong2",
+     "lang": "R",
+     "kind": "reference (native replicates)",
+     "script": "factor_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "strong2"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/native_factor_strong2.csv",
+       "committed": "native_factor_strong2.csv"
+      }
+     ]
+    },
+    {
+     "id": "factor_weak2",
+     "lang": "R",
+     "kind": "reference (native replicates)",
+     "script": "factor_reference.R",
+     "args": [
+      "{dir}/designs.json",
+      "{dir}",
+      "weak2"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/native_factor_weak2.csv",
+       "committed": "native_factor_weak2.csv"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF120_planning/"
+   }
+  },
+  "PF122_mixed_pool": {
+   "pf": "PF122",
+   "title": "Design-aware MI calibration (pooled mixed)",
+   "path": "tests/fixtures/v160/PF122_mixed_pool",
+   "tolerance": {
+    "declared": true,
+    "text": "CF |a-o| <= 1e-10*max(1,|o|)",
+    "source": "README.md L6",
+    "rules": [
+     {
+      "rel_max1": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "oracle",
+     "lang": "R",
+     "kind": "oracle",
+     "script": "oracle.R",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected.csv",
+       "committed": "expected.csv"
+      }
+     ]
+    },
+    {
+     "id": "generate",
+     "lang": "R",
+     "kind": "generator",
+     "script": "generate.R",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/PF122_data.csv",
+       "committed": "PF122_data.csv"
+      },
+      {
+       "produced": "{dir}/PF122_completions.csv",
+       "committed": "PF122_completions.csv"
+      }
+     ],
+     "oracle_first": false
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [
+    "generate.R is a native mice replay of the FROZEN completions (seeded); oracle.R reads the committed completions (each step in its own sandbox)."
+   ],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF122_mixed_pool/"
+   }
+  },
+  "PF122_survey_mi": {
+   "pf": "PF122",
+   "title": "Design-aware MI calibration (survey)",
+   "path": "tests/fixtures/v160/PF122_survey_mi",
+   "tolerance": {
+    "declared": true,
+    "text": "Tier CF",
+    "source": "README.md L6",
+    "rules": [
+     {
+      "rel_max1": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "oracle",
+     "lang": "R",
+     "kind": "oracle",
+     "script": "oracle.R",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected.csv",
+       "committed": "expected.csv"
+      }
+     ]
+    },
+    {
+     "id": "generate",
+     "lang": "R",
+     "kind": "generator",
+     "script": "generate.R",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/survey_data.csv",
+       "committed": "survey_data.csv"
+      },
+      {
+       "produced": "{dir}/survey_completions.csv",
+       "committed": "survey_completions.csv"
+      }
+     ],
+     "oracle_first": false
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [
+    "generate.R is a native mice replay of the FROZEN completions (seeded); oracle.R reads the committed completions (each step in its own sandbox)."
+   ],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF122_survey_mi/"
+   }
+  },
+  "PF123_mi_bounded": {
+   "pf": "PF123",
+   "title": "Psychometric/advanced pooling (bounded)",
+   "path": "tests/fixtures/v160/PF123_mi_bounded",
+   "tolerance": {
+    "declared": true,
+    "text": "Tier CF",
+    "source": "README.md L6",
+    "rules": [
+     {
+      "rel_max1": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "oracle",
+     "lang": "R",
+     "kind": "oracle",
+     "script": "oracle.R",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected.csv",
+       "committed": "expected.csv"
+      }
+     ]
+    },
+    {
+     "id": "generate",
+     "lang": "R",
+     "kind": "generator",
+     "script": "generate.R",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/items_data.csv",
+       "committed": "items_data.csv"
+      },
+      {
+       "produced": "{dir}/items_completions.csv",
+       "committed": "items_completions.csv"
+      },
+      {
+       "produced": "{dir}/cluster_data.csv",
+       "committed": "cluster_data.csv"
+      },
+      {
+       "produced": "{dir}/cluster_completions.csv",
+       "committed": "cluster_completions.csv"
+      },
+      {
+       "produced": "{dir}/cluster2_data.csv",
+       "committed": "cluster2_data.csv"
+      },
+      {
+       "produced": "{dir}/cluster2_completions.csv",
+       "committed": "cluster2_completions.csv"
+      }
+     ],
+     "oracle_first": false
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [
+    "generate.R is a native mice replay of the FROZEN completions (seeded); oracle.R reads the committed completions (each step in its own sandbox)."
+   ],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF123_mi_bounded/"
+   }
+  },
+  "PF123_mi_efa": {
+   "pf": "PF123",
+   "title": "Psychometric/advanced pooling (EFA)",
+   "path": "tests/fixtures/v160/PF123_mi_efa",
+   "tolerance": {
+    "declared": true,
+    "text": "ROT abs 1e-4; BOOTFIX rel 1e-6 (tightest applied)",
+    "source": "README.md L6",
+    "rules": [
+     {
+      "abs": 0.0001
+     },
+     {
+      "rel": 1e-06
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "oracle",
+     "lang": "R",
+     "kind": "oracle",
+     "script": "oracle.R",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected.csv",
+       "committed": "expected.csv"
+      }
+     ]
+    },
+    {
+     "id": "generate",
+     "lang": "R",
+     "kind": "generator",
+     "script": "generate.R",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/efa_data.csv",
+       "committed": "efa_data.csv"
+      },
+      {
+       "produced": "{dir}/efa_completions.csv",
+       "committed": "efa_completions.csv"
+      },
+      {
+       "produced": "{dir}/efa2_data.csv",
+       "committed": "efa2_data.csv"
+      },
+      {
+       "produced": "{dir}/efa2_completions.csv",
+       "committed": "efa2_completions.csv"
+      }
+     ],
+     "oracle_first": false
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [
+    "generate.R is a native mice replay of the FROZEN completions (seeded); oracle.R reads the committed completions (each step in its own sandbox)."
+   ],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF123_mi_efa/"
+   }
+  },
+  "PF124_mi_contrasts": {
+   "pf": "PF124",
+   "title": "Custom MI contrasts and sensitivity",
+   "path": "tests/fixtures/v160/PF124_mi_contrasts",
+   "tolerance": {
+    "declared": true,
+    "text": "CF |a-o| <= 1e-10*max(1,|o|)",
+    "source": "README.md L8-9 (CONTRACTS.md 0.1)",
+    "rules": [
+     {
+      "rel_max1": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "oracle",
+     "lang": "R",
+     "kind": "oracle",
+     "script": "oracle.R",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected.csv",
+       "committed": "expected.csv"
+      }
+     ]
+    },
+    {
+     "id": "generate",
+     "lang": "R",
+     "kind": "generator",
+     "script": "generate.R",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/PF124_data.csv",
+       "committed": "PF124_data.csv"
+      },
+      {
+       "produced": "{dir}/PF124_completions.csv",
+       "committed": "PF124_completions.csv"
+      }
+     ],
+     "oracle_first": false
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [
+    "generate.R is a native mice replay of the FROZEN completions (seeded); oracle.R reads the committed completions (each step in its own sandbox)."
+   ],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF124_mi_contrasts/"
+   }
+  },
+  "PF123_mi_calibration": {
+   "pf": "PF123",
+   "title": "MI calibration C1-C5 (native)",
+   "path": "tests/fixtures/v160/PF123_mi_calibration",
+   "tolerance": {
+    "declared": false,
+    "note": "PREDECLARED.md declares MC bands (bias / coverage vs truth), not a tolerance for re-execution; compared exactly (CONTRACTS.md 0.1 REPLAY: equality)."
+   },
+   "steps": [
+    {
+     "id": "summarize",
+     "lang": "R",
+     "kind": "reference (summary of the archived raw replicates)",
+     "script": "scripts/summarize.R",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{out}/summary.json",
+       "committed": "summary.json"
+      }
+     ],
+     "substitute": [
+      [
+       "source(\"E:/sx_v160_work/mi/calib/common.R\")",
+       "source(\"{dir}/scripts/common.R\")"
+      ]
+     ],
+     "aux_substitute": {
+      "scripts/common.R": [
+       [
+        "CALIB_DIR <- \"E:/sx_v160_work/mi/calib\"",
+        "CALIB_DIR <- \"{out}\""
+       ],
+       [
+        "RAW_DIR <- file.path(CALIB_DIR, \"raw\")",
+        "RAW_DIR <- \"E:/sx_v160_work/mi/calib/raw\""
+       ]
+      ]
+     },
+     "oracle_first": false
+    },
+    {
+     "id": "diagnostics",
+     "lang": "R",
+     "kind": "reference (post hoc diagnostics; reads the archived raw replicates)",
+     "script": "scripts/diagnostics.R",
+     "args": [],
+     "timeout_min": 90,
+     "outputs": [
+      {
+       "produced": "{out}/diagnostics.json",
+       "committed": "diagnostics.json"
+      }
+     ],
+     "substitute": [
+      [
+       "source(\"E:/sx_v160_work/mi/calib/common.R\")",
+       "source(\"{dir}/scripts/common.R\")"
+      ]
+     ],
+     "aux_substitute": {
+      "scripts/common.R": [
+       [
+        "CALIB_DIR <- \"E:/sx_v160_work/mi/calib\"",
+        "CALIB_DIR <- \"{out}\""
+       ],
+       [
+        "RAW_DIR <- file.path(CALIB_DIR, \"raw\")",
+        "RAW_DIR <- \"E:/sx_v160_work/mi/calib/raw\""
+       ]
+      ]
+     },
+     "oracle_first": false
+    },
+    {
+     "id": "c1_TAIL",
+     "lang": "R",
+     "kind": "reference MC cell (native mice; est. 10 min)",
+     "script": "scripts/c1_pmm.R",
+     "args": [
+      "TAIL",
+      "1",
+      "500",
+      "main"
+     ],
+     "timeout_min": 90,
+     "outputs": [
+      {
+       "produced": "{out}/raw/c1_TAIL_main.csv",
+       "committed": "raw/c1_TAIL (archived pilot + main replicates)",
+       "committed_external": [
+        "E:/sx_v160_work/mi/calib/raw/c1_TAIL_main.csv",
+        "E:/sx_v160_work/mi/calib/raw/c1_TAIL_pilot.csv"
+       ],
+       "csv_key": [
+        "cell",
+        "method",
+        "r",
+        "estimand"
+       ],
+       "ignore_columns": [
+        "secs"
+       ]
+      }
+     ],
+     "substitute": [
+      [
+       "source(\"E:/sx_v160_work/mi/calib/common.R\")",
+       "source(\"{dir}/scripts/common.R\")"
+      ]
+     ],
+     "aux_substitute": {
+      "scripts/common.R": [
+       [
+        "CALIB_DIR <- \"E:/sx_v160_work/mi/calib\"",
+        "CALIB_DIR <- \"{out}\""
+       ]
+      ]
+     },
+     "oracle_first": false
+    },
+    {
+     "id": "c1_MCAR",
+     "lang": "R",
+     "kind": "reference MC cell (native mice; est. 10 min)",
+     "script": "scripts/c1_pmm.R",
+     "args": [
+      "MCAR",
+      "1",
+      "500",
+      "main"
+     ],
+     "timeout_min": 90,
+     "outputs": [
+      {
+       "produced": "{out}/raw/c1_MCAR_main.csv",
+       "committed": "raw/c1_MCAR (archived pilot + main replicates)",
+       "committed_external": [
+        "E:/sx_v160_work/mi/calib/raw/c1_MCAR_main.csv"
+       ],
+       "csv_key": [
+        "cell",
+        "method",
+        "r",
+        "estimand"
+       ],
+       "ignore_columns": [
+        "secs"
+       ]
+      }
+     ],
+     "substitute": [
+      [
+       "source(\"E:/sx_v160_work/mi/calib/common.R\")",
+       "source(\"{dir}/scripts/common.R\")"
+      ]
+     ],
+     "aux_substitute": {
+      "scripts/common.R": [
+       [
+        "CALIB_DIR <- \"E:/sx_v160_work/mi/calib\"",
+        "CALIB_DIR <- \"{out}\""
+       ]
+      ]
+     },
+     "oracle_first": false
+    },
+    {
+     "id": "c5_S",
+     "lang": "R",
+     "kind": "reference MC cell (native mice; est. 7 min)",
+     "script": "scripts/c5_survey.R",
+     "args": [
+      "S",
+      "1",
+      "500",
+      "main"
+     ],
+     "timeout_min": 90,
+     "outputs": [
+      {
+       "produced": "{out}/raw/c5_S_main.csv",
+       "committed": "raw/c5_S (archived pilot + main replicates)",
+       "committed_external": [
+        "E:/sx_v160_work/mi/calib/raw/c5_S_main.csv",
+        "E:/sx_v160_work/mi/calib/raw/c5_S_pilot.csv"
+       ],
+       "csv_key": [
+        "cell",
+        "method",
+        "r",
+        "estimand"
+       ],
+       "ignore_columns": [
+        "secs"
+       ]
+      }
+     ],
+     "substitute": [
+      [
+       "source(\"E:/sx_v160_work/mi/calib/common.R\")",
+       "source(\"{dir}/scripts/common.R\")"
+      ]
+     ],
+     "aux_substitute": {
+      "scripts/common.R": [
+       [
+        "CALIB_DIR <- \"E:/sx_v160_work/mi/calib\"",
+        "CALIB_DIR <- \"{out}\""
+       ]
+      ]
+     },
+     "oracle_first": false
+    },
+    {
+     "id": "c3_A1",
+     "lang": "R",
+     "kind": "reference MC cell (native mice; est. 21 min)",
+     "script": "scripts/c3_alpha_icc.R",
+     "args": [
+      "A1",
+      "1",
+      "1000",
+      "main"
+     ],
+     "timeout_min": 90,
+     "outputs": [
+      {
+       "produced": "{out}/raw/c3_A1_main.csv",
+       "committed": "raw/c3_A1 (archived pilot + main replicates)",
+       "committed_external": [
+        "E:/sx_v160_work/mi/calib/raw/c3_A1_main.csv",
+        "E:/sx_v160_work/mi/calib/raw/c3_A1_pilot.csv"
+       ],
+       "csv_key": [
+        "cell",
+        "method",
+        "r",
+        "estimand"
+       ],
+       "ignore_columns": [
+        "secs"
+       ]
+      }
+     ],
+     "substitute": [
+      [
+       "source(\"E:/sx_v160_work/mi/calib/common.R\")",
+       "source(\"{dir}/scripts/common.R\")"
+      ]
+     ],
+     "aux_substitute": {
+      "scripts/common.R": [
+       [
+        "CALIB_DIR <- \"E:/sx_v160_work/mi/calib\"",
+        "CALIB_DIR <- \"{out}\""
+       ]
+      ]
+     },
+     "oracle_first": false
+    },
+    {
+     "id": "c3_A2",
+     "lang": "R",
+     "kind": "reference MC cell (native mice; est. 18 min)",
+     "script": "scripts/c3_alpha_icc.R",
+     "args": [
+      "A2",
+      "1",
+      "1000",
+      "main"
+     ],
+     "timeout_min": 90,
+     "outputs": [
+      {
+       "produced": "{out}/raw/c3_A2_main.csv",
+       "committed": "raw/c3_A2 (archived pilot + main replicates)",
+       "committed_external": [
+        "E:/sx_v160_work/mi/calib/raw/c3_A2_main.csv"
+       ],
+       "csv_key": [
+        "cell",
+        "method",
+        "r",
+        "estimand"
+       ],
+       "ignore_columns": [
+        "secs"
+       ]
+      }
+     ],
+     "substitute": [
+      [
+       "source(\"E:/sx_v160_work/mi/calib/common.R\")",
+       "source(\"{dir}/scripts/common.R\")"
+      ]
+     ],
+     "aux_substitute": {
+      "scripts/common.R": [
+       [
+        "CALIB_DIR <- \"E:/sx_v160_work/mi/calib\"",
+        "CALIB_DIR <- \"{out}\""
+       ]
+      ]
+     },
+     "oracle_first": false
+    },
+    {
+     "id": "c4_F",
+     "lang": "R",
+     "kind": "reference MC cell (native mice; est. 28 min)",
+     "script": "scripts/c4_efa.R",
+     "args": [
+      "F",
+      "1",
+      "400",
+      "main"
+     ],
+     "timeout_min": 90,
+     "outputs": [
+      {
+       "produced": "{out}/raw/c4_F_main.csv",
+       "committed": "raw/c4_F (archived pilot + main replicates)",
+       "committed_external": [
+        "E:/sx_v160_work/mi/calib/raw/c4_F_main.csv",
+        "E:/sx_v160_work/mi/calib/raw/c4_F_pilot.csv"
+       ],
+       "csv_key": [
+        "cell",
+        "method",
+        "r",
+        "estimand"
+       ],
+       "ignore_columns": [
+        "secs"
+       ]
+      }
+     ],
+     "substitute": [
+      [
+       "source(\"E:/sx_v160_work/mi/calib/common.R\")",
+       "source(\"{dir}/scripts/common.R\")"
+      ]
+     ],
+     "aux_substitute": {
+      "scripts/common.R": [
+       [
+        "CALIB_DIR <- \"E:/sx_v160_work/mi/calib\"",
+        "CALIB_DIR <- \"{out}\""
+       ]
+      ]
+     },
+     "oracle_first": false
+    },
+    {
+     "id": "c2_A",
+     "lang": "R",
+     "kind": "reference MC cell (native mice; est. 29 min)",
+     "script": "scripts/c2_twolevel.R",
+     "args": [
+      "A",
+      "1",
+      "500",
+      "main"
+     ],
+     "timeout_min": 90,
+     "outputs": [
+      {
+       "produced": "{out}/raw/c2_A_main.csv",
+       "committed": "raw/c2_A (archived pilot + main replicates)",
+       "committed_external": [
+        "E:/sx_v160_work/mi/calib/raw/c2_A_main.csv",
+        "E:/sx_v160_work/mi/calib/raw/c2_A_pilot.csv"
+       ],
+       "csv_key": [
+        "cell",
+        "method",
+        "r",
+        "estimand"
+       ],
+       "ignore_columns": [
+        "secs"
+       ]
+      }
+     ],
+     "substitute": [
+      [
+       "source(\"E:/sx_v160_work/mi/calib/common.R\")",
+       "source(\"{dir}/scripts/common.R\")"
+      ]
+     ],
+     "aux_substitute": {
+      "scripts/common.R": [
+       [
+        "CALIB_DIR <- \"E:/sx_v160_work/mi/calib\"",
+        "CALIB_DIR <- \"{out}\""
+       ]
+      ]
+     },
+     "oracle_first": false
+    },
+    {
+     "id": "c2_C",
+     "lang": "R",
+     "kind": "reference MC cell (native mice; est. 31 min)",
+     "script": "scripts/c2_twolevel.R",
+     "args": [
+      "C",
+      "1",
+      "500",
+      "main"
+     ],
+     "timeout_min": 93,
+     "outputs": [
+      {
+       "produced": "{out}/raw/c2_C_main.csv",
+       "committed": "raw/c2_C (archived pilot + main replicates)",
+       "committed_external": [
+        "E:/sx_v160_work/mi/calib/raw/c2_C_main.csv",
+        "E:/sx_v160_work/mi/calib/raw/c2_C_pilot.csv"
+       ],
+       "csv_key": [
+        "cell",
+        "method",
+        "r",
+        "estimand"
+       ],
+       "ignore_columns": [
+        "secs"
+       ]
+      }
+     ],
+     "substitute": [
+      [
+       "source(\"E:/sx_v160_work/mi/calib/common.R\")",
+       "source(\"{dir}/scripts/common.R\")"
+      ]
+     ],
+     "aux_substitute": {
+      "scripts/common.R": [
+       [
+        "CALIB_DIR <- \"E:/sx_v160_work/mi/calib\"",
+        "CALIB_DIR <- \"{out}\""
+       ]
+      ]
+     },
+     "oracle_first": false
+    },
+    {
+     "id": "c2_B",
+     "lang": "R",
+     "kind": "reference MC cell (native mice; est. 38 min)",
+     "script": "scripts/c2_twolevel.R",
+     "args": [
+      "B",
+      "1",
+      "500",
+      "main"
+     ],
+     "timeout_min": 114,
+     "outputs": [
+      {
+       "produced": "{out}/raw/c2_B_main.csv",
+       "committed": "raw/c2_B (archived pilot + main replicates)",
+       "committed_external": [
+        "E:/sx_v160_work/mi/calib/raw/c2_B_main.csv",
+        "E:/sx_v160_work/mi/calib/raw/c2_B_pilot.csv"
+       ],
+       "csv_key": [
+        "cell",
+        "method",
+        "r",
+        "estimand"
+       ],
+       "ignore_columns": [
+        "secs"
+       ]
+      }
+     ],
+     "substitute": [
+      [
+       "source(\"E:/sx_v160_work/mi/calib/common.R\")",
+       "source(\"{dir}/scripts/common.R\")"
+      ]
+     ],
+     "aux_substitute": {
+      "scripts/common.R": [
+       [
+        "CALIB_DIR <- \"E:/sx_v160_work/mi/calib\"",
+        "CALIB_DIR <- \"{out}\""
+       ]
+      ]
+     },
+     "oracle_first": false
+    }
+   ],
+   "deferred": [
+    {
+     "script": "scripts/c2_twolevel.R cell D",
+     "status": "RERUN_DEFERRED_COST",
+     "estimate": "91.1 min (RESULTS.md)",
+     "evidence": "archived raw replicates E:/sx_v160_work/mi/calib/raw/c2_D_*.csv (outside the library; SHA-256 in PF019_ALTERNATIVE_EVIDENCE_REQUEST.md), summary.json / RESULTS.md (committed), summarize step of this rerun"
+    },
+    {
+     "script": "scripts/c3_alpha_icc.R cell I1",
+     "status": "RERUN_DEFERRED_COST",
+     "estimate": "50.6 min (RESULTS.md)",
+     "evidence": "archived raw replicates E:/sx_v160_work/mi/calib/raw/c3_I1_*.csv (outside the library; SHA-256 in PF019_ALTERNATIVE_EVIDENCE_REQUEST.md), summary.json / RESULTS.md (committed), summarize step of this rerun"
+    },
+    {
+     "script": "scripts/c3_alpha_icc.R cell I2",
+     "status": "RERUN_DEFERRED_COST",
+     "estimate": "51.0 min (RESULTS.md)",
+     "evidence": "archived raw replicates E:/sx_v160_work/mi/calib/raw/c3_I2_*.csv (outside the library; SHA-256 in PF019_ALTERNATIVE_EVIDENCE_REQUEST.md), summary.json / RESULTS.md (committed), summarize step of this rerun"
+    }
+   ],
+   "not_reference": [],
+   "notes": [
+    "The committed values of a cell rerun are the archived raw replicate CSVs of the v1.6.0 run (pilot r = 1-3 + main; outside the library, read only, SHA-256 recorded in run.json); compared keyed by (cell, method, r, estimand), first occurrence of a duplicated key kept (summarize.R's rule); the wall-clock column `secs` is not a reference value and is excluded.",
+    "The cell reruns run r = 1..R in one process (the v1.6.0 run: pilot r = 1-3, then main); every replicate sets its own seed (BASE + r).",
+    "summarize.R is re-executed on the archived raw replicates (read only) -> summary.json."
+   ],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF123_mi_calibration/"
+   }
+  },
+  "PF125_amd_group_time": {
+   "pf": "PF125",
+   "title": "Group/time AMD",
+   "path": "tests/fixtures/v160/PF125_amd_group_time",
+   "tolerance": {
+    "declared": true,
+    "text": "CF (AIC / BIC) |a-o| <= 1e-10*max(1,|o|); OBJ abs 1e-6; PAR abs 1e-4*max(1,|o|) (tightest applied)",
+    "source": "README.md L24-29 (CONTRACTS.md 0.1)",
+    "rules": [
+     {
+      "rel_max1": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "generate",
+     "lang": "python",
+     "kind": "generator",
+     "script": "generate.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/long_gauss.csv",
+       "committed": "long_gauss.csv"
+      },
+      {
+       "produced": "{dir}/long_count.csv",
+       "committed": "long_count.csv"
+      },
+      {
+       "produced": "{dir}/clustered_binary.csv",
+       "committed": "clustered_binary.csv"
+      },
+      {
+       "produced": "{dir}/clustered_ordinal.csv",
+       "committed": "clustered_ordinal.csv"
+      },
+      {
+       "produced": "{dir}/crossed.csv",
+       "committed": "crossed.csv"
+      }
+     ]
+    },
+    {
+     "id": "folds_oracle",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "tests/v160_amd_oracle.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "folds_*.csv"
+      ]
+     },
+     "script_base": "repo"
+    },
+    {
+     "id": "reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_r.json",
+       "committed": "reference_r.json"
+      }
+     ]
+    },
+    {
+     "id": "reference_addendum",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference_addendum.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_addendum_r.json",
+       "committed": "reference_addendum_r.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [
+    {
+     "script": "tests/v160_amd_calibrate.py (CALIBRATION.md)",
+     "status": "NOT_REFERENCE (application calibration)",
+     "evidence": "MC of the application's conditional routes; CALIBRATION.md (committed)"
+    }
+   ],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF125_amd_group_time/"
+   }
+  },
+  "PF126_amd_leakage": {
+   "pf": "PF126",
+   "title": "MI/AMD leakage adverse",
+   "path": "tests/fixtures/v160/PF126_amd_leakage",
+   "tolerance": {
+    "declared": true,
+    "text": "EXACT (training-artefact identity); PAR abs 1e-4 (tightest applied)",
+    "source": "README.md L16-19",
+    "rules": [
+     {
+      "abs": 0.0
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "generate",
+     "lang": "python",
+     "kind": "generator",
+     "script": "generate.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/base.csv",
+       "committed": "base.csv"
+      },
+      {
+       "produced": "{dir}/perturbed_x.csv",
+       "committed": "perturbed_x.csv"
+      },
+      {
+       "produced": "{dir}/perturbed_y.csv",
+       "committed": "perturbed_y.csv"
+      },
+      {
+       "produced": "{dir}/perturb_subjects.txt",
+       "committed": "perturb_subjects.txt"
+      }
+     ]
+    },
+    {
+     "id": "reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "reference.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/reference_r.json",
+       "committed": "reference_r.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF126_amd_leakage/"
+   }
+  },
+  "PF127_agree_teaching": {
+   "pf": "PF127",
+   "title": "Teaching (agreement examples)",
+   "path": "tests/fixtures/v160/PF127_agree_teaching",
+   "tolerance": {
+    "declared": true,
+    "text": "relative 1e-7 (closed forms); relative 1e-4 (REML) (tightest applied)",
+    "source": "README.md L14-15",
+    "rules": [
+     {
+      "rel": 1e-07
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "examples_reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "examples_reference.R",
+     "args": [
+      "{dir}",
+      "{oracle_lib}",
+      "{app_lib}",
+      "{fixtures}/v160/PF109_agreement"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{out}/stdout.json",
+       "committed": "examples_expected.json"
+      }
+     ],
+     "stdout_to": "{out}/stdout.json"
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF127_agree_teaching/"
+   }
+  },
+  "PF127_amd_teaching": {
+   "pf": "PF127",
+   "title": "Teaching (AMD example)",
+   "path": "tests/fixtures/v160/PF127_amd_teaching",
+   "tolerance": {
+    "declared": true,
+    "text": "relative 1e-6 (objective tier, teaching_library/examples_amd.py)",
+    "source": "README.md L14",
+    "rules": [
+     {
+      "rel": 1e-06
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "examples_reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "examples_reference.R",
+     "args": [
+      "{fixtures}/v160/PF127_long_teaching/data/ds.hip_mobility.csv",
+      "{app_lib}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{out}/stdout.json",
+       "committed": "examples_expected.json"
+      }
+     ],
+     "stdout_to": "{out}/stdout.json"
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF127_amd_teaching/"
+   }
+  },
+  "PF127_efa_teaching": {
+   "pf": "PF127",
+   "title": "Teaching (EFA examples)",
+   "path": "tests/fixtures/v160/PF127_efa_teaching",
+   "tolerance": {
+    "declared": true,
+    "text": "CF relative 1e-7; PAR 1e-4 (tightest applied)",
+    "source": "README.md L9-12 (CONTRACTS 0.1)",
+    "rules": [
+     {
+      "rel": 1e-07
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "examples_reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "examples_reference.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/examples_expected.json",
+       "committed": "examples_expected.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF127_efa_teaching/"
+   }
+  },
+  "PF127_long_teaching": {
+   "pf": "PF127",
+   "title": "Teaching (longitudinal examples, SIM16)",
+   "path": "tests/fixtures/v160/PF127_long_teaching",
+   "tolerance": {
+    "declared": true,
+    "text": "PAR relative 1e-4 (examples); CF 1e-10 (SIM16) (tightest applied)",
+    "source": "README.md L14-16",
+    "rules": [
+     {
+      "rel": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "examples_reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "examples_reference.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/examples_expected.json",
+       "committed": "examples_expected.json"
+      }
+     ]
+    },
+    {
+     "id": "sim16_reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "sim16_reference.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/sim16_reference.json",
+       "committed": "sim16_reference.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF127_long_teaching/"
+   }
+  },
+  "PF127_med_teaching": {
+   "pf": "PF127",
+   "title": "Teaching (mediation examples)",
+   "path": "tests/fixtures/v160/PF127_med_teaching",
+   "tolerance": {
+    "declared": true,
+    "text": "PAR relative 1e-4; r_check 1e-9 (tightest applied)",
+    "source": "README.md L16-22 (CONTRACTS.md 0.1)",
+    "rules": [
+     {
+      "rel": 1e-09
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "examples_reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "examples_reference.R",
+     "args": [
+      "{dir}",
+      "{app_lib}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/examples_expected.json",
+       "committed": "examples_expected.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF127_med_teaching/"
+   }
+  },
+  "PF127_mixed_teaching": {
+   "pf": "PF127",
+   "title": "Teaching (mixed examples, SIM14)",
+   "path": "tests/fixtures/v160/PF127_mixed_teaching",
+   "tolerance": {
+    "declared": true,
+    "text": "PAR relative 1e-4; SIM14 CF 1e-10 relative (tightest applied)",
+    "source": "README.md L13-17 (CONTRACTS.md 0.1)",
+    "rules": [
+     {
+      "rel": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "examples_reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "examples_reference.R",
+     "args": [
+      "{dir}",
+      "{app_lib}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/examples_expected.json",
+       "committed": "examples_expected.json"
+      }
+     ]
+    },
+    {
+     "id": "sim14_reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "sim14_reference.R",
+     "args": [
+      "{dir}",
+      "{app_lib}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/sim14_reference.json",
+       "committed": "sim14_reference.json"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF127_mixed_teaching/"
+   }
+  },
+  "PF127_power_teaching": {
+   "pf": "PF127",
+   "title": "Teaching (power examples, SIM17)",
+   "path": "tests/fixtures/v160/PF127_power_teaching",
+   "tolerance": {
+    "declared": true,
+    "text": "CF 1e-10; SF relative 1e-7; PAR (tightest applied)",
+    "source": "README.md L18-25 (CONTRACTS.md 0.1)",
+    "rules": [
+     {
+      "rel": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "examples_reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "examples_reference.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/examples_expected.json",
+       "committed": "examples_expected.json"
+      }
+     ]
+    },
+    {
+     "id": "sim17_reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "sim17_reference.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/sim17_reference.json",
+       "committed": "sim17_reference.json"
+      },
+      {
+       "produced": "{dir}/sim17_equivalence_data.csv",
+       "committed": "sim17_equivalence_data.csv"
+      },
+      {
+       "produced": "{dir}/sim17_equivalence_native.csv",
+       "committed": "sim17_equivalence_native.csv"
+      }
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF127_power_teaching/"
+   }
+  },
+  "PF127_rel_teaching": {
+   "pf": "PF127",
+   "title": "Teaching (reliability examples)",
+   "path": "tests/fixtures/v160/PF127_rel_teaching",
+   "tolerance": {
+    "declared": false,
+    "note": "The folder has no README; no tolerance is declared in it."
+   },
+   "steps": [
+    {
+     "id": "examples_reference",
+     "lang": "R",
+     "kind": "reference",
+     "script": "examples_reference.R",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{out}/stdout.json",
+       "committed": "examples_expected.json"
+      }
+     ],
+     "stdout_to": "{out}/stdout.json"
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": [
+    "Documented run: `Rscript -e 'setwd(<folder>); .libPaths(<lib>); source(\"examples_reference.R\")'`; here the script runs in file mode with the working directory = the sandbox folder and the pinned libraries."
+   ],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF127_rel_teaching/"
+   }
+  },
+  "PF127_registry": {
+   "pf": "PF127",
+   "title": "Teaching registry",
+   "path": "tests/fixtures/v160/PF127_registry",
+   "tolerance": {
+    "declared": false,
+    "note": ""
+   },
+   "steps": [],
+   "deferred": [],
+   "not_reference": [
+    {
+     "script": "-",
+     "status": "NO_REFERENCE_SCRIPT",
+     "evidence": "REGISTRY.json + README.md (registry of the teaching campaigns; nothing to re-execute)"
+    }
+   ],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "PF127_registry/"
+   }
+  },
+  "X01_EXPORT": {
+   "pf": "PF129",
+   "title": "Report profile golden (X01)",
+   "path": "tests/fixtures/v160/X01_EXPORT",
+   "tolerance": {
+    "declared": false,
+    "note": ""
+   },
+   "steps": [],
+   "deferred": [],
+   "not_reference": [
+    {
+     "script": "make_report_profile_golden.py",
+     "status": "NOT_REFERENCE (golden written by the application)",
+     "evidence": "report_profile_golden.json (committed golden bytes)"
+    },
+    {
+     "script": "oracle_x01.py",
+     "status": "NO_REFERENCE_SCRIPT (oracle module, no committed output)",
+     "evidence": "evaluated inside the X01 tests (tests/test_v160_infra2_x01_export.py)"
+    }
+   ],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "X01_EXPORT/"
+   }
+  },
+  "OWN160_14_sanitized": {
+   "pf": "PF129",
+   "title": "Sanitized replacement fixtures (OWN-160-14)",
+   "path": "tests/fixtures/v160/OWN160_14_sanitized",
+   "tolerance": {
+    "declared": false,
+    "note": ""
+   },
+   "steps": [],
+   "deferred": [],
+   "not_reference": [
+    {
+     "script": "make_sanitized.py",
+     "status": "NOT_REFERENCE (sanitizer tool run, private inputs)",
+     "evidence": "SANITIZATION_LEDGER.csv + SHA256SUMS.txt (committed)"
+    }
+   ],
+   "notes": [],
+   "pinned_digests": {
+    "file": "tools/pf018/source_inputs.sha256",
+    "prefix": "OWN160_14_sanitized/"
+   }
+  },
+  "PF121_mi_plans": {
+   "pf": "PF121",
+   "title": "Questionnaire and multilevel MI plans (I01-I03)",
+   "path": "tests/fixtures/v161/PF121_mi_plans",
+   "tolerance": {
+    "declared": true,
+    "text": "REPLAY (bit-identical draws) / EXACT; CF |a-o| <= 1e-10*max(1,|o|) for the pooled mean (tightest applied)",
+    "source": "contract.json `tiers` (CONTRACTS.md 0.1)",
+    "rules": [
+     {
+      "rel_max1": 1e-10
+     }
+    ]
+   },
+   "steps": [
+    {
+     "id": "generate",
+     "lang": "python",
+     "kind": "generator",
+     "script": "generate_pf121.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs_glob": {
+      "include": [
+       "data_i0*.csv",
+       "native_i0*/*.csv"
+      ]
+     },
+     "tree": [
+      "tests/fixtures/v160",
+      "tests/fixtures/v161/PF121_mi_plans"
+     ]
+    },
+    {
+     "id": "replay",
+     "lang": "R",
+     "kind": "reference (native mice replay)",
+     "script": "replay_pf121.R",
+     "args": [
+      "{dir}"
+     ],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected_native.json",
+       "committed": "expected_native.json"
+      }
+     ],
+     "oracle_first": false,
+     "tree": [
+      "tests/fixtures/v160",
+      "tests/fixtures/v161/PF121_mi_plans"
+     ]
+    },
+    {
+     "id": "oracle",
+     "lang": "python",
+     "kind": "oracle",
+     "script": "oracle_pf121.py",
+     "args": [],
+     "timeout_min": 60,
+     "outputs": [
+      {
+       "produced": "{dir}/expected_oracle.json",
+       "committed": "expected_oracle.json"
+      }
+     ],
+     "tree": [
+      "tests/fixtures/v160",
+      "tests/fixtures/v161/PF121_mi_plans"
+     ]
+    }
+   ],
+   "deferred": [],
+   "not_reference": [],
+   "notes": []
+  },
+  "PF128_r_education": {
+   "pf": "PF128",
+   "title": "R education (T04 / T05)",
+   "path": "tests/fixtures/v161/PF128_r_education",
+   "tolerance": {
+    "declared": false,
+    "note": "The campaign run's comparisons are the source tests' own predeclared tolerances (README.md); nothing is re-executed by the verifier."
+   },
+   "steps": [],
+   "deferred": [],
+   "not_reference": [
+    {
+     "script": "run_pf128.py",
+     "status": "NOT_REFERENCE (the campaign run itself: application suite + fresh native Rscript runs; re-executing it reproduces the campaign, see README.md)",
+     "evidence": "native_results/ of this folder (archived runs, tests.csv, coverage.csv, junit.xml)"
+    }
+   ],
+   "notes": []
+  },
+  "PF130_candidate": {
+   "pf": "PF130",
+   "title": "Integrated candidate qualification",
+   "path": "tests/fixtures/v161/PF130_candidate",
+   "tolerance": {
+    "declared": false,
+    "note": ""
+   },
+   "steps": [],
+   "deferred": [],
+   "not_reference": [
+    {
+     "script": "bind_pf130.py",
+     "status": "PENDING_CANDIDATE (binder; no candidate yet)",
+     "evidence": "STATUS.json; bound at freeze by the integrator"
+    }
+   ],
+   "notes": []
+  }
+ }
+}
