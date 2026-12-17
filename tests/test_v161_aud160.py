@@ -143,6 +143,10 @@ def test_AUD160_001_missing_group_without_nesting_still_identifies_the_person():
     assert n.incomplete_key_rows == 1 and n.n_persons == 1 and n.eligible_distinct == {"y": 0}
 
 
+def present_all(timed, key):
+    return {(key(r), r[2]) for r in timed}
+
+
 def _oracle(rows: list[tuple], nested: bool) -> dict:
     """Brute force over (pid, site, t, y, z) tuples; no pandas."""
     key = (lambda r: (r[1], r[0])) if nested else (lambda r: (r[0],))
@@ -171,6 +175,8 @@ def _oracle(rows: list[tuple], nested: bool) -> dict:
             vals = {r[i] for r in timed if (key(r), r[2]) == c and not _missing(r[i])}
             conflicts += len(vals) > 1
         out[f"conflicts_{v}"] = conflicts
+    out["dup_cells"] = sum(1 for c in present_all(timed, key) if sum(1 for r in timed if (key(r), r[2]) == c) > 1)
+    out["singletons"] = sum(1 for p in persons if sum(1 for r in keyed if key(r) == p) == 1)
     out["row_metric"] = sum(1 for p in persons if sum(1 for r in keyed if key(r) == p and not _missing(r[3])) >= 2)
     sched = sorted({r[2] for r in timed})
     present = {(key(r), r[2]) for r in timed}
@@ -195,7 +201,7 @@ def test_AUD160_001_002_randomized_grid_matches_bruteforce_oracle(nested):
         o = _oracle(rows, nested)
         got = {"n_persons": r.n_persons, "incomplete": r.incomplete_key_rows, "missing_time": r.missing_time_rows,
                "gap_range": r.gap_range, "irregular": r.persons_irregular_gaps, "row_metric": r.repeated_eligible,
-               "absent": r.absent_cells,
+               "absent": r.absent_cells, "dup_cells": len(r.duplicate_cells), "singletons": len(r.singletons),
                **{f"{m}_{v}": d[v] for v in ("y", "z") for m, d in
                   (("distinct", r.distinct_visits), ("eligible", r.eligible_distinct),
                    ("missing", r.missing_visits), ("conflicts", r.conflicting_cells))}}
@@ -281,3 +287,51 @@ def test_AUD160_gui_inspector_reports_incomplete_rows_and_refuses_infinite_time(
     assert "3 persons" in text and "incomplete person key" in text and "repeated-measures eligible): y 1" in text
     text = run(_ds({"pid": [1, 1], "visit": [0.0, float("inf")], "y": [1, 2]}))
     assert text.startswith("Refused:") and "non-finite" in text
+
+
+# ---- v1.6.1 review R1 findings ---------------------------------------------------------------------------------------
+
+def test_R1_F1_imported_text_visits_ordered_coding_and_missing_visit(tmp_path):
+    from statexplore.core.importers import import_file
+
+    p = tmp_path / "visits.csv"
+    p.write_text("pid,visit,y\n1,a,1\n1,b,2\n2,a,3\n2,,4\n", encoding="utf-8")
+    ds = import_file(p)
+    tc = TimeCoding("ordered_visit", levels=["a", "b"], continuous=False)
+    enc = tc.encode(ds.analysis_column("visit"))
+    assert enc.tolist()[:3] == [1.0, 2.0, 1.0] and math.isnan(enc.tolist()[3])
+    r = inspect(ds, ["pid"], "visit", ["y"], coding=tc)
+    assert r.missing_time_rows == 1 and r.eligible_distinct == {"y": 1}
+    with pytest.raises(DeriveRefused) as e:                      # a missing visit has no wide column: typed refusal
+        long_to_wide(ds, LongToWideSpec(["pid"], "visit", ["y"], time_coding=tc))
+    assert e.value.rid == "d03.reshape.invalid_spec"
+    p2 = tmp_path / "visits2.csv"
+    p2.write_text("pid,visit,y\n1,a,1\n1,b,2\n2,a,3\n", encoding="utf-8")
+    wide = long_to_wide(import_file(p2), LongToWideSpec(["pid"], "visit", ["y"], time_coding=tc))
+    assert len(wide.raw) == 2
+
+
+def test_R1_F1_nullable_dtypes_keep_missing():
+    col = pd.Series(["a", pd.NA, "b"], dtype="string")
+    out = TimeCoding("ordered_visit", levels=["a", "b"]).encode(col)
+    assert out.tolist()[0] == 1.0 and math.isnan(out.tolist()[1]) and out.tolist()[2] == 2.0
+    num = TimeCoding("numeric", units="d").encode(pd.Series([1.0, pd.NA, 3.0], dtype="Float64"))
+    assert num.tolist()[0] == 1.0 and math.isnan(num.tolist()[1])
+
+
+def test_R1_F2_occasion_rank_uses_included_rows_but_validates_all():
+    ds = _ds({"pid": [1, 1, None], "t": [0.0, 2.0, 1.0], "y": [1, 2, 3]})
+    r = inspect(ds, ["pid"], "t", ["y"], coding=TimeCoding("occasion_index"))
+    assert r.gap_range == (1.0, 1.0) and r.incomplete_key_rows == 1
+    bad = _ds({"pid": [1, 1, None], "t": [0.0, 2.0, float("inf")], "y": [1, 2, 3]})
+    with pytest.raises(DeriveRefused) as e:
+        inspect(bad, ["pid"], "t", ["y"], coding=TimeCoding("occasion_index"))
+    assert "non-finite" in str(e.value) and "t:" in str(e.value)
+
+
+def test_R1_F3_ambiguous_key_hides_visit_conflicts_and_eligibility():
+    ds = _ds({"pid": [1, 1, 1, 1], "site": ["A", "A", "B", "B"], "t": [0, 1, 0, 1], "y": [1, 2, 3, 4]})
+    r = inspect(ds, ["pid"], "t", ["y"], group="site", coding=NUM)
+    text = "\n".join(r.lines())
+    assert r.key_kind == "reused_undeclared" and "not reported while the person key is ambiguous" in text
+    assert "repeated-measures eligible" not in text and "conflicting observed" not in text

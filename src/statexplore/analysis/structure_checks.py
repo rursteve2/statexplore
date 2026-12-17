@@ -32,7 +32,7 @@ def check_nesting(ds: Dataset, person: list[str], group: str, nested: bool) -> N
 class InspectionReport:
     n_rows: int
     key: list[str]
-    key_kind: str                       # "globally_unique" | "nested_reused" | "reused_undeclared"
+    key_kind: str       # "globally_unique" | "nested_declared" | "nested_reused" | "reused_undeclared"
     n_persons: int
     n_local_ids: int
     local_ids_reused: int
@@ -62,7 +62,8 @@ class InspectionReport:
     conflicting_persons: dict[str, int] = field(default_factory=dict)
 
     def lines(self) -> list[str]:
-        out = [f"{self.n_rows} rows" + (f" ({self.n_rows_filtered_out} more excluded by the active filter)"
+        ambiguous = self.key_kind == "reused_undeclared"
+        out = [f"{self.n_rows} rows" + (f" ({self.n_rows_filtered_out} more excluded by the active filter / holdout)"
                                         if self.n_rows_filtered_out else "")
                + f"; person key {' + '.join(self.key)} ({self.key_kind.replace('_', ' ')}): "
                f"{self.n_persons} persons with a complete key" + (f", {self.local_ids_reused} local id(s) reused across groups"
@@ -74,7 +75,10 @@ class InspectionReport:
         if self.missing_time_rows:
             out.append(f"Rows with a missing time value (excluded from the visit checks below): {self.missing_time_rows}")
         out += [f"Duplicate (person, time) cells: {len(self.duplicate_cells)} (ties with different values: {self.ties})"]
-        if any(self.conflicting_cells.values()):
+        if ambiguous:        # review R1-F3: per-person visit counts are artefacts while local ids are ambiguous
+            out.append("Visit conflicts and repeated-measures eligibility: not reported while the person key is "
+                       "ambiguous (declare the nesting first)")
+        elif any(self.conflicting_cells.values()):
             out.append("Duplicate cells with conflicting observed values (each still counts as one visit; not "
                        "resolved): " + ", ".join(f"{k} {v} cell(s) in {self.conflicting_persons.get(k, 0)} person(s)"
                                                  for k, v in self.conflicting_cells.items() if v))
@@ -84,18 +88,19 @@ class InspectionReport:
                 "Missing visits (row present, value missing): " + ", ".join(f"{k} {v}" for k, v in
                                                                              self.missing_visits.items()),
                 f"Structurally absent visits (no row, declared schedule): {self.absent_cells}",
-                f"Empty declared visits: {self.empty_levels or 'none'}",
-                "Persons with >= 2 distinct observed visits (repeated-measures eligible): "
-                + (", ".join(f"{k} {v}" for k, v in self.eligible_distinct.items()) or "none")
-                + (" -- no person is eligible" if self.eligible_distinct and not any(self.eligible_distinct.values())
-                   else ""),
-                f"Row count, not visits: persons with >= 2 rows holding an observed value: {self.repeated_eligible}"]
+                f"Empty declared visits: {self.empty_levels or 'none'}"]
+        if not ambiguous:
+            out.append("Persons with >= 2 distinct observed visits (repeated-measures eligible): "
+                       + (", ".join(f"{k} {v}" for k, v in self.eligible_distinct.items()) or "none")
+                       + (" -- no person is eligible" if self.eligible_distinct
+                          and not any(self.eligible_distinct.values()) else ""))
+        out.append(f"Row count, not visits: persons with >= 2 rows holding an observed value: {self.repeated_eligible}")
         return out + self.notes
 
 
 def inspect(ds: Dataset, person: list[str], time: str, values: list[str], *, group: str | None = None,
             nested: bool = False, coding: Any = None) -> InspectionReport:
-    from ..core.structure import TimeCoding
+    from ..core.structure import TimeCoding, _finite_times
 
     cols = list(dict.fromkeys(list(person) + [time] + list(values) + ([group] if group else [])))
     f = ds.analysis_frame(cols, filtered=True)
@@ -116,12 +121,18 @@ def inspect(ds: Dataset, person: list[str], time: str, values: list[str], *, gro
             notes.append(f"Local ids are reused across {group}: declare the nesting before reshaping or "
                          "modelling [d03.keys.ambiguous_nesting].")
     coding = coding or TimeCoding("numeric", units="(as recorded)")
-    t_all = coding.encode(f[time])       # refuses invalid non-missing / non-finite times (AUD160-003)
     # AUD160-001: a row whose declared key is incomplete identifies no person; a row without a time is no visit
     key_ok = f[key].notna().all(axis=1)
     by_col = {c: int(f[c].isna().sum()) for c in key}
     g = f[key_ok]
-    t = t_all[key_ok]
+    # AUD160-003: every row's time is validated (invalid non-missing / non-finite values are refused); the occasion
+    # index is ranked, and its equal spacing judged, over the included rows only (review R1-F2)
+    if coding.kind == "occasion_index":
+        coding.validate()
+        _finite_times(f[time], "occasion-index coding of a non-numeric time value")
+        t = coding.encode(g[time])
+    else:
+        t = coding.encode(f[time])[key_ok]
     k = pd.Series(list(zip(*[g[c].tolist() for c in key])), index=g.index, dtype=object)
     sizes = pd.DataFrame({"k": k}).groupby("k", sort=False).size()   # rows per identifiable person (first-seen order)
     singletons = [kk for kk, n in sizes.items() if n == 1]
@@ -134,8 +145,10 @@ def inspect(ds: Dataset, person: list[str], time: str, values: list[str], *, gro
     ties = 0
     conflicts = {v: 0 for v in values}
     conflict_persons: dict[str, set] = {v: set() for v in values}
-    for kk, tt, _n in dups:
-        sub = vf.loc[(cells.k == kk) & (cells.t == tt)]
+    dmask = cells.duplicated(["k", "t"], keep=False).to_numpy()     # only duplicate-cell rows (review R1-F5)
+    dcells = cells[dmask]
+    for (kk, _tt), idx in dcells.groupby(["k", "t"], sort=False).groups.items():
+        sub = vf.loc[idx]
         if len(sub.drop_duplicates()) > 1:
             ties += 1
         for v in values:

@@ -190,13 +190,23 @@ def _finite_times(col: pd.Series, non_numeric: str) -> pd.Series:
     """v1.6.1 AUD160-003: numeric time values of `col`; missing stays missing, while a non-missing value that is not a
     number or is +/-infinity is refused (it would otherwise become a missing time or a rank / gap of its own)."""
     x = pd.to_numeric(col, errors="coerce").astype(float)
-    if (x.isna() & col.notna()).any():
-        _refuse("d03.reshape.invalid_spec", non_numeric)
-    bad = int(np.isinf(x.to_numpy(float)).sum())
-    if bad:
-        _refuse("d03.reshape.invalid_spec", f"{bad} non-finite time value(s) (+/-infinity); a time must be a finite "
-                                            "number or missing")
+    name = f"{col.name}: " if col.name is not None else ""
+    nonnum = x.isna() & col.notna()
+    if nonnum.any():
+        _refuse("d03.reshape.invalid_spec", f"{name}{non_numeric} ({int(nonnum.sum())} value(s), e.g. "
+                                            f"{col[nonnum].iloc[0]!r})")
+    inf = np.isinf(x.to_numpy(float))
+    if inf.any():
+        _refuse("d03.reshape.invalid_spec", f"{name}{int(inf.sum())} non-finite time value(s) (+/-infinity, e.g. "
+                                            f"{col[inf].iloc[0]!r}); a time must be a finite number or missing")
     return x
+
+
+def _is_missing(v: Any) -> bool:
+    try:
+        return v is None or bool(pd.isna(v))
+    except (TypeError, ValueError):
+        return False
 
 
 @dataclass
@@ -243,11 +253,13 @@ class TimeCoding:
             return (t - pd.Timestamp(str(self.origin))).dt.total_seconds() / TIME_UNITS[self.units]
         if self.kind == "ordered_visit":
             pos = {_lv(v): i + 1 for i, v in enumerate(self.levels or [])}
-            keys = col.map(lambda v: None if v is None or (isinstance(v, float) and np.isnan(v)) else _lv(v))
-            unknown = sorted({k for k in keys.dropna() if k not in pos})
+            # v1.6.1 (review R1-F1): a plain list, so pandas "string" columns (text imports) and pd.NA work; a
+            # missing visit stays missing
+            keys = [None if _is_missing(v) else _lv(v) for v in col.tolist()]
+            unknown = sorted({k for k in keys if k is not None and k not in pos})
             if unknown:
                 _refuse("d03.reshape.invalid_spec", f"time values not among the declared visits: {unknown[:5]}")
-            return keys.map(lambda k: np.nan if k is None else float(pos[k])).astype(float)
+            return pd.Series([np.nan if k is None else float(pos[k]) for k in keys], index=col.index, dtype=float)
         # occasion index: only when the observed times are equally spaced (else a silent equidistant substitution);
         # v1.6.1 AUD160-003: a non-numeric or non-finite value is refused before ranking, never turned into a gap
         x = _finite_times(col, "occasion-index coding of a non-numeric time value")
