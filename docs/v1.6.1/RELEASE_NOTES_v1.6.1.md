@@ -1,8 +1,9 @@
 # StatExplore 1.6.1: release notes (DRAFT — private candidate, qualification pending)
 
-> Links are relative to `docs/v1.6.1/`. Draft written before the freeze. Every qualification field below is
-> **PENDING** until the frozen candidate exists and its evidence is bound; nothing here is reported as a pass without
-> evidence. Nothing of the v1.6.0 qualification (build `3b4309b`) is transferred to v1.6.1.
+> Links are relative to `docs/v1.6.1/`. Qualification fields are filled only from evidence bound to the frozen
+> candidate named in §1; a field without such evidence says **PENDING** (G4: **PENDING_OWNER**). Nothing of the v1.6.0
+> qualification (build `3b4309b`) or of the superseded v1.6.1 freeze attempts (builds `b3598f1`, `33d9509`) is
+> transferred to the frozen candidate.
 
 **Status: private candidate, qualification pending.** A corrective release of the published v1.6.0 (build `3b4309b`)
 after an independent post-release audit; no new features. The application reports version **1.6.1**; its build metadata
@@ -40,6 +41,8 @@ before any hand-over.
 | AUD160-003 | P2 (OWN-161-03) | A time value that is **+/-infinity** or **not a number** (and not missing) is refused with `d03.reshape.invalid_spec` in numeric and occasion-index time coding, in the inspector, in long → wide and in the declared times of wide → long; the message names the column, the count and an example. Missing times stay missing. v1.6.0 accepted infinity and turned a word into a missing occasion. | same |
 | R1-F1 | P2 (review; pre-existing since v1.6.0) | Ordered-visit time coding no longer crashes on an imported text visit column ("unhashable type: 'list'") and keeps a blank / `NA` visit missing instead of refusing it as an unknown visit. | `test_R1_F1_*`; kit X161.visit.text_ordered |
 | R1-F2 / R1-F3 | P3 (review) | The occasion index is ranked over the rows the inspector includes (every row is still validated); with reused local ids and no declared nesting, the visit-conflict and eligibility lines are withheld with the reason. | `test_R1_F2_*`, `test_R1_F3_*` |
+
+| G5-01 / G5-02 / G5-03 / G5-05 | P4 (G5 review) | The wide → long declared-time guard also refuses missing declared times (None, pd.NA, NaT) and a non-finite Decimal; the inspector is correct with a non-unique row index (a regression of the first fix); with no value variable identical duplicates are not counted as ties; an integer time beyond the floating-point range is a typed refusal instead of an untyped error. | `tests/test_v161_aud160.py`; [G5 review](qualification/G5_REVIEW.md) |
 
 No estimator, fitted model, stored result or report changed: the audit established no fitted-model error, and the
 inspector only reports (it never repairs data).
@@ -81,6 +84,18 @@ owner decisions (SX161-KL-PF019; a reference re-run is not an application PASS).
 Traceability: the 703 released rows are carried with candidate tests applied only where they genuinely cover the route
 (INT-161-04); `X02.backlog_p4` has no test evidence (NOT FOUND); the mapping is family level for most rows. Mapping is
 not acceptance: [requirements_traceability_v1.6.1.csv](requirements_traceability_v1.6.1.csv).
+
+**Inspector details not changed (disclosed):** the irregular-gap check compares gaps by exact floating-point equality,
+as in v1.6.0, so times such as 0.1, 0.2, 0.3 can be reported as irregular (G5-04, pre-existing P4). The randomized
+oracle that tests the inspector restates the inspector's definitions independently in plain Python; it covers numeric
+time coding, float times, object ids and a non-unique row index; ordered-visit / date coding and string dtypes are
+covered by targeted tests and kit case X161 (G5-09, accepted residual R1-F6).
+
+**Privacy correction before any publication:** a first, never published cut of the Permanent Fixtures v0.19.0 and the
+first freeze attempts carried the developer machine's host name in one archived test-report file (FREEZE161-02). The
+unpublished history was rewritten, PF v0.19.0 was re-cut under the same label with new bytes, and an extended privacy
+gate (host name, user path, `hostname=` attributes, identity e-mails, nested archives, git history) now runs on every
+asset and on the history to be pushed.
 
 ## 5. Decisions
 

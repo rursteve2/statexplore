@@ -49,7 +49,7 @@ def test_REL161_privacy_derivative_reissues_a_manifest_chain(tmp_path):
     assert rep is not None
 
 
-RUNNER_S1 = Path(__import__("os").environ.get("SX_V161_RUNNER_S1", r"E:\sx_v161_work\publish161\private\runner_s1.zip"))
+RUNNER_S1 = Path(__import__("os").environ.get("SX_V161_RUNNER_S1", r"E:\sx_v161_work\fixtures_private\runner_s1_f161_33d9509.zip"))
 IDENTITY = __import__("os").environ.get("SX_PRIVACY_IDENTITY_FILE", r"E:\sx_v151_work\evid\private\identity.json")
 
 

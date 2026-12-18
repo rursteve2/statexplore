@@ -93,6 +93,18 @@ DEV_RUNS = [   # developer-side runs of v1.6.1 (never qualification evidence): k
      "E:/sx_v161_work/freeze (logs listed in WS_FREEZE_NOTES.md)", "see docs/v1.6.1/WS_FREEZE_NOTES.md",
      "docs/v1.6.1/WS_FREEZE_NOTES.md"),
 ]
+W = "E:/sx_v161_work/freeze/"
+V161_HISTORY = [   # superseded v1.6.1 freeze attempts (kept as evidence under a superseded label; never candidate evidence)
+    ("FREEZE_ATTEMPT1_B3598F1", "v1.6.1 freeze attempt 1 (build b3598f1): suite of record", "b3598f1 (superseded)",
+     W + "superseded_attempt1_b3598f1/sor/run (reconciliation.json 9b2d6196...)",
+     "NOT_RECONCILED: 9790 PASS, 1 FAIL (FREEZE161-01, test environment), 265 declared skips", "FAIL",
+     "test fixed; rebuilt"),
+    ("FREEZE_ATTEMPT2_33D9509", "v1.6.1 freeze attempt 2 (build 33d9509): full chain", "33d9509 (superseded)",
+     W + "superseded_attempt2_33d9509/ (sor, ata, kitx, qual, publish161, pf130 binding)",
+     "SoR RECONCILED 9791 PASS / 265 declared skips; kit 495 / 495; configured ATA 455 + 15; Q1 51 PASS_WITHIN_SCOPE / 17 "
+     "REVIEW_REQUIRED; Q2 33 / 8; staging scan found the host name in the PF128 fixture JUnit (FREEZE161-02)", "SUPERSEDED",
+     "superseded by the privacy fix (pf history rewrite, PF v0.19.0 re-cut) and the G5 fixes a1a0182; no pass transferred"),
+]
 V160_HISTORY = [   # v1.6.0 Q1 attempts (erratum: the v1.6.0 Run register listed only the Q1 of record)
     ("V160_Q1_ATTEMPT_1", "v1.6.0 Q1 attempt 1 (runner F160)", BASE,
      "E:/sx160fq/Results/SX_F160_Q1_20261216_014647_8c77c654.zip (6489b4ce...); session E:/sx160fq/Q1_blocked_1",
@@ -149,6 +161,42 @@ REVIEW = [   # review R1 (E:/sx_v161_work/review/R1_fix_review.md): id, severity
      "/ conflicting persons / ordered visits / filter / holdout in the oracle", "PARTLY FIXED: F1 / F2 tests added; the kit "
      "X161 oracle also checks ties, duplicate cells, conflicting persons, singletons; holdout / ordered-visit oracle "
      "coverage not added (accepted residual)", "CLOSED"),
+]
+FREEZE = [   # freeze findings: id, severity, area, summary, evidence, status
+    ("FREEZE161-01", "P4 (test environment; no product impact)", "tests (PF v0.19.0)",
+     "test_PF019_verifier_R_step_pinned_libs_and_failure resolved R libraries only from the developer checkout; FAILED in "
+     "the clean extract of the suite of record (attempt 1)", W + "superseded_attempt1_b3598f1/sor/run/logs/v161_pf019.log",
+     "FIXED (test uses the environment's declared application libraries)"),
+    ("FREEZE161-02", "P2 proposed (privacy)", "Permanent Fixtures PF128 / source history",
+     "the PF128 fixture native_results/junit.xml carried the developer machine's host name (pytest hostname attribute) and "
+     "the local UTC offset; it reached the source ZIP and PF v0.19.0 public-1 of attempt 2",
+     "docs/v1.6.1/WS_FREEZE_NOTES.md section 10; docs/v1.6.1/WS_PF_NOTES.md section 3.1",
+     "FIXED: unpushed pf history rewritten (v161/pf2; the old local branches stay local-only, never pushed), PF v0.19.0 "
+     "re-cut (withdrawn first cut 3b521b36... / 38c11d34...), extended host gate (tools/v161_privacy/host_gate.py) in the "
+     "PF builds and the release scan incl. git history, full re-freeze"),
+    ("FREEZE161-03", "P4 (tooling)", "tools/v160_closeout/privacy_derivative.py",
+     "derive crashed on the F161 runner's manifest chain (intermediate hash in a re-issued line)",
+     "tests/test_v161_records_privacy_derivative.py", "FIXED"),
+]
+G5 = [   # G5 fresh-context review of 33d9509: id, severity, summary, disposition, status
+    ("G5-01", "P4", "wide_to_long declared-time guard checked only floats (None / pd.NA / NaT / Decimal infinity passed)",
+     "fixed a1a0182 + regression tests", "FIXED_PENDING_QUALIFICATION"),
+    ("G5-02", "P4", "non-unique DataFrame index gave false ties / conflicts (regression against v1.6.0, API only)",
+     "fixed a1a0182 (positional labels); the oracle grid also runs with a non-unique index", "FIXED_PENDING_QUALIFICATION"),
+    ("G5-03", "P4 (pre-existing)", "with values=[] identical duplicate rows were reported as ties", "fixed a1a0182",
+     "FIXED_PENDING_QUALIFICATION"),
+    ("G5-04", "P4 (pre-existing)", "irregular-gap test uses exact float equality ([0.1, 0.2, 0.3] reported irregular)",
+     "not changed: v1.6.0 behaviour preserved; disclosed in the release notes", "DISCLOSED"),
+    ("G5-05", "P4 (pre-existing)", "an object time holding an integer > 1e308 raised an untyped OverflowError",
+     "fixed a1a0182 (typed refusal d03.reshape.invalid_spec)", "FIXED_PENDING_QUALIFICATION"),
+    ("G5-06", "P3", "owner-attended perf commands used a placeholder python path (not exact)",
+     "OWNER_ATTENDED_STEPS uses %USERPROFILE%-relative exact commands and records the B0 interpreter", "FIXED"),
+    ("G5-07", "P4", "release-notes header stale; G6 row identifier-gate wording contradicted the Run register",
+     "rewritten from the bound evidence", "FIXED"),
+    ("G5-08", "P4", "trace gaps quoted the v1.6.0 G4 deferral and the PF v0.18.0 PF130 gap",
+     "v1.6.1 annotations tools/trace161/route_annotations_v161.csv", "FIXED"),
+    ("G5-09", "P4 (plausible)", "oracle restates the definitions; grid covers numeric coding / float times / object ids only",
+     "accepted residual (R1-F6); scope noted; grid now includes a non-unique index", "ACCEPTED_RESIDUAL"),
 ]
 ERRATA = [   # record errata of the traceability investigation (docs/v1.6.1/WS_TRACE_NOTES.md item 6 and section 1.3)
     ("ERR161-01", "traceability matrix", "I04.refuse.reiter_domain: refusal_or_flag_id is free text, not a typed id; the "
@@ -224,6 +272,12 @@ def defects() -> list[list[str]]:
                     "D03 inspector / time coding", summary, "E:/sx_v161_work/review/R1_fix_review.md; " + disp,
                     "INT-161-03", status, "pre-existing since v1.6.0" if rid == "R1-F1" else "fix review of 4b611b8",
                     PENDING if status.startswith("FIXED_PENDING") else "none"])
+    for fid, sev, area, summary, ev, status in FREEZE:
+        out.append([fid, "FREEZE_FINDING", sev, area, summary, ev, "-", status, "freeze", "none"])
+    for gid, sev, summary, disp, status in G5:
+        out.append([gid, "REVIEW_FINDING", sev, "D03 inspector / time coding / records", summary,
+                    "docs/v1.6.1/qualification/G5_REVIEW.md; " + disp, "-", status, "G5 fresh-context review of 33d9509",
+                    "none"])
     for eid, area, summary, disp, dec in ERRATA:
         out.append([eid, "RECORD_ERRATUM", "-", area, summary, "docs/v1.6.1/WS_TRACE_NOTES.md; " + disp, dec,
                     "RECORDED", "traceability reconciliation (workstream trace)", "none"])
@@ -278,6 +332,9 @@ def runs() -> list[list[str]]:
                         + ("; optional" if key.endswith("_OPTIONAL") else "")])
         else:
             out.append([key, scope, "QUALIFICATION", PENDING, PENDING, PENDING, "NOT_RUN", g, f"PENDING:{key}", ""])
+    for key, scope, c, ev, raw, status, note in V161_HISTORY:
+        out.append([key, scope, "HISTORY_V161_FREEZE (superseded; not candidate evidence)", c, ev, raw, status, "-", "none",
+                    note])
     for key, scope, c, ev, raw, status, note in V160_HISTORY:
         out.append([key, scope, "HISTORY_V160 (erratum ERR161-05; not v1.6.1 evidence)", c, ev, raw, status, "-", "none",
                     note])
