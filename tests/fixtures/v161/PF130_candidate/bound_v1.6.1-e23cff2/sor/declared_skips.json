@@ -1,0 +1,1601 @@
+{
+ "version": "F160-SKIPS/1",
+ "skips": [
+  {
+   "category": "HISTORICAL_BINDING",
+   "justification": "historical v1.4.0 records: bound to the v1.4.0 build source (verified on records tree ceca7f1; see docs/v1.5.0/HISTORICAL_TEST_BINDING.md)",
+   "max": 1,
+   "node": "tests/test_b3_docs.py::test_b3_docs_registers_are_reproducible"
+  },
+  {
+   "category": "HISTORICAL_BINDING",
+   "justification": "historical v1.4.0 records: bound to the v1.4.0 build source (verified on records tree ceca7f1; see docs/v1.5.0/HISTORICAL_TEST_BINDING.md)",
+   "max": 1,
+   "node": "tests/test_f140_docs.py::test_f140_docs_gate_row_is_derived_from_the_registers"
+  },
+  {
+   "category": "HISTORICAL_BINDING",
+   "justification": "historical v1.4.0 records: bound to the v1.4.0 build source (verified on records tree ceca7f1; see docs/v1.5.0/HISTORICAL_TEST_BINDING.md)",
+   "max": 1,
+   "node": "tests/test_f140_docs.py::test_f140_docs_kit_import_is_bound_to_the_build"
+  },
+  {
+   "category": "HISTORICAL_BINDING",
+   "justification": "historical v1.4.0 records: bound to the v1.4.0 build source (verified on records tree ceca7f1; see docs/v1.5.0/HISTORICAL_TEST_BINDING.md)",
+   "max": 1,
+   "node": "tests/test_f140_docs.py::test_f140_docs_no_row_is_covered_before_its_final_evidence"
+  },
+  {
+   "category": "HISTORICAL_BINDING",
+   "justification": "historical v1.4.0 records: bound to the v1.4.0 build source (verified on records tree ceca7f1; see docs/v1.5.0/HISTORICAL_TEST_BINDING.md)",
+   "max": 1,
+   "node": "tests/test_f140_docs.py::test_f140_docs_registers_are_reproducible"
+  },
+  {
+   "category": "ENV_PRIVATE",
+   "justification": "screenshots only when STATEXPLORE_SHOTS is set (evidence run, not a functional test)",
+   "max": 1,
+   "node": "tests/test_v132_gui.py::test_cd12_screenshots"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_alias_made_before_install_cannot_reach_dataset[[]cow-off]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_auditor_probe_numpy_alias[[]cow-off]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-at]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-block_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-column_assign]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-iat]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-loc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-replace_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-series_array]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-series_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-cnt-sort_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-at]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-block_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-column_assign]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-iat]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-loc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-replace_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-series_array]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-series_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-num-sort_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-at]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-block_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-column_assign]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-iat]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-loc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-replace_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-series_array]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-series_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-off-txt-sort_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_iloc does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-cnt-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_item does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-cnt-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "fillna_inplace does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-cnt-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-cnt-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_values does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-cnt-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "np_asarray does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-cnt-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-cnt-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_values does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-cnt-series_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_iloc does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-num-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_item does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-num-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "fillna_inplace does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-num-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-num-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_values does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-num-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "np_asarray does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-num-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-num-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_values does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-num-series_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_iloc does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-txt-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_item does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-txt-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "fillna_inplace does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-txt-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-txt-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_values does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-txt-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "np_asarray does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-txt-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[[]cow-on-txt-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_index_and_columns_are_private_and_frozen[[]cow-off]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_installed_buffers_are_owned_and_read_only[[]cow-off]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_replacing_raw_is_reidentified[[]cow-off]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-at]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-block_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-column_assign]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-iat]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-loc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-replace_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-series_array]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-series_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-cat-sort_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-at]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-block_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-column_assign]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-iat]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-loc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-replace_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-series_array]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-series_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-flag-sort_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-at]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-block_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-column_assign]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-iat]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-loc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-replace_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-series_array]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-series_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-nint-sort_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-at]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-block_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-column_assign]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-iat]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-loc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-replace_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-series_array]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-series_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-num-sort_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-at]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-block_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-column_assign]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-iat]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-loc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-replace_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-series_array]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-series_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-txt-sort_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-at]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-block_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-column_assign]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-iat]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-loc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-replace_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-series_array]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-series_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-off-when-sort_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_iloc does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-cat-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_item does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-cat-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "fillna_inplace does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-cat-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-cat-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_values does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-cat-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "np_asarray does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-cat-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-cat-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_iloc does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-flag-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_item does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-flag-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "fillna_inplace does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-flag-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-flag-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_values does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-flag-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "np_asarray does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-flag-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-flag-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_values does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-flag-series_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_iloc does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-nint-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_item does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-nint-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "fillna_inplace does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-nint-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-nint-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_values does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-nint-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "np_asarray does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-nint-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-nint-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_iloc does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-num-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_item does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-num-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "fillna_inplace does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-num-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-num-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_values does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-num-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "np_asarray does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-num-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-num-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_values does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-num-series_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_iloc does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-txt-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_item does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-txt-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "fillna_inplace does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-txt-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-txt-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_values does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-txt-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "np_asarray does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-txt-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-txt-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_iloc does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-when-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_item does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-when-chained_item]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "fillna_inplace does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-when-fillna_inplace]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-when-frame_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "frame_values does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-when-frame_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "np_asarray does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-when-np_asarray]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-when-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_values does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[[]cow-on-when-series_values]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_unrecognised_storage_is_never_cached[[]cow-off]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_valid_cache_reuse_preserved[[]cow-off]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_worker_reloads_exactly_when_values_change[[]cow-off-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_worker_reloads_exactly_when_values_change[[]cow-off-column_assign]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_worker_reloads_exactly_when_values_change[[]cow-off-iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "pandas >= 3: copy-on-write is always on",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_worker_reloads_exactly_when_values_change[[]cow-off-series_to_numpy]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "chained_iloc does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_worker_reloads_exactly_when_values_change[[]cow-on-chained_iloc]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "series_to_numpy does not change a writeable frame here (no-op control)",
+   "max": 1,
+   "node": "tests/test_v140a2.py::test_aud140a1_01_worker_reloads_exactly_when_values_change[[]cow-on-series_to_numpy]"
+  },
+  {
+   "category": "REAL_DISPLAY",
+   "justification": "opt-in real-display test (SX_REAL_DISPLAY=1): shows native dialogs for a few seconds",
+   "max": 1,
+   "node": "tests/test_v150_carry_a10.py::test_A10_real_display_native_dialogs_accept_and_cancel"
+  },
+  {
+   "category": "HISTORICAL_BINDING",
+   "justification": "historical v1.5.0 records: bound to the v1.5.0 build source (src_digest ac6b466d...; verified on records tree 6cb4473; see docs/v1.5.1/HISTORICAL_TEST_BINDING.md)",
+   "max": 1,
+   "node": "tests/test_v150_docs.py::test_A03_docs_capability_register_has_every_live_registry_id"
+  },
+  {
+   "category": "HISTORICAL_BINDING",
+   "justification": "historical v1.5.0 records: bound to the v1.5.0 build source (src_digest ac6b466d...; verified on records tree 6cb4473; see docs/v1.5.1/HISTORICAL_TEST_BINDING.md)",
+   "max": 1,
+   "node": "tests/test_v150_docs.py::test_Q02_docs_registers_are_reproducible"
+  },
+  {
+   "category": "HISTORICAL_BINDING",
+   "justification": "historical v1.5.1 records: bound to the v1.5.1 build source (src_digest cb880f61...; verified on records tree e475285; see docs/v1.6.0/HISTORICAL_TEST_BINDING.md)",
+   "max": 1,
+   "node": "tests/test_v150_docs.py::test_V151_docs_v150_registers_are_history_not_regenerated"
+  },
+  {
+   "category": "SUPERSEDED",
+   "justification": "superseded by the v1.5.1 correction V150-REV-06: runs on the v1.5.0 build tree only; corrected behaviour asserted by tests/test_v151_superseded.py::test_V150_REV_06_bound_and_unbound_plan_code_never_exact (docs/v1.5.1/SUPERSEDED_TESTS.md)",
+   "max": 1,
+   "node": "tests/test_v150_migui_pf15.py::test_R04_V15_PF15_MI_ADV_status_never_exact_and_unbound_record_keeps_rcode_contract"
+  },
+  {
+   "category": "SUPERSEDED",
+   "justification": "superseded by the v1.5.1 correction V150-REV-06: runs on the v1.5.0 build tree only; corrected behaviour asserted by tests/test_v151_superseded.py::test_V150_REV_06_for_plan_unbound_not_exact_code_pools_by_rubin (docs/v1.5.1/SUPERSEDED_TESTS.md)",
+   "max": 1,
+   "node": "tests/test_v150_rcode_routes.py::test_R04_MI_plan_code_fits_per_imputation_and_pools_by_rubin"
+  },
+  {
+   "category": "HISTORICAL_BINDING",
+   "justification": "historical v1.5.1 records: bound to the v1.5.1 build source (src_digest cb880f61...; verified on records tree e475285; see docs/v1.6.0/HISTORICAL_TEST_BINDING.md)",
+   "max": 1,
+   "node": "tests/test_v151_docs.py::test_V151_docs_capability_register_has_every_live_id_and_carries_v150"
+  },
+  {
+   "category": "HISTORICAL_BINDING",
+   "justification": "historical v1.5.1 records: bound to the v1.5.1 build source (src_digest cb880f61...; verified on records tree e475285; see docs/v1.6.0/HISTORICAL_TEST_BINDING.md)",
+   "max": 1,
+   "node": "tests/test_v151_docs.py::test_V151_docs_registers_are_reproducible"
+  },
+  {
+   "category": "HISTORICAL_BINDING",
+   "justification": "historical v1.5.1 records: bound to the v1.5.1 build source (src_digest cb880f61...; verified on records tree e475285; see docs/v1.6.0/HISTORICAL_TEST_BINDING.md)",
+   "max": 1,
+   "node": "tests/test_v151_docs.py::test_V151_docs_src_digest_is_the_candidate_build"
+  },
+  {
+   "category": "ENV_PRIVATE",
+   "justification": "declared skip: SX_PRIVACY_IDENTITY_FILE (private identity file) not set on this machine",
+   "max": 1,
+   "node": "tests/test_v160_infra2_privacy_gate.py::test_OWN_160_14_current_tree_has_the_identifier_only_in_the_declared_kit_originals"
+  },
+  {
+   "category": "ENV_PRIVATE",
+   "justification": "declared skip: SX_OWN16014_PARENTS (private copies of the removed v1.3.4 parents) not set",
+   "max": 1,
+   "node": "tests/test_v160_infra2_privacy_gate.py::test_OWN_160_14_sanitized_fixture_differs_only_in_import_path_prefix[[]StatExplore_Test50_Reproducibility.sxp-StatExplore_Test50S_Reproducibility.sxp]"
+  },
+  {
+   "category": "ENV_PRIVATE",
+   "justification": "declared skip: SX_OWN16014_PARENTS (private copies of the removed v1.3.4 parents) not set",
+   "max": 1,
+   "node": "tests/test_v160_infra2_privacy_gate.py::test_OWN_160_14_sanitized_fixture_differs_only_in_import_path_prefix[[]StatExplore_Test52D_Persistence.sxp-StatExplore_Test52S_Persistence.sxp]"
+  },
+  {
+   "category": "ENV_PRIVATE",
+   "justification": "declared skip: SX_OWN16014_PARENTS (private copies of the removed v1.3.4 parents) not set",
+   "max": 1,
+   "node": "tests/test_v160_infra2_privacy_gate.py::test_OWN_160_14_sanitized_fixtures_open_with_the_same_history"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "mu exists only for the one-sample test",
+   "max": 1,
+   "node": "tests/test_w1_01_contracts.py::test_option_perturbation_refused_by_builder_and_registry_alike[[]bad6-t_independent]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "mu exists only for the one-sample test",
+   "max": 1,
+   "node": "tests/test_w1_01_contracts.py::test_option_perturbation_refused_by_builder_and_registry_alike[[]bad6-t_paired]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "mu exists only for the one-sample test",
+   "max": 1,
+   "node": "tests/test_w1_01_contracts.py::test_option_perturbation_refused_by_builder_and_registry_alike[[]bad6-t_welch]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "mu exists only for the one-sample test",
+   "max": 1,
+   "node": "tests/test_w1_01_contracts.py::test_option_perturbation_refused_by_builder_and_registry_alike[[]bad7-t_independent]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "mu exists only for the one-sample test",
+   "max": 1,
+   "node": "tests/test_w1_01_contracts.py::test_option_perturbation_refused_by_builder_and_registry_alike[[]bad7-t_paired]"
+  },
+  {
+   "category": "RUNTIME_CONDITION",
+   "justification": "mu exists only for the one-sample test",
+   "max": 1,
+   "node": "tests/test_w1_01_contracts.py::test_option_perturbation_refused_by_builder_and_registry_alike[[]bad7-t_welch]"
+  },
+  {
+   "node": "tests/test_v160_prefreeze_pf018.py::test_PF018_public_derivative_rebuild_passes_gate_and_verifier",
+   "category": "ENV_PRIVATE",
+   "justification": "declared skip: private parent / identity file (SX_PRIVACY_IDENTITY_FILE) not available in the suite of record; run with the private identity file at the PF v0.18.0 assembly (WS_PREFREEZE_NOTES section 4)",
+   "max": 1
+  },
+  {
+   "node": "tests/test_v160_infra_hooks.py::test_SCHEMA012_v151_app_cannot_read_012",
+   "category": "RUNTIME_CONDITION",
+   "justification": "needs the git history of a repository checkout (git show of the v1.5.1 baseline source); the suite of record runs on a clean source extract without .git; ran and passed in the developer broad runs (logs/prefreeze.xml)",
+   "max": 1
+  },
+  {
+   "node": "tests/test_v160_infra_x04.py::test_X04_extra_library_cannot_mask_baseline",
+   "category": "RUNTIME_CONDITION",
+   "justification": "source-layout check of the developer checkout's r/library_v160 junction; the clean source extract has none (the frozen layout merges the additions into rlib/: kit V16.runtime.glmmadaptive and the ATA runtime inventory cover it); ran and passed in the developer broad runs",
+   "max": 1
+  },
+  {
+   "node": "tests/test_v160_infra_x04.py::test_X04_glmmadaptive_loads_in_worker_source_run",
+   "category": "RUNTIME_CONDITION",
+   "justification": "source-layout check of the developer checkout's r/library_v160 junction (see above); ran and passed in the developer broad runs",
+   "max": 1
+  },
+  {
+   "node": "tests/test_v160_infra_x04.py::test_X04_package_manager_counts_additions_as_core",
+   "category": "RUNTIME_CONDITION",
+   "justification": "source-layout check of the developer checkout's r/library_v160 junction (see above); ran and passed in the developer broad runs",
+   "max": 1
+  },
+  {
+   "node": "tests/test_v161_pf019.py::test_PF019_public_derivative_rebuild_pinned",
+   "category": "ENV_PRIVATE",
+   "justification": "declared skip: needs the private identity file (SX_PRIVACY_IDENTITY_FILE) to rebuild the public PF v0.19.0 derivative; never in public evidence (workstream pf ran it locally: docs/v1.6.1/WS_PF_NOTES.md)",
+   "max": 1
+  },
+  {
+   "node": "tests/test_v161_records_privacy_derivative.py::test_REL161_privacy_derivative_on_the_f161_runner",
+   "category": "ENV_PRIVATE",
+   "justification": "declared skip: needs the private F161 runner archive and the private identity file (SX_V161_RUNNER_S1 / SX_PRIVACY_IDENTITY_FILE); never in public evidence",
+   "max": 1
+  }
+ ]
+}

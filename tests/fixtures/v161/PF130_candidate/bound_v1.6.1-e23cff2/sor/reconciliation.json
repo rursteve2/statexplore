@@ -1,0 +1,446 @@
+{
+ "problems": [],
+ "runner": "1.0.0-F161.0",
+ "skips": {
+  "by_category": {
+   "ENV_ATA_EVIDENCE": 0,
+   "ENV_PRIVATE": 7,
+   "HISTORICAL_BINDING": 11,
+   "OPTIONAL_DEPENDENCY": 0,
+   "OWNER_APPROVED": 0,
+   "PLATFORM": 0,
+   "REAL_DISPLAY": 1,
+   "RUNTIME_CONDITION": 244,
+   "SUPERSEDED": 2
+  },
+  "declared_hit": 265,
+  "declared_unused": [
+   "tests/test_v161_records_privacy_derivative.py::test_REL161_privacy_derivative_on_the_f161_runner"
+  ],
+  "undeclared": []
+ },
+ "stages": {
+  "ata_configured": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 455,
+   "SKIP": 0,
+   "expected": 455,
+   "extra": 0,
+   "missing": 0
+  },
+  "suite_g1": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 1126,
+   "SKIP": 6,
+   "expected": 1132,
+   "extra": 0,
+   "missing": 0
+  },
+  "suite_g2": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 579,
+   "SKIP": 0,
+   "expected": 579,
+   "extra": 0,
+   "missing": 0
+  },
+  "suite_g3": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 283,
+   "SKIP": 1,
+   "expected": 284,
+   "extra": 0,
+   "missing": 0
+  },
+  "suite_g4": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 458,
+   "SKIP": 1,
+   "expected": 459,
+   "extra": 0,
+   "missing": 0
+  },
+  "suite_g5": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 427,
+   "SKIP": 0,
+   "expected": 427,
+   "extra": 0,
+   "missing": 0
+  },
+  "suite_g6": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 361,
+   "SKIP": 234,
+   "expected": 595,
+   "extra": 0,
+   "missing": 0
+  },
+  "suite_g7": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 264,
+   "SKIP": 4,
+   "expected": 268,
+   "extra": 0,
+   "missing": 0
+  },
+  "suite_g8": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 450,
+   "SKIP": 0,
+   "expected": 450,
+   "extra": 0,
+   "missing": 0
+  },
+  "v150_carry": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 27,
+   "SKIP": 1,
+   "expected": 28,
+   "extra": 0,
+   "missing": 0
+  },
+  "v150_mi": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 101,
+   "SKIP": 0,
+   "expected": 101,
+   "extra": 0,
+   "missing": 0
+  },
+  "v150_migui": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 23,
+   "SKIP": 1,
+   "expected": 24,
+   "extra": 0,
+   "missing": 0
+  },
+  "v150_other": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 64,
+   "SKIP": 3,
+   "expected": 67,
+   "extra": 0,
+   "missing": 0
+  },
+  "v150_pool": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 288,
+   "SKIP": 0,
+   "expected": 288,
+   "extra": 0,
+   "missing": 0
+  },
+  "v150_prec": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 115,
+   "SKIP": 0,
+   "expected": 115,
+   "extra": 0,
+   "missing": 0
+  },
+  "v150_rcode": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 212,
+   "SKIP": 1,
+   "expected": 213,
+   "extra": 0,
+   "missing": 0
+  },
+  "v150_teach": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 1515,
+   "SKIP": 0,
+   "expected": 1515,
+   "extra": 0,
+   "missing": 0
+  },
+  "v151_evid": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 31,
+   "SKIP": 0,
+   "expected": 31,
+   "extra": 0,
+   "missing": 0
+  },
+  "v151_kit": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 10,
+   "SKIP": 0,
+   "expected": 10,
+   "extra": 0,
+   "missing": 0
+  },
+  "v151_mcar": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 289,
+   "SKIP": 0,
+   "expected": 289,
+   "extra": 0,
+   "missing": 0
+  },
+  "v151_other": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 807,
+   "SKIP": 3,
+   "expected": 810,
+   "extra": 0,
+   "missing": 0
+  },
+  "v151_routes": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 39,
+   "SKIP": 0,
+   "expected": 39,
+   "extra": 0,
+   "missing": 0
+  },
+  "v151_store": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 40,
+   "SKIP": 0,
+   "expected": 40,
+   "extra": 0,
+   "missing": 0
+  },
+  "v151_teach": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 140,
+   "SKIP": 0,
+   "expected": 140,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_agree": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 128,
+   "SKIP": 0,
+   "expected": 128,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_amd": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 59,
+   "SKIP": 0,
+   "expected": 59,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_close": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 3,
+   "SKIP": 0,
+   "expected": 3,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_efa": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 136,
+   "SKIP": 0,
+   "expected": 136,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_ifix": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 178,
+   "SKIP": 0,
+   "expected": 178,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_infra": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 76,
+   "SKIP": 4,
+   "expected": 80,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_infra2": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 21,
+   "SKIP": 4,
+   "expected": 25,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_integ2": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 88,
+   "SKIP": 0,
+   "expected": 88,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_kit": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 186,
+   "SKIP": 0,
+   "expected": 186,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_long": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 123,
+   "SKIP": 0,
+   "expected": 123,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_med": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 68,
+   "SKIP": 0,
+   "expected": 68,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_mi": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 78,
+   "SKIP": 0,
+   "expected": 78,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_mixed": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 143,
+   "SKIP": 0,
+   "expected": 143,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_other": {
+   "expected": 0,
+   "status": "EMPTY"
+  },
+  "v160_power": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 160,
+   "SKIP": 0,
+   "expected": 160,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_prefreeze": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 36,
+   "SKIP": 1,
+   "expected": 37,
+   "extra": 0,
+   "missing": 0
+  },
+  "v160_rel": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 117,
+   "SKIP": 0,
+   "expected": 117,
+   "extra": 0,
+   "missing": 0
+  },
+  "v161_aud160": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 41,
+   "SKIP": 0,
+   "expected": 41,
+   "extra": 0,
+   "missing": 0
+  },
+  "v161_kit": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 27,
+   "SKIP": 0,
+   "expected": 27,
+   "extra": 0,
+   "missing": 0
+  },
+  "v161_other": {
+   "expected": 0,
+   "status": "EMPTY"
+  },
+  "v161_pf019": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 18,
+   "SKIP": 1,
+   "expected": 19,
+   "extra": 0,
+   "missing": 0
+  },
+  "v161_records": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 8,
+   "SKIP": 0,
+   "expected": 8,
+   "extra": 0,
+   "missing": 0
+  },
+  "v161_trace": {
+   "ERROR": 0,
+   "FAIL": 0,
+   "PASS": 8,
+   "SKIP": 0,
+   "expected": 8,
+   "extra": 0,
+   "missing": 0
+  }
+ },
+ "totals": {
+  "ERROR": 0,
+  "FAIL": 0,
+  "NOT_RUN": 0,
+  "PASS": 9806,
+  "SKIP": 265,
+  "expected": 10071
+ },
+ "verdict": "RECONCILED"
+}

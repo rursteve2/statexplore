@@ -59,11 +59,13 @@ def _forms(rx: bytes) -> dict[str, re.Pattern]:
 
 class GateScanner(S.Scanner):
     """scan_identifier.Scanner with several categorised patterns and the hostname-attribute rule."""
+    declared_values: frozenset = frozenset()   # exact hostname= values declared by `HOSTNAME_VALUE|<value>` allow lines
 
     def __init__(self, cats: dict[str, list[dict[str, re.Pattern]]]):
         self.token, self.context = "", False
         self.cats = cats
         self.hits: list[dict] = []
+        self.declared_used: dict[str, int] = {}
         self.counts = {"archives": 0, "zip_containers": 0, "leaf_members": 0, "decoded_streams": 0,
                        "opaque_compressed_candidates": 0, "bytes_scanned": 0}
 
@@ -78,7 +80,15 @@ class GateScanner(S.Scanner):
                     if n:
                         self.hits.append({"category": cat, "member": where, "member_sha256": member_sha, "layer": layer,
                                           "encoding": enc, "count": n})
-        bad = [m for m in ATTR.finditer(data) if m.group(1) != NEUTRAL_HOST]
+        bad = []
+        for m in ATTR.finditer(data):
+            v = m.group(1)
+            if v == NEUTRAL_HOST:
+                continue
+            if v.decode("latin-1") in self.declared_values:      # reviewed non-identifying value (allow file)
+                self.declared_used[v.decode("latin-1")] = self.declared_used.get(v.decode("latin-1"), 0) + 1
+                continue
+            bad.append(m)
         if bad:
             self.hits.append({"category": "HOSTNAME_ATTR", "member": where, "member_sha256": member_sha, "layer": layer,
                               "encoding": "utf8", "count": len(bad)})
@@ -115,6 +125,8 @@ def runtime_identity() -> tuple[str | None, str | None, str | None]:
 
 
 def load_allow(path: str | None) -> list[tuple[str, str]]:
+    """`CATEGORY|<member glob>` lines, plus `HOSTNAME_VALUE|<exact value>` lines that declare one reviewed,
+    non-identifying hostname= value (e.g. a historical placeholder); an unused declaration fails the gate."""
     if not path:
         return []
     out = []
@@ -148,8 +160,12 @@ def git_items(repo: str, rng: str):
 
 def run(items, cats, allow) -> dict:
     hits, per, n = [], [], 0
+    values = frozenset(g for c, g in allow if c == "HOSTNAME_VALUE")
+    allow = [(c, g) for c, g in allow if c != "HOSTNAME_VALUE"]
+    value_used: dict[str, int] = {}
     for label, data in items:
         sc = GateScanner(cats)
+        sc.declared_values, sc.declared_used = values, value_used
         sc.dispatch(data, label)
         n += 1
         per.append({"asset": label, "sha256": hashlib.sha256(data).hexdigest(), "hits": len(sc.hits)}) \
@@ -162,11 +178,13 @@ def run(items, cats, allow) -> dict:
             used.add(rule)
             allowed.append(h)
     unexpected = [h for h in hits if h not in allowed]
-    unused = [f"{c}|{g}" for c, g in allow if (c, g) not in used]
+    unused = [f"{c}|{g}" for c, g in allow if (c, g) not in used] + \
+        [f"HOSTNAME_VALUE|{v}" for v in sorted(values) if v not in value_used]
     verdict = "FAIL" if unexpected or unused else "PASS"
     return {"gate": GATE_VERSION, "verdict": verdict, "items_scanned": n, "per_asset": [p for p in per if p],
             "categories_searched": {k: len(v) for k, v in cats.items()} | {"HOSTNAME_ATTR": 1},
-            "hits": unexpected, "allowed_hits": allowed, "allow_unused": unused}
+            "hits": unexpected, "allowed_hits": allowed, "allow_unused": unused,
+            "declared_hostname_values": dict(sorted(value_used.items()))}
 
 
 def self_test() -> int:

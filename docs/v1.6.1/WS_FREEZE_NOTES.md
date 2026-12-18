@@ -157,3 +157,76 @@ and the legacy-0.11.0 replay (need the v1.6.1 build), `build_inventory.py` on th
 10. **OWN-160-23** was the v1.6.0 G4 deferral; for v1.6.1 G4 is PENDING_OWNER (INT-161-06). Owner to confirm.
 11. Two new FQ161 tests read private inputs (`SX_F151_RUNNER_ZIP`, `SX_F160_OFFLINE_SEALED`); in the clean SoR extract
     they need predeclared ENV_PRIVATE skips (or the inputs on the SoR env).
+
+## 9. Phase B (superseded): freeze attempts 1 and 2
+
+Branch `v161/freeze` (local only, never pushed; see section 10). Results kept as evidence under a superseded label;
+nothing of them is transferred to the frozen candidate of section 11.
+
+| Attempt | Build | Outcome | Evidence |
+|---|---|---|---|
+| 1 | b3598f1 | suite of record NOT_RECONCILED: 9790 PASS, 1 FAIL (FREEZE161-01: `test_PF019_verifier_R_step_pinned_libs_and_failure` resolved R libraries only from the developer checkout; fixed in the test) | `E:\sx_v161_work\freeze\superseded_attempt1_b3598f1\` |
+| 2 | 33d9509 | full chain: SoR RECONCILED (9791 PASS, 265 declared skips), kit 495 / 495 + N1 9 / 9, ATA pilots 49 + 2 / 32 GUI, configured ATA 455 + 15, Q1 51 PASS_WITHIN_SCOPE / 17 REVIEW_REQUIRED, Q2 33 / 8, PF130 bound, PF v0.19.1 built, assets staged; the staging scan found the developer machine's host name in the PF128 fixture JUnit inside the source ZIP and the PF public-1 archives (FREEZE161-02) -> superseded | `E:\sx_v161_work\freeze\superseded_attempt2_33d9509\` (incl. `sx161fq_runner`, `publish161`, `perf_G4_v161`), build `E:\sx_v161_build_33d9509` |
+
+The G5 fresh-context review of 33d9509 (`qualification/G5_REVIEW.md`, verdict GO for the application change, no P0-P2)
+and its disposition table are in `docs/v1.6.1/qualification/G5_REVIEW.md`; G5-01/02/03/05 were fixed on dev/v161
+(a1a0182, red 11 failed on dddb021 / green 41 passed), G5-06/07/08 in the records, G5-04 disclosed, G5-09 accepted.
+
+## 10. Phase C: privacy fix (FREEZE161-02) and re-freeze
+
+**History rewrite.** `v161/pf2` = 4ed30ec..v161/pf rewritten (git filter-branch --tree-filter in a scratch clone): in
+every commit each file under `tests/fixtures/v161` that carries a `hostname=` attribute (the PF128
+`native_results/junit.xml`, and in one early commit an archived run copy of it) gets the neutral value `REDACTED-HOST`
+and loses the UTC offset of its timestamp; every manifest / record line that hashed such a file was updated in the same
+commit (PF128 `SHA256SUMS.txt`, one archived run record). Checks: `git log -i -S<host name> 4ed30ec..v161/pf2` empty
+and a case-insensitive grep of every rewritten tree (9 commits) for the host name: 0 hits. Two commits follow on pf2:
+the extended privacy gate in the PF builds, and the PF v0.19.0 re-cut with new pins. The old local branches `v161/pf`
+and `v161/freeze` are kept unchanged, local-only, and are never pushed.
+
+**PF v0.19.0 re-cut** (same label, new bytes; the first cut was never published and is withdrawn): private
+`269f2d378453a22df3feb30a43788de757cc57bc2b1f35ea55ad436e30569128`, public-1
+`f706523e5717144e6ca08f3d5c2bb4e67ae6550d5b762e6fb3c2a60f4c6f6d7a`; withdrawn cut private `3b521b36…df49791`,
+public-1 `38c11d34…f3d71f3` (kept privately in `E:\sx_v161_work\pf019\withdrawn_cut1_privacy\`). The 1486 v0.18.0
+members are byte-identical; exactly 4 members differ from the withdrawn cut (the junit, PF128 `SHA256SUMS.txt`, the
+campaign inventory, the complete manifest); two rebuilds byte-identical; identifier gate and extended host gate PASS.
+
+**Extended privacy gate** `tools/v161_privacy/host_gate.py` (one scanner authority with
+`tools/v160_closeout/scan_identifier.py`): the host name (from the runtime environment), the user name in path form and
+the USERPROFILE path, any `hostname=` attribute other than `REDACTED-HOST`, identity e-mails; raw / UTF-16 / compressed
+streams / nested ZIPs, and `--git <repo> --range` over every blob added or modified and every commit message. Values
+are never written or printed. Self-test (10 cases + allow rules) and `tests/test_v161_pf019_privacy_gate.py` (a planted
+host name in a junit.xml nested twice in ZIPs is caught, REDACTED-HOST passes, user path / e-mail / allow rules, git
+history keeps an old blob). The PF builders now run it on the public derivative (`tools/pf018/build_pf018.py run_gate`,
+refuse on any hit). Declared synthetic residuals: `tools/v161_privacy/allow_synthetic.txt` (reviewed; a declared line
+without a hit fails).
+
+**v161/freeze2** from dev/v161 a1a0182: merge of v161/pf2; replayed (cherry-pick -x) phase A (version / kit, ATA
+0.11.1, FQ161, records), the PF019 pins (then updated to the re-cut), the FREEZE161-01 test fix + PF v0.19.1 builder,
+the FREEZE161-03 privacy-derivative fix and its test; Phase C records (G5 review + dispositions, registers, release
+notes, INT-161-07, `tools/trace161/route_annotations_v161.csv`). Not carried: the build commits' evidence, the PF130
+binding and PF v0.19.1 pins bound to 33d9509, the 33d9509 records. Pre-build history scan of 3b4309b..v161/freeze2
+with the extended gate: PASS (3397 items, 4 declared synthetic `hostname=` residuals).
+
+## 11. Attempt 3 results (frozen candidate e23cff2)
+
+Build `e23cff25a7e8afa05b87ae0aad8d3f8ae00e6e69`; portable `6a86f9a0...`, exe `0a527870...`, source `9ead5e0e...`, kit
+`48b6e43a...`, ATA kit `59c21b77...`. Results are in the Run register (bound to this commit only).
+
+- Suite of record: the first launch was interrupted by host memory exhaustion (MemoryError in suite_g4, access
+  violation in suite_g5; kept in `sor/interrupted1`). This is an environment failure, recorded, not waived; the identical
+  generated suite was relaunched in full alone and is RECONCILED (10071 nodes, 9806 PASS, 0 FAIL / ERROR / NOT_RUN).
+- B0 perf init: the first try hit a MemoryError while the suite ran (kept as `b0_partial_memoryerror_*`); re-run alone,
+  exit 0, with the interpreter named in OWNER_ATTENDED_STEPS.md.
+- Kit 495 / 495 real display, N1 9 / 9; configured ATA 455 + 15 subtests; FQ161 bind + seal; Q1 50 PASS_WITHIN_SCOPE +
+  18 REVIEW_REQUIRED, Q2 33 + 8, 0 FAIL / BLOCKED; PF130 bound, PF v0.19.1 private `a0b17d28...`, public-1 `c6ed26c9...`.
+- Staging: the first staging run failed at the evidence step (stale runtime-inventory file name in the staging script;
+  fixed) and was redone into a fresh folder; the first output is kept in `freeze/publish161_rest1`.
+- FREEZE161-04, host gate on the assets: raw **FAIL**, 57 HOSTNAME_ATTR rows. Reviewed: every value is non-identifying -
+  the `REDACTED-COMPUTER` placeholder in the v1.3.4 / v1.3.5 junit evidence, the independent auditors' sandbox
+  container IDs `78f74e95f889` / `71748e6f9e4f` inside byte-frozen inherited runner components, and regex / placeholder
+  text (`<host>`, `<computer>`, `{c}`) in sanitiser code and audit prose. Disposition: exact values declared as
+  `HOSTNAME_VALUE` lines (an unused declaration fails the gate) plus member globs in
+  `tools/v161_privacy/allow_assets_v161.txt`; rerun **PASS** (0 unexpected, 20 allowed). Identifier gate PASS (8 assets);
+  history 3b4309b..v161/freeze2 PASS.
+- Open: G4 owner-run (timing, offline); G5 / trace REVIEW_REQUIRED rows for the owner; G6 owner authorization.
+

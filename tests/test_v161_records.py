@@ -95,7 +95,10 @@ def test_REL161_registers_generated_and_qualification_pending():
     qual = [r for r in runs if r["kind"].startswith("QUALIFICATION")]
     assert {r["run_key"] for r in qual} >= {"PERF_MATCHED", "OFFLINE", "SUITE_OF_RECORD", "Q1", "Q2", "TRACE_V161_SOR",
                                             "PERF_V160_BASELINE_OPTIONAL"}
-    assert all(r["status"] in ("NOT_RUN", "PENDING_OWNER") for r in qual)
+    # successor of the pre-freeze rule: bound results only for the frozen candidate, every bound row has evidence
+    assert all(r["status"] in ("NOT_RUN", "PENDING_OWNER", "PASS", "REVIEW_REQUIRED", "FAIL") for r in qual)
+    assert all((r["status"] in ("NOT_RUN", "PENDING_OWNER")) == (r["evidence_path"] == "PENDING") for r in qual)
+    assert all(r["tree_or_commit"] in ("PENDING", _gen().FROZEN) for r in qual)
     assert all(r["status"] == "PENDING_OWNER" for r in qual if r["run_key"].startswith(("PERF_", "OFFLINE")))
     hist = {r["run_key"]: r for r in runs if r["kind"].startswith("HISTORY_V160")}
     assert set(hist) == {"V160_Q1_ATTEMPT_1", "V160_Q1_ATTEMPT_2", "V160_Q1_ATTEMPT_3"}

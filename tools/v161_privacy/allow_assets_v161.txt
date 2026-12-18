@@ -1,0 +1,17 @@
+HOSTNAME_ATTR|*statexplore-1.6.1/tests/test_*.py
+HOSTNAME_ATTR|*statexplore-1.6.1/tools/v161_privacy/host_gate.py
+EMAIL|*statexplore-1.6.1/tests/test_v151_evid_sanitizer.py
+# Reviewed hostname= values (FREEZE161-04): not identifying. REDACTED-COMPUTER is the v1.3.4 / v1.3.5 redaction
+# placeholder in historical junit evidence; 78f74e95f889 and 71748e6f9e4f are the ephemeral container IDs of the
+# independent auditors' sandboxes inside inherited runner components (byte-frozen; not this machine).
+HOSTNAME_VALUE|REDACTED-COMPUTER
+HOSTNAME_VALUE|78f74e95f889
+HOSTNAME_VALUE|71748e6f9e4f
+# Reviewed members whose hostname= matches are regex fragments or doc placeholders (<host>, <computer>, {c}, h, ...),
+# not values: sanitiser code and audit / notes prose in the source tree.
+HOSTNAME_ATTR|statexplore-1.6.1-source.zip!statexplore-1.6.1/docs/v1.4.0-beta.*/final_evidence/make_final_evidence.py
+HOSTNAME_ATTR|statexplore-1.6.1-source.zip!statexplore-1.6.1/docs/v1.4.0-beta.2/audit/BETA2_REAUDIT_REPORT.md
+HOSTNAME_ATTR|statexplore-1.6.1-source.zip!statexplore-1.6.1/docs/v1.5.1/WS_EVID_NOTES.md
+HOSTNAME_ATTR|statexplore-1.6.1-source.zip!statexplore-1.6.1/docs/w1/ALPHA3_AUDIT2?_REPORT.md
+HOSTNAME_ATTR|statexplore-1.6.1-source.zip!statexplore-1.6.1/tools/sanitize_evidence_v151.py
+HOSTNAME_ATTR|statexplore-1.6.1-source.zip!statexplore-1.6.1/tools/sanitize_junit.py

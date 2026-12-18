@@ -17,11 +17,11 @@ review), **not independent human certification**.
 | Field | Value |
 |---|---|
 | Version / candidate label | 1.6.1 / none |
-| Build commit | PENDING (the frozen candidate does not exist yet) |
-| Portable SHA-256 | PENDING |
-| Acceptance kit | `SX-ACC-1.6.1-1` (495 checks / 12 measurements = `SX-ACC-1.6.0-1` unchanged + case X161), SHA-256 PENDING |
-| ATA adapter / contract | 0.11.1 / ATA-CONTRACT-1.10.0 (unchanged); ATA kit SHA-256 PENDING; runtime rule CANDIDATE_INVENTORY_1.6.0 (unchanged) |
-| Qualification runner | 1.0.0-F161.0 (binding PENDING) |
+| Build commit | `e23cff25a7e8` (v161/freeze2, attempt 3) |
+| Portable SHA-256 | `6a86f9a05f3ab59912f741eb78b85fbd4aedbc52682c73d50dd4d17f5c9b0b42` |
+| Acceptance kit | `SX-ACC-1.6.1-1` (495 checks / 12 measurements = `SX-ACC-1.6.0-1` unchanged + case X161), SHA-256 `48b6e43ad3f3e78f9c3c1b812c24e29f5665a0e49311b2ee055bd8db81289edb` |
+| ATA adapter / contract | 0.11.1 / ATA-CONTRACT-1.10.0 (unchanged); ATA kit SHA-256 `59c21b7741c466f6e5221322058e4d6afd54fccda362d80e32ffee8041148a6b`; runtime rule CANDIDATE_INVENTORY_1.6.0 (unchanged) |
+| Qualification runner | 1.0.0-F161.0 (bound and sealed to e23cff2; `perf.*` open for the owner) |
 | Permanent Fixtures | v0.19.0 (workstream pf, OWN-161-01): private `269f2d37…0569128`, public-1 `f706523e…c6f6d7a` (re-cut; the first cut was withdrawn for a privacy defect, FREEZE161-02) (`tools/pf019/`); PF130 is bound from this candidate's gate evidence after the gates (PF v0.19.1) |
 | R packages | unchanged since v1.6.0 (worker.R and `r/packages.lock.json` byte-identical) |
 
@@ -102,17 +102,17 @@ asset and on the history to be pushed.
 [DECISIONS_v1.6.1.md](DECISIONS_v1.6.1.md) and the generated [decision register](decision_register_v1.6.1.csv):
 OWN-161-01 … OWN-161-04 (owner, 2026-12-17) and the proposals INT-161-01 … INT-161-06 (pending owner ratification).
 
-## 6. Qualification (all PENDING; G4 PENDING_OWNER)
+## 6. Qualification (frozen candidate e23cff2; G4 PENDING_OWNER)
 
 | Gate | Content | Status |
 |---|---|---|
-| G0 | identity of the frozen v1.6.1 candidate, ancestry incl. v1.6.0 `3b4309b` | PENDING |
-| G1 | science: AUD160 / R1 regression tests, kit X161, route registry, PF v0.19.0 | PENDING |
-| G2 | acceptance kit `SX-ACC-1.6.1-1` on the real display (495 / 12) + ATA 0.11.1 | PENDING |
-| G3 | suite of record (runner F161) + traceability reconciliation on it | PENDING |
+| G0 | identity of the frozen v1.6.1 candidate, ancestry incl. v1.6.0 `3b4309b` | PASS (selftest, inventory pin, 5-file diff) |
+| G1 | science: AUD160 / R1 regression tests, kit X161, route registry, PF v0.19.0 | PASS (PF v0.19.0 re-cut bound; PF130 bound, PF v0.19.1 pinned) |
+| G2 | acceptance kit `SX-ACC-1.6.1-1` on the real display (495 / 12) + ATA 0.11.1 | PASS (495 / 495; configured ATA 455 + 15 subtests) |
+| G3 | suite of record (runner F161) + traceability reconciliation on it | PASS (RECONCILED 9806 / 0 fail, 265 declared skips; trace REVIEW_REQUIRED) |
 | G4 | offline firewall test and four-version matched performance, **run by the owner personally** | PENDING_OWNER (not DEFERRED; never PASS before the owner's runs) |
-| G5 | Q1 / Q2 on the same frozen build + fresh-context review | PENDING |
-| G6 | no open P0–P2, no unapproved P3, privacy gate, owner authorization | PENDING |
+| G5 | Q1 / Q2 on the same frozen build + fresh-context review | REVIEW_REQUIRED (Q1 50 + 18 review, Q2 33 + 8 review, 0 FAIL; G5 review GO) |
+| G6 | no open P0–P2, no unapproved P3, privacy gate, owner authorization | PENDING (privacy: identifier + host gate PASS on 8 assets and history; owner authorization open) |
 
 Registers: [Gate register](Gate_Register_v1.6.1.csv), [Run register](Run_Register_v1.6.1.csv),
 [capability register](capability_register_v1.6.1.csv) (generated from the live code; no capability changed since

@@ -68,11 +68,62 @@ QUAL_RUNS = [   # (run_key, scope, gate)
     ("Q1", "Q1 round (runner F161, operator agent)", "G5"),
     ("Q2", "Q2 round (runner F161, operator agent)", "G5"),
     ("PF019_BIND", "PF v0.19.0 bound into the runner (PF130 = this candidate's gate evidence)", "G1"),
+    ("PF130_PF0191", "PF130 bound from this candidate's gate evidence + PF v0.19.1 append build", "G1"),
     ("IDENTIFIER_GATE", "identifier / privacy gate over the staged assets", "G6"),
 ]
 OWNER_RUNS = {"PERF_MATCHED", "PERF_NEW_CALIBRATION", "PERF_NEW_TIMING", "PERF_V160_BASELINE_OPTIONAL", "OFFLINE_REHEARSAL",
               "OFFLINE"}
-RUN_RESULTS: dict[str, tuple[str, str, str, str, str]] = {}   # filled from bound v1.6.1 evidence only (none yet)
+FROZEN = "e23cff25a7e8afa05b87ae0aad8d3f8ae00e6e69"   # frozen candidate (attempt 3; WS_FREEZE_NOTES.md section 11)
+PORTABLE = "6a86f9a05f3ab59912f741eb78b85fbd4aedbc52682c73d50dd4d17f5c9b0b42"
+RUN_RESULTS: dict[str, tuple[str, str, str, str, str]] = {   # key -> (commit, evidence, raw_result, status, note)
+    "G0_IDENTITY": (FROZEN, "E:/sx_v161_work/freeze/candidate_SHA256SUMS.txt; E:/sx161fq/BINDING_F161.json",
+                    "portable 6a86f9a0..., exe 0a527870..., source 9ead5e0e..., kit 48b6e43a..., ATA kit 59c21b77...; "
+                    "_build.json 1.6.1 / candidate null / clean / commit e23cff25; src_digest c540f319...; runtime inventory "
+                    "= INVENTORY_PIN_160 f1d7f1a1... (8882 files, 159 packages); portable vs v1.6.0: 5 files differ (exe, "
+                    "base_library.zip, _build.json / .txt, README.md); --selftest --full OK", "PASS",
+                    "the runner's identity_g0 stage re-checks in Q1"),
+    "ATA_PILOTS": (FROZEN, "E:/sx_v161_work/freeze/ata/pilots (source 5b07822b, frozen 4baa32b9, killed ffc61fad)",
+                   "source and frozen: 49 CONTRACT_PASS + 2 REFUSAL_PASS, 32 A3 GUI_PASS, runtime 8882 verified; killed "
+                   "(--timeout 3): 29 CONTRACT_PASS + genuine FAIL / BLOCKED (timing-dependent; evidence for the configured "
+                   "suite)", "PASS", "adapter 0.11.1, controller digest 50897e9d..."),
+    "SUITE_OF_RECORD": (FROZEN, "E:/sx_v161_work/freeze/sor/run (reconciliation.json 6e0ba724...)",
+                        "RECONCILED: 10071 roster nodes in 47 stages, 9806 PASS, 0 FAIL / ERROR / NOT_RUN, 265 declared skips "
+                        "(1 declaration unused: the private-runner derivative test ran); a first launch on this build was "
+                        "interrupted by host memory exhaustion (MemoryError in suite_g4, the run then died in suite_g5; kept "
+                        "in sor/interrupted1) and the identical generated suite was relaunched in full", "PASS",
+                        "clean source extract of e23cff2, frozen roster F161"),
+    "TRACE_V161_SOR": (FROZEN, "docs/v1.6.1/qualification/trace_v161/ (annotations route_annotations_v161.csv)",
+                       "708 rows: 595 ALL_PASS, 101 REFUSAL_VERIFIED, 8 GATE_EVIDENCE_ONLY, 3 PARTIAL (declared skips), 1 "
+                       "NO_TEST_EVIDENCE (X02.backlog_p4); 0 node FAIL / not in the suite of record", "REVIEW_REQUIRED",
+                       "family-level mapping; mapping is not acceptance"),
+    "KIT_REAL_DISPLAY": (FROZEN, "E:/sx_v161_work/freeze/kitx/StatExplore-1.6.1-Acceptance-Kit/results "
+                         "(StatExplore_v1.6.1_Acceptance_Results_20261217_234945_603.zip 1114c9e6...)",
+                         "SX-ACC-1.6.1-1 real display: 495 / 495 PASS (X161 12 / 12), 0 FAIL, 0 BLOCKED, 16 native dialog "
+                         "interactions, 0 Qt widget dialogs; standalone N1 9 / 9", "PASS", "automated real display"),
+    "ATA_CONFIGURED": (FROZEN, "E:/sx_v161_work/freeze/ata/out_q (recon.json, adapter_configured.xml, py313_unittest.txt)",
+                       "ACCOUNTED (QUALIFICATION RUN): 455 testcases passed + 15 subtests, ATA_REQUIRE_FROZEN=1, CPython 3.11 + "
+                       "3.13, incl. the adapter 0.11.0 legacy replay", "PASS", ">= the accounted v1.6.0 configured run (447)"),
+    "PF019_BIND": (FROZEN, "E:/sx161fq/BINDING_F161.json inputs.pf019",
+                   "PF v0.19.0 re-cut 269f2d37... bound (hashes --pf019); PF v0.18.0 606117b2... bound as the parent", "PASS",
+                   "the withdrawn first cut 3b521b36... is never bound"),
+    "Q1": (FROZEN, "E:/sx161fq/Results/SX_F161_Q1_20261218_042349_c00f8818.zip (7aa5be81...)",
+           "FQ161 Q1: 68 stages, 50 PASS_WITHIN_SCOPE, 18 REVIEW_REQUIRED (owner-review stages), 0 FAIL / BLOCKED; evidence "
+           "pinned (evidence.q1_*)", "REVIEW_REQUIRED", "perf.* left open for the owner session"),
+    "Q2": (FROZEN, "E:/sx161fq/Results/SX_F161_Q2_20261218_060853_f93d4b26.zip (d7889af2...)",
+           "FQ161 Q2: 41 stages, 33 PASS_WITHIN_SCOPE, 8 REVIEW_REQUIRED, 0 FAIL / BLOCKED", "REVIEW_REQUIRED",
+           "independent second round"),
+    "PF130_PF0191": (FROZEN, "tests/fixtures/v161/PF130_candidate/bound_v1.6.1-e23cff2; E:/sx_v161_work/freeze/pf0191",
+                     "PF130 bound (ata / sor / kit / runner EVIDENCE_PRESENT; timing / offline ABSENT); PF v0.19.1 private "
+                     "a0b17d28..., public-1 c6ed26c9...; test_v161_pf0191 rebuild reproduces the pin", "PASS",
+                     "timing and offline stay owner-run (G4)"),
+    "IDENTIFIER_GATE": (FROZEN, "E:/sx_v161_work/publish161/assets (SHA256SUMS.txt); host_gate_assets.json",
+                       "8 assets; identifier gate PASS (0 hits); host gate first run FAIL (57 HOSTNAME_ATTR rows, all reviewed "
+                       "non-identifying: REDACTED-COMPUTER placeholder in v1.3.4 / v1.3.5 junit, the independent auditors' "
+                       "container IDs 78f74e95f889 / 71748e6f9e4f in inherited runner components, regex / placeholder text in "
+                       "sanitiser code and audit prose); declared in tools/v161_privacy/allow_assets_v161.txt (FREEZE161-04); "
+                       "rerun PASS (0 unexpected, 20 allowed, 0 unused); pushable history 3b4309b..v161/freeze2 PASS",
+                       "PASS", "raw FAIL kept: E:/sx_v161_work/freeze/publish161_rest1"),
+}
 GATE_RESULTS: dict[str, tuple[str, str, str, str, str]] = {}
 DEV_RUNS = [   # developer-side runs of v1.6.1 (never qualification evidence): key, scope, tree, evidence, result, note
     ("DEV_AUD160_REDGREEN", "AUD160 regression tests: red on the v1.6.0 source, green on the fix", "4b611b8",
@@ -177,6 +228,12 @@ FREEZE = [   # freeze findings: id, severity, area, summary, evidence, status
     ("FREEZE161-03", "P4 (tooling)", "tools/v160_closeout/privacy_derivative.py",
      "derive crashed on the F161 runner's manifest chain (intermediate hash in a re-issued line)",
      "tests/test_v161_records_privacy_derivative.py", "FIXED"),
+    ("FREEZE161-04", "P4 (gate tuning)", "tools/v161_privacy/host_gate.py on the attempt-3 assets",
+     "first asset scan FAIL: 57 HOSTNAME_ATTR rows, every value reviewed as non-identifying (REDACTED-COMPUTER placeholder in "
+     "v1.3.4 / v1.3.5 junit; independent auditors' container IDs 78f74e95f889 / 71748e6f9e4f in inherited runner components; "
+     "regex / placeholder text in sanitiser code and audit prose); no real identifier",
+     "tools/v161_privacy/allow_assets_v161.txt; WS_FREEZE_NOTES.md section 11",
+     "DISPOSED: exact values declared (HOSTNAME_VALUE lines; unused declarations fail) + member globs; rerun PASS"),
 ]
 G5 = [   # G5 fresh-context review of 33d9509: id, severity, summary, disposition, status
     ("G5-01", "P4", "wide_to_long declared-time guard checked only floats (None / pd.NA / NaT / Decimal infinity passed)",
