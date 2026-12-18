@@ -361,7 +361,18 @@ def run_gate(identity: Path, asset: Path, out: Path) -> dict:
     report = json.loads(rep.read_text(encoding="utf-8")) if rep.is_file() else {}
     if g.returncode != 0 or report.get("verdict") != "PASS":
         raise Refusal(f"identifier gate on the public derivative: exit {g.returncode}, verdict {report.get('verdict')}")
-    return {"verdict": report["verdict"], "assets": [a.get("asset") for a in report.get("per_asset", [])]}
+    # v1.6.1 (FREEZE161-02): the extended gate - host name / user path / hostname attribute / identity e-mails, taken
+    # from the runtime environment and the identity file (tools/v161_privacy/host_gate.py); any hit refuses the build
+    hg = REPO / "tools" / "v161_privacy" / "host_gate.py"
+    if hg.is_file():
+        hrep = out / "HOST_GATE_REPORT.json"
+        h = subprocess.run([sys.executable, "-I", str(hg), "--identity-file", str(identity), "--report", str(hrep),
+                            str(asset)], capture_output=True, text=True)
+        hr = json.loads(hrep.read_text(encoding="utf-8")) if hrep.is_file() else {}
+        if h.returncode != 0 or hr.get("verdict") != "PASS":
+            raise Refusal(f"extended host gate on the public derivative: exit {h.returncode}, verdict {hr.get('verdict')}")
+    return {"verdict": report["verdict"], "assets": [a.get("asset") for a in report.get("per_asset", [])],
+            "host_gate": "PASS" if hg.is_file() else "not available"}
 
 
 def main(argv=None) -> int:

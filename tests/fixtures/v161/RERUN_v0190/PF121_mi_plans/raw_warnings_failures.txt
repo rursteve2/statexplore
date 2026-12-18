@@ -1,0 +1,27 @@
+# Raw warnings and failures - tests/fixtures/v161/PF121_mi_plans (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step generate (generate_pf121.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step replay (replay_pf121.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+boundary (singular) fit: see help('isSingular')
+boundary (singular) fit: see help('isSingular')
+boundary (singular) fit: see help('isSingular')
+boundary (singular) fit: see help('isSingular')
+boundary (singular) fit: see help('isSingular')
+boundary (singular) fit: see help('isSingular')
+boundary (singular) fit: see help('isSingular')
+boundary (singular) fit: see help('isSingular')
+boundary (singular) fit: see help('isSingular')
+Warning messages:
+1: In mice.impute.2l.bin(y = c(1L, 1L, 1L, 2L, 2L, 1L, 2L, 1L, 2L,  :
+  The cov matrix is not full rank
+2: In mice.impute.2l.bin(y = c(2L, 1L, 1L, 2L, 2L, 1L, 2L, 1L, 2L,  :
+  The cov matrix is not full rank
+
+## step oracle (oracle_pf121.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+

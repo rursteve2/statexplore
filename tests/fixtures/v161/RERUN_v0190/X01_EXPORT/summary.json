@@ -1,0 +1,21 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 0,
+ "files": 0,
+ "files_byte_identical": 0,
+ "folder": "tests/fixtures/v160/X01_EXPORT",
+ "manifest_ok": true,
+ "not_reference": {
+  "make_report_profile_golden.py": "NOT_REFERENCE (golden written by the application)",
+  "oracle_x01.py": "NO_REFERENCE_SCRIPT (oracle module, no committed output)"
+ },
+ "pf": "PF129",
+ "seconds": 0,
+ "status": "NO_REFERENCE_SCRIPT",
+ "steps": {},
+ "tolerance": "NO_TOLERANCE_DECLARED",
+ "values": 0,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

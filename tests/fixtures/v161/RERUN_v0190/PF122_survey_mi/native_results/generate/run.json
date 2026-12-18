@@ -1,0 +1,27 @@
+{
+ "verifier": "1.0.0",
+ "step": "generate",
+ "kind": "generator",
+ "lang": "R",
+ "script": "generate.R",
+ "script_sha256": "333e7d9c9e46581e460d2c736b20d8fe766f07abd0042f57306a6c102cb5b42f",
+ "as_run_sha256": "fe602cd6aec33e4cd6a46adfdb4823404f23e21cd3d3b537e2231969025258ce",
+ "command": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF122_survey_mi\\generate.R"
+ ],
+ "substitutions": [],
+ "libs": [
+  "E:/sx_v161_pf/r/library",
+  "E:/sx_v161_pf/r/library_v160"
+ ],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 1.0,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": [
+  "122301"
+ ]
+}

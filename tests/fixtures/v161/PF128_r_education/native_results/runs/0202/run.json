@@ -1,0 +1,59 @@
+{
+ "run": 202,
+ "test": "tests/test_v160_prefreeze_educode.py::test_T05_eda_plot_route_agrees_in_fresh_R[missing-variables7-None]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 1.17,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "78864b35637fb384b0658cc882618eb2872fd29241975f78df27ff6f685706e4",
+   "bytes": 862,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "25b00640860d52bcee58a7600a3051a287dc0f08f576d4b0c17e999def0e6f41",
+   "bytes": 2656,
+   "copied": true
+  },
+  {
+   "file": "analysis_data.csv",
+   "sha256": "6df04f63e9a02913d7d62e6b5cece9aab0dd70eb5674a782fe2acf75809f5f93",
+   "bytes": 1748,
+   "copied": true
+  },
+  {
+   "file": "bundle_inventory.json",
+   "sha256": "41499f65d1ab83b52a5e63ab064c1c1b3213ad86bd1c54456146e54135d0ec6f",
+   "bytes": 926,
+   "copied": true
+  },
+  {
+   "file": "input_manifest.json",
+   "sha256": "7a8c26b1af0665d569cf55a13cf85e55702b5ceacf66aeb20bab3982b2be9bd8",
+   "bytes": 823,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "a31c90fdb7f5f7b85acf576c9ba0d6f22c969d5a70c0c1c64c7f8e37a9067676",
+   "bytes": 94,
+   "copied": true
+  },
+  {
+   "file": "Rplots.pdf",
+   "sha256": "445cd13c17f1f14a54e748728874f8640de46f55a279fa95ec909f7e0965cfa9",
+   "bytes": 4405,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.eda.eda_plot|EXACT_EQUIVALENT"
+ ]
+}

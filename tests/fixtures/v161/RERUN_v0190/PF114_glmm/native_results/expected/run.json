@@ -1,0 +1,22 @@
+{
+ "verifier": "1.0.0",
+ "step": "expected",
+ "kind": "oracle",
+ "lang": "python",
+ "script": "expected.py",
+ "script_sha256": "f54094301ed98fefc99248a2966244c2c19ea61151f10f33b8311ae572e50a78",
+ "as_run_sha256": "f54094301ed98fefc99248a2966244c2c19ea61151f10f33b8311ae572e50a78",
+ "command": [
+  "<APP_VENV>\\Scripts\\python.exe",
+  "-I",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF114_glmm\\expected.py"
+ ],
+ "substitutions": [],
+ "libs": [],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 257.9,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": []
+}

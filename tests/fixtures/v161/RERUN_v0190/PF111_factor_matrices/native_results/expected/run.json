@@ -1,0 +1,22 @@
+{
+ "verifier": "1.0.0",
+ "step": "expected",
+ "kind": "oracle",
+ "lang": "python",
+ "script": "expected.py",
+ "script_sha256": "42f458b5832f99df69ef4d256b42d6573e443b0f1aa0ba062ff4eb7fbcea62bc",
+ "as_run_sha256": "42f458b5832f99df69ef4d256b42d6573e443b0f1aa0ba062ff4eb7fbcea62bc",
+ "command": [
+  "<APP_VENV>\\Scripts\\python.exe",
+  "-I",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF111_factor_matrices\\expected.py"
+ ],
+ "substitutions": [],
+ "libs": [],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 3.4,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": []
+}

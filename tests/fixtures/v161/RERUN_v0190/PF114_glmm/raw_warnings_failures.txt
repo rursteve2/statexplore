@@ -1,0 +1,49 @@
+# Raw warnings and failures - tests/fixtures/v160/PF114_glmm (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step generate (generate.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step expected (expected.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:73: RuntimeWarning: divide by zero encountered in divide
+  return d1 * a, d2 * a - d1 ** 2 * (y / p ** 2 + (n - y) / (1 - p) ** 2)
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:73: RuntimeWarning: invalid value encountered in divide
+  return d1 * a, d2 * a - d1 ** 2 * (y / p ** 2 + (n - y) / (1 - p) ** 2)
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:73: RuntimeWarning: invalid value encountered in multiply
+  return d1 * a, d2 * a - d1 ** 2 * (y / p ** 2 + (n - y) / (1 - p) ** 2)
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:26: RuntimeWarning: invalid value encountered in logaddexp
+  return p, p * (1 - p), p * (1 - p) * (1 - 2 * p), -np.logaddexp(0, -eta), -np.logaddexp(0, eta)
+<APP_VENV>\Lib\site-packages\numpy\linalg\_linalg.py:2350: RuntimeWarning: invalid value encountered in slogdet
+  sign, logdet = _umath_linalg.slogdet(a, signature=signature)
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:73: RuntimeWarning: overflow encountered in divide
+  return d1 * a, d2 * a - d1 ** 2 * (y / p ** 2 + (n - y) / (1 - p) ** 2)
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:85: RuntimeWarning: invalid value encountered in divide
+  return n * d1 ** 2 / (p * (1 - p))
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:162: RuntimeWarning: overflow encountered in exp
+  L = np.array([[np.exp(par[p]), 0.0], [par[p + 1], np.exp(par[p + 2])]])
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:163: RuntimeWarning: overflow encountered in matmul
+  G = L @ L.T
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:163: RuntimeWarning: invalid value encountered in matmul
+  G = L @ L.T
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:73: RuntimeWarning: divide by zero encountered in divide
+  return d1 * a, d2 * a - d1 ** 2 * (y / p ** 2 + (n - y) / (1 - p) ** 2)
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:73: RuntimeWarning: invalid value encountered in divide
+  return d1 * a, d2 * a - d1 ** 2 * (y / p ** 2 + (n - y) / (1 - p) ** 2)
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:73: RuntimeWarning: invalid value encountered in multiply
+  return d1 * a, d2 * a - d1 ** 2 * (y / p ** 2 + (n - y) / (1 - p) ** 2)
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:26: RuntimeWarning: invalid value encountered in logaddexp
+  return p, p * (1 - p), p * (1 - p) * (1 - 2 * p), -np.logaddexp(0, -eta), -np.logaddexp(0, eta)
+<APP_VENV>\Lib\site-packages\numpy\linalg\_linalg.py:2350: RuntimeWarning: invalid value encountered in slogdet
+  sign, logdet = _umath_linalg.slogdet(a, signature=signature)
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:85: RuntimeWarning: invalid value encountered in divide
+  return n * d1 ** 2 / (p * (1 - p))
+<SANDBOX>\tests\fixtures\v160\PF114_glmm\glmm_oracle.py:73: RuntimeWarning: overflow encountered in divide
+  return d1 * a, d2 * a - d1 ** 2 * (y / p ** 2 + (n - y) / (1 - p) ** 2)
+
+## step reference (reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+[pf019] script call .libPaths(c("E:/sx_v160_work/rlib_oracle", "E:/sx_v160_work/rlib_oracle",  "<APP_LIB>", "<APP_LIB_V160>",  "C:/Program Files/R/R-4.6.2/library")) neutralised: the pinned library path is kept
+Warning message:
+In log(ifelse(y == 0, 1, y/mu)) : NaNs produced
+

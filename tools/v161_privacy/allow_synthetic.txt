@@ -1,0 +1,7 @@
+# Accepted residuals of the extended host gate: synthetic values only (each reviewed; no real identifier).
+# Format CATEGORY|<member glob>. A line without a hit, or any hit not listed here, fails the gate.
+# history scan (git:<commit>:<path>)
+HOSTNAME_ATTR|git:*:tests/test_b2_fix.py
+HOSTNAME_ATTR|git:*:tests/test_v150_docs.py
+HOSTNAME_ATTR|git:*:tests/test_v161_pf019_privacy_gate.py
+HOSTNAME_ATTR|git:*:tools/v161_privacy/host_gate.py

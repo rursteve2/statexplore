@@ -1,3 +1,25 @@
+# StatExplore Application Testing Adapter v0.11.1 (ATA-CONTRACT-1.10.0)
+
+**v0.11.1 (2026-12-17, v1.6.1 corrective release, freeze).** Candidate: v1.6.1, which reports `1.6.1`
+(`adapter.CANDIDATE_APP_VERSION`; `__version__ = "1.6.1"`). The contract is unchanged: ATA-CONTRACT-1.10.0 byte-identical
+(every 1.3 ... 1.10.0 contract file, row, tolerance, reference, case map, check table and fixture; the 51 planned cases,
+2 refusal cases, 32 A3 routes and 55 anchors keep their expectations and scorers; `controller/x14.py ... x20.py`,
+`contract.py`, `display.py` unchanged; the x19 / x20 workers stay the application's seam modules byte for byte). The
+runtime rule is unchanged: `CANDIDATE_INVENTORY_1.6.0` stays `runtime.RULE_CURRENT` with its inventory and pins (v1.6.1
+changes no R package; `worker.R`, `r/packages.lock.json` and `r/packages_v160_additions.lock.json` are byte-identical).
+Run-manifest fields unchanged (`review._M0111 = _M0110`). The only reason for the new adapter version is the expected
+application version (a v1.6.1 build reports 1.6.1, which adapter 0.11.0 refuses as `application version mismatch`).
+
+Adapter **0.11.0** archives keep `1.6.0` (`adapter.CANDIDATE_RULE['0.11.0']`) and replay with `--legacy` (controller digest
+`d4fda1f6…`, the v1.6.0 kit): the v1.6.0 release candidate-source pilot `4bafcc09` (SHA-256 `1a761627…`), frozen pilot
+`07e5253f` (`35db7515…`) and frozen killed-worker pilot `bec3f429` (`1ea4e058…`; frozen archives need `--worker-sha` /
+`--worker-tree-sha`). A4-L01: a tree that still reports 1.6.0 is refused as the 1.6.1 candidate, case by case
+(`application version mismatch`). Tests: `tests/test_v0111.py` (pure: versions, contract files and scorers unchanged,
+legacy 0.11.0, version table, A3 plan, kit texts; `ATA_LEGACY110_ZIPS` + `ATA_FIXTURES_ZIP`: legacy replay on every
+interpreter, refused as current evidence). Inherited tests: only their version pins were moved (0.11.0 -> 0.11.1,
+CANDIDATE_RULE filters; `test_v0110.py` keeps 0.11.0 as history like `test_v0101.py` keeps 0.10.1). Kit build:
+`StatExplore-1.6.1-ATA-Pilot-Kit`; the QA program is `StatExplore-1.6.1-portable.zip`.
+
 # StatExplore Application Testing Adapter v0.11.0 (ATA-CONTRACT-1.10.0)
 
 **v0.11.0 (2026-12-15, v1.6.0, kit workstream K).** Candidate: v1.6.0, which reports `1.6.0`

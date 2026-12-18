@@ -1,0 +1,41 @@
+{
+ "run": 80,
+ "test": "tests/test_v150_rcode_routes.py::test_R04_V15_PF15_design_route_minimal_n_and_power[P_correlation_6]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 0.3,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "ab1bd0bf3fa7385b2e6c29e0e0abac92f9328d565a9b997fd8114e73680ee134",
+   "bytes": 831,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "93dfb457d4747b7905a0a1102401419adccf328a86f05e41a09fccc4bf77e485",
+   "bytes": 1693,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "3f2c672e65c9eb292e2a39585ee4032279602b0a8e09ae6fea66fb84814454ac",
+   "bytes": 91,
+   "copied": true
+  },
+  {
+   "file": "Rplots.pdf",
+   "sha256": "4e590b1f1ae51ed859eb91c74a991065ab1345b92ca489be8e11d67af0418dd8",
+   "bytes": 5415,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.design.correlation|EXACT_EQUIVALENT"
+ ]
+}

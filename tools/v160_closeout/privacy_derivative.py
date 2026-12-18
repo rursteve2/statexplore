@@ -211,7 +211,15 @@ class Deriver:
                         continue
                     now = sha256(out[member]).encode()
                     if now not in lines[i].lower():
-                        pos = lines[i].lower().index(listed_hash.encode())
+                        # v1.6.1 freeze: a line re-issued in an earlier pass already carries an intermediate hash of
+                        # the same member (manifest chains such as the F161 runner's RUNNER_SHA256SUMS_F161 -> _F160 ->
+                        # SHA256SUMS): replace the line's own hash field, never search for the parent hash only
+                        pos = lines[i].lower().find(listed_hash.encode())
+                        if pos < 0:
+                            m = re.match(rb"\s*([0-9a-fA-F]{64})(?![0-9a-fA-F])", lines[i])
+                            if m is None:
+                                raise SystemExit(f"refused: {cpath}!{n}: no hash field in the line for {listed}")
+                            pos = m.start(1)
                         lines[i] = lines[i][:pos] + now + lines[i][pos + 64:]
                         touched = True
                 for k in drop:

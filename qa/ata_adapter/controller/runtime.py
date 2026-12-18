@@ -80,6 +80,9 @@ unchanged, so 0.10.x archives replay with --legacy under CANDIDATE_INVENTORY_1.5
         python reference/runtime/build_inventory.py <dist>/StatExplore
     If the printed SHA-256 equals INVENTORY_PIN_160: set INVENTORY_BOUND_160 = True. Otherwise review the difference, commit
     the regenerated file, set INVENTORY_PIN_160 and INVENTORY_BOUND_160 = True; rerun qa/ata_adapter/tests/test_v0110.py.
+Adapter 0.11.1 (v1.6.1, candidate 1.6.1): no R package changed (r/packages.lock.json, r/packages_v160_additions.lock.json
+and worker.R byte-identical since v1.6.0), so the v1.6.1 portable bundles the same runtime: CANDIDATE_INVENTORY_1.6.0 stays
+RULE_CURRENT with its inventory and pins unchanged (the integrator re-checks the real v1.6.1 build with build_inventory.py).
 Standard library only.
 """
 import csv
@@ -120,7 +123,7 @@ RULE_CANDIDATE = 'CANDIDATE_INVENTORY_' + CANDIDATE
 RULE_CANDIDATE_A6 = 'CANDIDATE_INVENTORY_' + CANDIDATE_A6
 RULE_CANDIDATE_150 = 'CANDIDATE_INVENTORY_' + CANDIDATE_150
 RULE_CANDIDATE_160 = 'CANDIDATE_INVENTORY_' + CANDIDATE_160
-RULE_CURRENT = RULE_CANDIDATE_160        # the candidate rule current (0.11.0) runs write and the reviewer accepts
+RULE_CURRENT = RULE_CANDIDATE_160        # the candidate rule current (0.11.0 / 0.11.1) runs write and the reviewer accepts
 RULES = (RULE_ACCEPTED, RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150, RULE_CANDIDATE_160)
 CANDIDATE_RULES = (RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150, RULE_CANDIDATE_160)
 
@@ -357,7 +360,7 @@ def verify_candidate(portable, rscript, rlib, rule=None):
 
 
 def main(argv=None):
-    """Preflight (adapter 0.11.0: the current rule RULE_CURRENT) for the integrator / reviewer: python controller/runtime.py <Alpha.2 portable ZIP> <candidate folder holding
+    """Preflight (adapter 0.11.0 / 0.11.1: the current rule RULE_CURRENT) for the integrator / reviewer: python controller/runtime.py <Alpha.2 portable ZIP> <candidate folder holding
     R/ and rlib/>. Exit 0 = the runtime is exactly the pinned candidate inventory; 1 = refused (reason printed)."""
     import sys
     a = list(sys.argv[1:] if argv is None else argv)

@@ -1,0 +1,33 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "aaa81b437f6f",
+ "route_id": "edu.gof_chisq",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "233e48e2cd8463dd69c5d8f0ffda949b66a4b7daa21dc7b39c91d31f2d25a86a",
+ "rows": 90,
+ "columns": [
+  {
+   "name": "Größe",
+   "type": "categorical",
+   "levels": [
+    "large",
+    "medium",
+    "small"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "basic.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 90,
+ "paths": "relative to this folder",
+ "packages": []
+}

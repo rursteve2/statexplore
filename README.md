@@ -9,6 +9,26 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
+**New in 1.6.1** (private candidate, qualification in progress; not published). A corrective release of 1.6.0 after
+an independent post-release audit; no new features. The application reports version **1.6.1** (window title
+`StatExplore 1.6.1`). The latest published release stays
+[v1.6.0](https://github.com/rursteve2/statexplore/releases/tag/v1.6.0) until the owner authorizes 1.6.1.
+
+- **Longitudinal inspector** (Mixed & Longitudinal Models > Inspect / long → wide): counts persons with a complete key
+  (rows with a missing person or declared group key are reported, not counted), distinct observed visits and
+  repeated-measures eligibility per outcome, and gaps between distinct valid times; a duplicate visit with conflicting
+  values counts once and is reported; the old row-based figure stays, labelled "Row count, not visits"; a declared
+  nesting (ids local to a group) now always defines the person key (AUD160-001, AUD160-002).
+- **Time values:** infinite or non-numeric time values are refused with a reason (`d03.reshape.invalid_spec`, naming
+  the column) instead of being used or turned into a missing occasion (AUD160-003); text visit labels imported from a
+  file work with ordered-visit coding (the 1.6.0 "unhashable type" error is fixed) and a blank visit stays missing.
+- **Compatibility:** no estimator, stored result, report, project format or R package changed; "missing visits" are now
+  counted over rows with a complete key and a valid time; the inspector is somewhat slower on very large clean data.
+- **Testing:** acceptance kit `SX-ACC-1.6.1-1` (495 checks = the 483 of 1.6.0 + case X161), testing adapter 0.11.1
+  (contract unchanged), qualification runner F161. The offline firewall test and the matched performance comparison are
+  run by the owner personally and stay pending until then. Details:
+  [release notes (draft)](docs/v1.6.1/RELEASE_NOTES_v1.6.1.md).
+
 **New in 1.6.0.** One consolidated feature release (the former 1.6 and 1.7 plans) on top of 1.5.1. The application
 reports version **1.6.0** (window title `StatExplore 1.6.0`). Download it from the
 [release v1.6.0](https://github.com/rursteve2/statexplore/releases/tag/v1.6.0).
@@ -84,17 +104,19 @@ application reports version **1.5.1** (window title `StatExplore 1.5.1`). Downlo
   decisions and the qualification); registers, workstream notes, superseded-test and historical test-binding records
   in `docs/v1.5.1/`. Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
 
-**Current version: 1.6.0** (December 2026), for Windows x64, distributed as a portable ZIP (no installer). 1.6.0 adds
-the features listed under **New in 1.6.0** above ([release notes](docs/v1.6.0/RELEASE_NOTES_v1.6.0.md)); the 1.5.1
-corrections and the 1.5.0 features below are included.
+**Current version: 1.6.1** (December 2026, private candidate; the latest published release is v1.6.0), for Windows
+x64, distributed as a portable ZIP (no installer). 1.6.1 corrects 1.6.0 as listed under **New in 1.6.1** above
+([draft release notes](docs/v1.6.1/RELEASE_NOTES_v1.6.1.md)); the 1.6.0 features
+([release notes](docs/v1.6.0/RELEASE_NOTES_v1.6.0.md)), the 1.5.1 corrections and the 1.5.0 features below are
+included.
 
 - [Release notes of 1.5.0](docs/v1.5.0/RELEASE_NOTES_v1.5.0.md): new features, compatibility, known limitations and
   refusals, decisions and the qualification.
 - [Registers, workstream notes and the manual acceptance plan](docs/v1.5.0/)
   ([manual_acceptance_v1.5.0.md](docs/v1.5.0/manual_acceptance_v1.5.0.md)).
 
-The program reports version **1.6.0** (window title `StatExplore 1.6.0`); its build metadata carries no candidate label
-(`_build.json`: `"candidate": null`). Like 1.5, 1.6.0 is distributed **portable-only**; the installer is not published.
+The program reports version **1.6.1** (window title `StatExplore 1.6.1`); its build metadata carries no candidate label
+(`_build.json`: `"candidate": null`). Like 1.5 and 1.6.0, 1.6.1 is distributed **portable-only**; the installer is not published.
 Display scaling, accessibility, installer, upgrade, rollback / uninstall and clean-machine qualification are deferred
 to v1.8 (owner-approved).
 
@@ -217,6 +239,9 @@ features.
   registry metadata is corrected.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
   deterministically inside the program, and testing adapter 0.9.0.
+
+**Download (1.6.1):** not available yet: 1.6.1 is a private candidate until the owner authorizes its publication.
+Use 1.6.0 below.
 
 **Download (1.6.0):** the [release v1.6.0](https://github.com/rursteve2/statexplore/releases/tag/v1.6.0):
 `StatExplore-1.6.0-portable.zip` (unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source

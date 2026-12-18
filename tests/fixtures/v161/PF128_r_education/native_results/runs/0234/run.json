@@ -1,0 +1,53 @@
+{
+ "run": 234,
+ "test": "tests/test_v160_med_educode.py::test_T04_mlmed_mediation_route_agrees_in_fresh_R[111_random_paths]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 2.72,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "a91052164f4085e39a52cb36d8221d633afd6e738a33792523ae8694fafd82dc",
+   "bytes": 1181,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "c032d96711ba2045ade85be5e49b4c495442671ba7ebbc394a20ff27618d9fbe",
+   "bytes": 5202,
+   "copied": true
+  },
+  {
+   "file": "analysis_data.csv",
+   "sha256": "31b89bfd862faca0fb235c13d4faf7cc4510cef52aca7f128fb281f62b0f0398",
+   "bytes": 27659,
+   "copied": true
+  },
+  {
+   "file": "bundle_inventory.json",
+   "sha256": "fdaca20f1c63b8d7f57446608476236299db891cc1ed965f9f125ff852969605",
+   "bytes": 928,
+   "copied": true
+  },
+  {
+   "file": "input_manifest.json",
+   "sha256": "5652b9d466f75824e4a7d4425bcf2cbc88f0c64402d04c189b28a28f5c41ff1d",
+   "bytes": 1803,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "2ce0d94514ef0719dd7f7e14781ca5d1a0d706059dd8caeb63d3063c4f906a48",
+   "bytes": 513,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.mlmed_mediation|EXACT_EQUIVALENT"
+ ]
+}

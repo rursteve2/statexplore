@@ -1,0 +1,89 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "32379fc26234",
+ "route_id": "edu.fa_pca",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "20e015db79c47e30e6a63f2e983b10c9aba68d9955b4e8064c1d3ae1f95a7083",
+ "rows": 500,
+ "columns": [
+  {
+   "name": "i01",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i02",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i03",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i04",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i05",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i06",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i07",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i08",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i09",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i10",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i11",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "i12",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "cont12.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 490,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "GPArotation",
+   "tested_version": "2026.8-2"
+  }
+ ]
+}

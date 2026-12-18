@@ -1,0 +1,21 @@
+# Raw warnings and failures - tests/fixtures/v160/PF120_planning (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step p04_reference (p04_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+Warning message:
+In qt(1 - a/2, n - 1, zp * sqrt(n)) :
+  full precision may not have been achieved in 'pnt{final}'
+There were 26 warnings (use warnings() to see them)
+
+## step factor_ordinal1 (factor_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step factor_strong2 (factor_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+Loading required namespace: GPArotation
+
+## step factor_weak2 (factor_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+Loading required namespace: GPArotation
+

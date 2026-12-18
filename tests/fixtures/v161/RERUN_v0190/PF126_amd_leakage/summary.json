@@ -1,0 +1,21 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 4542,
+ "files": 5,
+ "files_byte_identical": 5,
+ "folder": "tests/fixtures/v160/PF126_amd_leakage",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF126",
+ "seconds": 2.0,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "generate": "PASS_EXACT",
+  "reference": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 4542,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

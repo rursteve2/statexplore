@@ -1,0 +1,13 @@
+# Raw warnings and failures - tests/fixtures/v160/PF107_reliability (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step generate (generate.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step reference (reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+Number of categories should be increased  in order to count frequencies. 
+Number of categories should be increased  in order to count frequencies.
+
+## mc_calibration.R: NOT_REFERENCE (application calibration) (not executed in this rerun; see acceptance_addendum.md)
+

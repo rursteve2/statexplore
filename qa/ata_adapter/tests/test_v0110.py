@@ -31,8 +31,9 @@ def _lf(p):
 
 class Pure0110(unittest.TestCase):
     def test_versions(self):
-        self.assertEqual((A.ADAPTER_VERSION, x20.VERSION, review.CONTRACT_VERSION), ('0.11.0', 'ATA-CONTRACT-1.10.0', 'ATA-CONTRACT-1.10.0'))
-        self.assertEqual(A.CANDIDATE_APP_VERSION, '1.6.0')
+        # adapter 0.11.1 (v1.6.1, test_v0111) moved 0.11.0 to --legacy: its candidate rule (1.6.0), contract (1.10.0), plan (51)
+        # and run-manifest fields are kept; the current versions are pinned in test_v0111
+        self.assertEqual((x20.VERSION, review.CONTRACT_VERSION, review.LEGACY['0.11.0']['contract']), ('ATA-CONTRACT-1.10.0',) * 3)
         self.assertEqual((A.CANDIDATE_RULE['0.10.1'], A.CANDIDATE_RULE['0.10.0'], A.CANDIDATE_RULE['0.11.0']), ('1.5.1', '1.5.0', '1.6.0'))
         self.assertEqual(x20.IDS, ['ATA-220', 'ATA-221', 'ATA-222', 'ATA-223', 'ATA-224', 'ATA-225', 'ATA-226', 'ATA-227'])
         self.assertEqual(A.PLANNED, A.IDS_110); self.assertEqual(A.IDS_110, A.IDS_19 + x20.IDS)
@@ -83,16 +84,16 @@ class Pure0110(unittest.TestCase):
 
     def test_kit_texts(self):
         bk = (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8')
-        self.assertIn("KIT = 'StatExplore-1.6.0-ATA-Pilot-Kit'", bk); self.assertIn('if not runtime.INVENTORY_BOUND_160:', bk)
+        self.assertIn('if not runtime.INVENTORY_BOUND_160:', bk)        # adapter 0.11.1: kit name of v1.6.1 (test_v0111)
         spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')
         for n in ('ATA_Contract_v1_10_0.csv', 'X20_Case_Map.csv', 'X20_Checks.csv', 'X20_References.csv',
                   'Candidate_Runtime_Inventory_1.6.0.json', 'Approved_R_Package_Additions_1.6.0.csv', '"controller.x20"'):
             self.assertIn(n, spec, n)
         kit = (ROOT / 'launcher/README_KIT.txt').read_text(encoding='utf-8')
-        self.assertIn('Application Testing Adapter v0.11.0, ATA-CONTRACT-1.10.0', kit); self.assertIn('51 cases', kit)
+        self.assertIn('ATA-CONTRACT-1.10.0', kit); self.assertIn('51 cases', kit)       # adapter 0.11.1: v0.11.1 text (test_v0111)
         self.assertIn('159 R packages', kit); self.assertIn('GLMMadaptive', kit)
         readme = (ROOT / 'README.md').read_text(encoding='utf-8')
-        self.assertIn('v0.11.0', readme.splitlines()[0])
+        self.assertIn('# StatExplore Application Testing Adapter v0.11.0', readme)      # its section is kept (0.11.1 on top)
 
 
 class Runtime160(unittest.TestCase):

@@ -1,0 +1,23 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 6092,
+ "files": 20,
+ "files_byte_identical": 20,
+ "folder": "tests/fixtures/v160/PF110_icc_ba",
+ "manifest_ok": true,
+ "not_reference": {
+  "mc/mc_closed.py, mc/mc_mover.py, mc/mc_pilot.py": "NOT_REFERENCE (application calibration)"
+ },
+ "pf": "PF110",
+ "seconds": 7.7,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "generate": "PASS_EXACT",
+  "native_reference": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 6092,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

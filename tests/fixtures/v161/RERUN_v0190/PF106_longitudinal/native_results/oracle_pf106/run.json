@@ -1,0 +1,23 @@
+{
+ "verifier": "1.0.0",
+ "step": "oracle_pf106",
+ "kind": "oracle",
+ "lang": "python",
+ "script": "oracle_pf106.py",
+ "script_sha256": "a464e0319aedb8c2db1627373859fca71138ed35e3bdbea68694dbd0f6f76c28",
+ "as_run_sha256": "a464e0319aedb8c2db1627373859fca71138ed35e3bdbea68694dbd0f6f76c28",
+ "command": [
+  "<APP_VENV>\\Scripts\\python.exe",
+  "-I",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF106_longitudinal\\oracle_pf106.py",
+  "<SANDBOX>/tests/fixtures/v160/PF106_longitudinal"
+ ],
+ "substitutions": [],
+ "libs": [],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 0.1,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": []
+}

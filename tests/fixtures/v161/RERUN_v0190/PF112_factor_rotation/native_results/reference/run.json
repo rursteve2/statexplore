@@ -1,0 +1,44 @@
+{
+ "verifier": "1.0.0",
+ "step": "reference",
+ "kind": "reference",
+ "lang": "R",
+ "script": "reference.R",
+ "script_sha256": "e2fa418ccb39c7fffe9fc61a78a481fc465291799bb84ac78ef3287572cddaa6",
+ "as_run_sha256": "9c249cf9b3832084c77162a8506d1af4011669271a7ec6b9b85dfd25072204e9",
+ "command": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF112_factor_rotation\\reference.R"
+ ],
+ "substitutions": [
+  {
+   "file": "reference.R",
+   "old": "\"E:/sx_v16_efa/tests/fixtures/v160/PF112_factor_rotation\"",
+   "new": "\"<SANDBOX>/tests/fixtures/v160/PF112_factor_rotation\"",
+   "count": 1
+  },
+  {
+   "file": "reference.R",
+   "old": "\"E:/sx_v16_efa/tests/fixtures/v160/PF111_factor_matrices\"",
+   "new": "\"<SANDBOX>/tests/fixtures/v160/PF111_factor_matrices\"",
+   "count": 1
+  }
+ ],
+ "libs": [
+  "E:/sx_v160_work/rlib_oracle",
+  "E:/sx_v161_pf/r/library",
+  "E:/sx_v161_pf/r/library_v160"
+ ],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 4.5,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": [
+  "11",
+  "1606, kind = \"Mersenne-Twister\", normal.kind = \"Inversion\"",
+  "5, kind = \"Mersenne-Twister\", normal.kind = \"Inversion\"",
+  "s, kind = \"Mersenne-Twister\", normal.kind = \"Inversion\", sample.kind = \"Rejection\""
+ ]
+}

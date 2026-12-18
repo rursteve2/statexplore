@@ -1,0 +1,22 @@
+{
+ "verifier": "1.0.0",
+ "step": "expected",
+ "kind": "oracle",
+ "lang": "python",
+ "script": "expected.py",
+ "script_sha256": "fcd4d43ebe0b4558650cb5071ca6d22ecc2d28c9c4135a32d3421acb50ad6082",
+ "as_run_sha256": "fcd4d43ebe0b4558650cb5071ca6d22ecc2d28c9c4135a32d3421acb50ad6082",
+ "command": [
+  "<APP_VENV>\\Scripts\\python.exe",
+  "-I",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF117_mlmed\\expected.py"
+ ],
+ "substitutions": [],
+ "libs": [],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 53.6,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": []
+}

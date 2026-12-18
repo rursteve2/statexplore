@@ -1,0 +1,34 @@
+{
+ "deferred": {
+  "scripts/c2_twolevel.R cell D": "RERUN_DEFERRED_COST",
+  "scripts/c3_alpha_icc.R cell I1": "RERUN_DEFERRED_COST",
+  "scripts/c3_alpha_icc.R cell I2": "RERUN_DEFERRED_COST"
+ },
+ "diff": 0,
+ "exact": 319447,
+ "files": 11,
+ "files_byte_identical": 2,
+ "folder": "tests/fixtures/v160/PF123_mi_calibration",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF123",
+ "seconds": 9409.9,
+ "status": "REFERENCE_PASS_WITH_DEFERRALS",
+ "steps": {
+  "c1_MCAR": "PASS_EXACT",
+  "c1_TAIL": "PASS_EXACT",
+  "c2_A": "PASS_EXACT",
+  "c2_B": "PASS_EXACT",
+  "c2_C": "PASS_EXACT",
+  "c3_A1": "PASS_EXACT",
+  "c3_A2": "PASS_EXACT",
+  "c4_F": "PASS_EXACT",
+  "c5_S": "PASS_EXACT",
+  "diagnostics": "PASS_EXACT",
+  "summarize": "PASS_EXACT"
+ },
+ "tolerance": "NO_TOLERANCE_DECLARED",
+ "values": 319447,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

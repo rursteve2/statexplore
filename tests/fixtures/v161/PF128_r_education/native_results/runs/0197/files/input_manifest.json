@@ -1,0 +1,47 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "a886384584d5",
+ "route_id": "edu.eda.eda_plot",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "89b732b8038f1d6d61fddd073199c4d7e8b4019e30ac241a9247dfd31f1daa8e",
+ "rows": 90,
+ "columns": [
+  {
+   "name": "rating",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ]
+  },
+  {
+   "name": "grp:a",
+   "type": "categorical",
+   "levels": [
+    "control",
+    "therapy é"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "basic.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 90,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "ggplot2",
+   "tested_version": "4.0.4"
+  }
+ ]
+}

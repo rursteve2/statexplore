@@ -1,0 +1,53 @@
+{
+ "run": 210,
+ "test": "tests/test_v160_efa_educode.py::test_T04_factor_route_agrees_in_fresh_R[efa_ml_oblimin_scores]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 0.38,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "074d35e52c4f845fc12567db283fd2328672124016a3969c5c7d466bc1746a5d",
+   "bytes": 952,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "06a0daf9a1c127ce8cc5db471c3685174dfc666d05e07d94cc980589e23fc719",
+   "bytes": 4437,
+   "copied": true
+  },
+  {
+   "file": "analysis_data.csv",
+   "sha256": "20e015db79c47e30e6a63f2e983b10c9aba68d9955b4e8064c1d3ae1f95a7083",
+   "bytes": 60889,
+   "copied": true
+  },
+  {
+   "file": "bundle_inventory.json",
+   "sha256": "c48aea772f5d39d8c5bfcf815aa433620ec64079a1143d7296ad9210ea9b1555",
+   "bytes": 928,
+   "copied": true
+  },
+  {
+   "file": "input_manifest.json",
+   "sha256": "00645f32ad3dc29454df81a1a937283f829c7f2d86534e200402e0f8607907da",
+   "bytes": 1478,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "6ee4018155e7f7f5acdef6c4a2de20a3be5f6688668f4aa28ce55382a0dddcb4",
+   "bytes": 30868,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.fa_efa|EXACT_EQUIVALENT"
+ ]
+}

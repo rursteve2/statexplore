@@ -1,0 +1,21 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 7934,
+ "files": 4,
+ "files_byte_identical": 4,
+ "folder": "tests/fixtures/v160/PF127_power_teaching",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF127",
+ "seconds": 6.5,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "examples_reference": "PASS_EXACT",
+  "sim17_reference": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 7934,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

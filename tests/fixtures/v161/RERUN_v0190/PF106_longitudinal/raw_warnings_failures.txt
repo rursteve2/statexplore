@@ -1,0 +1,10 @@
+# Raw warnings and failures - tests/fixtures/v160/PF106_longitudinal (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step gen_pf106 (gen_pf106.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step oracle_pf106 (oracle_pf106.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+

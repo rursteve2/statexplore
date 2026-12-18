@@ -1,0 +1,21 @@
+{
+  "x1_pmm": {
+    "identical_under_x_perturbation": true,
+    "identical_under_y_perturbation": true,
+    "n_train_imputed": 20
+  },
+  "x1_norm": {
+    "identical_under_x_perturbation": true,
+    "identical_under_y_perturbation": true,
+    "n_train_imputed": 20
+  },
+  "grp_polyreg": {
+    "identical_under_x_perturbation": false,
+    "identical_under_y_perturbation": true,
+    "n_train_imputed": 17
+  },
+  "versions": {
+    "R": "R version 4.6.2 (2026-10-29 ucrt)",
+    "mice": "3.20.0"
+  }
+}

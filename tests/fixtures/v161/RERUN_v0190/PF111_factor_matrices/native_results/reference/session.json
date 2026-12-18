@@ -1,0 +1,103 @@
+{
+  "r_version": "R version 4.6.2 (2026-10-29 ucrt)",
+  "platform": "x86_64-w64-mingw32",
+  "lib_paths": ["E:/sx_v160_work/rlib_oracle", "<APP_LIB>", "<APP_LIB_V160>", "C:/Program Files/R/R-4.6.2/library"],
+  "rng_kind": ["Mersenne-Twister", "Inversion", "Rejection"],
+  "loaded_namespaces": [
+    {
+      "package": "admisc",
+      "version": "0.42",
+      "lib": "E:/sx_v160_work/rlib_oracle"
+    },
+    {
+      "package": "base",
+      "version": "4.6.2",
+      "lib": null
+    },
+    {
+      "package": "compiler",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "datasets",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "graphics",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "grDevices",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "grid",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "jsonlite",
+      "version": "2.0.0",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "lattice",
+      "version": "0.23.1",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "methods",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "mnormt",
+      "version": "2.1.2",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "mvtnorm",
+      "version": "1.4.2",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "nlme",
+      "version": "3.1.171",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "parallel",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "polycor",
+      "version": "0.8.2",
+      "lib": "E:/sx_v160_work/rlib_oracle"
+    },
+    {
+      "package": "psych",
+      "version": "2.6.9",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "stats",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "tools",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "utils",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    }
+  ]
+}

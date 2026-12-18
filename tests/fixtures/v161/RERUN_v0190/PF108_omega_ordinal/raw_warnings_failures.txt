@@ -1,0 +1,24 @@
+# Raw warnings and failures - tests/fixtures/v160/PF108_omega_ordinal (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step generate (generate.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step generate_add1 (generate_add1.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step reference (reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+Loading required namespace: GPArotation
+lavaan NOTE:  
+   The observed variables appear to be standardized (all variances are 1), 
+   but the correlation= argument was not specified. If the intention is to 
+   analyze a correlation structure, use correlation = TRUE. To analyze the 
+   standardized variables as ordinary (covariance) data (and to remove this 
+   note), set correlation = FALSE explicitly.
+
+## step reference_add1 (reference_add1.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+

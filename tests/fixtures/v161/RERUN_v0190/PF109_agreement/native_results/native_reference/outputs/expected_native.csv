@@ -1,0 +1,61 @@
+case,metric,value,source
+k2_nominal,kappa.none.kappa,0.51905165114309904,irr::kappa2
+k2_nominal,kappa.none.z,7.2131686432208983,irr::kappa2
+k2_nominal,kappa.none.se,0.077857497323386038,psych::cohen.kappa
+k2_ordinal,kappa.none.kappa,0.32726353060192204,irr::kappa2
+k2_ordinal,kappa.none.z,5.9962365781722253,irr::kappa2
+k2_ordinal,kappa.none.se,0.068591234774243642,psych::cohen.kappa
+k2_ordinal,kappa.linear.kappa,0.58777341559169938,irr::kappa2(equal)
+k2_ordinal,kappa.linear.z,7.7830481875063136,irr::kappa2(equal)
+k2_ordinal,kappa.quadratic.kappa,0.78338903329620024,irr::kappa2(squared)
+k2_ordinal,kappa.quadratic.z,6.7679891663627947,irr::kappa2(squared)
+k2_ordinal,kappa.quadratic.kappa_psych,0.78338903329619969,psych::cohen.kappa(5 levels)
+k2_ordinal,kappa.quadratic.se,0.038239645545054053,psych::cohen.kappa(5 levels)
+k2_ordinal,kappa.none.se_psych5,0.068591234774243642,psych::cohen.kappa(5 levels)
+k2_skew,kappa.none.kappa,0.4673295454545453,irr::kappa2
+k2_skew,kappa.none.z,5.0766346065578576,irr::kappa2
+k2_skew,kappa.none.se,0.11198873287901227,psych::cohen.kappa
+k2_one_constant,kappa.none.kappa,0,irr::kappa2
+k2_one_constant,kappa.none.z,NaN,irr::kappa2
+k2_one_constant,kappa.none.se,0,psych::cohen.kappa
+m_nominal,fleiss.kappa,0.45583056153394641,irr::kappam.fleiss
+m_nominal,fleiss.z,14.309781029530713,irr::kappam.fleiss
+m_nominal,fleiss.category1,0.46800000000000003,irr::kappam.fleiss(detail)
+m_nominal,fleiss.category2,0.46300000000000002,irr::kappam.fleiss(detail)
+m_nominal,fleiss.category3,0.435,irr::kappam.fleiss(detail)
+m_nominal,light.kappa,0.45769089492233334,irr::kappam.light
+m_nominal,gwet.none.ac,0.47094000000000003,irrCAC (rounded 5 dp)
+m_nominal,gwet.none.pa,0.64400000000000002,irrCAC
+m_nominal,gwet.none.pe,0.32710400000000006,irrCAC
+m_missing,kripp.nominal.alpha,0.42256858991887714,irr::kripp.alpha
+m_missing,kripp.ordinal.alpha,0.78137171449052989,irr::kripp.alpha
+m_missing,kripp.interval.alpha,0.79804274569542544,irr::kripp.alpha
+m_missing,gwet.none.pa,0.53488372093023251,irrCAC::gwet.ac1.raw
+m_missing,gwet.none.pe,0.24754170492806851,irrCAC::gwet.ac1.raw
+m_missing,gwet.none.ac,0.38187101914358651,irrCAC pa/pe (unrounded)
+m_missing,gwet.none.se_5dp,0.084070000000000006,irrCAC (rounded 5 dp)
+m_missing,gwet.linear.pa,0.82428940568475462,irrCAC::gwet.ac1.raw
+m_missing,gwet.linear.pe,0.57759731149882654,irrCAC::gwet.ac1.raw
+m_missing,gwet.linear.ac,0.58402112699915443,irrCAC pa/pe (unrounded)
+m_missing,gwet.linear.se_5dp,0.065879999999999994,irrCAC (rounded 5 dp)
+m_missing,gwet.quadratic.pa,0.92764857881136942,irrCAC::gwet.ac1.raw
+m_missing,gwet.quadratic.pe,0.71512048090330904,irrCAC::gwet.ac1.raw
+m_missing,gwet.quadratic.ac,0.74602800012424275,irrCAC pa/pe (unrounded)
+m_missing,gwet.quadratic.se_5dp,0.05475,irrCAC (rounded 5 dp)
+m_missing,gwet.ordinal.pa,0.90180878552971577,irrCAC::gwet.ac1.raw
+m_missing,gwet.ordinal.pe,0.68073968855218847,irrCAC::gwet.ac1.raw
+m_missing,gwet.ordinal.ac,0.6924415251460555,irrCAC pa/pe (unrounded)
+m_missing,gwet.ordinal.se_5dp,0.057919999999999999,irrCAC (rounded 5 dp)
+kripp2011,kripp.nominal.alpha,0.74342105263157898,irr::kripp.alpha
+kripp2011,kripp.ordinal.alpha,0.81538750375488134,irr::kripp.alpha
+kripp2011,kripp.interval.alpha,0.84910714285714284,irr::kripp.alpha
+kripp2011,kripp.ratio.alpha,0.79740277471161203,irr::kripp.alpha
+kripp2011,kripp.nominal.alpha_irrCAC,0.74341999999999997,irrCAC::krippen.alpha.raw (rounded 5 dp)
+kendall_noties,kendall.W,0.66369047619047616,irr::kendall(correct)
+kendall_noties,kendall.chi_square,18.583333333333332,irr::kendall(correct)
+kendall_noties,kendall.p,0.0095978080301889254,irr::kendall(correct)
+kendall_noties,kendall.W_uncorrected,0.66369047619047616,irr::kendall
+kendall_ties,kendall.W,0.5718849840255591,irr::kendall(correct)
+kendall_ties,kendall.chi_square,16.012779552715656,irr::kendall(correct)
+kendall_ties,kendall.p,0.024999861028796203,irr::kendall(correct)
+kendall_ties,kendall.W_uncorrected,0.53273809523809523,irr::kendall

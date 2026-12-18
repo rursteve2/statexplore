@@ -1,0 +1,44 @@
+{
+ "verifier": "1.0.0",
+ "step": "summarize",
+ "kind": "reference (summary of the archived raw replicates)",
+ "lang": "R",
+ "script": "scripts/summarize.R",
+ "script_sha256": "471805a9cfe33c3cfd79017e84bbb1d2c1f4e1aab5842d859ad38f30361bc419",
+ "as_run_sha256": "c787b201da0fee241649c7c1acdc9bb0bcfdc4557fb8fdad35ba90b08592868c",
+ "command": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF123_mi_calibration\\scripts\\summarize.R"
+ ],
+ "substitutions": [
+  {
+   "file": "scripts/summarize.R",
+   "old": "source(\"E:/sx_v160_work/mi/calib/common.R\")",
+   "new": "source(\"<SANDBOX>/tests/fixtures/v160/PF123_mi_calibration/scripts/common.R\")",
+   "count": 1
+  },
+  {
+   "file": "scripts/common.R",
+   "old": "CALIB_DIR <- \"E:/sx_v160_work/mi/calib\"",
+   "new": "CALIB_DIR <- \"<SANDBOX>/_out\"",
+   "count": 1
+  },
+  {
+   "file": "scripts/common.R",
+   "old": "RAW_DIR <- file.path(CALIB_DIR, \"raw\")",
+   "new": "RAW_DIR <- \"E:/sx_v160_work/mi/calib/raw\"",
+   "count": 1
+  }
+ ],
+ "libs": [
+  "E:/sx_v161_pf/r/library",
+  "E:/sx_v161_pf/r/library_v160"
+ ],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 1.3,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": []
+}

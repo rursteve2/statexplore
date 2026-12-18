@@ -1,0 +1,21 @@
+{
+ "all_missing_items": [],
+ "scored_counts": {
+  "D1_total_sum_complete": 71,
+  "D2_total_mean_min9": 221,
+  "D3_A_mean_prop50": 236,
+  "D4_B_prorated_min4": 219,
+  "D5_A_weighted_sum": 147,
+  "D6_B_weighted_prorated": 233,
+  "O1_ordinal_map": 229,
+  "O2_ordinal_nfc": 239
+ },
+ "zero_answered_rows_D1": [
+  0,
+  1,
+  2
+ ],
+ "zero_variance_items": [
+  "q13"
+ ]
+}

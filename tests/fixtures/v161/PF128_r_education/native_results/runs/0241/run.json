@@ -1,0 +1,59 @@
+{
+ "run": 241,
+ "test": "tests/test_v160_mixed_educode.py::test_T04_mixed_structured_route_agrees_in_fresh_R[lmer_nested_slope_reml_satt]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 2.11,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "2de8e0a4ef1df62c595893752a15292dbc575e84d4c371768cbd286f56b553dd",
+   "bytes": 1082,
+   "copied": true
+  },
+  {
+   "file": "_wrap.R",
+   "sha256": "b63dc29fa2f1ae0d0b3b7c82cde042e2f9543e72c0d21f3a45acd9a76f3512ff",
+   "bytes": 142,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "a92e5b63b6442b2ca9d7c029415b45ad11e05abdf8e7641c4fe006abbfc2f4de",
+   "bytes": 3502,
+   "copied": true
+  },
+  {
+   "file": "analysis_data.csv",
+   "sha256": "db1e22b9ca2c7e478fffb77042e194f4bb2b6253f18a3b209c25ca1bd363d82d",
+   "bytes": 9683,
+   "copied": true
+  },
+  {
+   "file": "bundle_inventory.json",
+   "sha256": "abe4ad426964a11de14f9e1228632a1d0dfdb65c80fa11f94350c4e8ca5ce056",
+   "bytes": 927,
+   "copied": true
+  },
+  {
+   "file": "input_manifest.json",
+   "sha256": "9f2d6a26dbe894aae30fee9f13c9cecdb44933a7ebca49ab3f5a1a8be99c645a",
+   "bytes": 1266,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "0dcbab71d9fba7bffdd1fecfc526fc02b67fbac6b0cd4005115fe0aa04cd72e2",
+   "bytes": 343,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.mixed_structured|EXACT_EQUIVALENT"
+ ]
+}

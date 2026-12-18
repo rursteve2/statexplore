@@ -1,0 +1,96 @@
+{
+ "i01": {
+  "flagged": true,
+  "imputations": [
+   {
+    "mean_imputed": 2.252874941763237,
+    "n_imputed": 63,
+    "outside_observed_range": 5,
+    "rows_equal_missing_cells": true
+   },
+   {
+    "mean_imputed": 2.5106525982269288,
+    "n_imputed": 63,
+    "outside_observed_range": 5,
+    "rows_equal_missing_cells": true
+   },
+   {
+    "mean_imputed": 2.8040254347905096,
+    "n_imputed": 63,
+    "outside_observed_range": 10,
+    "rows_equal_missing_cells": true
+   }
+  ],
+  "n": 300,
+  "n_missing": 63,
+  "tail_beyond_range": 0.047619047619047616,
+  "tail_outer_5_95": 0.6349206349206349
+ },
+ "i02": {
+  "imputations": [
+   {
+    "codes_within_1_5": true,
+    "complete": true,
+    "observed_scores_unchanged": true,
+    "score_mean": 11.666666666666666,
+    "score_var_of_mean": 0.09294556301267709
+   },
+   {
+    "codes_within_1_5": true,
+    "complete": true,
+    "observed_scores_unchanged": true,
+    "score_mean": 11.58,
+    "score_var_of_mean": 0.09308903803131992
+   },
+   {
+    "codes_within_1_5": true,
+    "complete": true,
+    "observed_scores_unchanged": true,
+    "score_mean": 11.62,
+    "score_var_of_mean": 0.0946460850111857
+   }
+  ],
+  "n": 150,
+  "pooled_mean": {
+   "b": 0.001881481481481454,
+   "df": 136.53384568598125,
+   "dfcom": 149,
+   "lambda": 0.02611295373896255,
+   "qbar": 11.622222222222222,
+   "se": 0.30994978732105866,
+   "t": 0.09606887066036951,
+   "ubar": 0.0935602286850609
+  }
+ },
+ "i03": {
+  "clinics": 30,
+  "imputations": [
+   {
+    "b_in_0_1": true,
+    "clinics_imputed_w": 6,
+    "complete": true,
+    "level2_one_value_per_clinic": true,
+    "n_imputed": {
+     "b": 51,
+     "w": 60,
+     "y": 63
+    },
+    "rows_equal_where": true
+   },
+   {
+    "b_in_0_1": true,
+    "clinics_imputed_w": 6,
+    "complete": true,
+    "level2_one_value_per_clinic": true,
+    "n_imputed": {
+     "b": 51,
+     "w": 60,
+     "y": 63
+    },
+    "rows_equal_where": true
+   }
+  ],
+  "n": 300
+ },
+ "oracle": "oracle_pf121.py (numpy)"
+}

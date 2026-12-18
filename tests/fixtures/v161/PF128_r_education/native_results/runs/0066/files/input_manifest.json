@@ -1,0 +1,84 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "d3d2ffbf6981",
+ "route_id": "edu.survey.linear",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "2502c4eb04e9e5f9c07985eabcfa600ffe197a8d359703363f86407f5b88aae4",
+ "rows": 240,
+ "columns": [
+  {
+   "name": "bmi",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "age",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "wt",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "rw1",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "rw2",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "rw3",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "rw4",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "rw5",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "rw6",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "rw7",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "rw8",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "survey.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 240,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "survey",
+   "tested_version": "4.5"
+  }
+ ]
+}

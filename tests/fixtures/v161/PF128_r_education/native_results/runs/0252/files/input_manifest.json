@@ -1,0 +1,100 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "dd98243bc129",
+ "route_id": "edu.mixed_structured",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "59b85e527f89008b23e80f41cf1b988ed1ddfbc0815c8c71fb15ba2bf73d210a",
+ "rows": 400,
+ "columns": [
+  {
+   "name": "y",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ]
+  },
+  {
+   "name": "x",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "g",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22",
+    "23",
+    "24",
+    "25",
+    "26",
+    "27",
+    "28",
+    "29",
+    "30",
+    "31",
+    "32",
+    "33",
+    "34",
+    "35",
+    "36",
+    "37",
+    "38",
+    "39",
+    "40",
+    "41",
+    "42",
+    "43",
+    "44",
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "ordinal.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 400,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "ordinal",
+   "tested_version": "2026.7-26"
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "de96500a64ac",
+ "route_id": "edu.multinom_reg",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "e6d6d97c3e8fb73de8caed65c506a472894fd165f3d434048cbe1af53e5c4a1a",
+ "rows": 90,
+ "columns": [
+  {
+   "name": "travel",
+   "type": "categorical",
+   "levels": [
+    "bike",
+    "bus",
+    "car"
+   ]
+  },
+  {
+   "name": "log(x)",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "basic.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 89,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "nnet",
+   "tested_version": "7.3-21"
+  }
+ ]
+}

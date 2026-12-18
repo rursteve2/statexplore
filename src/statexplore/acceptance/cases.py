@@ -1410,3 +1410,7 @@ CASES.extend(_V160)
 from .cases_v160_gui import CASES as _V160GUI  # noqa: E402  (v1.6.0: W16 workspace workflows, SX-ACC-1.6.0-1)
 
 CASES.extend(_V160GUI)
+
+from .cases_v161 import CASES as _V161  # noqa: E402  (v1.6.1: X161 AUD160-001..003 corrections, SX-ACC-1.6.1-1)
+
+CASES.extend(_V161)

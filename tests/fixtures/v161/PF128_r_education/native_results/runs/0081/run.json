@@ -1,0 +1,41 @@
+{
+ "run": 81,
+ "test": "tests/test_v150_rcode_routes.py::test_R04_V15_PF15_design_route_minimal_n_and_power[P_anova_7]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 0.24,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "ab1bd0bf3fa7385b2e6c29e0e0abac92f9328d565a9b997fd8114e73680ee134",
+   "bytes": 831,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "cafc53b52791a634304387ff07367f840f424c8a7a207a0c5cb7e53a60878764",
+   "bytes": 2153,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "a1734517e66387ba1ab3318cd8904d038fb639d555ba99721400339ca269188a",
+   "bytes": 91,
+   "copied": true
+  },
+  {
+   "file": "Rplots.pdf",
+   "sha256": "a9be2d8b95e7b94bcd382142fe94feaa8acf8c5e2d17cb89e5e11983ed466432",
+   "bytes": 4993,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.design.anova|EXACT_EQUIVALENT"
+ ]
+}

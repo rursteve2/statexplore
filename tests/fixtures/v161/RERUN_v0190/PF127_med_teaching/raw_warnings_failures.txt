@@ -1,0 +1,6 @@
+# Raw warnings and failures - tests/fixtures/v160/PF127_med_teaching (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step examples_reference (examples_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+[pf019] script call .libPaths(c("E:/sx_v161_pf/r/library", "E:/sx_v160_work/rlib_oracle", "<APP_LIB>",  "<APP_LIB_V160>", "C:/Program Files/R/R-4.6.2/library" )) neutralised: the pinned library path is kept
+

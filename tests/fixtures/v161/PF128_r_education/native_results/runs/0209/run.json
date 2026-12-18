@@ -1,0 +1,53 @@
+{
+ "run": 209,
+ "test": "tests/test_v160_efa_educode.py::test_T04_factor_route_agrees_in_fresh_R[pca_cov]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 0.18,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "6acda41991f4ebecf48a53113f0dc558ec063e23aaaa9c900fec1ca674069f14",
+   "bytes": 584,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "80e6a96317ae22537c4cc80efe649bcff2d1eed39fb813e26577b0e5345615be",
+   "bytes": 3000,
+   "copied": true
+  },
+  {
+   "file": "analysis_data.csv",
+   "sha256": "20e015db79c47e30e6a63f2e983b10c9aba68d9955b4e8064c1d3ae1f95a7083",
+   "bytes": 60889,
+   "copied": true
+  },
+  {
+   "file": "bundle_inventory.json",
+   "sha256": "d34c7ec8d37b56df1ceb21d0e1bce04147b44be5260aba7c71ce64675ac34178",
+   "bytes": 928,
+   "copied": true
+  },
+  {
+   "file": "input_manifest.json",
+   "sha256": "49dff9db955d1714b5299d499e159ddca9890e2932e0965edf4c4d108068cee5",
+   "bytes": 1346,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "4a8cd3285fa04e9c92e1369438f2bc8778a7c3b123da27de0f48503db7743f93",
+   "bytes": 3072,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.fa_pca|EXACT_EQUIVALENT"
+ ]
+}

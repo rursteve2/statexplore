@@ -1,0 +1,18 @@
+{
+ "campaign": "PF121",
+ "title": "Questionnaire and multilevel MI plans",
+ "routes": ["I01 (PMM guidance: predictor-tail / interaction risk, explicit norm alternative)", "I02 (questionnaire item imputation, post-imputation scoring)", "I03 (design-aware two-level imputation, level-2 variables)"],
+ "assembled": "PF v0.19.0 (StatExplore v1.6.1, OWN-161-01): assembled from the v1.6.0 evidence named in README.md; the native replay and the oracle outputs were produced fresh for this campaign",
+ "tiers": {
+  "native draws (expected_native.json) vs an application run of the same plan": "REPLAY (CONTRACTS.md 0.1): bit-identical values (exact binary hex text; level positions)",
+  "observed cells, rows imputed, level-2 broadcast, codes, flags, scores": "EXACT",
+  "pooled mean of the I02 score (expected_oracle.json)": "CF: |a-o| <= 1e-10*max(1,|o|)",
+  "re-execution of the campaign's own scripts": "REPLAY: equality"
+ },
+ "seeds": {"I01 data": 121001, "I01 replay": 121007, "I03 data": 121101, "I03 replay": 121103, "I02 data": 121201, "I02 replay": 121202},
+ "generator": "generate_pf121.py (numpy; data generators copied verbatim from the v1.6.0 source tests)",
+ "reference": "replay_pf121.R (native mice, hand-written from the declared designs)",
+ "oracle": "oracle_pf121.py (numpy; independent of statexplore)",
+ "native_packages": {"R": "4.6.2", "mice": "3.20.0"},
+ "warning_policy": "R warnings of the native replay are kept verbatim in the rerun record (raw_warnings_failures.txt); mice 2l.bin 'cov matrix is not full rank' warnings are expected on this design and do not change the draws"
+}

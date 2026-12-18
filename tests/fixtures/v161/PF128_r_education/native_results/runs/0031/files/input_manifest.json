@@ -1,0 +1,40 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "a309d3efea64",
+ "route_id": "edu.mcnemar",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "1a1bba51eed4a0f113428cfe2f2954d8c13ade764236f3f7eaf51510eb16d4b0",
+ "rows": 90,
+ "columns": [
+  {
+   "name": "b1",
+   "type": "categorical",
+   "levels": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "name": "b2",
+   "type": "categorical",
+   "levels": [
+    "no",
+    "yes"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "basic.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 90,
+ "paths": "relative to this folder",
+ "packages": []
+}

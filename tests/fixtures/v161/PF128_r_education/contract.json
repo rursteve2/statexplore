@@ -1,0 +1,14 @@
+{
+ "campaign": "PF128",
+ "title": "R education (T04 / T05)",
+ "routes": ["T04 (\"Your analysis in R\": concise educational code of every shipped analysis route)", "T05 (the OWN-160-10 routes approved in v1.6.0)"],
+ "assembled": "PF v0.19.0 (StatExplore v1.6.1, OWN-161-01): a fresh native run, archived",
+ "data": "the seeded synthetic datasets of the education-code source tests (V15-PF15 generators tests/v150_rcode_data.py and the per-test generators); exported by the application with consent (export.edu_data.export, the GUI's function) together with the generated script",
+ "tiers": {
+  "fresh Rscript numbers vs the stored application result": "the source tests' predeclared tolerances (REPLAY / relative 1e-9 closed form and IRLS, 1e-6 iterative mixed models and PQL - V15-PF15 convention; route-specific tiers in each test's docstring)",
+  "run identity": "EXACT: every archived run lists its files with SHA-256"
+ },
+ "environment": "Rscript --vanilla, only the pinned library on .libPaths() (the harness strips every R_* variable); R / package versions in native_results/environment.json",
+ "runner": "run_pf128.py (pytest + archiving plugin; never changes a test or a tolerance)",
+ "warning_policy": "R stderr of every run kept verbatim (native_results/runs/<n>/stderr.txt); the tests' own warning assertions apply"
+}

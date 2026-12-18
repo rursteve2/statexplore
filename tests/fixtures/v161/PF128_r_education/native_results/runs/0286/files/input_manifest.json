@@ -1,0 +1,44 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "e5be45474527",
+ "route_id": "edu.agree_kripp",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "5ce035c5390bcc52a61a2a8073e5bcdea0126a588c309a423dabd6141a6d4353",
+ "rows": 12,
+ "columns": [
+  {
+   "name": "A",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "B",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "C",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "D",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "kripp2011.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 11,
+ "paths": "relative to this folder",
+ "packages": []
+}

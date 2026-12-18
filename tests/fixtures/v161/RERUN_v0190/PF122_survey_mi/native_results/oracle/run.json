@@ -1,0 +1,26 @@
+{
+ "verifier": "1.0.0",
+ "step": "oracle",
+ "kind": "oracle",
+ "lang": "R",
+ "script": "oracle.R",
+ "script_sha256": "9219a67bf9c0fb1d841f56ca1ae6d64c8dc5c805a167819c9be3a08bb8055c1a",
+ "as_run_sha256": "5bbabbdb97e75638227252c09467df6368b49b0e6b103791f4e064bc433ac896",
+ "command": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF122_survey_mi\\oracle.R"
+ ],
+ "substitutions": [],
+ "libs": [
+  "E:/sx_v160_work/rlib_oracle",
+  "E:/sx_v161_pf/r/library",
+  "E:/sx_v161_pf/r/library_v160"
+ ],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 1.6,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": []
+}

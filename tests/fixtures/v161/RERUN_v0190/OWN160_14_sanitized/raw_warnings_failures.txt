@@ -1,0 +1,4 @@
+# Raw warnings and failures - tests/fixtures/v160/OWN160_14_sanitized (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## make_sanitized.py: NOT_REFERENCE (sanitizer tool run, private inputs) (not executed in this rerun; see acceptance_addendum.md)
+

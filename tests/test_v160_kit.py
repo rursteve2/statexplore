@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SAN = ROOT / "tests" / "fixtures" / "v160" / "OWN160_14_sanitized"
 ACC_151_1_DIGEST = "87a535b0691e355210e4d03188f13636628822046018802decfb22e88a0ada56"   # SX-ACC-1.5.1-1 at 1bea439 (= 2d8f5fd tables)
 V160 = ("V16", "G16", "I16", "A16", "W16")
+V161 = ("X161",)   # v1.6.1 successor rule: SX-ACC-1.6.1-1 = SX-ACC-1.6.0-1 unchanged + X161 (tests/test_v161_kit.py); left out here
 
 
 def _digest(contract, drop, pins, case_fixtures) -> str:
@@ -37,15 +38,15 @@ def _digest(contract, drop, pins, case_fixtures) -> str:
 def test_KIT160_contract_identity_inherited_408_unchanged():
     from statexplore.acceptance import contract
 
-    assert contract.CONTRACT_VERSION == "SX-ACC-1.6.0-1"
-    assert _digest(contract, V160, contract.inherited_pins(), contract.inherited_case_fixtures()) == ACC_151_1_DIGEST
-    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V160) == 408
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.6.0-1", "SX-ACC-1.6.1-1")   # v1.6.0, or its successor (+ X161)
+    assert _digest(contract, V160 + V161, contract.inherited_pins(), contract.inherited_case_fixtures()) == ACC_151_1_DIGEST
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V160 + V161) == 408
     assert sum(len(v) for v in contract.MEASUREMENTS.values()) == 12 and "V16" not in contract.MEASUREMENTS
     assert {c: len(contract.INVENTORY[c]) for c in V160} == {"V16": 31, "G16": 5, "I16": 4, "A16": 2, "W16": 33}
-    assert sum(len(v) for v in contract.INVENTORY.values()) == 483
-    assert contract.CASE_ORDER[-5:] == list(V160) and all(contract.CASE_FIXTURES[c] == [] for c in V160)
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V161) == 483
+    assert [c for c in contract.CASE_ORDER if c not in V161][-5:] == list(V160) and all(contract.CASE_FIXTURES[c] == [] for c in V160)
     assert contract.REAL_DISPLAY_CASES == ["N1"]
-    inherited = {k for c, v in contract.INVENTORY.items() if c not in V160 for k in v}
+    inherited = {k for c, v in contract.INVENTORY.items() if c not in V160 + V161 for k in v}
     for c in V160:
         assert not inherited & set(contract.INVENTORY[c]) and all(k.startswith(c + ".") for k in contract.INVENTORY[c])
         assert contract.verify([c], [], [], [c], [c])                         # an empty run never satisfies the contract

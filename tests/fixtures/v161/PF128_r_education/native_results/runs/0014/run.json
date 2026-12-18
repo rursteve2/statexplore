@@ -1,0 +1,59 @@
+{
+ "run": 14,
+ "test": "tests/test_v150_rcode_routes.py::test_R04_V15_PF15_route_agrees_in_fresh_R[V15-PF15-C12]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 0.24,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "0feff123f62e9cede4aaa43f4b26631b5d79c2def48c8ce27b4ab88faf456d76",
+   "bytes": 728,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "ce36c34bf0b2ff1741ee7dd6aa637089ba5d01241c743abaf7f9e40a83e309a1",
+   "bytes": 2851,
+   "copied": true
+  },
+  {
+   "file": "analysis_data.csv",
+   "sha256": "3a8b53dbef7a0b9f31894755475e9d42eeb71abe2258caea1726068b01567e2b",
+   "bytes": 2972,
+   "copied": true
+  },
+  {
+   "file": "bundle_inventory.json",
+   "sha256": "6688a775e3ebe9518e9fb8ef30965597258ab441a4c618fd62e09a0ca040c124",
+   "bytes": 926,
+   "copied": true
+  },
+  {
+   "file": "input_manifest.json",
+   "sha256": "77e3051bf3156f026fdace0b7e40442db49b0b7efc43e0318a4610ed31d548a1",
+   "bytes": 873,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "06d60e9ef016d98ceafaa64a24bae96c4846e564b381a07a87178aa6bfce6ebf",
+   "bytes": 81,
+   "copied": true
+  },
+  {
+   "file": "Rplots.pdf",
+   "sha256": "81830ae4f3008df575bc0cbeb8813518ba8efd74c9d1da2411105510a9a0086b",
+   "bytes": 29655,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.lm_hierarchical|EXACT_EQUIVALENT"
+ ]
+}

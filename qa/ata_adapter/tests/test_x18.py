@@ -44,7 +44,7 @@ class Pure18(unittest.TestCase):
     def test_versions(self):
         # Beta.2: adapter 0.9.0 (test_v090) keeps ATA-CONTRACT-1.8.0; 0.8.0 archives keep 1.4.0-beta.1 and replay with --legacy
         self.assertEqual((x18.VERSION, x17.VERSION), ('ATA-CONTRACT-1.8.0', 'ATA-CONTRACT-1.7.0'))
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.9.0', '0.10.0', '0.10.1')},   # 0.9.0 / 0.10.0 / 0.10.1: test_v090 / test_v0100 / test_v0101
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.9.0', '0.10.0', '0.10.1', '0.11.0')},   # 0.9.0 / 0.10.0 / 0.10.1 / 0.11.0: test_v090 / test_v0100 / test_v0101 / test_v0110
                          {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                           '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1'})
         self.assertEqual(A.IDS_18, A.IDS_17 + x18.IDS)
