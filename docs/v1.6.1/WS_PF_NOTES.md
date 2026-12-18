@@ -58,8 +58,8 @@ produced by the final verifier.
 
 | Asset | SHA-256 |
 |---|---|
-| `StatExplore_Permanent_Fixtures_v0.19.0.zip` (private) | `3b521b3604660ec4fe3038366613c15aeed470d635298c374ed02e220df49791` |
-| `StatExplore_Permanent_Fixtures_v0.19.0.public-1.zip` | `38c11d3481862eed5456929556d806e1d3d5dda59110bcfe2a1ba2919f3d71f3` |
+| `StatExplore_Permanent_Fixtures_v0.19.0.zip` (private) | `269f2d378453a22df3feb30a43788de757cc57bc2b1f35ea55ad436e30569128` |
+| `StatExplore_Permanent_Fixtures_v0.19.0.public-1.zip` | `f706523e5717144e6ca08f3d5c2bb4e67ae6550d5b762e6fb3c2a60f4c6f6d7a` |
 
 4890 members = 1486 v0.18.0 members byte-identical + 3404 added (PF121 / PF128 / PF130 folders, 38 rerun records with a
 generated SHA256SUMS.txt each, tools_v0190, inventory, root files, complete manifest `SHA256SUMS_v0190.txt`).
@@ -77,6 +77,21 @@ Commands to reproduce the records:
     E:\sx_v161_work\py_pf.bat tests\fixtures\v161\PF128_r_education\run_pf128.py --out <empty folder>
     python -I tools/pf019/make_specs.py ; python -I tools/pf019/write_sums.py <v161 campaign folder>
 
+### 3.1 Withdrawn pre-release cut (privacy defect FREEZE161-02)
+
+The first cut of PF v0.19.0 (private `3b521b3604660ec4fe3038366613c15aeed470d635298c374ed02e220df49791`, public-1
+`38c11d3481862eed5456929556d806e1d3d5dda59110bcfe2a1ba2919f3d71f3`) was never published and is WITHDRAWN: the PF128
+fixture `native_results/junit.xml` carried the developer machine's host name in the pytest `hostname` attribute (and the
+local UTC offset in its timestamp), and the PF identifier gate of that cut checked only the withheld-folder token.
+The pf history was rewritten (branch `v161/pf2`; the old local branches are kept local-only and are never pushed): in every
+commit the attribute value is the neutral `REDACTED-HOST`, the timestamp offset is removed, and every manifest line that
+hashes the file is updated. PF v0.19.0 was re-cut under the same label with new bytes (table above): the 1486 v0.18.0
+members are byte-identical, exactly 4 members differ from the withdrawn cut (the junit, the PF128 SHA256SUMS.txt, the
+campaign inventory and the complete manifest), two rebuilds are byte-identical, and the build now runs the extended
+privacy gate (`tools/v161_privacy/host_gate.py`: host name and user path from the runtime environment, `hostname=`
+attributes, identity e-mails; nested archives) on the public derivative: PASS. Withdrawn bytes are kept privately in
+`E:\sx_v161_work\pf019\withdrawn_cut1_privacy\`.
+
 ## 4. Tests
 
 `tests/test_v161_pf019.py`: 15 passed (52 s, with SX_PRIVACY_IDENTITY_FILE; without the private parent / identity
@@ -92,7 +107,7 @@ binder (wrong hash, user path, existing label refused; ABSENT gates).
 ## 5. What the integrator must pin / bind (v1.6.1 equivalents of the F160 PF018 binding)
 
 - Rules file (F160 `tools/fq160/f160_rules.py` `PF018_SHA256` / `PF018_PUBLIC_SHA256`): add `PF019_SHA256 =
-  '3b521b36...df49791'` and `PF019_PUBLIC_SHA256 = '38c11d34...f3d71f3'` (full values above) to the v1.6.1 rules, and
+  '269f2d37...0569128'` and `PF019_PUBLIC_SHA256 = 'f706523e...c6f6d7a'` (full values above) to the v1.6.1 rules, and
   `ARCHIVES['pf019'] = 'StatExplore_Permanent_Fixtures_v0.19.0.zip'`.
 - Binder (`bind_f160.py hashes --pf018`): a `--pf019` input accepting only those bytes (inputs.pf019).
 - Runner stage `pf018` -> `pf019` (Q1 + Q2): verify the archive identity against the pin, its complete manifest
