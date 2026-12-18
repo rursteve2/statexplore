@@ -1,0 +1,93 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "78cba4fe5eec",
+ "route_id": "edu.rel_omega_h",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "7ea76caab746b3ef3a21d3e9ee7a298aa201a02d843615bba67b02fa64bc7116",
+ "rows": 1000,
+ "columns": [
+  {
+   "name": "b1",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "b2",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "b3",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "b4",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "b5",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "b6",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "b7",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "b8",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "b9",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "b10",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "b11",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "b12",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "bif3.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 1000,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "psych",
+   "tested_version": "2.6.9"
+  },
+  {
+   "package": "GPArotation",
+   "tested_version": "2026.8-2"
+  }
+ ]
+}

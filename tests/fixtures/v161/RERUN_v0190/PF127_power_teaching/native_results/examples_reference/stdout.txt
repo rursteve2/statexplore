@@ -1,0 +1,16 @@
+$ex.SP01
+$ex.SP01$intercept
+[1] 49.64688
+
+$ex.SP01$var_ward
+[1] 0.9160498
+
+$ex.SP01$sigma2
+[1] 5.366176
+
+
+$ex.SP04
+$ex.SP04$alpha
+[1] 0.8084311
+
+

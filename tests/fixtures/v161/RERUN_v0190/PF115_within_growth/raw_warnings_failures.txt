@@ -1,0 +1,19 @@
+# Raw warnings and failures - tests/fixtures/v160/PF115_within_growth (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step generate (generate.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step expected (expected.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+<SANDBOX>\tests\v160_long_oracle.py:74: RuntimeWarning: overflow encountered in matmul
+  return L @ L.T
+
+## step reference (reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+boundary (singular) fit: see help('isSingular')
+
+## step reference_addendum (reference_addendum.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+

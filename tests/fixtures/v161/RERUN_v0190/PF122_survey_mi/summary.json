@@ -1,0 +1,21 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 9724,
+ "files": 3,
+ "files_byte_identical": 3,
+ "folder": "tests/fixtures/v160/PF122_survey_mi",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF122",
+ "seconds": 2.6,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "generate": "PASS_EXACT",
+  "oracle": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 9724,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

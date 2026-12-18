@@ -1,0 +1,20 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 32,
+ "files": 1,
+ "files_byte_identical": 1,
+ "folder": "tests/fixtures/v160/PF127_efa_teaching",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF127",
+ "seconds": 0.9,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "examples_reference": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 32,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

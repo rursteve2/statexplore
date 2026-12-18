@@ -1,0 +1,42 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "5fc560b8d8bc",
+ "route_id": "edu.other.teaching_plot",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "6d9acaa4cdbe688d82095e08f6de3f0e78a5655ef6282a58a57b1d6058bafe3a",
+ "rows": 90,
+ "columns": [
+  {
+   "name": "event",
+   "type": "categorical",
+   "levels": [
+    "event",
+    "none"
+   ]
+  },
+  {
+   "name": "log(x)",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "back`tick",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "basic.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 89,
+ "paths": "relative to this folder",
+ "packages": []
+}

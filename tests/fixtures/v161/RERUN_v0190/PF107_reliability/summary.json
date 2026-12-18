@@ -1,0 +1,23 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 7127,
+ "files": 9,
+ "files_byte_identical": 9,
+ "folder": "tests/fixtures/v160/PF107_reliability",
+ "manifest_ok": true,
+ "not_reference": {
+  "mc_calibration.R": "NOT_REFERENCE (application calibration)"
+ },
+ "pf": "PF107",
+ "seconds": 1.9,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "generate": "PASS_EXACT",
+  "reference": "PASS_EXACT"
+ },
+ "tolerance": "NO_TOLERANCE_DECLARED",
+ "values": 7127,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

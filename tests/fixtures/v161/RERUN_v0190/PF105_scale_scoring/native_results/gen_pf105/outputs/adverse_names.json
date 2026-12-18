@@ -1,0 +1,38 @@
+{
+ "reserved": [
+  ".imp",
+  ".IMP",
+  ".id",
+  ".sx_imp",
+  ".SX_ID",
+  "row_id",
+  "Row_ID",
+  " row_id "
+ ],
+ "existing_source": [
+  "q01",
+  "Q01",
+  "pid"
+ ],
+ "nfd_of_existing": [
+  "Cafe\u0301"
+ ],
+ "existing_for_nfd": "Caf\u00e9",
+ "numeric_looking": [
+  "12",
+  "1e3",
+  "-0.5",
+  " 3.5 ",
+  "Inf",
+  "NaN"
+ ],
+ "empty": [
+  "",
+  "   "
+ ],
+ "free_formula": [
+  "log(q01) + system('calc')",
+  "q01; unlink('x')",
+  "__import__('os')"
+ ]
+}

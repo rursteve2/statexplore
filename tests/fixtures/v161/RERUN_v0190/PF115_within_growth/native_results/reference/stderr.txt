@@ -1,0 +1,1 @@
+boundary (singular) fit: see help('isSingular')

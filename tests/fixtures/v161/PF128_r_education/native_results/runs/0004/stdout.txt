@@ -1,0 +1,6 @@
+
+	Shapiro-Wilk normality test
+
+data:  diffs
+W = 0.9733, p-value = 0.06589
+

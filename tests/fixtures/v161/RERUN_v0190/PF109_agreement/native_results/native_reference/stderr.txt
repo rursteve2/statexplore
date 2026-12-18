@@ -1,0 +1,3 @@
+[pf019] script call .libPaths(c("E:/sx_v160_work/rlib_oracle", "E:/sx_v161_pf/r/library")) neutralised: the pinned library path is kept
+Warning message:
+In sqrt(varkappa) : NaNs produced

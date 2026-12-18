@@ -1,0 +1,59 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "c6c5e969ad04",
+ "route_id": "edu.survey.mean",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "d6794743a067bf4805bf273f90b2e5d0d11b5d7be427219f12888e5b26b961fd",
+ "rows": 240,
+ "columns": [
+  {
+   "name": "bmi",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "age",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "wt",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "psu",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "stratum",
+   "type": "categorical",
+   "levels": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "survey.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 240,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "survey",
+   "tested_version": "4.5"
+  }
+ ]
+}

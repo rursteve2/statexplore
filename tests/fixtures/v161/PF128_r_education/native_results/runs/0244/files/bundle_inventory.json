@@ -1,0 +1,33 @@
+{
+ "inventory_schema": 1,
+ "statexplore": "1.6.0",
+ "created": "2026-12-17T02:14:31",
+ "bundle_kind": "runnable",
+ "bundle_kind_label": "runnable code with the analysis data included (with the user's consent)",
+ "data_included": true,
+ "data_consent": true,
+ "notes": [
+  "educational R code (copy / export only; never run by StatExplore)"
+ ],
+ "files": [
+  {
+   "path": "analysis.R",
+   "kind": "script",
+   "bytes": 3440,
+   "sha256": "9495a673961210ae714740edffd8b321be2748525851ad343f67865cd65e9bb4"
+  },
+  {
+   "path": "analysis_data.csv",
+   "kind": "data",
+   "bytes": 5059,
+   "sha256": "0826f5f3bc6000200edc9a4d19ae4933b234904b19a980bef3c949bcd6a35d9c"
+  },
+  {
+   "path": "input_manifest.json",
+   "kind": "manifest",
+   "bytes": 1237,
+   "sha256": "056da98716a909a9ee3fba1dbc7f6befda5b94e47df78b9ddd62a2194ad857e5"
+  }
+ ],
+ "policy": "new folder per export; nothing in the parent folder was overwritten or deleted"
+}

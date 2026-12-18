@@ -1,0 +1,53 @@
+{
+ "run": 88,
+ "test": "tests/test_v150_rcode_adverse.py::test_R02_V15_PF15_missing_input_file_fails_clearly",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 1,
+ "seconds": 0.15,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "73dd5125ac13713efb6d88b4f7960a271d08c0c7d36227c934706f30fe9da627",
+   "bytes": 451,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "3a97e5a0adb0704a8317cd8b0a2771599a57ae36ef7a63e2255cf625919a2286",
+   "bytes": 2337,
+   "copied": true
+  },
+  {
+   "file": "bundle_inventory.json",
+   "sha256": "6dcfaf3f3ab9ba6509fcb9808a85dff645613d6dde0169676c937f1e9c47446f",
+   "bytes": 925,
+   "copied": true
+  },
+  {
+   "file": "input_manifest.json",
+   "sha256": "b386c680d2dbc73964ca656a19c8884c66e596a12982a897e6b3f05da8fbf074",
+   "bytes": 620,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "66d5152f43e7813e210fa30ed0065a57f4adfd4eaf3222c52e1ba757d3d72b01",
+   "bytes": 29,
+   "copied": true
+  },
+  {
+   "file": "Rplots.pdf",
+   "sha256": "f2b5a35d15b04b095db0a480d8f9d0c9c84c47e56880ead5870fedf3df74f2a1",
+   "bytes": 10614,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.t_one_sample|EXACT_EQUIVALENT"
+ ]
+}

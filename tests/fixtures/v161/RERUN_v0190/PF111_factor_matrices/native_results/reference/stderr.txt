@@ -1,0 +1,1 @@
+[pf019] script call .libPaths(c("E:/sx_v160_work/rlib_oracle", "E:/sx_v16_efa/r/library")) neutralised: the pinned library path is kept

@@ -1,0 +1,44 @@
+{
+ "verifier": "1.0.0",
+ "step": "c2_C",
+ "kind": "reference MC cell (native mice; est. 31 min)",
+ "lang": "R",
+ "script": "scripts/c2_twolevel.R",
+ "script_sha256": "2ed524a523fc298ea8b0140225ee6c025ca29d94c0e4bb5c911713b84dc3b666",
+ "as_run_sha256": "34cea6ae8790c400deb634a5e1cb6d8e874354d6a90e320aa0e29b23ea698343",
+ "command": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF123_mi_calibration\\scripts\\c2_twolevel.R",
+  "C",
+  "1",
+  "500",
+  "main"
+ ],
+ "substitutions": [
+  {
+   "file": "scripts/c2_twolevel.R",
+   "old": "source(\"E:/sx_v160_work/mi/calib/common.R\")",
+   "new": "source(\"<SANDBOX>/tests/fixtures/v160/PF123_mi_calibration/scripts/common.R\")",
+   "count": 1
+  },
+  {
+   "file": "scripts/common.R",
+   "old": "CALIB_DIR <- \"E:/sx_v160_work/mi/calib\"",
+   "new": "CALIB_DIR <- \"<SANDBOX>/_out\"",
+   "count": 1
+  }
+ ],
+ "libs": [
+  "E:/sx_v161_pf/r/library",
+  "E:/sx_v161_pf/r/library_v160"
+ ],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 1608.9,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": [
+  "seed"
+ ]
+}

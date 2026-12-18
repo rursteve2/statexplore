@@ -1,0 +1,39 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "630d10428015",
+ "route_id": "edu.agree_ba_repeated",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "f3db5aa9a46362d95733dc25cbf6dc4349c5653310c9d2e2cc8d04fc5a738a3f",
+ "rows": 55,
+ "columns": [
+  {
+   "name": "subject",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "A",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "B",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "ba_replicates.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 24,
+ "paths": "relative to this folder",
+ "packages": []
+}

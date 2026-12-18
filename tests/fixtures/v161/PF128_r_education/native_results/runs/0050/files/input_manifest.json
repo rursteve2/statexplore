@@ -1,0 +1,47 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "f6566bd89224",
+ "route_id": "edu.glm_poisson",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "533953e91ff121e0c7c38d54666702bfdaef69ca87c55833f2d29491621463b3",
+ "rows": 90,
+ "columns": [
+  {
+   "name": "falls",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "log(x)",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "grp:a",
+   "type": "categorical",
+   "levels": [
+    "control",
+    "therapy é"
+   ]
+  },
+  {
+   "name": "days",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "basic.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 89,
+ "paths": "relative to this folder",
+ "packages": []
+}

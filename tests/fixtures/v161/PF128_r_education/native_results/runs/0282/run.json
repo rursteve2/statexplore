@@ -1,0 +1,53 @@
+{
+ "run": 282,
+ "test": "tests/test_v160_agree_integration.py::test_T04_agreement_route_agrees_in_fresh_R[kappa_quad_boot]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 0.24,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "5f9442a3b1b9bf8c4a98df3ccd45f76c6e61a577d373228e3e6293a2a4e5f8eb",
+   "bytes": 723,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "5fe04cf259997eabc9c34d3f327ff105bc97882bf75834e4fc8af25f2b40212a",
+   "bytes": 3974,
+   "copied": true
+  },
+  {
+   "file": "analysis_data.csv",
+   "sha256": "41a9c12a9192158d2f39edca6d68d1b63120f9a7886e95865e2ec70580a8565e",
+   "bytes": 499,
+   "copied": true
+  },
+  {
+   "file": "bundle_inventory.json",
+   "sha256": "07988c7e2c5ca5b64aa6a9f893e3b4e355305775fbd5949fdd1c1d34cd827278",
+   "bytes": 925,
+   "copied": true
+  },
+  {
+   "file": "input_manifest.json",
+   "sha256": "e7865ee785a0987c87a2a32cdfc5fe6109ebb6c915a459d3c7b1e348ed0082b9",
+   "bytes": 772,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "7aff5cd2aa7e422449fd559636ab642a63a3cf225bfb312c4edf0f7a05a88532",
+   "bytes": 141,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.agree_kappa|EXACT_EQUIVALENT"
+ ]
+}

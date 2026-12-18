@@ -1,0 +1,149 @@
+
+### C1 - I01 PMM guidance (PF121)
+
+Flag rate TAIL = 1.000 (R=500), MCAR = 0.034 (R=500); criterion (a) PASS. Route verdict (checks TAIL norm, MCAR pmm, MCAR norm + (a)): **PASS**. TAIL pmm = characterisation only.
+
+#### C1 slope (delta 0.05)
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| TAIL pmm | 0.8000 | 500 | 0 | 0 | 0 | 0.7412 | -0.0588 | 0.0055 | 10.67 | FAIL | 0.8080 | 0.0097 | [0.9208, 0.9792] | FAIL |
+| TAIL norm | 0.8000 | 500 | 0 | 0 | 0 | 0.7948 | -0.0052 | 0.0043 | 1.22 | PASS | 0.9540 | 0.0097 | [0.9208, 0.9792] | PASS |
+| MCAR pmm | 0.8000 | 500 | 0 | 0 | 0 | 0.7938 | -0.0062 | 0.0037 | 1.67 | PASS | 0.9400 | 0.0097 | [0.9208, 0.9792] | PASS |
+| MCAR norm | 0.8000 | 500 | 0 | 0 | 0 | 0.8020 | +0.0020 | 0.0037 | 0.53 | PASS | 0.9500 | 0.0097 | [0.9208, 0.9792] | PASS |
+
+### C2 - I03/I04 two-level MI + pooled LMM/GLMM (PF122)
+
+Cell A: cell verdict **PASS**; runtime 29.3 min.
+
+#### C2 cell A (2l imputation; primary = excluding replicates with analysis-model convergence warnings)
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| x | 0.5000 | 498 | 0 | 0 | 2 | 0.4999 | -0.0001 | 0.0032 | 0.04 | PASS | 0.9518 | 0.0098 | [0.9207, 0.9793] | PASS |
+| w | 0.4000 | 498 | 0 | 0 | 2 | 0.4074 | +0.0074 | 0.0042 | 1.78 | PASS | 0.9337 | 0.0098 | [0.9207, 0.9793] | PASS |
+
+#### C2 cell A sensitivity: including non-converged replicates
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| x | 0.5000 | 500 | 0 | 0 | 2 | 0.4998 | -0.0002 | 0.0032 | 0.07 | PASS | 0.9520 | 0.0097 | [0.9208, 0.9792] | PASS |
+| w | 0.4000 | 500 | 0 | 0 | 2 | 0.4073 | +0.0073 | 0.0042 | 1.74 | PASS | 0.9340 | 0.0097 | [0.9208, 0.9792] | PASS |
+
+Cell B: cell verdict **PASS**; runtime 38.2 min.
+
+#### C2 cell B (2l imputation; primary = excluding replicates with analysis-model convergence warnings)
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| x | 0.5000 | 500 | 0 | 0 | 0 | 0.4936 | -0.0064 | 0.0037 | 1.75 | PASS | 0.9420 | 0.0097 | [0.9208, 0.9792] | PASS |
+| w | 0.4000 | 500 | 0 | 0 | 0 | 0.4039 | +0.0039 | 0.0050 | 0.77 | PASS | 0.9340 | 0.0097 | [0.9208, 0.9792] | PASS |
+
+#### C2 cell B comparator: single-level pmm, cluster ignored (CHARACTERISATION ONLY)
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| x | 0.5000 | 500 | 0 | 0 | 0 | 0.4894 | -0.0106 | 0.0037 | 2.83 | PASS | 0.9340 | 0.0097 | [0.9208, 0.9792] | PASS |
+| w | 0.4000 | 500 | 0 | 0 | 0 | 0.3992 | -0.0008 | 0.0050 | 0.16 | PASS | 0.9200 | 0.0097 | [0.9208, 0.9792] | REVIEW |
+
+Cell C: cell verdict **REVIEW_REQUIRED**; runtime 30.8 min.
+
+#### C2 cell C (2l imputation; primary = excluding replicates with analysis-model convergence warnings)
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| x | 0.5000 | 481 | 5 | 0 | 14 | 0.4991 | -0.0009 | 0.0040 | 0.21 | PASS | 0.9376 | 0.0099 | [0.9202, 0.9798] | PASS |
+| w | 0.4000 | 481 | 5 | 0 | 14 | 0.3995 | -0.0005 | 0.0050 | 0.10 | PASS | 0.9189 | 0.0099 | [0.9202, 0.9798] | REVIEW |
+
+#### C2 cell C sensitivity: including non-converged replicates
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| x | 0.5000 | 495 | 5 | 0 | 14 | 0.4990 | -0.0010 | 0.0040 | 0.25 | PASS | 0.9374 | 0.0098 | [0.9206, 0.9794] | PASS |
+| w | 0.4000 | 495 | 5 | 0 | 14 | 0.4005 | +0.0005 | 0.0049 | 0.11 | PASS | 0.9152 | 0.0098 | [0.9206, 0.9794] | REVIEW |
+
+Cell D: cell verdict **PASS**; runtime 91.1 min.
+
+#### C2 cell D (2l imputation; primary = excluding replicates with analysis-model convergence warnings)
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| x | 0.7000 | 499 | 0 | 0 | 1 | 0.7072 | +0.0072 | 0.0080 | 0.91 | PASS | 0.9539 | 0.0098 | [0.9207, 0.9793] | PASS |
+| w | 0.4000 | 499 | 0 | 0 | 1 | 0.3985 | -0.0015 | 0.0096 | 0.15 | PASS | 0.9459 | 0.0098 | [0.9207, 0.9793] | PASS |
+
+#### C2 cell D sensitivity: including non-converged replicates
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| x | 0.7000 | 500 | 0 | 0 | 1 | 0.7071 | +0.0071 | 0.0080 | 0.89 | PASS | 0.9540 | 0.0097 | [0.9208, 0.9792] | PASS |
+| w | 0.4000 | 500 | 0 | 0 | 1 | 0.3991 | -0.0009 | 0.0096 | 0.09 | PASS | 0.9460 | 0.0097 | [0.9208, 0.9792] | PASS |
+
+Route I03 (LMM, cells A,B,C): **REVIEW_REQUIRED**. Route I04 (GLMM, cell D): **PASS**.
+
+### C3 - I05 pooled reliability / ICC / variance components (PF123)
+
+#### C3 cell A1 (runtime 21.1 min, cell verdict FAIL)
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| alpha | 0.8277 | 1000 | 0 | 0 | 0 | 0.8241 | -0.0036 | 0.0007 | 5.48 | FAIL | 0.9450 | 0.0069 | [0.9293, 0.9707] | PASS |
+
+#### C3 cell A2 (runtime 18.1 min, cell verdict FAIL)
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| alpha | 0.8277 | 1000 | 0 | 0 | 0 | 0.8192 | -0.0086 | 0.0010 | 8.76 | FAIL | 0.9390 | 0.0069 | [0.9293, 0.9707] | PASS |
+
+Cell I1 withheld rate (sigma_b^2 <= 0 in any imputation) = 0.0780 (limit 0.05): FAIL
+
+#### C3 cell I1 (runtime 50.6 min, cell verdict FAIL)
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| icc | 0.2000 | 922 | 0 | 78 | 0 | 0.1750 | -0.0250 | 0.0023 | 11.04 | FAIL | 0.9805 | 0.0072 | [0.9285, 0.9715] | FAIL |
+| log_sb2 | -1.6094 | 922 | 0 | 78 | 0 | -1.8639 | -0.2545 | 0.0158 | 16.14 | FAIL | 0.9881 | 0.0072 | [0.9285, 0.9715] | FAIL |
+| log_sw2 | -0.2231 | 922 | 0 | 78 | 0 | -0.2116 | +0.0115 | 0.0043 | 2.70 | PASS | 0.9447 | 0.0072 | [0.9285, 0.9715] | PASS |
+
+Cell I2 withheld rate (sigma_b^2 <= 0 in any imputation) = 0.0000 (limit 0.05): PASS
+
+#### C3 cell I2 (runtime 51.0 min, cell verdict FAIL)
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| icc | 0.4000 | 1000 | 0 | 0 | 0 | 0.3612 | -0.0388 | 0.0028 | 13.78 | FAIL | 0.9170 | 0.0069 | [0.9293, 0.9707] | FAIL |
+| log_sb2 | -0.9163 | 1000 | 0 | 0 | 0 | -1.0835 | -0.1672 | 0.0115 | 14.56 | FAIL | 0.9620 | 0.0069 | [0.9293, 0.9707] | PASS |
+| log_sw2 | -0.5108 | 1000 | 0 | 0 | 0 | -0.4854 | +0.0255 | 0.0043 | 5.96 | FAIL | 0.9470 | 0.0069 | [0.9293, 0.9707] | PASS |
+
+Route alpha (A1,A2): **FAIL**. Route ICC/variance components (I1,I2): **FAIL**.
+
+### C4 - I06 factor inference after MI (PF123)
+
+R = 400 replicates; withheld 173 (rate 0.4325; > 0.05 = FAIL per orchestrator clarification); structure-mismatch replicates 7; failed 0; invalid bootstrap fits total 14148. Route verdict: **FAIL**. Runtime 28.0 min.
+
+#### C4 loadings (delta 0.03)
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| L1F1 | 0.7500 | 227 | 0 | 173 | 0 | 0.7295 | -0.0205 | 0.0034 | 6.08 | FAIL | 0.9956 | 0.0145 | [0.9066, 0.9934] | REVIEW |
+| L2F1 | 0.6500 | 227 | 0 | 173 | 0 | 0.6640 | +0.0140 | 0.0037 | 3.83 | REVIEW | 0.9736 | 0.0145 | [0.9066, 0.9934] | PASS |
+| L3F1 | 0.5500 | 227 | 0 | 173 | 0 | 0.5690 | +0.0190 | 0.0034 | 5.51 | FAIL | 0.9648 | 0.0145 | [0.9066, 0.9934] | PASS |
+| L4F1 | 0.0000 | 227 | 0 | 173 | 0 | 0.0052 | +0.0052 | 0.0040 | 1.28 | PASS | 0.9471 | 0.0145 | [0.9066, 0.9934] | PASS |
+| L5F1 | 0.0000 | 227 | 0 | 173 | 0 | -0.0119 | -0.0119 | 0.0033 | 3.59 | REVIEW | 0.9604 | 0.0145 | [0.9066, 0.9934] | PASS |
+| L6F1 | 0.0000 | 227 | 0 | 173 | 0 | 0.0053 | +0.0053 | 0.0034 | 1.55 | PASS | 0.9648 | 0.0145 | [0.9066, 0.9934] | PASS |
+| L1F2 | 0.0000 | 227 | 0 | 173 | 0 | -0.0000 | -0.0000 | 0.0036 | 0.01 | PASS | 0.9692 | 0.0145 | [0.9066, 0.9934] | PASS |
+| L2F2 | 0.0000 | 227 | 0 | 173 | 0 | -0.0002 | -0.0002 | 0.0037 | 0.05 | PASS | 0.9604 | 0.0145 | [0.9066, 0.9934] | PASS |
+| L3F2 | 0.0000 | 227 | 0 | 173 | 0 | -0.0012 | -0.0012 | 0.0034 | 0.36 | PASS | 0.9648 | 0.0145 | [0.9066, 0.9934] | PASS |
+| L4F2 | 0.7500 | 227 | 0 | 173 | 0 | 0.7312 | -0.0188 | 0.0039 | 4.77 | FAIL | 0.9780 | 0.0145 | [0.9066, 0.9934] | PASS |
+| L5F2 | 0.6500 | 227 | 0 | 173 | 0 | 0.6670 | +0.0170 | 0.0032 | 5.30 | FAIL | 0.9692 | 0.0145 | [0.9066, 0.9934] | PASS |
+| L6F2 | 0.5500 | 227 | 0 | 173 | 0 | 0.5610 | +0.0110 | 0.0035 | 3.12 | REVIEW | 0.9692 | 0.0145 | [0.9066, 0.9934] | PASS |
+
+### C5 - I08 survey-design MI feasibility (PF122/PF123)
+
+Route verdict **REVIEW_REQUIRED**; OWN-160-08 (ship only if every check passes): NOT every check passes -> route stays refused. Runtime 6.9 min.
+
+#### C5 (slope delta 0.02, mean delta 0.05)
+
+| check | truth | R used | failed | withheld | nonconv | mean est | bias | bias MCSE | bias z | bias | coverage | cov MCSE | cov band | cov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| slope | 0.6102 | 500 | 0 | 0 | 0 | 0.6035 | -0.0067 | 0.0051 | 1.32 | PASS | 0.9300 | 0.0097 | [0.9208, 0.9792] | PASS |
+| mean | 1.4599 | 500 | 0 | 0 | 0 | 1.4762 | +0.0163 | 0.0074 | 2.20 | PASS | 0.9140 | 0.0097 | [0.9208, 0.9792] | REVIEW |

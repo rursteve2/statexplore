@@ -1,0 +1,22 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 14141,
+ "files": 14,
+ "files_byte_identical": 14,
+ "folder": "tests/fixtures/v160/PF114_glmm",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF114",
+ "seconds": 280.6,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "expected": "PASS_EXACT",
+  "generate": "PASS_EXACT",
+  "reference": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 14141,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

@@ -1,0 +1,10 @@
+# Raw warnings and failures - tests/fixtures/v160/PF105_scale_scoring (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step gen_pf105 (gen_pf105.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step oracle_pf105 (oracle_pf105.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+

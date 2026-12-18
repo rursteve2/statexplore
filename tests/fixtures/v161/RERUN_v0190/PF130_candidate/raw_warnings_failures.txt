@@ -1,0 +1,4 @@
+# Raw warnings and failures - tests/fixtures/v161/PF130_candidate (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## bind_pf130.py: PENDING_CANDIDATE (binder; no candidate yet) (not executed in this rerun; see acceptance_addendum.md)
+

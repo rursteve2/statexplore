@@ -1,0 +1,21 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 45986,
+ "files": 7,
+ "files_byte_identical": 7,
+ "folder": "tests/fixtures/v160/PF106_longitudinal",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF106",
+ "seconds": 0.3,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "gen_pf106": "PASS_EXACT",
+  "oracle_pf106": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 45986,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

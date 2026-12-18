@@ -1,0 +1,26 @@
+{
+ "verifier": "1.0.0",
+ "step": "generate",
+ "kind": "generator+oracle",
+ "lang": "python",
+ "script": "generate.py",
+ "script_sha256": "e7b0263e2a8e33e7ec4d3ad235cf2131233010f34a465d662f9bd0b909e7c561",
+ "as_run_sha256": "e7b0263e2a8e33e7ec4d3ad235cf2131233010f34a465d662f9bd0b909e7c561",
+ "command": [
+  "<APP_VENV>\\Scripts\\python.exe",
+  "-I",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF110_icc_ba\\generate.py"
+ ],
+ "substitutions": [],
+ "libs": [],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 5.9,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": [
+  "20261215",
+  "SEED",
+  "s"
+ ]
+}

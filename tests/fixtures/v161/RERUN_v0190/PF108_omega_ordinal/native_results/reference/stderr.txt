@@ -1,0 +1,7 @@
+Loading required namespace: GPArotation
+lavaan NOTE:  
+   The observed variables appear to be standardized (all variances are 1), 
+   but the correlation= argument was not specified. If the intention is to 
+   analyze a correlation structure, use correlation = TRUE. To analyze the 
+   standardized variables as ordinary (covariance) data (and to remove this 
+   note), set correlation = FALSE explicitly.

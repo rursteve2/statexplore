@@ -1,0 +1,70 @@
+# Raw warnings and failures - tests/fixtures/v160/PF119_refit_power (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step native_bin_alt (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_bin_null (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_crossed_alt (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_gee_bin_alt (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_gee_bin_null (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_nb2_alt (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_nested3_alt (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_ordinal_alt (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_pois_offset_alt (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_pois_offset_null (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_ri_alt (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_ri_kr_alt (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_ri_null (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_rs_alt (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_rs_irregular_mar (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_rs_null (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step native_tiny_failures (native_reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+

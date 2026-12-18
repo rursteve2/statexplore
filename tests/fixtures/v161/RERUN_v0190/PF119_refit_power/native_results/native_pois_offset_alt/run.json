@@ -1,0 +1,31 @@
+{
+ "verifier": "1.0.0",
+ "step": "native_pois_offset_alt",
+ "kind": "reference (native refit)",
+ "lang": "R",
+ "script": "native_reference.R",
+ "script_sha256": "fb287ec00a0d188f6149787cb9e1056c80e4e0501244f1772f0ff4c11ec0c84c",
+ "as_run_sha256": "7cd45a2c4f5f6e2e69874f423ceb0bc29eb1b52d11ef7baf9ed9607dae53452d",
+ "command": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF119_refit_power\\native_reference.R",
+  "<SANDBOX>/tests/fixtures/v160/PF119_refit_power/designs.json",
+  "<SANDBOX>/tests/fixtures/v160/PF119_refit_power",
+  "pois_offset_alt"
+ ],
+ "substitutions": [],
+ "libs": [
+  "E:/sx_v160_work/rlib_oracle",
+  "E:/sx_v161_pf/r/library",
+  "E:/sx_v161_pf/r/library_v160"
+ ],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 22.9,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": [
+  "seed"
+ ]
+}

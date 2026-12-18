@@ -1,0 +1,125 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "a94012f2700e",
+ "route_id": "edu.mixed_longitudinal",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "f0b14c8cf04342cd4abb970220d5dc6b4373ac5769140a91b1a6847a9139cedd",
+ "rows": 358,
+ "columns": [
+  {
+   "name": "score",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "week",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "arm",
+   "type": "categorical",
+   "levels": [
+    "A",
+    "B"
+   ]
+  },
+  {
+   "name": "sid",
+   "type": "categorical",
+   "levels": [
+    "S001",
+    "S002",
+    "S003",
+    "S004",
+    "S005",
+    "S006",
+    "S007",
+    "S008",
+    "S009",
+    "S010",
+    "S011",
+    "S012",
+    "S013",
+    "S014",
+    "S015",
+    "S016",
+    "S017",
+    "S018",
+    "S019",
+    "S020",
+    "S021",
+    "S022",
+    "S023",
+    "S024",
+    "S025",
+    "S026",
+    "S027",
+    "S028",
+    "S029",
+    "S030",
+    "S031",
+    "S032",
+    "S033",
+    "S034",
+    "S035",
+    "S036",
+    "S037",
+    "S038",
+    "S039",
+    "S040",
+    "S041",
+    "S042",
+    "S043",
+    "S044",
+    "S045",
+    "S046",
+    "S047",
+    "S048",
+    "S049",
+    "S050",
+    "S051",
+    "S052",
+    "S053",
+    "S054",
+    "S055",
+    "S056",
+    "S057",
+    "S058",
+    "S059",
+    "S060"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "growth.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 358,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "lme4",
+   "tested_version": "2.1-0"
+  },
+  {
+   "package": "lmerTest",
+   "tested_version": "3.2-1"
+  },
+  {
+   "package": "pbkrtest",
+   "tested_version": "0.5.5"
+  },
+  {
+   "package": "splines",
+   "tested_version": ""
+  }
+ ]
+}

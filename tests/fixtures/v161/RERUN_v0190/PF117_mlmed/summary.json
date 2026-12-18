@@ -1,0 +1,26 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 28542,
+ "files": 15,
+ "files_byte_identical": 15,
+ "folder": "tests/fixtures/v160/PF117_mlmed",
+ "manifest_ok": true,
+ "not_reference": {
+  "calibrate.py": "NOT_REFERENCE (application calibration)"
+ },
+ "pf": "PF117",
+ "seconds": 373.1,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "expected": "PASS_EXACT",
+  "expected_addendum": "PASS_EXACT",
+  "generate": "PASS_EXACT",
+  "reference": "PASS_EXACT",
+  "reference_addendum": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 28542,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

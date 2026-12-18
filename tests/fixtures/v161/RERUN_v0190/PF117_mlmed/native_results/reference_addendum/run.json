@@ -1,0 +1,27 @@
+{
+ "verifier": "1.0.0",
+ "step": "reference_addendum",
+ "kind": "reference",
+ "lang": "R",
+ "script": "reference_addendum.R",
+ "script_sha256": "6a03269ea9ad97d5d179c3100a91c74ce190ef139c27dcaafa6ad2ade4ef12fa",
+ "as_run_sha256": "b440c4a526cdd9c0ad1745dcc835e64743f7d1d0b85b9e0ac5a9b4c85d8c59d5",
+ "command": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF117_mlmed\\reference_addendum.R",
+  "<SANDBOX>/tests/fixtures/v160/PF117_mlmed"
+ ],
+ "substitutions": [],
+ "libs": [
+  "E:/sx_v160_work/rlib_oracle",
+  "E:/sx_v161_pf/r/library",
+  "E:/sx_v161_pf/r/library_v160"
+ ],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 0.9,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": []
+}

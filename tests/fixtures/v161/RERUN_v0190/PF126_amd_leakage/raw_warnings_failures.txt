@@ -1,0 +1,10 @@
+# Raw warnings and failures - tests/fixtures/v160/PF126_amd_leakage (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step generate (generate.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step reference (reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+

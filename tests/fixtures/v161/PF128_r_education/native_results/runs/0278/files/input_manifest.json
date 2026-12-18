@@ -1,0 +1,54 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "6364345bd4fe",
+ "route_id": "edu.rel_split_half",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "5e361aec040a4a504041170b06f6028d9b2249c69293d517a89785d099b9bcfa",
+ "rows": 300,
+ "columns": [
+  {
+   "name": "t1",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "t2",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "t3",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "t4",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "t5",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "t6",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "tau300.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 294,
+ "paths": "relative to this folder",
+ "packages": []
+}

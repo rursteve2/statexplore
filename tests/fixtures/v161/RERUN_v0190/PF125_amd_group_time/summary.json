@@ -1,0 +1,25 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 38495,
+ "files": 15,
+ "files_byte_identical": 15,
+ "folder": "tests/fixtures/v160/PF125_amd_group_time",
+ "manifest_ok": true,
+ "not_reference": {
+  "tests/v160_amd_calibrate.py (CALIBRATION.md)": "NOT_REFERENCE (application calibration)"
+ },
+ "pf": "PF125",
+ "seconds": 25.7,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "folds_oracle": "PASS_EXACT",
+  "generate": "PASS_EXACT",
+  "reference": "PASS_EXACT",
+  "reference_addendum": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 38495,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

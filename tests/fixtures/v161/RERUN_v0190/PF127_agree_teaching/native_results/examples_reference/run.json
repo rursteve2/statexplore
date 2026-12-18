@@ -1,0 +1,30 @@
+{
+ "verifier": "1.0.0",
+ "step": "examples_reference",
+ "kind": "reference",
+ "lang": "R",
+ "script": "examples_reference.R",
+ "script_sha256": "597358bc94cc360b3267ba9b7dcd1113f74dd5f79a1d5ed57f1988aa7fc3e594",
+ "as_run_sha256": "7fe607aa189c66c2fde93cc19a2c269c690712870c0cd1d592dc609122c018fd",
+ "command": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF127_agree_teaching\\examples_reference.R",
+  "<SANDBOX>/tests/fixtures/v160/PF127_agree_teaching",
+  "E:/sx_v160_work/rlib_oracle",
+  "E:/sx_v161_pf/r/library",
+  "<SANDBOX>/tests/fixtures/v160/PF109_agreement"
+ ],
+ "substitutions": [],
+ "libs": [
+  "E:/sx_v160_work/rlib_oracle",
+  "E:/sx_v161_pf/r/library",
+  "E:/sx_v161_pf/r/library_v160"
+ ],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 1.3,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": []
+}

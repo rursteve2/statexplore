@@ -1,0 +1,51 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "124480fe9049",
+ "route_id": "edu.ancova",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "76089233b8394075912feafe70aa5a6c553015f22ac9dd15a46914bb2c1ed6f0",
+ "rows": 90,
+ "columns": [
+  {
+   "name": "score (pre)",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "grp:a",
+   "type": "categorical",
+   "levels": [
+    "control",
+    "therapy é"
+   ]
+  },
+  {
+   "name": "log(x)",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "basic.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 87,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "afex",
+   "tested_version": "1.5-1"
+  },
+  {
+   "package": "emmeans",
+   "tested_version": "2.0.4"
+  }
+ ]
+}

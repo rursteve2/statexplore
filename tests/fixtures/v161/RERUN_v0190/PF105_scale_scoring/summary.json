@@ -1,0 +1,21 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 32369,
+ "files": 8,
+ "files_byte_identical": 8,
+ "folder": "tests/fixtures/v160/PF105_scale_scoring",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF105",
+ "seconds": 0.3,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "gen_pf105": "PASS_EXACT",
+  "oracle_pf105": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 32369,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

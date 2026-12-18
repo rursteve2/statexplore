@@ -1,0 +1,27 @@
+{
+ "verifier": "1.0.0",
+ "step": "reference",
+ "kind": "reference",
+ "lang": "R",
+ "script": "reference.R",
+ "script_sha256": "70db17ddca4faacdf07459c19b61286a5bf33f564ad5908d1c5453e5d503920e",
+ "as_run_sha256": "bd98065e17a494c1c476ede201a5a4d3c116559ad2895e8b4f2294d7c962137d",
+ "command": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF116_covariance\\reference.R",
+  "<SANDBOX>/tests/fixtures/v160/PF116_covariance"
+ ],
+ "substitutions": [],
+ "libs": [
+  "E:/sx_v160_work/rlib_oracle",
+  "E:/sx_v161_pf/r/library",
+  "E:/sx_v161_pf/r/library_v160"
+ ],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 3.4,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": []
+}

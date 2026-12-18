@@ -1,0 +1,21 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 17856,
+ "files": 3,
+ "files_byte_identical": 3,
+ "folder": "tests/fixtures/v160/PF122_mixed_pool",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF122",
+ "seconds": 18.6,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "generate": "PASS_EXACT",
+  "oracle": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 17856,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

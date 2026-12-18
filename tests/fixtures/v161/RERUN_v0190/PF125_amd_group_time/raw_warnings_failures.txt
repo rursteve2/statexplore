@@ -1,0 +1,20 @@
+# Raw warnings and failures - tests/fixtures/v160/PF125_amd_group_time (pf019 verifier 1.0.0; verbatim stderr, sanitized paths)
+
+## step generate (generate.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step folds_oracle (tests/v160_amd_oracle.py): returncode 0, verdict PASS_EXACT
+--- stderr ---
+(empty)
+
+## step reference (reference.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+boundary (singular) fit: see help('isSingular')
+
+## step reference_addendum (reference_addendum.R): returncode 0, verdict PASS_EXACT
+--- stderr ---
+boundary (singular) fit: see help('isSingular')
+
+## tests/v160_amd_calibrate.py (CALIBRATION.md): NOT_REFERENCE (application calibration) (not executed in this rerun; see acceptance_addendum.md)
+

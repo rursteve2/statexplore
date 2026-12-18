@@ -1,0 +1,148 @@
+{
+  "r_version": "R version 4.6.2 (2026-10-29 ucrt)",
+  "platform": "x86_64-w64-mingw32",
+  "lib_paths": ["E:/sx_v160_work/rlib_oracle", "<APP_LIB>", "<APP_LIB_V160>", "C:/Program Files/R/R-4.6.2/library"],
+  "rng_kind": ["Mersenne-Twister", "Inversion", "Rejection"],
+  "loaded_namespaces": [
+    {
+      "package": "base",
+      "version": "4.6.2",
+      "lib": null
+    },
+    {
+      "package": "boot",
+      "version": "1.3.32",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "compiler",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "datasets",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "graphics",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "grDevices",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "grid",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "irr",
+      "version": "0.85",
+      "lib": "E:/sx_v160_work/rlib_oracle"
+    },
+    {
+      "package": "lattice",
+      "version": "0.23.1",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "lme4",
+      "version": "2.1.0",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "lpSolve",
+      "version": "5.6.23",
+      "lib": "E:/sx_v160_work/rlib_oracle"
+    },
+    {
+      "package": "MASS",
+      "version": "7.3.66",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "Matrix",
+      "version": "1.7.6",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "methods",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "minqa",
+      "version": "1.2.8",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "mnormt",
+      "version": "2.1.2",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "nlme",
+      "version": "3.1.171",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "nloptr",
+      "version": "2.2.1",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "parallel",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "psych",
+      "version": "2.6.9",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "rbibutils",
+      "version": "2.4.1",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "Rcpp",
+      "version": "1.1.2",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "Rdpack",
+      "version": "2.6.6",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "reformulas",
+      "version": "0.4.4",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "splines",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "stats",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "tools",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "utils",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    }
+  ]
+}

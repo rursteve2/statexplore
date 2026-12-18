@@ -1,0 +1,29 @@
+{
+ "verifier": "1.0.0",
+ "step": "sim17_reference",
+ "kind": "reference",
+ "lang": "R",
+ "script": "sim17_reference.R",
+ "script_sha256": "048c7ef1ea7bb34e29efaf24649e871b3caae20e5d427a3922566fe10d8de802",
+ "as_run_sha256": "11d925df2f9790d113dac5a9d2b796a45b0ff298431b807fe7df242478131f6c",
+ "command": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF127_power_teaching\\sim17_reference.R",
+  "<SANDBOX>/tests/fixtures/v160/PF127_power_teaching"
+ ],
+ "substitutions": [],
+ "libs": [
+  "E:/sx_v160_work/rlib_oracle",
+  "E:/sx_v161_pf/r/library",
+  "E:/sx_v161_pf/r/library_v160"
+ ],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 6.2,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": [
+  "20261215, kind = \"Mersenne-Twister\", normal.kind = \"Inversion\""
+ ]
+}

@@ -1,0 +1,41 @@
+{
+ "run": 76,
+ "test": "tests/test_v150_rcode_routes.py::test_R04_V15_PF15_design_route_minimal_n_and_power[P_two_t_2]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 0.27,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "ab1bd0bf3fa7385b2e6c29e0e0abac92f9328d565a9b997fd8114e73680ee134",
+   "bytes": 831,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "92beb78128a2fa67c3632dd61db14f8fc74b5f47e161f4008e71670450e0d03b",
+   "bytes": 1843,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "42de2ff1ca5d79fc277264d5a1d9e02eb7e64b3cde543c5e3188004eeb2b5a2a",
+   "bytes": 89,
+   "copied": true
+  },
+  {
+   "file": "Rplots.pdf",
+   "sha256": "2a6308b2b49e3eb7592fe790ffcf04701f8fa28a38b748cb0753e00a1d57edbe",
+   "bytes": 5109,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.design.two_t|EXACT_EQUIVALENT"
+ ]
+}

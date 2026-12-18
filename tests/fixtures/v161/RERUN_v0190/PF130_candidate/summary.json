@@ -1,0 +1,20 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 0,
+ "files": 0,
+ "files_byte_identical": 0,
+ "folder": "tests/fixtures/v161/PF130_candidate",
+ "manifest_ok": true,
+ "not_reference": {
+  "bind_pf130.py": "PENDING_CANDIDATE (binder; no candidate yet)"
+ },
+ "pf": "PF130",
+ "seconds": 0,
+ "status": "NO_REFERENCE_SCRIPT",
+ "steps": {},
+ "tolerance": "NO_TOLERANCE_DECLARED",
+ "values": 0,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

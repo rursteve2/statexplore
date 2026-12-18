@@ -1,0 +1,53 @@
+{
+  "r_version": "R version 4.6.2 (2026-10-29 ucrt)",
+  "platform": "x86_64-w64-mingw32",
+  "lib_paths": ["E:/sx_v160_work/rlib_oracle", "<APP_LIB>", "<APP_LIB_V160>", "C:/Program Files/R/R-4.6.2/library"],
+  "rng_kind": ["Mersenne-Twister", "Inversion", "Rejection"],
+  "loaded_namespaces": [
+    {
+      "package": "base",
+      "version": "4.6.2",
+      "lib": null
+    },
+    {
+      "package": "compiler",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "datasets",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "graphics",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "grDevices",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "jsonlite",
+      "version": "2.0.0",
+      "lib": "<APP_LIB>"
+    },
+    {
+      "package": "methods",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "stats",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    },
+    {
+      "package": "utils",
+      "version": "4.6.2",
+      "lib": "C:/Program Files/R/R-4.6.2/library"
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "a92810608d7d",
+ "route_id": "edu.mixed_longitudinal",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "f58153a502bb6c18a9991e42a382a21f69a6e08e43bca08a131992b6b5517f33",
+ "rows": 362,
+ "columns": [
+  {
+   "name": "ybin",
+   "type": "categorical",
+   "levels": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "name": "x",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "x_mean_pid",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "z",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "pid",
+   "type": "categorical",
+   "levels": [
+    "P001",
+    "P002",
+    "P003",
+    "P004",
+    "P005",
+    "P006",
+    "P007",
+    "P008",
+    "P009",
+    "P010",
+    "P011",
+    "P012",
+    "P013",
+    "P014",
+    "P015",
+    "P016",
+    "P017",
+    "P018",
+    "P019",
+    "P020",
+    "P021",
+    "P022",
+    "P023",
+    "P024",
+    "P025",
+    "P026",
+    "P027",
+    "P028",
+    "P029",
+    "P030",
+    "P031",
+    "P032",
+    "P033",
+    "P034",
+    "P035",
+    "P036",
+    "P037",
+    "P038",
+    "P039",
+    "P040",
+    "P041",
+    "P042",
+    "P043",
+    "P044",
+    "P045",
+    "P046",
+    "P047",
+    "P048",
+    "P049",
+    "P050"
+   ]
+  }
+ ],
+ "recorded_view": {
+  "source_file": "wb.csv",
+  "filters": [],
+  "derived": [
+   "x_within_pid = center_within(x)",
+   "x_mean_pid = group_mean(x)"
+  ],
+  "treatments": []
+ },
+ "analysed_n": 362,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "lme4",
+   "tested_version": "2.1-0"
+  }
+ ]
+}

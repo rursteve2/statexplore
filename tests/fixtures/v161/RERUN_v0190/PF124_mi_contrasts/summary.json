@@ -1,0 +1,21 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 12102,
+ "files": 3,
+ "files_byte_identical": 3,
+ "folder": "tests/fixtures/v160/PF124_mi_contrasts",
+ "manifest_ok": true,
+ "not_reference": {},
+ "pf": "PF124",
+ "seconds": 1.9,
+ "status": "REFERENCE_PASS",
+ "steps": {
+  "generate": "PASS_EXACT",
+  "oracle": "PASS_EXACT"
+ },
+ "tolerance": "DECLARED",
+ "values": 12102,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

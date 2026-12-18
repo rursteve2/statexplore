@@ -1,0 +1,41 @@
+{
+ "run": 82,
+ "test": "tests/test_v150_rcode_routes.py::test_R04_V15_PF15_design_route_minimal_n_and_power[P_regression_overall_8]",
+ "argv": [
+  "C:\\Program Files\\R\\R-4.6.2\\bin\\x64\\Rscript.exe",
+  "--vanilla",
+  "_run_probe.R"
+ ],
+ "returncode": 0,
+ "seconds": 0.23,
+ "files": [
+  {
+   "file": "_run_probe.R",
+   "sha256": "ab1bd0bf3fa7385b2e6c29e0e0abac92f9328d565a9b997fd8114e73680ee134",
+   "bytes": 831,
+   "copied": true
+  },
+  {
+   "file": "analysis.R",
+   "sha256": "8abdd5497155ae898e8c6733d6ae2490655023e18be80072da2592c8e4fd9a3d",
+   "bytes": 1697,
+   "copied": true
+  },
+  {
+   "file": "probe.json",
+   "sha256": "9e05f243d95a6e39dc0afddbd2aa35c6abd7fcd75c4478f93e6949b5845b5b66",
+   "bytes": 89,
+   "copied": true
+  },
+  {
+   "file": "Rplots.pdf",
+   "sha256": "3aa5b25c59da1b633b9a666bb18014b2d73be61388bd302cf6787ca5566b31a9",
+   "bytes": 5232,
+   "copied": true
+  }
+ ],
+ "stderr_warning_lines": 0,
+ "routes_in_test_so_far": [
+  "edu.design.regression_overall|EXACT_EQUIVALENT"
+ ]
+}

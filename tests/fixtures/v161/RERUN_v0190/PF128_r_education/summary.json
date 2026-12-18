@@ -1,0 +1,20 @@
+{
+ "deferred": {},
+ "diff": 0,
+ "exact": 0,
+ "files": 0,
+ "files_byte_identical": 0,
+ "folder": "tests/fixtures/v161/PF128_r_education",
+ "manifest_ok": true,
+ "not_reference": {
+  "run_pf128.py": "NOT_REFERENCE (the campaign run itself: application suite + fresh native Rscript runs; re-executing it reproduces the campaign, see README.md)"
+ },
+ "pf": "PF128",
+ "seconds": 0,
+ "status": "NO_REFERENCE_SCRIPT",
+ "steps": {},
+ "tolerance": "NO_TOLERANCE_DECLARED",
+ "values": 0,
+ "verifier": "1.0.0",
+ "within_tolerance": 0
+}

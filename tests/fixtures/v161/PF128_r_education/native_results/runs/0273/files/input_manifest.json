@@ -1,0 +1,59 @@
+{
+ "manifest_schema": 1,
+ "statexplore": "1.6.0",
+ "result_id": "7123a63ff5a8",
+ "route_id": "edu.rel_alpha",
+ "status": "EXACT_EQUIVALENT",
+ "script": "analysis.R",
+ "data_file": "analysis_data.csv",
+ "data_included": true,
+ "data_consent": true,
+ "data_sha256": "1f6d290c6505c75b8a85ad3dd79938482aa002840ee710400c59bcefa740a76f",
+ "rows": 50,
+ "columns": [
+  {
+   "name": "c1",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "c2",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "c3",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "c4",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "c5",
+   "type": "numeric",
+   "levels": null
+  },
+  {
+   "name": "c6",
+   "type": "numeric",
+   "levels": null
+  }
+ ],
+ "recorded_view": {
+  "source_file": "cong50.csv",
+  "filters": [],
+  "derived": [],
+  "treatments": []
+ },
+ "analysed_n": 50,
+ "paths": "relative to this folder",
+ "packages": [
+  {
+   "package": "psych",
+   "tested_version": "2.6.9"
+  }
+ ]
+}

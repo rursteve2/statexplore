@@ -1,0 +1,26 @@
+{
+ "verifier": "1.0.0",
+ "step": "gen_pf105",
+ "kind": "generator",
+ "lang": "python",
+ "script": "gen_pf105.py",
+ "script_sha256": "a84a5615618fc4fde10fc48119b8c3f48b162a393b4b0ca71bba764559d03962",
+ "as_run_sha256": "a84a5615618fc4fde10fc48119b8c3f48b162a393b4b0ca71bba764559d03962",
+ "command": [
+  "<APP_VENV>\\Scripts\\python.exe",
+  "-I",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF105_scale_scoring\\gen_pf105.py",
+  "<SANDBOX>/tests/fixtures/v160/PF105_scale_scoring"
+ ],
+ "substitutions": [],
+ "libs": [],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 0.2,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": [
+  "105",
+  "SEED"
+ ]
+}

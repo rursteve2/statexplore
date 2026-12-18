@@ -1,0 +1,15 @@
+{
+ "campaign": "PF130",
+ "title": "Integrated candidate qualification",
+ "routes": ["X04", "G01-G08"],
+ "evidence": {
+  "portable": "SHA-256 of the frozen portable ZIP, equal to the integrator's pinned value (else REFUSED)",
+  "ata": "the configured ATA / qualification-runner result files of that candidate, copied byte for byte",
+  "timing": "matched performance session records (PERF_OFFLINE_PROTOCOL.md, OWN-160-20) or ABSENT",
+  "offline": "offline / firewall gate records incl. positive control and cleanup (OWN-160-02) or ABSENT",
+  "other": "any further gate file the integrator names (e.g. suite-of-record reconciliation)"
+ },
+ "tiers": {"hashes": "EXACT", "gate status": "as recorded in the bound evidence file itself (the binder never interprets or edits it)"},
+ "privacy": "the binder refuses text evidence containing a user-profile path (C:\\Users\\<name>); sanitize first (identifier gate on the PF build)",
+ "status_vocabulary": ["PENDING_CANDIDATE", "BOUND (evidence files present; gate verdicts as recorded in them)", "ABSENT (per gate: no evidence file given)"]
+}

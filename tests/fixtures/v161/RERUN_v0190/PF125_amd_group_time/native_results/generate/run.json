@@ -1,0 +1,24 @@
+{
+ "verifier": "1.0.0",
+ "step": "generate",
+ "kind": "generator",
+ "lang": "python",
+ "script": "generate.py",
+ "script_sha256": "2ff4fdf0f3ec1354c87cfba1bf18b3317c99c2b42af782221399c15f763e11e7",
+ "as_run_sha256": "2ff4fdf0f3ec1354c87cfba1bf18b3317c99c2b42af782221399c15f763e11e7",
+ "command": [
+  "<APP_VENV>\\Scripts\\python.exe",
+  "-I",
+  "<SANDBOX>\\tests\\fixtures\\v160\\PF125_amd_group_time\\generate.py"
+ ],
+ "substitutions": [],
+ "libs": [],
+ "returncode": 0,
+ "timeout": false,
+ "seconds": 0.7,
+ "missing_outputs": [],
+ "verdict": "PASS_EXACT",
+ "seeds": [
+  "125001"
+ ]
+}
