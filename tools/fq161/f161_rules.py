@@ -55,10 +55,10 @@ ARCHIVES = {'source': 'statexplore-1.6.1-source.zip', 'portable': 'StatExplore-1
             'kit': 'StatExplore-1.6.1-Acceptance-Kit.zip', 'ata': 'StatExplore-1.6.1-ATA-Pilot-Kit.zip',
             'pf018': 'StatExplore_Permanent_Fixtures_v0.18.0.zip', 'pf018_public': 'StatExplore_Permanent_Fixtures_v0.18.0.public-1.zip',
             'pf019': 'StatExplore_Permanent_Fixtures_v0.19.0.zip', 'pf019_public': 'StatExplore_Permanent_Fixtures_v0.19.0.public-1.zip'}
-# PF v0.19.0 (workstream pf, merged cd91a53; tools/pf019/expected_zip.sha256 / expected_public_zip.sha256, docs/v1.6.1/
+# PF v0.19.0 (workstream pf, merged; re-cut 418f3c2 after the withdrawn first cut 3b521b36... (FREEZE161-02); tools/pf019/expected_zip.sha256 / expected_public_zip.sha256, docs/v1.6.1/
 # WS_PF_NOTES.md section 5): set before the build commit. `bind_f161.py hashes --pf019` accepts only these bytes.
-PF019_SHA256: str | None = '3b521b3604660ec4fe3038366613c15aeed470d635298c374ed02e220df49791'
-PF019_PUBLIC_SHA256: str | None = '38c11d3481862eed5456929556d806e1d3d5dda59110bcfe2a1ba2919f3d71f3'
+PF019_SHA256: str | None = '269f2d378453a22df3feb30a43788de757cc57bc2b1f35ea55ad436e30569128'
+PF019_PUBLIC_SHA256: str | None = 'f706523e5717144e6ca08f3d5c2bb4e67ae6550d5b762e6fb3c2a60f4c6f6d7a'
 PF019_ROOT = 'StatExplore_Permanent_Fixtures_v0.19.0'
 PF019_MANIFEST = 'SHA256SUMS_v0190.txt'                 # complete manifest of v0.19.0 (every member but itself)
 PF019_PARENT_MANIFEST = 'SHA256SUMS_v0180.txt'          # the v0.18.0 members, carried byte-identical (append-only)

@@ -21,7 +21,7 @@ review), **not independent human certification**.
 | Acceptance kit | `SX-ACC-1.6.1-1` (495 checks / 12 measurements = `SX-ACC-1.6.0-1` unchanged + case X161), SHA-256 PENDING |
 | ATA adapter / contract | 0.11.1 / ATA-CONTRACT-1.10.0 (unchanged); ATA kit SHA-256 PENDING; runtime rule CANDIDATE_INVENTORY_1.6.0 (unchanged) |
 | Qualification runner | 1.0.0-F161.0 (binding PENDING) |
-| Permanent Fixtures | v0.19.0 (workstream pf, OWN-161-01): private `3b521b36…df49791`, public-1 `38c11d34…f3d71f3` (`tools/pf019/`); PF130 is bound from this candidate's gate evidence after the gates (PF v0.19.1) |
+| Permanent Fixtures | v0.19.0 (workstream pf, OWN-161-01): private `269f2d37…0569128`, public-1 `f706523e…c6f6d7a` (re-cut; the first cut was withdrawn for a privacy defect, FREEZE161-02) (`tools/pf019/`); PF130 is bound from this candidate's gate evidence after the gates (PF v0.19.1) |
 | R packages | unchanged since v1.6.0 (worker.R and `r/packages.lock.json` byte-identical) |
 
 ### 1.1 Assets (planned, private until the owner decides)

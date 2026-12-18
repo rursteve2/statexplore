@@ -1,7 +1,7 @@
 """Assemble StatExplore Permanent Fixtures v0.19.1 (private) and its sanitized public-1 derivative (reproducible).
 
 Append-only over v0.19.0 (OWN-161-01; docs/v1.6.1/WS_PF_NOTES.md section 5 "PF130 at freeze"): the accepted PRIVATE
-v0.19.0 (pinned SHA-256 3b521b36...) is carried member by member, byte-identical, under the new root
+v0.19.0 (pinned SHA-256 269f2d37...; the re-cut after the withdrawn first cut) is carried member by member, byte-identical, under the new root
 `StatExplore_Permanent_Fixtures_v0.19.1/` (its complete manifest SHA256SUMS_v0190.txt included unchanged); nothing of it is
 regenerated, renamed or edited. Added (only new member names; a name clash is REFUSED):
 - `PF105_130/PF130/PF130_candidate/bound_<label>/`: every PF130 binding folder committed in
@@ -34,7 +34,7 @@ import build_pf018 as B18  # noqa: E402
 TOOL_VERSION = "1.0.0"
 REPO = HERE.parents[1]
 PARENT_NAME = "StatExplore_Permanent_Fixtures_v0.19.0.zip"
-PARENT_SHA256 = "3b521b3604660ec4fe3038366613c15aeed470d635298c374ed02e220df49791"   # tools/pf019/expected_zip.sha256
+PARENT_SHA256 = "269f2d378453a22df3feb30a43788de757cc57bc2b1f35ea55ad436e30569128"   # tools/pf019/expected_zip.sha256
 PARENT_ROOT = "StatExplore_Permanent_Fixtures_v0.19.0"
 PARENT_MANIFEST = "SHA256SUMS_v0190.txt"
 PARENT_INV = "PF105_130/CAMPAIGN_INVENTORY_v0190.csv"
