@@ -9,10 +9,11 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**New in 1.6.1** (private candidate, qualification in progress; not published). A corrective release of 1.6.0 after
+**New in 1.6.1** (published December 2026; owner-run offline and timing checks still pending). A corrective release of 1.6.0 after
 an independent post-release audit; no new features. The application reports version **1.6.1** (window title
-`StatExplore 1.6.1`). The latest published release stays
-[v1.6.0](https://github.com/rursteve2/statexplore/releases/tag/v1.6.0) until the owner authorizes 1.6.1.
+`StatExplore 1.6.1`). Download it from the
+[release v1.6.1](https://github.com/rursteve2/statexplore/releases/tag/v1.6.1); the previous release is
+[v1.6.0](https://github.com/rursteve2/statexplore/releases/tag/v1.6.0).
 
 - **Longitudinal inspector** (Mixed & Longitudinal Models > Inspect / long → wide): counts persons with a complete key
   (rows with a missing person or declared group key are reported, not counted), distinct observed visits and
@@ -27,7 +28,7 @@ an independent post-release audit; no new features. The application reports vers
 - **Testing:** acceptance kit `SX-ACC-1.6.1-1` (495 checks = the 483 of 1.6.0 + case X161), testing adapter 0.11.1
   (contract unchanged), qualification runner F161. The offline firewall test and the matched performance comparison are
   run by the owner personally and stay pending until then. Details:
-  [release notes (draft)](docs/v1.6.1/RELEASE_NOTES_v1.6.1.md).
+  [release notes](docs/v1.6.1/RELEASE_NOTES_v1.6.1.md).
 
 **New in 1.6.0.** One consolidated feature release (the former 1.6 and 1.7 plans) on top of 1.5.1. The application
 reports version **1.6.0** (window title `StatExplore 1.6.0`). Download it from the
@@ -104,9 +105,9 @@ application reports version **1.5.1** (window title `StatExplore 1.5.1`). Downlo
   decisions and the qualification); registers, workstream notes, superseded-test and historical test-binding records
   in `docs/v1.5.1/`. Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
 
-**Current version: 1.6.1** (December 2026, private candidate; the latest published release is v1.6.0), for Windows
+**Current version: 1.6.1** (December 2026), for Windows
 x64, distributed as a portable ZIP (no installer). 1.6.1 corrects 1.6.0 as listed under **New in 1.6.1** above
-([draft release notes](docs/v1.6.1/RELEASE_NOTES_v1.6.1.md)); the 1.6.0 features
+([release notes](docs/v1.6.1/RELEASE_NOTES_v1.6.1.md)); the 1.6.0 features
 ([release notes](docs/v1.6.0/RELEASE_NOTES_v1.6.0.md)), the 1.5.1 corrections and the 1.5.0 features below are
 included.
 
@@ -240,8 +241,10 @@ features.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
   deterministically inside the program, and testing adapter 0.9.0.
 
-**Download (1.6.1):** not available yet: 1.6.1 is a private candidate until the owner authorizes its publication.
-Use 1.6.0 below.
+**Download (1.6.1):** the [release v1.6.1](https://github.com/rursteve2/statexplore/releases/tag/v1.6.1):
+`StatExplore-1.6.1-portable.zip` (unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source
+`statexplore-1.6.1-source.zip`, the acceptance kit, the ATA pilot kit, the qualification runner, the evidence bundle
+and the public Permanent Fixtures v0.19.0 / v0.19.1 archives.
 
 **Download (1.6.0):** the [release v1.6.0](https://github.com/rursteve2/statexplore/releases/tag/v1.6.0):
 `StatExplore-1.6.0-portable.zip` (unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source
