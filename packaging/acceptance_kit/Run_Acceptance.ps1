@@ -1,4 +1,4 @@
-# StatExplore consolidated acceptance launcher (v1.6.1, contract SX-ACC-1.6.1-1 = SX-ACC-1.6.0-1 + X161; v1.6.0, contract SX-ACC-1.6.0-1 = SX-ACC-1.5.1-1 + V16, fixtures 50S / 52S; v1.5.1 contract SX-ACC-1.5.1-1 = SX-ACC-1.5.0-1 + X151; v1.5.0 contract SX-ACC-1.5.0-1 = SX-ACC-1.4.0-1 (the beta.3 contract + case F1) + C15, P15, R15, T15, M15, N1; AUD136-03).
+# StatExplore consolidated acceptance launcher (v1.6.2, contract SX-ACC-1.6.2-1 = SX-ACC-1.6.1-1 + X162; v1.6.1, contract SX-ACC-1.6.1-1 = SX-ACC-1.6.0-1 + X161; v1.6.0, contract SX-ACC-1.6.0-1 = SX-ACC-1.5.1-1 + V16, fixtures 50S / 52S; v1.5.1 contract SX-ACC-1.5.1-1 = SX-ACC-1.5.0-1 + X151; v1.5.0 contract SX-ACC-1.5.0-1 = SX-ACC-1.4.0-1 (the beta.3 contract + case F1) + C15, P15, R15, T15, M15, N1; AUD136-03).
 # - Runs EXACTLY the executable given (or picked in the dialog): an invalid path is an error, never a fallback to an
 #   installed or other copy.
 # - Refuses an executable whose SHA-256 is not the one this kit was built for (expected_build.json), so a result

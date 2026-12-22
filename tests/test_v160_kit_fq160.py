@@ -70,15 +70,16 @@ def _contracts():
     from statexplore.acceptance import contract
 
     new = R.contract_from_module(contract)
-    if new["contract"] == "SX-ACC-1.6.1-1":     # v1.6.1 successor rule: SX-ACC-1.6.1-1 = SX-ACC-1.6.0-1 unchanged + X161
+    succ = ("X161", "X162")                     # v1.6.1 / v1.6.2 successor cases (not part of SX-ACC-1.6.0-1)
+    if new["contract"] in ("SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1"):   # v1.6.1 successor rule: SX-ACC-1.6.1-1 = SX-ACC-1.6.0-1 unchanged + X161; v1.6.2: + X162
         # (identity of the SX-ACC-1.6.0-1 tables: tests/test_v161_kit.py; the F161 rule: tests/test_v161_kit_fq161.py);
-        # the F160 rule is applied to the SX-ACC-1.6.0-1 tables, i.e. the live contract without X161
+        # the F160 rule is applied to the SX-ACC-1.6.0-1 tables, i.e. the live contract without X161 / X162
         new = {**new, "contract": "SX-ACC-1.6.0-1",
-               **{k: {c: v for c, v in new[k].items() if c != "X161"} for k in ("inventory", "case_fixtures")},
-               "case_order": [c for c in new["case_order"] if c != "X161"]}
+               **{k: {c: v for c, v in new[k].items() if c not in succ} for k in ("inventory", "case_fixtures")},
+               "case_order": [c for c in new["case_order"] if c not in succ]}
     inh = {"contract": "SX-ACC-1.5.1-1", "inventory": {c: v for c, v in new["inventory"].items() if c not in R.NEW_CASE_IDS},
            "measurements": dict(new["measurements"]), "fixtures": contract.inherited_pins(),
-           "case_fixtures": {c: v for c, v in contract.inherited_case_fixtures().items() if c not in R.NEW_CASE_IDS and c != "X161"},
+           "case_fixtures": {c: v for c, v in contract.inherited_case_fixtures().items() if c not in R.NEW_CASE_IDS and c not in succ},
            "manual_fixtures": dict(new["manual_fixtures"])}
     return new, inh
 

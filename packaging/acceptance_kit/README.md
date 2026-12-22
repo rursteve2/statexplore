@@ -1,4 +1,4 @@
-# StatExplore 1.6.1 — consolidated acceptance kit (v1.4 Milestones A–D + v1.5.0 + v1.5.1 + v1.6.0 + v1.6.1, contract SX-ACC-1.6.1-1)
+# StatExplore 1.6.2 — consolidated acceptance kit (v1.4 Milestones A–D + v1.5.0 + v1.5.1 + v1.6.0 + v1.6.1 + v1.6.2, contract SX-ACC-1.6.2-1)
 
 One unattended run covers the automatable part of owner tests 55–61, the owner's R diagnostic (NUM/ID/SEL/SUM) on the
 verifier this build generates, the realized analysis-view identity case (AUD136-01) and the Alpha.3 case A3 (new
@@ -26,23 +26,28 @@ corrective case X161 (the corrections of the post-release audit of v1.6.0: the l
 with a complete key, distinct observed visits per outcome, gaps over distinct times and reports conflicting duplicates
 and incomplete rows (AUD160-001), a declared nesting defines the person key (AUD160-002), non-finite and non-numeric
 time values are refused (AUD160-003), imported text visits work with ordered-visit coding (R1-F1), and the inspector on
-the real Mixed & Longitudinal Models page).
+the real Mixed & Longitudinal Models page) - all unchanged from `SX-ACC-1.6.1-1` - and the v1.6.2 corrective case X162
+(the corrections of the independent review of v1.6.1: a blank Excel date under numeric or occasion-index coding is
+refused with a pointer to Date / time coding, and Date / time coding counts it as a missing time (AUD161-001); date
+storage resolutions, time zones, durations and periods are handled by type; wide -> long validates its declared time
+coding; the inspector uses the occasion-index spacing tolerance for decimal times (G5-04); and the inspector on the
+real Mixed & Longitudinal Models page with an imported Excel workbook).
 Run it once ON THE REAL DISPLAY (`-RealDisplay`, see below) and upload one ZIP.
 This kit belongs to ONE build: `expected_build.json` names its version, build commit and the SHA-256 of its
 `StatExplore.exe`.
 
 ## Run
 
-1. Extract `StatExplore-1.6.1-portable.zip` (1.6.1 metadata; no candidate label) into its own folder (the portable application is the primary
-   acceptance target; no installation is needed). (v1.6.0 kits named `StatExplore-1.6.0-portable.zip`, v1.5.1 kits `StatExplore-1.5.1-portable.zip`, v1.5.0 kits `StatExplore-1.5.0-portable.zip`, v1.4.0 kits `StatExplore-1.4.0-portable.zip`.)
+1. Extract `StatExplore-1.6.2-portable.zip` (1.6.2 metadata; no candidate label) into its own folder (the portable application is the primary
+   acceptance target; no installation is needed). (v1.6.1 kits named `StatExplore-1.6.1-portable.zip`, v1.6.0 kits named `StatExplore-1.6.0-portable.zip`, v1.5.1 kits `StatExplore-1.5.1-portable.zip`, v1.5.0 kits `StatExplore-1.5.0-portable.zip`, v1.4.0 kits `StatExplore-1.4.0-portable.zip`.)
 2. Extract this kit anywhere (paths with spaces or non-ASCII letters are fine).
-3. Run `Run_Acceptance.cmd "D:\path\StatExplore.exe" -RealDisplay` (a full acceptance of `SX-ACC-1.6.1-1` passes only
+3. Run `Run_Acceptance.cmd "D:\path\StatExplore.exe" -RealDisplay` (a full acceptance of `SX-ACC-1.6.2-1` passes only
    on the real Windows display: offscreen, the nine N1 checks are BLOCKED and the run is not a PASS), or double-click
    **`Run_Acceptance.cmd`** and select `StatExplore.exe` inside the extracted portable folder for an offscreen run. Add `-Quick` for 3 instead of 20 51C bootstrap draws (labelled as
    NOT a full release acceptance).
 4. Wait (about 17 minutes on the developer's 4-core machine; quick about 10; case B2 alone about 1 minute, case B3 about 1 minute, case F1 about 2 minutes). Progress:
    `results\acceptance_live_*.log`.
-5. Upload `results\StatExplore_v1.6.1_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
+5. Upload `results\StatExplore_v1.6.2_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
 
 The launcher runs exactly the executable you give it: an invalid path is an error (exit 2), never a fallback to an
 installed or other copy; an executable whose SHA-256 is not the one in `expected_build.json` is refused (exit 3); a
@@ -59,7 +64,9 @@ The run uses the R that ships with StatExplore. It installs nothing, needs no ne
   and observed SHA-256 in `fixture_preflight.json`. The run works on hashed copies in a private folder; the files in
   `fixtures\` are never changed.
 - **Coverage is predeclared.** Every check has a stable id (`case`, `check_id`) in a versioned inventory
-  (`SX-ACC-1.6.1-1`, 495 mandatory checks + 12 measurements: the 483 mandatory checks and 12 measurements of
+  (`SX-ACC-1.6.2-1`, 502 mandatory checks + 12 measurements: the 495 mandatory checks and 12 measurements of
+  `SX-ACC-1.6.1-1` (v1.6.1) unchanged - every id, threshold, pin and semantic - + the 7 checks of the v1.6.2 corrective
+  case X162 (no measurement, no fixture, no R); `SX-ACC-1.6.1-1` = 495 mandatory checks + 12 measurements: the 483 mandatory checks and 12 measurements of
   `SX-ACC-1.6.0-1` (v1.6.0) unchanged - every id, threshold, pin and semantic - + the 12 checks of the v1.6.1 corrective
   case X161 (no measurement, no fixture, no R); `SX-ACC-1.6.0-1` = 483 mandatory checks + 12 measurements: the 408 mandatory checks and 12 measurements of
   `SX-ACC-1.5.1-1` (v1.5.1) unchanged - every id, threshold and semantic; the fixture set follows OWN-160-14 (50S / 52S) -
@@ -135,6 +142,7 @@ logic without R; **script-R** a script exported by the application, run in a fre
 | A16 | v1.6.0 structured AMD validation (round 2) | No R. PF125 embedded: grouped CV partitions = the committed independent partition; row-split leakage refused |
 | W16 | v1.6.0 workspaces through real widgets (round 2) | R + real window per workspace: Scale Development, Reliability, Agreement, Factor Analysis, Structured Mixed Models, Longitudinal Growth & Covariance, Simulation Power, Multilevel Mediation & Moderation, Structured Model Discovery and the MI contrast editor; displayed numbers vs embedded independent references (half a unit of the last shown digit), on-page refusals, education code copy / export run in fresh R, project-switch discards |
 | X161 | v1.6.1 corrections (new in SX-ACC-1.6.1-1) | No R; synthetic data built in the case. The audit examples of AUD160-001 / -002 (3 persons, 1 eligible, gap 1-1; key site + pid `nested_declared`, 1 incomplete composite key, 1 eligible) and every count field against an independent brute-force oracle (300 random datasets); duplicates (identical, one missing, conflicting counted once and reported, OWN-161-04); per-outcome missing / distinct visits; filtered rows; ambiguous key; refusal `d03.reshape.invalid_spec` of +/-inf and non-numeric times in numeric / occasion-index coding, the inspector, long -> wide and wide -> long declared times, with valid controls; imported text visits and pd.NA under ordered-visit coding (R1-F1); the inspector dialog on the real Mixed & Longitudinal Models page (audit counts shown, infinite time refused) |
+| X162 | v1.6.2 corrections (new in SX-ACC-1.6.2-1) | No R; synthetic data built in the case. The audit's two-row Excel workbook of AUD161-001 (real date cell + empty cell, written with openpyxl, read by the application's importer): numeric / occasion-index coding refused `d03.reshape.invalid_spec` with a pointer to Date / time coding, the date/time control (days, origin 2020-01-01) 1 missing time, 0 eligible, no gap, long -> wide refuses the missing time, data unchanged; a two-date positive control (2 visits, 1 eligible, gap 2 days); every count field against the brute-force oracle on 200 random date datasets (s / ms / us / ns), a filtered and an all-missing case; date type safety (time-zone aware dates, durations, numbers, object dates, periods); wide -> long declared coding (['0','bad','1'], ['0','Inf'] refused, [0,2,7] occasion index `d03.time.equidistant_substitution`, numeric [0,2,7] and uncoded labels accepted); G5-04 decimal spacing ([0,0.1,0.2,0.3] regular, [0,0.1,0.2,0.4] irregular); the inspector dialog on the real Mixed & Longitudinal Models page with the imported workbook (numeric refused on the page, date/time control counts) |
 | 61 | 54B 100k and sorting | identity budget, 15 fits on 100,000 rows, 2 BH-significant, planted pair = independent lm oracle, ordered by the adjusted log-tail field, adjusted log p = independent BH, family-specific raw vs adjusted order, no literal 0; wall time and memory measured |
 
 ## Fixture for a manual step only
