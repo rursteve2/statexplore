@@ -61,7 +61,9 @@ def test_F161_stage_rules_new_and_inherited_unchanged():
     files = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "tests").glob("test_*.py"))
     g = R.suite_groups(files)
     assert R.check_suite_files(g) == len(files)
-    assert not g["v161_other"], g["v161_other"]                       # every current v1.6.1 file has its workstream
+    # every current v1.6.1 file has its workstream, except the post-freeze PF v0.19.1 test (a0d69ea4) that the F161 rule
+    # cannot place (FREEZE162-01; F162 places it in v161_pf019, tests/test_v162_kit_fq162.py)
+    assert g["v161_other"] == ["tests/test_v161_pf0191.py"], g["v161_other"]
     assert g["v161_aud160"] and g["v161_trace"] and g["v161_kit"]
     # F160 stages are exactly the F160 rule's lists for the same tree without the v1.6.1 files (no round-robin shift)
     g160 = R160.suite_groups([f for f in files if not f.startswith("tests/test_v161_")])
