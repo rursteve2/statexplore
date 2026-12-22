@@ -1,0 +1,98 @@
+{
+ "campaign": "PF130",
+ "label": "v1.6.2-dc386fb",
+ "bound_utc": "2026-12-22T17:02:44Z",
+ "portable": {
+  "name": "StatExplore-1.6.2-portable.zip",
+  "sha256": "b6af3ebfbab77a69d2ddcec6138aef6f89ddc8bc866e6895e6e383991a9afd4a",
+  "pinned": "b6af3ebfbab77a69d2ddcec6138aef6f89ddc8bc866e6895e6e383991a9afd4a"
+ },
+ "gates": {
+  "ata": {
+   "status": "EVIDENCE_PRESENT",
+   "files": [
+    {
+     "file": "ata/archives_sha256.txt",
+     "sha256": "4c04888133a3ad556f1324201ca9622be6e595dade207fe4fff959c5277ea4ba"
+    },
+    {
+     "file": "ata/pilots_digest.txt",
+     "sha256": "676f8c88f8946382d29122ac76080934999b914e79b84f5e7ec004dc7a4ad57b"
+    },
+    {
+     "file": "ata/recon.json",
+     "sha256": "a78a40d4616fc055237690f32b64ed6ee22351a5fb0a1092cccfe93aa880526e"
+    },
+    {
+     "file": "ata/recon.txt",
+     "sha256": "af9c1a511c815f6811fd21d392f133bda13c38d9acbe6b8490f2792a0d91b699"
+    }
+   ]
+  },
+  "kit": {
+   "status": "EVIDENCE_PRESENT",
+   "files": [
+    {
+     "file": "kit/Acceptance_Summary_20261222_064516_350.md",
+     "sha256": "035eaaec116b682b34e4f3d5919bf50daf1295ab4972aa3ced88f0a50b0c5dcc"
+    },
+    {
+     "file": "kit/native_dialogs_summary_20261222_070417.md",
+     "sha256": "aaf7322fb7c6863e63da3dc01bf4e25e4102eb7a41b730eaa1dc72203da20a15"
+    }
+   ]
+  },
+  "offline": {
+   "status": "ABSENT",
+   "files": []
+  },
+  "runner": {
+   "status": "EVIDENCE_PRESENT",
+   "files": [
+    {
+     "file": "runner/BINDING_F162.json",
+     "sha256": "b64eac2bc1f8ff4fcdb82390b2e81dc86c18a849940c2c1477dd3d49127d5f8b"
+    },
+    {
+     "file": "runner/Q1_session.json",
+     "sha256": "5227d12daabef24d9660c157a035c8480df38bc3d662742c764e7641b0410ad0"
+    },
+    {
+     "file": "runner/Q2_session.json",
+     "sha256": "2318435af9db6e408a545b15f33e617d1697b47e391f85fc8bbfc294cdd7fdb4"
+    },
+    {
+     "file": "runner/RUNNER_SHA256SUMS_F162.txt",
+     "sha256": "8469edeeded2408ebb6a4c6e96c5d2d4593521f87747183e3f4dd8b1325e1cfe"
+    },
+    {
+     "file": "runner/Results_SHA256SUMS.txt",
+     "sha256": "6186fdf61477b994c3205d06a227aeca97e398f6aaa31380648ce109d458bb0f"
+    }
+   ]
+  },
+  "sor": {
+   "status": "EVIDENCE_PRESENT",
+   "files": [
+    {
+     "file": "sor/declared_skips.json",
+     "sha256": "87b3c499b224b0f595e66c2de7b39ca092498f228dd6738bb2ca14684f80b63f"
+    },
+    {
+     "file": "sor/reconciliation.json",
+     "sha256": "7cefc32ed4f04f165fc194085051888c49f84d05442f38151f68f7050d92505e"
+    },
+    {
+     "file": "sor/suite_manifest.json",
+     "sha256": "dc59ef0a2407d5a149af051170357f4e6a7522b2dc3efd57cfb1ecb995041d18"
+    }
+   ]
+  },
+  "timing": {
+   "status": "ABSENT",
+   "files": []
+  }
+ },
+ "note": "v1.6.2 frozen candidate dc386fb: ATA pilots + configured suite, suite of record, real-display kit, FQ162 binding + final manifest + Q1 / Q2 sessions; timing and offline are owner-run (G4 PENDING_OWNER): ABSENT, not passed",
+ "status": "BOUND (evidence files present; gate verdicts are those recorded in the files)"
+}

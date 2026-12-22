@@ -73,7 +73,12 @@ def test_REL162_release_notes_draft_pending_and_disclosures():
               "restoration proof"):
         assert i in manual, i
     steps = (D / "OWNER_ATTENDED_STEPS.md").read_text(encoding="utf-8")
-    assert "DRAFT" in steps and "@@BUILD_COMMIT@@" in steps and "@@PORTABLE_SHA256@@" in steps   # filled after the build
+    # successor of the pre-build rule (filled after the build): the DRAFT with its placeholders, or the FINAL page of the
+    # frozen candidate with no placeholder left (FREEZE162-06)
+    if "DRAFT" in steps:
+        assert "@@BUILD_COMMIT@@" in steps and "@@PORTABLE_SHA256@@" in steps
+    else:
+        assert "FINAL" in steps and not re.search(r"@@[A-Z0-9_]+@@", steps) and _gen().FROZEN in steps
     assert "PERF162-REV-1" in steps and "never disable it" in steps and "restoration proof" in steps
 
 
