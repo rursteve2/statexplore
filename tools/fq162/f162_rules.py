@@ -91,7 +91,7 @@ V161_REFERENCE = {
 
 # ---------------------------------------------------------------------------------------------- source-suite stages
 WS162 = ('aud161', 'kit', 'records')
-PENDING_WS162 = ('records',)                         # may be empty until the records workstream merges (not a refusal)
+PENDING_WS162 = ()                                  # records merged (v162/rec) before the build commit: no stage may be empty
 V162_STAGES = [f'v162_{w}' for w in WS162] + ['v162_other']
 SOURCE_STAGES = SUITE_GROUPS + V150_STAGES + V151_STAGES + V160_STAGES + V161_STAGES + V162_STAGES
 # FREEZE162-01: v1.6.1 test files added after the v1.6.1 build whose name the F161 rule does not place; named explicitly

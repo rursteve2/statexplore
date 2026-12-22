@@ -110,7 +110,7 @@ def test_F162_stage_rules_new_and_inherited_unchanged():
     with pytest.raises(R.Refused, match="CONTRACT_MISMATCH"):                         # the F161 placement is refused by F162
         R.check_suite_files(bad)
     assert R.Refused is R161.Refused is R160.Refused and R.load_declared is R160.load_declared   # inherited objects, not copies
-    assert R.SOURCE_STAGES[:len(R161.SOURCE_STAGES)] == R161.SOURCE_STAGES and R.PENDING_WS162 == ("records",)
+    assert R.SOURCE_STAGES[:len(R161.SOURCE_STAGES)] == R161.SOURCE_STAGES and R.PENDING_WS162 == ()
 
 
 def test_F162_identity_ancestry_pins_and_dispositions():
@@ -279,7 +279,7 @@ def test_F162_stage_inventory_q1_q2():
     assert len(inv["Q1"]) == len(set(inv["Q1"])) and len(inv["Q2"]) == len(set(inv["Q2"]))
     assert all(v["status"] == "REQUIRED" for v in inv["separate_rounds"].values())
     assert "502" in inv["stages"]["frozen_acceptance"]["change"] and "0.11.2" in inv["stages"]["ata"]["change"]
-    assert "455" in inv["stages"]["ata_configured"]["change"] and "may be empty until merged" in inv["stages"]["v162_records"]["what"]
+    assert "455" in inv["stages"]["ata_configured"]["change"] and "may be empty until merged" not in inv["stages"]["v162_records"]["what"]   # records merged
 
 
 # ---- runner manifest (audit finding on RUNNER_SHA256SUMS_F161.txt) ----------------------------------------------------
