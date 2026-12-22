@@ -1345,3 +1345,25 @@ OWN-161-04 conflicting duplicate counts once, flagged. Private frozen candidate 
 - [ ] OWNER_ATTENDED_STEPS v1.6.1: offline A1/A2 + four-version perf (exact session setup + block commands)
 - [ ] Registers, release notes, README, defect/decision registers (AUD160-001..003, OWN-161-01..04)
 - [ ] G5 fresh-context review of the frozen candidate; push dev/v161; tag; GitHub DRAFT release; await owner
+
+# v1.6.2 — corrective (AUD161-001, wide-to-long coding probes, G5-04) — plan (2026-12-21)
+
+Input: `E:\Downloads\StatExplore_v1.6.2_Consolidated_Correction_Handoff.zip` (SHA256SUMS verified; work copy
+`E:\sx_v162_work\in`). Baseline v1.6.1 build e23cff2 (published; main fd9c81eb). Branch dev/v162, worktree
+`E:\sx_v162_dev`. Owner: private frozen candidate only; no publish / tag / v1.7 without explicit approval.
+
+- [x] Reproduce AUD161-001 natively (Windows Python 3.11.1, pandas 3.1.1) on v1.6.1 src; auditor scripts before/after
+- [x] Fix: dates / durations refused before numeric conversion (numeric, occasion index); date/time coding type-safe
+      (numbers, durations, tz mismatch refused; missing mask kept; finite output); wide-to-long declared coding binding;
+      inspector spacing uses the occasion-index tolerance (G5-04)
+- [x] Source tests tests/test_v162_aud161.py (red 16/18 on v1.6.1, controls pass on both; green 18/18)
+- [x] Kit case X162 (7 checks) green from source
+- [ ] Version 1.6.2 + kit SX-ACC-1.6.2-1 (502 / 12) + successor test rules (template 7a7af2b5)
+- [ ] ATA adapter 0.11.2 (template 59d0d710)
+- [ ] Runner FQ162 + perf protocol PERF162-REV-1 (template 81196a2a); stage for test_v161_pf0191.py (post-freeze gap)
+- [ ] Records: decisions, registers, traceability, capability register, release notes, owner steps (final), review
+      register CSV (26 rows), freeze notes (template a33bb27f)
+- [ ] Build, suite of record, kit real display + native dialogs, ATA pilots + configured, FQ162 bind/seal, Q1, Q2,
+      trace, PF130 rebind, stress, privacy gates, assets + SHA256SUMS
+- [ ] Fresh-context review (G5); re-freeze if bytes change
+- [ ] Private delivery (GitHub DRAFT at most); owner-attended G4 offline + perf stay PENDING_OWNER
