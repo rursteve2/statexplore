@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # SX-ACC-1.6.0-1 at 3b4309b (the published v1.6.0 build): _digest(contract, (), PINNED_FIXTURES, CASE_FIXTURES)
 ACC_160_1_DIGEST = "4fa01f9ae6d094dee68ef930550f586694c2cc7f37411138126ee95188bc8972"
 V161 = ("X161",)
+V162 = ("X162",)   # v1.6.2 successor rule: SX-ACC-1.6.2-1 = SX-ACC-1.6.1-1 unchanged + X162 (tests/test_v162_kit.py); left out here
 
 
 def _digest(contract, drop, pins, case_fixtures) -> str:
@@ -30,17 +31,17 @@ def _digest(contract, drop, pins, case_fixtures) -> str:
 def test_KIT161_contract_identity_inherited_483_unchanged():
     from statexplore.acceptance import contract
 
-    assert contract.CONTRACT_VERSION == "SX-ACC-1.6.1-1"
-    assert _digest(contract, V161, contract.PINNED_FIXTURES, contract.CASE_FIXTURES) == ACC_160_1_DIGEST
-    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V161) == 483
-    assert len(contract.INVENTORY["X161"]) == 12 and sum(len(v) for v in contract.INVENTORY.values()) == 495
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1")   # v1.6.1, or its successor (+ X162)
+    assert _digest(contract, V161 + V162, contract.PINNED_FIXTURES, contract.CASE_FIXTURES) == ACC_160_1_DIGEST
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V161 + V162) == 483
+    assert len(contract.INVENTORY["X161"]) == 12 and sum(len(v) for k, v in contract.INVENTORY.items() if k not in V162) == 495
     assert sum(len(v) for v in contract.MEASUREMENTS.values()) == 12 and "X161" not in contract.MEASUREMENTS
-    assert contract.CASE_ORDER[-1] == "X161" and contract.CASE_FIXTURES["X161"] == []
+    assert [c for c in contract.CASE_ORDER if c not in V162][-1] == "X161" and contract.CASE_FIXTURES["X161"] == []
     assert contract.REAL_DISPLAY_CASES == ["N1"] and contract.PENDING_CASES == {}
     # shipped-content pins unchanged (v1.6.1 changes no lesson, no simulation)
     assert contract.TEACHING_LIBRARY_MANIFEST == "84c3c78cc8ed874ce70c9a7d8e0aeb3593ac1395522e4a75f217386eb0e2ae5d"
     assert contract.SIM_REPLAY_SHA256 == "a5faf641b2ce252df7257ff1d4036f09dd674a12c2f038d68beb1afc2d119717"
-    inherited = {k for c, v in contract.INVENTORY.items() if c not in V161 for k in v}
+    inherited = {k for c, v in contract.INVENTORY.items() if c not in V161 + V162 for k in v}
     assert not inherited & set(contract.INVENTORY["X161"]) and all(k.startswith("X161.") for k in contract.INVENTORY["X161"])
     assert contract.verify(["X161"], [], [], ["X161"], ["X161"])            # an empty run never satisfies the contract
     assert "(495 checks, 12 measurements)" in contract.__doc__ and "(483 checks, 12 measurements)" in contract.__doc__
@@ -82,7 +83,8 @@ def test_KIT161_kit_texts_name_the_v161_contract():
     kit = ROOT / "packaging/acceptance_kit"
     readme = (kit / "README.md").read_text(encoding="utf-8")
     assert "SX-ACC-1.6.1-1" in readme and "495 mandatory checks" in readme and "| X161 |" in readme
-    assert "StatExplore-1.6.1-portable.zip" in readme and "StatExplore_v1.6.1_Acceptance_Results" in readme
+    assert "StatExplore-1.6.1-portable.zip" in readme and any(f"StatExplore_v{v}_Acceptance_Results" in readme
+                                                              for v in ("1.6.1", "1.6.2"))   # v1.6.2 successor kit
     for f in ("Run_Acceptance.cmd", "Run_Acceptance.ps1"):
         t = (kit / f).read_text(encoding="utf-8")
         assert "SX-ACC-1.6.1-1" in t and "X161" in t, f

@@ -323,10 +323,12 @@ def test_Q08_docs_release_notes_assets_and_pending_markers():
 def test_Q08_docs_readme_names_the_version_and_tagged_downloads():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     # v1.5.1 (INT-151-12): the stable successor README names 1.5.1 with its tagged downloads and keeps 1.5.0 linked
-    cur = next((v for v in ("1.6.1", "1.6.0", "1.5.1") if f"**Current version: {v}**" in readme), "1.5.0")   # v1.6.0 successor
+    cur = next((v for v in ("1.6.2", "1.6.1", "1.6.0", "1.5.1") if f"**Current version: {v}**" in readme), "1.5.0")   # v1.6.0 successor
     assert f"**Current version: {cur}**" in readme and "New in 1.5.0" in readme
-    # v1.6.1 successor: while 1.6.1 is a private (unpublished) candidate, the tagged downloads are those of 1.6.0
-    pub = "1.6.0" if cur == "1.6.1" and "**Download (1.6.1):** not available yet" in readme else cur
+    # v1.6.1 successor: while 1.6.1 is a private (unpublished) candidate, the tagged downloads are those of 1.6.0;
+    # v1.6.2 successor: the same for a private 1.6.2 candidate (tagged downloads of 1.6.1)
+    prev = {"1.6.1": "1.6.0", "1.6.2": "1.6.1"}
+    pub = prev[cur] if cur in prev and f"**Download ({cur}):** not available yet" in readme else cur
     assert "releases/tag/v1.5.0" in readme and f"releases/tag/v{pub}" in readme
     for a in (f"StatExplore-{pub}-portable.zip", f"statexplore-{pub}-source.zip", f"StatExplore-{pub}-Acceptance-Kit.zip"):
         assert a in readme, a

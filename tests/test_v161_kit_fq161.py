@@ -121,11 +121,24 @@ def test_F161_acceptance_rule_positive_and_red():
             R.check_acceptance_contract(bad, inh)
 
 
+def _f161_contract_module() -> Path:
+    """The SX-ACC-1.6.1-1 contract module the F161 rule binds. v1.6.2 successor rule: the live contract is SX-ACC-1.6.2-1
+    (+ X162, tests/test_v162_kit.py); the F161 binding then uses the byte copy of the v1.6.1 build's contract.py
+    (e23cff2) in tests/fixtures/v162, pinned by SHA-256."""
+    live = ROOT / "src/statexplore/acceptance/contract.py"
+    if 'CONTRACT_VERSION = "SX-ACC-1.6.1-1"' in live.read_text(encoding="utf-8"):
+        return live
+    old = ROOT / "tests/fixtures/v162/contract_SX-ACC-1.6.1-1.py"
+    assert _sha(old) == "6e21f2cc2b206fee36b72819ad6849467dc22730082d6f9d3cbcbcc9c082f7f7"
+    return old
+
+
 def test_F161_acceptance_rule_against_the_live_kit_contract():
-    """The candidate's own contract.py (bound at `bind_f161.py acceptance`) satisfies the rule."""
+    """The candidate's own contract.py (bound at `bind_f161.py acceptance`) satisfies the rule (v1.6.2 successor: the
+    v1.6.1 build's contract.py, see _f161_contract_module)."""
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location("sx_contract_live", ROOT / "src/statexplore/acceptance/contract.py")
+    spec = importlib.util.spec_from_file_location("sx_contract_live", _f161_contract_module())
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     assert m.CONTRACT_VERSION == "SX-ACC-1.6.1-1" and m.INVENTORY["X161"] == X161 == R.X161_IDS
     new = R.contract_from_module(m)
@@ -350,7 +363,7 @@ def test_F161_runner_binding_layout_coverage_and_acceptance(runner):
     assert not [k for k in b["source_suites"] if "_f160_" in k]
     p = subprocess.run([sys.executable, "-B", "bind_f161.py", "coverage"], cwd=runner, capture_output=True, text=True)
     assert p.returncode == 0 and "0 without an owning subcommand" in p.stdout, p.stdout[-800:]
-    p = subprocess.run([sys.executable, "-B", "bind_f161.py", "acceptance", "--contract", str(ROOT / "src/statexplore/acceptance/contract.py")],
+    p = subprocess.run([sys.executable, "-B", "bind_f161.py", "acceptance", "--contract", str(_f161_contract_module())],
                        cwd=runner, capture_output=True, text=True)
     assert p.returncode == 0, p.stdout + p.stderr
     b2 = json.loads((runner / "BINDING_F161.json").read_text(encoding="utf-8"))
