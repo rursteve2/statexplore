@@ -106,6 +106,19 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
     if any(_is_missing(tv) or (isinstance(tv, numbers.Number) and not isinstance(tv, bool)
                                and not _finite_number(tv)) for tv in spec.time_values):
         _refuse("d03.reshape.invalid_spec", "declared time values must be finite numbers or labels, never missing")
+    # v1.6.2: a declared time coding is binding -- the declared time values are validated under it before any dataset
+    # is returned (invalid numeric values: d03.reshape.invalid_spec; irregular values under an occasion index:
+    # d03.time.equidistant_substitution). The values are stored as declared; without a coding they stay plain labels.
+    if spec.time_coding is not None:
+        tc = spec.time_coding
+        if isinstance(tc, dict):
+            try:
+                tc = TimeCoding(**tc)
+            except TypeError as e:
+                _refuse("d03.reshape.invalid_spec", f"time coding {spec.time_coding!r} ({e})")
+        if not isinstance(tc, TimeCoding):
+            _refuse("d03.reshape.invalid_spec", f"time coding {spec.time_coding!r} (declare a TimeCoding)")
+        tc.encode(pd.Series(list(spec.time_values), dtype=object, name=spec.time_name))
     for new, cols in spec.measures.items():
         if len(cols) != k:
             raise ValueError(f"{new}: {len(cols)} columns for {k} occasions.")
@@ -190,9 +203,47 @@ def _lv(v: Any) -> tuple[str, Any]:
     return ("s", str(v))
 
 
+def _temporal_type(col: pd.Series) -> str | None:
+    """v1.6.2 AUD161-001: "date" for calendar dates / times (any resolution, time-zone aware or not, periods), "duration"
+    for elapsed times, None otherwise. Judged on the dtype, or for an object column on its non-missing values."""
+    dt = col.dtype
+    if isinstance(dt, pd.PeriodDtype) or pd.api.types.is_datetime64_any_dtype(dt):
+        return "date"
+    if pd.api.types.is_timedelta64_dtype(dt):
+        return "duration"
+    if pd.api.types.is_object_dtype(dt):
+        inferred = pd.api.types.infer_dtype(col, skipna=True)
+        if inferred in ("datetime64", "datetime", "date", "period", "time"):
+            return "date"
+        if inferred in ("timedelta64", "timedelta"):
+            return "duration"
+    return None
+
+
+def _refuse_temporal(col: pd.Series, coding: str) -> None:
+    """v1.6.2 AUD161-001: numeric / occasion-index coding of a date or duration would read the storage ticks (and the
+    missing-date sentinel, -2**63) as times; refuse before any numeric conversion. No origin is ever inferred."""
+    kind = _temporal_type(col)
+    if kind is None:
+        return
+    name = f"{col.name}: " if col.name is not None else ""
+    if kind == "date":
+        _refuse("d03.reshape.invalid_spec",
+                f"{name}the time values are calendar dates / times ({col.dtype}); {coding} coding would use their "
+                "internal storage ticks as times. Choose the Date / time coding with explicit units (e.g. days) and "
+                "an origin date (e.g. 2020-01-01)")
+    _refuse("d03.reshape.invalid_spec",
+            f"{name}the time values are durations ({col.dtype}); {coding} coding would use their internal storage "
+            "ticks as times. Convert the durations to a number in declared units first (e.g. a computed variable "
+            "in days) and code that variable")
+
+
 def _finite_times(col: pd.Series, non_numeric: str) -> pd.Series:
     """v1.6.1 AUD160-003: numeric time values of `col`; missing stays missing, while a non-missing value that is not a
-    number or is +/-infinity is refused (it would otherwise become a missing time or a rank / gap of its own)."""
+    number or is +/-infinity is refused (it would otherwise become a missing time or a rank / gap of its own).
+    v1.6.2 AUD161-001: dates and durations are refused before conversion, and the converted values must keep the
+    original missing mask exactly (no missingness introduced or lost)."""
+    _refuse_temporal(col, "occasion-index" if "occasion" in non_numeric else "numeric")
     name = f"{col.name}: " if col.name is not None else ""
     try:
         x = pd.to_numeric(col, errors="coerce").astype(float)
@@ -207,7 +258,16 @@ def _finite_times(col: pd.Series, non_numeric: str) -> pd.Series:
     if inf.any():
         _refuse("d03.reshape.invalid_spec", f"{name}{int(inf.sum())} non-finite time value(s) (+/-infinity, e.g. "
                                             f"{col[inf].iloc[0]!r}); a time must be a finite number or missing")
+    if (x.notna() & col.isna()).any():       # v1.6.2: a missing input never becomes a number
+        _refuse("d03.reshape.invalid_spec", f"{name}a missing time value was converted to a number")
     return x
+
+
+def equally_spaced(gaps: Any) -> bool:
+    """v1.6.2 G5-04: the shared spacing tolerance of the occasion index and the inspector -- gaps that differ only by
+    floating-point representation error (e.g. 0.1 vs 0.09999999999999998) are equal."""
+    g = np.asarray(gaps, dtype=float)
+    return not len(g) or bool(np.allclose(g, g[0], rtol=0, atol=1e-12 * max(1.0, abs(g[0]))))
 
 
 def _finite_number(v: Any) -> bool:
@@ -262,10 +322,7 @@ class TimeCoding:
         if self.kind == "numeric":
             return _finite_times(col, "numeric time coding of a non-numeric time variable")
         if self.kind == "datetime":
-            t = pd.to_datetime(col, errors="coerce")
-            if (t.isna() & col.notna()).any():
-                _refuse("d03.reshape.invalid_spec", "time values that are not dates / times")
-            return (t - pd.Timestamp(str(self.origin))).dt.total_seconds() / TIME_UNITS[self.units]
+            return self._encode_datetime(col)
         if self.kind == "ordered_visit":
             pos = {_lv(v): i + 1 for i, v in enumerate(self.levels or [])}
             # v1.6.1 (review R1-F1): a plain list, so pandas "string" columns (text imports) and pd.NA work; a
@@ -279,11 +336,43 @@ class TimeCoding:
         # v1.6.1 AUD160-003: a non-numeric or non-finite value is refused before ranking, never turned into a gap
         x = _finite_times(col, "occasion-index coding of a non-numeric time value")
         vals = np.sort(x.dropna().unique())
-        gaps = np.diff(vals)
-        if len(gaps) and not np.allclose(gaps, gaps[0], rtol=0, atol=1e-12 * max(1.0, abs(gaps[0]))):
+        if not equally_spaced(np.diff(vals)):
             _refuse("d03.time.equidistant_substitution", f"observed times {list(vals[:6])} are not equally spaced")
         rank = {v: i + 1 for i, v in enumerate(vals)}
         return x.map(lambda v: rank.get(v, np.nan)).astype(float)
+
+    def _encode_datetime(self, col: pd.Series) -> pd.Series:
+        """(t - origin) in the declared units. v1.6.2 AUD161-001: numbers and durations are not dates (a number would
+        be read as nanoseconds since 1970); time-zone aware dates need a time-zone aware origin and vice versa (never
+        assumed); missing dates stay missing and every observed date gives a finite value."""
+        name = f"{col.name}: " if col.name is not None else ""
+        kind = _temporal_type(col)
+        if kind == "duration":
+            _refuse("d03.reshape.invalid_spec", f"{name}the time values are durations ({col.dtype}), not dates; "
+                                                "convert them to a number in declared units and use numeric coding")
+        if kind is None and (pd.api.types.is_numeric_dtype(col.dtype) or pd.api.types.is_bool_dtype(col.dtype)):
+            _refuse("d03.reshape.invalid_spec", f"{name}the time values are numbers ({col.dtype}), not dates; use "
+                                                "numeric coding with their units")
+        if isinstance(col.dtype, pd.PeriodDtype):
+            col = col.dt.start_time
+        try:
+            t = pd.to_datetime(col, errors="coerce")
+        except (TypeError, ValueError, OverflowError) as e:
+            _refuse("d03.reshape.invalid_spec", f"{name}time values that are not dates / times ({type(e).__name__})")
+        if (t.isna() & col.notna()).any():
+            _refuse("d03.reshape.invalid_spec", f"{name}time values that are not dates / times")
+        origin = pd.Timestamp(str(self.origin))
+        tz_col = getattr(t.dt, "tz", None)
+        if (tz_col is None) != (origin.tz is None):
+            _refuse("d03.reshape.invalid_spec",
+                    f"{name}the dates are " + (f"time-zone aware ({tz_col})" if tz_col is not None else
+                                               "without a time zone")
+                    + " but the origin is " + ("not" if origin.tz is None else f"time-zone aware ({origin.tz})")
+                    + "; give the origin in the same form (e.g. 2020-01-01T00:00+00:00 for aware dates)")
+        out = ((t - origin).dt.total_seconds() / TIME_UNITS[self.units]).astype(float)
+        if not np.isfinite(out[t.notna()].to_numpy(float)).all() or (out.notna() != t.notna()).any():
+            _refuse("d03.reshape.invalid_spec", f"{name}a date could not be converted to a finite time")
+        return out
 
 
 @dataclass

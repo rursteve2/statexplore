@@ -100,7 +100,7 @@ class InspectionReport:
 
 def inspect(ds: Dataset, person: list[str], time: str, values: list[str], *, group: str | None = None,
             nested: bool = False, coding: Any = None) -> InspectionReport:
-    from ..core.structure import TimeCoding, _finite_times
+    from ..core.structure import TimeCoding, _finite_times, equally_spaced
 
     cols = list(dict.fromkeys(list(person) + [time] + list(values) + ([group] if group else [])))
     # review G5-02: positional labels, so duplicate-cell lookups never pick up rows that share an index label
@@ -161,7 +161,7 @@ def inspect(ds: Dataset, person: list[str], time: str, values: list[str], *, gro
         gaps = np.diff(np.unique(gg["t"].to_numpy(float)))      # gaps between DISTINCT valid times
         if len(gaps):
             gmin, gmax = min(gmin, gaps.min()), max(gmax, gaps.max())
-        if len(set(gaps.tolist())) > 1:
+        if not equally_spaced(gaps):     # v1.6.2 G5-04: the occasion-index spacing tolerance (raw gaps reported)
             irregular += 1
     schedule = (list(range(1, len(coding.levels) + 1)) if coding.kind == "ordered_visit"
                 else sorted(cells["t"].unique().tolist()))
