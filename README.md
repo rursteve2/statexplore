@@ -9,10 +9,11 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**New in 1.6.2** (private candidate, qualification in progress; not published). A corrective release of 1.6.1 after
+**New in 1.6.2** (published December 2026; owner-run offline and timing checks still pending). A corrective release of 1.6.1 after
 an independent post-release audit; no new features. The application reports version **1.6.2** (window title
-`StatExplore 1.6.2`). The latest published release stays
-[v1.6.1](https://github.com/rursteve2/statexplore/releases/tag/v1.6.1) until the owner authorizes 1.6.2.
+`StatExplore 1.6.2`). Download it from the
+[release v1.6.2](https://github.com/rursteve2/statexplore/releases/tag/v1.6.2); the previous release is
+[v1.6.1](https://github.com/rursteve2/statexplore/releases/tag/v1.6.1).
 
 - **Dates as time values** (Mixed & Longitudinal Models > Inspect / long → wide): a date column under the default
   numeric (or occasion-index) time coding is refused with a reason (`d03.reshape.invalid_spec`, naming the column) that
@@ -27,7 +28,7 @@ an independent post-release audit; no new features. The application reports vers
 - **Testing:** acceptance kit `SX-ACC-1.6.2-1` (502 checks = the 495 of 1.6.1 + case X162), testing adapter 0.11.2
   (contract unchanged), qualification runner F162. The offline firewall test and the matched performance comparison are
   run by the owner personally and stay pending until then. Details:
-  [release notes (draft)](docs/v1.6.2/RELEASE_NOTES_v1.6.2.md).
+  [release notes](docs/v1.6.2/RELEASE_NOTES_v1.6.2.md).
 
 **New in 1.6.1** (published December 2026; owner-run offline and timing checks still pending). A corrective release of 1.6.0 after
 an independent post-release audit; no new features. The application reports version **1.6.1** (window title
@@ -125,9 +126,9 @@ application reports version **1.5.1** (window title `StatExplore 1.5.1`). Downlo
   decisions and the qualification); registers, workstream notes, superseded-test and historical test-binding records
   in `docs/v1.5.1/`. Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
 
-**Current version: 1.6.2** (December 2026, private candidate; the latest published release is v1.6.1), for Windows
+**Current version: 1.6.2** (December 2026), for Windows
 x64, distributed as a portable ZIP (no installer). 1.6.2 corrects 1.6.1 as listed under **New in 1.6.2** above
-([draft release notes](docs/v1.6.2/RELEASE_NOTES_v1.6.2.md)); the 1.6.1 corrections
+([release notes](docs/v1.6.2/RELEASE_NOTES_v1.6.2.md)); the 1.6.1 corrections
 ([release notes](docs/v1.6.1/RELEASE_NOTES_v1.6.1.md)), the 1.6.0 features
 ([release notes](docs/v1.6.0/RELEASE_NOTES_v1.6.0.md)), the 1.5.1 corrections and the 1.5.0 features below are
 included.
@@ -263,8 +264,12 @@ features.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
   deterministically inside the program, and testing adapter 0.9.0.
 
-**Download (1.6.2):** not available yet: 1.6.2 is a private candidate until the owner authorizes its publication.
-Use 1.6.1 below.
+**Download (1.6.2):** the [release v1.6.2](https://github.com/rursteve2/statexplore/releases/tag/v1.6.2):
+`StatExplore-1.6.2-portable.zip` (unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source
+`statexplore-1.6.2-source.zip`, the acceptance kit `StatExplore-1.6.2-Acceptance-Kit.zip`, the ATA pilot kit
+`StatExplore-1.6.2-ATA-Pilot-Kit.zip`, the qualification runner `StatExplore-1.6.2-Qualification-Runner.zip`, the
+evidence bundle `StatExplore-1.6.2-Evidence.zip` and the public Permanent Fixtures archives
+`StatExplore_Permanent_Fixtures_v0.19.0.public-1.zip` / `StatExplore_Permanent_Fixtures_v0.19.1.public-1.zip`.
 
 **Download (1.6.1):** the [release v1.6.1](https://github.com/rursteve2/statexplore/releases/tag/v1.6.1):
 `StatExplore-1.6.1-portable.zip` (unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source
