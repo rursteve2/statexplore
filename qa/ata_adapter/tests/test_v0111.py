@@ -40,9 +40,10 @@ def _lf(p):
 
 class Pure0111(unittest.TestCase):
     def test_versions(self):
-        self.assertEqual((A.ADAPTER_VERSION, x20.VERSION, review.CONTRACT_VERSION), ('0.11.1', 'ATA-CONTRACT-1.10.0', 'ATA-CONTRACT-1.10.0'))
-        self.assertEqual(A.CANDIDATE_APP_VERSION, '1.6.1')
-        self.assertEqual(A.CANDIDATE_RULE, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
+        # adapter 0.11.2 (v1.6.2, test_v0112) moved 0.11.1 to --legacy: its candidate rule (1.6.1), contract (1.10.0), plan (51)
+        # and run-manifest fields are kept; the current versions are pinned in test_v0112
+        self.assertEqual((x20.VERSION, review.CONTRACT_VERSION, review.LEGACY['0.11.1']['contract']), ('ATA-CONTRACT-1.10.0',) * 3)
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION}, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                                             '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0',
                                             '0.10.0': '1.5.0', '0.10.1': '1.5.1', '0.11.0': '1.6.0', '0.11.1': '1.6.1'})
         self.assertEqual(A.PLANNED, A.IDS_110); self.assertEqual((len(A.IDS_19), len(A.PLANNED)), (43, 51))   # the 51 cases kept
@@ -99,15 +100,14 @@ class Pure0111(unittest.TestCase):
 
     def test_kit_texts(self):
         bk = (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8')
-        self.assertIn("KIT = 'StatExplore-1.6.1-ATA-Pilot-Kit'", bk); self.assertIn('if not runtime.INVENTORY_BOUND_160:', bk)
+        self.assertIn('if not runtime.INVENTORY_BOUND_160:', bk)        # adapter 0.11.2: kit name of v1.6.2 (test_v0112)
         ps1 = (ROOT / 'launcher/Run_ATA_Pilot.ps1').read_text(encoding='utf-8')
-        self.assertIn("'--candidate-runtime'", ps1); self.assertIn("$qaZip = 'StatExplore-1.6.1-portable'", ps1)
+        self.assertIn("'--candidate-runtime'", ps1)                       # adapter 0.11.2: v1.6.2 portable name (test_v0112)
         kit = (ROOT / 'launcher/README_KIT.txt').read_text(encoding='utf-8')
-        self.assertIn('Application Testing Adapter v0.11.1, ATA-CONTRACT-1.10.0', kit); self.assertIn('51 cases', kit)
-        self.assertIn('StatExplore-1.6.1-portable.zip', kit); self.assertIn('StatExplore-1.6.1-ATA-Pilot-Kit.zip', kit)
+        self.assertIn('ATA-CONTRACT-1.10.0', kit); self.assertIn('51 cases', kit)       # adapter 0.11.2: v0.11.2 / v1.6.2 texts (test_v0112)
         self.assertIn('159 R packages', kit)
         readme = (ROOT / 'README.md').read_text(encoding='utf-8')
-        self.assertIn('v0.11.1', readme.splitlines()[0])
+        self.assertIn('# StatExplore Application Testing Adapter v0.11.1', readme)      # its section is kept (0.11.2 on top)
         self.assertIn('# StatExplore Application Testing Adapter v0.11.0', readme)          # the 0.11.0 section is kept
 
 
