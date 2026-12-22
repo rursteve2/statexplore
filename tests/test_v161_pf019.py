@@ -231,11 +231,39 @@ def B18_range():
     return B.B18.PF_RANGE
 
 
+def _v0190_inputs(tmp_path) -> Path:
+    """FREEZE162-02: the PF v0.19.0 inputs as they were at the v0.19.0 cut. PF v0.19.0 is immutable; the repository grew
+    append-only afterwards: a0d69ea4 (after the v1.6.1 build e23cff2) added the PF130 binding folder
+    tests/fixtures/v161/PF130_candidate/bound_<label>/, which belongs to PF v0.19.1 (tools/pf019/build_pf0191.py carries
+    it). A rebuild of v0.19.0 from the live repository therefore picked it up and could no longer reproduce the pin. This
+    view holds every input build_pf019.sources() reads (the three new campaign folders, the rerun records, the tools),
+    byte for byte, without the bound_* folders; nothing else is left out (asserted)."""
+    import shutil
+
+    view = tmp_path / "v0190_inputs"
+    later = []
+    for f in B.NEW_CAMPAIGNS:
+        src = REPO / B.V161 / f
+        later += sorted(d.name for d in src.glob("bound_*") if d.is_dir() and f == "PF130_candidate")
+        shutil.copytree(src, view / B.V161 / f, ignore=lambda d, names: [n for n in names if n.startswith("bound_")
+                                                                         and Path(d).name == "PF130_candidate"])
+    shutil.copytree(REPO / B.RERUN, view / B.RERUN)
+    for t in B.TOOLS:
+        (view / t).parent.mkdir(parents=True, exist_ok=True)
+        (view / t).write_bytes((REPO / t).read_bytes())
+    assert all(n.startswith("bound_v") for n in later)                                 # only the PF130 bindings left out
+    live = B.sources(REPO)[0]
+    cut = B.sources(view)[0]
+    assert {f: {k: v for k, v in fs.items() if not k.startswith("bound_")} for f, fs in live.items()} == cut
+    return view
+
+
 @pytest.mark.skipif(not PARENT.is_file(), reason="declared skip: private PF v0.18.0 parent not available (SX_PF018_PRIVATE)")
 def test_PF019_private_build_is_append_only_reproducible_and_pinned(tmp_path):
     o1, o2 = tmp_path / "a", tmp_path / "b"
-    assert B.main(["--parent", str(PARENT), "--out", str(o1)]) == 0
-    assert B.main(["--parent", str(PARENT), "--out", str(o2)]) == 0
+    view = _v0190_inputs(tmp_path)                                                       # FREEZE162-02
+    assert B.main(["--parent", str(PARENT), "--out", str(o1), "--repo", str(view)]) == 0
+    assert B.main(["--parent", str(PARENT), "--out", str(o2), "--repo", str(view)]) == 0
     a, b = (o1 / B.PRIVATE_NAME).read_bytes(), (o2 / B.PRIVATE_NAME).read_bytes()
     assert a == b and hashlib.sha256(a).hexdigest() == _pin("expected_zip.sha256")
     with zipfile.ZipFile(PARENT) as z:
@@ -254,7 +282,7 @@ def test_PF019_private_build_is_append_only_reproducible_and_pinned(tmp_path):
     inv = list(csv.DictReader(io.StringIO(new["PF105_130/CAMPAIGN_INVENTORY_v0190.csv"].decode())))
     assert {r["pf"] for r in inv} == {f"PF{i}" for i in range(105, 131)}
     assert not [r for r in inv if r["status"] == "ABSENT"]
-    assert B.main(["--parent", str(PARENT), "--out", str(o1)]) == 1                # refuses a non-empty output folder
+    assert B.main(["--parent", str(PARENT), "--out", str(o1), "--repo", str(view)]) == 1   # refuses a non-empty output folder
 
 
 def test_PF019_refuses_a_parent_that_is_not_the_accepted_v0180(tmp_path):
@@ -269,7 +297,8 @@ def test_PF019_refuses_a_parent_that_is_not_the_accepted_v0180(tmp_path):
                     reason="declared skip: private parent / identity file (SX_PRIVACY_IDENTITY_FILE) not available")
 def test_PF019_public_derivative_rebuild_pinned(tmp_path):
     out = tmp_path / "p"
-    assert B.main(["--parent", str(PARENT), "--out", str(out), "--identity-file", IDENTITY]) == 0
+    view = _v0190_inputs(tmp_path)                                                       # FREEZE162-02
+    assert B.main(["--parent", str(PARENT), "--out", str(out), "--identity-file", IDENTITY, "--repo", str(view)]) == 0
     assert hashlib.sha256((out / B.PUBLIC_NAME).read_bytes()).hexdigest() == _pin("expected_public_zip.sha256")
     assert json.loads((out / "IDENTIFIER_GATE_REPORT.json").read_text(encoding="utf-8"))["verdict"] == "PASS"
 
