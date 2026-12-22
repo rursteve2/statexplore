@@ -107,7 +107,13 @@ members changed) `0d71855f…`, PF v0.19.0 public-1 `f706523e…`, PF v0.19.1 pu
 ledgers in `publish162\private`. Identifier gate PASS (8 assets, 0 hits, self-test 0); host gate PASS (0 unexpected, 20
 allowed by `E:\sx_v162_work\freeze\assets_allow.txt` = the reviewed v1.6.1 declarations with the 1.6.2 names, 0 unused;
 self-test 10 cases passed); token scan with a positive control on the evidence and runner derivatives: 0 hits, control
-OK; runner derivative VERIFIED. History gate: section 5.
+OK; runner derivative VERIFIED.
+
+History gate (`tools/v161_privacy/host_gate.py --git --range e23cff2..v162/freeze`, at records commit 0e6d0dd): 192
+items, **0 hit rows**; with the committed `allow_synthetic.txt` the raw verdict is FAIL only because its line for
+`tests/test_v161_pf019_privacy_gate.py` has no blob in this range (an unused allow line fails by rule; raw report kept
+as `E:\sx_v162_work\freeze\history_gate_v162_raw_fail.json`); with the same file minus that line
+(`E:\sx_v162_work\freeze\allow_history_v162.txt`, 3 lines used) **PASS** (exit 0, `history_gate_v162.json`).
 
 ## 5. Open items and owner / reviewer decisions
 
