@@ -1,0 +1,1438 @@
+{
+  "runner": "1.0.0-F162.0",
+  "round": "Q2",
+  "run_id": "08a891eafdac47b08b69e450dc051c13",
+  "build": "dc386fb082df73dd2606428cc3751da6a4de9b12",
+  "scope": "distinct independent v1.6.2 corrective-candidate Windows session; no acceptance verdict",
+  "planned": [
+    "frozen_acceptance",
+    "ata",
+    "ata_adverse",
+    "ata_timeout",
+    "portable_relocated",
+    "path_long",
+    "q2_recovery",
+    "matched_power",
+    "d14_oracle_diagnostic",
+    "aud23_03",
+    "b3_independent_stats",
+    "a6_boundaries",
+    "typed_history",
+    "native_prediction",
+    "stress_native",
+    "suite_g1",
+    "suite_g2",
+    "suite_g4",
+    "suite_g5",
+    "suite_g6",
+    "suite_g8",
+    "native_dialogs",
+    "pf017",
+    "pf042_044",
+    "v150_mi",
+    "v150_pool",
+    "v151_mcar",
+    "v151_routes",
+    "pf019",
+    "v160_rel",
+    "v160_agree",
+    "v160_efa",
+    "v160_mixed",
+    "v160_long",
+    "v160_power",
+    "v160_med",
+    "v160_mi",
+    "v160_amd",
+    "q2_v160_adversarial",
+    "q2_v160_independent_seeds",
+    "q2_v161_aud160",
+    "q2_v162_aud161"
+  ],
+  "prepare_only": false,
+  "stages": {
+    "frozen_acceptance": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 502
+      },
+      "total": 502,
+      "scope": "frozen SX-ACC-1.6.2-1 contract on the real Windows display (native dialogs from a separate UIA process)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 1034.7970000002533,
+        "observed_peak_tree_rss_bytes": 2016251904,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "manifest_entries": 1661,
+      "recorded_verdict": {
+        "contract": "SX-ACC-1.6.2-1",
+        "mode": "full",
+        "full_release_acceptance": true,
+        "requested": [
+          "D",
+          "I",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "A3",
+          "A5",
+          "A6",
+          "A7",
+          "B1",
+          "B2",
+          "B3",
+          "F1",
+          "C15",
+          "P15",
+          "R15",
+          "T15",
+          "M15",
+          "G15",
+          "N1",
+          "X151",
+          "V16",
+          "G16",
+          "I16",
+          "A16",
+          "W16",
+          "X161",
+          "X162"
+        ],
+        "unknown_requested": [],
+        "attempted": [
+          "D",
+          "I",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "A3",
+          "A5",
+          "A6",
+          "A7",
+          "B1",
+          "B2",
+          "B3",
+          "F1",
+          "C15",
+          "P15",
+          "R15",
+          "T15",
+          "M15",
+          "G15",
+          "N1",
+          "X151",
+          "V16",
+          "G16",
+          "I16",
+          "A16",
+          "W16",
+          "X161",
+          "X162"
+        ],
+        "completed": [
+          "D",
+          "I",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "A3",
+          "A5",
+          "A6",
+          "A7",
+          "B1",
+          "B2",
+          "B3",
+          "F1",
+          "C15",
+          "P15",
+          "R15",
+          "T15",
+          "M15",
+          "G15",
+          "N1",
+          "X151",
+          "V16",
+          "G16",
+          "I16",
+          "A16",
+          "W16",
+          "X161",
+          "X162"
+        ],
+        "preflight_ok": true,
+        "runtime_problems": [],
+        "errors": [],
+        "coverage_errors": [],
+        "checks": 502,
+        "pass": 502,
+        "fail": 0,
+        "blocked": 0,
+        "declared": 502,
+        "overall": "PASS"
+      },
+      "environment": {
+        "statexplore": "1.6.2",
+        "build": "1.6.2 (commit dc386fb082df)",
+        "frozen": true,
+        "executable": "E:\\sx162fq\\Q2\\W\\StatExplore\\StatExplore.exe",
+        "python": "3.11.1",
+        "os": "Windows-10-10.0.19045-SP0",
+        "machine": "AMD64",
+        "cpu_count": 16,
+        "started": "2026-12-22T10:23:59",
+        "quick": false,
+        "fixtures": "E:\\sx162fq\\Q2\\W\\StatExplore-1.6.2-Acceptance-Kit\\fixtures",
+        "contract": "SX-ACC-1.6.2-1",
+        "fixture_set": "StatExplore acceptance fixtures 2026-12-15 (10 files; the v1.3.6 set with 50 / 52D replaced by the sanitized 50S / 52S, OWN-160-14)",
+        "executable_sha256": "12197883318ce1a664ab902770af0fe6d834ce57ea9428b9ac77922e013fa783",
+        "numpy": "2.4.6",
+        "pandas": "3.1.1",
+        "r_library": "E:\\sx162fq\\Q2\\W\\StatExplore\\rlib",
+        "rscript": "E:\\sx162fq\\Q2\\W\\StatExplore\\R\\bin\\x64\\Rscript.exe",
+        "rscript_sha256": "64c14887d5db9b3a5951d886cfdc85fa81077e6b01a7bb3effba88855b69ca2f",
+        "r": {
+          "r_version": "R version 4.6.2 (2026-10-29 ucrt)",
+          "packages": {
+            "jsonlite": "2.0.0",
+            "detectseparation": "0.4.0",
+            "lme4": "2.1.0",
+            "ordinal": "2026.7.26",
+            "nnet": "7.3.21",
+            "stats": "4.6.2",
+            "nlme": "3.1.171",
+            "mmrm": "0.3.19",
+            "geepack": "1.3.13",
+            "MASS": "7.3.66",
+            "lpSolveAPI": "5.5.2.0.17.15"
+          },
+          "platform": "x86_64-w64-mingw32"
+        }
+      },
+      "measurements": [
+        {
+          "case": "60",
+          "id": "60.cancel_latency_s",
+          "name": "cancel acknowledgement latency",
+          "value": 1.3,
+          "unit": "s"
+        },
+        {
+          "case": "61",
+          "id": "61.load_s",
+          "name": "54B import",
+          "value": 1.8,
+          "unit": "s"
+        },
+        {
+          "case": "61",
+          "id": "61.identity_cold_s",
+          "name": "54B value digest (cold)",
+          "value": 0.006,
+          "unit": "s"
+        },
+        {
+          "case": "61",
+          "id": "61.identity_warm_ms",
+          "name": "54B content + view identity (warm)",
+          "value": 0.85,
+          "unit": "ms"
+        },
+        {
+          "case": "61",
+          "id": "61.search_wall_s",
+          "name": "54B search wall time (15 lmer fits on 100k rows, 4 workers)",
+          "value": 50.9,
+          "unit": "s"
+        },
+        {
+          "case": "61",
+          "id": "61.peak_memory_mb",
+          "name": "peak working set of the application process (R workers not included)",
+          "value": 342.9,
+          "unit": "MB"
+        },
+        {
+          "case": "A3",
+          "id": "A3.reopen_cycle_s",
+          "name": "mean open + save cycle (2 results)",
+          "value": 0.054,
+          "unit": "s"
+        },
+        {
+          "case": "A3",
+          "id": "A3.large_save_s",
+          "name": "54B 100k-row project save (validated)",
+          "value": 0.18,
+          "unit": "s"
+        },
+        {
+          "case": "A3",
+          "id": "A3.large_open_s",
+          "name": "54B 100k-row project open",
+          "value": 0.02,
+          "unit": "s"
+        },
+        {
+          "case": "A3",
+          "id": "A3.cancel_latency_s",
+          "name": "R analysis cancellation latency",
+          "value": 0.41,
+          "unit": "s"
+        },
+        {
+          "case": "B1",
+          "id": "B1.replay_direct_s",
+          "name": "A7-P01: direct Rscript run of the 16,000-row validation bundle (wall)",
+          "value": 3.686,
+          "unit": "s"
+        },
+        {
+          "case": "B1",
+          "id": "B1.replay_source_s",
+          "name": "A7-P01: the same bundle through source() (wall)",
+          "value": 3.328,
+          "unit": "s"
+        }
+      ],
+      "dialogs": {
+        "native": 16,
+        "completed": 16,
+        "not_completed": 0,
+        "in_process_widget": 0
+      },
+      "evidence": "frozen_acceptance"
+    },
+    "ata": {
+      "status": "PASS_WITHIN_SCOPE",
+      "scope": "official frozen ATA 0.11.2 / ATA-CONTRACT-1.10.0, 51 cases and 32 real-GUI cases; independent controller replay",
+      "review": "REVIEW: STRICT_REPLAY CONSISTENT: every claimed record matches the recomputation. Cases: 49 CONTRACT_PASS, 2 REFUSAL_PASS; A3 32 GUI_PASS. Anchors 55/55. All cases pass. Not an acceptance verdict.",
+      "process": {
+        "exit": 2,
+        "timeout": false,
+        "elapsed_s": 566.4529999997467,
+        "observed_peak_tree_rss_bytes": 1095151616,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "review_process": {
+        "exit": 2,
+        "timeout": false,
+        "elapsed_s": 3.4059999994933605,
+        "observed_peak_tree_rss_bytes": 37359616,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "verified_summary": {
+        "manifest_entries": 1187,
+        "case_counts": {
+          "CONTRACT_PASS": 49,
+          "REFUSAL_PASS": 2
+        },
+        "gui_pass_count": 32,
+        "anchors": 55,
+        "anchor_passes": 55,
+        "ok": true
+      },
+      "evidence": "ata"
+    },
+    "ata_adverse": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 10
+      },
+      "total": 10,
+      "scope": "actual frozen controller rejects mutated synthetic evidence and wrong archive; original positive archive untouched",
+      "evidence": "ata_adverse"
+    },
+    "ata_timeout": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 4
+      },
+      "total": 4,
+      "scope": "deliberately interrupted frozen A1-only run; killed case statuses are expected failures, not normal qualification passes",
+      "evidence": "ata_timeout"
+    },
+    "portable_relocated": {
+      "status": "PASS_WITHIN_SCOPE",
+      "scope": "full self-test from exact verified relocated portable with spaces and separate private runtime/profile",
+      "temp_length": 36,
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 33.21800000034273,
+        "observed_peak_tree_rss_bytes": 832512000,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "failure_lines": [],
+      "relocated_files_verified": 10803,
+      "evidence": "portable_relocated"
+    },
+    "path_long": {
+      "status": "REVIEW_REQUIRED",
+      "scope": "full self-test under controlled TEMP length; actual export paths need separate guided test",
+      "temp_length": 152,
+      "process": {
+        "exit": 1,
+        "timeout": false,
+        "elapsed_s": 25.015000000596046,
+        "observed_peak_tree_rss_bytes": 829698048,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "failure_lines": [
+        "  BAD discovery/export/project: Not exported: the destination folder path is too long for Windows. Its longest file ('Survey_analysis_Weighted_means_continuou_3a457308561d/Survey_analysis_Weighted_means_continuou_3a457308561d_manifest.json') would need a full path of 333 characters, but this Windows allows at most 259 (long paths are not enabled). Choose a destination folder whose full path has at most 97 characters (this one has 171) and export again. Nothing was exported. (Destination: E:\\sx162fq\\Q2\\W\\LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\\MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM\\tmp38ud1zgf\\export)",
+        "FAIL: []"
+      ],
+      "evidence": "path_long"
+    },
+    "q2_recovery": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 30
+      },
+      "total": 30,
+      "scope": "pinned complementary source/native recovery, cancellation, interrupted export and relocated replay cases",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 59.03100000042468,
+        "observed_peak_tree_rss_bytes": 979996672,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "evidence": "q2_recovery"
+    },
+    "matched_power": {
+      "status": "REVIEW_REQUIRED",
+      "counts": {
+        "FAIL": 1,
+        "PASS": 12
+      },
+      "total": 13,
+      "scope": "matched-source diagnostic; original exact reference pins retained; reviewer must disposition original discrepancies separately",
+      "evidence": "matched_power"
+    },
+    "d14_oracle_diagnostic": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 1
+      },
+      "total": 1,
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 2.875,
+        "observed_peak_tree_rss_bytes": 269877248,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "scope": "separate diagnostic of exact Q1 failed synthetic case; alternate quadrature oracle only, original source and raw assertions preserved, no tolerance changes",
+      "evidence": "d14_oracle_diagnostic"
+    },
+    "aud23_03": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 11
+      },
+      "total": 11,
+      "scope": "original 11 independent component controls; only source pin and root rebound (bound candidate source, from the binding)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 2.860000000335276,
+        "observed_peak_tree_rss_bytes": 149200896,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "evidence": "aud23_03"
+    },
+    "b3_independent_stats": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 18
+      },
+      "total": 18,
+      "scope": "independent fresh native-R C23 and C42 fits against separate numpy/SciPy references; PF024 and Beta.3 claim tolerances retained",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 3.4059999994933605,
+        "observed_peak_tree_rss_bytes": 246005760,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "evidence": "b3_independent_stats"
+    },
+    "a6_boundaries": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 93
+      },
+      "total": 93,
+      "scope": "captured synthetic record/reference replay; not fresh native fits",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 2.0159999998286366,
+        "observed_peak_tree_rss_bytes": 144236544,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "evidence": "a6_boundaries"
+    },
+    "typed_history": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 247
+      },
+      "total": 247,
+      "scope": "historical typed record readback; schema version separately verified by A6 tests",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 2.2190000005066395,
+        "observed_peak_tree_rss_bytes": 152322048,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "evidence": "typed_history"
+    },
+    "native_prediction": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 80
+      },
+      "total": 80,
+      "scope": "native R prediction math on actual synthetic fits (not coefficient-fit oracle)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 5.139999999664724,
+        "observed_peak_tree_rss_bytes": 562769920,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "evidence": "native_prediction"
+    },
+    "stress_native": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 36
+      },
+      "total": 36,
+      "scope": "native-source",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 20.781999999657273,
+        "observed_peak_tree_rss_bytes": 417583104,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "planned_checks": 36,
+      "evidence": "stress_native"
+    },
+    "suite_g1": {
+      "status": "REVIEW_REQUIRED",
+      "counts": {
+        "PASS": 1115,
+        "NOT_RUN": 6
+      },
+      "total": 1121,
+      "scope": "full published synthetic source-group inventory, exact node fingerprint; developer tests independently executed with bundled R, not new independent oracles",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 354.0779999997467,
+        "observed_peak_tree_rss_bytes": 3303473152,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "developer_declared_skip_count": 6,
+      "actual_skips": 6,
+      "excluded_real_data": 11,
+      "skip_disposition": "REVIEW_REQUIRED; no skipped or expected-failure test is promoted to PASS",
+      "evidence": "suite_g1"
+    },
+    "suite_g2": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 573
+      },
+      "total": 573,
+      "scope": "full published synthetic source-group inventory, exact node fingerprint; developer tests independently executed with bundled R, not new independent oracles",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 591.2029999997467,
+        "observed_peak_tree_rss_bytes": 2147803136,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "developer_declared_skip_count": 0,
+      "actual_skips": 0,
+      "excluded_real_data": 6,
+      "skip_disposition": "REVIEW_REQUIRED; no skipped or expected-failure test is promoted to PASS",
+      "evidence": "suite_g2"
+    },
+    "suite_g4": {
+      "status": "REVIEW_REQUIRED",
+      "counts": {
+        "PASS": 428,
+        "NOT_RUN": 12
+      },
+      "total": 440,
+      "scope": "full published synthetic source-group inventory, exact node fingerprint; developer tests independently executed with bundled R, not new independent oracles",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 272.75,
+        "observed_peak_tree_rss_bytes": 4787806208,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "developer_declared_skip_count": 1,
+      "actual_skips": 12,
+      "excluded_real_data": 19,
+      "skip_disposition": "REVIEW_REQUIRED; no skipped or expected-failure test is promoted to PASS",
+      "evidence": "suite_g4"
+    },
+    "suite_g5": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 423
+      },
+      "total": 423,
+      "scope": "full published synthetic source-group inventory, exact node fingerprint; developer tests independently executed with bundled R, not new independent oracles",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 542.7350000003353,
+        "observed_peak_tree_rss_bytes": 4546854912,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "developer_declared_skip_count": 0,
+      "actual_skips": 0,
+      "excluded_real_data": 4,
+      "skip_disposition": "REVIEW_REQUIRED; no skipped or expected-failure test is promoted to PASS",
+      "evidence": "suite_g5"
+    },
+    "suite_g6": {
+      "status": "REVIEW_REQUIRED",
+      "counts": {
+        "PASS": 359,
+        "NOT_RUN": 234
+      },
+      "total": 593,
+      "scope": "full published synthetic source-group inventory, exact node fingerprint; developer tests independently executed with bundled R, not new independent oracles",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 282.0930000003427,
+        "observed_peak_tree_rss_bytes": 3378737152,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "developer_declared_skip_count": 234,
+      "actual_skips": 234,
+      "excluded_real_data": 2,
+      "skip_disposition": "REVIEW_REQUIRED; no skipped or expected-failure test is promoted to PASS",
+      "evidence": "suite_g6"
+    },
+    "suite_g8": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 449
+      },
+      "total": 449,
+      "scope": "full published synthetic source-group inventory, exact node fingerprint; developer tests independently executed with bundled R, not new independent oracles",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 380.10900000017136,
+        "observed_peak_tree_rss_bytes": 5655195648,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "developer_declared_skip_count": 0,
+      "actual_skips": 0,
+      "excluded_real_data": 1,
+      "skip_disposition": "REVIEW_REQUIRED; no skipped or expected-failure test is promoted to PASS",
+      "evidence": "suite_g8"
+    },
+    "native_dialogs": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 9
+      },
+      "total": 9,
+      "scope": "N1 native Windows file dialogs on the real display, operated from a separate UI Automation process (automated real-display, not a person's physical session)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 22.578000000678003,
+        "observed_peak_tree_rss_bytes": 644378624,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "evidence": "native_dialogs"
+    },
+    "pf017": {
+      "status": "REVIEW_REQUIRED",
+      "counts": {
+        "PASS": 12,
+        "REVIEW": 2,
+        "NOT_RUN": 6
+      },
+      "total": 20,
+      "scope": "PF v0.17.0 family PF086_104: release manifest (992 files) + the archive's own oracle re-execution (reference reproduction; candidate-application comparisons are in the v150_* suites)",
+      "manifest_entries": 992,
+      "process": {
+        "exit": 1,
+        "timeout": false,
+        "elapsed_s": 45.04700000025332,
+        "observed_peak_tree_rss_bytes": 362409984,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "not_run": {
+        "declared_not_run": [
+          "PF094",
+          "PF100",
+          "PF101",
+          "PF102",
+          "PF103",
+          "PF104"
+        ],
+        "actual_not_run": [
+          "PF094",
+          "PF100",
+          "PF101",
+          "PF102",
+          "PF103",
+          "PF104"
+        ],
+        "reconciled": true
+      },
+      "public_derivative": {
+        "public_sha256": "6889fd9714066d6acdd410b10568f94ed8305f70dfe5e259615d0343f2f5108f",
+        "private_sha256": "6ab3de15ab1f1b08c9006e417d935937520074a0a7ac69efac8a622ba0fdc23a",
+        "members": 993,
+        "identical": 988,
+        "changed": [
+          "PF055_085/SHA256SUMS.txt",
+          "PF055_085/evidence/StatExplore_PF055_085_Candidate.zip",
+          "PF055_085/planning/StatExplore_Development_Continuity_rev2.2.md",
+          "SHA256SUMS_v0160.txt",
+          "SHA256SUMS_v0170.txt"
+        ],
+        "nested_changed": [
+          "PF055_085/evidence/StatExplore_PF055_085_Candidate.zip!StatExplore_PF055_085_Candidate/SHA256SUMS.txt",
+          "PF055_085/evidence/StatExplore_PF055_085_Candidate.zip!StatExplore_PF055_085_Candidate/planning/StatExplore_Development_Continuity_rev2.2.md"
+        ],
+        "note_rows": 6
+      },
+      "evidence": "pf017"
+    },
+    "pf042_044": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 827
+      },
+      "total": 827,
+      "scope": "PF042-044 accepted expected values (PF v0.16.0, unchanged) recomputed with the candidate's bundled R; PF043/PF044 are fixed-completion / replay contracts, not a stochastic MI validity proof",
+      "process": {
+        "PF042": {
+          "exit": 0,
+          "timeout": false,
+          "elapsed_s": 0.6880000000819564,
+          "observed_peak_tree_rss_bytes": 75894784,
+          "owned_descendants_remaining_before_cleanup": [],
+          "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+        },
+        "PF043": {
+          "exit": 0,
+          "timeout": false,
+          "elapsed_s": 0.875,
+          "observed_peak_tree_rss_bytes": 118542336,
+          "owned_descendants_remaining_before_cleanup": [],
+          "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+        },
+        "PF044": {
+          "exit": 0,
+          "timeout": false,
+          "elapsed_s": 1.1089999992400408,
+          "observed_peak_tree_rss_bytes": 131473408,
+          "owned_descendants_remaining_before_cleanup": [],
+          "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+        }
+      },
+      "evidence": "pf042_044"
+    },
+    "v150_mi": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 101
+      },
+      "total": 101,
+      "scope": "pinned v1.5 workstream source suite v150_mi (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 69.625,
+        "observed_peak_tree_rss_bytes": 398925824,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "v150_mi"
+    },
+    "v150_pool": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 288
+      },
+      "total": 288,
+      "scope": "pinned v1.5 workstream source suite v150_pool (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 21.5,
+        "observed_peak_tree_rss_bytes": 688181248,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "v150_pool"
+    },
+    "v151_mcar": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 289
+      },
+      "total": 289,
+      "scope": "pinned v1.5 workstream source suite v151_mcar (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 5.936999999918044,
+        "observed_peak_tree_rss_bytes": 376012800,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "v151_mcar"
+    },
+    "v151_routes": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 39
+      },
+      "total": 39,
+      "scope": "pinned v1.5 workstream source suite v151_routes (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 18.563000000081956,
+        "observed_peak_tree_rss_bytes": 1216278528,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "v151_routes"
+    },
+    "pf019": {
+      "status": "REVIEW_REQUIRED",
+      "scope": "PF v0.19.0 archive identity, complete manifest (4889 members), 1485 v0.18.0 members byte-identical, 38 inventory rows {'REFERENCE_PASS': 31, 'NO_REFERENCE_SCRIPT': 6, 'REFERENCE_PASS_WITH_DEFERRALS': 1}; PF130 PENDING_CANDIDATE; reference re-runs are not application PASS (comparator re-execution reviewed with the PF acceptance addendum)",
+      "evidence": "pf019"
+    },
+    "v160_rel": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 117
+      },
+      "total": 117,
+      "scope": "pinned v1.5 workstream source suite v160_rel (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 62.23400000017136,
+        "observed_peak_tree_rss_bytes": 687763456,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "v160_rel"
+    },
+    "v160_agree": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 128
+      },
+      "total": 128,
+      "scope": "pinned v1.5 workstream source suite v160_agree (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 29.42200000025332,
+        "observed_peak_tree_rss_bytes": 759644160,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "v160_agree"
+    },
+    "v160_efa": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 136
+      },
+      "total": 136,
+      "scope": "pinned v1.5 workstream source suite v160_efa (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 43.90600000042468,
+        "observed_peak_tree_rss_bytes": 554704896,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "v160_efa"
+    },
+    "v160_mixed": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 143
+      },
+      "total": 143,
+      "scope": "pinned v1.5 workstream source suite v160_mixed (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 361.5779999997467,
+        "observed_peak_tree_rss_bytes": 1315270656,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "v160_mixed"
+    },
+    "v160_long": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 123
+      },
+      "total": 123,
+      "scope": "pinned v1.5 workstream source suite v160_long (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 43.671999999322,
+        "observed_peak_tree_rss_bytes": 1167323136,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "v160_long"
+    },
+    "v160_power": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 160
+      },
+      "total": 160,
+      "scope": "pinned v1.5 workstream source suite v160_power (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 262.5460000000894,
+        "observed_peak_tree_rss_bytes": 1066311680,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "v160_power"
+    },
+    "v160_med": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 68
+      },
+      "total": 68,
+      "scope": "pinned v1.5 workstream source suite v160_med (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 112.98400000017136,
+        "observed_peak_tree_rss_bytes": 1066700800,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "v160_med"
+    },
+    "v160_mi": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 78
+      },
+      "total": 78,
+      "scope": "pinned v1.5 workstream source suite v160_mi (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 57.01599999982864,
+        "observed_peak_tree_rss_bytes": 1739251712,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "v160_mi"
+    },
+    "v160_amd": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 59
+      },
+      "total": 59,
+      "scope": "pinned v1.5 workstream source suite v160_amd (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 42.171999999322,
+        "observed_peak_tree_rss_bytes": 881950720,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "v160_amd"
+    },
+    "q2_v160_adversarial": {
+      "status": "REVIEW_REQUIRED",
+      "counts": {
+        "PASS": 80,
+        "NOT_RUN": 4
+      },
+      "total": 84,
+      "scope": "pinned v1.5 workstream source suite q2_v160_adversarial (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 14.10899999924004,
+        "observed_peak_tree_rss_bytes": 648179712,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 4,
+      "actual_skips": 4,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "q2_v160_adversarial"
+    },
+    "q2_v160_independent_seeds": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 31
+      },
+      "total": 31,
+      "scope": "pinned v1.5 workstream source suite q2_v160_independent_seeds (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 50.64099999982864,
+        "observed_peak_tree_rss_bytes": 1050796032,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "q2_v160_independent_seeds"
+    },
+    "q2_v161_aud160": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 41
+      },
+      "total": 41,
+      "scope": "pinned v1.5 workstream source suite q2_v161_aud160 (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 9.186999999918044,
+        "observed_peak_tree_rss_bytes": 167759872,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "q2_v161_aud160"
+    },
+    "q2_v162_aud161": {
+      "status": "PASS_WITHIN_SCOPE",
+      "counts": {
+        "PASS": 18
+      },
+      "total": 18,
+      "scope": "pinned v1.5 workstream source suite q2_v162_aud161 (all collected nodes accounted; developer tests run with the bundled R, not independent oracles)",
+      "process": {
+        "exit": 0,
+        "timeout": false,
+        "elapsed_s": 4.875,
+        "observed_peak_tree_rss_bytes": 173342720,
+        "owned_descendants_remaining_before_cleanup": [],
+        "tracking_limit": "sampled process tree; not a proof against very short-lived or reparented processes"
+      },
+      "declared_skips": 0,
+      "actual_skips": 0,
+      "skips_reconciled": true,
+      "undeclared_skips": [],
+      "skip_disposition": "REVIEW_REQUIRED whenever any skip exists; a declared skip is separated, never promoted to PASS",
+      "evidence": "q2_v162_aud161"
+    }
+  },
+  "manual": {},
+  "offline_attestations": [
+    {
+      "time": "2026-12-22T10:21:57.602923",
+      "mode": "operator-agent",
+      "offline_verification": "NETWORK_MONITORED_NOT_DISCONNECTED",
+      "attested_disconnected": false,
+      "attested_disconnected_at_start": false,
+      "network_monitor_csv": "E:\\sx_v162_work\\freeze\\qual\\netmon_Q2.csv",
+      "network_monitor_at_start": {
+        "path": "E:\\sx_v162_work\\freeze\\qual\\netmon_Q2.csv",
+        "exists": true,
+        "size": 52,
+        "sha256": "0f6c05a5de903b6ad6db17e5a967b4e838e4942063e4eaafa84ae7d0874ffd3b",
+        "rows": 1,
+        "observed": "2026-12-22T10:21:57.602923"
+      },
+      "end": false,
+      "attested_disconnected_end": false,
+      "network_monitor_at_end": {
+        "path": "E:\\sx_v162_work\\freeze\\qual\\netmon_Q2.csv",
+        "exists": true,
+        "size": 104541,
+        "sha256": "5000efb5d74816d7a9c0084ed6a038bd23bb803abe754d8f942d0339d68020fb",
+        "rows": 1772,
+        "observed": "2026-12-22T11:58:18.487453"
+      },
+      "network_monitor_snapshot": {
+        "file": "network_monitor_snapshot.csv",
+        "sha256": "5000efb5d74816d7a9c0084ed6a038bd23bb803abe754d8f942d0339d68020fb"
+      }
+    }
+  ],
+  "perf_disposition": null,
+  "offline_disposition": null,
+  "q1_evidence_link": {
+    "archive": "SX_F162_Q1_20261222_102049_8cde2d40.zip",
+    "sha256": "642e7c223add7e7dbbaac1e030bd8282912d9ca024461c1bcd0f40291e40345f",
+    "manifest_entries": 2308,
+    "q1_run_id": "755a37c1169147309dd5a27678c38657",
+    "q1_status": "REVIEW_REQUIRED",
+    "q1_stage_status": {
+      "matched_power": "REVIEW_REQUIRED",
+      "a6_boundaries": "PASS_WITHIN_SCOPE",
+      "typed_history": "PASS_WITHIN_SCOPE",
+      "b1_methods": "PASS_WITHIN_SCOPE",
+      "a6_numerical": "PASS_WITHIN_SCOPE",
+      "advanced_source": "PASS_WITHIN_SCOPE",
+      "path_short": "PASS_WITHIN_SCOPE",
+      "frozen_acceptance": "PASS_WITHIN_SCOPE",
+      "ata": "PASS_WITHIN_SCOPE",
+      "aud23_03": "PASS_WITHIN_SCOPE",
+      "b3_independent_stats": "PASS_WITHIN_SCOPE",
+      "d12_d14_native": "PASS_WITHIN_SCOPE",
+      "cd_native": "PASS_WITHIN_SCOPE",
+      "native_prediction": "PASS_WITHIN_SCOPE",
+      "stress_native": "PASS_WITHIN_SCOPE",
+      "suite_g1": "REVIEW_REQUIRED",
+      "suite_g2": "PASS_WITHIN_SCOPE",
+      "suite_g3": "REVIEW_REQUIRED",
+      "suite_g4": "REVIEW_REQUIRED",
+      "suite_g5": "PASS_WITHIN_SCOPE",
+      "suite_g6": "REVIEW_REQUIRED",
+      "suite_g7": "REVIEW_REQUIRED",
+      "suite_g8": "PASS_WITHIN_SCOPE",
+      "native_dialogs": "PASS_WITHIN_SCOPE",
+      "ata_configured": "PASS_WITHIN_SCOPE",
+      "pf017": "REVIEW_REQUIRED",
+      "pf042_044": "PASS_WITHIN_SCOPE",
+      "v150_mi": "PASS_WITHIN_SCOPE",
+      "v150_pool": "PASS_WITHIN_SCOPE",
+      "v150_teach": "PASS_WITHIN_SCOPE",
+      "v150_rcode": "REVIEW_REQUIRED",
+      "v150_prec": "PASS_WITHIN_SCOPE",
+      "v150_carry": "REVIEW_REQUIRED",
+      "v150_migui": "REVIEW_REQUIRED",
+      "v150_other": "REVIEW_REQUIRED",
+      "v151_mcar": "PASS_WITHIN_SCOPE",
+      "v151_routes": "PASS_WITHIN_SCOPE",
+      "v151_store": "PASS_WITHIN_SCOPE",
+      "v151_teach": "PASS_WITHIN_SCOPE",
+      "v151_kit": "PASS_WITHIN_SCOPE",
+      "v151_evid": "PASS_WITHIN_SCOPE",
+      "v151_other": "REVIEW_REQUIRED",
+      "v160_infra2": "REVIEW_REQUIRED",
+      "v160_infra": "REVIEW_REQUIRED",
+      "v160_rel": "PASS_WITHIN_SCOPE",
+      "v160_agree": "PASS_WITHIN_SCOPE",
+      "v160_efa": "PASS_WITHIN_SCOPE",
+      "v160_mixed": "PASS_WITHIN_SCOPE",
+      "v160_long": "PASS_WITHIN_SCOPE",
+      "v160_power": "PASS_WITHIN_SCOPE",
+      "v160_ifix": "PASS_WITHIN_SCOPE",
+      "v160_close": "PASS_WITHIN_SCOPE",
+      "v160_kit": "PASS_WITHIN_SCOPE",
+      "v160_med": "PASS_WITHIN_SCOPE",
+      "v160_mi": "PASS_WITHIN_SCOPE",
+      "v160_amd": "PASS_WITHIN_SCOPE",
+      "v160_integ2": "PASS_WITHIN_SCOPE",
+      "v160_prefreeze": "REVIEW_REQUIRED",
+      "v160_other": "PASS_WITHIN_SCOPE",
+      "identity_g0": "PASS_WITHIN_SCOPE",
+      "route_registry_crosswalk": "PASS_WITHIN_SCOPE",
+      "pf019": "REVIEW_REQUIRED",
+      "v161_aud160": "PASS_WITHIN_SCOPE",
+      "v161_trace": "PASS_WITHIN_SCOPE",
+      "v161_kit": "PASS_WITHIN_SCOPE",
+      "v161_pf019": "REVIEW_REQUIRED",
+      "v161_records": "REVIEW_REQUIRED",
+      "v161_other": "PASS_WITHIN_SCOPE",
+      "v162_aud161": "PASS_WITHIN_SCOPE",
+      "v162_kit": "REVIEW_REQUIRED",
+      "v162_records": "PASS_WITHIN_SCOPE",
+      "v162_other": "PASS_WITHIN_SCOPE"
+    },
+    "q1_not_executed": [],
+    "rule": "newest SX_F162_Q1_*.zip in Results; must remain unchanged"
+  },
+  "package_manifest_entries": 172,
+  "matched": {
+    "v140_acceptance_fixtures": {
+      "name": "StatExplore-1.4.0-Acceptance-Kit.zip",
+      "sha256": "6d118e1a2ea1f9fe914450b53cb30f8dea3669866e57108025b79e9e328bbaad"
+    },
+    "a2_portable": {
+      "name": "StatExplore-1.4.0-alpha.2-portable.zip",
+      "sha256": "b81784d2571323782aa1a32f5d1920cce49c8d08699f69dfe3e24df6b757380b"
+    },
+    "a2_source": {
+      "name": "statexplore-1.4.0-alpha.2-source.zip",
+      "sha256": "b9c24312434938cf11927f6712e19405172381e62d21a92505f51c74bee94d82"
+    },
+    "a6_source": {
+      "name": "statexplore-1.4.0-alpha.6-source.zip",
+      "sha256": "90b5c8cfe237d9421a47a816622586335722b28da738b627ee37db1a0cef4acd"
+    },
+    "a7_source": {
+      "name": "statexplore-1.4.0-alpha.7-source.zip",
+      "sha256": "f374c090c62f0531034416fe433c5bc4fa79bcec7dc8fa001d95059195bb542b"
+    },
+    "v140_ata": {
+      "name": "StatExplore-1.4.0-ATA-Pilot-Kit.zip",
+      "sha256": "789ee55c5e39d8fae68a230276c32964433d0e993c92323f0aad32e92dce4741"
+    },
+    "v140_portable": {
+      "name": "StatExplore-1.4.0-portable.zip",
+      "sha256": "1d997e3ead6de2cf15abac692f68740e858b806912b4c5da93de550e04e43766"
+    },
+    "v140_source": {
+      "name": "statexplore-1.4.0-source.zip",
+      "sha256": "220f07021c057c9d421db5f212f0347b90c805eea1a042e6fd570ce070df7463"
+    },
+    "acceptance_fixtures": {
+      "name": "StatExplore-1.6.2-Acceptance-Kit.zip",
+      "sha256": "1a27a8b892b073db1fa268852bdc13c67fb9a6a3f75cc1cce20a8ce535ae9f08"
+    },
+    "ata": {
+      "name": "StatExplore-1.6.2-ATA-Pilot-Kit.zip",
+      "sha256": "6ea68dd88ea4fcbf7dcecabeda0a811c97469fd441277f5fb1a5d4b2b175c4aa"
+    },
+    "portable": {
+      "name": "StatExplore-1.6.2-portable.zip",
+      "sha256": "b6af3ebfbab77a69d2ddcec6138aef6f89ddc8bc866e6895e6e383991a9afd4a"
+    },
+    "source": {
+      "name": "statexplore-1.6.2-source.zip",
+      "sha256": "23a94134412e6d521c4b63360b531d99cd7943ae819fd47840df3e63562d80b7"
+    },
+    "fixtures": {
+      "name": "StatExplore_Permanent_Fixtures_v0.16.0.zip",
+      "sha256": "959c42ccf0aa6f5a837a18189d80f79391d6a2a86873e6d073dfdd9659db60f7"
+    },
+    "pf017_public": {
+      "name": "StatExplore_Permanent_Fixtures_v0.17.0.public-1.zip",
+      "sha256": "6889fd9714066d6acdd410b10568f94ed8305f70dfe5e259615d0343f2f5108f"
+    },
+    "pf017": {
+      "name": "StatExplore_Permanent_Fixtures_v0.17.0.zip",
+      "sha256": "6ab3de15ab1f1b08c9006e417d935937520074a0a7ac69efac8a622ba0fdc23a"
+    },
+    "pf018": {
+      "name": "StatExplore_Permanent_Fixtures_v0.18.0.zip",
+      "sha256": "606117b21798343dfcb1500d9f07a2e4c427eae78bebce9495fdf082ad6ba4d2"
+    },
+    "pf019": {
+      "name": "StatExplore_Permanent_Fixtures_v0.19.0.zip",
+      "sha256": "269f2d378453a22df3feb30a43788de757cc57bc2b1f35ea55ad436e30569128"
+    },
+    "pf0191": {
+      "name": "StatExplore_Permanent_Fixtures_v0.19.1.zip",
+      "sha256": "a0b17d28cec64f9736d247b5957869d4b6109ede210907b37cbbfcebf6f7f881"
+    }
+  },
+  "observed": {
+    "E:\\sx_v162_work\\freeze\\inputs\\StatExplore-1.4.0-Acceptance-Kit.zip": "6d118e1a2ea1f9fe914450b53cb30f8dea3669866e57108025b79e9e328bbaad",
+    "E:\\sx_v162_work\\freeze\\inputs\\StatExplore-1.4.0-alpha.2-portable.zip": "b81784d2571323782aa1a32f5d1920cce49c8d08699f69dfe3e24df6b757380b",
+    "E:\\sx_v162_work\\freeze\\inputs\\statexplore-1.4.0-alpha.2-source.zip": "b9c24312434938cf11927f6712e19405172381e62d21a92505f51c74bee94d82",
+    "E:\\sx_v162_work\\freeze\\inputs\\statexplore-1.4.0-alpha.6-source.zip": "90b5c8cfe237d9421a47a816622586335722b28da738b627ee37db1a0cef4acd",
+    "E:\\sx_v162_work\\freeze\\inputs\\statexplore-1.4.0-alpha.7-source.zip": "f374c090c62f0531034416fe433c5bc4fa79bcec7dc8fa001d95059195bb542b",
+    "E:\\sx_v162_work\\freeze\\inputs\\StatExplore-1.4.0-ATA-Pilot-Kit.zip": "789ee55c5e39d8fae68a230276c32964433d0e993c92323f0aad32e92dce4741",
+    "E:\\sx_v162_work\\freeze\\inputs\\StatExplore-1.4.0-portable.zip": "1d997e3ead6de2cf15abac692f68740e858b806912b4c5da93de550e04e43766",
+    "E:\\sx_v162_work\\freeze\\inputs\\statexplore-1.4.0-source.zip": "220f07021c057c9d421db5f212f0347b90c805eea1a042e6fd570ce070df7463",
+    "E:\\sx_v162_work\\freeze\\inputs\\StatExplore-1.6.2-Acceptance-Kit.zip": "1a27a8b892b073db1fa268852bdc13c67fb9a6a3f75cc1cce20a8ce535ae9f08",
+    "E:\\sx_v162_work\\freeze\\inputs\\StatExplore-1.6.2-ATA-Pilot-Kit.zip": "6ea68dd88ea4fcbf7dcecabeda0a811c97469fd441277f5fb1a5d4b2b175c4aa",
+    "E:\\sx_v162_work\\freeze\\inputs\\StatExplore-1.6.2-portable.zip": "b6af3ebfbab77a69d2ddcec6138aef6f89ddc8bc866e6895e6e383991a9afd4a",
+    "E:\\sx_v162_work\\freeze\\inputs\\statexplore-1.6.2-source.zip": "23a94134412e6d521c4b63360b531d99cd7943ae819fd47840df3e63562d80b7",
+    "E:\\sx_v162_work\\freeze\\inputs\\StatExplore_Permanent_Fixtures_v0.16.0.zip": "959c42ccf0aa6f5a837a18189d80f79391d6a2a86873e6d073dfdd9659db60f7",
+    "E:\\sx_v162_work\\freeze\\inputs\\StatExplore_Permanent_Fixtures_v0.17.0.public-1.zip": "6889fd9714066d6acdd410b10568f94ed8305f70dfe5e259615d0343f2f5108f",
+    "E:\\sx_v162_work\\freeze\\inputs\\StatExplore_Permanent_Fixtures_v0.17.0.zip": "6ab3de15ab1f1b08c9006e417d935937520074a0a7ac69efac8a622ba0fdc23a",
+    "E:\\sx_v162_work\\freeze\\inputs\\StatExplore_Permanent_Fixtures_v0.18.0.zip": "606117b21798343dfcb1500d9f07a2e4c427eae78bebce9495fdf082ad6ba4d2",
+    "E:\\sx_v162_work\\freeze\\inputs\\StatExplore_Permanent_Fixtures_v0.19.0.zip": "269f2d378453a22df3feb30a43788de757cc57bc2b1f35ea55ad436e30569128",
+    "E:\\sx_v162_work\\freeze\\inputs\\StatExplore_Permanent_Fixtures_v0.19.1.zip": "a0b17d28cec64f9736d247b5957869d4b6109ede210907b37cbbfcebf6f7f881",
+    "E:\\fq\\FQ\\Inputs\\StatExplore-1.4.0-Acceptance-Kit.zip": "6d118e1a2ea1f9fe914450b53cb30f8dea3669866e57108025b79e9e328bbaad",
+    "E:\\fq\\FQ\\Inputs\\StatExplore-1.4.0-alpha.2-portable.zip": "b81784d2571323782aa1a32f5d1920cce49c8d08699f69dfe3e24df6b757380b",
+    "E:\\fq\\FQ\\Inputs\\statexplore-1.4.0-alpha.2-source.zip": "b9c24312434938cf11927f6712e19405172381e62d21a92505f51c74bee94d82",
+    "E:\\fq\\FQ\\Inputs\\statexplore-1.4.0-alpha.6-source.zip": "90b5c8cfe237d9421a47a816622586335722b28da738b627ee37db1a0cef4acd",
+    "E:\\fq\\FQ\\Inputs\\statexplore-1.4.0-alpha.7-source.zip": "f374c090c62f0531034416fe433c5bc4fa79bcec7dc8fa001d95059195bb542b",
+    "E:\\fq\\FQ\\Inputs\\StatExplore-1.4.0-portable.zip": "1d997e3ead6de2cf15abac692f68740e858b806912b4c5da93de550e04e43766",
+    "E:\\fq\\FQ\\Inputs\\statexplore-1.4.0-source.zip": "220f07021c057c9d421db5f212f0347b90c805eea1a042e6fd570ce070df7463",
+    "E:\\fq\\FQ\\Inputs\\StatExplore_Permanent_Fixtures_v0.16.0.zip": "959c42ccf0aa6f5a837a18189d80f79391d6a2a86873e6d073dfdd9659db60f7"
+  },
+  "environment": {
+    "python": "3.11.1 (tags/v3.11.1:a7a450f, Dec  6 2022, 19:58:39) [MSC v.1934 64 bit (AMD64)]",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "machine": "AMD64",
+    "cpu_count": 16,
+    "packages": {
+      "numpy": "2.4.6",
+      "pandas": "3.1.1",
+      "scipy": "1.17.1",
+      "psutil": "7.2.2",
+      "PIL": "13.0.0",
+      "pytest": "9.2.0",
+      "pyarrow": "26.0.1",
+      "PySide6": "6.12.0",
+      "pytestqt": "4.5.0",
+      "pytest_timeout": "import OK",
+      "statsmodels": "0.15.0",
+      "pyreadstat": "1.3.8",
+      "openpyxl": "3.1.5",
+      "matplotlib": "3.11.2",
+      "docx": "1.2.0"
+    },
+    "offline_verification": "NETWORK_MONITORED_NOT_DISCONNECTED"
+  },
+  "synthetic_only": {
+    "confirmed": true,
+    "by": "operator-agent (--operator-agent)",
+    "time": "2026-12-22T10:21:57.602923"
+  },
+  "prepared_identity": {
+    "manifest_sha256": "3841524d36da2ed9521ee02c73403f476a3124ed8d643154c95b941c10876ba9",
+    "files": 18928,
+    "runtime": {
+      "StatExplore.exe": "12197883318ce1a664ab902770af0fe6d834ce57ea9428b9ac77922e013fa783",
+      "R/bin/x64/Rscript.exe": "64c14887d5db9b3a5951d886cfdc85fa81077e6b01a7bb3effba88855b69ca2f",
+      "_internal/statexplore/_build.json": "ee1f365cb58c5b867b37601d638fddc265b1251e273f65b76b05237773cba1a0",
+      "_internal/statexplore/r/worker.R": "d7fe1f46f05448d93014014778a7df1d0565edabf909f50d54f77f1b494ac5f5"
+    },
+    "candidate": "dc386fb082df73dd2606428cc3751da6a4de9b12"
+  },
+  "status": "REVIEW_REQUIRED",
+  "not_executed": [],
+  "manual_not_executed": [
+    "PHYSICAL"
+  ],
+  "acceptance": "NOT_EVALUATED",
+  "q1_preserved_at_end": true
+}

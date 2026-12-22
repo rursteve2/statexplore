@@ -185,6 +185,14 @@ PATCHES = {   # F162 file -> [(old, new, count)], applied after the tokens
          '"""StatExplore v1.6.2 Final Qualification runner 1.0.0-F162.0 (port of 1.0.0-F161.0 by tools/fq162/port_f162.py; '
          '1.0.0-F161.0 is the port of 1.0.0-F160.0 by tools/fq161/port_f161.py, itself the port of 1.0.0-F151.0 by '
          'tools/fq160/port_f160.py):', 1),
+        # FREEZE162-04: the BLOCKED PF130 placeholder input (inputs.pf130_v162, name / sha256 null until f162_rules.PF130_V162_*
+        # is set) is not an input a round can resolve; as a pin it crashed the round's input scan (None.casefold) before any
+        # stage ran (Q1 / Q2 of dc386fb BLOCKED). pins() leaves an unbound placeholder input out of PINS['inputs'].
+        ("    for k, v in b['inputs'].items():\n        if k in p['inputs']:\n",
+         "    for k, v in b['inputs'].items():\n"
+         "        if v.get('name') is None and v.get('sha256') is None and str(v.get('status', '')).startswith('BLOCKED: PLACEHOLDER'):\n"
+         "            continue                    # F162 (FREEZE162-04): an unbound placeholder input is not a round input\n"
+         "        if k in p['inputs']:\n", 1),
     ],
     'f162_stages.py': [
         ("SOURCE_SUITE_STAGES = V150_STAGES + V151_STAGES + V160_STAGES + V161_STAGES",

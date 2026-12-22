@@ -83,8 +83,73 @@ QUAL_RUNS = [   # (run_key, scope, gate)
 ]
 OWNER_RUNS = {"PERF_MATCHED", "PERF_NEW_CALIBRATION", "PERF_NEW_TIMING", "PERF_V161_BASELINE_OPTIONAL", "OFFLINE_REHEARSAL",
               "OFFLINE"}
-FROZEN = PENDING   # the frozen v1.6.2 candidate does not exist yet
-RUN_RESULTS: dict[str, tuple[str, str, str, str, str]] = {}   # key -> (commit, evidence, raw_result, status, note)
+FROZEN = "dc386fb082df73dd2606428cc3751da6a4de9b12"   # frozen candidate (attempt 2; WS_FREEZE_NOTES.md)
+PORTABLE = "b6af3ebfbab77a69d2ddcec6138aef6f89ddc8bc866e6895e6e383991a9afd4a"
+_Q1 = "SX_F162_Q1_20261222_102049_8cde2d40.zip (642e7c22...)"
+_Q2 = "SX_F162_Q2_20261222_115818_d41a2ad0.zip (736684e8...)"
+RUN_RESULTS: dict[str, tuple[str, str, str, str, str]] = {   # key -> (commit, evidence, raw_result, status, note)
+    "G0_IDENTITY": (FROZEN, "E:/sx_v162_work/freeze/candidate_SHA256SUMS.txt; E:/sx162fq/BINDING_F162.json (b64eac2b...)",
+                    "portable b6af3ebf..., exe 12197883..., source 23a94134..., kit 1a27a8b8..., ATA kit 6ea68dd8...; "
+                    "_build.json 1.6.2 / candidate null / clean / commit dc386fb0; src_digest 7903df6a... (538 files); "
+                    "runtime inventory = INVENTORY_PIN_160 f1d7f1a1... (8882 files, 159 packages); portable vs v1.6.1: 5 "
+                    "files differ (exe, base_library.zip, _build.json / .txt, README.md); --selftest --full OK; provenance "
+                    "with the e23cff2 / 3b4309b / 2d8f5fd / 241076d / fa919a9 ancestry checked", "PASS",
+                    "the runner's identity_g0 stage re-checks in Q1 (PASS_WITHIN_SCOPE)"),
+    "ATA_PILOTS": (FROZEN, "E:/sx_v162_work/freeze/ata/pilots (source c910c339, frozen 6fa56a3f, killed 95702fd8)",
+                   "source and frozen: 49 CONTRACT_PASS + 2 REFUSAL_PASS, 32 A3 GUI_PASS, 0 FAIL; killed (--timeout 3): 30 "
+                   "CONTRACT_PASS + the genuine time-limit failures (evidence for the configured suite)", "PASS",
+                   "adapter 0.11.2, controller digest 828d924c... (source = frozen kit)"),
+    "SUITE_OF_RECORD": (FROZEN, "E:/sx162sor (reconciliation.json 7cefc32e...)",
+                        "RECONCILED: 10134 roster nodes in 51 stages, 9869 PASS, 0 FAIL / ERROR / NOT_RUN, 265 declared skips "
+                        "(1 declaration unused: the private-runner derivative test ran); attempt 1 (build 91d4dc9) was "
+                        "NOT_RECONCILED (1 FAIL FREEZE162-02, 3 ERROR FREEZE162-03) and is superseded", "PASS",
+                        "clean source extract of dc386fb, frozen roster F162, short root E:/sx162sor"),
+    "STRESS_REGRESSION": (FROZEN, "E:/sx_v162_work/freeze/stress/out (STRESS_SUMMARY_v162.md)",
+                          "inspector 1M rows x5 numeric 10.4-10.8 s / peak RSS 571-574 MB, x5 dates 10.6-10.8 s / 590-592 MB, "
+                          "identical results, typed refusals; 200k-row XLSX with blank dates: import 7.2 s, missingness kept, "
+                          "numeric refused; GUI inspector 25 cycles real display: all refused / reported, RSS +0.3 MB, 0 "
+                          "errors / dialogs; cancel / recovery tests 96 passed x3; ATA stress 3 cycles 0 orphans, statuses "
+                          "identical", "REVIEW_REQUIRED",
+                          "raw outcomes with limitations (retained RSS about 4 MB per 1M-row repetition; ATA observation ids "
+                          "differ per run); developer timings are not G4"),
+    "TRACE_V162_SOR": (FROZEN, "docs/v1.6.2/qualification/trace_v162/ (annotations route_annotations_v161.csv)",
+                       "711 rows: 598 ALL_PASS, 101 REFUSAL_VERIFIED, 8 GATE_EVIDENCE_ONLY, 3 PARTIAL (declared skips), 1 "
+                       "NO_TEST_EVIDENCE (X02.backlog_p4); the 708 baseline rows identical to the v1.6.1 trace; 0 node FAIL / "
+                       "not in the suite of record; 1 records-format mismatch on the new W2L row", "REVIEW_REQUIRED",
+                       "docs/v1.6.2/qualification/RECONCILIATION_NOTES.md; mapping is not acceptance"),
+    "KIT_REAL_DISPLAY": (FROZEN, "E:/sx_v162_work/freeze/kitx/StatExplore-1.6.2-Acceptance-Kit/results "
+                         "(StatExplore_v1.6.2_Acceptance_Results_20261222_064516_350.zip 21a4cd85...)",
+                         "SX-ACC-1.6.2-1 real display: 502 / 502 PASS (X162 7 / 7), 0 FAIL, 0 BLOCKED, 16 native dialog "
+                         "interactions, 0 Qt widget dialogs, 0 unexpected dialogs; standalone N1 9 / 9", "PASS",
+                         "automated real display"),
+    "ATA_CONFIGURED": (FROZEN, "E:/sx_v162_work/freeze/ata/out_q (recon.json a78a40d4..., adapter_configured.xml, py313_unittest.txt)",
+                       "ACCOUNTED (QUALIFICATION RUN): 463 testcases passed + 15 subtests, ATA_REQUIRE_FROZEN=1, CPython 3.11 + "
+                       "3.13, incl. the adapter 0.11.1 legacy replay of the v1.6.1 pilots and the 0.11.0 replay", "PASS",
+                       ">= the accounted v1.6.1 configured run (455)"),
+    "Q1": (FROZEN, "E:/sx162fq/Results/" + _Q1,
+           "FQ162 Q1: 72 stages, 53 PASS_WITHIN_SCOPE, 19 REVIEW_REQUIRED, 0 FAIL / BLOCKED; v162_kit 26 PASS + 3 ERROR "
+           "(FREEZE162-05); evidence pinned (evidence.q1_*), final manifest re-written, PREFLIGHT CLEAN; the first Q1 / Q2 "
+           "of this build were BLOCKED before any stage (FREEZE162-04, preserved)", "REVIEW_REQUIRED",
+           "perf.* left open for the owner session"),
+    "Q2": (FROZEN, "E:/sx162fq/Results/" + _Q2,
+           "FQ162 Q2: 42 stages, 34 PASS_WITHIN_SCOPE, 8 REVIEW_REQUIRED, 0 FAIL / BLOCKED; PREFLIGHT CLEAN after Q2",
+           "REVIEW_REQUIRED", "independent second round on the same bytes"),
+    "REVIEW_REGISTER_26": (FROZEN, "docs/v1.6.2/qualification/StatExplore_v1.6.2_Qualification_Review.csv",
+                           "26 / 26 rows answered (baseline columns byte-identical); every counterpart REVIEW_REQUIRED with "
+                           "the baseline counts except v161_pf019 (+2 PASS, FREEZE162-01); matched_power: written "
+                           "equivalence (Q2-POWER-ENV environmental, 10 / 10 exact pins)", "REVIEW_REQUIRED",
+                           "review status DEVELOPER_RESPONSE; acceptance is the reviewer's"),
+    "IDENTIFIER_GATE": (FROZEN, "E:/sx_v162_work/publish162/assets (SHA256SUMS.txt); identifier_gate_report.json; "
+                        "host_gate_assets.json", "8 assets; identifier gate PASS (0 hits; self-test 0); host gate PASS (0 "
+                        "unexpected, 20 allowed = the reviewed FREEZE161-04 declarations ported to the 1.6.2 names, 0 unused; "
+                        "self-test 10 cases passed); token scan of the evidence / runner derivatives 0 hits with a positive "
+                        "control; evidence privacy derivative 149 of 33176 members sanitized; runner derivative VERIFIED",
+                        "PASS", "history gate e23cff2..v162/freeze: WS_FREEZE_NOTES.md"),
+    "PF130_BIND": (FROZEN, "tests/fixtures/v162/PF130_candidate/bound_v1.6.2-dc386fb",
+                   "PF130 bound (ata / sor / kit / runner EVIDENCE_PRESENT; timing / offline ABSENT); PF v0.19.0 / v0.19.1 "
+                   "unchanged (cumulative history); the runner input pf130_v162 stays the predeclared BLOCKED placeholder "
+                   "(no PF archive with the v1.6.2 binding yet)", "PASS", "PF v0.19.2 append build: owner decision"),
+}
 GATE_RESULTS: dict[str, tuple[str, str, str, str, str]] = {}
 EV = "E:/sx_v162_work/ev/"
 DEV_RUNS = [   # developer-side runs of v1.6.2 (never qualification evidence): key, scope, tree, evidence, result, note
@@ -161,6 +226,45 @@ FINDINGS = [   # further v1.6.2 findings: id, kind, severity, area, summary, evi
      "test_v161_kit_fq161::test_F161_stage_rules_new_and_inherited_unchanged reports it as unassigned (v161_other)",
      "docs/v1.6.2/WS_DEV_NOTES.md section 5; docs/v1.6.2/WS_KIT_NOTES.md open item 2", "INT-162-09",
      "FIX_IN_FQ162 (runner FQ162 1.0.0-F162.0 assigns the stage)", "post-freeze records of v1.6.1", PENDING),
+    ("FREEZE162-02", "FREEZE_FINDING", "P4 (test harness; no product impact)", "tests/test_v161_pf019.py (PF v0.19.0 rebuild)",
+     "test_PF019_private_build_is_append_only_reproducible_and_pinned rebuilt the immutable PF v0.19.0 from the live "
+     "repository, which since a0d69ea4 (after the v1.6.1 build) also holds the PF130 binding folder bound_v1.6.1-e23cff2 "
+     "(a PF v0.19.1 member): the rebuild could not reproduce the pin (suite of record of attempt 1, 91d4dc9: 1 FAIL). Fix "
+     "(test only, dc386fb): the rebuild reads a view of the v0.19.0 inputs without the bound_* folders (asserted to be the "
+     "only difference); no pin changed",
+     "E:/sx_v162_work/ev/freeze/FREEZE162-02 (red_sor_attempt1_v161_pf019.log; green_worktree.log 2 passed); suite of "
+     "record dc386fb", "-", "FIXED (test harness)", "v1.6.2 freeze attempt 1 (suite of record)", "none"),
+    ("FREEZE162-03", "FREEZE_FINDING", "P4 (staging; no product impact)", "suite-of-record location (path length)",
+     "the 3 runner-fixture tests of tests/test_v162_kit_fq162.py ERROR at setup in the attempt-1 suite of record: the F162 "
+     "assembly nests three scratch levels (about 217 characters below the pytest basetemp) and the root "
+     "E:/sx_v162_work/freeze/sor/run exceeded the Windows 259-character limit. Fix (staging): the suite of record runs from "
+     "the short root E:/sx162sor (same rule class as the runner's 20-character root); no test or tool changed",
+     "E:/sx_v162_work/ev/freeze/red_sor_attempt1_v162_kit.log; suite of record dc386fb (the 3 nodes PASS)", "-",
+     "FIXED (staging)", "v1.6.2 freeze attempt 1 (suite of record)", "none"),
+    ("FREEZE162-04", "FREEZE_FINDING", "P3 (runner defect; no product impact)", "runner FQ162 (f162.pins, combined input scan)",
+     "the predeclared BLOCKED placeholder input inputs.pf130_v162 (name / sha256 null) was passed to the round's input "
+     "scan, which crashed with 'NoneType' object has no attribute 'casefold' before any stage ran: Q1 and Q2 of dc386fb "
+     "were BLOCKED (sessions and result ZIPs preserved). Fix (runner only, 60c093b, tools/fq162/port_f162.py patch of "
+     "f162.py): an unbound placeholder input is left out of PINS['inputs']; runner re-assembled, re-bound (binding "
+     "identical except the evidence pin), sealed, final manifest, PREFLIGHT CLEAN; Q1 / Q2 re-run",
+     "E:/sx_v162_work/ev/freeze/FREEZE162-04_red_Results; FREEZE162-04_green_pins.txt; FREEZE162-04_fq162_tests.log "
+     "(18 passed)", "-", "FIXED (runner, after the build; no application bytes)", "v1.6.2 freeze (Q1 start)", "none"),
+    ("FREEZE162-05", "FREEZE_FINDING", "P4 (test harness in the Q1 environment; no product impact)",
+     "tests/test_v162_kit_fq162.py runner fixture inside the runner's Q1 session",
+     "Q1 stage v162_kit: 26 PASS, 3 ERROR (stage REVIEW_REQUIRED): inside the runner session the runner's own modules "
+     "(f160_rules / f161_rules / f162_rules, pre-imported by the stage wrapper b3_collect.py from the runner root) shadow "
+     "the candidate source's tools/fq16x modules of the same names, so the fixture's mk_runner_f161 / mk_runner_f162 "
+     "resolve to the runner-root copies, which have no inherited/ folder (FileNotFoundError). The same 3 nodes PASS in "
+     "the suite of record. Not fixed in this candidate (a test change needs a re-freeze): proposed fix = the fixture "
+     "loads the source tools by path (importlib) for the next build",
+     "E:/sx_v162_work/ev/freeze/FREEZE162-05 (q1_v162_kit_execution.log, shadowing_probe.txt, sor_same_nodes.txt)", "-",
+     "OPEN (disclosed; owner / reviewer decision)", "v1.6.2 Q1 (runner session)", "REVIEW"),
+    ("FREEZE162-06", "FREEZE_FINDING", "P4 (records test; no product impact)", "tests/test_v162_records.py (owner steps)",
+     "test_REL162_release_notes_draft_pending_and_disclosures required the DRAFT owner-steps page with its @@ placeholders "
+     "(written for the pre-build state, 'filled after the build'). Successor edit in the records commit after the build "
+     "(not part of the frozen source): the DRAFT with its placeholders, or the FINAL page of the frozen candidate with no "
+     "placeholder left that names the build commit", "tests/test_v162_records.py; docs/v1.6.2/OWNER_ATTENDED_STEPS.md", "-",
+     "FIXED (records test successor rule)", "v1.6.2 freeze records", "none"),
     ("OBS162-01", "OBSERVATION", "P4 (theoretical exposure)", "analysis/longitudinal_preflight.py (AR(1) gap note)",
      "the pre-flight AR(1) gap note uses pd.to_numeric on the time column; the GUI time selector excludes date columns, "
      "so only an API call with a date column would compute an advisory note on ticks; no fitted-model effect",

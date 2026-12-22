@@ -1,8 +1,8 @@
 # StatExplore 1.6.2: release notes (DRAFT — private candidate, qualification pending)
 
-> Links are relative to `docs/v1.6.2/`. Draft written before the freeze. Every qualification field below is
-> **PENDING** until the frozen candidate exists and its evidence is bound; nothing here is reported as a pass without
-> evidence. Nothing of the v1.6.1 qualification (build `e23cff2`) is transferred to v1.6.2 (OWN-162-03).
+> Links are relative to `docs/v1.6.2/`. Identity and developer-side qualification results below are bound from the
+> frozen candidate (freeze 2026-12-22, `WS_FREEZE_NOTES.md`); every gate verdict stays **PENDING** review / the owner;
+> nothing here is reported as a pass without evidence. Nothing of the v1.6.1 qualification (build `e23cff2`) is transferred to v1.6.2 (OWN-162-03).
 
 **Status: private candidate, qualification pending.** A corrective release of the published v1.6.1 (build `e23cff2`)
 after an independent post-release audit; no new features (OWN-162-04). The application reports version **1.6.2**; its
@@ -16,15 +16,15 @@ explicit approval (OWN-162-01 / -02). The qualification is developer-side (opera
 | Field | Value |
 |---|---|
 | Version / candidate label | 1.6.2 / none |
-| Build commit | PENDING (the frozen candidate does not exist yet) |
-| Portable SHA-256 | PENDING |
-| Acceptance kit | `SX-ACC-1.6.2-1` (502 checks / 12 measurements = `SX-ACC-1.6.1-1` unchanged + case X162), SHA-256 PENDING |
-| ATA adapter / contract | 0.11.2 / ATA-CONTRACT-1.10.0 (unchanged); ATA kit SHA-256 PENDING; runtime rule CANDIDATE_INVENTORY_1.6.0 (unchanged) |
-| Qualification runner | FQ162 1.0.0-F162.0 (binding PENDING); performance protocol revision PERF162-REV-1 |
-| Permanent Fixtures | PF130 bound from this candidate's gate evidence (PENDING); cumulative history preserved |
+| Build commit | `dc386fb0` (full id in `_build.json`, the source ZIP comment and the Run register); `_build.json` 1.6.2 / candidate null / clean; src_digest `7903df6a…` (538 files) |
+| Portable SHA-256 | `b6af3ebfbab77a69d2ddcec6138aef6f89ddc8bc866e6895e6e383991a9afd4a` (`StatExplore.exe` `12197883318ce1a664ab902770af0fe6d834ce57ea9428b9ac77922e013fa783`); source ZIP `23a94134412e6d521c4b63360b531d99cd7943ae819fd47840df3e63562d80b7` |
+| Acceptance kit | `SX-ACC-1.6.2-1` (502 checks / 12 measurements = `SX-ACC-1.6.1-1` unchanged + case X162), SHA-256 `1a27a8b892b073db1fa268852bdc13c67fb9a6a3f75cc1cce20a8ce535ae9f08` |
+| ATA adapter / contract | 0.11.2 / ATA-CONTRACT-1.10.0 (unchanged); ATA kit SHA-256 `6ea68dd88ea4fcbf7dcecabeda0a811c97469fd441277f5fb1a5d4b2b175c4aa` (controller digest `828d924c…`); runtime rule CANDIDATE_INVENTORY_1.6.0 (unchanged) |
+| Qualification runner | FQ162 1.0.0-F162.0, bound and sealed at `E:\sx162fq` (perf.* open for the owner run), final manifest `RUNNER_SHA256SUMS_F162.txt` written after binding, PREFLIGHT CLEAN; performance protocol revision PERF162-REV-1 |
+| Permanent Fixtures | PF130 bound from this candidate's gate evidence (`tests/fixtures/v162/PF130_candidate/bound_v1.6.2-dc386fb`; timing / offline ABSENT until the owner runs); PF v0.19.0 / v0.19.1 unchanged (cumulative history); a PF v0.19.2 append build is an owner decision |
 | R packages | unchanged since v1.6.0 (worker.R and `r/packages.lock.json` byte-identical) |
 
-### 1.1 Assets (planned, private until the owner decides)
+### 1.1 Assets (staged privately in `E:\sx_v162_work\publish162\assets`; private until the owner decides)
 
 `StatExplore-1.6.2-portable.zip`, `statexplore-1.6.2-source.zip`, `StatExplore-1.6.2-Acceptance-Kit.zip`,
 `StatExplore-1.6.2-ATA-Pilot-Kit.zip`, `StatExplore-1.6.2-Qualification-Runner.zip`, `StatExplore-1.6.2-Evidence.zip`,
@@ -81,6 +81,12 @@ Every v1.6.1 limitation, refusal and disclosure stays in force unchanged
 - OBS162-01 (P4, theoretical exposure): the longitudinal pre-flight AR(1) gap note is not changed (§4).
 - FREEZE162-01 (P4, test hygiene): `tests/test_v161_pf0191.py` was added after the v1.6.1 build without a runner stage;
   the FQ162 runner assigns it one (INT-162-09).
+- Freeze findings (no product impact; [defect register](defect_register_v1.6.2.csv)): FREEZE162-02 (the PF v0.19.0
+  rebuild test read the later PF130 binding folder; test fixed, attempt 1 superseded), FREEZE162-03 (suite-of-record
+  root too long for the F162 assembly test; short root), FREEZE162-04 (runner input scan crashed on the BLOCKED PF130
+  placeholder; runner-only fix after the build, Q1 / Q2 re-run), FREEZE162-05 (open: in the Q1 session the runner's own
+  modules shadow the source tools in 3 runner-fixture tests, which pass in the suite of record), FREEZE162-06 (records
+  test successor rule for the final owner steps).
 - Display scaling, accessibility, installer, upgrade, rollback / uninstall and clean-machine qualification remain
   deferred to v1.8 (owner-approved), recorded separately from G4.
 
@@ -94,17 +100,17 @@ test node ids and kit X162. Mapping is not acceptance:
 OWN-162-01 … OWN-162-07 (owner instructions of 2026-12-19, as relayed) and the proposals INT-162-01 … INT-162-10
 (pending owner ratification); every v1.6.1 decision is carried with its status.
 
-## 7. Qualification (all PENDING; G4 PENDING_OWNER)
+## 7. Qualification (developer evidence bound; gate verdicts PENDING; G4 PENDING_OWNER)
 
 | Gate | Content | Status |
 |---|---|---|
-| G0 | identity of the frozen v1.6.2 candidate, ancestry incl. v1.6.1 `e23cff2` | PENDING |
-| G1 | science: AUD161-001 / W2L / G5-04 regression tests, kit X162 with red controls, auditor scripts, PF130 | PENDING |
-| G2 | acceptance kit `SX-ACC-1.6.2-1` on the real display (502 / 12) + ATA 0.11.2 + the attended real-Excel AUD161-001 step | PENDING |
-| G3 | suite of record (runner F162), mandatory stress checks (OWN-162-06) + traceability reconciliation | PENDING |
+| G0 | identity of the frozen v1.6.2 candidate, ancestry incl. v1.6.1 `e23cff2` | PENDING review — evidence: identity, inventories (8882 files / 159 packages = INVENTORY_PIN_160), provenance with ancestry, treediff vs v1.6.1 (5 expected files), selftest --full OK |
+| G1 | science: AUD161-001 / W2L / G5-04 regression tests, kit X162 with red controls, auditor scripts, PF130 | PENDING review — evidence: the v162 suites PASS in the suite of record, kit X162 7 / 7, PF130 bound |
+| G2 | acceptance kit `SX-ACC-1.6.2-1` on the real display (502 / 12) + ATA 0.11.2 + the attended real-Excel AUD161-001 step | PENDING review — evidence: kit 502 / 502 PASS, N1 9 / 9, 0 unexpected dialogs; ATA pilots 49 + 2 / 32 GUI, configured 463 + 15 subtests; the real-Excel step (§2.23) NOT_RUN (operator) |
+| G3 | suite of record (runner F162), mandatory stress checks (OWN-162-06) + traceability reconciliation | PENDING review — evidence: suite of record RECONCILED 9869 PASS / 0 FAIL / 265 declared skips; stress raw outcomes (`STRESS_REGRESSION`); trace: the 708 baseline routes unchanged, 3 new rows ALL_PASS ([reconciliation notes](qualification/RECONCILIATION_NOTES.md)) |
 | G4 | offline firewall test (positive control, scoped temporary rules, cleanup and restoration proof) and four-version matched performance (PERF162-REV-1), **run by the owner personally** | PENDING_OWNER (not DEFERRED; never PASS before the owner's runs) |
-| G5 | Q1 / Q2 on the same frozen build, the 26-row review register + fresh-context review | PENDING |
-| G6 | zero unresolved P0–P2, no unapproved P3, privacy gate, owner authorization | PENDING |
+| G5 | Q1 / Q2 on the same frozen build, the 26-row review register + fresh-context review | PENDING review — evidence: Q1 53 PASS_WITHIN_SCOPE + 19 REVIEW_REQUIRED, Q2 34 + 8, 0 FAIL / BLOCKED; [review register](qualification/StatExplore_v1.6.2_Qualification_Review.csv) answered (DEVELOPER_RESPONSE); Q2-POWER-ENV written equivalence; FREEZE162-05 open (Q1 v162_kit 3 ERROR, environment) |
+| G6 | zero unresolved P0–P2, no unapproved P3, privacy gate, owner authorization | PENDING — identifier / host gates on the staged assets and the history gate recorded in the Run register; owner authorization outstanding |
 
 Registers: [Gate register](Gate_Register_v1.6.2.csv), [Run register](Run_Register_v1.6.2.csv),
 [capability register](capability_register_v1.6.2.csv), [manual acceptance plan](manual_acceptance_v1.6.2.md),
