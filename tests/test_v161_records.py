@@ -42,7 +42,10 @@ def test_REL161_readme_private_candidate_section():
     assert readme.index("**New in 1.6.1**") < readme.index("**New in 1.6.0.**") < readme.index("**New in 1.5.1.**")
     assert "releases/tag/v1.6.0" in readme
     # private candidate (nothing published) until the owner authorizes; afterwards the README names the v1.6.1 release
-    assert ("private candidate" in readme) != ("releases/tag/v1.6.1" in readme)
+    if "**New in 1.6.2** (private candidate" in readme:   # v1.6.2 successor: the private candidate is 1.6.2, 1.6.1 published
+        assert "releases/tag/v1.6.1" in readme and "**Download (1.6.2):** not available yet" in readme
+    else:
+        assert ("private candidate" in readme) != ("releases/tag/v1.6.1" in readme)
     assert not re.search(r"1\.6\.1 (?:stable )?(?:is|has been) published", readme, re.I)
     for i in AUD + ("SX-ACC-1.6.1-1", "d03.reshape.invalid_spec"):
         assert i in readme, i
