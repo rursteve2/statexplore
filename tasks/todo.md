@@ -1367,3 +1367,11 @@ Input: `E:\Downloads\StatExplore_v1.6.2_Consolidated_Correction_Handoff.zip` (SH
       trace, PF130 rebind, stress, privacy gates, assets + SHA256SUMS
 - [ ] Fresh-context review (G5); re-freeze if bytes change
 - [ ] Private delivery (GitHub DRAFT at most); owner-attended G4 offline + perf stay PENDING_OWNER
+
+### v1.6.2 review (private candidate)
+
+- [x] AUD161-001 root cause fixed (dates typed before numeric coercion; refusal with Date / time pointer); W2L-01..05 and G5-04 fixed; DEV162-01 (aware dates, naive origin) fixed.
+- [x] Red/green: test_v162_aud161 16 fail on v1.6.1 → 18 pass; auditor probes 6 DIFFERENCE → 0; kit X162 5/7 fail on v1.6.1 → 7/7.
+- [x] Frozen build dc386fb: SoR 9869 PASS / 0 FAIL, kit 502/502 real display, Q1 0 FAIL/BLOCKED, Q2 0 FAIL/BLOCKED, stress, privacy/host/history gates PASS.
+- [ ] Owner: G4 offline + performance, attended real-Excel step §2.23, ratify INT-162-01..10 and FREEZE162-02..06, decide FREEZE162-05 (accept or re-freeze), Q2-POWER-ENV equivalence, PF v0.19.2.
+- Not published, not tagged; no v1.7 work.
