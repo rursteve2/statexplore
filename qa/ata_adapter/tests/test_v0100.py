@@ -60,7 +60,7 @@ class Pure0100(unittest.TestCase):
         # adapter 0.10.1 (v1.5.1, test_v0101) moved 0.10.0 to --legacy: its candidate rule (1.5.0) and contract (1.9.0) are
         # kept; the current versions are pinned in test_v0101
         self.assertEqual((x19.VERSION, review.LEGACY['0.10.0']['contract']), ('ATA-CONTRACT-1.9.0',) * 2)   # current: test_v0110
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.10.1', '0.11.0')},   # 0.10.1 / 0.11.0 / 0.11.1: test_v0101 / test_v0110 / test_v0111
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.10.1', '0.11.0', '0.11.1')},   # 0.10.1 / 0.11.0 / 0.11.1 / 0.11.2: test_v0101 / test_v0110 / test_v0111 / test_v0112
                          {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                           '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0',
                           '0.10.0': '1.5.0'})
