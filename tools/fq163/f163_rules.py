@@ -88,7 +88,7 @@ V162_REFERENCE = {
 
 # ---------------------------------------------------------------------------------------------- source-suite stages
 WS163 = ('aud162', 'time', 'kit', 'records')        # time: tests/test_v163_time_audit.py (time-handling audit, OWN 11)
-PENDING_WS163 = ('time', 'records')                 # written in parallel: may be empty until merged; () before the build commit
+PENDING_WS163 = ()                                 # written in parallel: may be empty until merged; () before the build commit
 V163_STAGES = [f'v163_{w}' for w in WS163] + ['v163_other']
 SOURCE_STAGES = list(F162.SOURCE_STAGES) + V163_STAGES
 

@@ -207,7 +207,8 @@ FINDINGS = [   # v1.6.3 rows: id, kind, severity, area, summary, evidence, decis
      "(carried below unchanged)", PENDING),
 ]
 RV = "E:/sx_v163_work/review1/REVIEW1.md"
-RV_FIX = "integrator correction on dev/v163 (commit recorded when merged; regression test with the correction)"
+RV_FIX = ("integrator correction commit 88029a93 on dev/v163; tests/test_v163_aud162.py::test_REV1_*, the REV1 preload checks "
+          "in tests/test_v162_kit_fq162.py / test_v163_kit_fq163.py; forced Q1-style run E:/sx_v163_work/ev/forced_all_after.json")
 for _rid, _sev, _area, _summary, _status in [
     ("REV1-P3-1", "P3 (independent review; test harness, no product impact)",
      "tests/test_v16x_kit_fq16x.py module-level / function-level runner imports",

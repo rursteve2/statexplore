@@ -114,7 +114,7 @@ numpy (PyInstaller warn), disk, Excel (warn), every firewall profile enabled, no
 `Status.cmd`, `Collect_Evidence.cmd`, `tools\sx_owner_f163.py` (verify / stage: extraction under `work\`, runner into the
 runner root + its `bind_f163.py preflight` must be CLEAN, specs with the owner's absolute paths / status / collect: one
 evidence ZIP with its own SHA256SUMS), `SHA256SUMS.txt`. The builder refuses a bundle whose loose text files contain a
-developer path (`X:\sx_`, `X:\Users\`, `%USERPROFILE%\Desktop`, `/mnt/x/`).
+developer path (`X:\sx_`, a drive-letter Users path, `%USERPROFILE%\Desktop`, `/mnt/x/`).
 
 Tests (synthetic): build; every bundle file (ZIPs as bytes) grepped for `E:\sx_`, `C:\Users`, `/mnt/e/` and the spec's
 own folder: none; bundle moved to a different short root -> PowerShell preflight READY there (35 / 35 verified) and the
