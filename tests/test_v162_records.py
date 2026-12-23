@@ -31,10 +31,11 @@ def _rows(name, d=D):
 def test_REL162_version_and_stable_label():
     import statexplore
 
-    assert statexplore.__version__ == "1.6.2" and statexplore.__candidate__ is None
-    assert 'version = "1.6.2"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    v = statexplore.__version__        # v1.6.3 successor rule: 1.6.3 (pinned exactly by the v1.6.3 records tests)
+    assert v in ("1.6.2", "1.6.3") and statexplore.__candidate__ is None
+    assert f'version = "{v}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     iss = (ROOT / "packaging" / "statexplore.iss").read_text(encoding="utf-8")
-    assert "AppVersion=1.6.2\n" in iss and "OutputBaseFilename=StatExplore-1.6.2-Setup" in iss
+    assert f"AppVersion={v}\n" in iss and f"OutputBaseFilename=StatExplore-{v}-Setup" in iss
 
 
 def test_REL162_readme_private_candidate_section():

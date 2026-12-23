@@ -25,7 +25,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16", "X161", "X162")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16 ...) / SX-ACC-1.6.1-1 (X161) / SX-ACC-1.6.2-1 (X162) successor cases
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16", "X161", "X162", "X163")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16 ...) / SX-ACC-1.6.1-1 (X161) / SX-ACC-1.6.2-1 (X162) / SX-ACC-1.6.3-1 (X163) successor cases
 F = ROOT / "docs" / "v1.4.0"
 B3 = ROOT / "docs" / "v1.4.0-beta.3"
 REGISTERS = ("defect_register_v1.4.0.csv", "capability_register_v1.4.0.csv", "requirements_traceability_v1.4.0.csv")
@@ -410,7 +410,7 @@ def test_f140_docs_readme_and_notes_state_the_private_candidate_honestly():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     notes = (F / "RELEASE_NOTES_v1.4.0.md").read_text(encoding="utf-8")
     # v1.5.0 (INT-150-13): the stable successor's README names 1.5.0 and keeps the 1.4.0 entry below
-    assert any(f"**Current version: {v}**" in readme for v in ("1.4.0", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2"))   # v1.5.1: INT-151-12; v1.6.0; v1.6.1
+    assert any(f"**Current version: {v}**" in readme for v in ("1.4.0", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.6.3"))   # v1.5.1: INT-151-12; v1.6.0; v1.6.1; v1.6.3
     for stale in ("private stable candidate", "1.3.6 remains the latest", "not published yet", "candidate beta.3) is"):
         assert stale not in readme, stale
     assert "New in 1.4.0 final corrections" in readme and "docs/v1.4.0/RELEASE_NOTES_v1.4.0.md" in readme

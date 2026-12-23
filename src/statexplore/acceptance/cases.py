@@ -1418,3 +1418,7 @@ CASES.extend(_V161)
 from .cases_v162 import CASES as _V162  # noqa: E402  (v1.6.2: X162 AUD161-001 / wide-to-long coding / G5-04, SX-ACC-1.6.2-1)
 
 CASES.extend(_V162)
+
+from .cases_v163 import CASES as _V163  # noqa: E402  (v1.6.3: X163 AUD162-001 / AUD162-002 / INT-162-10, SX-ACC-1.6.3-1)
+
+CASES.extend(_V163)

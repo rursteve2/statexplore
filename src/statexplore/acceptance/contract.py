@@ -125,7 +125,16 @@ brute-force oracle grid over dates (four storage resolutions, filtered, all miss
 time-zone aware dates, durations, numbers, object dates, periods); the wide -> long declared coding binding (the five
 audit probes refused with the required ids, valid controls); the G5-04 decimal spacing tolerance with an irregular
 control; the inspector on the real Mixed & Longitudinal Models page with the imported workbook
-(502 checks, 12 measurements).
+(502 checks, 12 measurements). v1.6.3 (SX-ACC-1.6.3-1) is the contract of the v1.6.3 corrective candidate: every case,
+check id, measurement, threshold and pin of SX-ACC-1.6.2-1 unchanged (502 checks, 12 measurements; fixture set, case
+fixture lists, manual fixtures and shipped-content pins TEACHING_LIBRARY_MANIFEST / SIM_REPLAY_SHA256 identical) + one
+corrective case X163 (module cases_v163, 7 checks, no measurement, no fixture, no R): the AUD162-001 correction (Excel
+text "now" / "today" under Date / time coding refused with d03.reshape.invalid_spec, identical on repeated runs, data
+unchanged; clock-dependent and partial origins refused, fixed origins deterministic; the fixed-text duplicate and the
+AUD161-001 blank Excel date controls); the AUD162-002 correction (wide -> long with a declared Date / time coding refuses
+numeric and mixed schedules typed, with no result; an ISO schedule replays identically under the recorded coding,
+uncoded labels and numeric offsets unchanged); INT-162-10 (no storage-tick spacing in the AR(1) note for a date time
+column, numeric control unchanged) (509 checks, 12 measurements).
 
 - `PINNED_FIXTURES`: the release pin of the official fixture set (names and SHA-256). It is part of this package, so
   the digests cannot be replaced together with the fixtures they protect.
@@ -145,7 +154,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-CONTRACT_VERSION = "SX-ACC-1.6.2-1"     # v1.6.2: SX-ACC-1.6.1-1 unchanged (495) + X162 (7); v1.6.1: SX-ACC-1.6.0-1 unchanged (483) + X161 (12); v1.6.0: SX-ACC-1.5.1-1 unchanged (408, fixture set 50 / 52D -> 50S / 52S, OWN-160-14) + V16 (31); v1.5.1: SX-ACC-1.5.0-1 unchanged (396) + X151 (12); v1.5.0: SX-ACC-1.4.0-1 (345) + C15 / P15 / R15 / T15 / M15 / G15 / N1 (51)
+CONTRACT_VERSION = "SX-ACC-1.6.3-1"     # v1.6.3: SX-ACC-1.6.2-1 unchanged (502) + X163 (7); v1.6.2: SX-ACC-1.6.1-1 unchanged (495) + X162 (7); v1.6.1: SX-ACC-1.6.0-1 unchanged (483) + X161 (12); v1.6.0: SX-ACC-1.5.1-1 unchanged (408, fixture set 50 / 52D -> 50S / 52S, OWN-160-14) + V16 (31); v1.5.1: SX-ACC-1.5.0-1 unchanged (396) + X151 (12); v1.5.0: SX-ACC-1.4.0-1 (345) + C15 / P15 / R15 / T15 / M15 / G15 / N1 (51)
 FIXTURE_SET = "StatExplore acceptance fixtures 2026-12-15 (10 files; the v1.3.6 set with 50 / 52D replaced by the sanitized 50S / 52S, OWN-160-14)"
 
 PINNED_FIXTURES: dict[str, str] = {
@@ -381,6 +390,10 @@ INVENTORY: dict[str, list[str]] = {
     "X162": ["X162.date.excel_blank_refused", "X162.date.positive_control", "X162.date.oracle_grid",
              "X162.date.type_safety", "X162.reshape.declared_coding", "X162.inspect.decimal_spacing",
              "X162.gui.inspector_dates"],
+    # ---- SX-ACC-1.6.3-1 (cases_v163): AUD162-001 / AUD162-002 / INT-162-10 on the frozen build ----
+    "X163": ["X163.date.relative_text_refused", "X163.date.origin_fixed", "X163.date.fixed_duplicate_control",
+             "X163.date.excel_blank_control", "X163.reshape.numeric_schedule_refused", "X163.reshape.iso_replay",
+             "X163.preflight.ar1_date_note"],
 }
 # SX-ACC-1.6.0-1: cases reserved for workstreams not merged when the contract was written. NOT part of INVENTORY / CASE_ORDER
 # (a reserved case can never be required or pass); a later contract revision adds the case module, its data and its ids.
@@ -393,7 +406,7 @@ MEASUREMENTS: dict[str, list[str]] = {
 }
 CASE_ORDER = ["D", "I", "55", "56", "57", "58", "59", "60", "61", "A3", "A5", "A6", "A7", "B1", "B2", "B3", "F1",
               "C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16", "X161",
-              "X162"]
+              "X162", "X163"]
 # SX-ACC-1.5.0-1: cases that only a REAL Windows display can satisfy (offscreen: every check BLOCKED, never a PASS)
 REAL_DISPLAY_CASES = ["N1"]
 # SX-ACC-1.5.0-1 pins of shipped content (re-derived from the source tree by tests/test_v150_kit.py); SX-ACC-1.5.1-1:
@@ -442,6 +455,7 @@ CASE_FIXTURES: dict[str, list[str]] = {
     "W16": [],                                 # PF105-PF125 extracts embedded in v160_gui_data + v160_data; MI data generated (g15)
     "X161": [],                                # synthetic data built in the case (audit examples, oracle grid)
     "X162": [],                                # synthetic data built in the case (audit workbook written with openpyxl, oracle grid)
+    "X163": [],                                # synthetic data built in the case (review workbooks written with openpyxl)
 }
 
 

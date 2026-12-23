@@ -746,9 +746,9 @@ def test_aud136_03_inventory_is_static_unique_and_matches_case_source():
 
     ids = [k for c in contract.CASE_ORDER for k in contract.INVENTORY[c]]
     v15 = {"C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151"}   # v1.5.0: SX-ACC-1.5.0-1 = SX-ACC-1.4.0-1 + 51 new checks; v1.5.1: + X151 (12)
-    v16 = {"V16", "G16", "I16", "A16", "W16", "X161", "X162"}        # v1.6.0 successor rule: SX-ACC-1.6.0-1 adds 75 checks; v1.6.1: SX-ACC-1.6.1-1 + X161 (12); v1.6.2: SX-ACC-1.6.2-1 + X162 (7)
+    v16 = {"V16", "G16", "I16", "A16", "W16", "X161", "X162", "X163"}   # v1.6.0 successor rule: SX-ACC-1.6.0-1 adds 75 checks; v1.6.1: SX-ACC-1.6.1-1 + X161 (12); v1.6.2: SX-ACC-1.6.2-1 + X162 (7); v1.6.3: SX-ACC-1.6.3-1 + X163 (7)
     assert len(ids) == len(set(ids)) == 345 + 51 + 12 + sum(len(contract.INVENTORY[c]) for c in v16 if c in contract.INVENTORY)
-    assert len(ids) in (345 + 51 + 12, 345 + 51 + 12 + 75, 345 + 51 + 12 + 75 + 12, 345 + 51 + 12 + 75 + 12 + 7)   # v1.5.1: + the 12 checks of X151; v1.6.0: + 75; v1.6.1: + 12 (X161); v1.6.2: + 7 (X162)
+    assert len(ids) in (345 + 51 + 12, 345 + 51 + 12 + 75, 345 + 51 + 12 + 75 + 12, 345 + 51 + 12 + 75 + 12 + 7, 345 + 51 + 12 + 75 + 12 + 7 + 7)   # v1.5.1: + the 12 checks of X151; v1.6.0: + 75; v1.6.1: + 12 (X161); v1.6.2: + 7 (X162); v1.6.3: + 7 (X163)
     v15 = v15 | v16
     assert sum(len(contract.INVENTORY[c]) for c in contract.CASE_ORDER if c not in v15) == 345   # 170 + three AUD140A1-01 checks in case I (alpha.2) + 12 in A3 (alpha.3)
     #                                                  + 24 in A5 (alpha.5) + 23 in A6 (alpha.6) + 23 in A7 (alpha.7)

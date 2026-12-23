@@ -8,7 +8,7 @@ red / green record in the application's suite. R / runtime tests skip without th
 """
 from __future__ import annotations
 
-V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16", "X161", "X162")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) / SX-ACC-1.6.1-1 (X161) / SX-ACC-1.6.2-1 (X162) successor cases (v1.5.0 kit): not part of this contract
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16", "X161", "X162", "X163")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) / SX-ACC-1.6.1-1 (X161) / SX-ACC-1.6.2-1 (X162) / SX-ACC-1.6.3-1 (X163) successor cases (v1.5.0 kit): not part of this contract
 
 import hashlib
 import importlib.util
@@ -92,7 +92,8 @@ def test_ext_a5_07_new_contract_identity_and_versions():
     # v1.5.1: adapter 0.10.1 keeps ATA-CONTRACT-1.9.0, candidate 1.5.1 (qa/ata_adapter/tests/test_v0101.py)
     # v1.6.1: adapter 0.11.1 keeps ATA-CONTRACT-1.10.0, candidate 1.6.1 (qa/ata_adapter/tests/test_v0111.py)
     # v1.6.2: adapter 0.11.2 keeps ATA-CONTRACT-1.10.0, candidate 1.6.2 (qa/ata_adapter/tests/test_v0112.py)
-    assert (A.ADAPTER_VERSION, x16.VERSION, x15.VERSION) == ("0.11.2", "ATA-CONTRACT-1.6.0", "ATA-CONTRACT-1.5.0")
+    # v1.6.3: adapter 0.11.3 keeps ATA-CONTRACT-1.10.0, candidate 1.6.3 (qa/ata_adapter/tests/test_v0113.py)
+    assert (A.ADAPTER_VERSION, x16.VERSION, x15.VERSION) == ("0.11.3", "ATA-CONTRACT-1.6.0", "ATA-CONTRACT-1.5.0")
     assert A.CANDIDATE_RULE["0.5.0"] == "1.4.0-alpha.5" and A.CANDIDATE_RULE["0.6.0"] == "1.4.0-alpha.6"
     assert A.IDS[:30] == A.IDS_15 and A.IDS[30:33] == x16.IDS and A.IDS_16 == A.IDS[:33]
     assert review.LEGACY["0.5.0"]["contract"] == x15.VERSION     # 0.5.0 archives replay under their own rules
@@ -131,7 +132,7 @@ def test_acceptance_kit_a6_identity_with_unchanged_inventory():
     # v1.4.0 final: SX-ACC-1.4.0-1 = b3-1 unchanged + case F1 (tests/test_f140_kit.py); F1 is left out as well
     assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0a6-1", "SX-ACC-1.4.0a7-1", "SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1",
                                          "SX-ACC-1.4.0b3-1",
-                                         "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1", "SX-ACC-1.6.0-1", "SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1")
+                                         "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1", "SX-ACC-1.6.0-1", "SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1", "SX-ACC-1.6.3-1")
     a6 = {k: v for k, v in contract.INVENTORY.items() if k not in ("A7", "B1", "B2", "B3", "F1") + V15}
     assert sum(len(v) for v in a6.values()) == 232 and len(contract.INVENTORY["A6"]) == 23
     # every case, check id, measurement and pin of SX-ACC-1.4.0a5-1 unchanged (digest of the a5-1 tables without A6 / A7)
