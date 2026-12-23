@@ -1,0 +1,269 @@
+{
+ "id": "PERF163-REV-1",
+ "date": "2026-12-22",
+ "decision": "OWN-160-20 / OWN-160-21 (PERF-REV-1 / PERF-REV-2), re-confirmed for the v1.6.x correctives by OWN-161-02; matched timing postponed to v1.6.3 by owner decision 5 (v1.6.3 record, comparison design and thresholds retained) and INT-162-08 approved for design only (decision 8): v1.4.0 / v1.5.0 / v1.5.1 stay the required baselines; v1.6.3 PROPOSED as the candidate (replacing v1.6.2), PENDING OWNER CONFIRMATION before any run; the optional historical block stays v1.6.1 as originally specified (separate file), its use PENDING OWNER CONFIRMATION; switching any optional baseline requires owner confirmation and is not proposed here",
+ "basis": {
+  "PERF-REV-1": {
+   "file": "tools/perf_protocol_v160_rev1.json",
+   "sha256": "c91ce15344519855b4a5560f0de4ae4a1c638085a06f8cfece0b8f14b6039179"
+  },
+  "PERF-REV-2": {
+   "file": "tools/perf_protocol_v160_rev2.json",
+   "sha256": "40b32fcbd9f4e75cbff4bc64a938032cfe10f4cf79a307fe394fd4617a671b59"
+  },
+  "protocol": "docs/v1.6.0/binding/PERF_OFFLINE_PROTOCOL.md Part A (A1-A7) and its revisions 1 / 2",
+  "PERF161-REV-1": {
+   "file": "tools/perf_protocol_v161_rev1.json",
+   "sha256": "7d66e310438a9755e7694245b7810f9803191e28d8df539554579c59d6c9b1b2"
+  },
+  "PERF162-REV-1": {
+   "file": "tools/perf_protocol_v162_rev1.json",
+   "sha256": "7f66f0efcdaaa47e55bfb8af1975313fd45bf8b4b888c926ba95d9048f33d520"
+  }
+ },
+ "change_from_basis": "PERF162-REV-1 one version further (it was never run: decision 5): the v1.6.3 corrective candidate (label v163) takes the place of v1.6.2 (v162) in the four-version matched comparison and in the new-workload calibration / timing; every workload, fixture, tier, warm-up / repetition count, block size, seed, attempt cap, LOADED rule, flag threshold, ceiling, 2.5 h new-workload session cap and decision rule is unchanged (harness SX-BENCH-FROZEN 1.1.0 tools/sx_bench_frozen.py, driver tools/perf_newwl_v160.py, launchers perf_block.bat / perf_new_block.bat: byte-identical to the v1.6.1 build e23cff2 and the v1.6.2 build dc386fb, checked by tests/test_v163_kit_fq163.py). Artifact identities are recorded by file name and SHA-256 only (no developer staging path), so this file travels unchanged in the owner bundle (tools/fq163/mk_owner_bundle_f163.py); the optional historical block is unchanged in substance (v1.6.1, now against v1.6.3) and documented separately in tools/perf_protocol_v163_rev1_opt_v161.json.",
+ "committed_before_any_candidate_measurement": true,
+ "matched": {
+  "artifacts": [
+   "v140",
+   "v150",
+   "v151",
+   "v163"
+  ],
+  "candidate": "v163",
+  "primary": "v151",
+  "warmup": 2,
+  "reps": 20,
+  "reps_per_block": 7,
+  "planned_blocks": 3,
+  "seed": 20261214,
+  "max_attempts": 30
+ },
+ "baselines_verified": {
+  "verified": "2026-12-22 (re-verified for PERF163-REV-1; first verified 2026-12-17 for PERF161-REV-1, again 2026-12-21 for PERF162-REV-1): SHA-256 of the developer-staged bytes against the official sums named per artifact, all MATCH, sums files unchanged; the owner bundle preflight re-verifies every copied file and the harness re-verifies the zip SHA-256 and every extracted file at init and at the start of every block",
+  "v140": {
+   "portable_zip": "StatExplore-1.4.0-portable.zip",
+   "portable_zip_sha256": "1d997e3ead6de2cf15abac692f68740e858b806912b4c5da93de550e04e43766",
+   "kit_zip": "StatExplore-1.4.0-Acceptance-Kit.zip",
+   "kit_zip_sha256": "6d118e1a2ea1f9fe914450b53cb30f8dea3669866e57108025b79e9e328bbaad",
+   "official_sums": [
+    "v1.4.0/SHA256SUMS.txt (91b1e73a93238f16afe8a99a4e0d74dc5e19ed9b28df42b9d6a4cb995b594fd6; v1.4.0 release SHA256SUMS)",
+    "Baseline_Assets.csv (3a8cf3b602637751eee1704163a71eb0f4f73917d5591f5d5a40fa798198a374; portable only)"
+   ]
+  },
+  "v150": {
+   "portable_zip": "StatExplore-1.5.0-portable.zip",
+   "portable_zip_sha256": "3066a0692bee77067ae8ff0476993a8812543c0917a7c454bed4665962288458",
+   "kit_zip": "StatExplore-1.5.0-Acceptance-Kit.zip",
+   "kit_zip_sha256": "786fbb7f80ee0796c1c6ed3444916ffc580856a2014bcbd78fa9400baa6050fb",
+   "official_sums": [
+    "v1.5.0/SHA256SUMS.txt (2302c16c4010acbaa4ee733a813aedbd5777d2228828d7428a4efed13694fc4f; v1.5.0 release SHA256SUMS)",
+    "Baseline_Assets.csv (portable only)"
+   ]
+  },
+  "v151": {
+   "portable_zip": "StatExplore-1.5.1-portable.zip",
+   "portable_zip_sha256": "589c0f8cb8c8cb74c8a3abf753acd2e8a57a699066643cff9bc1c2b723881b0f",
+   "kit_zip": "StatExplore-1.5.1-Acceptance-Kit.zip",
+   "kit_zip_sha256": "4e284caccc92f2c49210e48c59a0f1bf3426225f28d9bffc9b2257fd456c20e6",
+   "official_sums": [
+    "v1.5.1/SHA256SUMS.txt (15fc394796cfee6111abb3683056c016b6d28f15342cf25a9e798fe4e2e50356; v1.5.1 release SHA256SUMS)",
+    "Baseline_Assets.csv (portable + kit)"
+   ]
+  }
+ },
+ "candidate_artifact": {
+  "label": "v163",
+  "portable_zip": "StatExplore-1.6.3-portable.zip (@@BUILD: the frozen v1.6.3 portable)",
+  "portable_zip_sha256": "@@BUILD: candidate_SHA256SUMS.txt of the frozen v1.6.3 build",
+  "kit_zip": "StatExplore-1.6.3-Acceptance-Kit.zip (@@BUILD)",
+  "kit_zip_sha256": "@@BUILD"
+ },
+ "new_workloads": {
+  "unchanged_from": "PERF-REV-2",
+  "timed": {
+   "ids": [
+    "LM-W02",
+    "MI-W11",
+    "ME-W01",
+    "PW-W01"
+   ],
+   "calibration": {
+    "warmup": 2,
+    "reps": 5
+   },
+   "timing": {
+    "warmup": 2,
+    "reps": 5
+   },
+   "sessions": [
+    "calibration A",
+    "timing A"
+   ],
+   "artifact": "the frozen v1.6.3 candidate (tier B)"
+  },
+  "smoke_only": {
+   "ids": [
+    "SC-W01",
+    "SC-W02",
+    "RE-W01",
+    "RE-W02",
+    "AG-W01",
+    "FA-W01",
+    "FA-W02",
+    "LM-W01",
+    "LM-W03",
+    "ED-W01",
+    "AM-W01",
+    "MI-W01",
+    "MI-W02",
+    "MI-W03",
+    "MI-W04",
+    "MI-W05",
+    "MI-W06",
+    "MI-W07",
+    "MI-W08",
+    "MI-W09",
+    "MI-W10",
+    "TE-W01",
+    "TE-W02",
+    "TE-W03"
+   ],
+   "mode": "session --mode smoke --full-params",
+   "claim": "functional completion only; no timing, budget or performance claim"
+  },
+  "driver_note": "perf_newwl_v160.py keeps its pinned A7 revision file perf_protocol_v160_rev1.json and its internal tier-B host label 'v160' (host folder host_v160); the measured artifact is identified by the StatExplore.exe SHA-256 in every record, which must equal the v1.6.3 candidate's",
+  "aud160_impact_v161": "the v1.6.1 inspector change (AUD160-001 / -002) is reached only by SC-W02 (smoke only: no timing claim). The matched harness workloads (tiers E / K / B) do not call the inspector. Developer source measurement 2026-12-17 (best of 3, same host, not evidence): inspect() 200k clean rows 1 value 2.422 s (v1.6.0 source) -> 2.858 s (v1.6.1 source), 2 values nested 2.563 -> 3.159 s, SC-W02 full-size inspect (100k persons x 10 waves) 7.368 -> 8.832 s; same absent_cells (0).",
+  "aud161_impact": "the v1.6.2 changes (AUD161-001 date refusal under numeric / occasion-index time coding, wide-to-long declared coding validation, G5-04 shared occasion-spacing tolerance) are input checks in the longitudinal inspector / reshape routes; as for v1.6.1 only SC-W02 (smoke only: no timing claim) reaches the inspector, and no matched harness workload (tiers E / K / B) calls it. No developer re-measure is claimed here.",
+  "aud162_impact": "the v1.6.3 changes (AUD162-001 refusal of clock-dependent date text / origins under date coding, AUD162-002 wide-to-long scalar-type and stored-column checks, INT-162-10 AR(1) spacing note) are input checks in the date-coded time / reshape / longitudinal preflight routes; no matched harness workload (tiers E / K / B) uses date-coded time, and only SC-W02 (smoke only: no timing claim) reaches the inspector. No developer re-measure is claimed here."
+ },
+ "optional_historical_block": {
+  "status": "OPTIONAL (owner's choice, PENDING OWNER CONFIRMATION); a SEPARATE session with its own revision file tools/perf_protocol_v163_rev1_opt_v161.json; never part of the G4 gate, never combined with the four-version session, no pass or flag transferred across builds",
+  "file": "tools/perf_protocol_v163_rev1_opt_v161.json",
+  "baseline": "v1.6.1, as originally specified (PERF162-REV-1 optional block); unchanged",
+  "artifacts": {
+   "v161": {
+    "portable_zip": "StatExplore-1.6.1-portable.zip",
+    "portable_zip_sha256": "6a86f9a05f3ab59912f741eb78b85fbd4aedbc52682c73d50dd4d17f5c9b0b42",
+    "kit_zip": "StatExplore-1.6.1-Acceptance-Kit.zip",
+    "kit_zip_sha256": "48b6e43ad3f3e78f9c3c1b812c24e29f5665a0e49311b2ee055bd8db81289edb",
+    "official_sums": [
+     "SHA256SUMS.txt (ab0cd4b39ceddc1c13a654ad6a2d8fff6a7ff3ab691a6cd8867a73c88a93c03f; the v1.6.1 release bundle SHA256SUMS; bytes verified 2026-12-21, MATCH)"
+    ]
+   }
+  },
+  "switch_rule": "switching the optional baseline (for example to v1.6.2) requires explicit owner confirmation before any session is initialised; not proposed here (owner decision 8, INT-162-08)"
+ },
+ "pending_owner_confirmations": [
+  {
+   "id": "PERF163-C1",
+   "item": "v1.6.3 (label v163) as the candidate of the four-version matched comparison, replacing v1.6.2",
+   "status": "PROPOSED - PENDING OWNER CONFIRMATION"
+  },
+  {
+   "id": "PERF163-C2",
+   "item": "whether to run the optional historical v1.6.1 block (v1.6.1 vs v1.6.3, separate session); the optional baseline stays v1.6.1 unless the owner confirms a switch",
+   "status": "PENDING OWNER CONFIRMATION"
+  }
+ ],
+ "session_plan": {
+  "B0": "init (owner computer, owner bundle Session_Init step, no timing): session <bundle>\\work\\G4_v163, 4 artifacts, --reps-per-block 7, --protocol-revision perf_protocol_v163_rev1.json; the harness prints the authoritative block estimate for that computer",
+  "B1-B3": "matched four-version blocks, ~2.3 h each (7 / 7 / 6 repetitions + 8 warm-ups), one idle window each; B4 (~50 min) only after a LOADED / killed repetition",
+  "B4-B5": "new-only workloads LM-W02, MI-W11, ME-W01, PW-W01: calibration A (~1.9 h) then timing A (~1.9 h, budgets from calibration A)",
+  "O1-O2": "OPTIONAL v1.6.1 vs v1.6.3 matched session (2 artifacts, 10 repetitions per block, ~1.5 h each), only after PERF163-C2",
+  "total": "see attended_timing_v163"
+ },
+ "attended_timing_v163": {
+  "basis": "re-estimate from the v1.6.2 B0 harness estimate (dc386fb, 2026-12-22: 3 matched blocks of ~138 min, session ~6.6 h) and the PERF-REV-2 new-workload estimate (calibration A / timing A ~1.9 h each); no v1.6.x owner run exists yet (G4 PENDING_OWNER since v1.6.0), so no measured duration is available. v1.6.3 adds no matched workload and changes no code path a timed workload uses (aud162_impact), so the per-workload estimates carry over unchanged; the owner computer may be faster or slower: B0 prints the harness estimate for it and the first block's duration rescales the rest",
+  "windows": [
+   {
+    "window": "W1",
+    "steps": "bundle copy + Preflight + Stage (hash and extract the portables, kits and runner)",
+    "estimate_h": [
+     0.3,
+     0.7
+    ],
+    "attended": "start, then unattended"
+   },
+   {
+    "window": "W1",
+    "steps": "Session_Init (B0, no timing)",
+    "estimate_h": [
+     0.1,
+     0.2
+    ],
+    "attended": "yes"
+   },
+   {
+    "window": "W1",
+    "steps": "offline A1 rehearsal (official v1.6.2) + A2 candidate round, one UAC prompt each",
+    "estimate_h": [
+     0.4,
+     2.0
+    ],
+    "attended": "yes (20 s GUI smoke observed)"
+   },
+   {
+    "window": "W1",
+    "steps": "real-Excel checks (records checklist)",
+    "estimate_h": [
+     0.3,
+     0.6
+    ],
+    "attended": "yes (hands-on)"
+   },
+   {
+    "window": "W2-W4",
+    "steps": "B1-B3 matched blocks",
+    "estimate_h": [
+     6.6,
+     6.9
+    ],
+    "attended": "idle PC; check the first loaded= line"
+   },
+   {
+    "window": "W5",
+    "steps": "B4 calibration A",
+    "estimate_h": [
+     1.9,
+     1.9
+    ],
+    "attended": "idle PC"
+   },
+   {
+    "window": "W6",
+    "steps": "B5 timing A",
+    "estimate_h": [
+     1.9,
+     1.9
+    ],
+    "attended": "idle PC"
+   },
+   {
+    "window": "any",
+    "steps": "evidence collection",
+    "estimate_h": [
+     0.1,
+     0.2
+    ],
+    "attended": "yes"
+   }
+  ],
+  "required_total_h": [
+   11.6,
+   14.4
+  ],
+  "required_windows": 6,
+  "optional": {
+   "steps": "O1-O2 optional v1.6.1 block (only after PERF163-C2)",
+   "estimate_h": [
+    3.0,
+    3.0
+   ],
+   "windows": 2
+  },
+  "conditional": "B4 extra matched block (~50 min) only after a LOADED / killed repetition; a re-run block is a new attended window",
+  "compared_with_v162_guide": "the v1.6.2 guide stated ~10.5 h for timing alone (B1-B5); v1.6.3 adds the owner-side setup, B0 and the offline / Excel steps that the developer or the guide did not count, which gives 11.6-14.4 h in 6 windows"
+ },
+ "gate_rule": "G4 performance stays PENDING_OWNER until the owner's runs of B1-B5 exist and compare-session is reviewed; a flag needs a root cause and an owner disposition, thresholds never change"
+}
