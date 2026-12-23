@@ -82,7 +82,13 @@ kept in `private\evidence_private_supplement.zip` (`ea1474a8…`): the synthetic
 `developer/fq/owner_bundle_1.log` and the blocked Q1 package `SX_F163_Q1_20261223_131144_7645feb2.zip` whose own SHA256SUMS
 no longer verifies (FREEZE163-03 orphan). A first staging pass refused on exactly these two members (kept as
 `freeze\superseded_stage1_publish163`). Identifier gate PASS (8 assets, 0 hits, self-test 0); host gate PASS (0 hit rows, 20
-allowed by `freeze\assets_allow.txt` = the reviewed v1.6.2 declarations with the 1.6.3 names, 0 unused). History gate: see §5.
+allowed by `freeze\assets_allow.txt` = the reviewed v1.6.2 declarations with the 1.6.3 names, 0 unused).
+
+History gate (`tools/v161_privacy/host_gate.py --git --range dc386fb..v163/freeze`, at records commit 2937ce65): 238 items,
+**0 hit rows**; with the committed `allow_synthetic.txt` the raw verdict is FAIL only because two of its lines
+(`tests/test_v161_pf019_privacy_gate.py`, `tools/v161_privacy/host_gate.py`) have no blob in this range (an unused allow
+line fails by rule; raw report `freeze\history_gate_v163_raw_fail.json`); with the same file minus those two lines
+(`freeze\allow_history_v163.txt`, 2 lines used) **PASS** (exit 0, `freeze\history_gate_v163.json`).
 
 Owner bundle: `tools/fq163/mk_owner_bundle_f163.py` with spec `freeze\bundle\spec_v163.json` (candidate, bound runner raw ZIP
 whose extracted `bind_f163.py preflight` is CLEAN, rehearsal contract `21be7a26…` + official v1.6.2 portable / kit, baselines
