@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 B3 = ROOT / "docs" / "v1.4.0-beta.3"
 B2 = ROOT / "docs" / "v1.4.0-beta.2"
 GUIDE = B3 / "manual_acceptance_v1.4.0.md"
-SUCCESSOR_CASES = ("F1", "C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16", "X161", "X162")   # kit cases of SX-ACC-1.4.0-1 (F1), SX-ACC-1.5.0-1 SX-ACC-1.5.1-1 (X151), SX-ACC-1.6.0-1 (V16, G16, I16, A16, W16), SX-ACC-1.6.1-1 (X161) and SX-ACC-1.6.2-1 (X162): not part of the beta.3 (b3-1) evidence
+SUCCESSOR_CASES = ("F1", "C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16", "X161", "X162", "X163")   # kit cases of SX-ACC-1.4.0-1 (F1), SX-ACC-1.5.0-1 SX-ACC-1.5.1-1 (X151), SX-ACC-1.6.0-1 (V16, G16, I16, A16, W16), SX-ACC-1.6.1-1 (X161), SX-ACC-1.6.2-1 (X162) and SX-ACC-1.6.3-1 (X163): not part of the beta.3 (b3-1) evidence
 
 
 def _kit_tool():
@@ -60,7 +60,7 @@ def _build_kit(tmp_path: Path, monkeypatch, candidate: str | None = None) -> byt
 def test_b3_docs_kit_builder_ships_the_beta3_guide(tmp_path, monkeypatch):
     import statexplore
 
-    assert statexplore.__version__ in ("1.4.0", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2")
+    assert statexplore.__version__ in ("1.4.0", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.6.3")
     # v1.4.0 final: the stable build has no candidate label; the beta.3 guide stays selectable for candidate beta.3
     assert _build_kit(tmp_path, monkeypatch, candidate="beta.3") == GUIDE.read_bytes()
 

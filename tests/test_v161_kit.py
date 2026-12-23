@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # SX-ACC-1.6.0-1 at 3b4309b (the published v1.6.0 build): _digest(contract, (), PINNED_FIXTURES, CASE_FIXTURES)
 ACC_160_1_DIGEST = "4fa01f9ae6d094dee68ef930550f586694c2cc7f37411138126ee95188bc8972"
 V161 = ("X161",)
-V162 = ("X162",)   # v1.6.2 successor rule: SX-ACC-1.6.2-1 = SX-ACC-1.6.1-1 unchanged + X162 (tests/test_v162_kit.py); left out here
+V162 = ("X162", "X163")   # v1.6.2 successor rule: SX-ACC-1.6.2-1 = SX-ACC-1.6.1-1 unchanged + X162 (tests/test_v162_kit.py); v1.6.3: + X163 (tests/test_v163_kit.py); left out here
 
 
 def _digest(contract, drop, pins, case_fixtures) -> str:
@@ -31,7 +31,7 @@ def _digest(contract, drop, pins, case_fixtures) -> str:
 def test_KIT161_contract_identity_inherited_483_unchanged():
     from statexplore.acceptance import contract
 
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1")   # v1.6.1, or its successor (+ X162)
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1", "SX-ACC-1.6.3-1")   # v1.6.1, or its successor (+ X162; + X163)
     assert _digest(contract, V161 + V162, contract.PINNED_FIXTURES, contract.CASE_FIXTURES) == ACC_160_1_DIGEST
     assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V161 + V162) == 483
     assert len(contract.INVENTORY["X161"]) == 12 and sum(len(v) for k, v in contract.INVENTORY.items() if k not in V162) == 495
@@ -84,7 +84,7 @@ def test_KIT161_kit_texts_name_the_v161_contract():
     readme = (kit / "README.md").read_text(encoding="utf-8")
     assert "SX-ACC-1.6.1-1" in readme and "495 mandatory checks" in readme and "| X161 |" in readme
     assert "StatExplore-1.6.1-portable.zip" in readme and any(f"StatExplore_v{v}_Acceptance_Results" in readme
-                                                              for v in ("1.6.1", "1.6.2"))   # v1.6.2 successor kit
+                                                              for v in ("1.6.1", "1.6.2", "1.6.3"))   # v1.6.2 / v1.6.3 successor kit
     for f in ("Run_Acceptance.cmd", "Run_Acceptance.ps1"):
         t = (kit / f).read_text(encoding="utf-8")
         assert "SX-ACC-1.6.1-1" in t and "X161" in t, f

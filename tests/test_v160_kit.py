@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SAN = ROOT / "tests" / "fixtures" / "v160" / "OWN160_14_sanitized"
 ACC_151_1_DIGEST = "87a535b0691e355210e4d03188f13636628822046018802decfb22e88a0ada56"   # SX-ACC-1.5.1-1 at 1bea439 (= 2d8f5fd tables)
 V160 = ("V16", "G16", "I16", "A16", "W16")
-V161 = ("X161", "X162")   # v1.6.1 successor rule: SX-ACC-1.6.1-1 = SX-ACC-1.6.0-1 unchanged + X161 (tests/test_v161_kit.py); v1.6.2: + X162 (tests/test_v162_kit.py); left out here
+V161 = ("X161", "X162", "X163")   # v1.6.1 successor rule: SX-ACC-1.6.1-1 = SX-ACC-1.6.0-1 unchanged + X161 (tests/test_v161_kit.py); v1.6.2: + X162 (tests/test_v162_kit.py); v1.6.3: + X163 (tests/test_v163_kit.py); left out here
 
 
 def _digest(contract, drop, pins, case_fixtures) -> str:
@@ -38,7 +38,7 @@ def _digest(contract, drop, pins, case_fixtures) -> str:
 def test_KIT160_contract_identity_inherited_408_unchanged():
     from statexplore.acceptance import contract
 
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.6.0-1", "SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1")   # v1.6.0, or its successor (+ X161; + X162)
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.6.0-1", "SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1", "SX-ACC-1.6.3-1")   # v1.6.0, or its successor (+ X161; + X162; + X163)
     assert _digest(contract, V160 + V161, contract.inherited_pins(), contract.inherited_case_fixtures()) == ACC_151_1_DIGEST
     assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V160 + V161) == 408
     assert sum(len(v) for v in contract.MEASUREMENTS.values()) == 12 and "V16" not in contract.MEASUREMENTS

@@ -24,6 +24,7 @@ ACC_161_1_DIGEST = "7582015ff8d64256a3e51d1c6bb331fdff3eebe3b7dd4e3d72a117a7c7a9
 OLD = ROOT / "tests" / "fixtures" / "v162" / "contract_SX-ACC-1.6.1-1.py"   # = git show e23cff2:src/statexplore/acceptance/contract.py
 OLD_SHA256 = "6e21f2cc2b206fee36b72819ad6849467dc22730082d6f9d3cbcbcc9c082f7f7"
 V162 = ("X162",)
+V163 = ("X163",)   # v1.6.3 successor rule: SX-ACC-1.6.3-1 = SX-ACC-1.6.2-1 unchanged + X163 (tests/test_v163_kit.py); left out here
 X162 = ["X162.date.excel_blank_refused", "X162.date.positive_control", "X162.date.oracle_grid", "X162.date.type_safety",
         "X162.reshape.declared_coding", "X162.inspect.decimal_spacing", "X162.gui.inspector_dates"]
 # the independent audit of v1.6.1 (StatExplore_161_Independent_Audit.zip, extracted); read when present
@@ -59,12 +60,13 @@ def test_KIT162_contract_identity_inherited_495_unchanged():
     from statexplore.acceptance import contract
 
     old = _old_contract()
-    assert contract.CONTRACT_VERSION == "SX-ACC-1.6.2-1"
-    assert _digest(contract, V162, contract.PINNED_FIXTURES, contract.CASE_FIXTURES) == ACC_161_1_DIGEST
-    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V162) == 495
-    assert len(contract.INVENTORY["X162"]) == 7 and sum(len(v) for v in contract.INVENTORY.values()) == 495 + 7 == 502
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.6.2-1", "SX-ACC-1.6.3-1")   # v1.6.2, or its successor (+ X163)
+    assert _digest(contract, V162 + V163, contract.PINNED_FIXTURES, contract.CASE_FIXTURES) == ACC_161_1_DIGEST
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V162 + V163) == 495
+    assert len(contract.INVENTORY["X162"]) == 7 and sum(len(v) for k, v in contract.INVENTORY.items() if k not in V163) == 495 + 7 == 502
     assert sum(len(v) for v in contract.MEASUREMENTS.values()) == 12 and "X162" not in contract.MEASUREMENTS
-    assert contract.CASE_ORDER[-1] == "X162" and contract.CASE_ORDER[:-1] == old.CASE_ORDER
+    order = [c for c in contract.CASE_ORDER if c not in V163]
+    assert order[-1] == "X162" and order[:-1] == old.CASE_ORDER
     assert contract.CASE_FIXTURES["X162"] == []
     assert contract.REAL_DISPLAY_CASES == old.REAL_DISPLAY_CASES == ["N1"] and contract.PENDING_CASES == {}
     # fixture set, manual fixtures and shipped-content pins unchanged (v1.6.2 changes no lesson, no simulation)
@@ -74,8 +76,9 @@ def test_KIT162_contract_identity_inherited_495_unchanged():
     assert contract.SIM_REPLAY_SHA256 == old.SIM_REPLAY_SHA256 == \
         "a5faf641b2ce252df7257ff1d4036f09dd674a12c2f038d68beb1afc2d119717"
     assert contract.inherited_pins() == old.inherited_pins()
-    assert contract.inherited_case_fixtures() == {**old.inherited_case_fixtures(), "X162": []}
-    inherited = {k for c, v in contract.INVENTORY.items() if c not in V162 for k in v}
+    assert {c: v for c, v in contract.inherited_case_fixtures().items() if c not in V163} == \
+        {**old.inherited_case_fixtures(), "X162": []}
+    inherited = {k for c, v in contract.INVENTORY.items() if c not in V162 + V163 for k in v}
     assert not inherited & set(contract.INVENTORY["X162"]) and all(k.startswith("X162.") for k in contract.INVENTORY["X162"])
     assert contract.verify(["X162"], [], [], ["X162"], ["X162"])            # an empty run never satisfies the contract
     assert "(502 checks, 12 measurements)" in contract.__doc__ and "(495 checks, 12 measurements)" in contract.__doc__
@@ -159,8 +162,9 @@ def test_KIT162_kit_texts_name_the_v162_contract():
     readme = (kit / "README.md").read_text(encoding="utf-8")
     assert "SX-ACC-1.6.2-1" in readme and "502 mandatory checks" in readme and "| X162 |" in readme
     assert "SX-ACC-1.6.1-1" in readme and "495 mandatory checks" in readme and "| X161 |" in readme   # lineage kept
-    assert "StatExplore-1.6.2-portable.zip" in readme and "StatExplore_v1.6.2_Acceptance_Results" in readme
-    assert readme.splitlines()[0].startswith("# StatExplore 1.6.2 ")
+    assert "StatExplore-1.6.2-portable.zip" in readme and any(f"StatExplore_v{v}_Acceptance_Results" in readme
+                                                              for v in ("1.6.2", "1.6.3"))   # v1.6.3 successor kit
+    assert readme.splitlines()[0].startswith(("# StatExplore 1.6.2 ", "# StatExplore 1.6.3 "))
     for f in ("Run_Acceptance.cmd", "Run_Acceptance.ps1"):
         t = (kit / f).read_text(encoding="utf-8")
         assert "SX-ACC-1.6.2-1 = SX-ACC-1.6.1-1 + " in t and "X162" in t, f

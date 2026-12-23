@@ -544,7 +544,8 @@ SUCCESSOR_README = "**Current version: 1.4.0**"   # the state-neutral v1.4.0 REA
 # v1.5.0 (decision INT-150-13): a later stable README that keeps the beta.3 history entry and markers is read the same way.
 SUCCESSOR_READMES = (SUCCESSOR_README, "**Current version: 1.5.0**", "**Current version: 1.5.1**",
                      "**Current version: 1.6.0**", "**Current version: 1.6.1**",
-                     "**Current version: 1.6.2**")   # v1.5.1: INT-151-12; v1.6.0 / v1.6.1 / v1.6.2 successors
+                     "**Current version: 1.6.2**",
+                     "**Current version: 1.6.3**")   # v1.5.1: INT-151-12; v1.6.0 / v1.6.1 / v1.6.2 / v1.6.3 successors
 SCAN_COMMIT = "c87f3f9"     # STALE_PLACEHOLDER_REVIEW.csv line numbers refer to this tree (beta.3 base)
 
 

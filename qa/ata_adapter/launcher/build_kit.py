@@ -4,9 +4,9 @@
 
 The QA build is only hashed: QA_EXE_SHA256.txt (the exe) and QA_BUILD_SHA256SUMS.txt (every file of the QA build
 except R/ and rlib/, which the controller verifies against the pinned candidate runtime inventory and the accepted
-Alpha.2 portable, adapter 0.6.0 - 0.11.2). It ships in the separate QA
-portable zip, never inside the kit. Output: <out>/StatExplore-1.6.2-ATA-Pilot-Kit(.zip).
-Adapter 0.11.0 / 0.11.1 / 0.11.2: refused while the 1.6.0 candidate runtime inventory is only provisional (controller/runtime.py
+Alpha.2 portable, adapter 0.6.0 - 0.11.3). It ships in the separate QA
+portable zip, never inside the kit. Output: <out>/StatExplore-1.6.3-ATA-Pilot-Kit(.zip).
+Adapter 0.11.0 / 0.11.1 / 0.11.2 / 0.11.3: refused while the 1.6.0 candidate runtime inventory is only provisional (controller/runtime.py
 INVENTORY_BOUND_160; 0.10.x: INVENTORY_BOUND_150): bind it to the real build first (reference/runtime/build_inventory.py, see runtime.py). As since Alpha.3:
 the QA build IS the candidate portable (the --ata-pilot / --ata-gui seams are part of the application since W0).
 """
@@ -14,7 +14,7 @@ import argparse, hashlib, os, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-KIT = 'StatExplore-1.6.2-ATA-Pilot-Kit'   # v1.6.2 kit (controller 0.11.2, ATA-CONTRACT-1.10.0 unchanged); v1.6.1 kit: ...-1.6.1-ATA-Pilot-Kit (controller 0.11.1, ATA-CONTRACT-1.10.0 unchanged); v1.6.0 kit: ...-1.6.0-ATA-Pilot-Kit (controller 0.11.0, ATA-CONTRACT-1.10.0); v1.5.1 kit: ...-1.5.1-ATA-Pilot-Kit (controller 0.10.1, ATA-CONTRACT-1.9.0 unchanged); v1.5.0 kit: ...-1.5.0-ATA-Pilot-Kit (controller 0.10.0, ATA-CONTRACT-1.9.0); v1.4.0 / Beta.3 kit: ...-1.4.0-ATA-Pilot-Kit = Beta.2 kit (controller 0.9.0, ATA-CONTRACT-1.8.0); Beta.1: ...-1.4.0-beta.1-ATA-Pilot-Kit (0.8.0); Alpha.7: (0.7.0); Alpha.6: (0.6.0); Alpha.3: ...-alpha.3-ATA-Pilot-Kit (0.4.5)
+KIT = 'StatExplore-1.6.3-ATA-Pilot-Kit'   # v1.6.3 kit (controller 0.11.3, ATA-CONTRACT-1.10.0 unchanged); v1.6.2 kit: ...-1.6.2-ATA-Pilot-Kit (controller 0.11.2, ATA-CONTRACT-1.10.0 unchanged); v1.6.1 kit: ...-1.6.1-ATA-Pilot-Kit (controller 0.11.1, ATA-CONTRACT-1.10.0 unchanged); v1.6.0 kit: ...-1.6.0-ATA-Pilot-Kit (controller 0.11.0, ATA-CONTRACT-1.10.0); v1.5.1 kit: ...-1.5.1-ATA-Pilot-Kit (controller 0.10.1, ATA-CONTRACT-1.9.0 unchanged); v1.5.0 kit: ...-1.5.0-ATA-Pilot-Kit (controller 0.10.0, ATA-CONTRACT-1.9.0); v1.4.0 / Beta.3 kit: ...-1.4.0-ATA-Pilot-Kit = Beta.2 kit (controller 0.9.0, ATA-CONTRACT-1.8.0); Beta.1: ...-1.4.0-beta.1-ATA-Pilot-Kit (0.8.0); Alpha.7: (0.7.0); Alpha.6: (0.6.0); Alpha.3: ...-alpha.3-ATA-Pilot-Kit (0.4.5)
 
 
 def sha(p):
