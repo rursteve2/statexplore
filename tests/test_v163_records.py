@@ -2,7 +2,8 @@
 checklist, the owner-attended steps (portable-first), the generated v1.6.3 registers (byte-identical regeneration;
 qualification fields PENDING; G4 PENDING_OWNER, never PASS before the owner's runs; nothing transferred from v1.6.2;
 every v1.6.2 row carried unchanged), the qualification register (the owner's 27 baseline rows byte-identical) and the
-privacy of the records. Successor rule for the freeze: bound results only for the frozen candidate (FROZEN)."""
+privacy of the records. Successor rule for the freeze: bound results only for the frozen candidate (FROZEN); the post-freeze branches are preset
+in the build commit (lesson FREEZE162-06), so the frozen source carries the rule its records commit is checked with."""
 from __future__ import annotations
 
 import csv
@@ -63,7 +64,12 @@ def test_REL163_release_notes_manual_and_owner_steps():
               "restoration proof", "PERF163-C1", "PERF163-C2"):
         assert i in manual, i
     steps = (D / "OWNER_ATTENDED_STEPS_v1.6.3.md").read_text(encoding="utf-8")
-    assert "DRAFT" in steps and "@@BUILD_COMMIT@@" in steps and "@@PORTABLE_SHA256@@" in steps   # filled after the build
+    # preset successor rule (build commit, lesson FREEZE162-06): the DRAFT with its placeholders before the freeze, or the
+    # FINAL page of the frozen candidate with no placeholder left
+    if "DRAFT" in steps:
+        assert "@@BUILD_COMMIT@@" in steps and "@@PORTABLE_SHA256@@" in steps   # filled after the build
+    else:
+        assert "FINAL" in steps and not re.search(r"@@[A-Z0-9_]+@@", steps) and _gen().FROZEN in steps
     assert "PERF163-REV-1" in steps and "never disable it" in steps and "restoration proof" in steps
     assert "SX163OB" in steps and "Preflight.cmd" in steps and "EXCEL_CHECKLIST_v1.6.3.md" in steps
     excel = (D / "EXCEL_CHECKLIST_v1.6.3.md").read_text(encoding="utf-8")
@@ -171,8 +177,10 @@ def test_REL163_defects_gates_runs_pending():
     assert "BLOCKING_PENDING_OWNER_DISPOSITION" in dfx["AUD162-002"]["status"]
     assert "API only" in dfx["AUD162-002"]["severity"]
     assert {f"REV1-P4-0{i}" for i in range(1, 7)} <= set(dfx)
+    frozen = _gen().FROZEN          # preset successor rule (build commit): pre-build state, or bound to the frozen build
     v163 = [r for r in dfx.values() if r["register"] == "v1.6.3"]
-    assert all(r["status"].startswith(("CORRECTED_PENDING_FREEZE", "OPEN_DISCLOSED", "DISCLOSED")) for r in v163)
+    ok = ("CORRECTED_PENDING_FREEZE", "OPEN_DISCLOSED", "DISCLOSED") + (("CORRECTED_IN_FROZEN_BUILD",) if frozen else ())
+    assert all(r["status"].startswith(ok) for r in v163)
     assert not any("PASS" in r["status"] or r["status"].startswith("FIXED") for r in v163)   # nothing passed pre-build
     open_p0_p2 = [i for i, r in dfx.items() if re.match(r"P[012]\b", r["severity"]) and "OPEN" in r["status"]]
     assert not open_p0_p2, open_p0_p2
@@ -184,14 +192,24 @@ def test_REL163_defects_gates_runs_pending():
     assert list(gates)[:7] == [f"G{i}" for i in range(7)] and gates["G08"]["raw_status"] == "SCOPE_ONLY"
     assert gates["G4"]["raw_status"] == "PENDING_OWNER" and gates["G4"]["qualification_pending"] == "PENDING_OWNER:G4"
     for x in ("G0", "G1", "G2", "G3", "G5", "G6"):
-        assert gates[x]["raw_status"] == "NOT_RUN" and gates[x]["evidence"] == "PENDING"
+        if frozen and gates[x]["raw_status"] != "NOT_RUN":   # evidence recorded; the verdict stays the reviewer's
+            assert gates[x]["raw_status"] == "EVIDENCE_RECORDED" and gates[x]["candidate_commit"] == frozen
+            assert gates[x]["evidence"] != "PENDING" and gates[x]["reviewer_disposition"].startswith("PENDING")
+            assert gates[x]["qualification_pending"] == f"PENDING:{x}"
+        else:
+            assert gates[x]["raw_status"] == "NOT_RUN" and gates[x]["evidence"] == "PENDING"
     runs = _rows("Run_Register_v1.6.3.csv")
     qual = [r for r in runs if r["kind"].startswith("QUALIFICATION")]
     assert {r["run_key"] for r in qual} >= {"SUITE_OF_RECORD", "Q1", "Q2", "EXCEL_ATTENDED", "PERF_MATCHED", "OFFLINE",
                                             "TRACE_V163_SOR", "CONDITIONAL_MAP_SOR", "QUAL_REGISTER", "PF130_SUCCESSOR",
                                             "TIME_AUDIT_CANDIDATE", "POWER_RECHECK", "PERF_V161_BASELINE_OPTIONAL"}
-    assert all(r["status"] in ("NOT_RUN", "PENDING_OWNER") and r["evidence_path"] == "PENDING" for r in qual)
-    assert all(r["status"] == "PENDING_OWNER" for r in qual if r["run_key"].startswith(("PERF_", "OFFLINE", "EXCEL")))
+    for r in qual:
+        if frozen and r["status"] not in ("NOT_RUN", "PENDING_OWNER"):   # a freeze run of the frozen build only
+            assert r["tree_or_commit"] == frozen and r["evidence_path"] != "PENDING" and r["raw_result"] != "PENDING"
+        else:
+            assert r["status"] in ("NOT_RUN", "PENDING_OWNER") and r["evidence_path"] == "PENDING"
+    owner = [r for r in qual if r["run_key"].startswith(("PERF_", "OFFLINE", "EXCEL"))]
+    assert all(r["status"] == "PENDING_OWNER" and r["evidence_path"] == "PENDING" for r in owner)
     dev = [r for r in runs if r["kind"].startswith("DEVELOPER_SIDE")]
     assert dev and all(r["gate"] == "-" and "never qualification" in r["notes"] for r in dev)
     hist = [r for r in runs if r["kind"].startswith("HISTORY_V162")]
@@ -248,16 +266,27 @@ def test_REL163_qualification_register_27_baseline_rows_byte_identical():
         prefix = buf.getvalue() + ","
         assert raw_owner[k].startswith(prefix) and raw_reg[k].startswith(prefix), k     # baseline bytes identical
         row = dict(zip(reg[0], n))
-        assert row["v1.6.3 stage"] == "" and row["Raw result"] == "NOT RUN" and row["Disposition"] == "PENDING_FREEZE"
-        assert row["Independent review"] == "PENDING" and row["Evidence path and hash"] == ""
+        if g.FROZEN is None:
+            assert row["v1.6.3 stage"] == "" and row["Raw result"] == "NOT RUN" and row["Disposition"] == "PENDING_FREEZE"
+            assert row["Evidence path and hash"] == ""
+        assert row["Independent review"] == "PENDING"
         assert row["Register row"] == f"B{k:02d}"
     new = [dict(zip(reg[0], r)) for r in reg[28:] if r]
-    assert new and all(r["Origin"] == "New" and r["Raw result"] == "NOT RUN" for r in new)
+    assert new and all(r["Origin"] == "New" for r in new)
+    if g.FROZEN is None:
+        assert all(r["Raw result"] == "NOT RUN" for r in new)
     stages = {r["Prior stage"] for r in new}
     assert {"v163_aud162/stage.json", "v163_time/stage.json", "v163_kit/stage.json", "v163_records/stage.json",
             "q2_v163_aud162/stage.json"} <= stages
     allrows = [dict(zip(reg[0], r)) for r in reg[1:] if r]
-    assert not any("PASS" in r["Raw result"] or "PASS" in r["Disposition"] for r in allrows)   # never transferred
+    assert not any("PASS" in r["Disposition"] for r in allrows)          # the disposition is the reviewer's
+    for r in allrows:      # never transferred: a raw PASS only from a v1.6.3 run of the frozen build, with its evidence hash
+        if g.FROZEN is None:
+            assert "PASS" not in r["Raw result"]
+        elif "PASS" in r["Raw result"]:
+            assert re.search(r"F163|v163|v1\.6\.3", r["Evidence path and hash"]), r["Register row"]
+            assert re.search(r"\b[0-9a-f]{64}\b", r["Evidence path and hash"]), r["Register row"]
+            assert "SX_F162_" not in r["Evidence path and hash"], r["Register row"]
     mp = [r for r in allrows if r["Prior stage"].startswith("matched_power")]
     assert mp and all("Q2-POWER-ENV" in r["Original failure / test ids preserved"] and "not a runtime pass"
                       in r["Scope-specific approval (not a runtime pass)"] for r in mp)
