@@ -27,13 +27,33 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 FQ = ROOT / "tools" / "fq163"
 FQ162 = ROOT / "tools" / "fq162"
-sys.path.insert(0, str(FQ))
+# v1.6.3 REV1-P3-1 (FREEZE162-05): preloaded runner copies of the tool modules (the Q1 worker) are set aside while this
+# module runs, so its module- and function-level imports resolve to the source tools (tests/runner_isolation.py)
+def _isolation_module():
+    import importlib.util as _u
+
+    spec = _u.spec_from_file_location("_sx_runner_isolation", Path(__file__).resolve().with_name("runner_isolation.py"))
+    mod = _u.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_ISO = _isolation_module()
+_RESTORE = _ISO.prefer_source(ROOT / "tools", [ROOT / "tools" / d for d in ('fq163', 'fq162', 'fq161', 'fq160')])
 import f163_rules as R  # noqa: E402
 import port_f163 as P  # noqa: E402
 
 import f162_rules as R162  # noqa: E402  (the same module objects f163_rules re-exports)
 import f161_rules as R161  # noqa: E402
 import f160_rules as R160  # noqa: E402
+
+_ISO.assert_source([R, P, R162, R161, R160], ROOT / "tools")
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _put_back_preloaded_runner_modules():
+    yield
+    _RESTORE()
 
 F151_ZIP = os.environ.get("SX_F151_RUNNER_ZIP", r"E:\sx_v160_work\in\References\StatExplore-1.5.1-Qualification-Runner.zip")
 F162_OFFLINE = os.environ.get("SX_F162_OFFLINE_SEALED", r"E:\sx162fq\contracts\offline_f162.json")
@@ -484,6 +504,10 @@ def test_F163_runner_assembly_isolated_from_preloaded_runner_modules(runner, tmp
             "import importlib.util as u\n"
             "spec = u.spec_from_file_location('_iso', Path(root) / 'tests' / 'runner_isolation.py')\n"
             "I = u.module_from_spec(spec); spec.loader.exec_module(I)\n"
+            "ts = u.spec_from_file_location('_tmod', Path(root) / 'tests' / 'test_v163_kit_fq163.py')\n"
+            "T = u.module_from_spec(ts); ts.loader.exec_module(T)\n"
+            "out['test_module'] = {n: getattr(T, n).__file__ for n in ('R', 'P', 'R162', 'R161', 'R160')}; out['stashed'] = T._RESTORE.stashed\n"
+            "T._RESTORE()\n"
             "folder, iso = I.assemble(Path(fq), 'mk_runner_f163', f151, Path(iso_out))\n"
             "out['isolated'] = iso['modules']; out['folder_ok'] = (folder / 'f163.py').is_file()\n"
             "print(json.dumps(out))\n")
@@ -495,6 +519,8 @@ def test_F163_runner_assembly_isolated_from_preloaded_runner_modules(runner, tmp
     assert all(Path(f).resolve().parent == runner.resolve() for f in o["pre"].values()), o["pre"]
     assert Path(o["legacy_module"]).resolve().parent == runner.resolve()               # the shadowing (red control)
     assert o["legacy"] == "FileNotFoundError acceptance_f162.json"                    # the setup error class of the v1.6.2 Q1
+    assert o["test_module"] and all(Path(f).resolve().is_relative_to(ROOT / "tools") for f in o["test_module"].values())
+    assert {"f160_rules", "f161_rules"} <= set(o["stashed"])                         # REV1-P3-1: the runner copies were set aside
     assert o["folder_ok"] and all(Path(f).resolve().is_relative_to(ROOT / "tools") for f in o["isolated"].values())
     assert Path(o["isolated"]["mk_runner_f163"]) == (FQ / "mk_runner_f163.py").resolve()
 

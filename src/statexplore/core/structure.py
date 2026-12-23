@@ -121,6 +121,16 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
         if not isinstance(tc, TimeCoding):
             _refuse("d03.reshape.invalid_spec", f"time coding {spec.time_coding!r} (declare a TimeCoding)")
         declared = tc.encode(pd.Series(list(time_values), dtype=object, name=spec.time_name))
+        same = declared[declared.duplicated(keep=False)]
+        if len(same):       # v1.6.3 REV1-P3-2: two occasions at one time would make every person a duplicate cell
+            _refuse("d03.reshape.invalid_spec", f"the declared time values {[time_values[i] for i in same.index][:4]} "
+                                                "are the same time under the declared time coding; declare each "
+                                                "occasion once")
+    else:
+        keys = [_lv(v) for v in time_values]
+        if len(set(keys)) != len(keys):     # v1.6.3 REV1-P3-2: e.g. [1, 1.0]
+            _refuse("d03.reshape.invalid_spec", "two declared time values are the same value; declare each occasion "
+                                                "once")
     for new, cols in spec.measures.items():
         if len(cols) != k:
             raise ValueError(f"{new}: {len(cols)} columns for {k} occasions.")
@@ -186,9 +196,18 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
         if not np.array_equal(got.to_numpy(float), exp):
             _refuse("d03.reshape.invalid_spec", "the stored time column would not reproduce the declared times under "
                                                 "the declared time coding; declare the time values in their final form")
+    recorded = _recorded(time_values)
+    stored = long[spec.time_name].tolist()
+    for j in range(k):          # REV1-P4: the provenance spells each declared time as the stored column does
+        rows = np.flatnonzero(declared_pos == j)
+        if len(rows) and isinstance(stored[rows[0]], str) and not isinstance(time_values[j], str):
+            recorded[j] = stored[rows[0]]
+    by_key = {_lv(time_values[j]): recorded[j] for j in range(k)}
+    absent_rec = [[_recorded([a[0]])[0], by_key.get(_lv(a[1]), _recorded([a[1]])[0])] + list(a[2:])
+                  for a in spec.absent or []]
     source = SourceInfo(
         path=ds.source.path, format=f"{ds.source.format}+reshaped",
-        options={"reshape": {"id_var": spec.id_var, "measures": spec.measures, "time_values": _recorded(time_values),
+        options={"reshape": {"id_var": spec.id_var, "measures": spec.measures, "time_values": recorded,
                              "time_name": spec.time_name, "keep": keep}, "original_options": ds.source.options},
         sha256=ds.source.sha256, size_bytes=ds.source.size_bytes,
         imported_at=_dt.datetime.now().isoformat(timespec="seconds"),
@@ -196,8 +215,8 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
     new = Dataset(long, variables, source)
     new.provenance = list(getattr(ds, "provenance", [])) + [{
         "schema": RESHAPE_SCHEMA, "op": "wide_to_long", "id_var": spec.id_var, "measures": spec.measures,
-        "time_values": _recorded(time_values), "time_name": spec.time_name, "keep": keep,
-        "absent": [_recorded(list(a)) for a in spec.absent or []], "time_coding": spec.time_coding,
+        "time_values": recorded, "time_name": spec.time_name, "keep": keep,
+        "absent": absent_rec, "time_coding": spec.time_coding,
         "n_source_rows": int(len(raw)), "created": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")}]
     return new
 
@@ -308,8 +327,8 @@ def equally_spaced(gaps: Any) -> bool:
 # offset (Z or +HH:MM). Relative words ("now", "today"), time-only text, partial dates ("2020-01"), locale forms
 # ("01/02/2020") and anything else pandas would guess at are refused before parsing, so no value depends on the clock,
 # the locale or a silently inherited date.
-_FIXED_DATETIME = re.compile(
-    r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})?)?")
+_FIXED_DATETIME = re.compile(      # REV1-P4: ASCII digits only
+    r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})?)?", re.ASCII)
 _FIXED_HINT = ("write each date as a fixed, complete ISO date such as 2020-01-31, optionally with a time "
                "(2020-01-31 14:30 or 2020-01-31T14:30:00+01:00)")
 
@@ -558,9 +577,10 @@ def long_to_wide(ds: Dataset, spec: LongToWideSpec, *, confirmed: bool = False) 
         first: dict[float, str] = {}
         for o, lab in times:
             if o in first:
-                _refuse("d03.reshape.invalid_spec", f"the time values {first[o]!r} and {lab!r} are written "
-                                                    "differently but are the same time under the declared time "
-                                                    "coding; write each time in one form")
+                _refuse("d03.reshape.invalid_spec", f"the time values {first[o]!r} and {lab!r} give the same "
+                                                    "time under the declared time coding (written differently, or "
+                                                    "closer together than the coded time can represent); write each "
+                                                    "time in one form, or choose finer units")
             first[o] = lab
     labels = [lab for _o, lab in times]
     if len(set(labels)) != len(labels):

@@ -247,3 +247,41 @@ def test_INT_162_10_gui_time_selectors_exclude_date_columns(qtbot):
     st.set_project(Project(ds))
     items = [page.time.itemData(i) for i in range(page.time.count())]
     assert "t" in items and "when" not in items          # the AR(1) note never sees a date column from the GUI
+
+
+# ---- independent review REV1 (P3-2 and P4 corrections) -----------------------------------------------------------
+
+@pytest.mark.parametrize("tv, coding", [(["2020-01-01", "2020-01-01T00:00"], DAYS.to_dict()),
+                                        (["2020-01-01", "2020-01-01 00:00:00"], DAYS.to_dict()),
+                                        ([1, 1.0], TimeCoding("numeric", units="days").to_dict()),
+                                        ([1, 1.0], None), ([0, 7, 7.0], None)])
+def test_REV1_P3_2_two_occasions_at_one_time_refused(tv, coding):
+    f = {"pid": [1, 2]} | {f"m{i}": [float(i), float(i + 10)] for i in range(len(tv))}
+    ds = _ds(f)
+    before = _snapshot(ds)
+    rid, msg = _refused(lambda: wide_to_long(ds, ReshapeSpec("pid", {"y": [f"m{i}" for i in range(len(tv))]}, tv,
+                                                             time_coding=coding)))
+    assert rid == RID and "same" in msg
+    pd.testing.assert_frame_equal(_snapshot(ds), before)
+
+
+def test_REV1_P3_2_uncoded_distinct_text_labels_still_accepted():
+    r = wide_to_long(_wide(), ReshapeSpec("pid", {"y": ["m0", "m1"]}, ["1", "01"]))     # distinct labels, no coding
+    assert sorted(set(r.raw["time"])) == ["01", "1"]
+
+
+def test_REV1_P4_iso_check_is_ascii_only():
+    rid, _ = _refused(lambda: DAYS.encode(pd.Series(["\u0662\u0660\u0662\u0660-\u0660\u0661-\u0660\u0662"], dtype=object)))
+    assert rid == RID
+
+
+def test_REV1_P4_provenance_spells_dates_as_the_stored_column():
+    tv = [pd.Timestamp("2020-01-01 06:00:00.123456"), pd.Timestamp("2020-01-08 06:00:00.123456")]
+    wide = _ds({"pid": [1, 2], "m0": [1.0, 3.0], "m1": [2.0, np.nan]})
+    r = wide_to_long(wide, ReshapeSpec("pid", {"y": ["m0", "m1"]}, tv, time_coding=DAYS.to_dict(),
+                                          absent=[[2, tv[1]]]))
+    rec = r.provenance[-1]["time_values"]
+    stored = set(r.raw["time"])
+    assert set(rec) >= stored and all(isinstance(x, str) for x in rec)
+    assert r.provenance[-1]["absent"][0][1] == rec[1]
+    assert DAYS.encode(pd.Series(rec, dtype=object)).tolist() == DAYS.encode(pd.Series(tv, dtype=object)).tolist()
