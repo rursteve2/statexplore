@@ -393,17 +393,28 @@ def test_F162_perf_protocol_accepted_by_the_harness():
 
 
 # ---- assembled runner --------------------------------------------------------------------------------------------------------
+def _runner_isolation():
+    """v1.6.3 FREEZE162-05: tests/runner_isolation.py loaded by its explicit path (never through sys.path)."""
+    import importlib.util as _u
+
+    spec = _u.spec_from_file_location("_sx_runner_isolation", Path(__file__).resolve().with_name("runner_isolation.py"))
+    mod = _u.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 @pytest.fixture(scope="module")
 def runner(tmp_path_factory):
     """The assembled F162 runner (published F151 ZIP + F160 / F161 overlays and ports + F162 overlay / port)."""
     if not Path(F151_ZIP).is_file():
         pytest.skip("declared skip: SX_F151_RUNNER_ZIP (published v1.5.1 runner) not available")
-    import mk_runner_f162 as MR
+    # v1.6.3 FREEZE162-05: assembled in a fresh interpreter from the explicit source path (tests/runner_isolation.py);
+    # a runner module preloaded by the calling process (the Q1 session) can no longer be selected
+    assemble = _runner_isolation().assemble
 
     out = tmp_path_factory.mktemp("fq162")
-    assert MR.main([F151_ZIP, str(out)]) == 0
-    assert MR.main([F151_ZIP, str(out)]) == 1                                         # assembled once
-    return out / MR.RUNNER_DIR
+    folder, _info = assemble(FQ, "mk_runner_f162", F151_ZIP, out)                  # assembled once (0), then refused (1)
+    return folder
 
 
 def _py(runner, code):
@@ -412,6 +423,41 @@ def _py(runner, code):
 
 def _bind(runner, *args):
     return subprocess.run([sys.executable, "-B", "bind_f162.py", *args], cwd=runner, capture_output=True, text=True, timeout=300)
+
+
+def test_F162_runner_assembly_isolated_from_preloaded_runner_modules(runner, tmp_path_factory):
+    """v1.6.3 FREEZE162-05: the resolved module paths of the fixture's assembly are the source tools; with the runner's
+    own modules loaded first (the v1.6.2 Q1 session), the v1.6.2 in-process fixture import reproduces the setup error
+    (red control) while the isolated assembly still selects only source modules and assembles."""
+    info = json.loads((runner.parent / "assembly_modules.json").read_text(encoding="utf-8"))
+    for name, folder in (("mk_runner_f162", FQ), ("f162_rules", FQ), ("port_f162", FQ), ("f161_rules", FQ161)):
+        assert Path(info["modules"][name]) == (folder / f"{name}.py").resolve(), (name, info["modules"].get(name))
+    code = ("import sys, json\nfrom pathlib import Path\n"
+            "runner, root, fq, f151, legacy_out, iso_out = sys.argv[1:7]\n"
+            "sys.path.insert(0, runner)\n"
+            "import f160_rules, f161_rules, f162_rules, f162, mk_runner_f162\n"
+            "out = {'pre': {m: sys.modules[m].__file__ for m in ('f160_rules', 'f161_rules', 'f162_rules', 'f162', 'mk_runner_f162')}}\n"
+            "sys.path.insert(0, root); sys.path.insert(0, fq)\n"
+            "import mk_runner_f162 as MR\n"
+            "out['legacy_module'] = MR.__file__\n"
+            "try:\n    out['legacy'] = MR.main([f151, legacy_out])\n"
+            "except FileNotFoundError as e:\n    out['legacy'] = 'FileNotFoundError ' + Path(e.filename).name\n"
+            "import importlib.util as u\n"
+            "spec = u.spec_from_file_location('_iso', Path(root) / 'tests' / 'runner_isolation.py')\n"
+            "I = u.module_from_spec(spec); spec.loader.exec_module(I)\n"
+            "folder, iso = I.assemble(Path(fq), 'mk_runner_f162', f151, Path(iso_out))\n"
+            "out['isolated'] = iso['modules']; out['folder_ok'] = (folder / 'f162.py').is_file()\n"
+            "print(json.dumps(out))\n")
+    legacy, iso = tmp_path_factory.mktemp("l"), tmp_path_factory.mktemp("i")        # short roots (Windows path limit)
+    p = subprocess.run([sys.executable, "-B", "-c", code, str(runner), str(ROOT), str(FQ), F151_ZIP, str(legacy), str(iso)],
+                       cwd=legacy, capture_output=True, text=True, timeout=1800)
+    assert p.returncode == 0, p.stderr[-3000:]
+    o = json.loads(p.stdout.strip().splitlines()[-1])
+    assert all(Path(f).resolve().parent == runner.resolve() for f in o["pre"].values()), o["pre"]
+    assert Path(o["legacy_module"]).resolve().parent == runner.resolve()               # the shadowing (red control)
+    assert o["legacy"] == "FileNotFoundError acceptance_f161.json"                    # the v1.6.2 Q1 setup error
+    assert o["folder_ok"] and all(Path(f).resolve().is_relative_to(ROOT / "tools") for f in o["isolated"].values())
+    assert Path(o["isolated"]["mk_runner_f162"]) == (FQ / "mk_runner_f162.py").resolve()
 
 
 def test_F162_runner_modules_stage_lists_and_refusals(runner):

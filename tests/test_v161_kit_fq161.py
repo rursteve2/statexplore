@@ -292,17 +292,28 @@ def test_F161_perf_protocol_accepted_by_the_harness():
 
 
 # ---- assembled runner --------------------------------------------------------------------------------------------------------
+def _runner_isolation():
+    """v1.6.3 FREEZE162-05: tests/runner_isolation.py loaded by its explicit path (never through sys.path)."""
+    import importlib.util as _u
+
+    spec = _u.spec_from_file_location("_sx_runner_isolation", Path(__file__).resolve().with_name("runner_isolation.py"))
+    mod = _u.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 @pytest.fixture(scope="module")
 def runner(tmp_path_factory):
     """The assembled F161 runner (published F151 ZIP + F160 overlay / port + F161 overlay / port)."""
     if not Path(F151_ZIP).is_file():
         pytest.skip("declared skip: SX_F151_RUNNER_ZIP (published v1.5.1 runner) not available")
-    import mk_runner_f161 as MR
+    # v1.6.3 FREEZE162-05: assembled in a fresh interpreter from the explicit source path (tests/runner_isolation.py);
+    # a runner module preloaded by the calling process (the Q1 session) can no longer be selected
+    assemble = _runner_isolation().assemble
 
     out = tmp_path_factory.mktemp("fq161")
-    assert MR.main([F151_ZIP, str(out)]) == 0
-    assert MR.main([F151_ZIP, str(out)]) == 1                                         # assembled once
-    return out / MR.RUNNER_DIR
+    folder, _info = assemble(FQ, "mk_runner_f161", F151_ZIP, out)                  # assembled once (0), then refused (1)
+    return folder
 
 
 def _py(runner, code):
