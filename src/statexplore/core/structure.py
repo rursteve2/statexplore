@@ -118,7 +118,7 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
                 _refuse("d03.reshape.invalid_spec", f"time coding {spec.time_coding!r} ({e})")
         if not isinstance(tc, TimeCoding):
             _refuse("d03.reshape.invalid_spec", f"time coding {spec.time_coding!r} (declare a TimeCoding)")
-        tc.encode(pd.Series(list(spec.time_values), dtype=object, name=spec.time_name))
+        declared = tc.encode(pd.Series(list(spec.time_values), dtype=object, name=spec.time_name))
     for new, cols in spec.measures.items():
         if len(cols) != k:
             raise ValueError(f"{new}: {len(cols)} columns for {k} occasions.")
@@ -138,8 +138,13 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
         for kname in keep:
             b[kname] = raw[kname].to_numpy()
         b["_order"] = np.arange(len(raw))
+        b["_declared"] = j                  # v1.6.3: which declared time value the row carries (read-back check)
         blocks.append(b)
-    long = pd.concat(blocks, ignore_index=True).sort_values(["_order", spec.time_name], kind="stable")
+    try:
+        long = pd.concat(blocks, ignore_index=True).sort_values(["_order", spec.time_name], kind="stable")
+    except TypeError:      # v1.6.3 AUD162-002: e.g. a date and a number -- a typed refusal, never a raw TypeError
+        _refuse("d03.reshape.invalid_spec", "the declared time values mix types that cannot be ordered (e.g. a date "
+                                            "and a number); declare them all as numbers or all as text labels")
     if spec.absent:
         drop = {(_lv(a[0]), _lv(a[1])) for a in spec.absent}
         gone = long.apply(lambda r: (_lv(r[id_name]), _lv(r[spec.time_name])) in drop, axis=1)
@@ -148,7 +153,8 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
         if long.loc[gone, list(spec.measures)].notna().any(axis=None):
             _refuse("d03.reshape.invalid_spec", "a cell declared structurally absent holds a value")
         long = long[~gone]
-    long = long.drop(columns="_order").reset_index(drop=True)
+    declared_pos = long["_declared"].to_numpy()
+    long = long.drop(columns=["_order", "_declared"]).reset_index(drop=True)
     variables: list[VariableMeta] = []
     for i, name in enumerate(long.columns):
         src = ds.variables.get(name) or (ds.var(spec.measures[name][0]) if name in spec.measures else None)
@@ -166,6 +172,18 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
             meta = VariableMeta(name=name, alias=make_alias(i), storage=Storage.NUMERIC, measure=Measure.NOMINAL,
                                 label="Row number of the wide dataset", role=Role.ID)
         variables.append(meta)
+    if spec.time_coding is not None:
+        # v1.6.3 AUD162-002: the STORED time column must read back under the declared coding exactly as the declared
+        # values did (same types, same encoded times), or no dataset is returned -- replay of the result never refuses
+        try:
+            got = tc.encode(long[spec.time_name])
+        except Exception as e:  # noqa: BLE001 - any failure to read the stored column back is a refusal
+            _refuse("d03.reshape.invalid_spec", f"the stored time column does not read back under the declared time "
+                                                f"coding ({e})")
+        exp = declared.to_numpy(float)[declared_pos]
+        if not np.array_equal(got.to_numpy(float), exp):
+            _refuse("d03.reshape.invalid_spec", "the stored time column would not reproduce the declared times under "
+                                                "the declared time coding; declare the time values in their final form")
     source = SourceInfo(
         path=ds.source.path, format=f"{ds.source.format}+reshaped",
         options={"reshape": {"id_var": spec.id_var, "measures": spec.measures, "time_values": spec.time_values,
@@ -270,6 +288,46 @@ def equally_spaced(gaps: Any) -> bool:
     return not len(g) or bool(np.allclose(g, g[0], rtol=0, atol=1e-12 * max(1.0, abs(g[0]))))
 
 
+# v1.6.3 AUD162-001: the only date / time text the Date / time coding reads -- a fixed, fully specified ISO 8601 date
+# (YYYY-MM-DD), optionally with a time of day (HH:MM, HH:MM:SS or fractional seconds) and, with a time, an explicit UTC
+# offset (Z or +HH:MM). Relative words ("now", "today"), time-only text, partial dates ("2020-01"), locale forms
+# ("01/02/2020") and anything else pandas would guess at are refused before parsing, so no value depends on the clock,
+# the locale or a silently inherited date.
+_FIXED_DATETIME = re.compile(
+    r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})?)?")
+_FIXED_HINT = ("write each date as a fixed, complete ISO date such as 2020-01-31, optionally with a time "
+               "(2020-01-31 14:30 or 2020-01-31T14:30:00+01:00)")
+
+
+def _fixed_timestamp(v: Any) -> pd.Timestamp | str:
+    """v1.6.3 AUD162-001 / AUD162-002: the Timestamp of one non-missing value under the Date / time coding, or the
+    reason it is refused. Accepted: date / datetime objects (Excel, SAV, pandas) and fixed ISO text (above). Refused:
+    numbers and booleans (never read as nanoseconds), durations, time-of-day objects (they would inherit today's date),
+    relative or partial text and other types."""
+    if isinstance(v, (bool, np.bool_)):
+        return f"a true / false value ({v!r}), not a date"
+    if isinstance(v, numbers.Number) and not isinstance(v, np.datetime64):
+        return f"a number ({v!r}), not a date; use numeric coding with its units"
+    if isinstance(v, (_dt.timedelta, np.timedelta64)):
+        return f"a duration ({v!r}), not a date; convert it to a number in declared units and use numeric coding"
+    if isinstance(v, _dt.time):
+        return f"a time of day without a date ({v!r}); it would take today's date"
+    if isinstance(v, pd.Period):
+        return pd.Timestamp(v.start_time)
+    if isinstance(v, (_dt.date, np.datetime64)):       # datetime / Timestamp are dates too
+        t = pd.Timestamp(v)
+        return f"a missing date ({v!r})" if pd.isna(t) else t
+    if isinstance(v, str):
+        s = v.strip()
+        if not _FIXED_DATETIME.fullmatch(s):
+            return f"text that is not a fixed, complete date ({v!r}); {_FIXED_HINT}"
+        try:
+            return pd.Timestamp(s)
+        except (ValueError, TypeError, OverflowError):
+            return f"text that is not a valid calendar date ({v!r})"
+    return f"a value of type {type(v).__name__} ({v!r}), not a date"
+
+
 def _finite_number(v: Any) -> bool:
     try:
         return math.isfinite(float(v))
@@ -303,10 +361,11 @@ class TimeCoding:
             if self.units not in TIME_UNITS:
                 _refuse("d03.reshape.invalid_spec", f"datetime units must be one of {sorted(TIME_UNITS)} (months and "
                                                     "years have no fixed length)")
-            try:
-                pd.Timestamp(str(self.origin))
-            except (ValueError, TypeError):
-                _refuse("d03.reshape.invalid_spec", f"datetime origin {self.origin!r} is not an ISO date / time")
+            # v1.6.3 AUD162-001: a fixed, fully specified origin ("now" / "today" / partial dates are refused before
+            # any parsing, so the origin never depends on the clock)
+            if isinstance(self._origin_timestamp(), str):
+                _refuse("d03.reshape.invalid_spec", f"datetime origin {self.origin!r} is not a fixed, complete ISO "
+                                                    f"date / time; {_FIXED_HINT}")
         if self.kind == "ordered_visit":
             lv = list(self.levels or [])
             if len(lv) < 2 or len(set(map(_lv, lv))) != len(lv):
@@ -353,26 +412,69 @@ class TimeCoding:
         if kind is None and (pd.api.types.is_numeric_dtype(col.dtype) or pd.api.types.is_bool_dtype(col.dtype)):
             _refuse("d03.reshape.invalid_spec", f"{name}the time values are numbers ({col.dtype}), not dates; use "
                                                 "numeric coding with their units")
+        origin = self._origin_timestamp()
         if isinstance(col.dtype, pd.PeriodDtype):
             col = col.dt.start_time
-        try:
-            t = pd.to_datetime(col, errors="coerce")
-        except (TypeError, ValueError, OverflowError) as e:
-            _refuse("d03.reshape.invalid_spec", f"{name}time values that are not dates / times ({type(e).__name__})")
-        if (t.isna() & col.notna()).any():
-            _refuse("d03.reshape.invalid_spec", f"{name}time values that are not dates / times")
-        origin = pd.Timestamp(str(self.origin))
-        tz_col = getattr(t.dt, "tz", None)
+        if pd.api.types.is_datetime64_any_dtype(col.dtype):
+            t = col
+            tz_col = getattr(t.dt, "tz", None)
+            self._check_tz(name, tz_col, origin)
+            out = ((t - origin).dt.total_seconds() / TIME_UNITS[self.units]).astype(float)
+            missing = t.isna()
+        else:
+            # v1.6.3 AUD162-001 / AUD162-002: text, object and categorical columns are judged value by value BEFORE any
+            # parsing -- each non-missing value must be a date object or fixed ISO text (no clock, locale or date
+            # inheritance); numbers, booleans, durations and mixtures are refused (pandas would read a number as
+            # nanoseconds since 1970 or fail with a raw TypeError)
+            values = col.tolist()           # categorical / string / object: the stored Python values
+            missing = pd.Series([_is_missing(v) for v in values], index=col.index, dtype=bool)
+            cache: dict[Any, pd.Timestamp] = {}
+            stamps: list[pd.Timestamp | None] = []
+            for v, m in zip(values, missing.tolist()):
+                if m:
+                    stamps.append(None)
+                    continue
+                key = (type(v), v)              # never merge e.g. a date object with equal-hashing text / numbers
+                try:
+                    ts = cache.get(key)
+                except TypeError:               # an unhashable value (e.g. a list) is no date
+                    _refuse("d03.reshape.invalid_spec", f"{name}a time value of type {type(v).__name__} is not a date")
+                if ts is None:
+                    ts = _fixed_timestamp(v)
+                    if isinstance(ts, str):
+                        n_bad = sum(1 for x in values if type(x) is type(v) and x == v)
+                        _refuse("d03.reshape.invalid_spec", f"{name}a time value is {ts} ({n_bad} row(s)); the Date / "
+                                                            "time coding reads only fixed, complete dates")
+                    cache[key] = ts
+                stamps.append(ts)
+            aware = {ts.tz is not None for ts in cache.values()}
+            if len(aware) > 1:
+                _refuse("d03.reshape.invalid_spec", f"{name}some dates carry a time zone / UTC offset and others do not; "
+                                                    "a time zone is never assumed -- give every value in the same form")
+            self._check_tz(name, "UTC offset" if aware == {True} else None, origin)
+            # declared offsets are honoured exactly (aware values and the aware origin are compared as instants)
+            secs = {k: ((ts - origin) if ts.tz is None else (ts.tz_convert("UTC") - origin.tz_convert("UTC")))
+                    .total_seconds() for k, ts in cache.items()}
+            by_ts = {id(ts): secs[k] for k, ts in cache.items()}
+            out = pd.Series([np.nan if ts is None else by_ts[id(ts)] for ts in stamps], index=col.index,
+                            dtype=float) / TIME_UNITS[self.units]
+        if not np.isfinite(out[~missing].to_numpy(float)).all() or (out.notna() != ~missing).any():
+            _refuse("d03.reshape.invalid_spec", f"{name}a date could not be converted to a finite time")
+        return out
+
+    def _origin_timestamp(self) -> pd.Timestamp | str:
+        """v1.6.3 AUD162-001: the fixed origin (or the refusal reason)."""
+        o = self.origin
+        return _fixed_timestamp(o) if not _is_missing(o) else f"a missing origin ({o!r})"
+
+    @staticmethod
+    def _check_tz(name: str, tz_col: Any, origin: pd.Timestamp) -> None:
         if (tz_col is None) != (origin.tz is None):
             _refuse("d03.reshape.invalid_spec",
                     f"{name}the dates are " + (f"time-zone aware ({tz_col})" if tz_col is not None else
                                                "without a time zone")
                     + " but the origin is " + ("not" if origin.tz is None else f"time-zone aware ({origin.tz})")
                     + "; give the origin in the same form (e.g. 2020-01-01T00:00+00:00 for aware dates)")
-        out = ((t - origin).dt.total_seconds() / TIME_UNITS[self.units]).astype(float)
-        if not np.isfinite(out[t.notna()].to_numpy(float)).all() or (out.notna() != t.notna()).any():
-            _refuse("d03.reshape.invalid_spec", f"{name}a date could not be converted to a finite time")
-        return out
 
 
 @dataclass

@@ -274,8 +274,16 @@ def _model_checks(ds: Dataset, f: pd.DataFrame, complete: pd.Series, outcome: st
         (out if k < 10 else notes).append(msg + (" Too few to estimate slope variation reliably." if k < 10 else ""))
     if getattr(spec, "residual", "") in ("ar1", "car1") or getattr(spec, "gee_corstr", "") == "ar1" \
             and getattr(spec, "estimator", "") == "gee":
-        codes = pd.to_numeric(d[time], errors="coerce")
-        if codes.notna().all():
+        from ..core.structure import _temporal_type
+
+        # v1.6.3 INT-162-10 (OBS162-01): a date / duration time column has no numeric spacing here -- pd.to_numeric
+        # would report gaps in internal storage ticks (nanoseconds), so no spacing note is computed from it
+        temporal = _temporal_type(d[time]) is not None
+        codes = pd.Series(np.nan, index=d.index) if temporal else pd.to_numeric(d[time], errors="coerce")
+        if temporal:
+            notes.append("Spacing of the time variable not assessed: it holds dates / durations, not numbers in "
+                         "declared units (code the time explicitly before fitting).")
+        elif codes.notna().all():
             gaps = (d.assign(_t=codes).sort_values([id_var, "_t"]).groupby(id_var)["_t"].diff().dropna())
             ug = sorted(set(np.round(gaps.to_numpy(), 8)))
             if len(ug) > 1:
