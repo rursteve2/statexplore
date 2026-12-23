@@ -1,3 +1,26 @@
+# StatExplore Application Testing Adapter v0.11.3 (ATA-CONTRACT-1.10.0)
+
+**v0.11.3 (2026-12-22, v1.6.3 corrective release).** Candidate: v1.6.3, which reports `1.6.3`
+(`adapter.CANDIDATE_APP_VERSION`; `__version__ = "1.6.3"`). The contract is unchanged: ATA-CONTRACT-1.10.0 byte-identical
+(every 1.3 ... 1.10.0 contract file, row, tolerance, reference, case map, check table and fixture; the 51 planned cases,
+2 refusal cases, 32 A3 routes and 55 anchors keep their expectations and scorers; `controller/x14.py ... x20.py`,
+`contract.py`, `display.py` unchanged; the x19 / x20 workers stay the application's seam modules byte for byte). The
+runtime rule is unchanged: `CANDIDATE_INVENTORY_1.6.0` stays `runtime.RULE_CURRENT` with its inventory and pins (v1.6.3
+changes no R package; `worker.R`, `r/packages.lock.json` and `r/packages_v160_additions.lock.json` are byte-identical to
+v1.6.2 dc386fb). Run-manifest fields unchanged (`review._M0113 = _M0112 = _M0110`). The only reason for the new adapter
+version is the expected application version (a v1.6.3 build reports 1.6.3, which adapter 0.11.2 refuses as
+`application version mismatch`).
+
+Adapter **0.11.2** archives keep `1.6.2` (`adapter.CANDIDATE_RULE['0.11.2']`) and replay with `--legacy` (controller digest
+`828d924c…`, the v1.6.2 kit = its source tree dc386fb): the v1.6.2 release candidate-source pilot `c910c339` (SHA-256
+`34ef52e3…`), frozen pilot `6fa56a3f` (`0ae1f8d4…`) and frozen killed-worker pilot `95702fd8` (`a056e861…`; frozen archives
+need `--worker-sha` / `--worker-tree-sha`). A4-L01: a tree that still reports 1.6.2 is refused as the 1.6.3 candidate, case
+by case (`application version mismatch`). Tests: `tests/test_v0113.py` (pure: versions, contract files and scorers
+unchanged against dc386fb, legacy 0.11.2, version table, A3 plan, kit texts; `ATA_LEGACY112_ZIPS` + `ATA_FIXTURES_ZIP`:
+legacy replay on every interpreter, refused as current evidence). Inherited tests: only their version pins were moved
+(0.11.2 -> 0.11.3, CANDIDATE_RULE filters; `test_v0112.py` keeps 0.11.2 as history like `test_v0111.py` keeps 0.11.1).
+Kit build: `StatExplore-1.6.3-ATA-Pilot-Kit`; the QA program is `StatExplore-1.6.3-portable.zip`.
+
 # StatExplore Application Testing Adapter v0.11.2 (ATA-CONTRACT-1.10.0)
 
 **v0.11.2 (2026-12-21, v1.6.2 corrective release).** Candidate: v1.6.2, which reports `1.6.2`

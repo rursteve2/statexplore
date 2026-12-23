@@ -86,6 +86,9 @@ RULE_CURRENT with its inventory and pins unchanged (the integrator re-checks the
 Adapter 0.11.2 (v1.6.2, candidate 1.6.2): no R package changed (r/packages.lock.json, r/packages_v160_additions.lock.json
 and worker.R byte-identical since v1.6.1 e23cff2), so the v1.6.2 portable bundles the same runtime: CANDIDATE_INVENTORY_1.6.0
 stays RULE_CURRENT with its inventory and pins unchanged (the integrator re-checks the real v1.6.2 build with build_inventory.py).
+Adapter 0.11.3 (v1.6.3, candidate 1.6.3): no R package changed (r/packages.lock.json, r/packages_v160_additions.lock.json
+and worker.R byte-identical since v1.6.2 dc386fb), so the v1.6.3 portable bundles the same runtime: CANDIDATE_INVENTORY_1.6.0
+stays RULE_CURRENT with its inventory and pins unchanged (the integrator re-checks the real v1.6.3 build with build_inventory.py).
 Standard library only.
 """
 import csv
@@ -126,7 +129,7 @@ RULE_CANDIDATE = 'CANDIDATE_INVENTORY_' + CANDIDATE
 RULE_CANDIDATE_A6 = 'CANDIDATE_INVENTORY_' + CANDIDATE_A6
 RULE_CANDIDATE_150 = 'CANDIDATE_INVENTORY_' + CANDIDATE_150
 RULE_CANDIDATE_160 = 'CANDIDATE_INVENTORY_' + CANDIDATE_160
-RULE_CURRENT = RULE_CANDIDATE_160        # the candidate rule current (0.11.0 / 0.11.1 / 0.11.2) runs write and the reviewer accepts
+RULE_CURRENT = RULE_CANDIDATE_160        # the candidate rule current (0.11.0 / 0.11.1 / 0.11.2 / 0.11.3) runs write and the reviewer accepts
 RULES = (RULE_ACCEPTED, RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150, RULE_CANDIDATE_160)
 CANDIDATE_RULES = (RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150, RULE_CANDIDATE_160)
 
@@ -363,7 +366,7 @@ def verify_candidate(portable, rscript, rlib, rule=None):
 
 
 def main(argv=None):
-    """Preflight (adapter 0.11.0 / 0.11.1 / 0.11.2: the current rule RULE_CURRENT) for the integrator / reviewer: python controller/runtime.py <Alpha.2 portable ZIP> <candidate folder holding
+    """Preflight (adapter 0.11.0 / 0.11.1 / 0.11.2 / 0.11.3: the current rule RULE_CURRENT) for the integrator / reviewer: python controller/runtime.py <Alpha.2 portable ZIP> <candidate folder holding
     R/ and rlib/>. Exit 0 = the runtime is exactly the pinned candidate inventory; 1 = refused (reason printed)."""
     import sys
     a = list(sys.argv[1:] if argv is None else argv)

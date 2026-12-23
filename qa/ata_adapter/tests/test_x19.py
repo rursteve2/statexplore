@@ -264,7 +264,7 @@ class Evidence19(unittest.TestCase):
 @unittest.skipUnless(CAND_PORTABLE, 'ATA_CANDIDATE_PORTABLE_DIR not set')
 class VersionGate19(unittest.TestCase):
     def test_unmodified_version_is_refused(self):
-        """A4-L01: a case of a current run (0.11.2) must report its candidate (1.6.2); a 1.4.0 report (or any other) is refused before scoring."""
+        """A4-L01: a case of a current run (0.11.3) must report its candidate (1.6.3); a 1.4.0 report (or any other) is refused before scoring."""
         tmp = Path(tempfile.mkdtemp(prefix='ata_x19v_'))
         try:
             out = tmp / 'run'; d = out / 'cases/ATA-219'; d.mkdir(parents=True)

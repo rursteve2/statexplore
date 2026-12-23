@@ -43,7 +43,7 @@ class Pure0111(unittest.TestCase):
         # adapter 0.11.2 (v1.6.2, test_v0112) moved 0.11.1 to --legacy: its candidate rule (1.6.1), contract (1.10.0), plan (51)
         # and run-manifest fields are kept; the current versions are pinned in test_v0112
         self.assertEqual((x20.VERSION, review.CONTRACT_VERSION, review.LEGACY['0.11.1']['contract']), ('ATA-CONTRACT-1.10.0',) * 3)
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION}, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.11.2')}, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                                             '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0',
                                             '0.10.0': '1.5.0', '0.10.1': '1.5.1', '0.11.0': '1.6.0', '0.11.1': '1.6.1'})
         self.assertEqual(A.PLANNED, A.IDS_110); self.assertEqual((len(A.IDS_19), len(A.PLANNED)), (43, 51))   # the 51 cases kept
