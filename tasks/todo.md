@@ -1393,12 +1393,22 @@ matched timing) stay pending until the final build.
 - [x] INT-162-10: AR(1) spacing note never computed from date storage ticks; GUI selectors exclude date columns (test)
 - [x] tests/test_v163_aud162.py red 35/56 on dc386fb, green 56/56; neighbouring time suites 140/140
 - [x] FREEZE162-05: isolated runner assembly (tests/runner_isolation.py); forced preload red 3 ERROR -> 4 pass; 36/36
-- [ ] Time audit TIME-01..14 (workstream time) + route exposure of AUD162-001 / -002
-- [ ] Version 1.6.3, kit SX-ACC-1.6.3-1 (509 / 12, case X163), ATA 0.11.3 (workstream kit)
-- [ ] Runner FQ163, PERF163-REV-1 (optional baseline switch needs owner confirmation), offline F163, owner bundle (fq)
-- [ ] Records: decisions, registers, 27-stage dispositions + new stages, reconciliation (decision 9), W2L ids, trace,
+- [x] Time audit TIME-01..14 (workstream time) + route exposure of AUD162-001 / -002
+- [x] Version 1.6.3, kit SX-ACC-1.6.3-1 (509 / 12, case X163), ATA 0.11.3 (workstream kit)
+- [x] Runner FQ163, PERF163-REV-1 (optional baseline switch needs owner confirmation), offline F163, owner bundle (fq)
+- [x] Records: decisions, registers, 27-stage dispositions + new stages, reconciliation (decision 9), W2L ids, trace,
       real-Excel checklist, owner steps
-- [ ] Freeze: build, suite of record, kit real display, ATA, FQ163 bind / seal, Q1 + Q2 (FREEZE162-05 in the combined
+- [x] Freeze: build, suite of record, kit real display, ATA, FQ163 bind / seal, Q1 + Q2 (FREEZE162-05 in the combined
       runner), stress, privacy gates, assets + SHA256SUMS, owner Windows bundle with verified preflight
-- [ ] Independent fresh-context review; re-freeze if application bytes change
-- [ ] Private delivery; PF v0.19.2 after finalization; owner-attended G4 / Excel stay PENDING_OWNER
+- [x] Independent fresh-context review; re-freeze if application bytes change
+- [x] Private delivery; PF v0.19.2 after finalization; owner-attended G4 / Excel stay PENDING_OWNER
+
+## Review (v1.6.3, 2026-12-23)
+- Reviews: REV1 (no P0-P2; 2 P3 + P4s corrected) and the final audit (no P0-P2; FA163-P3-1..3 + P4-1 corrected in
+  a1bad630, re-verified); frozen build 45b4b87 (records 40965c10).
+- Suite of record 10033 pass / 0 fail; kit 509/509 real display; ATA 471 + pilots 0 fail; Q1 59 + 18 review, Q2 35 + 8
+  review, 0 FAIL / BLOCKED (v162_kit and v163_kit pass); stress, trace, PF130 successor, privacy gates pass.
+- Disclosed: FREEZE163-02 (runner root <= 9 characters for v163_kit, P3, next version), FREEZE163-03 (host memory;
+  orphaned stage tree), FA163-P4-2 / REV1-P4-05 (text-date encoding speed).
+- Owner delegated the release decision; published v1.6.3 (tag on build 45b4b87). Open: G4 (Excel, offline, timing),
+  AUD162-002 disposition, PERF163-C1/C2, PF v0.19.2.

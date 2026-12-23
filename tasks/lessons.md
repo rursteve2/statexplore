@@ -411,3 +411,11 @@
   user name taken from the runtime environment (plus nested archives) BEFORE committing evidence, not only at freeze:
   the PF128 leak cost a history rewrite and a full re-freeze.
 - Run the fresh-context review before (or alongside) the long build chain, so its fixes fold into a single freeze.
+
+## v1.6.3
+- Test isolation that stashes preloaded modules must cover module-level and function-level imports and be re-applied at
+  each module's setup (one module's teardown can restore the copies before the next module runs).
+- Check free Windows commit memory (not just disk) before Q1: suite_g8 needs > 10 GB; ask the owner to close large apps
+  (Chrome, emulators) first. A stage blocked by the runner's own observer can leave its child tree running: kill it
+  before --retry-blocked, or the evidence hashes mismatch.
+- Runner root length limits must be derived from the deepest extracted path of the newest kit, not inherited.
