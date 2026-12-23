@@ -1375,3 +1375,30 @@ Input: `E:\Downloads\StatExplore_v1.6.2_Consolidated_Correction_Handoff.zip` (SH
 - [x] Frozen build dc386fb: SoR 9869 PASS / 0 FAIL, kit 502/502 real display, Q1 0 FAIL/BLOCKED, Q2 0 FAIL/BLOCKED, stress, privacy/host/history gates PASS.
 - [ ] Owner: G4 offline + performance, attended real-Excel step §2.23, ratify INT-162-01..10 and FREEZE162-02..06, decide FREEZE162-05 (accept or re-freeze), Q2-POWER-ENV equivalence, PF v0.19.2.
 - Not published, not tagged; no v1.7 work.
+
+# v1.6.3 — corrective (AUD162-001, AUD162-002, FREEZE162-05, time-handling audit) — plan (2026-12-22)
+
+Input: `E:\Downloads\StatExplore_v1.6.3_Consolidated_Correction_Handoff.zip` (SHA256SUMS verified; work copy
+`E:\sx_v163_work\in`, nested v1.6.2 review package in `in\inner`). Baseline v1.6.2 build dc386fb (published; main
+51097e84 = records only). Branch dev/v163, worktree `E:\sx_v163_dev`. Owner: all 11 review recommendations approved;
+private frozen candidate only; no publish / tag / v1.7 without explicit approval; owner checks (real Excel, offline,
+matched timing) stay pending until the final build.
+
+- [x] Reproduce natively on dc386fb (labels / fixed / clock / extra): clock dependence reproduced (two encodes differ);
+      the "now"-twice false eligibility did not reproduce on Windows (5/5 runs resolved one instant) -- same root cause
+- [x] AUD162-001 fix: fixed, complete ISO dates / date objects only under Date / time coding (values and origin judged
+      before parsing; relative, time-only, partial, locale and numeric values refused; declared offsets honoured)
+- [x] AUD162-002 fix: numbers / booleans / mixtures refused typed; unorderable mixed schedule typed refusal; stored time
+      column read back under the declared coding before a dataset is returned
+- [x] INT-162-10: AR(1) spacing note never computed from date storage ticks; GUI selectors exclude date columns (test)
+- [x] tests/test_v163_aud162.py red 35/56 on dc386fb, green 56/56; neighbouring time suites 140/140
+- [x] FREEZE162-05: isolated runner assembly (tests/runner_isolation.py); forced preload red 3 ERROR -> 4 pass; 36/36
+- [ ] Time audit TIME-01..14 (workstream time) + route exposure of AUD162-001 / -002
+- [ ] Version 1.6.3, kit SX-ACC-1.6.3-1 (509 / 12, case X163), ATA 0.11.3 (workstream kit)
+- [ ] Runner FQ163, PERF163-REV-1 (optional baseline switch needs owner confirmation), offline F163, owner bundle (fq)
+- [ ] Records: decisions, registers, 27-stage dispositions + new stages, reconciliation (decision 9), W2L ids, trace,
+      real-Excel checklist, owner steps
+- [ ] Freeze: build, suite of record, kit real display, ATA, FQ163 bind / seal, Q1 + Q2 (FREEZE162-05 in the combined
+      runner), stress, privacy gates, assets + SHA256SUMS, owner Windows bundle with verified preflight
+- [ ] Independent fresh-context review; re-freeze if application bytes change
+- [ ] Private delivery; PF v0.19.2 after finalization; owner-attended G4 / Excel stay PENDING_OWNER
