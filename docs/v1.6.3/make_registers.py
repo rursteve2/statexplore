@@ -246,6 +246,32 @@ for _rid, _sev, _area, _summary, _status in [
     FINDINGS.append((_rid, "REVIEW_FINDING", _sev, _area, _summary, RV + ("; " + RV_FIX if _status.startswith("CORR")
                      else ""), "INT-163-16", _status, "independent review REVIEW1 of the v1.6.3 corrective (d34c078c)",
                      PENDING if _status.startswith("CORR") else "none"))
+FA = "E:/sx_v163_work/fable_final/FINAL_AUDIT.md"
+FA_FIX = ("integrator correction commit a1bad630 on dev/v163; tests/test_v163_aud162.py::test_FINAL_* (red on dc386fb); "
+          "preloaded two-module probe E:/sx_v163_work/fable_final/p6_both_dev.txt")
+for _rid, _sev, _area, _summary, _status in [
+    ("FA163-P3-1", "P3 (final audit; test harness, no product impact)", "tests/runner_isolation.py prefer_source",
+     "a test module's teardown put the preloaded runner copies back before the next fq test module ran, so with both "
+     "fq162 and fq163 files in one preloaded session the fq163 function-level imports could bind runner copies (latent; "
+     "all tests passed). Correction: each fq module re-applies the source preference at its own setup",
+     "CORRECTED_PENDING_FREEZE"),
+    ("FA163-P3-2", "P3 (final audit; API and GUI)", "D03 wide -> long helper columns",
+     "a wide variable named _declared (new) or _order (v1.6.2) was silently dropped from the long dataset. Correction: "
+     "the helper column names are chosen so they never equal a dataset variable", "CORRECTED_PENDING_FREEZE"),
+    ("FA163-P3-3", "P3 (final audit; API only)", "D03 wide -> long uncoded duplicate occasions",
+     "uncoded schedules that differ only before storage ([1, '1', 2] stored as text '1', '1'; [True, 1, 2] stored as "
+     "1.0, 1.0) were accepted with duplicate (person, time) cells. Correction: duplicates are also judged on the stored "
+     "form (typed refusal d03.reshape.invalid_spec)", "CORRECTED_PENDING_FREEZE"),
+    ("FA163-P4-1", "P4 (final audit; pre-existing in v1.6.2)", "D03 Date / time coding range",
+     "a date and origin too far apart for nanosecond storage raised a raw OutOfBoundsDatetime. Correction: typed refusal",
+     "CORRECTED_PENDING_FREEZE"),
+    ("FA163-P4-2", "P4 (final audit; = REV1-P4-05)", "D03 Date / time encoding of text / object columns",
+     "Python-loop encoding re-measured: 300k distinct ISO text 0.24 -> 2.2 s; datetime64 unchanged",
+     "DISCLOSED (not changed)"),
+]:
+    FINDINGS.append((_rid, "REVIEW_FINDING", _sev, _area, _summary, FA + ("; " + FA_FIX if _status.startswith("CORR")
+                     else ""), "INT-163-16", _status, "final independent audit of the v1.6.3 candidate (6d801adb)",
+                     PENDING if _status.startswith("CORR") else "none"))
 RATIFIED = {   # v1.6.2 decision -> the OWN-163-08.x row that ratifies it (with its conditions)
     **{k: "OWN-163-08.1" for k in ("INT-162-01", "INT-162-02", "INT-162-05")},
     **{k: "OWN-163-08.2" for k in ("INT-162-03", "INT-162-04")},
