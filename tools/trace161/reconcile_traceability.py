@@ -20,6 +20,11 @@ Node matching: a declared node matches a JUnit testcase when the ids are equal, 
 it (`node[...]`), or a member of it (`node::...`, class or file node); a declared id containing '*' or '?' is an fnmatch
 pattern. Skips: exact declared id first, then fnmatch pattern (tools/fq160/f160_rules.match_skips rule).
 
+Planned-disposition check (1.1, v1.6.3 OWN-163-09.7): the parenthesis at the end of planned_disposition may name several
+typed ids separated by ';' (e.g. the v1.6.2 wide -> long row: 'd03.reshape.invalid_spec; d03.time.equidistant_substitution');
+each id is compared separately with refusal_or_flag_id (1.0 compared the whole parenthesis as one id). A single id is
+checked exactly as in 1.0; any named id missing from refusal_or_flag_id is still MISMATCH_PLANNED_TEXT_VS_REFUSAL_ID.
+
 Outputs (in --out): routes.csv (one row per matrix row), families.csv, nodes.csv, gaps.csv, summary.md, run.json.
 qualification_status never states acceptance: acceptance is the owner's (OWN-160-01 / v1.6.1 directive).
 Standard library only.
@@ -38,7 +43,7 @@ import sys
 import xml.etree.ElementTree as ET
 from collections import Counter, OrderedDict
 
-TOOL_VERSION = "trace161/1.0"
+TOOL_VERSION = "trace161/1.1"
 PLACEHOLDER_RE = re.compile(r"^none named", re.I)
 DECISION_RE = re.compile(r"\b(?:OWN|INT)-\d{3}-\d{2}\b")
 REFUSE_LIVE = ("REFUSAL", "REFUSED", "REFUSAL_ID", "REFUSAL_OR_FLAG_ID", "NOT_AVAILABLE", "UNAVAILABLE", "BLOCKING",
@@ -218,7 +223,7 @@ def disposition(row: dict, reg: Registers, ann: list[dict]) -> dict:
     rids = refusal_ids(row["refusal_or_flag_id"])
     flags, live, src = [], [], []
     m = re.search(r"\(([^)]*)\)\s*$", row["planned_disposition"])
-    if m and rids and m.group(1).strip() not in rids:
+    if m and rids and any(x not in rids for x in refusal_ids(m.group(1))):   # 1.1: every id of the parenthesis
         flags.append("MISMATCH_PLANNED_TEXT_VS_REFUSAL_ID")
     id_rows = []
     for i in rids:
