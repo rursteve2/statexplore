@@ -2,8 +2,9 @@
 
     python docs/v1.6.3/qualification/make_conditional_map.py [--check]
 
-Inputs (read-only): the v1.6.2 suite-of-record trace `docs/v1.6.2/qualification/trace_v162/routes.csv` (every
-IMPLEMENTED_CONDITIONAL* row with its mapped nodes and their outcomes on the v1.6.2 suite of record), the route roster
+Inputs (read-only): the suite-of-record trace `docs/v1.6.3/qualification/trace_v163/routes.csv` (v1.6.3 freeze; every
+IMPLEMENTED_CONDITIONAL* row with its mapped nodes and their outcomes on the v1.6.3 suite of record; the pre-freeze map
+was built from the v1.6.2 trace `docs/v1.6.2/qualification/trace_v162/routes.csv`), the route roster
 `docs/v1.6.0/binding/ROUTE_ROSTER.csv` (the configuration that states each route's condition) and the test sources under
 `tests/` (pytest node ids resolved to their function source with `ast`; fnmatch patterns expanded).
 
@@ -33,7 +34,7 @@ from collections import Counter
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-TRACE = ROOT / "docs" / "v1.6.2" / "qualification" / "trace_v162" / "routes.csv"
+TRACE = ROOT / "docs" / "v1.6.3" / "qualification" / "trace_v163" / "routes.csv"   # the v1.6.3 suite of record (freeze)
 ROSTER = ROOT / "docs" / "v1.6.0" / "binding" / "ROUTE_ROSTER.csv"
 OUT = HERE / "CONDITIONAL_ROUTE_MAP_v1.6.3.csv"
 TYPED_ID = re.compile(r"\b([a-z]\d\d\.[a-z0-9_]+(?:\.[a-z0-9_]+)+)\b")

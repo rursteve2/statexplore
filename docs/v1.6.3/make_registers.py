@@ -103,6 +103,28 @@ QUAL_RUNS = [   # (run_key, scope, gate)
 ]
 OWNER_RUNS = {"EXCEL_ATTENDED", "PERF_MATCHED", "PERF_NEW_CALIBRATION", "PERF_NEW_TIMING", "PERF_V161_BASELINE_OPTIONAL",
               "OFFLINE_REHEARSAL", "OFFLINE"}
+FREEZE_FINDINGS: list[tuple] = [   # FREEZE163-NN rows (test-harness / staging / environment findings of the freeze)
+    ("FREEZE163-01", "FREEZE_FINDING", "P4 (freeze staging; no product impact)", "freeze kit driver (E:/sx_v163_work/freeze/kit.sh)",
+     "the ported real-display kit driver called Run_Acceptance.ps1 without -RealDisplay, so the first full kit run of "
+     "45b4b87 ran offscreen: 500 PASS, 9 BLOCKED (N1 native checks: platform 'offscreen'). Corrected in the driver; the "
+     "re-run on the real display passed 509 / 509; the red run is kept", "E:/sx_v163_work/ev/freeze/FREEZE163-01; "
+     "E:/sx_v163_work/freeze/kitx_red_offscreen", "none", "DISCLOSED (driver corrected; red run preserved)",
+     "v1.6.3 freeze (developer side)", "none"),
+    ("FREEZE163-02", "FREEZE_FINDING", "P4 (runner short-root rule; test harness, no product impact)",
+     "runner F163 short root (f163_rules.ROOT_MAX_CHARS = 20) vs the v163_kit stage",
+     "in Q1 from E:/sx163fq (10 characters) the v163_kit stage gave 4 ERROR at setup: the fq163 runner fixture nests "
+     "_f162 / _f161 / _f160 / _f151 assemblies and one extracted member reached 260 characters (Windows limit 259; "
+     "FREEZE162-03 class, one nesting level deeper). The 20-character rule is not sufficient for F163; the suite of record "
+     "passed at exactly 259. Workaround: a fresh runner assembled from the frozen source, bound and sealed at E:/q3 "
+     "(5 characters); a runner-only rule change (ROOT_MAX_CHARS) is left to the owner / integrator",
+     "E:/sx_v163_work/ev/freeze/FREEZE163-02 (Q1 SX_F163_Q1_20261223_102624_42b170ee.zip 7e02f33d..., v163_kit execution log)",
+     "none", "OPEN_DISCLOSED (workaround: runner root E:/q3; rule change pending)", "v1.6.3 freeze (Q1)", "none"),
+    ("FREEZE163-03", "FREEZE_FINDING", "P4 (host environment; no product impact)", "Q1 stage suite_g8 on the developer host",
+     "Q1 on E:/q3 stopped at suite_g8 with BLOCKED_OR_INTERRUPTED ([WinError 8] / [WinError 1455] the paging file is too "
+     "small): host commit memory exhausted by other applications (about 7 GB free of 61 GB); two runner retries "
+     "(--retry-blocked) blocked the same way; Q1 / Q2 incomplete until the host has free memory",
+     "E:/sx_v163_work/ev/freeze/FREEZE163-03", "none", "OPEN_DISCLOSED (environment; Q1 / Q2 pending)", "v1.6.3 freeze (Q1)", "none"),
+]
 RUN_RESULTS: dict[str, tuple[str, str, str, str, str]] = {}   # key -> (commit, evidence, raw, status, note): the freeze
 GATE_RESULTS: dict[str, tuple[str, str, str, str, str]] = {}
 EV = "E:/sx_v163_work/ev/"
@@ -332,8 +354,12 @@ def defects() -> list[list[str]]:
     own = {r[0] for r in FINDINGS}
     for r in rows[1:]:   # every v1.6.2 row first, unchanged; a row with a v1.6.3 row of the same id is marked
         out.append(r + ["carried from v1.6.2 unchanged" + ("; SUPERSEDED_BY_V163_ROW" if r[0] in own else "")])
-    for row in FINDINGS:   # v1.6.3 rows last: a reader keyed by id (e.g. the trace tool) takes the v1.6.3 row
-        out.append(list(row) + ["v1.6.3"])
+    for row in FINDINGS + FREEZE_FINDINGS:   # v1.6.3 rows last: a reader keyed by id (e.g. the trace tool) takes it
+        row = list(row)
+        if FROZEN and row[7].startswith("CORRECTED_PENDING_FREEZE"):   # the correction is in the frozen build; its
+            row[7] = ("CORRECTED_IN_FROZEN_BUILD " + FROZEN[:8] + row[7][len("CORRECTED_PENDING_FREEZE"):] +   # evidence
+                      "; verification evidence in the Run register, acceptance pending the independent review")
+        out.append(row + ["v1.6.3"])
     return out
 
 
