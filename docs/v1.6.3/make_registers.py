@@ -41,7 +41,7 @@ VERSION = "1.6.3"
 PENDING = "PENDING"
 DATE = "2026-12-22"
 BASE = "dc386fb082df73dd2606428cc3751da6a4de9b12"   # v1.6.2 build (published); v1.6.3 corrects it
-FROZEN = None                                       # set by the freeze records commit (the frozen v1.6.3 build)
+FROZEN = "45b4b87102fc18c200d890619e0be84f9ed775e1"   # the frozen v1.6.3 build (freeze records commit)
 GATES = {   # protocol gates for the v1.6.3 corrective candidate (scope = the directive; status from RESULTS only)
     "G0": "identity: v1.6.2 baseline dc386fb / ancestry and the exact frozen v1.6.3 candidate (portable, exe, source, "
           "kit, ATA, runtime and package inventories, PF130 successor binding, roster, runner manifests; build metadata "
@@ -110,23 +110,91 @@ FREEZE_FINDINGS: list[tuple] = [   # FREEZE163-NN rows (test-harness / staging /
      "re-run on the real display passed 509 / 509; the red run is kept", "E:/sx_v163_work/ev/freeze/FREEZE163-01; "
      "E:/sx_v163_work/freeze/kitx_red_offscreen", "none", "DISCLOSED (driver corrected; red run preserved)",
      "v1.6.3 freeze (developer side)", "none"),
-    ("FREEZE163-02", "FREEZE_FINDING", "P4 (runner short-root rule; test harness, no product impact)",
+    ("FREEZE163-02", "FREEZE_FINDING", "P3 (runner tooling; no product impact; accepted and disclosed, fix deferred to the next version)",
      "runner F163 short root (f163_rules.ROOT_MAX_CHARS = 20) vs the v163_kit stage",
      "in Q1 from E:/sx163fq (10 characters) the v163_kit stage gave 4 ERROR at setup: the fq163 runner fixture nests "
      "_f162 / _f161 / _f160 / _f151 assemblies and one extracted member reached 260 characters (Windows limit 259; "
      "FREEZE162-03 class, one nesting level deeper). The 20-character rule is not sufficient for F163; the suite of record "
      "passed at exactly 259. Workaround: a fresh runner assembled from the frozen source, bound and sealed at E:/q3 "
-     "(5 characters); a runner-only rule change (ROOT_MAX_CHARS) is left to the owner / integrator",
+     "(5 characters): Q1 v163_kit 35 / 35 PASS there. Owner's delegate: accepted as a disclosed P3, the rule change is "
+     "deferred to the next version; workaround a runner root of at most 9 characters for v163_kit (noted in the owner "
+     "steps; the owner rounds do not run v163_kit)",
      "E:/sx_v163_work/ev/freeze/FREEZE163-02 (Q1 SX_F163_Q1_20261223_102624_42b170ee.zip 7e02f33d..., v163_kit execution log)",
-     "none", "OPEN_DISCLOSED (workaround: runner root E:/q3; rule change pending)", "v1.6.3 freeze (Q1)", "none"),
+     "none (integrator decision under the owner's delegation, 2026-12-23)", "DISCLOSED (accepted P3; workaround runner root <= 9 characters; fix deferred)", "v1.6.3 freeze (Q1)", "none"),
     ("FREEZE163-03", "FREEZE_FINDING", "P4 (host environment; no product impact)", "Q1 stage suite_g8 on the developer host",
      "Q1 on E:/q3 stopped at suite_g8 with BLOCKED_OR_INTERRUPTED ([WinError 8] / [WinError 1455] the paging file is too "
      "small): host commit memory exhausted by other applications (about 7 GB free of 61 GB); two runner retries "
-     "(--retry-blocked) blocked the same way; Q1 / Q2 incomplete until the host has free memory",
-     "E:/sx_v163_work/ev/freeze/FREEZE163-03", "none", "OPEN_DISCLOSED (environment; Q1 / Q2 pending)", "v1.6.3 freeze (Q1)", "none"),
+     "(--retry-blocked) blocked the same way. Closed by a later --retry-blocked once memory was free: Q1 77 stages, 0 FAIL / "
+     "BLOCKED; Q2 43 stages, 0 FAIL / BLOCKED. Second runner observation (disclosed, runner unchanged): a stage blocked in "
+     "observe() can leave its child process tree running; the orphaned suite_g8 pytest tree (PID 229604) wrote after the "
+     "stage was hashed (evidence hash mismatch in the blocked package SX_F163_Q1_20261223_131144_7645feb2.zip, kept in the "
+     "private supplement) and had to be ended before the successful retry",
+     "E:/sx_v163_work/ev/freeze/FREEZE163-03", "none", "DISCLOSED (environment; closed by the runner retry; orphan-tree observation disclosed)", "v1.6.3 freeze (Q1)", "none"),
 ]
-RUN_RESULTS: dict[str, tuple[str, str, str, str, str]] = {}   # key -> (commit, evidence, raw, status, note): the freeze
-GATE_RESULTS: dict[str, tuple[str, str, str, str, str]] = {}
+RUN_RESULTS: dict[str, tuple[str, str, str, str, str]] = {   # key -> (commit, evidence, raw, status, note): the freeze
+    'G0_IDENTITY': (FROZEN, 'E:/sx_v163_work/freeze/candidate_SHA256SUMS.txt; E:/sx_v163_work/freeze/treediff_v162_v163.json (f3213ea9...); E:/sx_v163_work/freeze/Candidate_Runtime_Inventory_1.6.3.json (f1d7f1a1...)',
+        'portable e0b382e5..., exe c7a007f5..., source a2c5354f..., kit 2e569348..., ATA kit 6d642d07...; _build.json 1.6.3 / candidate null / clean / src_digest d0dbeb1b...; selftest --full OK (37); tree diff vs v1.6.2: only the 5 expected files; inventory = INVENTORY_PIN_160; runner provenance ancestry checked',
+        'PASS', "raw identity checks; acceptance is the reviewer's"),
+    'REVIEW_SCRIPTS_AFTER': (FROZEN, 'E:/sx_v163_work/freeze/review_after (labels.log, fixed.log, clock.log, extra.log)',
+        "'now' text: typed refusal d03.reshape.invalid_spec; origin 'now' / 'today': typed refusal; fixed date twice: 1 duplicate (person, time) cell (control kept); numeric schedules [0,1] / [1,2] / ns / [datetime,1]: typed refusal; NaT / None origin refused; ISO replay [0.0, 1.0]",
+        'PASS', 'source extract of the frozen build; before = the retained dc386fb logs'),
+    'TIME_AUDIT_CANDIDATE': (FROZEN, 'E:/sx_v163_work/freeze/q12r_steps.txt; Q1 SX_F163_Q1_20261223_150323_812f862a.zip v163_time; E:/sx163sor/junit/v163_time.xml',
+        'tests/test_v163_time_audit.py 28 / 28 PASS in the suite of record and in Q1 (PASS_WITHIN_SCOPE)',
+        'PASS', 'matrix rows TIME-01 .. TIME-14 by their tests'),
+    'POWER_RECHECK': (FROZEN, 'E:/sx_v163_work/freeze/power/power_equiv_v163.json (a9e35424...); E:/sx_v163_work/freeze/power/Q2_POWER_ENV_RECHECK_v163.md',
+        '10 / 10 designs reproduce the original exact pins (repr strings) in all 6 runs (alpha.6, alpha.7, candidate; Q1 and Q2); Q2-POWER-ENV raw FAIL kept (environment); design modules unchanged since v1.6.2',
+        'REVIEW_REQUIRED', 'EQUIVALENT_OUTPUTS_ENVIRONMENT_NOT_MATCHED; scope approval OWN-163-04 only, not a runtime pass'),
+    'ATA_PILOTS': (FROZEN, 'E:/sx_v163_work/freeze/ata/pilots',
+        'adapter 0.11.3 digest 09fc05e2...: source and frozen 49 CONTRACT_PASS + 2 REFUSAL_PASS + 32 GUI_PASS, 0 FAIL; killed 30 + genuine time-limit failures',
+        'PASS', ''),
+    'KIT_REAL_DISPLAY': (FROZEN, 'E:/sx_v163_work/freeze/kitx/StatExplore-1.6.3-Acceptance-Kit/results (results ZIP 862aae46...)',
+        'SX-ACC-1.6.3-1 real display: 509 / 509 PASS (X163 7 / 7), 0 FAIL, 0 BLOCKED, 16 native dialog interactions; -NativeDialogs N1 9 / 9 (a first offscreen run, FREEZE163-01, is kept as red evidence)',
+        'PASS', ''),
+    'ATA_CONFIGURED': (FROZEN, 'E:/sx_v163_work/freeze/ata/out_q (recon.json 26bbb5b7...)',
+        'ACCOUNTED (QUALIFICATION RUN): 471 testcases passed + 15 subtests, RECONCILED; Legacy0112 (v1.6.2 0.11.2 pilots) and Legacy0111 replays passed; CPython 3.11 + 3.13',
+        'PASS', ''),
+    'SUITE_OF_RECORD': (FROZEN, 'E:/sx163sor/reconciliation.json (6caee6f2...)',
+        'RECONCILED: 10298 roster nodes in 56 stages, 10033 PASS, 0 FAIL / ERROR / NOT_RUN, 265 declared skips (266 declarations unchanged, 87b3c499...)',
+        'PASS', ''),
+    'STRESS_REGRESSION': (FROZEN, 'E:/sx_v163_work/freeze/stress/out/STRESS_SUMMARY_v163.md (3d0c5e83...)',
+        "inspector 1M rows x5 numeric / date / ISO text identical across reps (10.4-11.2 s, peak RSS 571-704 MB); typed refusals incl. 'now' and empty text; XLSX 200k; GUI 25x; cancel / recovery 3x 98 passed; ATA stress 3 cycles",
+        'REVIEW_REQUIRED', 'raw outcomes + limitations; developer host'),
+    'TRACE_V163_SOR': (FROZEN, 'docs/v1.6.3/qualification/trace_v163/run.json',
+        '716 rows: 604 ALL_PASS, 101 REFUSAL_VERIFIED, 8 GATE_EVIDENCE_ONLY, 3 PARTIAL, 0 NO_TEST_EVIDENCE (trace161/1.1, SoR RECONCILED)',
+        'REVIEW_REQUIRED', "acceptance is the owner's"),
+    'CONDITIONAL_MAP_SOR': (FROZEN, 'docs/v1.6.3/qualification/CONDITIONAL_ROUTE_MAP_v1.6.3.csv',
+        '142 routes: 45 ROUTE_NAMED_NODE, 40 SHARED_INVARIANT_WITH_ROUTE_CONDITION, 57 OPEN (byte-identical to the pre-freeze map)',
+        'REVIEW_REQUIRED', '57 routes stay OPEN with reason'),
+    'Q1': (FROZEN, 'E:/sx_v163_work/freeze/q12r_steps.txt; SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba176...)',
+        'FQ163 Q1 on E:/q3: 77 stages, 59 PASS_WITHIN_SCOPE, 18 REVIEW_REQUIRED, 0 FAIL / BLOCKED; v162_kit 30 / 30 and v163_kit 35 / 35 PASS (FREEZE162-05 closed); evidence pinned, manifest + preflight CLEAN',
+        'REVIEW_REQUIRED', 'earlier Q1 attempts kept: FREEZE163-02 (E:/sx163fq), FREEZE163-03 (memory, retries)'),
+    'Q2': (FROZEN, 'E:/sx_v163_work/freeze/q12r_steps.txt; SX_F163_Q2_20261223_165101_3f64f3f8.zip (518f2e09...)',
+        'FQ163 Q2: 43 stages, 35 PASS_WITHIN_SCOPE, 8 REVIEW_REQUIRED, 0 FAIL / BLOCKED; preflight CLEAN',
+        'REVIEW_REQUIRED', ''),
+    'QUAL_REGISTER': (FROZEN, 'docs/v1.6.3/qualification/Qualification_Register_v1.6.3.csv',
+        '36 rows: 27 baseline rows (baseline columns byte-identical) + 9 new; v1.6.3 raw outcomes with evidence hash; N09 real Excel PENDING_OWNER',
+        'REVIEW_REQUIRED', "dispositions are the reviewer's"),
+    'PF130_SUCCESSOR': (FROZEN, 'tests/fixtures/v163/PF130_candidate/bound_v1.6.3-45b4b87',
+        'PF130 successor bound (ata / sor / kit / runner EVIDENCE_PRESENT; timing / offline ABSENT); bound_v1.6.2-dc386fb preserved',
+        'PASS', 'PF v0.19.2 after finalization (OWN-163-07)'),
+    "IDENTIFIER_GATE": (FROZEN, "E:/sx_v163_work/publish163 (identifier_gate_report.json, host_gate_assets.json, assets/SHA256SUMS.txt)",
+        "8 assets: identifier gate PASS (0 hit rows, self-test 0); host gate PASS (0 hit rows, 20 allowed by the reviewed declarations, 0 unused); evidence derivative strict-verified (230 of 49 280 members changed; 2 private-only members listed by SHA-256); runner derivative VERIFIED (positive control 6 -> 0)",
+        "PASS", ""),
+}
+GATE_RESULTS: dict[str, tuple[str, str, str, str, str]] = {   # evidence recorded for the frozen build; verdict = review
+    'G0': (FROZEN, "portable e0b382e568d531517899e1ae7b2aa8af4d3f278d9701a5a33585d7c097c17c1f", 'G0_IDENTITY: candidate_SHA256SUMS, tree diff, runtime inventory, runner provenance', "EVIDENCE_RECORDED",
+           "PENDING_REVIEW (independent review; owner authorization)"),
+    'G1': (FROZEN, "portable e0b382e568d531517899e1ae7b2aa8af4d3f278d9701a5a33585d7c097c17c1f", 'REVIEW_SCRIPTS_AFTER, TIME_AUDIT_CANDIDATE, POWER_RECHECK, PF130_SUCCESSOR; suite-of-record stages v163_aud162 / v163_time', "EVIDENCE_RECORDED",
+           "PENDING_REVIEW (independent review; owner authorization)"),
+    'G2': (FROZEN, "portable e0b382e568d531517899e1ae7b2aa8af4d3f278d9701a5a33585d7c097c17c1f", 'KIT_REAL_DISPLAY (509 / 509, X163 7 / 7, N1 9 / 9), ATA_PILOTS, ATA_CONFIGURED (471 + 15, legacy 0.11.2 replay)', "EVIDENCE_RECORDED",
+           "PENDING_REVIEW (independent review; owner authorization)"),
+    'G3': (FROZEN, "portable e0b382e568d531517899e1ae7b2aa8af4d3f278d9701a5a33585d7c097c17c1f", 'SUITE_OF_RECORD RECONCILED (10033 PASS, 0 FAIL / ERROR / NOT_RUN), STRESS_REGRESSION, TRACE_V163_SOR, CONDITIONAL_MAP_SOR', "EVIDENCE_RECORDED",
+           "PENDING_REVIEW (independent review; owner authorization)"),
+    'G5': (FROZEN, "portable e0b382e568d531517899e1ae7b2aa8af4d3f278d9701a5a33585d7c097c17c1f", 'Q1 (59 PASS_WITHIN_SCOPE + 18 REVIEW_REQUIRED, 0 FAIL / BLOCKED), Q2 (35 + 8, 0 FAIL / BLOCKED), QUAL_REGISTER', "EVIDENCE_RECORDED",
+           "PENDING_REVIEW (independent review; owner authorization)"),
+    'G6': (FROZEN, "portable e0b382e568d531517899e1ae7b2aa8af4d3f278d9701a5a33585d7c097c17c1f", 'IDENTIFIER_GATE (8 assets PASS), defect register (0 unresolved P0-P2; AUD162-002 owner disposition), history gate', "EVIDENCE_RECORDED",
+           "PENDING_REVIEW (independent review; owner authorization)"),
+}
 EV = "E:/sx_v163_work/ev/"
 DEV_RUNS = [   # developer-side runs of v1.6.3 (never qualification evidence): key, scope, tree, evidence, result, note
     ("DEV_AUD162_REVIEW_SCRIPTS_BEFORE", "the review's labels.py / fixed.py / clock.py / extra.py on the published v1.6.2 "
@@ -357,6 +425,8 @@ def defects() -> list[list[str]]:
     for row in FINDINGS + FREEZE_FINDINGS:   # v1.6.3 rows last: a reader keyed by id (e.g. the trace tool) takes it
         row = list(row)
         if FROZEN and row[7].startswith("CORRECTED_PENDING_FREEZE"):   # the correction is in the frozen build; its
+            row[7] = row[7].replace("(clean Q1 + suite of record pending)", "(clean Q1 v162_kit 30 / 30 and suite of record: "
+                                    "Run register Q1 / SUITE_OF_RECORD)")
             row[7] = ("CORRECTED_IN_FROZEN_BUILD " + FROZEN[:8] + row[7][len("CORRECTED_PENDING_FREEZE"):] +   # evidence
                       "; verification evidence in the Run register, acceptance pending the independent review")
         out.append(row + ["v1.6.3"])
@@ -519,6 +589,45 @@ NEW_STAGES = [   # prior session, stage, scope, approval note, counterpart
 ]
 
 
+QUAL_RESULTS = {
+    'B01': ('Q1 matched_power/stage.json', 'REVIEW_REQUIRED {"FAIL": 1, "PASS": 12}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) matched_power/stage.json'),
+    'B02': ('Q1 pf017/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 6, "PASS": 12, "REVIEW": 2}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) pf017/stage.json'),
+    'B03': ('Q1 pf019/stage.json', 'REVIEW_REQUIRED (no counts)', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) pf019/stage.json'),
+    'B04': ('Q1 suite_g1/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 6, "PASS": 1115}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) suite_g1/stage.json'),
+    'B05': ('Q1 suite_g3/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 1, "PASS": 277}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) suite_g3/stage.json'),
+    'B06': ('Q1 suite_g4/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 12, "PASS": 428}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) suite_g4/stage.json'),
+    'B07': ('Q1 suite_g6/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 234, "PASS": 359}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) suite_g6/stage.json'),
+    'B08': ('Q1 suite_g7/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 4, "PASS": 263}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) suite_g7/stage.json'),
+    'B09': ('Q1 v150_carry/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 1, "PASS": 27}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v150_carry/stage.json'),
+    'B10': ('Q1 v150_migui/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 1, "PASS": 23}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v150_migui/stage.json'),
+    'B11': ('Q1 v150_other/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 3, "PASS": 64}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v150_other/stage.json'),
+    'B12': ('Q1 v150_rcode/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 1, "PASS": 212}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v150_rcode/stage.json'),
+    'B13': ('Q1 v151_other/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 3, "PASS": 807}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v151_other/stage.json'),
+    'B14': ('Q1 v160_infra/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 4, "PASS": 76}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v160_infra/stage.json'),
+    'B15': ('Q1 v160_infra2/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 4, "PASS": 21}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v160_infra2/stage.json'),
+    'B16': ('Q1 v160_prefreeze/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 1, "PASS": 36}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v160_prefreeze/stage.json'),
+    'B17': ('Q1 v161_pf019/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 1, "PASS": 20}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v161_pf019/stage.json'),
+    'B18': ('Q1 v161_records/stage.json', 'REVIEW_REQUIRED {"PASS": 8}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v161_records/stage.json'),
+    'B19': ('Q1 v162_kit/stage.json', 'PASS_WITHIN_SCOPE {"PASS": 30}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v162_kit/stage.json'),
+    'B20': ('Q2 matched_power/stage.json', 'REVIEW_REQUIRED {"FAIL": 1, "PASS": 12}', 'PENDING_REVIEW', 'SX_F163_Q2_20261223_165101_3f64f3f8.zip (518f2e099b1f463cb3d85293f6d7ec1eb63a5a14e3300f671b20ef070f86b2ad) matched_power/stage.json'),
+    'B21': ('Q2 path_long/stage.json', 'REVIEW_REQUIRED (no counts)', 'PENDING_REVIEW', 'SX_F163_Q2_20261223_165101_3f64f3f8.zip (518f2e099b1f463cb3d85293f6d7ec1eb63a5a14e3300f671b20ef070f86b2ad) path_long/stage.json'),
+    'B22': ('Q2 pf017/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 6, "PASS": 12, "REVIEW": 2}', 'PENDING_REVIEW', 'SX_F163_Q2_20261223_165101_3f64f3f8.zip (518f2e099b1f463cb3d85293f6d7ec1eb63a5a14e3300f671b20ef070f86b2ad) pf017/stage.json'),
+    'B23': ('Q2 pf019/stage.json', 'REVIEW_REQUIRED (no counts)', 'PENDING_REVIEW', 'SX_F163_Q2_20261223_165101_3f64f3f8.zip (518f2e099b1f463cb3d85293f6d7ec1eb63a5a14e3300f671b20ef070f86b2ad) pf019/stage.json'),
+    'B24': ('Q2 q2_v160_adversarial/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 4, "PASS": 80}', 'PENDING_REVIEW', 'SX_F163_Q2_20261223_165101_3f64f3f8.zip (518f2e099b1f463cb3d85293f6d7ec1eb63a5a14e3300f671b20ef070f86b2ad) q2_v160_adversarial/stage.json'),
+    'B25': ('Q2 suite_g1/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 6, "PASS": 1115}', 'PENDING_REVIEW', 'SX_F163_Q2_20261223_165101_3f64f3f8.zip (518f2e099b1f463cb3d85293f6d7ec1eb63a5a14e3300f671b20ef070f86b2ad) suite_g1/stage.json'),
+    'B26': ('Q2 suite_g4/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 12, "PASS": 428}', 'PENDING_REVIEW', 'SX_F163_Q2_20261223_165101_3f64f3f8.zip (518f2e099b1f463cb3d85293f6d7ec1eb63a5a14e3300f671b20ef070f86b2ad) suite_g4/stage.json'),
+    'B27': ('Q2 suite_g6/stage.json', 'REVIEW_REQUIRED {"NOT_RUN": 234, "PASS": 359}', 'PENDING_REVIEW', 'SX_F163_Q2_20261223_165101_3f64f3f8.zip (518f2e099b1f463cb3d85293f6d7ec1eb63a5a14e3300f671b20ef070f86b2ad) suite_g6/stage.json'),
+    'N01': ('Q1 v163_aud162/stage.json', 'PASS_WITHIN_SCOPE {"PASS": 75}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v163_aud162/stage.json'),
+    'N02': ('Q1 v163_time/stage.json', 'PASS_WITHIN_SCOPE {"PASS": 28}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v163_time/stage.json'),
+    'N03': ('Q1 v163_kit/stage.json', 'PASS_WITHIN_SCOPE {"PASS": 35}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v163_kit/stage.json'),
+    'N04': ('Q1 v163_records/stage.json', 'PASS_WITHIN_SCOPE {"PASS": 17}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v163_records/stage.json'),
+    'N05': ('Q1 v163_other/stage.json', 'PASS_WITHIN_SCOPE {}', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v163_other/stage.json'),
+    'N06': ('Q2 q2_v163_aud162/stage.json', 'PASS_WITHIN_SCOPE {"PASS": 75}', 'PENDING_REVIEW', 'SX_F163_Q2_20261223_165101_3f64f3f8.zip (518f2e099b1f463cb3d85293f6d7ec1eb63a5a14e3300f671b20ef070f86b2ad) q2_v163_aud162/stage.json'),
+    'N07': ('KIT X163 (real display, full kit run)', 'PASS 509 / 509 (X163 7 / 7), 0 FAIL, 0 BLOCKED; N1 9 / 9 (-NativeDialogs)', 'PENDING_REVIEW', 'StatExplore_v1.6.3_Acceptance_Results_20261223_070259_221.zip (862aae460c5bb27d3ed37af91cd0875a2167023adbd352c8cd6d2479fd15085c)'),
+    'N08': ('Q1 v163_time/stage.json (TIME-01 .. TIME-14) + suite of record v163_time', 'PASS_WITHIN_SCOPE {"PASS": 28}; suite of record RECONCILED', 'PENDING_REVIEW', 'SX_F163_Q1_20261223_150323_812f862a.zip (8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c) v163_time/stage.json'),
+}   # register row -> (v1.6.3 stage, raw result, disposition, evidence path and hash): freeze of the frozen build
+
+
 def _approval(stage: str) -> str:
     if stage.startswith("matched_power"):
         return ("OWN-163-04: numerical equivalence accepted for the ten audited power designs only (a scope approval, not "
@@ -549,15 +658,27 @@ def qualification_register() -> str:
     out = [head + Q_EXTRA]
     for i, r in enumerate(base, 1):
         sess, stage, counts = r[0], r[1], r[3]
-        row = r[:BASELINE_COLS] + ["", "NOT RUN", "PENDING_FREEZE", "", "PENDING"]
-        out.append(row + [f"B{i:02d}", _approval(stage), _failure(stage, counts), f"FQ163 {sess} {stage}",
-                          "left for the freeze; no v1.6.2 result transferred (OWN-162-03, OWN-163-09.6)"])
+        key = f"B{i:02d}"
+        if FROZEN and key in QUAL_RESULTS:
+            st, raw, disp, ev = QUAL_RESULTS[key]
+            row = r[:BASELINE_COLS] + [st, raw, disp, ev, "PENDING"]
+            note = f"v1.6.3 run of the frozen build {FROZEN[:8]}; raw outcome recorded, no v1.6.2 result transferred"
+        else:
+            row = r[:BASELINE_COLS] + ["", "NOT RUN", "PENDING_FREEZE", "", "PENDING"]
+            note = "left for the freeze; no v1.6.2 result transferred (OWN-162-03, OWN-163-09.6)"
+        out.append(row + [key, _approval(stage), _failure(stage, counts), f"FQ163 {sess} {stage}", note])
     for i, (sess, stage, scope, counterpart) in enumerate(NEW_STAGES, 1):
         owner = sess == "OWNER"
-        out.append([sess, stage, "New", "None (new in v1.6.3)", scope, "NEW", "", "NOT RUN",
-                    "PENDING_OWNER" if owner else "PENDING_FREEZE", "", "PENDING",
-                    f"N{i:02d}", "none", "none (new stage)", counterpart,
-                    "owner-run on the final Windows portable (OWN-163-06)" if owner else "left for the freeze"])
+        key = f"N{i:02d}"
+        if FROZEN and key in QUAL_RESULTS:
+            st, raw, disp, ev = QUAL_RESULTS[key]
+            vals = [st, raw, disp, ev, "PENDING"]
+            note = f"v1.6.3 run of the frozen build {FROZEN[:8]}; raw outcome recorded"
+        else:
+            vals = ["", "NOT RUN", "PENDING_OWNER" if owner else "PENDING_FREEZE", "", "PENDING"]
+            note = "owner-run on the final Windows portable (OWN-163-06)" if owner else "left for the freeze"
+        out.append([sess, stage, "New", "None (new in v1.6.3)", scope, "NEW"] + vals + [key, "none", "none (new stage)",
+                                                                                         counterpart, note])
     buf = io.StringIO()
     csv.writer(buf, lineterminator="\r\n").writerows(out)      # the owner file's dialect: minimal quoting, CRLF, BOM
     return "\ufeff" + buf.getvalue()

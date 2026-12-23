@@ -1,0 +1,478 @@
+{
+ "type": "StatExplore final qualification binding",
+ "runner": "1.0.0-F163.0",
+ "predecessor_runner": "1.0.0-F162.0",
+ "revision_note": "1.0.0-F163.0 (2026-12-22): versioned successor of 1.0.0-F162.0 for the v1.6.3 corrective candidate (tools/fq163/port_f163.py); every inherited stage, roster, assertion, tolerance and negative control kept (FREEZE162-04 placeholder-input rule included); v163_* source stages and q2_v163_aud162 added; acceptance SX-ACC-1.6.3-1 = sealed SX-ACC-1.6.2-1 + X163; ATA adapter 0.11.3; PF v0.19.1 pin and PF130 v1.6.2 placeholder unchanged; final runner manifest written after binding (bind_f163.py manifest / preflight); performance (PERF163-REV-1) and offline REQUIRED, owner-run.",
+ "binding_status": "PARTIAL",
+ "placeholder_rule": "Every value that starts with @@UNBOUND is a placeholder. f163.require_bound() refuses every real stage while a value it depends on is unbound. inputs.pf130_v162.sha256 = null is the declared PF130 re-bind PLACEHOLDER inherited from F162 (BLOCKED; not a round input, FREEZE162-04). RUNNER_SHA256SUMS_F163.txt is written by `bind_f163.py manifest` after binding / sealing; RUNNER_SHA256SUMS_F163_ASSEMBLY.txt is the assembly manifest (history).",
+ "candidate": {
+  "version": "1.6.3",
+  "candidate_label_in_build_json": null,
+  "source_root": "statexplore-1.6.3",
+  "build_commit": "45b4b87102fc18c200d890619e0be84f9ed775e1",
+  "src_digest": "d0dbeb1bb0ab187e68fe2d87bdb7ab682d7d6601da2716eeac3787b9e1b0411f",
+  "src_digest_files": 539,
+  "baseline_build_commit": "dc386fb082df73dd2606428cc3751da6a4de9b12",
+  "additional_ancestors": [
+   "e23cff25a7e8afa05b87ae0aad8d3f8ae00e6e69",
+   "3b4309b47641b6deb65977f7d58f5e85f158ab63",
+   "2d8f5fde6b77167f9be5a8b39fc6eef6650d5e15",
+   "241076d25c36bd223b39f2f4e69f76267b7ecfb0",
+   "fa919a94bafc7aa37c3c7252acad6bf2034ccdd9"
+  ],
+  "baseline_note": "v1.6.2 build commit dc386fb (sealed F162 binding, released v1.6.2); v1.6.1 e23cff2, v1.6.0 3b4309b, v1.5.1 2d8f5fd, v1.5.0 241076d and v1.4.0 fa919a9 must also be ancestors",
+  "ancestry_checked": true,
+  "source_pins": {
+   "src/statexplore/r/worker.R": "d7fe1f46f05448d93014014778a7df1d0565edabf909f50d54f77f1b494ac5f5",
+   "r/packages.lock.json": "812edbf6d075e952196c798ed40a95b10b3d622c147d68f8493621bee0c84823"
+  },
+  "source_pins_note": "Predeclared, not placeholders (unchanged from F150.2): worker.R must not change (ATA contracts) and r/packages.lock.json must stay the ATA BASELINE_LOCK_PIN; v1.5.1: both byte-unchanged vs v1.5.0. A different candidate value is a refusal, not a rebind."
+ },
+ "inputs": {
+  "source": {
+   "name": "statexplore-1.6.3-source.zip",
+   "sha256": "a2c5354fc6b0b1ff1c313dcb69d5202f745aa27141eb886d5aa04f3cda6fc361"
+  },
+  "portable": {
+   "name": "StatExplore-1.6.3-portable.zip",
+   "sha256": "e0b382e568d531517899e1ae7b2aa8af4d3f278d9701a5a33585d7c097c17c1f"
+  },
+  "acceptance_fixtures": {
+   "name": "StatExplore-1.6.3-Acceptance-Kit.zip",
+   "sha256": "2e569348ac122ce1c82813def6af8f672363c63ccb7b616aa9af21acf098863c"
+  },
+  "ata": {
+   "name": "StatExplore-1.6.3-ATA-Pilot-Kit.zip",
+   "sha256": "6d642d07f6803d02bb30b731e19c1bdec27f4d51d33641e8e63164465b2a0dce"
+  },
+  "pf017": {
+   "name": "StatExplore_Permanent_Fixtures_v0.17.0.zip",
+   "sha256": "6ab3de15ab1f1b08c9006e417d935937520074a0a7ac69efac8a622ba0fdc23a"
+  },
+  "pf017_public": {
+   "name": "StatExplore_Permanent_Fixtures_v0.17.0.public-1.zip",
+   "sha256": "6889fd9714066d6acdd410b10568f94ed8305f70dfe5e259615d0343f2f5108f",
+   "note": "predeclared 2026-12-12 (integrator go-ahead): the PUBLISHED copy; the runner qualifies the private archive (inputs.pf017) and proves this copy is its declared public derivative in the pf017 stage (f151_stages.pf017_public); F151: unchanged (Permanent Fixtures v0.17.0 unchanged for v1.5.1)"
+  },
+  "pf018": {
+   "name": "StatExplore_Permanent_Fixtures_v0.18.0.zip",
+   "sha256": "606117b21798343dfcb1500d9f07a2e4c427eae78bebce9495fdf082ad6ba4d2"
+  },
+  "pf019": {
+   "name": "StatExplore_Permanent_Fixtures_v0.19.0.zip",
+   "sha256": "269f2d378453a22df3feb30a43788de757cc57bc2b1f35ea55ad436e30569128"
+  },
+  "pf0191": {
+   "name": "StatExplore_Permanent_Fixtures_v0.19.1.zip",
+   "sha256": "a0b17d28cec64f9736d247b5957869d4b6109ede210907b37cbbfcebf6f7f881"
+  },
+  "pf130_v162": {
+   "name": null,
+   "sha256": null,
+   "status": "BLOCKED: PLACEHOLDER - PF130 is bound to the v1.6.1 candidate in PF v0.19.1; its re-bind to the v1.6.2 candidate happens after the v1.6.2 gates (f162_rules.PF130_V162_*; bind_f162.py hashes --pf130-v162)"
+  }
+ },
+ "runtime": {
+  "StatExplore.exe": "c7a007f58a4239e48166c0a4cdf2a1c51f60aa0c70e70ec820f33ce6c1f4f1a8",
+  "R/bin/x64/Rscript.exe": "64c14887d5db9b3a5951d886cfdc85fa81077e6b01a7bb3effba88855b69ca2f",
+  "_internal/statexplore/_build.json": "9a2e6f7db92ae1485bb84a0406fbdf92bed1c50145eb9d558ccbf90b92241385",
+  "_internal/statexplore/r/worker.R": "d7fe1f46f05448d93014014778a7df1d0565edabf909f50d54f77f1b494ac5f5"
+ },
+ "runtime_inventory": {
+  "rule": "CANDIDATE_INVENTORY_1.6.0",
+  "files": 8882,
+  "packages": 159,
+  "sha256": "f1d7f1a15a2b53b3d33a3215bd13c611891c5eca46cefde8f2f38104956a313d",
+  "portable_files": 10803,
+  "python": "3.11.1"
+ },
+ "acceptance_kit": {
+  "contract": "SX-ACC-1.6.3-1",
+  "inherited_contract": "SX-ACC-1.6.2-1",
+  "inherited_contract_file": "contracts/acceptance_f162.json",
+  "inherited_contract_sha256": "1bd97e9b87b9e94967633b5a24dae48299e9aa51682c30821f75cef29cff4848",
+  "inherited_contract_note": "the SEALED contracts/acceptance_f162.json of the F162 binding of the v1.6.2 build dc386fb (byte-identical to its regeneration from dc386fb:src/statexplore/acceptance/contract.py)",
+  "inherited_checks": 502,
+  "inherited_measurements": 12,
+  "new_cases": [
+   "X163"
+  ],
+  "n1_checks": 9,
+  "expected_checks": 509,
+  "checks": 509,
+  "measurements": 12,
+  "kit_dir": "StatExplore-1.6.3-Acceptance-Kit",
+  "real_display_required": true,
+  "real_display_rule": "Full kit only on the real display (kit launcher -RealDisplay). N1 BLOCKED offscreen => FAIL. The summary line 'File dialogs: ...' must show 0 Qt widget dialog interactions accepted in-process and 0 unfinished native interactions.",
+  "t15_manifest_note": "the T15 shipped-teaching-library manifest pin (contract.py TEACHING_LIBRARY_MANIFEST) follows the corrected v1.5.1 library; it is checked by the kit itself (T15.library_loads), not a runner-bound field (as in F150)",
+  "new_case_checks": {
+   "X163": 7
+  },
+  "fixture_substitution": {
+   "StatExplore_Test50S_Reproducibility.sxp": [
+    "StatExplore_Test50_Reproducibility.sxp",
+    "2a1733cb0f1f60773a9856707b2fb93e496f1be53b39094acb1362251aa99ad4"
+   ],
+   "StatExplore_Test52S_Persistence.sxp": [
+    "StatExplore_Test52D_Persistence.sxp",
+    "2d7e6b80d26b135aaf4f66bd0f8a07747d86c702f9f81f1146c5dff73b743f89"
+   ]
+  },
+  "fixture_substitution_note": "OWN-160-14 substitution is part of the inherited SX-ACC-1.6.2-1 pins (no new substitution)"
+ },
+ "ata": {
+  "adapter": "0.11.3",
+  "contract": "ATA-CONTRACT-1.10.0",
+  "pilot_kit_dir": "StatExplore-1.6.3-ATA-Pilot-Kit",
+  "runtime_rule": "CANDIDATE_INVENTORY_1.6.0",
+  "runtime_files_verified": 8882,
+  "cases": [
+   "ATA-001",
+   "ATA-002",
+   "ATA-003",
+   "ATA-004",
+   "ATA-005",
+   "ATA-006",
+   "ATA-007",
+   "ATA-008",
+   "ATA-R01",
+   "ATA-101",
+   "ATA-102",
+   "ATA-103",
+   "ATA-104",
+   "ATA-105",
+   "ATA-106",
+   "ATA-107",
+   "ATA-108",
+   "ATA-109",
+   "ATA-110",
+   "ATA-111",
+   "ATA-112",
+   "ATA-113",
+   "ATA-114",
+   "ATA-R02",
+   "ATA-201",
+   "ATA-202",
+   "ATA-203",
+   "ATA-204",
+   "ATA-205",
+   "ATA-206",
+   "ATA-207",
+   "ATA-208",
+   "ATA-209",
+   "ATA-210",
+   "ATA-211",
+   "ATA-212",
+   "ATA-213",
+   "ATA-214",
+   "ATA-215",
+   "ATA-216",
+   "ATA-217",
+   "ATA-218",
+   "ATA-219",
+   "ATA-220",
+   "ATA-221",
+   "ATA-222",
+   "ATA-223",
+   "ATA-224",
+   "ATA-225",
+   "ATA-226",
+   "ATA-227"
+  ],
+  "refusal_cases": [
+   "ATA-R01",
+   "ATA-R02"
+  ],
+  "gui_cases": [
+   "ATA-001",
+   "ATA-002",
+   "ATA-003",
+   "ATA-004",
+   "ATA-005",
+   "ATA-006",
+   "ATA-007",
+   "ATA-008",
+   "ATA-101",
+   "ATA-102",
+   "ATA-103",
+   "ATA-104",
+   "ATA-105",
+   "ATA-106",
+   "ATA-107",
+   "ATA-108",
+   "ATA-109",
+   "ATA-110",
+   "ATA-111",
+   "ATA-112",
+   "ATA-113",
+   "ATA-114",
+   "ATA-201",
+   "ATA-202",
+   "ATA-203",
+   "ATA-204",
+   "ATA-205",
+   "ATA-207",
+   "ATA-208",
+   "ATA-209",
+   "ATA-210",
+   "ATA-215"
+  ],
+  "anchors": 55,
+  "configured_env_bat_sha256": "ab181dc5850d1479d0e5f11ece9ccc03f8940f8848cb14fbedc564b93a215dfe",
+  "configured_testcases": 471,
+  "configured_subtests": 15
+ },
+ "source_suites": {
+  "of_record_note": "F160-SKIPS/1 roster 87b3c499b224b0f5: 266 declared skips of 9827 collected nodes",
+  "required_declared_skips": {
+   "tests/test_v150_docs.py::test_Q02_docs_registers_are_reproducible": "historical v1.5.0 records: bound to the v1.5.0 build source",
+   "tests/test_v150_docs.py::test_A03_docs_capability_register_has_every_live_registry_id": "historical v1.5.0 records: bound to the v1.5.0 build source",
+   "tests/test_v150_migui_pf15.py::test_R04_V15_PF15_MI_ADV_status_never_exact_and_unbound_record_keeps_rcode_contract": "superseded by the v1.5.1 correction V150-REV-06",
+   "tests/test_v150_rcode_routes.py::test_R04_MI_plan_code_fits_per_imputation_and_pools_by_rubin": "superseded by the v1.5.1 correction V150-REV-06"
+  },
+  "required_declared_skips_note": "docs/v1.5.1/HISTORICAL_TEST_BINDING.md (V150_BUILD_ONLY) and SUPERSEDED_TESTS.md (superseded_v151): each node must be a declared skip of its stage whose reason starts with the given text; never promoted to PASS (a skip keeps the stage REVIEW_REQUIRED unless reconciled; never counted as a pass)",
+  "file_rules": "f163_rules.suite_stage / suite_groups: v150_* / v151_* / v160_* / v161_* / v162_* unchanged (+ tests/test_v161_pf0191.py -> v161_pf019, FREEZE162-01); test_v163_<ws> -> v163_<ws> (aud162 time kit records, else v163_other); the rest round-robin into suite_g1..8",
+  "total_nodes": 9827,
+  "developer_declared_skips": 266,
+  "developer_declared_skips_of_record": 266,
+  "b3_source_groups_f163_sha256": "43d9635f621fd126e8d056b64f0f0aa2aefc79b2ffd733ad62adc66cb3bbe805",
+  "source_suites_f163_sha256": "6155d969f316922f9962dcedf55566a86f38f5ed0b0f51780c6817999c436c51",
+  "q2_recovery_f163_sha256": "3d73e17d14404f98f526b38782c28a70e1583c71c8fc6064ede1d0de583255da"
+ },
+ "pf017": {
+  "archive_root": "StatExplore_Permanent_Fixtures_v0.17.0",
+  "manifest": "SHA256SUMS_v0170.txt",
+  "manifest_unlisted_allowed": [],
+  "family_dir": "PF086_104",
+  "comparator": "PF086_104/runner/run_fixtures_v0170.py",
+  "comparator_sha256": "d263e407b67563dee740018eff8106aabf1fa662b14c4cf76972ba6af50bb034",
+  "public_derivative": {
+   "archive_root": "StatExplore_Permanent_Fixtures_v0.17.0",
+   "note_member": "PUBLIC_DERIVATIVE_NOTE.md",
+   "complete_manifest": "SHA256SUMS_v0170.txt",
+   "declared_changed": [
+    "PF055_085/SHA256SUMS.txt",
+    "PF055_085/evidence/StatExplore_PF055_085_Candidate.zip",
+    "PF055_085/planning/StatExplore_Development_Continuity_rev2.2.md",
+    "SHA256SUMS_v0160.txt",
+    "SHA256SUMS_v0170.txt"
+   ],
+   "declared_nested_changed": [
+    "PF055_085/evidence/StatExplore_PF055_085_Candidate.zip!StatExplore_PF055_085_Candidate/SHA256SUMS.txt",
+    "PF055_085/evidence/StatExplore_PF055_085_Candidate.zip!StatExplore_PF055_085_Candidate/planning/StatExplore_Development_Continuity_rev2.2.md"
+   ],
+   "rule": "tools/make_public_fixtures.py (candidate repo): equal-length placeholder replacement of owner identifiers in the declared content members, nested ZIP rebuilt member-preserving, manifests carry the derivative digests, PUBLIC_DERIVATIVE_NOTE.md added and listed in the complete manifest; every other member byte-identical",
+   "pinned_from": "comparison of the private 6ab3de15... and public 6889fd97... archives and the note, 2026-12-12 (predeclared before any Q1 result)"
+  },
+  "comparator_args": [
+   "{archive}",
+   "--family",
+   "--execute",
+   "--rscript",
+   "{rscript}",
+   "--applib",
+   "{rlib}",
+   "--reflib-r",
+   "{reflib_r}",
+   "--reflib-py",
+   "{reflib_py}",
+   "--out",
+   "{out}"
+  ],
+  "result_file": "summary_cases.csv",
+  "expected_cases": [
+   "PF086",
+   "PF087",
+   "PF088",
+   "PF089",
+   "PF090",
+   "PF091",
+   "PF092",
+   "PF093",
+   "PF094",
+   "PF095",
+   "PF095-a",
+   "PF096",
+   "PF097",
+   "PF098",
+   "PF099",
+   "PF100",
+   "PF101",
+   "PF102",
+   "PF103",
+   "PF104"
+  ],
+  "inherited_pf042_044": {
+   "archive": "fixtures (PF v0.16.0, 959c42cc..., inherited trust anchor)",
+   "campaigns": [
+    "PF042",
+    "PF043",
+    "PF044"
+   ],
+   "expected_keys": {
+    "PF042": 744,
+    "PF043": 74,
+    "PF044": 6
+   }
+  },
+  "result_columns": {
+   "id": "case",
+   "status": "status"
+  },
+  "expected_not_run": {
+   "PF094": "refusal contract: no numeric reference to re-execute",
+   "PF100": "paired-route contract: both oracles need the application candidate; no archived numeric expected values",
+   "PF101": "storage contract: no numeric reference to re-execute",
+   "PF102": "design only: the 500-replicate run needs the application engine (integrator long run)",
+   "PF103": "regression golden produced by the v1.4.0 application tree (outside the archive); regenerated by the consuming test",
+   "PF104": "regression golden produced by the v1.4.0 application tree; no oracle to re-execute"
+  },
+  "reference_libraries": "SX_FQ_REFLIB_R / SX_FQ_REFLIB_PY: reference-only libraries (norm, naniar, mitml; mpmath), never the application library; versions recorded by the comparator (environment.txt)",
+  "interface_note": "Predeclared from the PF v0.17.0 draft built in kit/pf017 (run_fixtures_v0170.py: archive integrity + oracle re-execution of PF086-104). A PASS reproduces the archived references; candidate-application comparisons of PF086-104 are in the v150_* source suites. If the frozen archive changes this interface, edit these fields before sealing and record why."
+ },
+ "contract_files": {
+  "contracts/acceptance_f151.json": "1135dabcead060ac3255c4e0dd5a909f276343c052ec4d0eca94b4ef4a05954b",
+  "contracts/acceptance_f160.json": "a95b7aa84f1fc7936fb7605c17dc76fb069000a3da82f4db1004d93c8c16ac61",
+  "contracts/acceptance_f161.json": "7ae91df5ab21a574094cda5e46cf93e7cf89299a04ab36c02323f1940772fb71",
+  "contracts/acceptance_f162.json": "1bd97e9b87b9e94967633b5a24dae48299e9aa51682c30821f75cef29cff4848",
+  "contracts/acceptance_f163.json": "542fddbe28a6365246f0f48d0269ac92d892df010c9abafd32ea07fe4db8d719",
+  "contracts/b3_source_groups_f163.json": "43d9635f621fd126e8d056b64f0f0aa2aefc79b2ffd733ad62adc66cb3bbe805",
+  "contracts/source_suites_f163.json": "6155d969f316922f9962dcedf55566a86f38f5ed0b0f51780c6817999c436c51",
+  "contracts/q2_recovery_f163.json": "3d73e17d14404f98f526b38782c28a70e1583c71c8fc6064ede1d0de583255da",
+  "contracts/stage_inventory_f163.json": "07aa0735c91efeada003ab269e91574de3fabe5e4a4a1b5e0d35cb147650fd49",
+  "contracts/perf_f163.json": "@@UNBOUND: seal",
+  "contracts/offline_f163.json": "c28463abff4795843060b06a79b1a22dcbf4dd7aeae4f74c7e6accac8ccd4390"
+ },
+ "evidence": {
+  "q1_zip_name": "SX_F163_Q1_20261223_150323_812f862a.zip",
+  "q1_zip_sha256": "8a5ba17628ea3ea798c123ce628a4e1896b04a6c53b65bf6ea7c5367c4c07d9c"
+ },
+ "perf": {
+  "harness": "SX-BENCH-FROZEN 1.1.0",
+  "harness_file": "tools/sx_bench_frozen.py",
+  "harness_sha256": "@@UNBOUND: perf",
+  "session_sha256": "@@UNBOUND: perf",
+  "artifacts": "@@UNBOUND: perf",
+  "seed": 20261214,
+  "warmup": 2,
+  "reps": 20,
+  "thresholds": {
+   "regression_rel": 0.2,
+   "abs_delay_s": 1.0,
+   "load_cpu_busy_pct": 25.0
+  },
+  "new_workload_driver": "tools/perf_newwl_v160.py",
+  "new_workload_driver_sha256": "@@UNBOUND: perf",
+  "new_workload_calibration_sha256": "@@UNBOUND: perf",
+  "new_workload_budgets_calibrated": "@@UNBOUND: perf",
+  "disposition_note": "OWN-160-03 / -12 / -20 / -21 (PERF-REV-1 / -2), re-confirmed by OWN-161-02 for the v1.6.x correctives and postponed to v1.6.3 by owner decision 5 (v1.6.3 record); protocol tools/perf_protocol_v163_rev1.json; run personally by the owner (G4 PENDING_OWNER until then); never DEFERRED, no pass transferred from v1.6.2",
+  "protocol_revision": "tools/perf_protocol_v163_rev1.json (PERF163-REV-1)"
+ },
+ "offline": {
+  "method": "OWN-160-02: temporary Windows Firewall outbound-block rules for every bundled executable (disk inventory), one elevation, three-step positive control, ActiveStore record, rules removed in finally (f163_offline.py)",
+  "contract": "contracts/offline_f163.json",
+  "contract_sha256": "c28463abff4795843060b06a79b1a22dcbf4dd7aeae4f74c7e6accac8ccd4390",
+  "programs": [
+   "R/Tcl/bin/tclsh86.exe",
+   "R/Tcl/bin/wish86.exe",
+   "R/bin/R.exe",
+   "R/bin/Rscript.exe",
+   "R/bin/x64/R.exe",
+   "R/bin/x64/RSetReg.exe",
+   "R/bin/x64/Rcmd.exe",
+   "R/bin/x64/Rfe.exe",
+   "R/bin/x64/Rgui.exe",
+   "R/bin/x64/Rscript.exe",
+   "R/bin/x64/Rterm.exe",
+   "R/bin/x64/open.exe",
+   "StatExplore.exe",
+   "rlib/processx/bin/x64/interrupt.exe",
+   "rlib/processx/bin/x64/px.exe",
+   "rlib/processx/bin/x64/sock.exe",
+   "rlib/processx/bin/x64/supervisor.exe",
+   "rlib/ps/bin/x64/interrupt.exe",
+   "rlib/ps/bin/x64/px.exe"
+  ],
+  "disposition_note": "OWN-160-02, re-confirmed by OWN-161-02 and postponed to the final v1.6.3 portable by owner decision 6: program-path outbound block of every bundled executable of the v1.6.3 portable, one elevation, the general firewall stays enabled; run personally by the owner (G4 PENDING_OWNER until then); never DEFERRED"
+ },
+ "v151_reference": {
+  "note": "the sealed F151 values of the v1.5.1 build 2d8f5fd (read only; history)",
+  "build_commit": "2d8f5fde6b77167f9be5a8b39fc6eef6650d5e15",
+  "runtime": {
+   "StatExplore.exe": "2130fd88920ed4143e056e4a08df0e9a2d2bc1db6af2d9c77906251c06a6a860",
+   "R/bin/x64/Rscript.exe": "64c14887d5db9b3a5951d886cfdc85fa81077e6b01a7bb3effba88855b69ca2f",
+   "_internal/statexplore/_build.json": "b824e7b1235dac5378b1e7ad1847e863135b01df1f4735a0a3022f32ecd0d7ef",
+   "_internal/statexplore/r/worker.R": "d7fe1f46f05448d93014014778a7df1d0565edabf909f50d54f77f1b494ac5f5"
+  },
+  "runtime_inventory": {
+   "rule": "CANDIDATE_INVENTORY_1.5.0",
+   "files": 8866,
+   "packages": 158,
+   "sha256": "51e78a3991b27e45f711e49cedd2cbd8b0794368a0e8a398c3650521a9006e66",
+   "portable_files": 10726,
+   "python": "3.11.1"
+  },
+  "ata": {
+   "adapter": "0.10.1",
+   "contract": "ATA-CONTRACT-1.9.0",
+   "runtime_rule": "CANDIDATE_INVENTORY_1.5.0",
+   "anchors": 55,
+   "configured_testcases": 429
+  }
+ },
+ "v160_reference": {
+  "runner": "1.0.0-F160.0",
+  "build_commit": "3b4309b47641b6deb65977f7d58f5e85f158ab63",
+  "portable_sha256": "92c336a7e55c9c28fb1ae8ffaa33f64280fbb74a1641d79225ba33238f963647",
+  "exe_sha256": "5066ef9837fd266c8868e7cd1d446da342b28b727076dcff70af185609dddf15",
+  "source_sha256": "b6f3f2be14b7e87c09c4ddd1e606926e948712d20a1991cadf971568280b525e",
+  "kit_sha256": "9aa72e7a559eec840ed4b30f4964017f1b5145b0e606ce7f1933d28255148e5c",
+  "ata_kit_sha256": "e15a8ca34e9cb2e07107b1fba765b0e932636741b9773f15299ee069f6acc2d5",
+  "acceptance_contract_sha256": "a95b7aa84f1fc7936fb7605c17dc76fb069000a3da82f4db1004d93c8c16ac61",
+  "offline_contract_sha256": "2451d0cfd57e33eaecbe4f5900d8f677e39d72384090242f163ec231927da6a4",
+  "ata": {
+   "adapter": "0.11.0",
+   "contract": "ATA-CONTRACT-1.10.0",
+   "runtime_rule": "CANDIDATE_INVENTORY_1.6.0",
+   "controller_digest": "d4fda1f6073061ae4281ba5eda3b785761ed642460136db4ad3213cbb56c5656",
+   "configured_testcases": 447,
+   "configured_subtests": 15
+  }
+ },
+ "v161_reference": {
+  "runner": "1.0.0-F161.0",
+  "build_commit": "e23cff25a7e8afa05b87ae0aad8d3f8ae00e6e69",
+  "binding_sha256": "7c2c7d92add9e05bfc0b7a6355c784890406b709d2316581bc076fcc38c65531",
+  "portable_sha256": "6a86f9a05f3ab59912f741eb78b85fbd4aedbc52682c73d50dd4d17f5c9b0b42",
+  "source_sha256": "9ead5e0eb3be7e0c9409aab7d99b2c1d249a9aebf1e664d5c4db82907092cb0f",
+  "kit_sha256": "48b6e43ad3f3e78f9c3c1b812c24e29f5665a0e49311b2ee055bd8db81289edb",
+  "ata_kit_sha256": "59c21b7741c466f6e5221322058e4d6afd54fccda362d80e32ffee8041148a6b",
+  "acceptance_contract_sha256": "7ae91df5ab21a574094cda5e46cf93e7cf89299a04ab36c02323f1940772fb71",
+  "offline_contract_sha256": "87971ad49239483ffbbcdf23ed9227b66aae5d56ae8eeb387b780e210aec8e39",
+  "ata": {
+   "adapter": "0.11.1",
+   "contract": "ATA-CONTRACT-1.10.0",
+   "runtime_rule": "CANDIDATE_INVENTORY_1.6.0",
+   "configured_testcases": 455,
+   "configured_subtests": 15
+  }
+ },
+ "v162_reference": {
+  "runner": "1.0.0-F162.0",
+  "build_commit": "dc386fb082df73dd2606428cc3751da6a4de9b12",
+  "binding_sha256": "b64eac2bc1f8ff4fcdb82390b2e81dc86c18a849940c2c1477dd3d49127d5f8b",
+  "portable_sha256": "b6af3ebfbab77a69d2ddcec6138aef6f89ddc8bc866e6895e6e383991a9afd4a",
+  "source_sha256": "23a94134412e6d521c4b63360b531d99cd7943ae819fd47840df3e63562d80b7",
+  "kit_sha256": "1a27a8b892b073db1fa268852bdc13c67fb9a6a3f75cc1cce20a8ce535ae9f08",
+  "ata_kit_sha256": "6ea68dd88ea4fcbf7dcecabeda0a811c97469fd441277f5fb1a5d4b2b175c4aa",
+  "acceptance_contract_sha256": "1bd97e9b87b9e94967633b5a24dae48299e9aa51682c30821f75cef29cff4848",
+  "offline_contract_sha256": "b680113b97cb76daf594a4c1316c22fe39455f1cfcc4637b75938a1e9005d94f",
+  "ata": {
+   "adapter": "0.11.2",
+   "contract": "ATA-CONTRACT-1.10.0",
+   "runtime_rule": "CANDIDATE_INVENTORY_1.6.0",
+   "configured_testcases": 463,
+   "configured_subtests": 15
+  }
+ }
+}

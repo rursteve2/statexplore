@@ -33,7 +33,7 @@ a1bad630 + registers b65dc06f). Outputs kept in `E:\sx_v163_work\freeze\supersed
 runner and the partial suite of record); nothing is carried. This commit (45b4b87, cherry-pick of 3cbbfb8 onto b65dc06f)
 is the attempt-2 build commit.
 
-## 3. Attempt 2: candidate 45b4b87 (results so far)
+## 3. Attempt 2: frozen candidate 45b4b87 (results)
 
 Build `45b4b87102fc18c200d890619e0be84f9ed775e1`; `_build.json` 1.6.3 / candidate null / clean, src_digest `d0dbeb1b…`.
 Hashes (`E:\sx_v163_work\freeze\candidate_SHA256SUMS.txt`): portable `e0b382e568d531517899e1ae7b2aa8af4d3f278d9701a5a33585d7c097c17c1f`,
@@ -57,6 +57,10 @@ ATA kit `6d642d07…`, Setup.exe (not an asset) `43972b55…`.
 | Q1 #1 (E:\sx163fq) | 58 PASS_WITHIN_SCOPE + 19 REVIEW_REQUIRED; **v162_kit PASS_WITHIN_SCOPE** (FREEZE162-05 resolved); v163_kit 31 PASS + 4 ERROR (FREEZE163-02, path 260 characters); Q2 stopped by me | `ev\freeze\FREEZE163-02` (`SX_F163_Q1_20261223_102624_42b170ee.zip` `7e02f33d…`) |
 | Runner re-bound at E:\q3 | fresh assembly from the frozen source, same bind sequence, PREFLIGHT CLEAN (383 files) | `runner3_steps.txt` |
 | Q1 #2 (E:\q3) + 2 runner retries | 16 PASS + 6 REVIEW_REQUIRED, then suite_g8 BLOCKED ([WinError 1455] paging file too small) each time: FREEZE163-03 | `ev\freeze\FREEZE163-03` |
+| Q1 #3 (E:\q3, `--retry-blocked` after the integrator ended the orphaned suite_g8 tree, PID 229604) | **77 stages: 59 PASS_WITHIN_SCOPE, 18 REVIEW_REQUIRED, 0 FAIL / BLOCKED**; v162_kit 30 / 30, v163_kit 35 / 35, v163_aud162 75, v163_time 28, v163_records 17 PASS (`SX_F163_Q1_20261223_150323_812f862a.zip` `8a5ba176…`); evidence pinned, manifest + PREFLIGHT CLEAN | `freeze\q12r_steps.txt` |
+| Q2 (E:\q3) | **43 stages: 35 PASS_WITHIN_SCOPE, 8 REVIEW_REQUIRED, 0 FAIL / BLOCKED** (`SX_F163_Q2_20261223_165101_3f64f3f8.zip` `518f2e09…`); PREFLIGHT CLEAN | same |
+| PF130 successor | `tests/fixtures/v163/PF130_candidate/bound_v1.6.3-45b4b87` (ata / sor / kit / runner EVIDENCE_PRESENT; timing / offline ABSENT); bound_v1.6.2-dc386fb preserved; PF v0.19.2 not built (after finalization) | `freeze\kitpf.sh` |
+| Q2-POWER-ENV recheck | 10 / 10 designs reproduce the original exact pins in all 6 runs (Q1 + Q2); raw Q2-POWER-ENV FAIL kept (environment); no tolerance change | `freeze\power\Q2_POWER_ENV_RECHECK_v163.md`, `power_equiv_v163.json` (`a9e35424…`) |
 | Stress | see `freeze\stress\out\STRESS_SUMMARY_v163.md` (`3d0c5e83…`): 1M-row inspector (numeric, date, ISO text) identical across reps, typed refusals, XLSX 200k, GUI 25x, cancel / recovery 3x 98 passed, ATA stress 3 cycles | Run register STRESS_REGRESSION |
 
 ### Script port review (E:\sx_v163_work\freeze, ported from v1.6.2)
@@ -67,13 +71,39 @@ pilots, `tools\fq163\mk_runner_f163.py`, treediff v1.6.2 → v1.6.3, staging pat
 `tests/fixtures/v163/PF130_candidate`, declared-skip probe with a short basetemp. Found in use: the kit driver lacked
 `-RealDisplay` (FREEZE163-01); the 20-character runner root is too long for F163 (FREEZE163-02).
 
-## 4. Not done (blocked) and open items
+## 4. Staging and privacy (private; nothing pushed, tagged or published)
 
-- **Q1 / Q2 incomplete (FREEZE163-03):** host commit memory (other applications) is exhausted during suite_g8. Resume
-  after freeing memory: `E:\sx_v163_work\freeze\q12r.sh` (runner retry of the blocked stage + the remaining stages, then
-  evidence pin, manifest + preflight, Q2). Then: PF130 (`kitpf.sh`), Q2-POWER-ENV recheck, staging `publish163`,
-  privacy / host / identifier / history gates, owner bundle + relocated READY preflight, the records fill (FROZEN,
-  RUN_RESULTS / GATE_RESULTS, qualification register, owner steps, release notes).
-- FREEZE163-02: runner-only rule change (ROOT_MAX_CHARS for F163) for the integrator / owner; the owner bundle's default
-  runner root `%SystemDrive%\sx163fq` has the same depth (owner rounds do not run v163_kit).
+`E:\sx_v163_work\publish163\assets` + `SHA256SUMS.txt`: portable `e0b382e5…`, source `a2c5354f…`, kit `2e569348…`, ATA kit
+`6d642d07…`, runner (privacy derivative of the bound runner, VERIFIED, positive control 6 -> 0) `f2f10591…`, evidence
+(sanitized derivative, strict-verified, 230 of 49 280 members changed) `a8dd96a4…`, PF v0.19.0 public-1 `f706523e…`, PF v0.19.1
+public-1 `c6ed26c9…`. Raw private ZIPs, ledgers and reports in `publish163\private` (runner raw `77a38271…`, evidence raw
+`5e3b2b8c…`). Two members are private-only (lesson v1.5.1), listed by SHA-256 in `evidence/PRIVATE_SUPPLEMENT_SHA256.txt` and
+kept in `private\evidence_private_supplement.zip` (`ea1474a8…`): the synthetic user-folder sample of
+`developer/fq/owner_bundle_1.log` and the blocked Q1 package `SX_F163_Q1_20261223_131144_7645feb2.zip` whose own SHA256SUMS
+no longer verifies (FREEZE163-03 orphan). A first staging pass refused on exactly these two members (kept as
+`freeze\superseded_stage1_publish163`). Identifier gate PASS (8 assets, 0 hits, self-test 0); host gate PASS (0 hit rows, 20
+allowed by `freeze\assets_allow.txt` = the reviewed v1.6.2 declarations with the 1.6.3 names, 0 unused). History gate: see §5.
+
+Owner bundle: `tools/fq163/mk_owner_bundle_f163.py` with spec `freeze\bundle\spec_v163.json` (candidate, bound runner raw ZIP
+whose extracted `bind_f163.py preflight` is CLEAN, rehearsal contract `21be7a26…` + official v1.6.2 portable / kit, baselines
+v1.4.0 / v1.5.0 / v1.5.1 + official sums, PERF163-REV-1 + optional file, SX001, F151 runner, Baseline_Assets.csv, the records
+Excel checklist; no optional v1.6.1 block: PERF163-C2 open) -> `freeze\bundle\out\SX163OB` (33 files; `SHA256SUMS.txt`
+`fb42a45975deae7889355dede71adfdb1649688001c9936da7eaf055db88a584`); relocated copy `E:\ob163\SX163OB`: Preflight **READY**
+(32 / 32 verified; warnings: PyInstaller not importable by the chosen harness Python, elevated prompt), record
+`PREFLIGHT_20261223_171703_578.json`. The FREEZE163-02 runner-root note is in `OWNER_ATTENDED_STEPS_v1.6.3.md` (the builder
+emits only its fixed files; an added file would fail the bundle's own preflight).
+
+## 5. Open items and owner / reviewer decisions
+
+
+- FREEZE163-02 accepted as a disclosed P3 (integrator under the owner's delegation): runner rule fix deferred to the next
+  version; workaround a runner root of at most 9 characters for v163_kit (owner steps note).
+- FREEZE163-03 environmental, closed by the runner retry; disclosed runner observation: a stage blocked in observe() can
+  leave its child process tree running (ended by hand, PID 229604; runner unchanged).
+- Records: `make_registers.FROZEN` = 45b4b87; Run / Gate registers filled (gates EVIDENCE_RECORDED, verdicts PENDING the
+  independent review); REV1 / FA163 / AUD / TIME rows CORRECTED_IN_FROZEN_BUILD; qualification register 36 rows (27 baseline
+  rows with v1.6.3 raw outcomes + evidence hash, 9 new; N09 real Excel PENDING_OWNER; nothing transferred); owner steps
+  FINAL; release notes filled (DRAFT title kept: private candidate). The records-test successor branches were preset in the
+  build commit, so no test edit was needed after the build.
+- AUD162-002 blocking pending the owner's disposition; INT-163-* ratification; Q2-POWER-ENV equivalence (OWN-163-04 scope).
 - G4 (offline firewall round, matched timing, real Excel) PENDING_OWNER; not run.
