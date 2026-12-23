@@ -128,7 +128,11 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
                                                 "occasion once")
     else:
         keys = [_lv(v) for v in time_values]
-        if len(set(keys)) != len(keys):     # v1.6.3 REV1-P3-2: e.g. [1, 1.0]
+        # v1.6.3 REV1-P3-2 / final audit: compare the values as they will be STORED too -- e.g. [1, 1.0], [1, "1", 2]
+        # (stored as text '1', '1') or [True, 1, 2] (stored as 1.0, 1.0)
+        numeric = all(isinstance(t, (int, float)) for t in time_values)
+        stored_as = pd.Series(list(time_values), dtype=object).astype(float if numeric else "string")
+        if len(set(keys)) != len(keys) or stored_as.duplicated().any():
             _refuse("d03.reshape.invalid_spec", "two declared time values are the same value; declare each occasion "
                                                 "once")
     for new, cols in spec.measures.items():
@@ -141,6 +145,10 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
     raw = ds.analysis_frame(list(ds.variables), filtered=False)
     id_name = spec.id_var or "row_id"
     ids = raw[spec.id_var] if spec.id_var else pd.Series(np.arange(1, len(raw) + 1), index=raw.index, dtype=float)
+    taken = set(raw.columns) | {id_name, spec.time_name} | set(spec.measures) | set(keep)
+    order_col, declared_col = "_order", "_declared"     # v1.6.3 final audit: helper names never shadow a variable
+    while order_col in taken or declared_col in taken:
+        order_col, declared_col = "_" + order_col, "_" + declared_col
     blocks = []
     for j, tv in enumerate(time_values):
         b = pd.DataFrame({id_name: ids.to_numpy()})
@@ -149,11 +157,11 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
             b[new] = raw[cols[j]].to_numpy()
         for kname in keep:
             b[kname] = raw[kname].to_numpy()
-        b["_order"] = np.arange(len(raw))
-        b["_declared"] = j                  # v1.6.3: which declared time value the row carries (read-back check)
+        b[order_col] = np.arange(len(raw))
+        b[declared_col] = j                 # v1.6.3: which declared time value the row carries (read-back check)
         blocks.append(b)
     try:
-        long = pd.concat(blocks, ignore_index=True).sort_values(["_order", spec.time_name], kind="stable")
+        long = pd.concat(blocks, ignore_index=True).sort_values([order_col, spec.time_name], kind="stable")
     except TypeError:      # v1.6.3 AUD162-002: e.g. a date and a number -- a typed refusal, never a raw TypeError
         _refuse("d03.reshape.invalid_spec", "the declared time values mix types that cannot be ordered (e.g. a date "
                                             "and a number); declare them all as numbers or all as text labels")
@@ -165,8 +173,8 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
         if long.loc[gone, list(spec.measures)].notna().any(axis=None):
             _refuse("d03.reshape.invalid_spec", "a cell declared structurally absent holds a value")
         long = long[~gone]
-    declared_pos = long["_declared"].to_numpy()
-    long = long.drop(columns=["_order", "_declared"]).reset_index(drop=True)
+    declared_pos = long[declared_col].to_numpy()
+    long = long.drop(columns=[order_col, declared_col]).reset_index(drop=True)
     variables: list[VariableMeta] = []
     for i, name in enumerate(long.columns):
         src = ds.variables.get(name) or (ds.var(spec.measures[name][0]) if name in spec.measures else None)
@@ -453,7 +461,10 @@ class TimeCoding:
             t = col
             tz_col = getattr(t.dt, "tz", None)
             self._check_tz(name, tz_col, origin)
-            out = ((t - origin).dt.total_seconds() / TIME_UNITS[self.units]).astype(float)
+            try:
+                out = ((t - origin).dt.total_seconds() / TIME_UNITS[self.units]).astype(float)
+            except (OverflowError, pd.errors.OutOfBoundsDatetime, pd.errors.OutOfBoundsTimedelta):
+                _refuse("d03.reshape.invalid_spec", f"{name}a date is too far from the origin to be represented")
             missing = t.isna()
         else:
             # v1.6.3 AUD162-001 / AUD162-002: text, object and categorical columns are judged value by value BEFORE any
@@ -487,8 +498,11 @@ class TimeCoding:
                                                     "a time zone is never assumed -- give every value in the same form")
             self._check_tz(name, "UTC offset" if aware == {True} else None, origin)
             # declared offsets are honoured exactly (aware values and the aware origin are compared as instants)
-            secs = {k: ((ts - origin) if ts.tz is None else (ts.tz_convert("UTC") - origin.tz_convert("UTC")))
-                    .total_seconds() for k, ts in cache.items()}
+            try:
+                secs = {k: ((ts - origin) if ts.tz is None else (ts.tz_convert("UTC") - origin.tz_convert("UTC")))
+                        .total_seconds() for k, ts in cache.items()}
+            except (OverflowError, pd.errors.OutOfBoundsDatetime, pd.errors.OutOfBoundsTimedelta):
+                _refuse("d03.reshape.invalid_spec", f"{name}a date is too far from the origin to be represented")
             by_ts = {id(ts): secs[k] for k, ts in cache.items()}
             out = pd.Series([np.nan if ts is None else by_ts[id(ts)] for ts in stamps], index=col.index,
                             dtype=float) / TIME_UNITS[self.units]

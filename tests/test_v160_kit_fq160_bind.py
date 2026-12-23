@@ -41,7 +41,8 @@ def _isolation_module():
 
 
 _ISO = _isolation_module()
-_RESTORE = _ISO.prefer_source(ROOT / "tools", [ROOT / "tools" / d for d in ('fq160',)])
+_DIRS = [ROOT / "tools" / d for d in ('fq160',)]
+_RESTORE = _ISO.prefer_source(ROOT / "tools", _DIRS)
 
 import bind_f160 as BF  # noqa: E402
 
@@ -50,7 +51,10 @@ _ISO.assert_source([BF], ROOT / "tools")
 
 @pytest.fixture(scope="module", autouse=True)
 def _put_back_preloaded_runner_modules():
+    # final audit: another test module's teardown may have put runner copies back; set them aside again
+    restore = _ISO.prefer_source(ROOT / "tools", _DIRS)
     yield
+    restore()
     _RESTORE()
 
 F151_ZIP = os.environ.get("SX_F151_RUNNER_ZIP", r"E:\sx_v160_work\in\References\StatExplore-1.5.1-Qualification-Runner.zip")

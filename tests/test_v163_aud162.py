@@ -285,3 +285,39 @@ def test_REV1_P4_provenance_spells_dates_as_the_stored_column():
     assert set(rec) >= stored and all(isinstance(x, str) for x in rec)
     assert r.provenance[-1]["absent"][0][1] == rec[1]
     assert DAYS.encode(pd.Series(rec, dtype=object)).tolist() == DAYS.encode(pd.Series(tv, dtype=object)).tolist()
+
+
+# ---- final audit (P3 / P4 corrections) ------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("tv", [[1, "1", 2], [True, 1, 2], ["2", 2, 3]])
+def test_FINAL_P3_uncoded_values_stored_alike_are_one_occasion(tv):
+    ds = _ds({"pid": [1, 2], "m0": [1.0, 2.0], "m1": [3.0, 4.0], "m2": [5.0, 6.0]})
+    before = _snapshot(ds)
+    rid, msg = _refused(lambda: wide_to_long(ds, ReshapeSpec("pid", {"y": ["m0", "m1", "m2"]}, tv)))
+    assert rid == RID and "same" in msg
+    pd.testing.assert_frame_equal(_snapshot(ds), before)
+
+
+@pytest.mark.parametrize("coding", [None, DAYS.to_dict()])
+@pytest.mark.parametrize("helper", ["_declared", "_order"])
+def test_FINAL_P3_variable_named_like_a_helper_column_is_kept(helper, coding):
+    tv = ["2020-01-01", "2020-01-08"] if coding else [0, 7]
+    ds = _ds({"pid": [1, 2], "m0": [1.0, 2.0], "m1": [3.0, 4.0], helper: [10.0, 20.0]})
+    r = wide_to_long(ds, ReshapeSpec("pid", {"y": ["m0", "m1"]}, tv, time_coding=coding))
+    assert helper in r.raw.columns
+    assert r.raw[helper].tolist() == [10.0, 10.0, 20.0, 20.0]
+    assert r.raw["y"].tolist() == [1.0, 3.0, 2.0, 4.0]
+
+
+@pytest.mark.parametrize("values, origin", [(["0001-01-01"], "2020-01-01 00:00:00.000000001"),
+                                            (["2020-01-01 00:00:00.000000001"], "0001-01-01")])
+@pytest.mark.parametrize("as_datetime64", [False, True])
+def test_FINAL_P4_out_of_range_difference_is_a_typed_refusal(values, origin, as_datetime64):
+    col = pd.Series(values, dtype=object)
+    if as_datetime64:
+        try:
+            col = pd.Series(pd.to_datetime(values, format="ISO8601"))
+        except (pd.errors.OutOfBoundsDatetime, ValueError):
+            pytest.skip("this pandas cannot hold the value as datetime64")
+    rid, _ = _refused(lambda: TimeCoding("datetime", units="days", origin=origin).encode(col))
+    assert rid == RID
