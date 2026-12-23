@@ -98,13 +98,15 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
     """Return a NEW dataset in long format; the source dataset is untouched."""
     if not spec.time_values:     # v1.6.0 D03: the schedule is declared, never taken from the column / row order
         _refuse("d03.time.row_order_inferred")
-    k = len(spec.time_values)
+    # v1.6.3 TIME-D2: numpy numbers are numbers (they were stored as text labels "0", "7")
+    time_values = [v.item() if isinstance(v, (np.integer, np.floating)) else v for v in spec.time_values]
+    k = len(time_values)
     if k < 2:
         raise ValueError("At least two occasions are needed.")
     # v1.6.1 AUD160-003: a declared numeric time must be finite (NaN / +/-inf would become a missing or unbounded time)
     # (review G5-01: also a missing declared time -- None / pd.NA / NaT -- and a non-finite Decimal)
     if any(_is_missing(tv) or (isinstance(tv, numbers.Number) and not isinstance(tv, bool)
-                               and not _finite_number(tv)) for tv in spec.time_values):
+                               and not _finite_number(tv)) for tv in time_values):
         _refuse("d03.reshape.invalid_spec", "declared time values must be finite numbers or labels, never missing")
     # v1.6.2: a declared time coding is binding -- the declared time values are validated under it before any dataset
     # is returned (invalid numeric values: d03.reshape.invalid_spec; irregular values under an occasion index:
@@ -118,7 +120,7 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
                 _refuse("d03.reshape.invalid_spec", f"time coding {spec.time_coding!r} ({e})")
         if not isinstance(tc, TimeCoding):
             _refuse("d03.reshape.invalid_spec", f"time coding {spec.time_coding!r} (declare a TimeCoding)")
-        declared = tc.encode(pd.Series(list(spec.time_values), dtype=object, name=spec.time_name))
+        declared = tc.encode(pd.Series(list(time_values), dtype=object, name=spec.time_name))
     for new, cols in spec.measures.items():
         if len(cols) != k:
             raise ValueError(f"{new}: {len(cols)} columns for {k} occasions.")
@@ -130,7 +132,7 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
     id_name = spec.id_var or "row_id"
     ids = raw[spec.id_var] if spec.id_var else pd.Series(np.arange(1, len(raw) + 1), index=raw.index, dtype=float)
     blocks = []
-    for j, tv in enumerate(spec.time_values):
+    for j, tv in enumerate(time_values):
         b = pd.DataFrame({id_name: ids.to_numpy()})
         b[spec.time_name] = tv
         for new, cols in spec.measures.items():
@@ -159,7 +161,7 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
     for i, name in enumerate(long.columns):
         src = ds.variables.get(name) or (ds.var(spec.measures[name][0]) if name in spec.measures else None)
         if name == spec.time_name:
-            storage = Storage.NUMERIC if all(isinstance(t, (int, float)) for t in spec.time_values) else Storage.STRING
+            storage = Storage.NUMERIC if all(isinstance(t, (int, float)) for t in time_values) else Storage.STRING
             long[name] = long[name].astype(float) if storage is Storage.NUMERIC else long[name].astype("string")
             meta = VariableMeta(name=name, alias=make_alias(i), storage=storage,
                                 measure=Measure.ORDINAL if storage is Storage.NUMERIC else Measure.NOMINAL,
@@ -186,7 +188,7 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
                                                 "the declared time coding; declare the time values in their final form")
     source = SourceInfo(
         path=ds.source.path, format=f"{ds.source.format}+reshaped",
-        options={"reshape": {"id_var": spec.id_var, "measures": spec.measures, "time_values": spec.time_values,
+        options={"reshape": {"id_var": spec.id_var, "measures": spec.measures, "time_values": _recorded(time_values),
                              "time_name": spec.time_name, "keep": keep}, "original_options": ds.source.options},
         sha256=ds.source.sha256, size_bytes=ds.source.size_bytes,
         imported_at=_dt.datetime.now().isoformat(timespec="seconds"),
@@ -194,10 +196,23 @@ def wide_to_long(ds: Dataset, spec: ReshapeSpec) -> Dataset:
     new = Dataset(long, variables, source)
     new.provenance = list(getattr(ds, "provenance", [])) + [{
         "schema": RESHAPE_SCHEMA, "op": "wide_to_long", "id_var": spec.id_var, "measures": spec.measures,
-        "time_values": spec.time_values, "time_name": spec.time_name, "keep": keep,
-        "absent": [list(a) for a in spec.absent or []], "time_coding": spec.time_coding,
+        "time_values": _recorded(time_values), "time_name": spec.time_name, "keep": keep,
+        "absent": [_recorded(list(a)) for a in spec.absent or []], "time_coding": spec.time_coding,
         "n_source_rows": int(len(raw)), "created": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")}]
     return new
+
+
+def _recorded(values: list[Any]) -> list[Any]:
+    """v1.6.3 TIME-D2: the declared values as the provenance records them (JSON, saved with the project): date / time
+    objects as ISO text (the form the Date / time coding reads back identically), numpy numbers as Python numbers."""
+    out = []
+    for v in values:
+        if isinstance(v, (np.integer, np.floating)):
+            v = v.item()
+        elif isinstance(v, (_dt.date, np.datetime64)) and not _is_missing(v):
+            v = v.isoformat() if type(v) is _dt.date else pd.Timestamp(v).isoformat()
+        out.append(v)
+    return out
 
 
 # ---- v1.6.0 D03: explicit time coding, long -> wide, reversible reshape with provenance -------------------------------
@@ -536,6 +551,17 @@ def long_to_wide(ds: Dataset, spec: LongToWideSpec, *, confirmed: bool = False) 
     times = sorted({(o, _label(t)) for o, t in zip(order_val, frame[spec.time])}, key=lambda p: p[0])
     if coding.kind == "ordered_visit":                   # declared visits are columns even when empty
         times = [(float(i + 1), _label(v)) for i, v in enumerate(coding.levels or [])]
+    else:
+        # v1.6.3 TIME-D1: two differently written time values with ONE encoded time (e.g. "2020-01-01" and
+        # "2020-01-01T00:00", or "1" and "01") made a second, empty visit column recorded as absent for everyone, and
+        # restore_long relabelled the rows; refuse, naming both values
+        first: dict[float, str] = {}
+        for o, lab in times:
+            if o in first:
+                _refuse("d03.reshape.invalid_spec", f"the time values {first[o]!r} and {lab!r} are written "
+                                                    "differently but are the same time under the declared time "
+                                                    "coding; write each time in one form")
+            first[o] = lab
     labels = [lab for _o, lab in times]
     if len(set(labels)) != len(labels):
         _refuse("d03.reshape.invalid_spec", "two time values share one label")
