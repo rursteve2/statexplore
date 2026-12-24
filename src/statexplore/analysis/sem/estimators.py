@@ -69,11 +69,13 @@ def _ml_control(m: "SemModel") -> dict[str, str]:
 
 
 def _ml_args(m: "SemModel") -> dict[str, str]:
-    return {**_ML_PINNED, "se": '"standard"', "test": '"standard"', **_ml_control(m)}
+    return {**_ML_PINNED, **_ml_control(m)}          # se / test: lavaan's ML defaults ("standard"), recorded
 
 
 def _mlr_args(m: "SemModel") -> dict[str, str]:
-    return {**_ML_PINNED, "se": '"robust.huber.white"', "test": '"yuan.bentler.mplus"', **_ml_control(m)}
+    return {**_ML_PINNED, **_ml_control(m)}          # se / test: lavaan's MLR defaults (robust.huber.white,
+    # yuan.bentler.mplus), recorded in the contract's lavaan_options; not repeated so that refits that pass their own
+    # se / test (v170/path bootstrap: se = "none", test = "none") stay valid
 
 
 def _wlsmv_args(m: "SemModel") -> dict[str, str]:

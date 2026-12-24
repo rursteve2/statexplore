@@ -40,23 +40,36 @@ Numerical acceptance: algebra 1e-10; lavaan vs independent oracle estimates 1e-6
 statistics 1e-6 relative, WLSMV vs independent DWLS reference 1e-5; tolerances predeclared here, never widened later.
 
 ## Requested deviations
-None yet. Any deviation is recorded here before merging.
-<!-- v170/cfa (group B) entries; DEV-170-01 (ML optimizer pin) is recorded by v170/path -->
-- **DEV-170-B01 (cfa, MLR scaled test).** Predeclared: YB "h1 structured, observed A1". lavaan 0.7-4
-  `lav_test_yb` sets `h1.information = "unstructured"` for `test = "yuan.bentler.mplus"` whatever
-  `h1.information` says, and its h0 trace uses the observed (Hessian) information: a combination the oracle does not
-  contain. Scaling factor 1.0073243 vs the oracle 1.0132318 (observed A1) / 1.0087674 (unstructured, expected A1);
-  scaled chi-square, scaled CFI/TLI/RMSEA and the MLR SB2001 differences (B07) inherit it. ML statistics, MLR
-  estimates and robust SEs agree to <= 1.3e-9. The options were not changed: the MLR scaled quantities are labelled
-  "R-replay verified only" until the oracle adds this variant (owner / oracle question). Strict xfail tests
-  `test_B02_mlr_scaled_test_vs_predeclared_variant`, `test_B07_mlr_sb2001_vs_predeclared_oracle_variant`.
+- DEV-170-01 (group C, 2026-12-24): lavaan's default optimizer (nlminb) stops early on the C06 serial model (estimates up
+  to 3.2e-6 from the oracle; tightening nlminb gives non-convergence). All ML/MLR fits are pinned to
+  `optim.method="BFGS"`, `control=list(reltol=1e-14)` (worst C06 gap 4.9e-9). Tolerance unchanged. Disclosure: the
+  choice was made on lavaan's own gradient norm, but the probe that showed it also printed the oracle differences, so it
+  was not blind. Accepted by the integrator as an optimizer convergence setting (not a reference-variant choice);
+  convergence of every route under the pin is checked by groups B/C/D. Probe log kept in the private evidence.
+- DEV-170-02 (group C): bootstrap intervals are percentile only (lavaan's bias-corrected type lacks the acceleration
+  constant, so no BCa); owner question.
+<!-- v170/cfa (group B) entries -->
+- **DEV-170-B01 (cfa, MLR scaled test; = meas DEV-170-D01).** Predeclared: YB "h1 structured, observed A1". Reading of
+  lavaan 0.7-4 (`lav_test_yb`, `lav_test_yb_mplus_trace`, `lav_model_info_firstorder`, `lav_test_change_options`;
+  WS_CFA_NOTES.md 0.3): for `test = "yuan.bentler.mplus"` lavaan forces `h1.information = "unstructured"` for A1 / B1
+  (trace_h1 at the sample moments), while the h0 trace is f_g tr(B0_g E_inv) with B0_g = Delta' B1(structured) Delta
+  and E_inv the inverse of the OBSERVED (Hessian) h0 information. No option makes lavaan compute the predeclared
+  variant, and none of the three oracle variants is this combination; the oracle is not wrong (its variants are
+  self-consistent), it lacks lavaan's. An independent NumPy evaluation of the read formula with the oracle's own
+  semcore functions (tools/cfa170/yb_lavaan_reading.py; no lavaan) reproduces lavaan's factors: single 1.00732432
+  (app 1.00732432, diff 1.9e-9), configural 1.00318620 (meas: 1.003186). Options unchanged; the predeclared comparison
+  stays a strict xfail (`test_B02_mlr_scaled_test_vs_predeclared_variant`,
+  `test_B07_mlr_sb2001_vs_predeclared_oracle_variant`); the source-read reproduction is supporting evidence
+  (`test_B02_mlr_scaling_matches_source_reading`), labelled as such. Owner: adopt the read variant as the MLR
+  reference (oracle addition) or keep "R-replay verified only".
 - **DEV-170-B02 (cfa, WLSMV SE and test statistics).** The predeclared NACOV reading holds: lavaan's NACOV and DWLS
   weights equal the oracle `outer` variant to 9e-8 (not `hessian`), estimates and thresholds agree to 1.3e-7, and
-  the scaled-shifted a / shift / tr(U Gamma) to 8e-8. But lavaan's DWLS chi-square is (N-1)/N times the oracle's
-  N*sum w (r - rho)^2 (5.98413 vs 5.98912; baseline 3716.75 vs 3719.85), so the scaled-shifted chi-square
-  differs by 7.8e-3, scaled CFI by 2.2e-6 and scaled RMSEA by 2.0e-5; the robust SEs differ by up to 3.2e-4
-  (loadings / factor correlation) and 5.6e-5 (thresholds) - a sandwich convention not resolved here. Not tuned; labelled "R-replay verified only"; strict xfail
-  `test_B04_wlsmv_se_and_test_statistics_vs_outer` (owner / oracle question).
+  the scaled-shifted a / shift / tr(U Gamma) to 8e-8. But lavaan's DWLS chi-square is numerically (N-1)/N times the
+  oracle's N*sum w (r - rho)^2 (5.98413 vs 5.98912; baseline 3716.75 vs 3719.85; source not traced), so the
+  scaled-shifted chi-square differs by 7.8e-3, scaled CFI by 2.2e-6 and scaled RMSEA by 2.0e-5; the robust SEs differ
+  by up to 3.2e-4 (loadings / factor correlation) and 5.6e-5 (thresholds) - a sandwich convention not resolved here.
+  Not tuned; labelled "R-replay verified only"; strict xfail `test_B04_wlsmv_se_and_test_statistics_vs_outer`
+  (owner / oracle question).
 
 ## Predeclared reference variants (set 2026-12-23, before any app-vs-oracle comparison)
 The oracle (v170/oracle 51ffe007) freezes labelled variants where lavaan conventions could not be confirmed without

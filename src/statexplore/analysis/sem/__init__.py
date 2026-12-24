@@ -8,9 +8,14 @@
     engine.py      lavaan R generation, run through the R bridge, typed result contract
     state.py       fitted-state binding, stale invalidation, project payload
     refusals.py    typed SEM refusal registry
+    paths.py       path analysis / latent SEM: recursive checks, roles, path summary, caveats (v170/path)
+    mediation.py   mediation builder, named defined effects, product / sum verification (v170/path)
+    bootstrap.py   seeded percentile bootstrap of the validated ML route, cancellable fit (v170/path)
 """
 from __future__ import annotations
 
 from .model import Constraint, Defined, Param, SemModel, SemOptions  # noqa: F401
 from .refusals import SemRefused  # noqa: F401
 from .syntax import emit, parse  # noqa: F401
+# v170/path: path analysis, mediation and bootstrap register their checks, blocks and tables on import
+from . import paths, mediation, bootstrap  # noqa: F401,E402
