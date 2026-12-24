@@ -86,6 +86,22 @@ fx2 stats 100 passed, 3 historical-binding skips; kit files each in their own pr
 kit_owner_bundle 4, kit_release 12, kit_cases (S170 from source) 6 passed. Earlier on this branch: ATA adapter + runner
 tests 372 passed / 225 env-gated skips, `test_v0120` + `test_a6_ata` 37 passed / 3 skipped, LiveSource 1 passed.
 
-## 5. Status
+## 5. Attempt 1 (build 32f51bde, superseded before the roster)
+
+Build 32f51bde (portable `e81b11f3…`): self-test 38 OK, inventory = pin, ATA pilots source / frozen 55 + 2 + 32 GUI,
+killed 36 + time-limit failures. The declared-skip probe on the clean source extract (suite-of-record environment)
+stopped the chain: (1) 154 undeclared skips: the v1.7.0 SEM test guards looked for the developer checkout's
+`r/library_v170` junction, which a `git archive` extract never has, so every SEM oracle / route test and the S170 kit
+case would have skipped; (2) `test_f140_docs_readme_and_notes_state_the_private_candidate_honestly` failed on the
+README phrase "not published yet" (FAUD-08: the shipped README stays state-neutral; the draft wording was applied
+verbatim). Fixes (integrator decision, option a): one shared guard `tests/v170_rlib.py` (lavaan + semTools in the
+libraries the app uses: `locate.r_library_extras()` honouring `STATEXPLORE_R_LIB_EXTRA`, then `locate.r_library()`,
+i.e. the portable's merged rlib) used by every SEM test; the true source-layout test
+`test_v170_sem_infra.py::test_INFRA_worker_loads_lavaan_and_semtools_from_library_v170` keeps its junction guard and is a
+declared skip with the X04 justification (declarations 266 + 1). README phrase removed. Worktree counts unchanged
+(cfa_oracle 31 + 1x, cfa_routes 38 + 3x, meas_invariance 37 + 1x, meas_quality 12, path_models 33, path_bootstrap 16,
+sem_infra 86, res 5 files 41). Attempt-1 outputs kept in the private freeze folder `superseded_32f51bd`; nothing carried.
+
+## 6. Status
 
 Results of the build and the qualification are added by the records commit(s) after the build (no application byte changes).

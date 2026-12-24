@@ -9,7 +9,7 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**New in 1.7.0** (private candidate, December 2026; not published yet; owner-run Excel and timing checks pending, the
+**New in 1.7.0** (private candidate, December 2026; owner-run Excel and timing checks pending, the
 offline check deferred by the owner). Confirmatory factor analysis and structural equation modelling on a new
 **CFA / SEM** page, plus internal date / time corrections. The application reports version **1.7.0** (window title
 `StatExplore 1.7.0`). Until it is released, download the current release

@@ -24,6 +24,7 @@ from statexplore.analysis.sem import engine as E
 from statexplore.analysis.sem import preflight as PF
 from statexplore.analysis.sem import state as S
 from statexplore.core.importers import import_file
+from tests.v170_rlib import have_sem_r, need_sem_r, sem_library  # noqa: E402,F401  (freeze fix: shared R guard)
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = ROOT / "tests" / "fixtures" / "v170" / "inputs"
@@ -85,9 +86,9 @@ def test_INFRA_v170_lock_pins_versions_hashes_licenses():
 
 
 def test_INFRA_v170_library_on_disk_matches_lock():
-    lib = ROOT / "r" / "library_v170"
-    if not (lib / "lavaan").is_dir():
-        pytest.skip("approved additions library r/library_v170 is not present")
+    lib = sem_library()                            # freeze fix: the library the app uses (source junction or merged rlib)
+    if lib is None:
+        pytest.skip("the v1.7.0 SEM packages are not in the application's R libraries")
     for p, (v, _h) in LOCK.items():
         desc = (lib / p / "DESCRIPTION").read_text(encoding="utf-8")
         assert f"\nVersion: {v}\n" in f"\n{desc}", p
@@ -489,8 +490,7 @@ def ml_fit(tmp_path_factory):
     from statexplore.rbridge.locate import find_rscript
     from statexplore.rbridge.worker import RWorker
 
-    if find_rscript() is None or not (ROOT / "r/library_v170/lavaan").is_dir():
-        pytest.skip("R or r/library_v170 not present")
+    need_sem_r()                                   # freeze fix: the app's own R libraries (tests/v170_rlib.py)
     ds = _ds()
     w = RWorker()
     w.start()
@@ -560,8 +560,7 @@ def test_ENG_recorded_script_replays_exactly_in_fresh_r(ml_fit, tmp_path):
 
 @pytest.mark.r
 def test_ENG_multigroup_fiml_on_missing_fixture(r_session):
-    if not (ROOT / "r/library_v170/lavaan").is_dir():
-        pytest.skip("r/library_v170 not present")
+    need_sem_r()                                   # freeze fix: the app's own R libraries (tests/v170_rlib.py)
     ds = _ds("missing.csv")
     res, _ = E.fit(r_session, ds, parse(CFA, SemOptions(group="group", missing="fiml")))
     c = res.values["sem"]
@@ -732,8 +731,7 @@ def test_ENG_ordered_wlsmv_multigroup_route_runs(r_session):
     """Pipeline check of the ordered route (WLSMV, explicit ordered levels, groups); numbers are workstream D's."""
     from statexplore.core.variables import Measure
 
-    if not (ROOT / "r/library_v170/lavaan").is_dir():
-        pytest.skip("r/library_v170 not present")
+    need_sem_r()                                   # freeze fix: the app's own R libraries (tests/v170_rlib.py)
     ds = _ds("ordinal.csv")
     items = ("a1", "a2", "a3", "b1", "b2", "b3")
     for n in items:
@@ -751,8 +749,7 @@ def test_ENG_ordered_wlsmv_multigroup_route_runs(r_session):
 def test_ENG_observed_paths_with_defined_effects(r_session):
     """paths.csv (README): exact slopes a = .5, b = .4, direct = .1, indirect = .2, total = .3; the fitted values
     agree within 1e-6 (the PLAN tolerance for lavaan vs independent references). x is listed in treat_continuous."""
-    if not (ROOT / "r/library_v170/lavaan").is_dir():
-        pytest.skip("r/library_v170 not present")
+    need_sem_r()                                   # freeze fix: the app's own R libraries (tests/v170_rlib.py)
     ds = _ds("paths.csv")
     tc = tuple(n for n in ("x", "m", "y") if ds.var(n).is_categorical)
     res, _ = E.fit(r_session, ds, parse("m ~ a*x\ny ~ b*m + cp*x\nind := a*b\ntot := cp + a*b",

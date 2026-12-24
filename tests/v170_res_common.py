@@ -18,14 +18,14 @@ PATHS = "m ~ a*x\ny ~ b*m + cp*x\nind := a*b\ntot := cp + a*b\n"
 
 
 def have_r() -> bool:
-    from statexplore.rbridge.locate import find_rscript
+    from tests.v170_rlib import have_sem_r                # freeze fix: the app's own R libraries
 
-    return find_rscript() is not None and (ROOT / "r/library_v170/lavaan").is_dir()
+    return have_sem_r()
 
 
 def need_r() -> None:
     if not have_r():
-        pytest.skip("R or r/library_v170 not present")
+        pytest.skip("R or the v1.7.0 SEM packages (lavaan, semTools) not found in the application's R libraries")
 
 
 def ds(name: str = "continuous.csv"):

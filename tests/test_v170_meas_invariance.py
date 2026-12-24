@@ -30,6 +30,7 @@ from statexplore.analysis.sem import invariance as I
 from statexplore.analysis.sem import multigroup as MG
 from statexplore.analysis.sem import refusals as RF
 from statexplore.core.importers import import_file
+from tests.v170_rlib import have_sem_r, need_sem_r, sem_library  # noqa: E402,F401  (freeze fix: shared R guard)
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = ROOT / "tests" / "fixtures" / "v170" / "inputs"
@@ -37,7 +38,7 @@ ORC = ROOT / "tests" / "fixtures" / "v170" / "oracle"
 CFA = "A =~ a1 + a2 + a3\nB =~ b1 + b2 + b3\n"
 ITEMS = ("a1", "a2", "a3", "b1", "b2", "b3")
 SEQ4 = ("configural", "metric", "scalar", "strict")
-HAVE_R = (ROOT / "r/library_v170/semTools").is_dir()
+HAVE_R = sem_library() is not None             # freeze fix: the app's own R libraries (tests/v170_rlib.py)
 
 
 def _j(path: Path) -> dict:
@@ -179,7 +180,7 @@ def sess(tmp_path_factory):
     from statexplore.rbridge.worker import RWorker
 
     if find_rscript() is None or not HAVE_R:
-        pytest.skip("R or r/library_v170 not present")
+        pytest.skip("R or the v1.7.0 SEM packages not found in the application's R libraries")
     w = RWorker()
     w.start()
     try:

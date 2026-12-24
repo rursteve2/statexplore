@@ -25,6 +25,7 @@ from statexplore.analysis.sem import modindex as MI
 from statexplore.analysis.sem import nested as N
 from statexplore.analysis.sem import state as S
 from statexplore.core.importers import import_file
+from tests.v170_rlib import have_sem_r, need_sem_r, sem_library  # noqa: E402,F401  (freeze fix: shared R guard)
 
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests" / "fixtures" / "v170"
@@ -62,8 +63,7 @@ def rs(tmp_path_factory):
     from statexplore.rbridge.locate import find_rscript
     from statexplore.rbridge.worker import RWorker
 
-    if find_rscript() is None or not (ROOT / "r/library_v170/lavaan").is_dir():
-        pytest.skip("R or r/library_v170 not present")
+    need_sem_r()                                   # freeze fix: the app's own R libraries (tests/v170_rlib.py)
     w = RWorker()
     w.start()
     yield RSession(w, tmp_path_factory.mktemp("cfa_routes"))

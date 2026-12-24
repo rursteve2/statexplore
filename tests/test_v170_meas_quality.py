@@ -22,13 +22,14 @@ from statexplore.analysis.sem import SemOptions, parse
 from statexplore.analysis.sem import engine as E
 from statexplore.analysis.sem import quality as Q
 from statexplore.core.importers import import_file
+from tests.v170_rlib import have_sem_r, need_sem_r, sem_library  # noqa: E402,F401  (freeze fix: shared R guard)
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = ROOT / "tests" / "fixtures" / "v170" / "inputs"
 ORACLE = json.loads((ROOT / "tests/fixtures/v170/oracle/b01_d01_population.json").read_text(encoding="utf-8"))
 CFA = "A =~ a1 + a2 + a3\nB =~ b1 + b2 + b3\n"
 ITEMS = ["a1", "a2", "a3", "b1", "b2", "b3"]
-HAVE_R = (ROOT / "r/library_v170/semTools").is_dir()
+HAVE_R = sem_library() is not None             # freeze fix: the app's own R libraries (tests/v170_rlib.py)
 
 
 def _pop_exact() -> list[list[F]]:
@@ -176,7 +177,7 @@ def _rscript(tmp_path, body: str) -> dict:
 
 
 @pytest.mark.r
-@pytest.mark.skipif(not HAVE_R, reason="r/library_v170 not present")
+@pytest.mark.skipif(not HAVE_R, reason="the v1.7.0 SEM packages not found in the application's R libraries")
 def test_D01_semtools_and_app_formulas_on_population_matrix_vs_oracle(tmp_path):
     """The app's block code (quality.r_lines) on a CFA fitted to population_cov.csv (covariance input, N = 1000,
     std.lv, as the oracle's cfa_on_matrix_stdlv): omega / AVE vs the oracle within 1e-6 (fitted estimates), HTMT /
@@ -218,7 +219,7 @@ def r_session(tmp_path_factory):
     from statexplore.rbridge.worker import RWorker
 
     if find_rscript() is None or not HAVE_R:
-        pytest.skip("R or r/library_v170 not present")
+        pytest.skip("R or the v1.7.0 SEM packages not found in the application's R libraries")
     w = RWorker()
     w.start()
     try:

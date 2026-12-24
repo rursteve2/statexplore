@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 
 import pytest
+from tests.v170_rlib import have_sem_r, need_sem_r, sem_library  # noqa: E402,F401  (freeze fix: shared R guard)
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -25,8 +26,7 @@ pytestmark = pytest.mark.r
 def _need_r():
     from statexplore.rbridge.locate import find_rscript
 
-    if find_rscript() is None or not (ROOT / "r/library_v170/lavaan").is_dir():
-        pytest.skip("R or r/library_v170 not present")
+    need_sem_r()                                   # freeze fix: the app's own R libraries (tests/v170_rlib.py)
 
 
 def _ctx(tmp_path):
