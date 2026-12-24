@@ -27,6 +27,10 @@ for _rid, _reason, _alt in (
     ("sem.cfa.mixed_indicators", "ordered and continuous observed variables cannot be combined in one model in this "
      "version (mixed-type routes are not qualified)", "declare every model variable ordered (WLSMV), or analyse the "
      "ordered items explicitly as continuous (ML / MLR) by listing them in 'treat as continuous'"),
+    ("sem.cfa.se_unreliable", "the standard errors of this solution are not usable: the covariance matrix of the "
+     "estimates (under MLR the robust sandwich matrix) is singular or undefined; the point estimates and the "
+     "identification are not affected", "use ML (model-based standard errors) or bootstrap intervals, or more / more "
+     "varied cases; the standard errors, z / p values and confidence intervals are withheld"),
     ("sem.cfa.bad_parameterization", "the parameterization must be 'delta' or 'theta' and applies only to ordered "
      "indicators with WLSMV", "use delta (default) or theta with WLSMV and ordered indicators"),
 ):
@@ -333,16 +337,24 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
         info["detail"] = ((f"rank {rank} of {dim}" + (f" ({neq} equality constraints)" if neq else "")
                            if rank is not None else "not available") + (f"; smallest eigenvalue {min(ev):.3g}"
                                                                         if ev else ""))
-    info_ok = vc_ok and info["full_rank"] and not info["near_singular"]
-    add("information matrix", info_ok, info["detail"] + ("; standard errors computed" if vc_ok else
-                                                         "; the variance-covariance matrix of the estimates could "
-                                                         "not be computed (singular information)"))
+    separate_se = "vcov_finite" in blk          # v170/fix2 (re-review F-13): the SE check is its own check
+    if separate_se:
+        info_ok = info["full_rank"] and not info["near_singular"]
+        add("information matrix", info_ok, info["detail"])
+    else:                                       # older payload: the inherited combined check
+        info_ok = vc_ok and info["full_rank"] and not info["near_singular"]
+        add("information matrix", info_ok, info["detail"] + ("; standard errors computed" if vc_ok else
+                                                             "; the variance-covariance matrix of the estimates "
+                                                             "could not be computed (singular information)"))
     identified = df_ok and info_ok
+    se = se_check(blk, vc_ok, c) if separate_se else {"ok": True, "reason": ""}
+    if separate_se:
+        add("standard errors", se["ok"], se["detail"])
     if not identified:
         why = []
         if not df_ok:
             why.append(f"df = {df} is negative (more free parameters than observed moments)")
-        if not (vc_ok and info["full_rank"]):
+        if not ((vc_ok or separate_se) and info["full_rank"]):
             why.append("the information matrix is singular (rank deficient): at least one parameter (combination) "
                        "is not determined by the data (" + ("structural" if info["basis"] == "expected" and
                                                             not info["full_rank"] else "empirical") +
@@ -399,8 +411,10 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
     admissible = not (neg_res or neg_lv or bad_r or pd_bad) and post
     if not post and admissible is False and not (neg_res or neg_lv or bad_r or pd_bad):
         explain.append("lavaan's post-estimation check failed: the solution is not admissible.")
-    interpretable = converged and identified and admissible
-    return {"converged": converged, "identified": identified, "admissible": admissible,
+    if identified and not se["ok"]:
+        explain.append(se["reason"])
+    interpretable = converged and identified and admissible and se["ok"]
+    return {"standard_errors_usable": se["ok"], "standard_errors_reason": se["reason"] if not se["ok"] else "","converged": converged, "identified": identified, "admissible": admissible,
             "interpretable": interpretable, "checks": checks, "explanations": explain, "reasons": list(explain),
             "negative_residual_variances": neg_res, "negative_latent_variances": neg_lv,
             "factor_correlations_out_of_range": bad_r, "information_rank": rank,
@@ -473,6 +487,45 @@ def information_check(blk: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+SE_TEXT = ("Standard errors unreliable [sem.cfa.se_unreliable]: {why}. The model is identified and the point estimates "
+           "are not affected, but the standard errors, z / p values and confidence intervals{robust} cannot be used; "
+           "they are withheld. {alt}")
+
+
+def se_check(blk: dict[str, Any], vc_ok: bool, c: dict[str, Any]) -> dict[str, Any]:
+    """v170/fix2 (re-review F-13): the covariance matrix of the estimates (the robust sandwich under MLR) must be
+    finite with positive variances and not singular on the same scale-free rule as the information (equilibrated,
+    constraint-projected; smallest / largest eigenvalue >= NEAR_TOL). Independent of identification."""
+    se_kind = str(((c.get("lavaan_options") or {}).get("se")) or "")
+    robust = se_kind.startswith("robust")
+    e = blk.get("vcov_eq") if isinstance(blk.get("vcov_eq"), dict) else None
+    why = ""
+    ratio = None
+    if not blk.get("vcov_finite") or e is None:
+        why = "the covariance matrix of the estimates could not be computed (non-finite entries)"
+    elif e.get("nonpositive_diagonal") or not vc_ok:
+        why = (f"{e.get('nonpositive_diagonal') or 'some'} parameter(s) have a zero or undefined sampling variance")
+    else:
+        ev = [float(x) for x in e.get("eigen") or []]
+        top = max(ev) if ev else 0.0
+        ratio = min(ev) / top if ev and top > 0 else None
+        if ratio is None or ratio < NEAR_TOL:
+            why = ("the covariance matrix of the estimates is singular (equilibrated smallest / largest eigenvalue "
+                   + (f"{ratio:.3g}" if ratio is not None else "undefined") + f" < {NEAR_TOL:.2g})")
+    if not why:
+        return {"ok": True, "reason": "", "ratio": ratio,
+                "detail": f"{'robust (sandwich)' if robust else 'model-based'} covariance of the estimates: "
+                          f"equilibrated smallest / largest eigenvalue {ratio:.3g}"}
+    if robust:
+        why += ("; under MLR this is the robust (sandwich) matrix: its middle part is estimated from the cases' "
+                "score contributions and is rank deficient when the cases do not vary enough (e.g. fewer distinct "
+                "cases than free parameters)")
+    alt = ("Use ML (model-based standard errors) or bootstrap intervals, or more / more varied cases." if robust else
+           "Re-examine the model and data.")
+    return {"ok": False, "ratio": ratio, "detail": "FAILED: " + why,
+            "reason": SE_TEXT.format(why=why, robust=" and the scaled (robust) test" if robust else "", alt=alt)}
+
+
 def _eig_min(mx: dict[str, Any] | None) -> float | None:
     if not mx or not mx.get("rows"):
         return None
@@ -543,6 +596,13 @@ def enrich(result: Any, c: dict[str, Any], ctx: Any) -> None:
     c["fit_report"] = fit_report(c, est)
     ad = admissibility(c, b)
     c["admissibility"] = ad
+    if ad.get("standard_errors_usable") is False:      # v170/fix2 (re-review F-13): never shown as usable
+        c["standard_errors_withheld"] = ad["standard_errors_reason"]
+        keys = ("se", "z", "pvalue", "ci_lower", "ci_upper")
+        for rows in [c.get("parameters") or []] + [v for v in (c.get("blocks") or {}).values() if isinstance(v, list)]:
+            for r in rows:
+                if isinstance(r, dict) and "se" in r:
+                    r.update({k: None for k in keys if k in r})
     if b.model.options.ordered:
         c["ordinal"] = ordinal_report(c, b)
         if not c["ordinal"]["thresholds_increasing"]:

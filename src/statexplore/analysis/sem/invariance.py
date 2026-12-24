@@ -451,7 +451,8 @@ def build_body(ctx: E.Ctx, pl: Plan) -> str:
         L += [f"sx_cmp[[{key}]] <- if (sx_ok(sx_fits[[{r_str(r['name'])}]]) && "
               f"sx_ok(sx_fits[[{r_str(u['name'])}]])) tryCatch({{",
               f"  x <- lavaan::lavTestLRT(sx_fits[[{r_str(u['name'])}]], sx_fits[[{r_str(r['name'])}]], "
-              f"method = {r_str(method)})",
+              f"method = {r_str(method)}" + (", scaled_shifted = TRUE, a_method = \"delta\"" if method == "satorra.2000"
+                                             else "") + ")",   # review F-6: lavaan's defaults passed explicitly
               "  list(df = I(as.numeric(x$Df)), chisq = I(as.numeric(x$Chisq)),",
               "    chisq_diff = as.numeric(x[[\"Chisq diff\"]][2]), df_diff = as.numeric(x[[\"Df diff\"]][2]),",
               "    pvalue = as.numeric(x[[\"Pr(>Chisq)\"]][2]),",
@@ -653,6 +654,7 @@ def _step_admissibility(rec: dict[str, Any], raw: dict[str, Any], b: Any) -> Non
         blk = {"error": "no admissibility output"}
     it = raw.get("iterations")
     pseudo = {"blocks": {"admissibility": blk}, "parameters": rec["parameters"], "fit": rec.get("fit") or {},
+              "lavaan_options": rec.get("lavaan_options") or {},
               "convergence": {"converged": rec["converged"], "post_check": rec["post_check"],
                               "iterations": it if isinstance(it, int) else None}}
     ad = admissibility(pseudo, b)
