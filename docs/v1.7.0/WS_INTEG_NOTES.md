@@ -79,9 +79,18 @@ separately). Tests with the reviewer's four cases + an interpretable control.
 - Worked example: `ex.SEM01` in `examples.EXAMPLES` (surface "sem", checks on the "Model fit" table: npar, chisq, df,
   cfi, tli, rmsea, srmr, logl) and `ds.sem_nursing_attitudes` in `datasets.DATASETS` (registered by datasets_sem at
   its end, so either import order works). Native-R reference: `tools/integ170/sem_example_reference.R` (plain
-  lavaan, predeclared ML options + DEV-170-01 pin) -> `tests/fixtures/v170/integ/examples_expected_v170.json`, shipped
-  byte copy `teaching_library/data/examples_expected_v170.json`, registry `tests/fixtures/v170/integ/REGISTRY_v170.json`
-  (SHA-256). Teaching manifest regenerated: 213 files, 170 lessons, problems 0.
+  lavaan, predeclared ML options + DEV-170-01 pin) -> `tests/fixtures/v170/integ/examples_expected_v170.json`; the
+  shipped values are the Python module `teaching_library/examples_expected_v170.py` (equality with the fixture tested),
+  NOT a teaching-library data file, so the library manifest and the acceptance contract pin TEACHING_LIBRARY_MANIFEST
+  stay unchanged (manifest regenerated: 212 files, 170 lessons, problems 0; byte-identical to 7dbfed26). Registry
+  `tests/fixtures/v170/integ/REGISTRY_v170.json` (SHA-256 of the reference).
+- **REC7-01 (integrator decision)**: `edu.sem` is registered through the new v1.7.0-scoped hook
+  `V170_EDU_CODE_ROUTES` (extensions/HOOKS + `edu_code_routes.v170_routes`), not the v1.6.0 `EDU_CODE_ROUTES`, so the
+  historical capability-register generators (test_v161/v162/v163_records, test_v160_ifix_round3) are unchanged and pass;
+  edu.sem still resolves (`routes()`) and is listed in the v1.7.0 capability register as `V170_EDU_CODE`.
+  docs/v1.7.0/make_capability_register.py: `V170_NEW_IDS` = {} (no reviewed historical growth left); register
+  regenerated (edu.sem row moved to V170_EDU_CODE; disturbance_on_path text updated). The rec red-control test now
+  injects a growth id (successor edit, below). The defect register's REC7-01 row should be dispositioned by rec.
 - Route roster: `docs/v1.7.0/binding/ROUTES_v1.7.0.csv` from `make_routes.py` (24 IMPLEMENT / CONDITIONAL rows +
   one REFUSE_WITH_REASON row per declared SEM id = 84 rows; refusal rows from the live registry with the tests that
   assert each id). The v1.6.0 roster / capability register are unchanged (SEM ids are not in the v1.6.0 REFUSALS hook).
@@ -96,13 +105,51 @@ separately). Tests with the reviewer's four cases + an interpretable control.
 | test_v170_res_teach::test_RES_teach_example_dataset_is_pinned_synthetic_and_never_a_validated_measure | the dataset is now in DATASETS (registered at integration, as the res notes anticipated) |
 | test_v170_res_results::test_RES_E01_defined_effects_and_unknown_blocks_render_generically | fit_full now has group B's renderer; generic rendering checked on an unregistered block name; override check kept |
 | test_v170_path_models::test_C08_latent_mediation_and_group_comparison_remain_available | asserts the refusal id (strengthened, review C P4-2) |
+| test_v170_register_records::test_REC170_capability_register_refuses_unreviewed_historical_growth | red control kept: injects an unreviewed historical id instead of emptying the (now empty) reviewed list (REC7-01 fixed) |
 
 ## 7. Tracker
-`verification_tracker_v1.7.0.csv` "Test ID mapping" filled for all 33 rows (no statuses / passes);
-`test_v170_register` (15) passes on it.
+`verification_tracker_v1.7.0.csv` "Test ID mapping" filled for all 33 rows (no statuses / passes); after merging
+dev/v170 (kit / rec) the kit's mapping (S170 case ids, ATA ids, runner / register rows) is kept, appended as
+"| kit/records: ...". `test_v170_register` (15) passes.
 
-## 8. Tests run
-(see section 9, filled after the broad run)
+## 8. Tests run (Windows venv, R 4.6.2, lavaan 0.7-4; one job at a time; logs E:\sx_v170_work\ev\integ\)
+| Run | Tree | Result | Log |
+|---|---|---|---|
+| all tests/test_v170_*.py + test_v164_*.py (1M-row E03 deselected per integrator) | 412e3a6b | **529 passed, 5 xfailed** (the recorded strict xfails) | full170.log |
+| first run of the same set | 4c7305ef+ | 3 failed: E03 "no R process left" checks saw the conftest SESSION worker used by my new tests -> integ tests now use module-own workers (fixed) | ../integ_full170.log |
+| inherited GUI chunk (31 files: test_gui*, v12-v136 gui, a6_gui, w1_02/03, f140_iso_gui, v160 *gui*, infra hooks / inventory, integ2 entry / assistant, a4_assistant, v150/v151 gui) | 412e3a6b | **239 passed, 1 skipped** | inherited_gui.log |
+| inherited teaching chunk (24 files) | 412e3a6b | **2548 passed** | inherited_teach.log |
+| code views / exports / reports / studios + v161-v163 records + v160_ifix_round3 + test_v170_kit*.py + test_v170_register*.py + infra hooks (34 files) | after dev/v170 merge + REC7-01 | **529 passed, 1 skipped, 5 failed** — all five = kit S170 case `S170.E03.stress_cancel_no_orphans` (`no_orphan_r_processes: false`): earlier files of the same pytest process (ifix_round3, w1_08_code_views, v150_rcode_routes) hold the conftest session R worker; the kit case run alone / with test_v170_kit.py passes (15 passed). Not an app defect: a suite-composition interaction for kit (open item) | inherited_code_records.log |
+| persistence / registry / ATA-adjacent (project, backward_compat, migui_persist, infra_d01, w1_09, w1_registry, ifix_registry, ata_pilot, a6_ata, b2_ata, alpha3_ata_x14, r_engine) | same | **212 passed, 1 skipped** | inherited_persist_ata.log |
+| targeted after the last GUI fixes: integ_gui + a6_gui (every_page_fits) + gui_model | final | 56 passed | — |
 
-## 9. Open items / owner questions
-(see final section)
+Red evidence of the new behaviour: the integ tests assert what the pre-integration code did not do (input check in
+the script, `<1e-16`, NOT INTERPRETABLE marks — the reviewer's probe log shows the pre-fix state, review B
+p3_not_interpretable.log; review C p1/p5 logs for the C items).
+
+MainWindow smoke + offscreen screenshots (MainWindow 1700x1000, QT_QPA_FONTDIR, fitted worked example ex.SEM01 latent
+SEM, current): E:\sx_v170_work\ev\integ\01_page_model.png ... 10_assistant_v170.png (generator gen_screens.py next to
+them). Looked at: diagram, explanation, narrative, R code, tables (Admissibility first, `<1e-16` for the baseline p),
+mediation / bootstrap tab, invariance tab, assistant tab. Fixed from the screenshots: diagram scaled to the tab width,
+"Mediation && bootstrap" tab label, invariance step boxes removed immediately on reload (were duplicated until the
+event loop ran). Seen, not changed: the inherited assistant tab label "Measurement, planning & multilevel (v1.6.0)"
+shows the "&" as a mnemonic ("planning multilevel"); results show lavaan's `fit basic` block next to group B's fit
+table (both kept: fit_basic is the foundation block).
+
+## 9. Open items
+- kit: S170.E03 no-orphan check fails when the S170 case runs in the same pytest process after tests that use the
+  conftest session R worker (see 8); the suite of record should run the kit case files in their own process (or the
+  check should exclude the session worker).
+- rec: disposition of REC7-01 (fixed here, commit "edu.sem through a v1.7.0-scoped hook"); capability register
+  regenerated in this branch.
+- A v1.7.0 capability register exists (rec); ROUTES_v1.7.0.csv is the SEM route roster with test ids.
+- Diagram node positions stay session-only (gui notes); the diagram does not edit modifiers.
+- Standardized SEs: group B's std_solution block is shown as a table; the compact table / diagram still show std.all
+  without SE (res wording kept: "Standardized estimates are shown without standard errors").
+- Nested test UI picks restricted = first version; the direction is checked by group B (wrong direction refused).
+- SEM_API.md not updated for the GUI hooks / V170_EDU_CODE_ROUTES (infra owns it; listed here).
+
+## 10. Owner questions (carried, none new blocking)
+- Unchanged from the groups: DEV-170-01 pin, DEV-170-02 percentile only, DEV-170-03 ratify, DEV-170-B02 WLSMV SE
+  convention, ordinal default delta, latent-means gate (two anchors), ordinal items "not declared" default, the
+  synthetic not-validated wording. OWN-164-01/-02, OWN-TIME-01..03, FREEZE163-02 re-record.

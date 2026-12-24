@@ -139,7 +139,7 @@ class SemPage(QWidget):
         self.left = QTabWidget()
         self.left.addTab(section_scroll(self.builder, 360), "Guided builder")
         self.left.addTab(self.syntax, "Syntax")
-        self.left.addTab(section_scroll(pw, 300), "Mediation & bootstrap")
+        self.left.addTab(section_scroll(pw, 300), "Mediation && bootstrap")
         self.right = QTabWidget()
         self.right.addTab(self.preflight, "Data preflight")
         self.right.addTab(self.results, "Results")

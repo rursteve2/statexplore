@@ -130,12 +130,22 @@ class ReportTabs(QTabWidget):
             self.diagram.setPixmap(QPixmap())
             self.diagram.setText(f"The path diagram cannot be drawn for this result: {e}")
             return
-        pm = QPixmap()
-        pm.loadFromData(self.png, "PNG")
-        if pm.width() > 1100:
-            pm = pm.scaledToWidth(1100, Qt.SmoothTransformation)
+        self._pm = QPixmap()
+        self._pm.loadFromData(self.png, "PNG")
         self.diagram.setText("")
-        self.diagram.setPixmap(pm)
+        self._fit_pixmap()
+
+    def _fit_pixmap(self) -> None:
+        """The diagram scaled to the tab width (the exported files keep the full resolution)."""
+        pm = getattr(self, "_pm", None)
+        if pm is None or pm.isNull():
+            return
+        w = max(320, self.width() - 40)
+        self.diagram.setPixmap(pm.scaledToWidth(w, Qt.SmoothTransformation) if pm.width() > w else pm)
+
+    def resizeEvent(self, ev) -> None:  # noqa: N802 - Qt override
+        super().resizeEvent(ev)
+        self._fit_pixmap()
 
     def explanation_text(self, level: str | None = None) -> str:
         from ...analysis.sem import report as RP

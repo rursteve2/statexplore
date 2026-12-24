@@ -344,6 +344,8 @@ class InvariancePanel(QWidget):
         from ...analysis.sem import invariance as I
 
         for cb in self.steps.values():
+            self.steps_lay.removeWidget(cb)          # removed now (deleteLater alone keeps it until the event loop)
+            cb.setParent(None)
             cb.deleteLater()
         self.steps = {}
         names = (I.STRUCTURAL_STEPS if self.family.currentData() == "structural" else
