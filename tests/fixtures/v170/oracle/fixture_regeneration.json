@@ -1,0 +1,92 @@
+{
+ "case": "fixture_regeneration",
+ "provenance": {
+  "generator": "tools/oracle170/regen_fixtures.py",
+  "script_sha256": {
+   "regen_fixtures.py": "915c12423247d04b91d009d41430de8431aadcb2e8db07a66a976b60292bccb5",
+   "common.py": "1505e6f394cd503d0e69c2194e68c9531bf18c8fac2abe3889588a5d1ad0d608"
+  },
+  "python": "3.11.1",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "platform": "Windows",
+  "inputs": {
+   "population_cov.csv": {
+    "file": "population_cov.csv",
+    "sha256": "0a727535de1e9bd309f1971ba353b948eaf09d404a71d3efcda7db535fc71c95"
+   },
+   "continuous.csv": {
+    "file": "continuous.csv",
+    "sha256": "277f2f290067938a78c2eeef5480f0f313f6e04951e6d40032efec66d1495e1f"
+   },
+   "missing.csv": {
+    "file": "missing.csv",
+    "sha256": "a646e6a35ffabf32d750d8b157652f996bb6e80a4766d3ab08334b12b1edec90"
+   },
+   "ordinal.csv": {
+    "file": "ordinal.csv",
+    "sha256": "bddc25719976574991615de8c7a6f6ae70cd82133b2f54822924a11944da0d82"
+   },
+   "ordinal_shift.csv": {
+    "file": "ordinal_shift.csv",
+    "sha256": "3a9eca59343a4fec2a8a06121d6b703f5ea574d684a6253def6f2a678385ccfb"
+   },
+   "paths.csv": {
+    "file": "paths.csv",
+    "sha256": "6495d4b57eceffccc1d3acc188984bdf9ff40f98e1e5465d4eda6a80459c57e4"
+   },
+   "generate.py": {
+    "file": "generate.py",
+    "sha256": "ff349a3a11751620bbe592dfd13c4ee7000aea227edf47ea9a11c5609dd63367"
+   },
+   "README.md": {
+    "file": "README.md",
+    "sha256": "cf96065500bb7b4eef6d546c031bf757e559e374543a088133203a8462438251"
+   }
+  },
+  "independence": "pure NumPy/SciPy + hand calculation; lavaan, semTools and statexplore NOT imported"
+ },
+ "method": "generate.py copied byte-for-byte, run with the app venv Python (-I) with cwd = a new empty directory; outputs compared byte-for-byte with the delivered files",
+ "generator_returncode": 0,
+ "generator_internal_asserts": "passed",
+ "files": [
+  {
+   "file": "population_cov.csv",
+   "delivered_sha256": "0a727535de1e9bd309f1971ba353b948eaf09d404a71d3efcda7db535fc71c95",
+   "regenerated_sha256": "0a727535de1e9bd309f1971ba353b948eaf09d404a71d3efcda7db535fc71c95",
+   "bytes_identical": true
+  },
+  {
+   "file": "continuous.csv",
+   "delivered_sha256": "277f2f290067938a78c2eeef5480f0f313f6e04951e6d40032efec66d1495e1f",
+   "regenerated_sha256": "277f2f290067938a78c2eeef5480f0f313f6e04951e6d40032efec66d1495e1f",
+   "bytes_identical": true
+  },
+  {
+   "file": "missing.csv",
+   "delivered_sha256": "a646e6a35ffabf32d750d8b157652f996bb6e80a4766d3ab08334b12b1edec90",
+   "regenerated_sha256": "a646e6a35ffabf32d750d8b157652f996bb6e80a4766d3ab08334b12b1edec90",
+   "bytes_identical": true
+  },
+  {
+   "file": "ordinal.csv",
+   "delivered_sha256": "bddc25719976574991615de8c7a6f6ae70cd82133b2f54822924a11944da0d82",
+   "regenerated_sha256": "bddc25719976574991615de8c7a6f6ae70cd82133b2f54822924a11944da0d82",
+   "bytes_identical": true
+  },
+  {
+   "file": "ordinal_shift.csv",
+   "delivered_sha256": "3a9eca59343a4fec2a8a06121d6b703f5ea574d684a6253def6f2a678385ccfb",
+   "regenerated_sha256": "3a9eca59343a4fec2a8a06121d6b703f5ea574d684a6253def6f2a678385ccfb",
+   "bytes_identical": true
+  },
+  {
+   "file": "paths.csv",
+   "delivered_sha256": "6495d4b57eceffccc1d3acc188984bdf9ff40f98e1e5465d4eda6a80459c57e4",
+   "regenerated_sha256": "6495d4b57eceffccc1d3acc188984bdf9ff40f98e1e5465d4eda6a80459c57e4",
+   "bytes_identical": true
+  }
+ ],
+ "all_identical": true,
+ "reference_policy": "delivered files remain the exact input reference"
+}
