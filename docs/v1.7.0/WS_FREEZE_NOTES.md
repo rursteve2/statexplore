@@ -1,7 +1,7 @@
 # Workstream freeze — v1.7.0 freeze and qualification (developer side)
 
 Branch `v170/freeze` from `dev/v170` d5a6570c (every v1.7.0 workstream and the internal v1.6.4 corrections merged:
-fix / run / rec, infra, oracle, cfa, path, meas, gui, res, integ, kit, rec7), worktree `E:\sx7_frz`. Recipe:
+fix / run / rec, infra, oracle, cfa, path, meas, gui, res, integ, kit, rec7), worktree `<drive>/sx7_frz`. Recipe:
 `docs/v1.6.3/WS_FREEZE_NOTES.md` one version further. Scripts: a private freeze folder (ported from the v1.6.3 freeze
 scripts; every path, name and commit id reviewed before use). Nothing is pushed, tagged, merged or published.
 
@@ -32,7 +32,7 @@ scripts; every path, name and commit id reviewed before use). Nothing is pushed,
   frozen commit set, `test_V170REG_no_inherited_runtime_pass_and_no_fresh_rows_yet` accepts fresh rows carrying a
   result of exactly that build, and `test_REC170_defects` accepts FREEZE163-02 / -03 / R164-04 CORRECTED only with the
   frozen commit and Q1 evidence. With `FROZEN = None` every pre-build assertion is unchanged.
-- ATA runtime inventory bound: pre-build `E:\sx_v170_build_pre1` (from d5a6570c; same R runtime: no R library or
+- ATA runtime inventory bound: pre-build `<v1.7.0 work folder>/build_pre1` (from d5a6570c; same R runtime: no R library or
   lock changed since) -> `build_inventory.py`: CANDIDATE_INVENTORY_1.7.0, 8957 files, 163 packages,
   `cfffa717…f126` = `INVENTORY_PIN_170` exactly -> `INVENTORY_BOUND_170 = True` (successor edits in
   `qa/ata_adapter/tests/test_v0120.py`, the 13857de2 pattern). The real frozen build is re-checked by the chain.
@@ -135,6 +135,19 @@ RUNNER_RC=0. **P4 (disclosed, not changed: controller pinned)**:
 refusal reads "written by adapter 0.12.0 / ATA-CONTRACT-1.11.0, not 0.12.0 / ATA-CONTRACT-1.11.0" (misleading; the
 digests are the cause).
 
-## 7. Status
+## 7. Attempt 3 (build 70b39c49, superseded after the suite of record)
+
+Build 70b39c49: pilots 55 + 2 + 32 GUI, skip probe 0 undeclared / 0 failed (general, kit and res processes), runner
+F170 bound + PREFLIGHT CLEAN (409 files), configured ATA ACCOUNTED 492 / 492 + 15 subtests (RUNNER_RC=0). Suite of
+record NOT_RECONCILED: 10690 PASS, 2 FAIL, 5 ERROR, 271 declared skips, 0 undeclared:
+(1) `test_v170_integ_fx2_stats.py::test_FX2_privacy_lock_notes_and_tests_have_no_host_work_paths`: these freeze notes
+named two drive paths (my error); replaced by neutral labels. (2) `test_v170_kit_fq170.py` (1 FAIL + 5 setup ERRORs
+of the real runner assemblies): the suite-of-record root `<drive>/sx170sor` (10 characters) put the v170_kit stage's
+assembly at `...\tmp\bt_v170_kit\fq1700\` + the measured 227 characters = 260 > 259 (FileNotFoundError while
+extracting the F151 runner): the FREEZE163-02 path class for the suite-of-record root; the root is now 5 characters
+(`<drive>/s7`: 255). The known `tests/test_gui.py::test_analysis_builder_runs_regression` timeout did not occur in
+this suite of record (PASS). No application byte changed (src_digest `b7c5ce98…` in every attempt).
+
+## 8. Status
 
 Results of the build and the qualification are added by the records commit(s) after the build (no application byte changes).
