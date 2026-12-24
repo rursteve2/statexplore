@@ -303,7 +303,8 @@ HOST = re.compile(r"[A-Za-z]:\\|[A-Za-z]:/(?!/)|/mnt/[a-z]/|\\Users\\|/home/|sx_
 def test_FX2_privacy_lock_notes_and_tests_have_no_host_work_paths():
     files = [ROOT / "r" / "packages_v170_additions.lock.json", *sorted((ROOT / "docs" / "v1.7.0").glob("WS_*_NOTES.md")),
              ROOT / "tests" / "test_v170_res_stress.py", ROOT / "tests" / "test_v170_sem_infra.py",
-             ROOT / "tests" / "test_v170_oracle.py"]
+             ROOT / "tests" / "test_v170_oracle.py", ROOT / "tools" / "oracle170" / "common.py",
+             ROOT / "tools" / "oracle170" / "regen_fixtures.py"]
     bad = {}
     for p in files:
         text = "\n".join(x for x in p.read_text(encoding="utf-8").splitlines() if " not in " not in x)  # assertions

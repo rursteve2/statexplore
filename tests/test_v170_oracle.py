@@ -44,12 +44,23 @@ def rel(a, b):
 
 
 # ------------------------------------------------------------------------------------------------ provenance
+def effective_script_sha256(prov):
+    """The frozen tool hashes with the append-only re-pin revisions applied in order (v170/fix2, review H-2: a revision
+    may only replace a hash it names as `previous`; the reference values themselves are never regenerated)."""
+    eff = dict(prov["script_sha256"])
+    for rev in prov.get("script_sha256_revisions", []):
+        for fname, ch in rev["script_sha256"].items():
+            assert eff[fname] == ch["previous"], (rev["revision"], fname)
+            eff[fname] = ch["current"]
+    return eff
+
+
 @pytest.mark.parametrize("name", FILES)
 def test_provenance_matches_committed_generators(name):
     d = load(name)
     prov = d["provenance"]
     assert prov["independence"].startswith("pure NumPy/SciPy")
-    for fname, h in prov["script_sha256"].items():
+    for fname, h in effective_script_sha256(prov).items():
         assert sha(TOOLS / fname) == h, f"{name}: {fname} changed after the reference was frozen"
     for key, inp in prov["inputs"].items():
         found = [base / inp["file"] for base in (INPUTS_ORACLE, INPUTS, DELIVERED) if (base / inp["file"]).is_file()]

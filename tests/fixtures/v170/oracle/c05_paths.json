@@ -8,6 +8,18 @@
    "semcore.py": "8b240320e798ffbb4a92475edc22498fc3abe9dec272868648ea833a8f2f0110",
    "ordcore.py": "5d03984616403cfd36da40b1d4bba73ba90f044842aaee465c6e6bb5539f34da"
   },
+  "script_sha256_revisions": [
+   {
+    "revision": "v170/fix2",
+    "reason": "review H-2: host work paths removed from the oracle tools (delivered-fixture folder via SX170_FIXTURES, temp default via tempfile); no computation changed and no reference value was regenerated: only the tool hashes below were re-pinned (append-only).",
+    "script_sha256": {
+     "common.py": {
+      "previous": "1505e6f394cd503d0e69c2194e68c9531bf18c8fac2abe3889588a5d1ad0d608",
+      "current": "01b8cd43cea6a357171251bcf2ee28100be0da90caf672c3a63f3df2df8c6e0a"
+     }
+    }
+   }
+  ],
   "python": "3.11.1",
   "numpy": "2.4.6",
   "scipy": "1.17.1",

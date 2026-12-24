@@ -1,11 +1,13 @@
 """Task 1: regenerate the owner fixtures with generate.py in a NEW EMPTY directory and compare bytes.
 
-Usage: python tools/oracle170/regen_fixtures.py [empty_dir]   (default E:\\sx_tmp\\regen170)
+Usage: python tools/oracle170/regen_fixtures.py [empty_dir]   (default: regen170 in the system temp folder)
+The delivered folder (with generate.py) is given by SX170_FIXTURES.
 The delivered files remain the reference whatever the outcome.
 """
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -15,7 +17,7 @@ FILES = ["population_cov.csv", "continuous.csv", "missing.csv", "ordinal.csv", "
 
 
 def main():
-    target = Path(sys.argv[1] if len(sys.argv) > 1 else r"E:\sx_tmp\regen170")
+    target = Path(sys.argv[1] if len(sys.argv) > 1 else Path(tempfile.gettempdir()) / "regen170")
     src = fixture_dir()
     if target.exists() and any(p.name != "generate.py" for p in target.iterdir()):
         raise SystemExit(f"{target} is not empty")

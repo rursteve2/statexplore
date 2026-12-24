@@ -123,10 +123,25 @@ interpretable-fit control of the Compare tab) — `evidence/fx2/red_d5a6570c_fin
 - `docs/v1.7.0/WS_*_NOTES.md`: host paths replaced by neutral labels (`evidence/...`, `<temp>/...`,
   `<v1.7.0 work folder>/...`, `<drive>/...`); text otherwise unchanged.
 - Test `test_FX2_privacy_lock_notes_and_tests_have_no_host_work_paths`.
-- Not changed (owner disposition): `tools/oracle170/common.py` and `regen_fixtures.py` keep their default paths — their
-  SHA-256 is recorded in the committed oracle provenance, so editing them would invalidate the oracle fixtures;
-  inherited historical records (v1.6.3 registers / fixtures, register rows copied into the v1.7.0 registers) are
-  append-only; kit tests use short example roots by design.
+- Oracle tools (coordinator disposition, follow-up): `tools/oracle170/common.py` finds the delivered fixtures through
+  `SX170_FIXTURES`, else the repo byte copies `tests/fixtures/v170/inputs`; `regen_fixtures.py` defaults to
+  `regen170` in the system temp folder. Their hashes are recorded in the oracle provenance, so every affected
+  reference (`tests/fixtures/v170/oracle/*.json`, 11 files, and `oracle_meas/d02_partial.json`) gets an APPEND-ONLY
+  re-pin revision `provenance.script_sha256_revisions` (revision `v170/fix2`: previous -> current hash, reason). The
+  frozen `script_sha256` and every reference value are unchanged: the fixture diff is 148 lines added, 0 deleted
+  (`evidence/fx2/oracle_fixture_numstat.txt`), and the JSON without the new key compares equal to the old JSON.
+  Successor edits: `test_v170_oracle.py::test_provenance_matches_committed_generators` and
+  `test_v170_meas_invariance.py::test_D02_partial_reference_provenance_matches_committed_generator` apply the
+  revisions in order (a revision may only replace the hash it names as `previous`). Oracle tests: test_v170_oracle 29
+  passed, test_v170_cfa_oracle 31 passed 1 xfailed, D02 provenance 1 passed; `fixture_dir()` resolves with and without
+  `SX170_FIXTURES`.
+- Privacy grep over the whole diff 45b4b87..HEAD (added lines): no Windows user name, no e-mail, no real `C:\Users`
+  path. Remaining hits are by design or historical: public release links in README / README draft; detection
+  patterns and synthetic planted paths in kit / release tests and tools; inherited v1.6.x register rows and the
+  frozen v1.6.3 PF130 session records (`E:/sx_v16x_work/...`, append-only history). No `E:\sx_` path remains in a
+  shipping source or tool file added in v1.7.0.
+- Inherited historical records (v1.6.3 registers / fixtures, register rows copied into the v1.7.0 registers) are
+  append-only and unchanged; kit tests use short example roots by design.
 
 ## Tests run (Windows venv, R 4.6.2, lavaan 0.7-4; logs `evidence/fx2/`)
 | Run | Result | Log |
