@@ -155,12 +155,24 @@ class ReportsPage(QWidget):
 def _sem_mark(project, r) -> str:
     """v1.7.0 (review G-10): a fitted SEM result is marked current or previous (model / data changed after the fit);
     other results are listed unchanged. Export of a previous one is refused by exporters.export_guard."""
+    from ...analysis.sem.state import SemStore, derived_stale_reasons, result_current
+
+    store = getattr(project, "sem", None) or SemStore()
+    if isinstance(getattr(r, "values", None), dict):       # v170/fix2 (review F-9): invariance / nested results too
+        why = derived_stale_reasons(r, store, project.dataset)
+        if why is not None:
+            v = r.values.get("sem_invariance") or r.values.get("sem_nested") or {}
+            if v.get("state") not in ("fitted", "computed"):
+                return ""
+            return " — current" if not why else " — PREVIOUS result (model or data changed; not exportable as current)"
     c = (r.values or {}).get("sem") if isinstance(getattr(r, "values", None), dict) else None
     if not isinstance(c, dict) or c.get("state") != "fitted":
         return ""
-    from ...analysis.sem.state import SemStore, result_current
+    st = result_current(r, store, project.dataset)
+    if not st.current:
+        return " — PREVIOUS result (model or data changed; not exportable as current)"
+    from ...analysis.sem.report import NOT_INTERPRETABLE, not_interpretable
 
-    st = result_current(r, getattr(project, "sem", None) or SemStore(), project.dataset)
-    return " — current SEM fit" if st.current else " — PREVIOUS result (model or data changed; not exportable as current)"
+    return " — current SEM fit" + (f" ({NOT_INTERPRETABLE})" if not_interpretable(c) else "")
 
 

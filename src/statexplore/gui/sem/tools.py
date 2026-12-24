@@ -33,6 +33,21 @@ def _note(text: str = "") -> QLabel:
     return lab
 
 
+def stale_banner(ctl: Any, result: Any, what: str) -> str:
+    """v170/fix2 (review F-9): a PREVIOUS-result banner for an invariance / nested result whose model or data changed
+    ('' while it is current). Spec A: any model or data change invalidates active results until they are rerun."""
+    from ...analysis.sem.state import derived_stale_reasons
+
+    if result is None or ctl.project is None:
+        return ""
+    why = derived_stale_reasons(result, ctl.store, ctl.dataset)
+    if not why:
+        return ""
+    return (f"<p><b>PREVIOUS RESULT</b> — the model or the data changed after this {html.escape(what)}: "
+            + html.escape("; ".join(why)) + ". It is not current, is not exported as current, and must be run again "
+            "before it is used.</p>")
+
+
 # ---- B: modification indices --------------------------------------------------------------------------------------
 
 class ModificationBox(QGroupBox):
@@ -52,12 +67,17 @@ class ModificationBox(QGroupBox):
                                  "confirmed on new data")
         self.apply_btn = QPushButton("Add as a new model version")
         self.apply_btn.clicked.connect(lambda: self.apply_selected())
-        self.note = _note("Modification indices are prompts, never applied automatically. The current version and its "
-                          "fit are kept; the new version is unfitted until you fit it." if current else
+        from ...analysis.sem.modindex import not_usable
+
+        self.not_usable = not_usable(result)      # v170/fix2 (review F-8): never from an unusable fit
+        self.note = _note(("<b>Not offered:</b> " + html.escape(self.not_usable) + ". Modification indices of such a "
+                           "fit are not valid prompts." if self.not_usable else
+                           "Modification indices are prompts, never applied automatically. The current version and "
+                           "its fit are kept; the new version is unfitted until you fit it.") if current else
                           "Only the CURRENT fit of the selected version can be modified: refit first.")
         for w in (self.combo, self.confirm, self.apply_btn, self.note):
             lay.addWidget(w)
-        ok = bool(self.rows) and current
+        ok = bool(self.rows) and current and not self.not_usable
         for w in (self.combo, self.confirm, self.apply_btn):
             w.setEnabled(ok)
 
@@ -90,6 +110,12 @@ class NestedBox(QGroupBox):
         controller.analysis_finished.connect(self._finished)
         controller.analysis_failed.connect(lambda k, m: k == "nested" and self.out.setText(html.escape(m)))
         self.result: Any = None
+        self._html = ""
+
+    def refresh_status(self) -> None:
+        """Label the shown comparison PREVIOUS once a compared model or the data changed (review F-9)."""
+        if self.result is not None and self._html:
+            self.out.setText(stale_banner(self.ctl, self.result, "comparison") + self._html)
 
     def run(self) -> bool:
         a, b = self.pick()
@@ -106,6 +132,7 @@ class NestedBox(QGroupBox):
         if kind != "nested":
             return
         self.result = res
+        self._html = ""
         rec = res.values.get("refusal")
         if rec:
             self.out.setText(f"<b>Refused [{html.escape(rec.get('id', ''))}]</b> {html.escape(rec.get('reason', ''))}"
@@ -120,7 +147,8 @@ class NestedBox(QGroupBox):
                          + "".join("<tr>" + "".join(f"<td>{html.escape(cell_text(v, c))}</td>"
                                                     for v, c in zip(r, t.columns)) + "</tr>" for r in t.rows)
                          + f"</table><i>{html.escape(t.notes or '')}</i>")
-        self.out.setText("".join(parts) or "No test statistic.")
+        self._html = "".join(parts) or "No test statistic."
+        self.refresh_status()
 
 
 # ---- C: mediation builder and bootstrap ---------------------------------------------------------------------------
@@ -334,7 +362,13 @@ class InvariancePanel(QWidget):
         lay.addStretch()
         controller.analysis_finished.connect(self._finished)
         controller.analysis_failed.connect(lambda k, m: k == "invariance" and self.out.setText(html.escape(m)))
+        self._html = ""
         self.reload()
+
+    def refresh_status(self) -> None:
+        """Label the shown sequence PREVIOUS once its base model or the data changed (review F-9)."""
+        if self.result is not None and self._html:
+            self.out.setText(stale_banner(self.ctl, self.result, "analysis") + self._html)
 
     def ordered(self) -> bool:
         m = self.ctl.model
@@ -373,6 +407,8 @@ class InvariancePanel(QWidget):
         self.run_btn.setEnabled(m_ok)
         if not m_ok:
             self.out.setText("Choose a group variable for the model (Guided builder > Groups) first.")
+        else:
+            self.refresh_status()
 
     def spec(self) -> Any:
         from ...analysis.sem.invariance import InvarianceSpec
@@ -397,6 +433,7 @@ class InvariancePanel(QWidget):
         from .results import cell_text
 
         self.result = res
+        self._html = ""
         rec = res.values.get("refusal")
         if rec:
             self.out.setText(f"<b>Refused [{html.escape(rec.get('id', ''))}]</b> {html.escape(rec.get('reason', ''))}"
@@ -411,4 +448,5 @@ class InvariancePanel(QWidget):
                          + "".join("<tr>" + "".join(f"<td>{html.escape(cell_text(v, c))}</td>"
                                                     for v, c in zip(r, t.columns)) + "</tr>" for r in t.rows)
                          + f"</table><p><i>{html.escape(t.notes or '')}</i></p>")
-        self.out.setText("".join(parts))
+        self._html = "".join(parts)
+        self.refresh_status()

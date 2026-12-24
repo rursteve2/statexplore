@@ -579,6 +579,18 @@ def _group_frames(result: AnalysisResult) -> list:
     return group_frames(result)
 
 
+def _xlsx_verdict(r: AnalysisResult) -> str:
+    """The NOT INTERPRETABLE line of a SEM fit group B's admissibility verdict rejects ('' otherwise)."""
+    c = (r.values or {}).get("sem") if isinstance(getattr(r, "values", None), dict) else None
+    if not isinstance(c, dict):
+        return ""
+    from ..analysis.sem.report import NOT_INTERPRETABLE, not_interpretable
+
+    why = not_interpretable(c)
+    return (f"{NOT_INTERPRETABLE} (table {r.title!r}): " + " ".join(why) + " Shown for diagnosis only: do not "
+            "interpret or report these values.") if why else ""
+
+
 def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str, pd.DataFrame] | None = None) -> None:
     used: set[str] = set()
 
@@ -592,21 +604,31 @@ def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str
         return out
 
     with pd.ExcelWriter(path, engine="openpyxl") as xw:
-        index = pd.DataFrame([{"result": r.id, "title": r.title, "status": r.status.value, "run": r.created_at,
-                               "n_used": r.n_used} for r in results])
+        verdicts = {r.id: _xlsx_verdict(r) for r in results}
+        index = pd.DataFrame([{"result": r.id, "title": r.title, "status": r.status.value + (
+            " (NOT INTERPRETABLE)" if verdicts[r.id] else ""), "run": r.created_at, "n_used": r.n_used}
+            for r in results])
         index.to_excel(xw, sheet_name=sheet("Index"), index=False)
         for r in results:
             pd.DataFrame(_summary_rows(r), columns=["field", "value"]).to_excel(
                 xw, sheet_name=sheet(f"{r.id} summary"), index=False)
             for t in r.tables:
-                table_frame(t).to_excel(xw, sheet_name=sheet(f"{r.id} {t.name}"), index=False)
+                name = sheet(f"{r.id} {t.name}")
+                if verdicts[r.id]:          # v170/fix2 (review F-10): the verdict on every sheet carrying results
+                    table_frame(t).to_excel(xw, sheet_name=name, index=False, startrow=2)
+                    xw.sheets[name].cell(row=1, column=1, value=verdicts[r.id])
+                else:
+                    table_frame(t).to_excel(xw, sheet_name=name, index=False)
             for _t, gf, _n in _group_frames(r):  # EXT-A5-04: observed group descriptives, a sheet per block
                 gf.to_excel(xw, sheet_name=sheet(f"{r.id} groups"), index=False)
             ef = _effect_frame(r)                 # AUD10-06: the separate effect-size table, its own sheet
             if ef is not None:
                 ef.to_excel(xw, sheet_name=sheet(f"{r.id} effect sizes"), index=False)
             why = code_refusal(r.kind)            # AUD2-07: a withdrawn code operation is withheld on every surface
-            pd.DataFrame({"R code": [f"(not exported: {why})"] if why else r.script.splitlines()}).to_excel(
+            code = [f"(not exported: {why})"] if why else r.script.splitlines()
+            if verdicts[r.id] and not why:          # review F-10: the code sheet says it too
+                code = [f"# {verdicts[r.id]}"] + code
+            pd.DataFrame({"R code": code}).to_excel(
                 xw, sheet_name=sheet(f"{r.id} code"), index=False)
         for name, df in (extra_sheets or {}).items():
             df.to_excel(xw, sheet_name=sheet(name), index=False)

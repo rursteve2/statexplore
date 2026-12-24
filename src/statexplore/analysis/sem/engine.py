@@ -342,6 +342,13 @@ def fit(session: Any, ds: Any, model: SemModel, *, title: str | None = None) -> 
         "lavaan_syntax_r": emit(b.model, name=b.names.r, label=b.names.r), "syntax": emit(b.model),
     }
     result.values["sem"] = contract
+    if PF.fiml_disclosure(pre):                       # v170/fix2 (review F-3): never a silent sample rule
+        result.messages.append(PF.fiml_disclosure(pre))
+    from .binding import cluster_notice
+
+    if cluster_notice(ds):                            # v170/fix2 (review F-4)
+        contract["design_notice"] = cluster_notice(ds)
+        result.messages.append(contract["design_notice"])
     if raw is None:
         contract["state"] = "failed"
         return result, {}
@@ -392,8 +399,22 @@ def fit(session: Any, ds: Any, model: SemModel, *, title: str | None = None) -> 
                                "variance or a non-positive-definite latent covariance matrix).")
     for hook in POST_FIT:          # v170/cfa extension point: contract enrichment, admissibility, status
         hook(result, contract, ctx)
-    result.tables = [tb for build in TABLE_BUILDERS for tb in build(contract)]
+    result.tables = mark_tables([tb for build in TABLE_BUILDERS for tb in build(contract)], contract)
     return result, {}
+
+
+NI_NOTE = "NOT INTERPRETABLE (see Admissibility): shown for diagnosis only, do not interpret or report. "
+
+
+def mark_tables(tables: list[Table], c: dict[str, Any]) -> list[Table]:
+    """v170/fix2 (review F-5 / F-10): every results table of a solution that is not interpretable carries the verdict
+    in its notes (the Admissibility table states it itself). Titles stay unchanged (they are lookup keys)."""
+    if (c.get("admissibility") or {}).get("interpretable") is not False:
+        return tables
+    for t in tables:
+        if t.name != "Admissibility" and not (t.notes or "").startswith(NI_NOTE):
+            t.notes = NI_NOTE + (t.notes or "")
+    return tables
 
 
 def _rename_msg(text: str, b: Binding) -> str:

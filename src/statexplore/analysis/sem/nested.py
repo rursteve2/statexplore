@@ -273,3 +273,24 @@ def compare(session: Any, ds: Any, res0: Any, res1: Any, *, title: str = "Nested
                                      + payload["never"] + ".")]
     result.values[KIND] = payload
     return result, {}
+
+
+def stale_reasons(result: Any, store: Any, ds: Any) -> list[str]:
+    """v170/fix2 (review F-9): a computed nested comparison is current only while BOTH compared results are still the
+    current fits of their model versions on unchanged data; otherwise the reasons (export guard, panels, reports)."""
+    c = (getattr(result, "values", None) or {}).get(KIND) or {}
+    if c.get("state") != "computed":
+        return []
+    out = []
+    for side in ("restricted", "unrestricted"):
+        rec = c.get(side) or {}
+        slot = store.slot_of_result(rec.get("result_id")) if store is not None and rec.get("result_id") else None
+        if slot is None:
+            out.append(f"the {side} model's fit is no longer the current fit of any model version")
+            continue
+        if slot.model.model_hash() != rec.get("model_hash"):
+            out.append(f"the {side} model ({slot.name}) changed after the comparison")
+        st = slot.status(ds)
+        if not st.current:
+            out += [f"{side} ({slot.name}): {x}" for x in st.reasons] or [f"the {side} model's fit is not current"]
+    return out
