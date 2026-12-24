@@ -44,6 +44,7 @@ RV = "review170/{}/REVIEW_{}.md (private review folder)"
 
 # ---- test node shorthands -------------------------------------------------------------------------------------------
 T = {k: f"tests/test_{v}.py::" for k, v in {
+    "fs": "v170_integ_fx2_stats", "fg": "v170_integ_fx2_gui",
     "ia": "v170_integ_admissibility", "ie": "v170_integ_engine", "ig": "v170_integ_gui", "ip": "v170_integ_paths",
     "a163": "v164_aud163", "run": "v164_runner", "reg": "v170_register", "cfo": "v170_cfa_oracle",
     "cfr": "v170_cfa_routes", "inf": "v170_sem_infra", "gm": "v170_gui_model", "gf": "v170_gui_fit",
@@ -364,6 +365,46 @@ for g, sfx, sev, area, s, st, fix, tests, dec in R170:
            RV.format(g, g) + "; " + notes, dec, st, f"independent review {g} of {reviewed}",
            fix or fixround, tests)
 
+FX2 = [   # final independent review of the integrated candidate d5a6570c (HOLD) -> workstream fix2 (v170/fix2 1c133d76)
+    ("F-1", "P1", "identification", "an unidentified model was reported interpretable under unit-variance scaling + ML "
+     "(rank test on the raw observed information with an absolute tolerance); now a scale-free rank test on the "
+     "equilibrated, constraint-projected expected and observed information, same criterion for every scaling and "
+     "estimator", "b57db6ca", n("fs", "test_FX2_F1_*")),
+    ("F-2", "P1", "invariance sequences", "inadmissible invariance / structural steps were presented as usable; every "
+     "step now gets the admissibility verdict, the sequence stops at the first unusable step and later comparisons, "
+     "latent means and Wald tests are withheld with the reason", "d24b3b31", n("fs", "test_FX2_F2_*")),
+    ("F-3", "P2", "FIML sample", "FIML with observed predictors failed the sample check and withheld steps were still "
+     "tabulated; lavaan's own row rule is now applied and stated (owner disclosure OWN-FX2-01), withheld steps show no "
+     "statistics", "d24b3b31", n("fs", "test_FX2_F3_*")),
+    ("F-4", "P3", "cluster variable", "a declared cluster-role variable was silently ignored; a specific design notice "
+     "and assumptions line", "136d7816", n("fs", "test_FX2_F4_declared_cluster_variable_gets_a_specific_notice")),
+    ("F-5", "P3", "table marks", "the other tables of a NOT INTERPRETABLE fit were unmarked; every table now carries the "
+     "verdict", "5fbfe96f", n("fs", "test_FX2_F5_every_table_of_a_flagged_fit_carries_the_verdict")),
+    ("F-7", "P1", "Compare tab", "the Compare tab showed a NOT INTERPRETABLE fit without the verdict", "5fbfe96f",
+     n("fg", "test_FX2_F7_F8_compare_tab_and_modification_box_on_nonconverged_fit",
+       "test_FX2_F7_control_interpretable_fit_unmarked")),
+    ("F-8", "P1", "modification indices", "modifications could be applied from an unusable fit; refused with "
+     "sem.cfa.modification_not_interpretable", "5fbfe96f",
+     n("fs", "test_FX2_F8_modification_refused_from_unusable_fit")
+     + n("fg", "test_FX2_F7_F8_compare_tab_and_modification_box_on_nonconverged_fit")),
+    ("F-9", "P1", "stale invariance / nested", "invariance and nested results stayed current after model or data changes "
+     "and could be exported; now labelled PREVIOUS and refused by the export guard", "5fbfe96f",
+     n("fg", "test_FX2_F9_invariance_and_nested_panels_go_stale")),
+    ("F-10", "P2", "xlsx export", "the xlsx export of a flagged fit carried no verdict; every sheet starts with it",
+     "5fbfe96f", n("fs", "test_FX2_F10_xlsx_verdict_on_every_result_sheet")),
+    ("F-11", "P3", "saved R code", "'Save R code' wrote the session temp path; the saved view uses a neutral data locator "
+     "and flagged published scripts start with the verdict", "5fbfe96f; 136d7816",
+     n("fs", "test_FX2_F11_saved_view_has_no_session_temp_path")),
+    ("H-1", "P3", "privacy", "host work paths in the v1.7.0 package lock, tests and notes; replaced by neutral labels "
+     "(lock pin updated)", "136d7816; 47aa3658; 1c133d76",
+     n("fs", "test_FX2_privacy_lock_notes_and_tests_have_no_host_work_paths")),
+]
+for sfx, sev, area, s, fix, tests in FX2:
+    defect(f"R170F-{sfx}", "REVIEW_FINDING", sev, f"final review: {area}", s,
+           "review170/FINAL/REVIEW_FINAL.md (private review folder); docs/v1.7.0/WS_FIX2_NOTES.md",
+           "OWN-FX2-01" if sfx == "F-3" else "none", "CORRECTED",
+           "independent final review of the integrated candidate d5a6570c", fix + " (v170/fix2)", tests)
+
 defect("REC7-01", "RECORDS_FINDING", "P3 (historical record tests; no product impact)",
        "v1.6.0 extension hook EDU_CODE_ROUTES vs the historical capability registers",
        "the v1.7.0 education-code route edu.sem is registered through the v1.6.0 EDU_CODE_ROUTES hook "
@@ -677,7 +718,7 @@ def _check_nodes(nodes: list[str], where: str) -> None:
         raise SystemExit(f"{where}: {bad}")
 
 
-ID_RE = r"OWN-170-\d{2}|INT-170-\d{2}|OWN-164-\d{2}|OQ170-\d{2}|PERF170-C\d"
+ID_RE = r"OWN-170-\d{2}|INT-170-\d{2}|OWN-164-\d{2}|OWN-FX2-\d{2}|OQ170-\d{2}|PERF170-C\d"
 CARRIED_OPEN = {"OWN-TIME-01", "OWN-TIME-02", "OWN-TIME-03"}
 
 

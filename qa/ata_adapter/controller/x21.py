@@ -46,10 +46,10 @@ REFDIR = ROOT / 'reference/x21/refs'
 FILES = {'contract_x21_sha256': CONTRACT, 'x21_case_map_sha256': CASE_MAP, 'x21_checks_sha256': CHECKS}
 # byte copies of the frozen oracle references (their SHA-256 equal tests/fixtures/v170/oracle/<file>)
 REFERENCES = {
-    'b01_d01_population.json': 'f51bd02bb0e122f48d3e945ce2e89247b229004d351fb4c549d356cfc7490202',
-    'b02_continuous.json': '78f20de8ba9ab4249d3542dcbf2029d14de3ca60f1795210ea59e99ad0f91d77',
-    'b04_ordinal.json': '81316a50df2a34598dfd56c6ce92f1ef546fde06983c3d5a065c6f0c27490841',
-    'c06_latent_mediation.json': '3268eb44ec85d33a0f31372b17196ce773cdfa1a0a1644eabd64ebd2d5dba6bc',
+    'b01_d01_population.json': '77596742939ff19beaa5d5fd1fe536994c0c0cf8aa7476ae2e08cf1aff1a00f0',
+    'b02_continuous.json': '69d9a4fac7ad3fec185c1d1654d2df281847730ed0754b17e362757beb68d49f',
+    'b04_ordinal.json': '6f851d814f636fc6c093e042292fbb2546b9c570bd37ca476b5f71b20921ddd9',
+    'c06_latent_mediation.json': '78e7f2faa76d0bc1dd96f9bdc3080840bb68cb68a5ab11b46254f4c92b6b3514',
 }
 KINDS = ('value', 'fitted', 'refusal')
 OK_STATUS = ('ok', 'warning')

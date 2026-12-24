@@ -245,7 +245,7 @@ ATA_REFERENCE = {**F163.ATA_REFERENCE, 'adapter': '0.12.0', 'contract': 'ATA-CON
                  'inherited_configured_inventory': V163_REFERENCE['ata']['configured_testcases'],
                  # F170: the configured suite must also run the successor adapter's own tests (471 + 21 = 492)
                  'configured_inventory_min': V163_REFERENCE['ata']['configured_testcases'] + ATA_V0120_TESTCASES,
-                 'controller_source_digest': 'db08516e98c53e2fced7832618720819aebb872a2a33755df3b564df143bbf4d',   # freeze: INVENTORY_BOUND_170 = True and x21 b04 reference refreshed (was 01de5ee8…)
+                 'controller_source_digest': '2d9f1d7cdd0ff2c051c26e48fdbb54d0a2264380394811ea62fbf8293cd196b4',   # freeze: INVENTORY_BOUND_170 = True and x21 reference copies refreshed (b04 + fix2 provenance re-pin) (was 01de5ee8…)
                  'legacy_adapter': {'adapter': '0.11.3', 'controller_digest_prefix': '09fc05e2', 'runtime_rule': 'CANDIDATE_INVENTORY_1.6.0'}}
 
 # --------------------------------------------------------------------------------------------- PF

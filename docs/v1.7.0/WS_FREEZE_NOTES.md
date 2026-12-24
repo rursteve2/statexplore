@@ -55,7 +55,24 @@ scripts; every path, name and commit id reviewed before use). Nothing is pushed,
 | ATA adapter + runner tests after binding + x21 refresh | 386 passed, 225 skipped | `ata1_tests.txt` |
 | Excel checklist `--check` | equal to its regeneration | `excel_check_pre.txt` |
 
-## 3. Status
+## 3. Merge of v170/fix2 (final-review fixes) and the build commit
 
-HOLD by the coordinator (Fable final review: P1 / P2 findings in SEM code, fix branch v170/fix2). No candidate build,
-no suite of record, no Q1 / Q2 until v170/fix2 is merged; the freeze chain scripts are ported and ready.
+The final independent review of d5a6570c was HOLD (F-1, F-2, F-7, F-8, F-9 P1; F-3, F-10 P2; P3 items); workstream
+fix2 corrected them (`docs/v1.7.0/WS_FIX2_NOTES.md`). v170/fix2 1c133d76 merged into v170/freeze without conflicts.
+After the merge:
+- registers `--check`: all up to date / 0 errors (fix2 regenerated the route roster and capability register for the
+  new refusal id `sem.cfa.modification_not_interpretable`); the final-review findings are new defect rows
+  R170F-F-1 … R170F-F-11 and R170F-H-1 (CORRECTED with the fix2 commits and their tests); owner question
+  **OWN-FX2-01** (FIML row rule disclosure) added to `DECISIONS_v1.7.0.md` (decision register row OPEN_PENDING_OWNER).
+- fix2's append-only provenance re-pin of the oracle fixtures changed their bytes (values unchanged), so the ATA x21
+  byte copies were stale again: `build_x21.py` regenerated the four reference copies, `x21.REFERENCES` re-pinned,
+  `X21_Checks.csv` / contract unchanged (`--check` reproduces); controller digest `2d9f1d7c…` (f170_rules).
+- Tests after the merge (worktree): ATA adapter + runner 372 passed / 225 env-gated skips; records / docs 100 passed,
+  3 historical-binding skips; kit files each in their own process: kit 10, kit_cases 6, kit_fq170 24, kit_owner_bundle 4,
+  kit_release 12 passed (kit_fq170 / owner bundle first failed only because a long basetemp label pushed the assembled
+  runner / bundle paths past their measured limits; rerun with short labels green).
+- HOLD again: the fix2 re-review found F-13 (P2); the build commit follows the next fix2 head.
+
+## 4. Status
+
+Results of the build and the qualification are added by the records commit(s) after the build (no application byte changes).
