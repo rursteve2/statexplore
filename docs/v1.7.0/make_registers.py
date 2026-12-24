@@ -404,6 +404,15 @@ FX2 = [   # final independent review of the integrated candidate d5a6570c (HOLD)
     ("F-6-12", "P4", "test hygiene", "the DEV-170-D02 allowance removed (both comparisons at the PLAN 1e-6); wording, "
      "explicit WLSMV options in invariance, 'pvalue < .001' in the Compare tab, a stronger slot-binding assertion",
      "e435bc9d", n("inv", "test_D02_D04_partial_and_structural_estimates_vs_oracle_1e6")),
+    ("F-15", "P3", "withheld SEs", "for a fit with unreliable standard errors the SE / z / p / CI were still shown in "
+     "defined effects and the standardized solution; now withheld in every block except the bootstrap (re-review 2)",
+     "759fd284", n("fs", "test_FX2_F15_se_unreliable_withholds_ses_in_every_block")),
+    ("F-16", "P3", "verdict reason", "a numerically ill-conditioned observed information of an identified model was "
+     "called non-identification; now a numerical-conditioning reason (re-review 2)", "759fd284",
+     n("fs", "test_FX2_F16_numerical_conditioning_is_not_called_non_identification")),
+    ("LB-1", "P3", "names with line breaks", "result / version names with line breaks could become R lines in the "
+     "Sensitivity view or a tampered slot; reduced to one line (re-review 2)", "7c0c7d84",
+     n("fs", "test_FX2_line_break_names_never_become_r_lines")),
     ("H-1", "P3", "privacy", "host work paths in the v1.7.0 package lock, tests and notes; replaced by neutral labels "
      "(lock pin updated)", "136d7816; 47aa3658; 1c133d76",
      n("fs", "test_FX2_privacy_lock_notes_and_tests_have_no_host_work_paths")),

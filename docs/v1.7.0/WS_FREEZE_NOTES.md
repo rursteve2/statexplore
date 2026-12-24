@@ -71,8 +71,21 @@ After the merge:
   3 historical-binding skips; kit files each in their own process: kit 10, kit_cases 6, kit_fq170 24, kit_owner_bundle 4,
   kit_release 12 passed (kit_fq170 / owner bundle first failed only because a long basetemp label pushed the assembled
   runner / bundle paths past their measured limits; rerun with short labels green).
-- HOLD again: the fix2 re-review found F-13 (P2); the build commit follows the next fix2 head.
+- Two more fix2 rounds after the re-reviews were merged: d49f52d2 (merge ac060dd5; F-13 P2 MLR robust vcov check with
+  refusal id `sem.cfa.se_unreliable`, F-14 scale-free preflight, F-6 / F-12 hygiene incl. the DEV-170-D02 allowance
+  removed) and b7375719 (F-15 SEs withheld in every block, F-16 numerical-conditioning reason, line-break names, PLAN P4
+  clarification). Rows R170F-F-13, F-14, F-6-12, F-15, F-16, LB-1 added (CORRECTED with the fix2 commits and tests).
+  Every register `--check` up to date, `build_x21 --check` reproduces, controller digest unchanged (`2d9f1d7c…`), Excel
+  checklist `--check` equal. Records / kit tests on the final merge: see section 4.
+- This commit is the build commit (records + notes only on top of the final fix2 merge).
 
-## 4. Status
+## 4. Pre-build checks on the final merge
+
+On the merge of b7375719 (worktree, offscreen; logs `pd_*.txt` in the private freeze folder): records / docs + routes +
+fx2 stats 100 passed, 3 historical-binding skips; kit files each in their own process: kit 10, kit_fq170 24,
+kit_owner_bundle 4, kit_release 12, kit_cases (S170 from source) 6 passed. Earlier on this branch: ATA adapter + runner
+tests 372 passed / 225 env-gated skips, `test_v0120` + `test_a6_ata` 37 passed / 3 skipped, LiveSource 1 passed.
+
+## 5. Status
 
 Results of the build and the qualification are added by the records commit(s) after the build (no application byte changes).
