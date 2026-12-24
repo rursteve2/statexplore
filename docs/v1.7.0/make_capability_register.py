@@ -15,8 +15,8 @@ Rows, in this order:
      (reason, supported alternative, declaring module);
    - `V170_SEM_ESTIMATOR`: every registered SEM estimator with its indicator types and missing-data treatments;
    - `V170_SEM_TEACHING`: the SEM teaching routes (extensions/ws_sem_res.py TEACHING_ROUTES);
-   - `V170_EDU_CODE`: the SEM education-code route edu.sem when the inherited chain does not already list it (see
-     REC7-01 in the defect register: it is currently registered through the v1.6.0 EDU_CODE_ROUTES hook).
+   - `V170_EDU_CODE`: the SEM education-code route edu.sem (hook V170_EDU_CODE_ROUTES since the REC7-01 fix; the
+     inherited chain does not list it).
 Qualification status is NOT claimed here; `roster_disposition` names the v1.7.0 traceability rows
 (requirements_traceability_v1.7.0.csv) whose refusal_or_flag_id lists the id.
 """
@@ -36,7 +36,9 @@ OUT = HERE / "capability_register_v1.7.0.csv"
 V163_GEN = ROOT / "docs" / "v1.6.3" / "make_capability_register.py"
 V163_CSV = ROOT / "docs" / "v1.6.3" / "capability_register_v1.6.3.csv"
 TRACE = HERE / "requirements_traceability_v1.7.0.csv"
-V170_NEW_IDS = frozenset({"edu.sem"})   # reviewed: the only id the v1.6.0 hooks gained in v1.7.0 (defect REC7-01)
+# reviewed growth of the historical (v1.6.0-hook) families in v1.7.0: none since REC7-01 was fixed at integration
+# (edu.sem is registered through the v1.7.0 hook V170_EDU_CODE_ROUTES and listed below as V170_EDU_CODE)
+V170_NEW_IDS: frozenset[str] = frozenset()
 
 
 def _v163():

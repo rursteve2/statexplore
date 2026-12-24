@@ -1,7 +1,6 @@
 {
   "files": {
     "examples_expected.json": "c3e1f4776fc19aeff2d99833f60595826a416c48c441cbd7847f99d6c0136b05",
-    "examples_expected_v170.json": "190c77402c8f1d0fb4096d9ba1d6fc1d58c42e4b01e69fda405f982012a2c9af",
     "exercises/agreement.json": "2cb29de63b207a2f530df85fc02707a073c6b32ff35499934f72b5be94bfec5f",
     "exercises/groupA.json": "890f99836938f7351268bc48290790b00a639a915bf89746867278b5cb0dde9c",
     "exercises/groupAMD.json": "0178f78f39332d0dc3c4ea2d8eed8a8215e3122e053532f68dd871c88e9c6288",

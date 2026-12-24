@@ -698,8 +698,8 @@ def run_example(e: WorkedExample, session: Any, folder: Any) -> Any:  # noqa: F8
     return _run_example_v160(e, session, folder)
 
 # v1.7.0 integration (integ): the CFA / SEM worked example (teaching_library/examples_sem.py, workstream res) on the
-# new surface "sem" (analysis.sem.engine); its native-R reference is data/examples_expected_v170.json, a byte copy of
-# tests/fixtures/v170/integ/examples_expected_v170.json (tools/integ170/sem_example_reference.R, plain lavaan).
+# new surface "sem" (analysis.sem.engine); its native-R reference is examples_expected_v170.py (the values of
+# tests/fixtures/v170/integ/examples_expected_v170.json, tools/integ170/sem_example_reference.R, plain lavaan).
 from . import examples_sem as _SEMX  # noqa: E402
 
 _add(_SEMX.EXAMPLE_ID, "method.SEM01", _SEMX.TITLE, "ds.sem_nursing_attitudes", "sem", "cfa", {}, {},
@@ -715,12 +715,10 @@ _expected_v160 = expected
 @lru_cache(maxsize=1)
 def expected() -> dict[str, dict[str, float]]:  # noqa: F811
     """Pinned expected values: the v1.5 / v1.6 file unchanged, plus the v1.7.0 SEM reference file."""
+    from .examples_expected_v170 import EXPECTED as _V170
+
     out = dict(_expected_v160())
-    p = resources.files(__package__) / "data" / "examples_expected_v170.json"
-    if p.is_file():
-        d = json.loads(p.read_text(encoding="utf-8"))
-        d.pop("_versions", None)
-        out.update(d)
+    out.update({k: dict(v) for k, v in _V170.items()})
     return out
 
 

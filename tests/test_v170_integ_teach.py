@@ -47,9 +47,11 @@ def test_INTEG_T_registry_pins_dataset_reference_and_shipped_copy():
     for path, meta in REG["references"].items():
         b = (V170 / path).read_bytes()
         assert hashlib.sha256(b).hexdigest() == meta["sha256"] and (ROOT / meta["script"]).is_file()
-        assert (ROOT / meta["shipped"]).read_bytes() == b
         d = json.loads(b)
         d.pop("_versions")
+        from statexplore.teaching_library.examples_expected_v170 import EXPECTED
+
+        assert (ROOT / meta["shipped"]).is_file() and EXPECTED == d          # the shipped values, exactly
         assert sorted(d) == sorted(meta["examples"])
         assert {k: X.expected()[k] for k in d} == d
 

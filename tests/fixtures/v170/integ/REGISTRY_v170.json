@@ -12,7 +12,7 @@
    "examples": [
     "ex.SEM01"
    ],
-   "shipped": "src/statexplore/teaching_library/data/examples_expected_v170.json"
+   "shipped": "src/statexplore/teaching_library/examples_expected_v170.py"
   }
  }
 }

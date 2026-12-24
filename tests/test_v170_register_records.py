@@ -146,7 +146,16 @@ def test_REC170_capability_register_is_generated_from_the_live_code():
 
 def test_REC170_capability_register_refuses_unreviewed_historical_growth(monkeypatch):
     g = _load(D / "make_capability_register.py", "v170_capreg_red")
-    monkeypatch.setattr(g, "V170_NEW_IDS", frozenset())                  # edu.sem no longer reviewed -> refused
+    # integ successor edit (REC7-01 fixed: no reviewed growth left): the red control injects a historical-hook id
+    real = g._v163
+
+    class _Grown:
+        @staticmethod
+        def build():
+            fields, rows = real().build()
+            return fields, rows + [dict(rows[0], id="edu.unreviewed_growth")]
+
+    monkeypatch.setattr(g, "_v163", lambda: _Grown)
     with pytest.raises(SystemExit, match="unreviewed"):
         g.build()
 
