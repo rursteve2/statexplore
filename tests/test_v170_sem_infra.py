@@ -57,7 +57,7 @@ def test_INFRA_fixture_inputs_are_byte_identical_copies():
                             "population_cov.csv"]
     for name, h in sums.items():
         assert hashlib.sha256((INPUTS / name).read_bytes()).hexdigest() == h, name
-    src = Path("/mnt/e/sx_v170_work/in/fixtures") if os.name != "nt" else Path(r"E:\sx_v170_work\in\fixtures")
+    src = Path(os.environ.get("SX170_FIXTURES") or INPUTS / "_no_handoff")   # review H-2: no host path in the source
     if src.is_dir():                                     # owner handoff present on the development machine
         for name in sums:
             assert (src / name).read_bytes() == (INPUTS / name).read_bytes(), name
@@ -91,8 +91,8 @@ def test_INFRA_v170_library_on_disk_matches_lock():
     for p, (v, _h) in LOCK.items():
         desc = (lib / p / "DESCRIPTION").read_text(encoding="utf-8")
         assert f"\nVersion: {v}\n" in f"\n{desc}", p
-    archives = [Path(r"E:\sx_v160_work\rpkg_archive"), Path(r"E:\sx_v170_work\rpkg_archive_v170")] if os.name == "nt" \
-        else [Path("/mnt/e/sx_v160_work/rpkg_archive"), Path("/mnt/e/sx_v170_work/rpkg_archive_v170")]
+    # the archived package ZIPs (development machine only): folders given by SX170_RPKG_ARCHIVES (review H-2)
+    archives = [Path(x) for x in os.environ.get("SX170_RPKG_ARCHIVES", "").split(os.pathsep) if x]
     for p, (v, h) in LOCK.items():
         z = next((a / f"{p}_{v}.zip" for a in archives if (a / f"{p}_{v}.zip").is_file()), None)
         if z is not None:

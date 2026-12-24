@@ -52,7 +52,7 @@ never imported. No application code was changed.
 ## Coverage table
 | Case | Quantity | Method | Reproduced? |
 |---|---|---|---|
-| fixtures | regeneration of the 6 CSVs | generate.py run with venv Py 3.11.1 in the empty dir E:\sx_tmp\regen170, byte compare | yes: all 6 byte-identical |
+| fixtures | regeneration of the 6 CSVs | generate.py run with venv Py 3.11.1 in the empty dir <temp>/regen170, byte compare | yes: all 6 byte-identical |
 | B01 | all 21 implied entries incl. .56 and .272 | exact fractions + matrix algebra vs CSV | yes, exact |
 | D01 | AVE A = 1.49/3, B = 1.7075/3; omega A = 441/592, B = 2025/2542; HTMT (Henseler) and HTMT2 | fractions + matrix route; CFA fitted to the matrix recovers the parameters (chisq 0) | yes (HTMT2 = .4 exactly) |
 | B02 | ML estimates, expected/observed SE, CI, std.all, R², chisq, df, baseline, CFI, TLI, RMSEA + 90% CI, SRMR, loglik, AIC/BIC/SABIC; marker and std.lv | engine, Newton to grad/N < 1e-11 | yes |
@@ -81,7 +81,7 @@ never imported. No application code was changed.
   in the suite.
 - Every fit converged: gradient/N < 1e-10 and the negative Hessian is positive definite. Phi2 agrees with the exact
   origin formula to 0 and with SciPy's MVN to 2e-16.
-- `tests/test_v170_oracle.py` (28 passed, `t_oracle.bat t4`, basetemp E:\sx_tmp\7oracle_t4) checks:
+- `tests/test_v170_oracle.py` (28 passed, `t_oracle.bat t4`, basetemp <temp>/7oracle_t4) checks:
   - each JSON's script hash against the committed generators, and the input hashes;
   - the loglik recomputed from the stored implied and sample moments;
   - the CFI, TLI, RMSEA (with the ncx2 CI inversion), AIC/BIC and CI formulas;

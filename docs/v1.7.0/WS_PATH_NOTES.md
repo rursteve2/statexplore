@@ -1,6 +1,6 @@
 # Workstream path (group C, v170/path) — notes
 
-Branch `v170/path` from dev/v170 9d976a9d; worktree E:\sx7_path. Spec 02 section C; tracker rows C05–C08.
+Branch `v170/path` from dev/v170 9d976a9d; worktree <drive>/sx7_path. Spec 02 section C; tracker rows C05–C08.
 
 ## Done
 1. **Path analysis / latent SEM** (`sem/paths.py`). Recursive models with observed and latent predictors, endogenous
@@ -62,7 +62,7 @@ Branch `v170/path` from dev/v170 9d976a9d; worktree E:\sx7_path. Spec 02 section
   - BFGS + reltol 1e-14 reaches |gradient| 8e-9, and the maximum estimate difference becomes 4.9e-9.
   - Disclosure: the probe also printed the oracle differences, so this was not chosen blind. The selection criterion
     was lavaan's own gradient. The tolerance was not changed.
-  - Probe log: E:\sx_tmp\7path\optimizer_probe.log (script E:\sx_tmp\7path\p5.R).
+  - Probe log: <temp>/7path\optimizer_probe.log (script <temp>/7path\p5.R).
   - Owner/reviewer: accept as an estimation setting, or record it as a PLAN.md deviation at merge. Group B may prefer
     a different, equivalent pin; resolve it once in `estimators.py` at merge.
 
@@ -91,9 +91,9 @@ by replay, by independent recomputation of the failures, and by NumPy recomputat
 
 ## Tests run (targeted, Windows venv, R 4.6.2, lavaan 0.7-4)
 - `t_path final`: test_v170_path_models.py (33) + test_v170_path_bootstrap.py (16) + inherited test_v170_sem_infra.py
-  + test_v170_oracle.py: **163 passed**, 0 failed / skipped. Log: E:\sx_tmp\7path\final_tests.log.
-- Red run: the new tests against the dev/v170 9d976a9d source (git archive, E:\sx_tmp\7path\red) fail at collection
-  because the modules are missing (log E:\sx_tmp\7path\red_run.log). The optimizer red evidence is the probe log
+  + test_v170_oracle.py: **163 passed**, 0 failed / skipped. Log: <temp>/7path\final_tests.log.
+- Red run: the new tests against the dev/v170 9d976a9d source (git archive, <temp>/7path\red) fail at collection
+  because the modules are missing (log <temp>/7path\red_run.log). The optimizer red evidence is the probe log
   above.
 - Inherited tests: no edits.
 

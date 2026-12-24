@@ -1,6 +1,6 @@
 # Workstream integ (v170/integ) — CFA / SEM integration notes
 
-Branch `v170/integ` from 7dbfed26 (groups A–E + v1.6.4 corrections merged); worktree E:\sx7_integ. Merged
+Branch `v170/integ` from 7dbfed26 (groups A–E + v1.6.4 corrections merged); worktree <drive>/sx7_integ. Merged
 v170/cfa 58fe12db (group B review round 1) on integrator instruction (4c7305ef). Scope: tracker E01–E03 integration
 side, A01 GUI side, the cross-group carry-forward items of LATER.md, review B P1-1 (blocker) and P2-3.
 
@@ -112,7 +112,7 @@ separately). Tests with the reviewer's four cases + an interpretable control.
 dev/v170 (kit / rec) the kit's mapping (S170 case ids, ATA ids, runner / register rows) is kept, appended as
 "| kit/records: ...". `test_v170_register` (15) passes.
 
-## 8. Tests run (Windows venv, R 4.6.2, lavaan 0.7-4; one job at a time; logs E:\sx_v170_work\ev\integ\)
+## 8. Tests run (Windows venv, R 4.6.2, lavaan 0.7-4; one job at a time; logs evidence/integ\)
 | Run | Tree | Result | Log |
 |---|---|---|---|
 | all tests/test_v170_*.py + test_v164_*.py (1M-row E03 deselected per integrator) | 412e3a6b | **529 passed, 5 xfailed** (the recorded strict xfails) | full170.log |
@@ -128,7 +128,7 @@ the script, `<1e-16`, NOT INTERPRETABLE marks — the reviewer's probe log shows
 p3_not_interpretable.log; review C p1/p5 logs for the C items).
 
 MainWindow smoke + offscreen screenshots (MainWindow 1700x1000, QT_QPA_FONTDIR, fitted worked example ex.SEM01 latent
-SEM, current): E:\sx_v170_work\ev\integ\01_page_model.png ... 10_assistant_v170.png (generator gen_screens.py next to
+SEM, current): evidence/integ\01_page_model.png ... 10_assistant_v170.png (generator gen_screens.py next to
 them). Looked at: diagram, explanation, narrative, R code, tables (Admissibility first, `<1e-16` for the baseline p),
 mediation / bootstrap tab, invariance tab, assistant tab. Fixed from the screenshots: diagram scaled to the tab width,
 "Mediation && bootstrap" tab label, invariance step boxes removed immediately on reload (were duplicated until the

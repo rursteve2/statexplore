@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 from fractions import Fraction
 from pathlib import Path
 
@@ -21,7 +22,9 @@ ORA = ROOT / "tests" / "fixtures" / "v170" / "oracle"
 TOOLS = ROOT / "tools" / "oracle170"
 INPUTS_ORACLE = ROOT / "tests" / "fixtures" / "v170" / "inputs_oracle"
 INPUTS = ROOT / "tests" / "fixtures" / "v170" / "inputs"
-DELIVERED = Path(r"E:\sx_v170_work\in\fixtures")      # owner handoff (optional, read-only)
+# owner handoff (optional, read-only): its folder is given by SX170_FIXTURES on the development machine (no host path
+# in the source, review H-2)
+DELIVERED = Path(os.environ["SX170_FIXTURES"]) if os.environ.get("SX170_FIXTURES") else INPUTS / "_no_handoff"
 
 FILES = ["fixture_regeneration.json", "b01_d01_population.json", "b02_continuous.json", "b03_missing.json",
          "b04_ordinal.json", "d03_ordinal_shift.json", "b07_nested.json", "c05_paths.json",

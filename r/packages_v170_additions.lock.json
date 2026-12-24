@@ -19,10 +19,10 @@
     "semTools": "GPL (>= 2)"
   },
   "source": {
-    "lavaan": "CRAN Windows binary lavaan_0.7-4.zip (R 4.6 contrib), archived v1.6.0 oracle copy (E:/sx_v160_work/rpkg_archive)",
-    "pbivnorm": "CRAN Windows binary pbivnorm_0.6.0.zip (R 4.6 contrib), archived v1.6.0 oracle copy (E:/sx_v160_work/rpkg_archive)",
-    "quadprog": "CRAN Windows binary quadprog_1.5-8.zip (R 4.6 contrib), archived v1.6.0 oracle copy (E:/sx_v160_work/rpkg_archive)",
-    "semTools": "CRAN Windows binary semTools_0.5-10.zip (https://cloud.r-project.org/bin/windows/contrib/4.6/), downloaded once 2026-12-23 (E:/sx_v170_work/rpkg_archive_v170)"
+    "lavaan": "CRAN Windows binary lavaan_0.7-4.zip (R 4.6 contrib), archived v1.6.0 oracle copy (private v1.6.0 package archive)",
+    "pbivnorm": "CRAN Windows binary pbivnorm_0.6.0.zip (R 4.6 contrib), archived v1.6.0 oracle copy (private v1.6.0 package archive)",
+    "quadprog": "CRAN Windows binary quadprog_1.5-8.zip (R 4.6 contrib), archived v1.6.0 oracle copy (private v1.6.0 package archive)",
+    "semTools": "CRAN Windows binary semTools_0.5-10.zip (https://cloud.r-project.org/bin/windows/contrib/4.6/), downloaded once 2026-12-23 (private v1.7.0 package archive)"
   },
   "decision": "OWN-170-05",
   "dependencies_already_bundled": [

@@ -13,7 +13,7 @@ Branch v164/rec from 2f3a4ec9. Records only; no application code, no inherited t
    identical SHA-256 (transform identity). N07 acceptance archive identical. N09 has no reference.
    - Repo (sanitized): `docs/v1.7.0/v1.6.4/V163_LINEAGE.md`, `V163_LINEAGE.csv`, `SX163OB_SHA256SUMS.txt` (byte copy,
      `fb42a459...`, 32 entries + itself = 33 files).
-   - Private (not in the repo): `E:\sx_v170_work\private\v163_lineage\` — `V163_LINEAGE_PRIVATE.csv` (container chains,
+   - Private (not in the repo): `<v1.7.0 work folder>/private\v163_lineage\` — `V163_LINEAGE_PRIVATE.csv` (container chains,
      changed members with redaction counts), `V163_LINEAGE_PRIVATE.md` (locations of raw/public/ledger/sanitizer, the two
      private supplements, the two review reports REVIEW1.md / FINAL_AUDIT.md, SX163OB built folder and relocated copy),
      `SX163OB_SHA256SUMS.txt`.
@@ -35,7 +35,7 @@ Branch v164/rec from 2f3a4ec9. Records only; no application code, no inherited t
    stray trailing LF; the scaffold drops that empty line (both hashes pinned and checked).
 
 ## Tests
-`tests/test_v170_register.py`: 15 passed (`t_rec.bat reg tests\test_v170_register.py`, basetemp E:\sx_tmp\7rec_reg):
+`tests/test_v170_register.py`: 15 passed (`t_rec.bat reg tests\test_v170_register.py`, basetemp <temp>/7rec_reg):
 pins, 36-row byte identity, no transferred pass, byte-identical regeneration, 8 validator red/green controls, tracker,
 lineage records, no host paths in the public records.
 

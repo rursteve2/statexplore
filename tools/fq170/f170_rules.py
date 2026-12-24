@@ -78,7 +78,7 @@ ARCHIVES = {**F163.ARCHIVES,
 ANCESTORS = {'v1.6.3': '45b4b87102fc18c200d890619e0be84f9ed775e1', **F163.ANCESTORS}
 SOURCE_PINS = dict(F163.SOURCE_PINS)                 # worker.R / r/packages.lock.json unchanged (hard constraint)
 # v1.7.0 additions lock (OWN-170-05; written by workstream infra): predeclared; a different candidate file is a refusal
-SOURCE_PINS_NEW = {'r/packages_v170_additions.lock.json': 'a8d6eff43648efb7d6bd31980fe89a789f2c951e23193e3c51f90a74ce4f3dd1'}
+SOURCE_PINS_NEW = {'r/packages_v170_additions.lock.json': 'bbc53b47a0fa22615244152677302781bbc0aa9458ec37f39eddf5c61f471ccc'}
 RUNTIME_ADDITION_V170 = {'lavaan': '0.7-4', 'pbivnorm': '0.6.0', 'quadprog': '1.5-8', 'semTools': '0.5-10'}
 
 # the sealed values of the v1.6.3 binding (the evidence copy

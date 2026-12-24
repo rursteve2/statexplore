@@ -95,6 +95,22 @@ def drawing_code(contract: dict[str, Any], standardized: bool = False, group: in
 DATA_LINE = re.compile(r'^sx_data_file <- "[^"\n]*"$', re.M)
 
 
+SAVED_DATA_NAME = "data.csv"
+
+
+def neutral_data_path(script: str) -> str:
+    """v170/fix2 (review F-11): a SAVED copy of a view never carries the session's temporary data path (it holds the
+    Windows user name): the data line becomes the portable export's locator for a neutral file name next to the
+    script. The recorded SHA-256 input check that follows it is unchanged, so the saved script still stops on any
+    file other than the data this result analysed (the in-app view itself keeps the exact, runnable path)."""
+    from ...export.exporters import DATA_LOCATOR
+
+    note = ("# The data file: put the data this result analysed next to this script as " + SAVED_DATA_NAME +
+            " (or set sx_data_file);\n# the SHA-256 check below stops on any other file. Export > portable "
+            "writes a runnable copy with its data.")
+    return DATA_LINE.sub(lambda _m: note + "\n" + DATA_LOCATOR.format(name=SAVED_DATA_NAME), script or "", count=1)
+
+
 def data_check(sha: str, what: str) -> str:
     """R lines (after the data file is located) that stop unless the data file has the recorded SHA-256."""
     return (f'sx_input_sha256 <- "{sha}"  # SHA-256 of {what}\n'

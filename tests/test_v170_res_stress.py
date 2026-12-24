@@ -1,6 +1,6 @@
 """v1.7.0 workstream res (E03): stress - large data, repeated fits, memory, cancellation and no orphan R processes.
 
-Measured (written to E:/sx_v170_work/ev/res/stress_<test>.json on the development machine, else the test's tmp
+Measured (written to the folder SX170_EVIDENCE_RES names, as stress_<test>.json, on the development machine, else the test's tmp
 folder): wall time, the R worker's working set and the Python heap (tracemalloc). Bounds are generous ceilings that
 catch leaks and runaway memory on the shared ~7 GB machine, never tuned to the measurement:
 * 1,000,000 x 6 synthetic continuous indicators (written in 100,000-row chunks): the ML CFA completes, analyses every
@@ -28,7 +28,7 @@ import pytest
 from tests import v170_res_common as C
 
 pytestmark = [pytest.mark.r, pytest.mark.slow]
-EV = Path(r"E:\sx_v170_work\ev\res") if os.name == "nt" and Path(r"E:\sx_v170_work").is_dir() else None
+EV = Path(os.environ["SX170_EVIDENCE_RES"]) if os.environ.get("SX170_EVIDENCE_RES") else None   # review H-2
 
 
 def _evidence(name: str, data: dict, tmp: Path) -> None:
