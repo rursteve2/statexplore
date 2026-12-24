@@ -34,6 +34,7 @@ OBS_H = 0.42                   # inches
 LAT_W, LAT_H = 1.35, 0.72
 RES_R = 0.15
 GAP = 0.22
+NOT_CHECKED = "currentness not checked: no project"
 LABEL_W = 0.95                 # width of an "0.00 (0.00)" edge label at SMALL size
 
 
@@ -151,9 +152,32 @@ def layout(contract: dict[str, Any], group: int = 1) -> Layout:
     return lay
 
 
+def _levels(top: list[str], ind: dict[str, list[str]]) -> dict[str, int]:
+    """0 = a factor measured by observed indicators (or a structural node); k = a higher-order factor whose
+    indicators are factors of level < k."""
+    lv: dict[str, int] = {}
+
+    def L(f: str, seen: tuple[str, ...] = ()) -> int:
+        if f in lv:
+            return lv[f]
+        kids = [k for k in ind.get(f, []) if k in ind and k not in seen]
+        v = 0 if not kids or any(k not in ind for k in ind.get(f, [])) else 1 + max(L(k, seen + (f,)) for k in kids)
+        lv[f] = v
+        return v
+
+    for f in top:
+        L(f)
+    return lv
+
+
 def _layout_cfa(lay: Layout, top: list[str], ind: dict[str, list[str]], node) -> None:
+    """First-order factors in one row over their indicators; a higher-order factor on its own row above, centred
+    over the factors it loads on (its loadings then never pass through another ellipse)."""
     x = 0.0
     y_f, y_i = 0.0, -1.55
+    lv = _levels(top, ind)
+    higher = sorted((f for f in top if lv.get(f, 0) > 0), key=lambda f: (lv[f], top.index(f)))
+    top = [f for f in top if lv.get(f, 0) == 0]
     for f in top:
         items = [node(i, "indicator") for i in ind.get(f, [])]
         slot = [max(n.w, LABEL_W) for n in items]          # room for the loading label above each indicator
@@ -168,6 +192,17 @@ def _layout_cfa(lay: Layout, top: list[str], ind: dict[str, list[str]], node) ->
             cx += sw + GAP
             lay.nodes.setdefault(n.name, n)
         x += width + 0.55
+    placed: dict[int, list[Node]] = {}
+    for f in higher:
+        fn = node(f, "factor_higher")
+        kids = [lay.nodes[k] for k in ind[f] if k in lay.nodes]
+        fn.x = sum(k.x for k in kids) / len(kids) if kids else x
+        fn.y = y_f + 1.75 * lv[f]
+        for other in placed.get(lv[f], []):            # keep higher-order factors of one row apart
+            if abs(other.x - fn.x) < (other.w + fn.w) / 2 + 0.4:
+                fn.x = other.x + (other.w + fn.w) / 2 + 0.4
+        placed.setdefault(lv[f], []).append(fn)
+        lay.nodes[f] = fn
 
 
 def _depths(structural: list[str], regs: list[dict[str, Any]]) -> dict[str, int]:
@@ -262,6 +297,10 @@ def _place_residuals(lay: Layout, endo: set[str]) -> None:
             n.residual = (n.x + n.w / 2 + 0.3 + RES_R, n.y)
         elif n.role == "indicator":
             n.residual = (n.x, n.y - n.h / 2 - 0.3 - RES_R)
+        elif lay.kind == "cfa" and n.role in ("factor", "factor_higher"):   # first-order factor of a higher-order
+            par = [lay.nodes[e.src].x for e in lay.edges if e.kind == "loading" and e.dst == n.name]
+            side = -1 if par and min(par) > n.x + 1e-6 else 1      # away from the loading that comes from above
+            n.residual = (n.x + side * (n.w / 2 + 0.12 + RES_R), n.y + n.h / 2 + 0.1)
         else:                                  # endogenous structural node: disturbance above
             n.residual = (n.x + n.w / 2 - 0.1, n.y + n.h / 2 + 0.28 + RES_R)
 
@@ -281,7 +320,7 @@ def _blocked(lay: Layout, e: Edge) -> bool:
 
 def _arc_curvature(lay: Layout) -> None:
     for e in lay.edges:                          # a path that would cross another node is drawn as an arc below
-        if e.kind == "regression" and _blocked(lay, e):
+        if e.kind in ("regression", "loading") and _blocked(lay, e):
             e.rad = 0.35 if lay.nodes[e.src].x <= lay.nodes[e.dst].x else -0.35
     for e in lay.edges:
         if e.kind in ("covariance", "residual_cov"):
@@ -345,9 +384,13 @@ _FIX = numfmt.Policy(mode="fixed", decimals=2)
 
 
 def num(v: Any, d: int = 2) -> str:
-    if v is None:
+    """Fixed decimals for every label (a fixed 1 reads 1.00, like the estimates); no "-0.00"."""
+    import math
+
+    if v is None or isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
         return numfmt.MISSING
-    return numfmt.fmt_num(v, policy=numfmt.Policy(mode="fixed", decimals=d) if d != 2 else _FIX)
+    t = f"{float(v):.{d}f}"
+    return t[1:] if t.startswith("-") and float(t) == 0 else t
 
 
 def is_fixed(p: dict[str, Any]) -> bool:
@@ -382,7 +425,13 @@ def caption(contract: dict[str, Any], group: int, standardized: bool, *, stale_r
              f"group {gl}" if gl else "", f"N = {ng}" if ng is not None else "", f"estimator {est}" if est else "",
              f"model {str(contract.get('model_hash', ''))[:12]}"]
     head = ", ".join(x for x in parts if x)
-    if stale_reasons:
+    from ..teaching_library.examples_sem import is_example_result
+
+    if is_example_result(contract):
+        head = "SYNTHETIC teaching data (not a validated measure) - " + head
+    if stale_reasons == (NOT_CHECKED,):
+        head = "CURRENTNESS NOT CHECKED (no project) - " + head
+    elif stale_reasons:
         head = "PREVIOUS RESULT, NOT CURRENT (" + "; ".join(stale_reasons) + ") - " + head
     return head
 
@@ -400,18 +449,24 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
 
     lay = layout(contract, group)
     disp = _display(contract)
-    legend_h = 1.05
-    head_h = 0.55 if (title or stale_reasons) else 0.35
     margin = 0.35
     W = max(lay.width + 2 * margin, 6.2)
-    H = lay.height + 2 * margin + legend_h + head_h
+    import textwrap
+
+    head_lines = textwrap.wrap(caption(contract, group, standardized, stale_reasons=stale_reasons),
+                               max(40, int((W - 2 * margin) / (0.0074 * (SMALL + 0.5) * 1.05))))
+    head_h = (0.55 if title else 0.35) + 0.15 * (len(head_lines) - 1)
+    legend_h = 0.75 + 0.3 * (_legend_rows(W, margin, standardized) - 1)
+    foot = footer_lines(contract, standardized, W - 2 * margin)
+    footer_h = 0.14 * len(foot) + 0.12
+    H = lay.height + 2 * margin + legend_h + head_h + footer_h
     fig = Figure(figsize=(W, H))
     ax = fig.add_axes((0, 0, 1, 1))
     ax.set_xlim(0, W)
     ax.set_ylim(0, H)
     ax.set_axis_off()
     ox = (W - lay.width) / 2
-    oy = margin + legend_h
+    oy = margin + legend_h + footer_h
     ink, grey = "#1a1a1a", "#555555"
     P = {n: (v.x + ox, v.y + oy) for n, v in lay.nodes.items()}
     patches: dict[str, Any] = {}
@@ -432,6 +487,9 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
         if two:                                  # exogenous factor: its variance inside the ellipse
             ax.text(cx, cy - 0.15, "var " + label(var, standardized), ha="center", va="center", fontsize=SMALL,
                     color=grey, zorder=4, parse_math=False)
+        elif var is not None:                    # exogenous observed variable: its variance above the box
+            ax.text(cx, cy + n.h / 2 + 0.06, "var " + label(var, standardized), ha="center", va="bottom",
+                    fontsize=SMALL, color=grey, zorder=4, parse_math=False)
     box = dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.92)
     for e in lay.edges:
         a, b = patches[e.src], patches[e.dst]
@@ -476,31 +534,36 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
             ax.text(rx + RES_R + 0.05, ry, txt, ha="left", va="center", fontsize=SMALL, color=ink, parse_math=False)
         elif n.role == "indicator":
             ax.text(rx, ry - RES_R - 0.05, txt, ha="center", va="top", fontsize=SMALL, color=ink, parse_math=False)
+        elif rx < P[name][0]:                     # disturbance on the left of its factor: label on the left
+            ax.text(rx - RES_R - 0.05, ry, txt, ha="right", va="center", fontsize=SMALL, color=ink, parse_math=False)
         else:
             ax.text(rx + RES_R + 0.05, ry, txt, ha="left", va="center", fontsize=SMALL, color=ink, parse_math=False)
     # header and legend
-    head = caption(contract, group, standardized, stale_reasons=stale_reasons)
     if title:
         ax.text(margin, H - 0.22, title, ha="left", va="top", fontsize=FONT + 1.5, fontweight="bold", parse_math=False)
-        ax.text(margin, H - 0.48, head, ha="left", va="top", fontsize=SMALL + 0.5, color=grey, parse_math=False)
-    else:
-        ax.text(margin, H - 0.22, head, ha="left", va="top", fontsize=SMALL + 0.5, color=grey, parse_math=False)
-    _legend(ax, margin, legend_h, W, standardized, ink, grey)
+    ax.text(margin, H - (0.48 if title else 0.22), "\n".join(head_lines), ha="left", va="top", fontsize=SMALL + 0.5,
+            color=grey, parse_math=False, linespacing=1.25)
+    _legend(ax, margin, legend_h, W, standardized, ink, grey, base=margin + footer_h)
+    ax.text(margin, margin + footer_h - 0.06, "\n".join(foot), ha="left", va="top", fontsize=SMALL, color=grey,
+            parse_math=False, linespacing=1.25)
     return fig
 
 
-def _legend(ax, margin: float, legend_h: float, W: float, standardized: bool, ink: str, grey: str) -> None:
+def _legend(ax, margin: float, legend_h: float, W: float, standardized: bool, ink: str, grey: str,
+            base: float | None = None) -> None:
+    """Legend rows above `base` (default: the margin); items wrap exactly as `_legend_rows` counts them."""
     from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch
 
-    y0 = margin + legend_h - 0.2
+    y0 = (margin if base is None else base) + legend_h - 0.2
     ax.plot([margin, W - margin], [y0 + 0.12, y0 + 0.12], color="#bbbbbb", lw=0.6)
     x = margin
-    items = [("ellipse", "latent factor"), ("rect", "observed variable"), ("circle", "residual / disturbance (its "
-             "variance)" if not standardized else "residual (unexplained proportion)"),
-             ("arrow", "loading / regression"), ("dash", "fixed parameter"),
-             ("double", "covariance" if not standardized else "correlation")]
+    items = _legend_items(standardized)
     y = y0 - 0.18
     for kind, text in items:
+        need = 0.62 + _text_w(text, SMALL)
+        if x > margin and x + need > W - margin:          # wrap BEFORE an item that would not fit
+            x = margin
+            y -= 0.3
         if kind == "ellipse":
             ax.add_patch(Ellipse((x + 0.22, y), 0.4, 0.22, fc="white", ec=ink, lw=1.0))
         elif kind == "rect":
@@ -515,12 +578,56 @@ def _legend(ax, margin: float, legend_h: float, W: float, standardized: bool, in
             ax.add_patch(FancyArrowPatch((x + 0.02, y - 0.05), (x + 0.42, y - 0.05), arrowstyle="<|-|>",
                                          mutation_scale=8, lw=0.9, color=grey, connectionstyle="arc3,rad=-0.5"))
         ax.text(x + 0.5, y, text, ha="left", va="center", fontsize=SMALL, parse_math=False)
-        x += 0.62 + _text_w(text, SMALL)
-        if x > W - margin - 1.6:
-            x = margin
-            y -= 0.3
-    ax.text(margin, margin - 0.05, scale_text(standardized), ha="left", va="top", fontsize=SMALL, color=grey,
-            parse_math=False, wrap=True)
+        x += need
+
+
+def _legend_items(standardized: bool) -> list[tuple[str, str]]:
+    return [("ellipse", "latent factor"), ("rect", "observed variable"),
+            ("circle", "residual / disturbance (its variance)" if not standardized else
+             "residual (unexplained proportion)"), ("arrow", "loading / regression"),
+            ("dash", "fixed parameter (incl. fixed exogenous variances)"),
+            ("double", "covariance" if not standardized else "correlation")]
+
+
+def _legend_rows(W: float, margin: float, standardized: bool) -> int:
+    x, rows = margin, 1
+    for _k, text in _legend_items(standardized):
+        need = 0.62 + _text_w(text, SMALL)
+        if x > margin and x + need > W - margin:
+            x, rows = margin, rows + 1
+        x += need
+    return rows
+
+
+def footer_lines(contract: dict[str, Any], standardized: bool, width_in: float) -> list[str]:
+    """The scale statement (and, for the synthetic worked example, the not-validated notice) wrapped to the figure
+    width, so no line is cut off on a narrow figure."""
+    import textwrap
+
+    text = scale_text(standardized)
+    from ..teaching_library.examples_sem import is_example_result
+
+    chars = max(40, int(width_in / (0.0074 * SMALL * 1.05)))
+    out = textwrap.wrap(text, chars)
+    if is_example_result(contract):
+        from ..teaching_library.datasets_sem import NOT_VALIDATED
+
+        out += textwrap.wrap("SYNTHETIC worked-example data. " + NOT_VALIDATED, chars)
+    return out
+
+
+def render_result(result: Any, project: Any, fmt: str, **kw: Any) -> bytes:
+    """`render` of a stored result with its currentness decided here (analysis.sem.report.status): a stale result,
+    or one without a project to confirm it, is titled PREVIOUS RESULT / not checked. Use this, not `render`, in views."""
+    from ..analysis.sem import report as RP
+
+    c = RP.contract_of(result)
+    if project is None:
+        why: tuple[str, ...] = (NOT_CHECKED,)
+    else:
+        cur, reasons = RP.status(result, project)
+        why = () if cur else tuple(reasons)
+    return render(c, fmt, stale_reasons=why, **kw)
 
 
 def render(contract: dict[str, Any], fmt: str, *, standardized: bool = False, group: int = 1, title: str = "",

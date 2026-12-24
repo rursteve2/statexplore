@@ -265,10 +265,12 @@ def test_RES_E01_publication_export_writes_everything_for_a_current_result(fits,
     assert man["model_hash"] == r.values["sem"]["model_hash"] and man["raw_records_included"] is False
     for rel, h in man["files"].items():
         assert hashlib.sha256((folder / rel).read_bytes()).hexdigest() == h, rel
-    assert (folder / "R/complete.R").read_text(encoding="utf-8") == r.script
+    complete = (folder / "R/complete.R").read_text(encoding="utf-8")       # review round 1 (P1-1): portable copy
+    assert 'sx_data_file <- "analysis_data.csv"' in complete and "sx_input_sha256 <-" in complete
+    assert "lavaan::sem(" in complete and complete != r.script
     assert not any(n.endswith("data.csv") for n in names)                                  # no raw records
-    csvt = (folder / "results_table.csv").read_text(encoding="utf-8")
-    assert len(csvt.splitlines()) == len(r.values["sem"]["parameters"]) + 1
+    csvt = [x for x in (folder / "results_table.csv").read_text(encoding="utf-8").splitlines() if not x.startswith("#")]
+    assert len(csvt) == len(r.values["sem"]["parameters"]) + 1
 
 
 def test_RES_E01_stale_or_failed_result_refuses_export_as_current(fits, tmp_path):

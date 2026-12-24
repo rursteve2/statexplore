@@ -189,7 +189,7 @@
     "The worked example uses SYNTHETIC psychiatric nursing attitude items invented for teaching; they are not a validated clinical measure."
   ],
   "inputs": [
-    "Three or more indicators per factor (two with constraints), model syntax or the guided builder"
+    "Usually three or more indicators per factor; a factor with two indicators is identified only through its correlation with another factor or through constraints; model syntax or the guided builder"
   ],
   "outputs": [
     "Path diagram (unstandardized and standardized)",

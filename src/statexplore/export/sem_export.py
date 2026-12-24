@@ -53,11 +53,24 @@ def _html_table(c: dict[str, Any], title: str) -> str:
     body = "\n".join("<tr>" + "".join(f"<td>{html.escape(str(x))}</td>" for x in r) + "</tr>" for r in rows)
     note = html.escape(RP.compact_table(c).notes)
     fit = html.escape(RP.fit_sentence(c))
+    notice = _synthetic(c)
+    if notice:
+        fit = f"<strong>{html.escape(notice)}</strong></p>\n<p>" + fit
     return (f"<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>{html.escape(title)}</title>\n"
             "<style>body{font-family:sans-serif;font-size:10pt}table{border-collapse:collapse}td,th{padding:2px 8px;"
             "border-bottom:1px solid #ccc;text-align:left}</style></head><body>\n"
             f"<h1>{html.escape(title)}</h1>\n<p>{fit}</p>\n<table><tr>{head}</tr>\n{body}\n</table>\n<p>{note}</p>\n"
             "</body></html>\n")
+
+
+def _synthetic(c: dict[str, Any]) -> str:
+    from ..teaching_library.examples_sem import is_example_result
+
+    if not is_example_result(c):
+        return ""
+    from ..teaching_library.datasets_sem import NOT_VALIDATED
+
+    return "SYNTHETIC worked-example data. " + NOT_VALIDATED
 
 
 def _diagram_names(c: dict[str, Any]) -> list[tuple[int, str, str]]:
@@ -69,10 +82,46 @@ def _diagram_names(c: dict[str, Any]) -> list[tuple[int, str, str]]:
     return out
 
 
+DATA_NAME = "analysis_data.csv"
+README_R = ("complete.R and visualization.R are portable copies of the exact script of this SEM result: the data file is "
+            "found by its relative name ({name}, next to the scripts) and its SHA-256 must be\n{sha}\n- otherwise the "
+            "script stops (a run on other data would not be a replay). The data file is NOT part of this publication "
+            "bundle (no raw records); export a reproducibility bundle (R, with your consent for the data) to get it.\n"
+            "educational.R reads the prepared data file analysis_data.csv of 'Export prepared data' (consent).\n")
+
+
+def portable_scripts(result: Any, project: Any, scratch: Path) -> tuple[dict[str, str] | None, str]:
+    """Portable copies of the exact and visualization scripts (exporters.portable_text: relative data name, only the
+    analysis columns, a data SHA-256 check that stops on mismatch). The data view is proven first
+    (historical.resolve); when it cannot be, no runnable copy is written and the reason is returned."""
+    from .code_views import NO_INSTALL
+    from .exporters import _sha256, export_data_csv, portable_text, used_aliases
+    from .historical import Unverified, resolve
+    from ..analysis.sem.rviews import data_check, visualization_text
+
+    try:
+        view = resolve(result, project.dataset, scratch)
+    except Unverified as e:
+        return None, str(e)
+    used = used_aliases(result.script)
+    tmp = scratch / f"sem_{result.id}_data.csv"
+    export_data_csv(view, tmp, used)
+    sha = _sha256(tmp)
+    tmp.unlink(missing_ok=True)
+    check = data_check(sha, f"{DATA_NAME} (analysis columns of the analysed data, see README.txt)")
+    from ..analysis.session import row_column_needed
+
+    rc = row_column_needed(view, used)
+    complete, _u = portable_text(result.script, DATA_NAME, check, row_column=rc)
+    vis, _u = portable_text(visualization_text(RP.contract_of(result), result.script, NO_INSTALL), DATA_NAME, check,
+                            row_column=rc)
+    return {"complete": complete, "visualization": vis, "sha256": sha}, ""
+
+
 def planned(c: dict[str, Any]) -> list[str]:
     rels = [f"{n}.{fmt}" for _g, _l, n in _diagram_names(c) for fmt in D.FORMATS]
     rels += ["results_table.csv", "results_table.html", "narrative.md", MANIFEST, "R/complete.R", "R/educational.R",
-             "R/visualization.R", "R/NOT_AVAILABLE.txt"] + [f"explanation_{lv}.md" for lv in RP.LEVELS]
+             "R/visualization.R", "R/NOT_AVAILABLE.txt", "R/README.txt"] + [f"explanation_{lv}.md" for lv in RP.LEVELS]
     rels += [f"block_{i:02d}.csv" for i in range(len(RP.block_tables(c)))]
     return rels
 
@@ -104,25 +153,34 @@ def export_publication(project: Any, result_id: str, parent: str | Path, *, form
             for fmt in fmts:
                 put(f"{name}.{fmt}", D.render(c, fmt, standardized=std, group=g, title=title), "plot")
         rows = RP.compact_rows(c)
-        put("results_table.csv", _csv(RP.COMPACT_COLUMNS, ([r[k] for k in RP.COMPACT_COLUMNS] for r in rows)),
-            "results")
+        notice = _synthetic(c)
+        put("results_table.csv", (f"# {notice}\n" if notice else "")
+            + _csv(RP.COMPACT_COLUMNS, ([r[k] for k in RP.COMPACT_COLUMNS] for r in rows)), "results")
         put("results_table.html", _html_table(c, title), "report")
         for i, t in enumerate(RP.block_tables(c)):
             put(f"block_{i:02d}.csv", f"# {t.name}\n" + _csv(list(t.columns), t.rows), "results")
         put("narrative.md", RP.narrative(result, project, title=title), "report")
         for lv in RP.LEVELS:
-            put(f"explanation_{lv}.md", RP.explanation(result, lv), "report")
+            put(f"explanation_{lv}.md", RP.explanation(result, lv, project), "report")
         from .code_views import VIEW_LABELS, result_views
 
         views = result_views(result, project.dataset, project)
         na = []
+        portable, why = portable_scripts(result, project, tx.scratch())
         for key, rel in (("complete", "R/complete.R"), ("educational", "R/educational.R"),
                          ("visualization", "R/visualization.R")):
             v = views[key]
-            if v.available:
+            if key in ("complete", "visualization"):
+                if portable is None:
+                    na.append(f"{VIEW_LABELS[key]}: not exported - {why}")
+                else:
+                    put(rel, portable[key], "script")
+            elif v.available:
                 put(rel, v.text, "script")
             else:
                 na.append(f"{VIEW_LABELS[key]}: {v.reason}")
+        if portable is not None:
+            put("R/README.txt", README_R.format(name=DATA_NAME, sha=portable["sha256"]), "readme")
         for key in ("sensitivity", "design"):
             v = views[key]
             na.append(f"{VIEW_LABELS[key]}: " + ("available in the application (explicit alternative fits are their "
@@ -136,7 +194,8 @@ def export_publication(project: Any, result_id: str, parent: str | Path, *, form
                "engine": c.get("engine"), "lavaan_options": c.get("lavaan_options"), "options": c.get("options"),
                "seed": c.get("seed"), "warnings": c.get("warnings"),
                "script_sha256": hashlib.sha256((result.script or "").encode("utf-8")).hexdigest(),
-               "current": True, "raw_records_included": False, "files": dict(sorted(files.items()))}
+               "current": True, "raw_records_included": False, "synthetic_example": bool(_synthetic(c)),
+               "notice": _synthetic(c) or None, "files": dict(sorted(files.items()))}
         tx.write_text(MANIFEST, json.dumps(man, indent=2, default=str) + "\n", "manifest")
         rels = list(files) + [MANIFEST]
     return tx.published(rels)

@@ -31,7 +31,8 @@ EXPECTED_BLOCKS = {
 KNOWN_BLOCKS = ("parameters", "fit_basic")
 BLOCK_RENDERERS: dict[str, Callable[[Any, dict[str, Any]], list[Table]]] = {}
 
-SECTION_ORDER = ("Loadings", "Regressions", "Factor covariances", "Covariances", "Residual covariances",
+SECTION_ORDER = ("Loadings", "Regressions", "Factor covariances", "Covariances", "Disturbance covariances",
+                 "Residual covariances",
                  "Factor variances", "Variances", "Residual variances", "Intercepts and means", "Thresholds",
                  "Scaling factors", "Defined effects", "Constraints")
 NO_CAUSAL = ("Paths are associations implied by the model in observational data; neither the fit of the model nor "
@@ -103,9 +104,11 @@ def section(p: dict[str, Any], c: dict[str, Any]) -> str:
             if p["lhs"] in lat:
                 return "Residual variances" if p["lhs"] in endo else "Factor variances"
             return "Residual variances" if p["lhs"] in endo else "Variances"
+        if p["lhs"] in endo and p["rhs"] in endo:        # both endogenous: their residuals / disturbances covary
+            return "Disturbance covariances" if p["lhs"] in lat and p["rhs"] in lat else "Residual covariances"
         if p["lhs"] in lat and p["rhs"] in lat:
             return "Factor covariances"
-        return "Residual covariances" if p["lhs"] in endo and p["rhs"] in endo else "Covariances"
+        return "Covariances"
     if op == "~1":
         return "Intercepts and means"
     if op == "|":
@@ -180,33 +183,74 @@ FORMATTED_COLUMNS = ["Group", "Section", "Parameter", "Label", "Estimate", "SE",
 
 # ---- fit ---------------------------------------------------------------------------------------------------------------
 
+def _measures(c: dict[str, Any]) -> dict[str, Any]:
+    """lavaan fitMeasures values: group B's fit_full block (every measure, incl. scaled / robust variants) when
+    present, else the basic block (standard measures + the scaled test)."""
+    full = (c.get("blocks") or {}).get("fit_full")
+    if isinstance(full, dict) and isinstance(full.get("measures"), dict) and full["measures"]:
+        return {**(c.get("fit") or {}), **full["measures"]}
+    return dict(c.get("fit") or {})
+
+
+def _index(m: dict[str, Any], key: str, scaled: bool) -> tuple[Any, str, str]:
+    """(value, lavaan measure name, variant label) of one index: robust, else scaled, else standard."""
+    if scaled:
+        for suf, lab in ((".robust", "robust"), (".scaled", "scaled")):
+            if _ok(m.get(key + suf)):
+                return m[key + suf], key + suf, lab
+        return m.get(key), key, "standard, not robust"
+    return m.get(key), key, "standard"
+
+
 def fit_sentence(c: dict[str, Any]) -> str:
+    """Model test and fit indices, each with its variant (standard / scaled / robust) named explicitly. With a robust
+    estimator (MLR, WLSMV) the scaled test is reported and each index uses lavaan's robust version when the result
+    holds it (fit_full), else its scaled version, else the standard index labelled 'standard, not robust'."""
     fb = c.get("fit") or {}
     if not fb:
         err = ((c.get("blocks") or {}).get("fit_basic") or {}).get("error") if isinstance(
             (c.get("blocks") or {}).get("fit_basic"), dict) else None
         return "Fit measures are not available" + (f" (the fit block failed: {err})" if err else "") + "."
-    df = fb.get("df")
-    scaled = _ok(fb.get("chisq.scaled"))
+    m = _measures(c)
+    df = m.get("df")
+    scaled = _ok(m.get("chisq.scaled"))
     if _ok(df) and float(df) == 0:
         return ("The model is just-identified (df = 0): its fit cannot be tested, and no fit index is interpreted "
                 "(they are 'perfect' by construction).")
-    chi = fb.get("chisq.scaled") if scaled else fb.get("chisq")
-    pv = fb.get("pvalue.scaled") if scaled else fb.get("pvalue")
-    dfx = fb.get("df.scaled") if scaled and _ok(fb.get("df.scaled")) else df
-    parts = [f"{'scaled ' if scaled else ''}χ²({f(dfx, 0) if _ok(dfx) and float(dfx) == int(dfx) else f(dfx)}) = "
-             f"{f(chi)}, {p_text(pv)}"]
+    test = (c.get("lavaan_options") or {}).get("test")
+    test = [t for t in (test if isinstance(test, list) else [test]) if t and t != "standard"]
+    chi = m.get("chisq.scaled") if scaled else m.get("chisq")
+    pv = m.get("pvalue.scaled") if scaled else m.get("pvalue")
+    dfx = m.get("df.scaled") if scaled and _ok(m.get("df.scaled")) else df
+    dtxt = f(dfx, 0) if _ok(dfx) and float(dfx) == int(dfx) else f(dfx)
+    parts = [(f"scaled χ²({dtxt}) = {f(chi)}, {p_text(pv)} (test {test[0]})" if scaled and test else
+              f"scaled χ²({dtxt}) = {f(chi)}, {p_text(pv)}" if scaled else
+              f"χ²({dtxt}) = {f(chi)}, {p_text(pv)} (standard test)")]
+    if scaled:
+        parts.append(f"standard χ²({f(df, 0) if _ok(df) else numfmt.MISSING}) = {f(m.get('chisq'))}")
+    labels = []
     for k, lab in (("cfi", "CFI"), ("tli", "TLI")):
-        if _ok(fb.get(k)):
-            parts.append(f"{lab} = {f(fb[k], 3)}")
-    if _ok(fb.get("rmsea")):
-        parts.append(f"RMSEA = {f(fb['rmsea'], 3)}" + (f", 90% CI [{f(fb.get('rmsea.ci.lower'), 3)}, "
-                                                       f"{f(fb.get('rmsea.ci.upper'), 3)}]"
-                                                       if _ok(fb.get("rmsea.ci.lower")) else ""))
-    if _ok(fb.get("srmr")):
-        parts.append(f"SRMR = {f(fb['srmr'], 3)}")
-    variant = ("scaled test statistic reported by lavaan" if scaled else "standard (normal-theory) test statistic")
-    return "; ".join(parts) + f" ({variant}; fit indices computed by lavaan from the same fit)."
+        v, _n, var = _index(m, k, scaled)
+        if _ok(v):
+            parts.append(f"{lab} = {f(v, 3)}" + (f" ({var})" if scaled else ""))
+            labels.append(var)
+    v, n, var = _index(m, "rmsea", scaled)
+    if _ok(v):
+        sfx = n[len("rmsea"):]
+        lo, hi = m.get(f"rmsea.ci.lower{sfx}"), m.get(f"rmsea.ci.upper{sfx}")
+        parts.append(f"RMSEA = {f(v, 3)}" + (f", 90% CI [{f(lo, 3)}, {f(hi, 3)}]" if _ok(lo) and _ok(hi) else "")
+                     + (f" ({var})" if scaled else ""))
+        labels.append(var)
+    if _ok(m.get("srmr")):
+        parts.append("SRMR = " + f(m["srmr"], 3))
+    if not scaled:
+        note = "standard (normal-theory) test and indices"
+    elif "standard, not robust" in labels:
+        note = ("robust estimator: the test is scaled; indices marked 'standard, not robust' are the normal-theory "
+                "versions (this result holds no robust version of them)")
+    else:
+        note = "robust estimator: scaled test; each index names its lavaan variant"
+    return "; ".join(parts) + f" ({note}; all values computed by lavaan from the same fit)."
 
 
 # ---- generic blocks ---------------------------------------------------------------------------------------------------
@@ -333,7 +377,8 @@ def limitations(c: dict[str, Any], *, example: bool = False) -> list[str]:
 def cases_text(c: dict[str, Any]) -> list[str]:
     s, pre = c.get("sample") or {}, c.get("preflight") or {}
     out = [f"Analysis N = {s.get('analysis_n')} ({pre.get('rule', '')})."]
-    out += [str(x) for x in pre.get("reasons") or []]
+    if pre.get("reasons"):
+        out.append("Sample flow: " + " ".join(str(x).strip() for x in pre["reasons"]) + ".")
     for g in pre.get("per_group") or []:
         if g.get("group"):
             out.append(f"Group {g['group']}: {g.get('analysis_n')} of {g.get('rows')} rows analysed.")
@@ -358,9 +403,12 @@ def reproducibility(c: dict[str, Any], result: Any = None) -> list[str]:
     if result is not None and getattr(result, "script", ""):
         import hashlib
 
-        out.append("Exact replay: the recorded R script (SHA-256 "
+        sha_in = ((getattr(result, "values", None) or {}).get("analysis_provenance") or {}).get("input_sha256")
+        out.append("Replay: the recorded R script (SHA-256 "
                    f"{hashlib.sha256(result.script.encode('utf-8')).hexdigest()}) reproduces the fit in a fresh R "
-                   "session with the pinned library.")
+                   "session with the pinned library ONLY on the analysed data file"
+                   + (f" (SHA-256 {sha_in}); exported and displayed copies stop when the data file's SHA-256 differs"
+                      if sha_in else "; no data checksum was recorded, so a replay cannot be verified") + ".")
     return out
 
 
@@ -384,6 +432,11 @@ def _results_text(c: dict[str, Any]) -> list[str]:
             if p["op"] == "~~" and p["lhs"] != p["rhs"] and section(p, c) == "Factor covariances":
                 out.append(f"{pre}{p['lhs']} and {p['rhs']} correlated r = {f(p.get('std_all'))} (covariance "
                            f"{f(p.get('est'))}, {conf} CI {ci_text(p.get('ci_lower'), p.get('ci_upper'))}).")
+            if p["op"] == "~~" and p["lhs"] != p["rhs"] and section(p, c) == "Disturbance covariances":
+                out.append(f"{pre}the disturbances (residuals) of {p['lhs']} and {p['rhs']} correlated r = "
+                           f"{f(p.get('std_all'))} (residual covariance {f(p.get('est'))}, {conf} CI "
+                           f"{ci_text(p.get('ci_lower'), p.get('ci_upper'))}): the association left after their "
+                           "predictors, not a correlation of the factors themselves.")
             if p["op"] == "~":
                 out.append(f"{pre}the path {p['rhs']} → {p['lhs']} was {f(p.get('est'))} (SE {f(p.get('se'))}, "
                            f"{conf} CI {ci_text(p.get('ci_lower'), p.get('ci_upper'))}, {p_text(p.get('pvalue'))}; "
@@ -394,6 +447,22 @@ def _results_text(c: dict[str, Any]) -> list[str]:
             if p["op"] == "~~" and p["lhs"] == p["rhs"] and _ok(p.get("est")) and float(p["est"]) < 0:
                 out.append(f"{pre}the variance of {p['lhs']} is negative ({f(p['est'])}): an improper solution.")
     return [x[:1].upper() + x[1:] for x in out]
+
+
+def stale_banner(result: Any, project: Any, prefix: str = "") -> list[str]:
+    """Label lines for a result that is not confirmed current: PREVIOUS RESULT (stale, with reasons) or, without a
+    project, 'currentness not checked'. Empty for a confirmed current fit."""
+    c = contract_of(result)
+    if c.get("state") != "fitted":
+        return []
+    if project is None:
+        return [f"{prefix}**Currentness not checked** (no project given): confirm this is the current fit of its model "
+                "before reporting.", ""]
+    cur, why = status(result, project)
+    if cur:
+        return []
+    return [f"{prefix}**PREVIOUS RESULT - not the current fit of its model:** {'; '.join(why)}. Refit before "
+            "reporting.", ""]
 
 
 def narrative(result: Any, project: Any = None, *, title: str = "") -> str:
@@ -407,10 +476,7 @@ def narrative(result: Any, project: Any = None, *, title: str = "") -> str:
         ref = c.get("refusal") or {}
         return "\n".join(L + [f"**Not fitted ({c.get('state')}).** {ref.get('reason', '')} {ref.get('detail', '')}",
                               ""])
-    cur, why = status(result, project) if project is not None else (None, ())
-    if cur is False:
-        L += [f"> **PREVIOUS RESULT - not the current fit of its model:** {'; '.join(why)}. Refit before reporting.",
-              ""]
+    L += stale_banner(result, project, "> ")
     o = c.get("options") or {}
     fam = {"cfa": "confirmatory factor analysis", "latent": "structural equation model with latent variables",
            "path": "observed-variable path model"}[model_family(c)]
@@ -477,7 +543,7 @@ def _your_result(c: dict[str, Any], level: str) -> list[str]:
             + assumptions(c) + [f"Cases: {x}" for x in cases_text(c)[-1:]])
 
 
-def explanation(result: Any, level: str = DEFAULT_LEVEL) -> str:
+def explanation(result: Any, level: str = DEFAULT_LEVEL, project: Any = None) -> str:
     """Markdown explanation of a SEM result at Beginner, Intermediate (default) or Advanced level: the teaching
     library's lesson for the result's route at that level, followed by this result's own numbers."""
     from ...teaching_library import load
@@ -493,6 +559,7 @@ def explanation(result: Any, level: str = DEFAULT_LEVEL) -> str:
             if les["id"] not in lids:
                 lids.append(les["id"])
     L = [f"# Explanation ({level.capitalize()}{' - default' if level == DEFAULT_LEVEL else ''})", ""]
+    L += stale_banner(result, project, "> ")
     for lid in lids[:2]:
         rl = render_lesson(lid, level, lib)
         L += [f"## {rl.title}", ""] + [f"> {n}" for n in rl.notices] + ([""] if rl.notices else [])

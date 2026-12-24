@@ -103,3 +103,27 @@ std.all without SE until B's `std_solution` exists; narrative says so.
 ## Owner questions
 - None blocking. Confirm the synthetic item wording ("invented statements") and the not-validated notice are wanted
   verbatim in exported narratives.
+
+## Review round 1 (review170/E/REVIEW_E.md, HOLD on 6dac57e3)
+Red on 6dac57e3 (pre-fix source, same tests): `ev\res\review1_red_on_6dac57e3.log` — 8 failed. Green after:
+`ev\res\review1_green.log` — all res tests + R05, **155 passed**. Reviewer probes rerun on this tree (copies retargeted
+to E:\sx7_res, outputs in `ev\res\rv1_probes\`): bundle privacy hits 0 for all four exports (was 4 each); fit sentences
+name every variant; stale export refused; E02 / E03 unchanged (200k fit, 10 fits no growth, cancel 0.46 s, no R
+descendants). The probe's REPLAY / HAZARD lines replay the RAW `result.script` from a shared session: that is the
+inherited infra design (P3-2, reported to infra); the in-app view and every exported copy are now guarded (below).
+
+| Finding | Fix | Tests (tests/test_v170_res_review1.py unless named) |
+|---|---|---|
+| P1-1 exported script with absolute session path, no data check | `export_publication` writes `R/complete.R` and `R/visualization.R` through `exporters.portable_text` (relative `analysis_data.csv`, analysis columns only) with a data SHA-256 check that stops on mismatch; the data view is proven first (`historical.resolve`), otherwise no runnable copy and the reason in NOT_AVAILABLE.txt; `R/README.txt` gives the expected SHA-256. In-app exact view (`rviews.with_data_check`): the recorded input SHA-256 check inserted after the data-file line (replay unchanged). Narrative "Replay:" sentence now states it holds only on the analysed data file (SHA-256) and that copies stop otherwise. `sem/engine.py` NOT changed (the check needs the input SHA-256, known only after the session wrote the data; the view layer has it from the provenance). | test_RV1_P1_publication_bundle_has_no_host_paths_and_replays_only_on_its_data (absolute-path scan of every text file, fresh-R bit-identical replay, one changed value → stop); test_RV1_P1_in_app_exact_view_stops_on_other_session_data; updated test_v170_res_results::…publication_export_writes…, test_v170_res_rviews::…five_views_present… |
+| P2-1 second-order loadings drawn through other ellipses | higher-order factors on their own row above, centred over their factors (`_levels`); first-order disturbances beside the ellipse, away from the incoming loading; blocked loadings fall back to arcs | test_RV1_P2_second_order_factor_on_its_own_row_and_no_loading_crosses_a_node; visual ev\res\rv1_second_order_*.png |
+| P2-2 disturbance covariance called factor correlation | `section()` checks "both endogenous" first: "Disturbance covariances" (latent) / "Residual covariances"; narrative: "The disturbances (residuals) of X and Y correlated r = … : the association left after their predictors" | test_RV1_P2_disturbance_covariance_is_labelled_as_such |
+| P2-3 robust fit sentence mixes variants | `fit_sentence`: scaled χ² with lavaan's test name + standard χ²; each index labelled robust / scaled / "standard, not robust"; reads group B's `fit_full` block (`measures`: `cfi.robust`, `rmsea.robust`, `rmsea.ci.lower.robust`, …, branch v170/cfa fit_blocks.py) when present, else `fit_basic` | test_RV1_P2_robust_fit_sentence_names_every_variant (MLR, WLSMV, fake fit_full) |
+| P3-1 stale label caller-dependent | `rviews.views` prefixes every available view with "# PREVIOUS RESULT …" (or "Currentness not checked" without a project) — "Save R code" writes that text; `report.stale_banner` in `narrative()` and `explanation(result, level, project)`; `sem_diagram.render_result(result, project, fmt)` decides currentness itself (GUI should use it) | test_RV1_P3_stale_labels_inside_views_explanation_narrative_and_diagram |
+| P3-2 in-app complete view replays on other data | see P1-1 (data check); the raw recorded `result.script` itself is infra's (reported) | test_RV1_P1_in_app_exact_view_stops_on_other_session_data |
+| P3-3 worked example not labelled synthetic | diagram caption + footer, results_table.csv (comment line) / .html, manifest (`synthetic_example`, `notice`) | test_RV1_P3_worked_example_outputs_are_labelled_synthetic |
+| P3-4 footer cut off | header / footer wrapped to the figure width, heights computed from the wrapped lines; legend wraps before an item that would not fit (and was drawn with a shifted margin: fixed) | test_RV1_P3_no_diagram_text_outside_the_figure (every text inside the figure, nothing over the footer; narrow paths figure incl.) |
+| P4 | exogenous observed variance drawn ("var …"); fixed values "1.00 (fixed)"; legend "fixed parameter (incl. fixed exogenous variances)"; "Cases used" one "Sample flow" line; SEM01 inputs wording (two indicators identified through a factor correlation or constraints; manifest regenerated, problems: 0). Not changed: lavaan version printed as R reports it (0.7.4 = lock 0.7-4). | covered by the tests above / test_v170_res_results |
+
+Remaining: the GUI (group A) must call `render_result`, `narrative(result, project)`, `explanation(result, level,
+project)` and `result_views(…, project)` with the project. Infra: the recorded `result.script` reads the shared session
+`data.csv` with no check (P3-2) — guarded in every SEM view / export here, not in the script itself.

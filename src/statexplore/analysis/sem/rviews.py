@@ -16,6 +16,7 @@ happen). No view installs packages or uses the network.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 PLOT_MARKER = "# ---- StatExplore: SEM path diagram from the fitted object above"
@@ -91,7 +92,50 @@ def drawing_code(contract: dict[str, Any], standardized: bool = False, group: in
     return "\n".join(L) + "\n"
 
 
+DATA_LINE = re.compile(r'^sx_data_file <- "[^"\n]*"$', re.M)
+
+
+def data_check(sha: str, what: str) -> str:
+    """R lines (after the data file is located) that stop unless the data file has the recorded SHA-256."""
+    return (f'sx_input_sha256 <- "{sha}"  # SHA-256 of {what}\n'
+            "if (!identical(unname(tools::sha256sum(sx_data_file)), sx_input_sha256))\n"
+            "  stop(\"The data file \", sx_data_file, \" is not the data this SEM result analysed (SHA-256 differs): \",\n"
+            "       \"this run would not be a replay of the result.\", call. = FALSE)")
+
+
+def with_data_check(script: str, sha: str | None) -> str:
+    """The in-app exact script with the recorded input check inserted right after its data-file line (the replay
+    itself is unchanged; on other data the script stops instead of silently fitting them)."""
+    if not sha or not DATA_LINE.search(script or ""):
+        return script
+    return DATA_LINE.sub(lambda m: m.group(0) + "\n" + data_check(sha, "the analysed data file, recorded with the "
+                                                                    "result"), script, count=1)
+
+
+def stale_header(result: Any, project: Any) -> str:
+    """R comment lines labelling a result that is not confirmed as the current fit ('' when it is)."""
+    from . import report as RP
+
+    lines = [x for x in RP.stale_banner(result, project) if x]
+    if not lines:
+        return ""
+    return "".join(f"# {x.replace('**', '')}\n" for x in lines) + "#\n"
+
+
 def views(result: Any, dataset: Any = None, project: Any = None) -> dict[str, Any]:
+    """The five views; every available view of a result that is not confirmed current starts with the PREVIOUS
+    RESULT (or 'currentness not checked') label, so a saved copy carries it too."""
+    from ...export.code_views import View
+
+    out = _views(result, dataset, project)
+    head = stale_header(result, project) if (getattr(result, "values", None) or {}).get("sem", {}).get(
+        "state") == "fitted" else ""
+    if head:
+        out = {k: (View(head + v.text) if v.available else v) for k, v in out.items()}
+    return out
+
+
+def _views(result: Any, dataset: Any = None, project: Any = None) -> dict[str, Any]:
     from ...export.code_views import NO_INSTALL, View, design_view
 
     c = (getattr(result, "values", None) or {}).get("sem") or {}
@@ -103,6 +147,8 @@ def views(result: Any, dataset: Any = None, project: Any = None) -> dict[str, An
                 "sensitivity": View(reason=why), "design": design_view(result)}
     from ...export.edu_code import for_result
 
+    sha = ((getattr(result, "values", None) or {}).get("analysis_provenance") or {}).get("input_sha256")
+    script = with_data_check(result.script, sha)
     edu = for_result(result, project=project)
     if edu.status != "NOT_AVAILABLE" and edu.code:
         educational = View(edu.code)
@@ -112,16 +158,20 @@ def views(result: Any, dataset: Any = None, project: Any = None) -> dict[str, An
         educational = View("# The concise lavaan route is not available for this result: " + (edu.reason or "") +
                            "\n" + educational_from_script(result.script, dataset))
     try:
-        draw = drawing_code(c, standardized=False) + "\n" + drawing_code(c, standardized=True).replace(
-            "sem_diagram.png", "sem_diagram_standardized.png")
-        vis = View("# VISUALIZATION VIEW - the exact script of this SEM result (data load and the lavaan fit), then "
-                   "base-R drawing of\n# its path diagram from that fitted object (same R run).\n" + NO_INSTALL + "\n"
-                   + result.script.rstrip("\n") + "\n\n" + draw)
+        vis = View(visualization_text(c, script, NO_INSTALL))
     except Exception as e:  # noqa: BLE001 - a diagram that cannot be laid out is a reason, not a crash
         vis = View(reason=f"the path diagram cannot be drawn for this result ({e})")
-    return {"complete": View(result.script) if result.script else View(reason="no script was recorded"),
+    return {"complete": View(script) if script else View(reason="no script was recorded"),
             "educational": educational, "visualization": vis,
             "sensitivity": sensitivity_view(result, project), "design": design_view(result)}
+
+
+def visualization_text(c: dict[str, Any], script: str, no_install: str) -> str:
+    draw = drawing_code(c, standardized=False) + "\n" + drawing_code(c, standardized=True).replace(
+        "sem_diagram.png", "sem_diagram_standardized.png")
+    return ("# VISUALIZATION VIEW - the exact script of this SEM result (data load and the lavaan fit), then base-R "
+            "drawing of\n# its path diagram from that fitted object (same R run).\n" + no_install + "\n"
+            + script.rstrip("\n") + "\n\n" + draw)
 
 
 def sensitivity_view(result: Any, project: Any = None):

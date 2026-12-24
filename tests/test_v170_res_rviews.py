@@ -58,9 +58,12 @@ def test_RES_E01_five_views_present_for_a_fitted_sem_result(fits):
     d, r = fits["nurse_sem"]
     v = result_views(r, d, None)
     assert tuple(v) == VIEW_ORDER
-    assert v["complete"].text == r.script
+    from statexplore.analysis.sem.rviews import stale_header, with_data_check
+
+    sha = r.values["analysis_provenance"]["input_sha256"]                   # review round 1: data check + label
+    assert v["complete"].text == stale_header(r, None) + with_data_check(r.script, sha) != r.script
     assert v["educational"].available and "lavaan::sem(model, data = your_data" in v["educational"].text
-    assert v["visualization"].available and r.script.rstrip("\n") in v["visualization"].text
+    assert v["visualization"].available and "lavaan::sem(" in v["visualization"].text
     assert not v["sensitivity"].available and "project" in v["sensitivity"].reason
     assert not v["design"].available
     for t in (v["complete"].text, v["educational"].text, v["visualization"].text):
