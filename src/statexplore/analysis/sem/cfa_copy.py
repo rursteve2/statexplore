@@ -110,7 +110,7 @@ def copy_efa_to_cfa(result: Any, ds: Any, assignment: dict[str, list[str]], *, e
            "efa_data_identity": {"content_id": prov.get("content_id"), "view_id": prov.get("view_id")},
            "cfa_data_identity_at_copy": data_identity(ds), "case_rows": rows,
            "case_rows_sha256": rows_sha256(rows) if rows is not None else None, "case_rows_basis": basis,
-           "n_cases": len(rows) if rows is not None else result.n_used,
+           "n_cases": len(rows) if rows is not None else result.n_used, "imported_rows": int(len(ds.raw)),
            "note": "explicit copy of the confirmed assignment; items keep their names and codes (no recoding, no "
                    "reverse-scoring, no residual covariances added); excluded items are listed"}
     model = SemModel(params, options=options or SemOptions(),
@@ -131,9 +131,18 @@ def exploration_check(model: SemModel, contract: dict[str, Any]) -> dict[str, An
     out: dict[str, Any] = {"efa_result_id": src.get("result_id"), "same_data_content": same_content,
                            "efa_rows_basis": src.get("case_rows_basis"), "cfa_n": len(cfa_rows)}
     rows = src.get("case_rows")
-    if rows is not None and same_content:
+    imported = (contract.get("preflight") or {}).get("imported_n")
+    # case identity = the row of the imported data (the privacy-safe case key, see preflight.case_rows); values may have
+    # been edited since the EFA (content identity differs) while the cases stay the same rows (review B P4)
+    same_cases = same_content or (src.get("imported_rows") is not None and src.get("imported_rows") == imported
+                                  and bool(src.get("efa_data_identity", {}).get("content_id")))
+    out["case_key"] = "row number of the imported data"
+    if rows is not None and same_cases:
         ov = cfa_rows & set(rows)
         out.update(overlap_n=len(ov), efa_n=len(rows))
+        if not same_content:
+            out["note"] = ("values were edited after the EFA (data content differs); cases are matched by their row "
+                           "in the imported data")
         if ov:
             out["warning"] = (f"Check: the same cases were used for exploration and confirmation: {len(ov):,} of the "
                               f"{len(cfa_rows):,} CFA cases were analysed in the EFA this model was copied from. The "

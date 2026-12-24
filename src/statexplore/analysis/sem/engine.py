@@ -233,7 +233,8 @@ def build_body(ctx: Ctx, blocks: tuple[str, ...] | None = None) -> str:
         "    rows = lapply(sx_rows, I),",
         "    n_data_rows = nrow(sx_d),",
         "    options = lavaan::lavInspect(sx_fit, \"options\")[c(\"estimator\", \"se\", \"test\", \"missing\", "
-        "\"std.lv\", \"meanstructure\", \"fixed.x\", \"parameterization\", \"information\", \"optim.method\")],",
+        "\"std.lv\", \"meanstructure\", \"fixed.x\", \"parameterization\", \"information\", \"optim.method\", "
+        "\"information.bread\", \"h1.information\", \"observed.information\")],",
         "    lavaan_version = as.character(utils::packageVersion(\"lavaan\")),",
         "    r_version = R.version.string,",
         "    blocks = sx_blocks, block_errors = sx_block_errors)",

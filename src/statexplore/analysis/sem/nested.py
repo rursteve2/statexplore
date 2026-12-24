@@ -38,6 +38,10 @@ declare("sem.nested.incompatible", "the two models cannot be compared with a dif
 declare("sem.nested.not_nested", "the models are not nested by parameter restriction (or the df difference is not "
         "positive), so a difference test is not valid", "compare models where one is the other with parameters fixed "
         "or constrained equal; non-nested models can be compared descriptively (e.g. by AIC / BIC under ML)")
+declare("sem.nested.negative_scaling", "the Satorra-Bentler (2001) scaled difference is not defined here: its "
+        "scaling term cd = (df0 c0 - df1 c1) / (df0 - df1) is not positive, so the scaled difference would be negative "
+        "or infinite", "compare the models with the ML likelihood-ratio test and report its normal-theory assumption, "
+        "or use a strictly positive scaled difference (Satorra-Bentler 2010, not offered in this version)")
 declare("sem.nested.not_interpretable", "a model of the comparison has no interpretable solution (not converged, not "
         "identified or inadmissible)", "resolve the admissibility problem of that model first")
 
@@ -77,9 +81,13 @@ def compatibility(res0: Any, res1: Any) -> dict[str, Any]:
     if c0.get("data_identity") != c1.get("data_identity"):
         problems.append("different data (content or view identity)")
     s0, s1 = c0.get("sample") or {}, c1.get("sample") or {}
-    if s0.get("engine_rows_sha256") != s1.get("engine_rows_sha256") or s0.get("nobs") != s1.get("nobs"):
-        problems.append(f"different analysed cases ({sum(s0.get('nobs') or [])} vs {sum(s1.get('nobs') or [])} rows, "
-                        "or other rows)")
+    n0, n1 = sum(s0.get("nobs") or []), sum(s1.get("nobs") or [])
+    if s0.get("engine_rows_sha256") != s1.get("engine_rows_sha256"):     # review B P4: say what differs
+        problems.append(f"different analysed cases ({n0:,} vs {n1:,} rows)" if n0 != n1 else
+                        f"different analysed cases (both {n0:,} rows, but not the same rows)")
+    elif s0.get("nobs") != s1.get("nobs"):
+        problems.append(f"the same rows split into groups differently ({s0.get('nobs')} vs {s1.get('nobs')} per "
+                        f"group)")
     o0, o1 = c0.get("options") or {}, c1.get("options") or {}
     for k, what in (("group", "grouping variable"), ("group_levels", "group order"), ("estimator", "estimator"),
                     ("missing", "missing-data handling"), ("scaling", "factor scaling"),
@@ -236,6 +244,18 @@ def compare(session: Any, ds: Any, res0: Any, res1: Any, *, title: str = "Nested
             result.messages.insert(0, e.text())
             result.values["refusal"] = e.as_dict()
             payload.update(state="refused", refusal=e.as_dict(), recomputed=None)
+            result.values[KIND] = payload
+            result.tables = []
+            return result, {}
+        bad_cd = est == "MLR" and (rec is None or rec.get("cd_negative") or not isinstance(raw.get("diff"),
+                                                                                           (int, float)))
+        if bad_cd:                          # review B P3-2: never show a negative / undefined scaled difference
+            e = SemRefused("sem.nested.negative_scaling", f"cd = {(rec or {}).get('cd')!r} (c0 = "
+                           f"{(rec or {}).get('c0')!r}, c1 = {(rec or {}).get('c1')!r})")
+            result.status = Status.INVALID
+            result.messages.insert(0, e.text())
+            result.values["refusal"] = e.as_dict()
+            payload.update(state="refused", refusal=e.as_dict())
             result.values[KIND] = payload
             result.tables = []
             return result, {}

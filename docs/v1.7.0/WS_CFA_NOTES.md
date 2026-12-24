@@ -201,3 +201,28 @@ Mutations: information "expected" -> 3 B02 tests fail; Heywood detection disable
    ratify.
 2. WLSMV: the oracle's SE / test-statistic convention (N vs N-1, sandwich) differs from lavaan's; ask the oracle
    workstream to add lavaan's convention from a source reading, or keep "R-replay verified only"?
+
+## Review round 1 (independent review B: HOLD; E:\sx_v170_work\review170\B\REVIEW_B.md)
+| Finding | Fix | Test (red before / green after) |
+|---|---|---|
+| P2-1 inherited assertions swallowed by a comment (test_v170_sem_infra.py:521) | comment moved to its own line; `chisq > 0`, `0 <= cfi <= 1`, `rmsea >= 0` live again | test_ENG_ml_cfa_end_to_end |
+| P2-2 / DEV-170-B02 WLSMV convention undisclosed, no reference | `information.bread = "observed"` pinned in the emitted WLSMV call; `lavaan_options` now also records information.bread, h1.information, observed.information; oracle variant `lavaan_wlsmv_observed_bread` + oracle self-test; old xfail replaced | test_B04_wlsmv_se_and_test_statistics_vs_lavaan_convention_variant (SE/CI/indices 6.4e-6 abs, chisq 2.4e-7 rel), test_v170_oracle::test_b04_lavaan_convention_variant_self_consistent |
+| P3-1 non-convergence explained only by lavaan's wording; "descriptive" judgment for not-interpretable fits | the fail-closed branch keeps B's convergence check and `NONCONV_TEXT`; `fit_report.judgment = None` with a "Not interpretable" note whenever `interpretable` is False | test_B06_designed_nonconvergence_flagged (asserts B's text), test_B06_factor_correlation_out_of_range_flagged (df > 0) |
+| P3-2 non-positive SB2001 cd shown silently | refusal `sem.nested.negative_scaling` (no statistic shown) | test_B07_non_positive_sb2001_scaling_is_refused |
+| P4 nested wording | rows differ vs same rows split differently are named separately | test_B07_grouping_difference_is_named |
+| P4 equality caveat hidden from D's cross-loading prompts | D's block records the muffled warning; the "Cross-loading prompts" note says the indices ignore equality constraints | test_B02_one_factor_fixed_free_and_equality_constraints |
+| P4 EFA overlap needed identical content | cases matched by row of the imported data when the imported row count is unchanged (values edited); conservative: a different file with the same row count is also warned | test_A01_overlap_still_warned_after_a_value_edit |
+| P4 self-adjusting successor edit | res test now requires "(robust)" and that lavaan's robust values exist | test_RV1_P2_robust_fit_sentence_names_every_variant |
+| P1-1 / P2-3 | assigned to integ; `admissibility.interpretable` + `admissibility.reasons` documented in SEM_API.md section 10 | - |
+
+WLSMV source reading (lavaan 0.7-4, deparsed): `lav_model_objective` DWLS/WLS group fx = 0.5 (n_g - 1)/n_g * sum
+w (s - sigma)^2 (lines with `0.5 * (lavsamplestats@nobs[[g]] - 1)/lavsamplestats@nobs[[g]]`), `lav_model_test`
+chisq = fx * 2 N; `lav_model_grad` DWLS group_dx = -Delta' W_d (s - sigma) weighted by group_w = (n_g - 1)/N;
+`lav_model_info_observed` -> `lav_model_hessian` = numerical Jacobian of that gradient (bread when
+information.bread = "observed"); `lav_model_vcov`: n = ntotal - ngroups for non-ML estimators; `lav_fit_rmsea`:
+sqrt(max((X2/N)/df - c/N, 0)) sqrt(G), scaled-shifted with X2 = T_ss. Hence E = (N-1)/N [Delta'W Delta - sum w e
+d2 rho], V = E^-1 Delta'W Gamma W Delta E^-1 / (N - 1) (single group), implemented in `wlsmv_lavaan`.
+
+Round 1 runs: red - each new / changed round-1 test failed on the previous source (src stashed; E:\sx_tmp\cfa\red_r1.log
+and the per-test runs); green - all 18 tests/test_v170_*.py: 397 passed, 5 xfailed (all strict, all DEV-170-03
+history: 4 cfa + 1 meas), 0 failed (E:\sx_tmp\cfa\round1_all.log).

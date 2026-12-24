@@ -240,6 +240,8 @@ def test_B02_one_factor_fixed_free_and_equality_constraints(rs):
     assert ps[("G", "=~", "b1")]["free"] > 0 and c["admissibility"]["checks"][2]["ok"]
     assert res.status.value == "ok", res.messages            # the modindices equality warning is disclosed, not raised
     assert "equality constraints" in c["blocks"]["modindices"]["equality_note"]
+    xl = next(t for t in res.tables if t.name.startswith("Cross-loading prompts"))     # group D's table (review B P4)
+    assert "equality constraints" in xl.notes
 
 
 @pytest.mark.r
@@ -249,6 +251,9 @@ def test_B06_factor_correlation_out_of_range_flagged(rs, tmp_path):
     ad = res.values["sem"]["admissibility"]
     assert ad["interpretable"] is False and ad["factor_correlations_out_of_range"][0]["r"] == pytest.approx(1.2)
     assert any("factor correlation" in e for e in ad["explanations"])
+    fr = res.values["sem"]["fit_report"]                                       # review B P3-1: df > 0, still none
+    assert fr["df"] > 0 and fr["judgment"] is None and fr["judgment_note"].startswith("Not interpretable")
+    assert "descriptive" not in next(t for t in res.tables if t.name.startswith("Fit statistics")).notes
 
 
 # ---- modification indices --------------------------------------------------------------------------------------------
@@ -409,6 +414,27 @@ def test_B07_incompatible_samples_and_non_nested_models_blocked(rs, mg, tmp_path
 
 
 @pytest.mark.r
+def test_B07_grouping_difference_is_named(rs, mg):
+    ds, fits = mg
+    single, _ = E.fit(rs, ds, parse(CFA, SemOptions(estimator="ML")))
+    res, _ = N.compare(rs, ds, single, fits[("ML", "configural")])
+    det = res.values["refusal"]["detail"]
+    assert "split into groups differently" in det and "different grouping variable" in det
+    assert "not the same rows" not in det
+
+
+@pytest.mark.r
+def test_B07_non_positive_sb2001_scaling_is_refused(rs, mg, monkeypatch):
+    """Review B P3-2: a non-positive cd is never shown as a statistic (injected: real data rarely produce it)."""
+    ds, fits = mg
+    real = N.recompute
+    monkeypatch.setattr(N, "recompute", lambda c0, c1: dict(real(c0, c1), cd=-0.2, cd_negative=True))
+    res, _ = N.compare(rs, ds, fits[("MLR", "metric")], fits[("MLR", "configural")])
+    assert res.status.value == "invalid" and res.values["refusal"]["id"] == "sem.nested.negative_scaling"
+    assert res.tables == [] and "lavaan" not in res.values[N.KIND]
+
+
+@pytest.mark.r
 def test_B07_inadmissible_model_not_compared(rs):
     ds = _ds()
     bad, _ = E.fit(rs, ds, parse(CFA + "A ~~ 1.2*B", SemOptions(scaling="unit_variance")))
@@ -477,6 +503,24 @@ def test_A01_disjoint_exploration_and_confirmation_cases_no_warning(rs):
     ex = res.values["sem"]["exploration"]
     assert ex["overlap_n"] == 0 and "warning" not in ex and res.n_used == 600
     assert not any("exploration and confirmation" in x for x in res.messages)
+
+
+@pytest.mark.r
+def test_A01_overlap_still_warned_after_a_value_edit(rs):
+    """Review B P4: cases are matched by their row in the imported data, so editing a value after the EFA (new
+    content identity) does not hide the exploration / confirmation overlap."""
+    ds = _ds()
+    efa = _efa(rs, ds)
+    m = CC.copy_efa_to_cfa(efa, ds, {"A": ["a1", "a2", "a3"], "B": ["b1", "b2", "b3"]})
+    before = B.data_identity(ds)["content_id"]
+    raw = ds.raw.copy()
+    raw.loc[raw.index[0], "a1"] = float(raw.loc[raw.index[0], "a1"]) + 0.5
+    ds.raw = raw
+    assert B.data_identity(ds)["content_id"] != before
+    res, _ = E.fit(rs, ds, m)
+    ex = res.values["sem"]["exploration"]
+    assert ex["same_data_content"] is False and ex["overlap_n"] == 1200 and "warning" in ex
+    assert "matched by their row" in ex["note"]
 
 
 def test_A01_non_efa_result_refused():

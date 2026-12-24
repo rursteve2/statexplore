@@ -518,7 +518,8 @@ def test_ENG_ml_cfa_end_to_end(ml_fit):
     assert c["sample"]["case_rows"] == list(range(1, 1201))
     assert c["sample"]["engine_rows_sha256"] == c["sample"]["case_rows_sha256"]
     f = c["fit"]
-    assert f["npar"] == 19 and f["df"] == 8     # v170/cfa successor edit: meanstructure pinned TRUE (+6 intercepts) and f["chisq"] > 0 and 0 <= f["cfi"] <= 1 and f["rmsea"] >= 0
+    # v170/cfa successor edit: npar 13 -> 19 (meanstructure pinned TRUE, +6 intercepts); the other checks unchanged
+    assert f["npar"] == 19 and f["df"] == 8 and f["chisq"] > 0 and 0 <= f["cfi"] <= 1 and f["rmsea"] >= 0
     ps = {(p["lhs"], p["op"], p["rhs"]): p for p in c["parameters"]}
     assert ps[("A", "=~", "a1")]["free"] == 0 and ps[("A", "=~", "a1")]["est"] == 1      # marker
     assert ps[("B", "=~", "b1")]["free"] == 0

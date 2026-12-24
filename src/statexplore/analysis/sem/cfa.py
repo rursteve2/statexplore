@@ -278,6 +278,11 @@ UNIDENT_TEXT = ("The model is not identified: {why}. Its parameters have no uniq
                 "correlated factors), fix a scale for every factor, or remove free parameters.")
 
 
+NONCONV_TEXT = ("The estimation did not converge: the estimates are not a solution of the model and are not "
+                 "interpretable. Check the specification, scaling and starting values; nothing was changed "
+                 "automatically.")
+
+
 def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
     blk = (c.get("blocks") or {}).get("admissibility") or {}
     conv = c.get("convergence") or {}
@@ -291,21 +296,23 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
 
     if not blk or "error" in blk:          # fail closed: an unchecked solution is never presented as interpretable
         err = blk.get("error") if isinstance(blk, dict) else "no admissibility output"
+        converged = bool(conv.get("converged"))
+        add("convergence", converged, f"converged after {conv.get('iterations')} iterations" if converged else
+            "the optimizer did not converge")
         add("admissibility checks", False, f"could not be computed: {err}")
-        return {"converged": bool(conv.get("converged")), "identified": None, "admissible": None,
-                "interpretable": False, "checks": checks, "explanations": [
-                    f"The admissibility checks could not be computed ({err}); the solution is not presented as "
-                    f"interpretable."], "negative_residual_variances": [], "negative_latent_variances": [],
-                "factor_correlations_out_of_range": [], "information_rank": None, "information_dim": None,
-                "information_min_eigenvalue": None, "df": (c.get("fit") or {}).get("df")}
+        expl = ([] if converged else [NONCONV_TEXT]) + [
+            f"The admissibility checks could not be computed ({err}); the solution is not presented as "
+            f"interpretable."]
+        return {"converged": converged, "identified": None, "admissible": None, "interpretable": False,
+                "checks": checks, "explanations": expl, "reasons": list(expl), "negative_residual_variances": [],
+                "negative_latent_variances": [], "factor_correlations_out_of_range": [], "information_rank": None,
+                "information_dim": None, "information_min_eigenvalue": None, "df": (c.get("fit") or {}).get("df")}
 
     converged = bool(conv.get("converged"))
     add("convergence", converged, f"converged after {conv.get('iterations')} iterations" if converged else
         "the optimizer did not converge")
     if not converged:
-        explain.append("The estimation did not converge: the estimates are not a solution of the model and are "
-                       "not interpretable. Check the specification, scaling and starting values; nothing was changed "
-                       "automatically.")
+        explain.append(NONCONV_TEXT)
     df = blk.get("df")
     if df is None:
         df = (c.get("fit") or {}).get("df")
@@ -385,7 +392,7 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
         explain.append("lavaan's post-estimation check failed: the solution is not admissible.")
     interpretable = converged and identified and admissible
     return {"converged": converged, "identified": identified, "admissible": admissible,
-            "interpretable": interpretable, "checks": checks, "explanations": explain,
+            "interpretable": interpretable, "checks": checks, "explanations": explain, "reasons": list(explain),
             "negative_residual_variances": neg_res, "negative_latent_variances": neg_lv,
             "factor_correlations_out_of_range": bad_r, "information_rank": rank, "information_dim": dim,
             "information_min_eigenvalue": min(ev) if ev else None, "df": df}
@@ -473,6 +480,10 @@ def enrich(result: Any, c: dict[str, Any], ctx: Any) -> None:
         if exp.get("warning"):
             result.messages.append(exp["warning"])
     if not ad["interpretable"]:
+        # review B P3-1: no fit judgment for a solution that is not interpretable
+        c["fit_report"]["judgment"] = None
+        c["fit_report"]["judgment_note"] = ("Not interpretable: the fit statistics of this solution are not "
+                                            "evaluated (see Admissibility). " + " ".join(ad["explanations"]))
         if result.status is Status.OK:
             result.status = Status.WARNING
         result.messages.insert(0, "NOT INTERPRETABLE: " + " ".join(ad["explanations"] or

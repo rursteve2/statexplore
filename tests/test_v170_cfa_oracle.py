@@ -375,27 +375,32 @@ def test_B04_scaled_shifted_correction_terms(fitter):
     assert _record("B04.scaled_shifted_a_shift_trUG", d) <= WLS_TOL
 
 
-@pytest.mark.xfail(strict=True, reason="DEV-170-B02: lavaan's DWLS chi-square equals (N-1)/N times the oracle's "
-                                       "N*sum w (r - rho)^2, and its robust SEs differ from the oracle sandwich by up "
-                                       "to ~3e-4 although NACOV / weights agree to 1e-12 (PLAN.md Requested "
-                                       "deviations)")
-def test_B04_wlsmv_se_and_test_statistics_vs_outer(fitter):
-    out = _ora("b04_ordinal.json")["wlsmv_variants"]["outer"]
+def test_B04_wlsmv_se_and_test_statistics_vs_lavaan_convention_variant(fitter):
+    """DEV-170-B02 resolved (review B P2-2): the app reports lavaan 0.7-4's WLSMV convention, made explicit
+    (information.bread = "observed" pinned and recorded); compared with the oracle variant lavaan_wlsmv_observed_bread
+    (N-1 objective, observed-Hessian bread, vcov / (N - G); case_b04_d03.wlsmv_lavaan) at the WLSMV tolerance."""
+    o = _ora("b04_ordinal.json")["wlsmv_variants"]["lavaan_wlsmv_observed_bread"]
     res = _wlsmv(fitter)
     c = res.values["sem"]
+    assert c["lavaan_options"]["information.bread"] == "observed" and 'information.bread = "observed"' in res.script
     fm = c["blocks"]["fit_full"]["measures"]
-    d = [abs(fm["chisq"] - out["chisq_standard_N"]), abs(fm["chisq.scaled"] - out["scaled_shifted"]["chisq"]),
-         abs(fm["baseline.chisq"] - out["baseline"]["chisq_standard"]),
-         abs(fm["cfi.scaled"] - out["cfi_scaled_shifted"]), abs(fm["rmsea.scaled"] - out["rmsea_scaled_shifted_N"])]
-    for q in out["parameters_stdlv"]:
+    # chi-squares: fit statistics, 1e-6 relative (PLAN); indices, SEs and CIs: WLSMV tolerance 1e-5 absolute
+    rel = [_rel(fm["chisq"], o["chisq"]), _rel(fm["chisq.scaled"], o["scaled_shifted"]["chisq"]),
+           _rel(fm["baseline.chisq"], o["baseline"]["chisq"]),
+           _rel(fm["baseline.chisq.scaled"], o["baseline"]["scaled_shifted_chisq"])]
+    assert _record("B04.chisq_vs_lavaan_wlsmv_observed_bread_rel", rel) <= FIT_REL, rel
+    d = [abs(fm["cfi.scaled"] - o["cfi_scaled"]), abs(fm["tli.scaled"] - o["tli_scaled"]),
+         abs(fm["rmsea.scaled"] - o["rmsea_scaled"]), abs(fm["tli"] - o["tli"])]
+    for q in o["parameters_stdlv"]:
         lab = q["label"]
         key = ("A" if lab[-2] == "a" else "B", "=~", lab[-2:]) if lab.startswith("lambda") else ("A", "~~", "B")
-        d.append(abs(_find(c["parameters"], key)["se"] - q["se_robust"]))
-    for t in out["thresholds"]:
-        app = [p for p in c["parameters"] if p["op"] == "|" and p["lhs"] == t["variable"]]
+        p = _find(c["parameters"], key)
+        d += [abs(p["se"] - q["se_robust"]), abs(p["ci_lower"] - q["ci95"][0]), abs(p["ci_upper"] - q["ci95"][1])]
+    for t in o["thresholds"]:
+        app = sorted((p for p in c["parameters"] if p["op"] == "|" and p["lhs"] == t["variable"]),
+                     key=lambda p: int(p["rhs"][1:]))
         d += [abs(p["se"] - s) for p, s in zip(app, t["se_robust"])]
-    _record("B04.se_and_tests_vs_outer(DEV-170-B02)", d)
-    assert max(d) <= WLS_TOL
+    assert _record("B04.se_and_tests_vs_lavaan_wlsmv_observed_bread", d) <= WLS_TOL, max(d)
 
 
 def test_B04_lavaan_nacov_equals_outer_variant(fitter, tmp_path):
@@ -477,7 +482,11 @@ def test_B06_designed_nonconvergence_flagged(fitter):
     c = res.values["sem"]
     assert "maxit = 2L" in res.script
     assert c["convergence"]["converged"] is False and c["admissibility"]["interpretable"] is False
-    assert res.status.value == "warning" and "did not converge" in " ".join(c["admissibility"]["explanations"])
+    from statexplore.analysis.sem import cfa as CF
+
+    assert res.status.value == "warning" and CF.NONCONV_TEXT in c["admissibility"]["explanations"]   # B's own text
+    assert c["admissibility"]["reasons"] == c["admissibility"]["explanations"]
+    assert c["fit_report"]["judgment"] is None and c["fit_report"]["judgment_note"].startswith("Not interpretable")
 
 
 # ---- B08 ------------------------------------------------------------------------------------------------------------

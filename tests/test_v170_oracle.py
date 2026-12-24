@@ -214,6 +214,27 @@ def test_b03_missing_counts_and_fiml():
 
 
 # ------------------------------------------------------------------------------------------------ B04 / D03
+def test_b04_lavaan_convention_variant_self_consistent():
+    """DEV-170-B02 (v170/cfa review round 1): the lavaan-convention variant shares the outer variant's NACOV, estimates
+    and U Gamma traces; its test statistics are exactly (N-1)/N times the outer ones; its SEs differ only through the
+    observed-Hessian bread and the N - 1 divisor (so not by one constant factor)."""
+    v = load("b04_ordinal.json")["wlsmv_variants"]
+    o, lv = v["outer"], v["lavaan_wlsmv_observed_bread"]
+    n = 1200
+    assert rel(lv["chisq"], o["chisq_standard_N"] * (n - 1) / n) < 1e-12
+    assert rel(lv["baseline"]["chisq"], o["baseline"]["chisq_standard"] * (n - 1) / n) < 1e-12
+    assert rel(lv["scaled_shifted"]["a"], o["scaled_shifted"]["a"]) < 1e-12
+    assert rel(lv["scaled_shifted"]["shift"], o["scaled_shifted"]["shift"]) < 1e-12
+    assert rel(lv["scaled_shifted"]["chisq"], lv["scaled_shifted"]["a"] * lv["chisq"] + lv["scaled_shifted"]["shift"]) \
+        < 1e-12
+    est_o = [p["est"] for p in o["parameters_stdlv"]]
+    assert [p["est"] for p in lv["parameters_stdlv"]] == est_o
+    ratios = [a["se_robust"] / b["se_robust"] for a, b in zip(lv["parameters_stdlv"], o["parameters_stdlv"])]
+    assert max(ratios) - min(ratios) > 1e-3 and lv["observed_minus_expected_bread_max_abs"] > 1e-3
+    notes = load("b04_ordinal.json")["wlsmv_variant_notes"]
+    assert "not lavaan" in notes["outer"] and "not lavaan" in notes["hessian"]
+
+
 def test_b04_thresholds_polychorics_dwls():
     d = load("b04_ordinal.json")
     assert d["phi2_selfcheck"]["max_abs_vs_exact_origin_formula"] < 1e-14
@@ -223,7 +244,7 @@ def test_b04_thresholds_polychorics_dwls():
         assert np.max(np.abs(np.array(t["tau"]) - special.ndtri(np.cumsum(cnt)[:-1] / cnt.sum()))) < 1e-14
     for g, lv in d["levels_present_by_group"].items():
         assert all(x == [1, 2, 3, 4, 5] for x in lv.values())
-    for name, v in d["wlsmv_variants"].items():
+    for name, v in ((k, x) for k, x in d["wlsmv_variants"].items() if k in ("outer", "hessian")):   # classic variants
         assert v["dwls_grad_max_abs"] < 1e-12 and v["df"] == 8
         a = math.sqrt(v["df"] / v["trace_UGamma2"])
         assert rel(v["scaled_shifted"]["a"], a) < 1e-12
