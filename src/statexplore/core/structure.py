@@ -336,9 +336,27 @@ def equally_spaced(gaps: Any) -> bool:
 # ("01/02/2020") and anything else pandas would guess at are refused before parsing, so no value depends on the clock,
 # the locale or a silently inherited date.
 _FIXED_DATETIME = re.compile(      # REV1-P4: ASCII digits only
-    r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})?)?", re.ASCII)
+    r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?P<offset>Z|[+-]\d{2}:?\d{2})?)?", re.ASCII)
 _FIXED_HINT = ("write each date as a fixed, complete ISO date such as 2020-01-31, optionally with a time "
                "(2020-01-31 14:30 or 2020-01-31T14:30:00+01:00)")
+_OFFSET_HINT = ("a UTC offset is Z or a sign with hours 00-23 and minutes 00-59, as +HH:MM or +HHMM (e.g. +02:00, "
+                "-0530)")
+
+
+def _offset_problem(m: re.Match) -> str | None:
+    """v1.6.4 AUD163-001: the signed UTC offset fields of fixed ISO text are validated BEFORE parsing -- pandas
+    normalised an invalid minute field into the hour (+01:60 -> +02:00, +00:99 -> +01:39, -0060 -> -01:00), so an
+    invalid offset became a valid, shifted time. Hours 00-23 (the range a UTC offset can represent) and minutes 00-59,
+    both signs, compact (+HHMM) and colon (+HH:MM) forms; Z is UTC."""
+    off = m.group("offset")
+    if not off or off == "Z":
+        return None
+    hours, minutes = int(off[1:3]), int(off[-2:])
+    if hours > 23 or minutes > 59:
+        return (f"text with an invalid UTC offset {off!r} ({m.string!r}; "
+                + ("minutes must be 00-59" if minutes > 59 else "hours must be 00-23")
+                + f"); {_OFFSET_HINT}")
+    return None
 
 
 def _fixed_timestamp(v: Any) -> pd.Timestamp | str:
@@ -356,18 +374,51 @@ def _fixed_timestamp(v: Any) -> pd.Timestamp | str:
         return f"a time of day without a date ({v!r}); it would take today's date"
     if isinstance(v, pd.Period):
         return pd.Timestamp(v.start_time)
+    if _aware_datetime(v):
+        # v1.6.4 AUD163-002: the instant is Python's own (utcoffset honours fold); a wall time that does not exist in
+        # its time zone (skipped by a spring-forward change) is refused, never shifted by an assumed offset
+        try:
+            utc = v.astimezone(_dt.timezone.utc)
+        except (OverflowError, ValueError):
+            return f"a date outside the representable range ({v!r})"
+        if utc.astimezone(v.tzinfo).replace(tzinfo=None) != v.replace(tzinfo=None):
+            return (f"a wall time that does not exist in its time zone ({v!r}; skipped by a clock change); give the "
+                    "time with an explicit UTC offset")
+        return pd.Timestamp(utc)
     if isinstance(v, (_dt.date, np.datetime64)):       # datetime / Timestamp are dates too
         t = pd.Timestamp(v)
         return f"a missing date ({v!r})" if pd.isna(t) else t
     if isinstance(v, str):
         s = v.strip()
-        if not _FIXED_DATETIME.fullmatch(s):
+        m = _FIXED_DATETIME.fullmatch(s)
+        if not m:
             return f"text that is not a fixed, complete date ({v!r}); {_FIXED_HINT}"
+        bad_offset = _offset_problem(m)
+        if bad_offset:
+            return bad_offset
         try:
             return pd.Timestamp(s)
         except (ValueError, TypeError, OverflowError):
             return f"text that is not a valid calendar date ({v!r})"
     return f"a value of type {type(v).__name__} ({v!r}), not a date"
+
+
+def _aware_datetime(v: Any) -> bool:
+    """A plain Python datetime (not a pandas Timestamp) that carries a time zone / UTC offset."""
+    return isinstance(v, _dt.datetime) and not isinstance(v, pd.Timestamp) and v.utcoffset() is not None
+
+
+def _instant_key(v: Any) -> tuple:
+    """v1.6.4 AUD163-002: the cache key of one time value under the Date / time coding. Python equality treats the two
+    repeated wall times of a fall-back night as equal when they share one tzinfo (fold is ignored), so (type, value)
+    merged 01:30 EDT (fold 0) and 01:30 EST (fold 1) into whichever came first. A plain aware datetime is keyed by its
+    wall time (microseconds kept), its UTC offset (which honours fold) and its tzinfo object (the key lives only for one
+    encoding, so the id is stable), so distinct instants never share an entry; one instant written in two zones gets
+    two entries with the same seconds. Text, date objects, naive datetimes and pandas Timestamps (compared as instants,
+    nanoseconds included) keep the type-qualified value key; naive values are never given a zone."""
+    if _aware_datetime(v):
+        return (type(v), "aware", v.replace(tzinfo=None, fold=0), v.utcoffset(), id(v.tzinfo))
+    return (type(v), v)
 
 
 def _finite_number(v: Any) -> bool:
@@ -405,7 +456,10 @@ class TimeCoding:
                                                     "years have no fixed length)")
             # v1.6.3 AUD162-001: a fixed, fully specified origin ("now" / "today" / partial dates are refused before
             # any parsing, so the origin never depends on the clock)
-            if isinstance(self._origin_timestamp(), str):
+            why = self._origin_timestamp()
+            if isinstance(why, str) and why.startswith("text with an invalid UTC offset"):   # v1.6.4 AUD163-001
+                _refuse("d03.reshape.invalid_spec", f"datetime origin {self.origin!r} is {why}")
+            if isinstance(why, str):
                 _refuse("d03.reshape.invalid_spec", f"datetime origin {self.origin!r} is not a fixed, complete ISO "
                                                     f"date / time; {_FIXED_HINT}")
         if self.kind == "ordered_visit":
@@ -479,7 +533,7 @@ class TimeCoding:
                 if m:
                     stamps.append(None)
                     continue
-                key = (type(v), v)              # never merge e.g. a date object with equal-hashing text / numbers
+                key = _instant_key(v)           # never merge e.g. a date object with equal-hashing text / numbers
                 try:
                     ts = cache.get(key)
                 except TypeError:               # an unhashable value (e.g. a list) is no date
@@ -487,7 +541,7 @@ class TimeCoding:
                 if ts is None:
                     ts = _fixed_timestamp(v)
                     if isinstance(ts, str):
-                        n_bad = sum(1 for x in values if type(x) is type(v) and x == v)
+                        n_bad = sum(1 for x in values if type(x) is type(v) and _instant_key(x) == key)
                         _refuse("d03.reshape.invalid_spec", f"{name}a time value is {ts} ({n_bad} row(s)); the Date / "
                                                             "time coding reads only fixed, complete dates")
                     cache[key] = ts
