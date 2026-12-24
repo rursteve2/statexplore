@@ -146,7 +146,11 @@ Mutations: information "expected" -> 3 B02 tests fail; Heywood detection disable
 ## 4. Tests run (targeted, Windows venv, R 4.6.2, lavaan 0.7-4)
 - Before merging dev/v170: cfa_oracle + cfa_routes + sem_infra + test_v170_oracle: 171 passed, 5 xfailed
   (E:\sx_tmp\cfa\final_tests.log).
-- After merging dev/v170 ef44e36e (v170/path) and the DEV-170-03 oracle correction: cfa_oracle + cfa_routes +
+- Final (after merging dev/v170 0472d264 + 4c88f85d): SEM suites (cfa, infra, oracle, path, meas) 276 passed +
+  6 strict xfails (DEV-170-03 history x4 incl. D01, DEV-170-B02 x1, plus D's own) with the one D01 failure of that
+  run fixed afterwards (quality guard accepted only floats; rerun meas_quality + res_project: 19 passed); res 44
+  passed; gui + register 71 passed. Logs E:\sx_tmp\cfa\final8_*tests.log.
+- Earlier, after merging dev/v170 ef44e36e (v170/path) and the DEV-170-03 oracle correction: cfa_oracle + cfa_routes +
   sem_infra + test_v170_oracle + test_v170_path_models + _path_bootstrap + _register: 241 passed, 5 xfailed (the
   strict xfails: DEV-170-03 history x4, DEV-170-B02 x1), **2 failed in group C's test_v170_path_bootstrap.py**
   (E:\sx_tmp\cfa\final3_tests.log), see 6. Max diffs: E:\sx_tmp\cfa\cfa_maxdiff.json. Oracle regeneration log:
@@ -170,6 +174,12 @@ Mutations: information "expected" -> 3 B02 tests fail; Heywood detection disable
   by the modindices block). Group C's bootstrap draw indices moved by the two intercepts (0, 1, 2, 7, 8).
   tests/fixtures/v170/oracle_meas/d02_partial.json regenerated with tools/meas170/case_d02_partial.py because
   semcore.py changed (DEV-170-03): only its provenance hashes changed (checked field by field).
+- After merging dev/v170 0472d264 (gui) and 4c88f85d (res): successor edits
+  tests/test_v170_gui_review1.py::test_R1_G2_estimator_switch_never_changes_fiml_silently (WLSMV on continuous items
+  is now refused, previous model kept) and tests/test_v170_res_review1.py::test_RV1_P2_robust_fit_sentence_names_every_variant
+  (with the fit_full block present the robust variants are named "(robust)"; fallback only without a robust value).
+  sem/quality.py `ave_standardized` returns None when a standardized loading is NA (a negative latent variance in the
+  old-project fixture of test_RES_E02 crashed the parser and so the whole fit; the fit is flagged inadmissible).
 - tests/test_v170_sem_infra.py::test_ENG_ml_cfa_end_to_end: npar 13 -> 19 and free-parameter count 13 -> 19 (count
   grows: meanstructure pinned TRUE adds the 6 intercepts); table list compared as the ordered subsequence of the
   three infra tables (table list grows). Nothing else changed.

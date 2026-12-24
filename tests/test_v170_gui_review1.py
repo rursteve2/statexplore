@@ -125,8 +125,11 @@ def test_R1_G2_estimator_switch_never_changes_fiml_silently(qtbot):
         b.missing.setCurrentIndex(b.missing.findData("listwise"))
         assert b.missing_note.text() == ""
         b.request_apply()
-        assert c.model.options.estimator == "WLSMV" and c.model.options.missing == "listwise"
-        assert "listwise" in p.preflight.view.toPlainText()
+        # v170/cfa successor edit: WLSMV now requires ordered indicators (continuous items are refused explicitly);
+        # the refusal keeps the previous valid model unchanged
+        e = c.last_refusal
+        assert e is not None and e.rid == "sem.options.unsupported" and "needs ordered indicators" in e.detail
+        assert c.model.model_hash() == h and c.model.options.missing == "fiml"
         p.close()
     finally:
         p.state.dirty = False

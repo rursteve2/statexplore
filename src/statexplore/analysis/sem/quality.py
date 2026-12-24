@@ -108,7 +108,10 @@ def ave(loadings: Sequence[Any], psi: Any, item_vars: Sequence[Any]) -> Any:
 
 
 def ave_standardized(std_loadings: Sequence[Any]) -> Any:
-    """Mean squared standardized loading (simple structure)."""
+    """Mean squared standardized loading (simple structure). None when a standardized loading is undefined (e.g. a
+    negative latent variance: lavaan returns NA; v170/cfa merge fix, the fit itself is flagged inadmissible)."""
+    if any(x is None for x in std_loadings):
+        return None
     return sum(x * x for x in std_loadings) / len(std_loadings)
 
 
