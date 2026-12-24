@@ -1,0 +1,248 @@
+{
+  "id": "method.SEM01",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Confirmatory factor analysis (CFA)",
+  "summary": "Test a measurement model stated in advance: which items reflect which latent factor, with loadings, residual variances, factor correlations and fit indices (lavaan).",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": "T16",
+  "routes": [
+    "sem:cfa",
+    "sem:multigroup",
+    "sem:ordered"
+  ],
+  "options": {},
+  "synonyms": [
+    "confirmatory factor analysis",
+    "CFA",
+    "measurement model",
+    "latent variable",
+    "factor loading",
+    "lavaan",
+    "RMSEA",
+    "CFI",
+    "TLI",
+    "SRMR",
+    "multigroup CFA",
+    "WLSMV"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability",
+      "validation"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal"
+    ],
+    "design": [
+      "observational",
+      "any"
+    ],
+    "family": "Structural equation models"
+  },
+  "facts": {
+    "estimand": "The loadings, residual variances and factor variances / covariances of a measurement model specified before seeing the data, and the model-implied covariance matrix.",
+    "null": "Model chi-square: H0 the population covariance matrix equals the model-implied one (exact fit). Each Wald z: H0 the parameter is zero.",
+    "statistic": "Likelihood-ratio (model) chi-square on df = non-redundant moments minus free parameters (scaled for MLR / WLSMV); Wald z = estimate / SE; descriptive fit indices CFI, TLI, RMSEA, SRMR.",
+    "interval": "Wald intervals for the unstandardized parameters; a 90% interval for RMSEA from the noncentral chi-square. Standardized estimates are shown without SEs."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "Some things - an attitude, a type of confidence - cannot be measured directly. A CFA states in advance which questionnaire items should reflect which underlying factor and checks whether the pattern of item correlations is consistent with that plan."
+      },
+      {
+        "id": "read",
+        "heading": "Reading the diagram",
+        "text": "Ovals are latent factors, rectangles are the measured items, small circles are what each item does not share with its factor (its residual). Arrows from a factor to its items carry loadings: larger standardized loadings mean the item reflects the factor more strongly."
+      },
+      {
+        "id": "fit",
+        "heading": "Fit is a description, not a verdict",
+        "text": "Fit numbers say how closely the model reproduces the item correlations. A well-fitting model is one model consistent with the data; it does not show that the items form a validated measure."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Measurement model",
+        "text": "Each item = intercept + loading x factor + residual. Every factor needs a scale: StatExplore fixes the first loading to 1 (marker) or the factor variance to 1 (unit variance), as you choose; the fit is identical, only the scale of the numbers changes."
+      },
+      {
+        "id": "fit",
+        "heading": "Fit indices",
+        "text": "Report the chi-square with df and p, CFI, TLI, RMSEA with its 90% interval and SRMR. Large samples reject trivial misfit; popular cut-offs are heuristics for particular conditions. With df = 0 the model reproduces the data exactly and its fit cannot be tested."
+      },
+      {
+        "id": "admissible",
+        "heading": "Admissibility",
+        "text": "Before interpreting, check convergence and admissibility: a negative residual variance (Heywood case) or a factor correlation above 1 signals misspecification, too few cases or an empirically unidentified model."
+      },
+      {
+        "id": "ordered",
+        "heading": "Likert items",
+        "text": "Five-point items can be analysed as continuous scores with ML (an explicit, recorded choice) or as ordered categories with WLSMV (thresholds, polychoric correlations, complete cases). State which you used."
+      },
+      {
+        "id": "groups",
+        "heading": "Several groups",
+        "text": "A multigroup CFA fits the model in each group; comparing latent means needs at least partial scalar invariance, tested with nested models on the same cases."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "estimation",
+        "heading": "Estimators",
+        "text": "ML: normal-theory SEs and test; MLR: robust (Huber-White) SEs and a scaled test; WLSMV: DWLS on polychoric correlations with a mean- and variance-adjusted test. Nested tests must use the estimator's own difference test - scaled chi-squares are never subtracted directly."
+      },
+      {
+        "id": "missing",
+        "heading": "Missing data",
+        "text": "Complete cases are unbiased under MCAR; full-information ML assumes MAR given the modelled variables. Ordinal WLSMV uses complete cases here (ordinal FIML is refused). The analysed N and why it differs from the imported N are reported."
+      },
+      {
+        "id": "local",
+        "heading": "Local misfit",
+        "text": "Residual correlations and modification indices point to local misfit; they are exploratory prompts. Adding residual covariances because the data suggest them turns a confirmatory test into model search and must be reported as such."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "x = ν + Λξ + δ; Var(ξ) = Φ, Var(δ) = Θ (diagonal unless residual covariances are specified); p observed variables, N cases, S the sample covariance matrix."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "θ = (Λ, Φ, Θ) of the specified model; implied covariance Σ(θ) = ΛΦΛᵀ + Θ."
+      },
+      {
+        "id": "formulas",
+        "heading": "Fit function and indices",
+        "text": "- F_ML = log|Σ(θ)| + tr(SΣ(θ)⁻¹) - log|S| - p; lavaan's model chi-square is N·F_ML at the minimum (likelihood = normal).\n- RMSEA = sqrt(max((χ² - df) / (df N), 0)) with lavaan's N convention.\n- CFI = 1 - max(χ² - df, 0) / max(χ² - df, χ²_B - df_B, 0); TLI = (χ²_B/df_B - χ²/df) / (χ²_B/df_B - 1), B = baseline (independence) model."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Two-factor CFA of six items, N = 1200: χ²(8) = 14.31, baseline χ²(15) = 2128.05 give RMSEA {{rmsea}}, CFI {{cfi}} and TLI {{tli}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "Model and baseline chi-squares of the two-factor ML CFA of the v1.7.0 continuous fixture (N = 1200), as reported by lavaan 0.7-4; the indices are recomputed from their definitions.",
+    "r_check": "chi <- 14.306242392779112; df <- 8; N <- 1200; cb <- 2128.045658889996; dfb <- 15\nc(rmsea = sqrt(max((chi - df) / (df * N), 0)), cfi = 1 - max(chi - df, 0) / max(chi - df, cb - dfb, 0),\n  tli = (cb / dfb - chi / df) / (cb / dfb - 1))",
+    "values": {
+      "rmsea": 0.02563006533834481,
+      "cfi": 0.9970155673796032,
+      "tli": 0.9944041888367561
+    },
+    "text": "RMSEA {{rmsea}}, CFI {{cfi}}, TLI {{tli}}.",
+    "kinds": {}
+  },
+  "assumptions": [
+    "The measurement model is specified in advance (which items load on which factor).",
+    "Independent observations.",
+    "ML / MLR: continuous indicators (MLR robust to non-normality); WLSMV: ordered items as coarse latent normal responses.",
+    "Complete cases under MCAR, or FIML under MAR."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.F02",
+      "when": "No structure is stated in advance (exploratory factor analysis)."
+    },
+    {
+      "lesson": "method.C52",
+      "when": "Only an internal-consistency summary of one item set is needed."
+    },
+    {
+      "lesson": "method.SEM02",
+      "when": "Relations between the factors are part of the question (latent SEM)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "CFI = .97, so the questionnaire is valid.",
+      "right": "The model reproduced the item covariances closely (CFI = .97); validity needs separate evidence.",
+      "why": "Fit describes discrepancy, not what the items measure (Kline 2016)."
+    },
+    {
+      "wrong": "We added residual covariances until RMSEA was below .06.",
+      "right": "Report every modification and why; data-driven changes make the analysis exploratory.",
+      "why": "Modification indices capitalise on chance (Brown-style respecification needs justification and replication)."
+    },
+    {
+      "wrong": "The robust chi-square difference was MLR chi2(model 1) minus MLR chi2(model 2).",
+      "right": "Use the scaled difference test of the estimator.",
+      "why": "Scaled statistics do not subtract to a chi-square."
+    }
+  ],
+  "limitations": [
+    "Fit indices are descriptive; cut-offs are heuristics.",
+    "Equivalent models fit identically.",
+    "Standardized estimates are shown without SEs.",
+    "The worked example uses SYNTHETIC psychiatric nursing attitude items invented for teaching; they are not a validated clinical measure."
+  ],
+  "inputs": [
+    "Three or more indicators per factor (two with constraints), model syntax or the guided builder"
+  ],
+  "outputs": [
+    "Path diagram (unstandardized and standardized)",
+    "Compact results table",
+    "Fit indices",
+    "Publication narrative",
+    "Five R views"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.sem01.choice"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Model specification (diagram or syntax), scaling and estimator",
+      "Analysis N and missing-data handling",
+      "Chi-square (df, p) with its variant, CFI, TLI, RMSEA (90% CI), SRMR",
+      "Unstandardized estimates with SE / CI and standardized loadings",
+      "Every modification and its justification"
+    ],
+    "examples": {
+      "apa7": "The two-factor CFA showed close fit, RMSEA = {{rmsea}}, CFI = {{cfi}}, TLI = {{tli}}.",
+      "clinical": "Model fit: RMSEA {{rmsea}}, CFI {{cfi}}, TLI {{tli}} (descriptive indices).",
+      "general": "CFA fit: RMSEA = {{rmsea}}; CFI = {{cfi}}; TLI = {{tli}}."
+    },
+    "not_to_write": [
+      "'The CFA proved the questionnaire valid.'",
+      "'Fit was good' without the indices."
+    ]
+  },
+  "valid_cases": [
+    "Testing a factor structure stated in advance",
+    "Checking a measurement model before a latent SEM"
+  ],
+  "invalid_cases": [
+    "Latent interactions (refused: deferred)",
+    "Ordinal items with FIML (refused)",
+    "A numeric ID used as an indicator (refused)"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.SEM01]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.SEM01]",
+    "tests/test_v170_res_teach.py::test_RES_teach_three_levels_for_sem_results"
+  ],
+  "references": [
+    "bollen_1989",
+    "kline_2016",
+    "rosseel_2012",
+    "hu_bentler_1999"
+  ],
+  "reviewed": "2026-12-24"
+}

@@ -1,0 +1,509 @@
+"""v1.7.0 workstream res (E): compact results table, publication-style narrative and teaching-level explanations of
+a SEM result, read ONLY from the stored result contract (`result.values["sem"]`, sx-sem-result/1; SEM_API.md §6).
+
+Nothing is refitted or recomputed. Blocks this module knows (`parameters`, `fit_basic`) get dedicated text; every other
+block (added in parallel by groups B / C / D, see EXPECTED_BLOCKS) is rendered generically as tables
+(`block_tables`), and a block that failed is reported with its error, never dropped. A dedicated renderer for a new
+block is registered in BLOCK_RENDERERS (name -> callable(payload, contract) -> list[Table]).
+
+Currentness: `status(result, project)` asks state.result_current (SEM_API §8); a stale result is labelled "PREVIOUS
+RESULT" in the narrative, and `require_current` (used by every export of this module) refuses it with
+`sem.state.stale` - a stale result is never exported as current.
+"""
+from __future__ import annotations
+
+import math
+from typing import Any, Callable
+
+from ...core import numfmt
+from ...core.schema import Table
+from .refusals import SemRefused
+
+# Block names the parallel groups are expected to add (SEM_API §7 examples). Until a renderer is registered for one,
+# it is shown generically; none of them is required for the table / narrative / diagram of this module.
+EXPECTED_BLOCKS = {
+    "fit_full": "B (robust / scaled fit variants)", "modindices": "B (exploratory modification indices)",
+    "residuals": "B (residual correlations)", "rsquare": "B (R-squared)", "std_solution": "B (standardized SEs)",
+    "admissibility": "B", "nested": "B (nested model tests)",
+    "bootstrap": "C (seeded bootstrap, attempted / failed / retained)", "effects": "C (indirect / total effects)",
+    "reliability": "D (omega / AVE)", "htmt": "D", "invariance": "D (invariance sequence)", "multigroup": "D",
+}
+KNOWN_BLOCKS = ("parameters", "fit_basic")
+BLOCK_RENDERERS: dict[str, Callable[[Any, dict[str, Any]], list[Table]]] = {}
+
+SECTION_ORDER = ("Loadings", "Regressions", "Factor covariances", "Covariances", "Residual covariances",
+                 "Factor variances", "Variances", "Residual variances", "Intercepts and means", "Thresholds",
+                 "Scaling factors", "Defined effects", "Constraints")
+NO_CAUSAL = ("Paths are associations implied by the model in observational data; neither the fit of the model nor "
+             "the size of a path shows that one variable causes another.")
+FIT_CAUTION = ("Fit indices summarise how closely the model reproduces the observed covariances; conventional cut-offs "
+               "are heuristics derived for particular conditions, not pass / fail rules, and equivalent models fit "
+               "equally well.")
+
+
+# ---- formatting -------------------------------------------------------------------------------------------------------
+
+def _ok(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))
+
+
+def f(v: Any, d: int = 2) -> str:
+    """Publication number: fixed decimals (a 1 reads 1.000 for an index, 1.00 for an estimate); no "-0.00"."""
+    if not _ok(v):
+        return numfmt.MISSING
+    t = f"{float(v):.{d}f}"
+    return t[1:] if t.startswith("-") and float(t) == 0 else t
+
+
+def p_text(p: Any) -> str:
+    from ...teaching_library.render import apa_p
+
+    return apa_p(p if _ok(p) else None)
+
+
+def ci_text(lo: Any, hi: Any, d: int = 2) -> str:
+    return f"[{f(lo, d)}, {f(hi, d)}]" if _ok(lo) and _ok(hi) else numfmt.MISSING
+
+
+# ---- contract access --------------------------------------------------------------------------------------------------
+
+def contract_of(result: Any) -> dict[str, Any]:
+    c = (getattr(result, "values", None) or {}).get("sem")
+    if not isinstance(c, dict):
+        raise SemRefused("sem.state.binding_mismatch", "not a SEM result")
+    return c
+
+
+def kinds(c: dict[str, Any]) -> dict[str, str]:
+    return dict(((c.get("binding") or {}).get("names") or {}).get("kind") or {})
+
+
+def latent_names(c: dict[str, Any]) -> list[str]:
+    return [n for n, k in kinds(c).items() if k == "latent"]
+
+
+def model_family(c: dict[str, Any]) -> str:
+    """cfa | latent (latent SEM) | path (observed-variable path model)."""
+    ps = c.get("parameters") or [p for p in (c.get("model") or {}).get("params", [])]
+    has_reg = any(p.get("op") == "~" for p in ps)
+    has_lat = any(p.get("op") == "=~" for p in ps)
+    return "latent" if has_reg and has_lat else ("path" if has_reg else "cfa")
+
+
+def section(p: dict[str, Any], c: dict[str, Any]) -> str:
+    op, lat = p["op"], set(latent_names(c))
+    endo = {q["lhs"] for q in c.get("parameters") or [] if q["op"] == "~"} | \
+        {q["rhs"] for q in c.get("parameters") or [] if q["op"] == "=~"}
+    if op == "=~":
+        return "Loadings"
+    if op == "~":
+        return "Regressions"
+    if op == "~~":
+        if p["lhs"] == p["rhs"]:
+            if p["lhs"] in lat:
+                return "Residual variances" if p["lhs"] in endo else "Factor variances"
+            return "Residual variances" if p["lhs"] in endo else "Variances"
+        if p["lhs"] in lat and p["rhs"] in lat:
+            return "Factor covariances"
+        return "Residual covariances" if p["lhs"] in endo and p["rhs"] in endo else "Covariances"
+    if op == "~1":
+        return "Intercepts and means"
+    if op == "|":
+        return "Thresholds"
+    if op == "~*~":
+        return "Scaling factors"
+    if op == ":=":
+        return "Defined effects"
+    return "Constraints"
+
+
+def param_text(p: dict[str, Any]) -> str:
+    op = p["op"]
+    if op == "=~":
+        return f"{p['lhs']} → {p['rhs']}"
+    if op == "~":
+        return f"{p['rhs']} → {p['lhs']}"
+    if op == "~~":
+        return p["lhs"] if p["lhs"] == p["rhs"] else f"{p['lhs']} ↔ {p['rhs']}"
+    if op == "~1":
+        return p["lhs"]
+    if op == "|":
+        return f"{p['lhs']} | {p['rhs']}"
+    if op == ":=":
+        return f"{p['lhs']} := {p['rhs']}"
+    return f"{p['lhs']} {op} {p['rhs']}"
+
+
+COMPACT_COLUMNS = ["group", "section", "parameter", "label", "estimate", "se", "ci_lower", "ci_upper", "p", "std_all",
+                   "fixed"]
+
+
+def compact_rows(c: dict[str, Any]) -> list[dict[str, Any]]:
+    """One row per reported parameter, sections in SECTION_ORDER, model order within a section (raw numbers)."""
+    rows = []
+    for i, p in enumerate(c.get("parameters") or []):
+        sec = section(p, c)
+        fixed = p.get("free") == 0 and p["op"] not in (":=", "==", "<", ">")
+        rows.append({"group": p.get("group_label") or "", "section": sec, "parameter": param_text(p),
+                     "label": p.get("label") or "", "estimate": p.get("est"),
+                     "se": None if fixed else p.get("se"), "ci_lower": None if fixed else p.get("ci_lower"),
+                     "ci_upper": None if fixed else p.get("ci_upper"), "p": None if fixed else p.get("pvalue"),
+                     "std_all": p.get("std_all"), "fixed": fixed, "_order": (int(p.get("group") or 0),
+                                                                             SECTION_ORDER.index(sec), i)})
+    rows.sort(key=lambda r: r["_order"])
+    for r in rows:
+        r.pop("_order")
+    return rows
+
+
+def compact_table(c: dict[str, Any]) -> Table:
+    conf = (c.get("options") or {}).get("conf", 0.95)
+    rows = [[r[k] for k in COMPACT_COLUMNS] for r in compact_rows(c)]
+    return Table("SEM results (compact)", list(COMPACT_COLUMNS), rows,
+                 notes=f"estimate: unstandardized; se, {numfmt.fmt_level(conf)} CI (Wald) and p for free parameters "
+                       "only (fixed = set by the model); std_all: completely standardized.")
+
+
+def formatted_rows(c: dict[str, Any]) -> list[list[str]]:
+    """Publication text of the compact table (2 decimals, APA p)."""
+    out = []
+    for r in compact_rows(c):
+        out.append([r["group"], r["section"], r["parameter"], r["label"],
+                    f(r["estimate"]) + (" (fixed)" if r["fixed"] else ""), f(r["se"]),
+                    ci_text(r["ci_lower"], r["ci_upper"]), p_text(r["p"]).replace("p = ", "").replace("p ", "") if _ok(r["p"]) else
+                    numfmt.MISSING, f(r["std_all"])])
+    return out
+
+
+FORMATTED_COLUMNS = ["Group", "Section", "Parameter", "Label", "Estimate", "SE", "CI", "p", "Std. (all)"]
+
+
+# ---- fit ---------------------------------------------------------------------------------------------------------------
+
+def fit_sentence(c: dict[str, Any]) -> str:
+    fb = c.get("fit") or {}
+    if not fb:
+        err = ((c.get("blocks") or {}).get("fit_basic") or {}).get("error") if isinstance(
+            (c.get("blocks") or {}).get("fit_basic"), dict) else None
+        return "Fit measures are not available" + (f" (the fit block failed: {err})" if err else "") + "."
+    df = fb.get("df")
+    scaled = _ok(fb.get("chisq.scaled"))
+    if _ok(df) and float(df) == 0:
+        return ("The model is just-identified (df = 0): its fit cannot be tested, and no fit index is interpreted "
+                "(they are 'perfect' by construction).")
+    chi = fb.get("chisq.scaled") if scaled else fb.get("chisq")
+    pv = fb.get("pvalue.scaled") if scaled else fb.get("pvalue")
+    dfx = fb.get("df.scaled") if scaled and _ok(fb.get("df.scaled")) else df
+    parts = [f"{'scaled ' if scaled else ''}χ²({f(dfx, 0) if _ok(dfx) and float(dfx) == int(dfx) else f(dfx)}) = "
+             f"{f(chi)}, {p_text(pv)}"]
+    for k, lab in (("cfi", "CFI"), ("tli", "TLI")):
+        if _ok(fb.get(k)):
+            parts.append(f"{lab} = {f(fb[k], 3)}")
+    if _ok(fb.get("rmsea")):
+        parts.append(f"RMSEA = {f(fb['rmsea'], 3)}" + (f", 90% CI [{f(fb.get('rmsea.ci.lower'), 3)}, "
+                                                       f"{f(fb.get('rmsea.ci.upper'), 3)}]"
+                                                       if _ok(fb.get("rmsea.ci.lower")) else ""))
+    if _ok(fb.get("srmr")):
+        parts.append(f"SRMR = {f(fb['srmr'], 3)}")
+    variant = ("scaled test statistic reported by lavaan" if scaled else "standard (normal-theory) test statistic")
+    return "; ".join(parts) + f" ({variant}; fit indices computed by lavaan from the same fit)."
+
+
+# ---- generic blocks ---------------------------------------------------------------------------------------------------
+
+def _generic(name: str, payload: Any) -> list[Table]:
+    if isinstance(payload, dict) and set(payload) == {"error"}:
+        return [Table(f"Block {name}: failed", ["error"], [[payload["error"]]])]
+    if isinstance(payload, list) and payload and all(isinstance(r, dict) for r in payload):
+        cols = list(dict.fromkeys(k for r in payload for k in r))
+        return [Table(f"Block {name}", cols, [[r.get(k) for k in cols] for r in payload])]
+    if isinstance(payload, dict):
+        if payload and all(isinstance(v, list) for v in payload.values()):          # column lists
+            n = max(len(v) for v in payload.values())
+            cols = list(payload)
+            return [Table(f"Block {name}", cols, [[payload[k][i] if i < len(payload[k]) else None for k in cols]
+                                                   for i in range(n)])]
+        flat, nested = [], []
+        for k, v in payload.items():
+            if isinstance(v, (dict, list)) and v and not all(not isinstance(x, (dict, list)) for x in
+                                                              (v.values() if isinstance(v, dict) else v)):
+                nested += _generic(f"{name}.{k}", v)
+            else:
+                flat.append([k, v if not isinstance(v, (dict, list)) else repr(v)])
+        return ([Table(f"Block {name}", ["key", "value"], flat)] if flat else []) + nested
+    if isinstance(payload, list):
+        return [Table(f"Block {name}", ["value"], [[x] for x in payload])]
+    return [Table(f"Block {name}", ["value"], [[payload]])]
+
+
+def block_tables(c: dict[str, Any]) -> list[Table]:
+    """Every block other than the known ones: its registered renderer, else the generic tables."""
+    out: list[Table] = []
+    for name, payload in (c.get("blocks") or {}).items():
+        if name in KNOWN_BLOCKS and not (isinstance(payload, dict) and set(payload) == {"error"}):
+            continue
+        r = BLOCK_RENDERERS.get(name)
+        out += r(payload, c) if r else _generic(name, payload)
+    return out
+
+
+# ---- currentness ------------------------------------------------------------------------------------------------------
+
+def status(result: Any, project: Any = None) -> tuple[bool, tuple[str, ...]]:
+    """(current, reasons). Without a project nothing can confirm currentness: (False, reason)."""
+    from .state import result_current
+
+    c = contract_of(result)
+    if c.get("state") != "fitted":
+        return False, (f"the result is {c.get('state')} (no fitted estimates)",)
+    if project is None:
+        return False, ("no project: the result cannot be confirmed as the current fit of its model",)
+    st = result_current(result, project.sem, project.dataset)
+    return st.current, tuple(st.reasons)
+
+
+def require_current(project: Any, result: Any) -> None:
+    """Refuse (sem.state.stale) unless the result is the current fit of an unchanged model on unchanged data."""
+    c = contract_of(result)
+    if c.get("state") != "fitted" or getattr(getattr(result, "status", None), "value", "") not in ("ok", "warning"):
+        raise SemRefused("sem.state.stale", f"result {result.id} is not a successful fit (state {c.get('state')})")
+    cur, why = status(result, project)
+    if not cur:
+        raise SemRefused("sem.state.stale", f"{result.id} ({result.title}): {'; '.join(why)}")
+
+
+# ---- narrative --------------------------------------------------------------------------------------------------------
+
+def _est(c: dict[str, Any]) -> str:
+    lo = c.get("lavaan_options") or {}
+    o = c.get("options") or {}
+    return str(lo.get("estimator") or o.get("estimator") or "")
+
+
+def assumptions(c: dict[str, Any]) -> list[str]:
+    o = c.get("options") or {}
+    est = o.get("estimator", "ML")
+    out = ["The model is correctly specified: the listed loadings, paths and covariances are the only non-zero "
+           "relations; everything not drawn is fixed at zero.",
+           "Observations are independent (no clustering, weights or survey design are modelled)."]
+    if est == "ML":
+        out.append("Maximum likelihood with normal-theory standard errors and test: the indicators are assumed "
+                   "approximately multivariate normal.")
+    elif est == "MLR":
+        out.append("Robust maximum likelihood: point estimates as ML; standard errors and the scaled test are robust "
+                   "to non-normality, not to misspecification.")
+    elif est == "WLSMV":
+        out.append("Ordered items are treated as coarse versions of normally distributed latent responses "
+                   "(thresholds); estimates use the polychoric correlations (DWLS with a mean- and variance-adjusted "
+                   "test).")
+    if o.get("missing") == "fiml":
+        out.append("Missing values are handled by full-information ML, which assumes they are missing at random "
+                   "given the modelled variables.")
+    else:
+        out.append("Complete cases only (listwise): unbiased if values are missing completely at random; otherwise "
+                   "the estimates describe the complete cases.")
+    if o.get("treat_continuous"):
+        out.append("Analysed as continuous by explicit choice (recorded with the model): "
+                   + ", ".join(o["treat_continuous"]) + ". Their category codes are treated as equally spaced scores.")
+    if o.get("group"):
+        out.append(f"Groups ({o['group']}) are independent samples; equality constraints: "
+                   + (", ".join(o.get("group_equal") or []) or "none (configural)") + ".")
+    return out
+
+
+def limitations(c: dict[str, Any], *, example: bool = False) -> list[str]:
+    out = [FIT_CAUTION]
+    if model_family(c) in ("path", "latent"):
+        out.append(NO_CAUSAL)
+    out.append("Standardized estimates are shown without standard errors (the reported SEs, intervals and p belong to "
+               "the unstandardized estimates).")
+    conv = c.get("convergence") or {}
+    if conv and not conv.get("converged"):
+        out.append("The estimation did not converge: no estimate should be interpreted.")
+    elif conv and not conv.get("post_check"):
+        out.append("lavaan's admissibility check failed (e.g. a negative variance or a non-positive-definite latent "
+                   "covariance matrix): the solution is improper and must be explained before interpretation.")
+    if example:
+        from ...teaching_library.datasets_sem import NOT_VALIDATED
+
+        out.append(NOT_VALIDATED)
+    return out
+
+
+def cases_text(c: dict[str, Any]) -> list[str]:
+    s, pre = c.get("sample") or {}, c.get("preflight") or {}
+    out = [f"Analysis N = {s.get('analysis_n')} ({pre.get('rule', '')})."]
+    out += [str(x) for x in pre.get("reasons") or []]
+    for g in pre.get("per_group") or []:
+        if g.get("group"):
+            out.append(f"Group {g['group']}: {g.get('analysis_n')} of {g.get('rows')} rows analysed.")
+    out.append(f"Cases are identified by {s.get('case_id_kind', 'row number')}; digest of the analysed rows (SHA-256): "
+               f"{s.get('case_rows_sha256', '')}" + (" (equals lavaan's analysed rows)" if s.get("engine_rows_sha256")
+                                                     == s.get("case_rows_sha256") else " (engine rows differ!)") + ".")
+    return out
+
+
+def reproducibility(c: dict[str, Any], result: Any = None) -> list[str]:
+    e = c.get("engine") or {}
+    di = c.get("data_identity") or {}
+    pk = e.get("packages") or {}
+    out = [f"Software: {e.get('r_version') or e.get('R', 'R')}; lavaan {e.get('lavaan') or pk.get('lavaan', '')}"
+           + "".join(f"; {k} {v}" for k, v in sorted(pk.items()) if k not in ("lavaan",)) + " (offline pinned library).",
+           f"Model identity (SHA-256 of the canonical model): {c.get('model_hash', '')}.",
+           f"Data identity: content {di.get('content_id', '')}, view {di.get('view_id', '')}.",
+           f"Seed: {c.get('seed') if c.get('seed') is not None else 'none (the fit uses no random numbers)'}.",
+           "lavaan options: " + ", ".join(f"{k} = {v}" for k, v in (c.get("lavaan_options") or {}).items()) + "."]
+    w = c.get("warnings") or []
+    out.append("Warnings: " + ("; ".join(w) if w else "none") + ".")
+    if result is not None and getattr(result, "script", ""):
+        import hashlib
+
+        out.append("Exact replay: the recorded R script (SHA-256 "
+                   f"{hashlib.sha256(result.script.encode('utf-8')).hexdigest()}) reproduces the fit in a fresh R "
+                   "session with the pinned library.")
+    return out
+
+
+def _results_text(c: dict[str, Any]) -> list[str]:
+    ps = c.get("parameters") or []
+    out = []
+    by_group: dict[int, list[dict[str, Any]]] = {}
+    for p in ps:
+        by_group.setdefault(int(p.get("group") or 0), []).append(p)
+    conf = numfmt.fmt_level((c.get("options") or {}).get("conf", 0.95))
+    for g, gp in sorted(by_group.items()):
+        lab = next((p.get("group_label") for p in gp if p.get("group_label")), "")
+        pre = f"In group {lab}, " if lab else ""
+        lo = [p for p in gp if p["op"] == "=~" and _ok(p.get("std_all"))]
+        if lo:
+            for fac in dict.fromkeys(p["lhs"] for p in lo):
+                v = [p["std_all"] for p in lo if p["lhs"] == fac]
+                out.append(f"{pre}standardized loadings on {fac} ranged from {f(min(v))} to {f(max(v))} "
+                           f"({len(v)} indicators).")
+        for p in gp:
+            if p["op"] == "~~" and p["lhs"] != p["rhs"] and section(p, c) == "Factor covariances":
+                out.append(f"{pre}{p['lhs']} and {p['rhs']} correlated r = {f(p.get('std_all'))} (covariance "
+                           f"{f(p.get('est'))}, {conf} CI {ci_text(p.get('ci_lower'), p.get('ci_upper'))}).")
+            if p["op"] == "~":
+                out.append(f"{pre}the path {p['rhs']} → {p['lhs']} was {f(p.get('est'))} (SE {f(p.get('se'))}, "
+                           f"{conf} CI {ci_text(p.get('ci_lower'), p.get('ci_upper'))}, {p_text(p.get('pvalue'))}; "
+                           f"standardized {f(p.get('std_all'))}).")
+            if p["op"] == ":=":
+                out.append(f"The defined effect {p['lhs']} = {p['rhs']} was {f(p.get('est'))} (delta-method SE "
+                           f"{f(p.get('se'))}, {conf} CI {ci_text(p.get('ci_lower'), p.get('ci_upper'))}).")
+            if p["op"] == "~~" and p["lhs"] == p["rhs"] and _ok(p.get("est")) and float(p["est"]) < 0:
+                out.append(f"{pre}the variance of {p['lhs']} is negative ({f(p['est'])}): an improper solution.")
+    return out
+
+
+def narrative(result: Any, project: Any = None, *, title: str = "") -> str:
+    """Publication-style narrative (Markdown) of a SEM result: model and estimation, cases used, fit, estimates with
+    uncertainty, assumptions, limitations, warnings and reproducibility. A stale result is labelled as such."""
+    from ...teaching_library.examples_sem import is_example_result
+
+    c = contract_of(result)
+    L = [f"# {title or getattr(result, 'title', 'SEM result')}", ""]
+    if c.get("state") != "fitted":
+        ref = c.get("refusal") or {}
+        return "\n".join(L + [f"**Not fitted ({c.get('state')}).** {ref.get('reason', '')} {ref.get('detail', '')}",
+                              ""])
+    cur, why = status(result, project) if project is not None else (None, ())
+    if cur is False:
+        L += [f"> **PREVIOUS RESULT - not the current fit of its model:** {'; '.join(why)}. Refit before reporting.",
+              ""]
+    o = c.get("options") or {}
+    fam = {"cfa": "confirmatory factor analysis", "latent": "structural equation model with latent variables",
+           "path": "observed-variable path model"}[model_family(c)]
+    scale = "unit factor variances (std.lv)" if o.get("scaling") == "unit_variance" else \
+        "the first indicator of each factor (marker loading fixed to 1)"
+    L += ["## Method", "",
+          f"A {fam} was estimated with lavaan (estimator {o.get('estimator')} - lavaan {_est(c)}; missing data "
+          f"{o.get('missing')}). Factors are scaled by {scale}." if latent_names(c) else
+          f"A {fam} was estimated with lavaan (estimator {o.get('estimator')}; missing data {o.get('missing')}).",
+          "", "Model syntax:", "", "```", (c.get("syntax") or "").rstrip("\n"), "```", "",
+          "## Cases used", ""] + [f"- {x}" for x in cases_text(c)]
+    L += ["", "## Results", "", fit_sentence(c), ""] + [f"- {x}" for x in _results_text(c)]
+    conv = c.get("convergence") or {}
+    L += ["", f"Estimation {'converged' if conv.get('converged') else 'did NOT converge'} after "
+              f"{conv.get('iterations')} iterations; admissibility check "
+              f"{'passed' if conv.get('post_check') else 'FAILED'}.", ""]
+    other = [t for t in block_tables(c)]
+    if other:
+        L += ["Further result blocks (see the exported tables): " + ", ".join(t.name for t in other) + ".", ""]
+    L += ["## Assumptions", ""] + [f"- {x}" for x in assumptions(c)]
+    L += ["", "## Limitations", ""] + [f"- {x}" for x in limitations(c, example=is_example_result(c))]
+    L += ["", "## Reproducibility", ""] + [f"- {x}" for x in reproducibility(c, result)]
+    return "\n".join(L).rstrip("\n") + "\n"
+
+
+# ---- teaching levels --------------------------------------------------------------------------------------------------
+
+TEACHING_ROUTES = ("sem:cfa", "sem:latent", "sem:path", "sem:multigroup", "sem:ordered", "sem:defined")
+LEVELS = ("beginner", "intermediate", "advanced")
+DEFAULT_LEVEL = "intermediate"
+
+
+def teaching_routes(c: dict[str, Any]) -> list[str]:
+    o = c.get("options") or (c.get("model") or {}).get("options") or {}
+    ps = c.get("parameters") or (c.get("model") or {}).get("params") or []
+    out = [f"sem:{model_family(c)}"]
+    if any(p.get("op") == ":=" for p in ps) or (c.get("model") or {}).get("defined"):
+        out.insert(0, "sem:defined")
+    if o.get("group"):
+        out.insert(0, "sem:multigroup")
+    if o.get("ordered"):
+        out.insert(0, "sem:ordered")
+    return out
+
+
+def _your_result(c: dict[str, Any], level: str) -> list[str]:
+    fb = c.get("fit") or {}
+    n = (c.get("sample") or {}).get("analysis_n")
+    if level == "beginner":
+        out = [f"Your model was fitted to {n} cases. " + ("Its fit cannot be judged (it has no degrees of freedom)."
+                                                         if _ok(fb.get("df")) and float(fb["df"]) == 0 else
+                                                         "Read the fit numbers as a description of how closely the "
+                                                         "model reproduces the data, not as proof that it is right.")]
+        lo = [p for p in c.get("parameters") or [] if p["op"] == "=~" and _ok(p.get("std_all"))]
+        if lo:
+            out.append(f"Standardized loadings run from {f(min(p['std_all'] for p in lo))} to "
+                       f"{f(max(p['std_all'] for p in lo))}: larger values mean an item reflects its factor more "
+                       "strongly.")
+        return out
+    if level == "intermediate":
+        return [fit_sentence(c)] + _results_text(c)[:6]
+    return ([fit_sentence(c), "lavaan options: " + ", ".join(f"{k} = {v}" for k, v in
+                                                            (c.get("lavaan_options") or {}).items())]
+            + assumptions(c) + [f"Cases: {x}" for x in cases_text(c)[-1:]])
+
+
+def explanation(result: Any, level: str = DEFAULT_LEVEL) -> str:
+    """Markdown explanation of a SEM result at Beginner, Intermediate (default) or Advanced level: the teaching
+    library's lesson for the result's route at that level, followed by this result's own numbers."""
+    from ...teaching_library import load
+    from ...teaching_library.render import render_lesson
+
+    if level not in LEVELS:
+        raise ValueError(f"unknown level {level!r} (Beginner, Intermediate, Advanced)")
+    c = contract_of(result)
+    lib = load()
+    lids: list[str] = []
+    for r in teaching_routes(c):
+        for les in lib.lessons_for_route(r):
+            if les["id"] not in lids:
+                lids.append(les["id"])
+    L = [f"# Explanation ({level.capitalize()}{' - default' if level == DEFAULT_LEVEL else ''})", ""]
+    for lid in lids[:2]:
+        rl = render_lesson(lid, level, lib)
+        L += [f"## {rl.title}", ""] + [f"> {n}" for n in rl.notices] + ([""] if rl.notices else [])
+        for s in rl.sections:
+            L += [f"### {s.heading}", "", s.text, ""] + ([s.detail, ""] if s.detail else [])
+    if c.get("state") == "fitted":
+        L += ["## Your result", ""] + [f"- {x}" for x in _your_result(c, level)]
+    from ...teaching_library.examples_sem import is_example_result
+
+    if is_example_result(c):
+        from ...teaching_library.datasets_sem import NOT_VALIDATED
+
+        L += ["", f"*{NOT_VALIDATED}*"]
+    return "\n".join(L).rstrip("\n") + "\n"
