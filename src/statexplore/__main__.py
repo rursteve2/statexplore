@@ -284,6 +284,10 @@ def main() -> int:
         from .ata_pilot_x20 import main as ata_x20_main
 
         return ata_x20_main(sys.argv[2:])
+    if len(sys.argv) > 1 and sys.argv[1] == "--ata-pilot-x21":   # v1.7.0 QA seam: ATA-228 ... ATA-233 CFA / SEM (adapter 0.12.0)
+        from .ata_pilot_x21 import main as ata_x21_main
+
+        return ata_x21_main(sys.argv[2:])
     if len(sys.argv) > 1 and sys.argv[1] == "--ata-gui":    # QA seam (W0 A3): one pilot case through the real pages
         from .ata_gui import main as ata_gui_main
 

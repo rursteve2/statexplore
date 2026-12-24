@@ -1,0 +1,33 @@
+{
+ "id": "PERF170-REV-1-OPT163",
+ "date": "2026-12-24",
+ "decision": "OPTIONAL historical v1.6.3 block (OWN-170-08, replacing the v1.6.1 block), against the final v1.7.0 candidate; owner's choice, PENDING OWNER CONFIRMATION (PERF170-C2); switching the optional baseline requires owner confirmation",
+ "parent": "PERF170-REV-1 (tools/perf_protocol_v170_rev1.json)",
+ "committed_before_any_candidate_measurement": true,
+ "matched": {
+  "artifacts": [
+   "v163",
+   "v170"
+  ],
+  "candidate": "v170",
+  "primary": "v163",
+  "warmup": 2,
+  "reps": 20,
+  "reps_per_block": 10,
+  "planned_blocks": 2,
+  "seed": 20261214,
+  "max_attempts": 30
+ },
+ "artifacts": {
+  "v163": {
+   "portable_zip": "StatExplore-1.6.3-portable.zip",
+   "portable_zip_sha256": "e0b382e568d531517899e1ae7b2aa8af4d3f278d9701a5a33585d7c097c17c1f",
+   "kit_zip": "StatExplore-1.6.3-Acceptance-Kit.zip",
+   "kit_zip_sha256": "2e569348ac122ce1c82813def6af8f672363c63ccb7b616aa9af21acf098863c",
+   "official_sums": [
+    "v1.6.3/SHA256SUMS.txt (8d2fbdf27c1a856d43c9c1dbbc8cb87cb28a0949e8e5ef7dc6602881dbe913d4; the v1.6.3 release SHA256SUMS; portable and kit bytes verified 2026-12-24, MATCH; = the sealed v1.6.3 binding inputs)"
+   ]
+  }
+ },
+ "rule": "separate session (<bundle>\\work\\OPT_v163_v170); same harness, workloads, tiers, thresholds and LOADED rule as PERF170-REV-1; reported separately as 'v1.7.0 vs v1.6.3 (optional)'; never a G4 gate input; nothing is transferred between this session and the four-version session in either direction"
+}

@@ -31,6 +31,8 @@ INHERITED_DIGEST = (51, 'e9079dcecd111012167a7cf3891579a0f8f15f8c5dfdbc3594d9c92
 NEW_DATA = ('contracts/ATA_Contract_v1_9_0.csv', 'runtime/Candidate_Runtime_Inventory_1.5.0.json', 'runtime/Approved_R_Package_Additions_1.5.0.csv')
 # adapter 0.11.0 (v1.6.0) additions, excluded like the 1.9.0 ones (pinned in test_v0110)
 NEW_DATA_110 = ('contracts/ATA_Contract_v1_10_0.csv', 'runtime/Candidate_Runtime_Inventory_1.6.0.json', 'runtime/Approved_R_Package_Additions_1.6.0.csv')
+# adapter 0.12.0 (v1.7.0) additions, excluded the same way (pinned in test_v0120)
+NEW_DATA_120 = ('contracts/ATA_Contract_v1_11_0.csv', 'runtime/Candidate_Runtime_Inventory_1.7.0.json', 'runtime/Approved_R_Package_Additions_1.7.0.csv')
 CONTRACT_PINS = {'ATA_Contract_v1.csv': '7d3f03370e0434fe8d2152430cfb0a4011bac73e8a0da9fc63db34af6c5504a8',
                  'ATA_Contract_v1_4.csv': 'a702c4edf3e40ae24af60c268a924105ece74c717561143d22535e8ed71aab8d',
                  'ATA_Contract_v1_4_1.csv': 'd105b65ccd4a153b0fa0918c7efaa04517b576cf51cf0c07c721226786030ab3',
@@ -49,7 +51,7 @@ def _inherited_digest(root=ROOT / 'reference'):
     h = hashlib.sha256(); n = 0
     for f in sorted((p for p in root.rglob('*') if p.is_file() and p.suffix in ('.csv', '.json')), key=lambda p: p.relative_to(root).as_posix()):
         rel = f.relative_to(root).as_posix()
-        if rel.startswith(('x19/', 'x20/')) or rel in NEW_DATA or rel in NEW_DATA_110:
+        if rel.startswith(('x19/', 'x20/', 'x21/')) or rel in NEW_DATA or rel in NEW_DATA_110 or rel in NEW_DATA_120:
             continue
         h.update(rel.encode() + b'\0' + hashlib.sha256(f.read_bytes()).hexdigest().encode() + b'\n'); n += 1
     return n, h.hexdigest()
@@ -60,7 +62,7 @@ class Pure0100(unittest.TestCase):
         # adapter 0.10.1 (v1.5.1, test_v0101) moved 0.10.0 to --legacy: its candidate rule (1.5.0) and contract (1.9.0) are
         # kept; the current versions are pinned in test_v0101
         self.assertEqual((x19.VERSION, review.LEGACY['0.10.0']['contract']), ('ATA-CONTRACT-1.9.0',) * 2)   # current: test_v0110
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.10.1', '0.11.0', '0.11.1', '0.11.2')},   # 0.10.1 / 0.11.0 / 0.11.1 / 0.11.2 / 0.11.3: test_v0101 / test_v0110 / test_v0111 / test_v0112 / test_v0113
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.10.1', '0.11.0', '0.11.1', '0.11.2', '0.11.3')},   # 0.10.1 / 0.11.0 / 0.11.1 / 0.11.2 / 0.11.3 / 0.12.0: test_v0101 / test_v0110 / test_v0111 / test_v0112 / test_v0113
                          {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                           '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0',
                           '0.10.0': '1.5.0'})
@@ -138,7 +140,7 @@ class Pure0100(unittest.TestCase):
         self.assertIn('ATA-CONTRACT-1.9.0', kit); self.assertIn('43 cases', kit)               # adapter 0.11.0: still described
         self.assertIn('mice', kit)
         bk = (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8')
-        self.assertIn('if not runtime.INVENTORY_BOUND_160:', bk)                                   # adapter 0.11.0: the current guard
+        self.assertIn('if not runtime.INVENTORY_BOUND_170:', bk)                                   # adapter 0.12.0: the current guard
         self.assertIn('# StatExplore Application Testing Adapter v0.10.0', (ROOT / 'README.md').read_text(encoding='utf-8'))   # its section is kept
         spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')
         for f in [x19.CONTRACT, x19.CASE_MAP, runtime.INVENTORY_150, runtime.ADDITIONS_150, runtime.INVENTORY] + \
@@ -147,8 +149,8 @@ class Pure0100(unittest.TestCase):
         self.assertIn('"controller.x19"', spec)
 
     def test_kit_builder_refuses_a_provisional_runtime(self):
-        if runtime.INVENTORY_BOUND_160:                                                # adapter 0.11.0: the current guard (1.6.0)
-            self.assertIn('if not runtime.INVENTORY_BOUND_160:', (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8'))
+        if runtime.INVENTORY_BOUND_170:                                                # adapter 0.12.0: the current guard (1.7.0)
+            self.assertIn('if not runtime.INVENTORY_BOUND_170:', (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8'))
             return
         with tempfile.TemporaryDirectory() as tmp:
             p = subprocess.run([sys.executable, str(ROOT / 'launcher/build_kit.py'), '--qa-dir', tmp, '--out', tmp], capture_output=True, text=True, timeout=120)

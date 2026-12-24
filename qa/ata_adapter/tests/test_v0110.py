@@ -33,11 +33,12 @@ class Pure0110(unittest.TestCase):
     def test_versions(self):
         # adapter 0.11.1 (v1.6.1, test_v0111) moved 0.11.0 to --legacy: its candidate rule (1.6.0), contract (1.10.0), plan (51)
         # and run-manifest fields are kept; the current versions are pinned in test_v0111
-        self.assertEqual((x20.VERSION, review.CONTRACT_VERSION, review.LEGACY['0.11.0']['contract']), ('ATA-CONTRACT-1.10.0',) * 3)
+        self.assertEqual((x20.VERSION, review.LEGACY['0.11.0']['contract']), ('ATA-CONTRACT-1.10.0',) * 2)   # current contract: test_v0120
         self.assertEqual((A.CANDIDATE_RULE['0.10.1'], A.CANDIDATE_RULE['0.10.0'], A.CANDIDATE_RULE['0.11.0']), ('1.5.1', '1.5.0', '1.6.0'))
         self.assertEqual(x20.IDS, ['ATA-220', 'ATA-221', 'ATA-222', 'ATA-223', 'ATA-224', 'ATA-225', 'ATA-226', 'ATA-227'])
-        self.assertEqual(A.PLANNED, A.IDS_110); self.assertEqual(A.IDS_110, A.IDS_19 + x20.IDS)
-        self.assertEqual((len(A.IDS), len(A.IDS_19), len(A.PLANNED)), (39, 43, 51))   # the 43 inherited cases preserved, 8 added (G / I / V included)
+        # adapter 0.12.0 (test_v0120): a current run plans A.IDS_111 = A.IDS_110 + ATA-228 ... ATA-233; the 1.10.0 plan is A.IDS_110
+        self.assertEqual(A.PLANNED[:51], A.IDS_110); self.assertEqual(A.IDS_110, A.IDS_19 + x20.IDS)
+        self.assertEqual((len(A.IDS), len(A.IDS_19), len(A.IDS_110)), (39, 43, 51))   # the 43 inherited cases preserved, 8 added (G / I / V included)
         self.assertEqual(set(review._M0110) - set(review._M0101), set(x20.FILES))
         self.assertEqual(x20.PENDING, [])                                            # round 2: nothing reserved any more
 
@@ -59,7 +60,7 @@ class Pure0110(unittest.TestCase):
         self.assertNotIn(A.ADAPTER_VERSION, review.LEGACY)
 
     def test_gui_plan(self):
-        self.assertEqual(A.GUI_2XX, A.GUI_2XX_19)
+        self.assertEqual(A.GUI_2XX_110, A.GUI_2XX_19)                                # adapter 0.12.0: GUI_2XX = GUI_2XX_111 = GUI_2XX_110 (test_v0120)
         for c in x20.IDS:
             self.assertFalse(A.gui_planned(c))                                       # A1 only (GUI routes: kit case V16)
         self.assertEqual(len([c for c in A.PLANNED if A.gui_planned(c)]), 32)
@@ -84,7 +85,7 @@ class Pure0110(unittest.TestCase):
 
     def test_kit_texts(self):
         bk = (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8')
-        self.assertIn('if not runtime.INVENTORY_BOUND_160:', bk)        # adapter 0.11.1: kit name of v1.6.1 (test_v0111)
+        self.assertIn('if not runtime.INVENTORY_BOUND_170:', bk)        # adapter 0.11.1: kit name of v1.6.1 (test_v0111); 0.12.0: the 1.7.0 guard (test_v0120)
         spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')
         for n in ('ATA_Contract_v1_10_0.csv', 'X20_Case_Map.csv', 'X20_Checks.csv', 'X20_References.csv',
                   'Candidate_Runtime_Inventory_1.6.0.json', 'Approved_R_Package_Additions_1.6.0.csv', '"controller.x20"'):
@@ -98,11 +99,11 @@ class Pure0110(unittest.TestCase):
 
 class Runtime160(unittest.TestCase):
     def test_rule_table(self):
-        self.assertEqual((runtime.CANDIDATE_160, runtime.RULE_CANDIDATE_160, runtime.RULE_CURRENT),
-                         ('1.6.0', 'CANDIDATE_INVENTORY_1.6.0', 'CANDIDATE_INVENTORY_1.6.0'))
-        self.assertEqual(runtime.RULES, (runtime.RULE_ACCEPTED, runtime.RULE_CANDIDATE, runtime.RULE_CANDIDATE_A6,
-                                         runtime.RULE_CANDIDATE_150, runtime.RULE_CANDIDATE_160))
-        self.assertEqual(runtime.rule_files(runtime.RULE_CURRENT)[1:],
+        # adapter 0.12.0: RULE_CURRENT is CANDIDATE_INVENTORY_1.7.0 (test_v0120); the 1.6.0 rule keeps its name, files and pins
+        self.assertEqual((runtime.CANDIDATE_160, runtime.RULE_CANDIDATE_160), ('1.6.0', 'CANDIDATE_INVENTORY_1.6.0'))
+        self.assertEqual(runtime.RULES[:5], (runtime.RULE_ACCEPTED, runtime.RULE_CANDIDATE, runtime.RULE_CANDIDATE_A6,
+                                             runtime.RULE_CANDIDATE_150, runtime.RULE_CANDIDATE_160))
+        self.assertEqual(runtime.rule_files(runtime.RULE_CANDIDATE_160)[1:],
                          (runtime.INVENTORY_160, runtime.INVENTORY_PIN_160, runtime.ADDITIONS_160, runtime.ADDITIONS_PIN_160))
         # every older rule and pin unchanged
         self.assertEqual((runtime.BASELINE_LOCK_PIN, runtime.INVENTORY_PIN_150, runtime.ADDITIONS_PIN_150, runtime.INVENTORY_BOUND_150),
@@ -116,17 +117,17 @@ class Runtime160(unittest.TestCase):
         self.assertTrue(b.startswith(runtime.ADDITIONS_150.read_bytes()))          # the 14 rows of 1.5.0, byte-identical
         self.assertEqual(b[len(runtime.ADDITIONS_150.read_bytes()):],
                          b'GLMMadaptive,0.9-9,v1.6.0 S07/X04 (owner D1): AGHQ GLMM routes L04/L05/L10\n')
-        a = runtime.approved_additions(runtime.RULE_CURRENT)
+        a = runtime.approved_additions(runtime.RULE_CANDIDATE_160)
         self.assertEqual(a, {**runtime.approved_additions(runtime.RULE_CANDIDATE_150), 'GLMMadaptive': '0.9-9'})
         # the additions lock of the build (r/packages_v160_additions.lock.json) names exactly the same package / version
         lock = json.loads((ROOT.parents[1] / 'r/packages_v160_additions.lock.json').read_text(encoding='utf-8'))
         self.assertEqual(lock['packages'], {'GLMMadaptive': '0.9-9'})
-        exp = runtime.expected_packages(runtime.RULE_CURRENT)
+        exp = runtime.expected_packages(runtime.RULE_CANDIDATE_160)
         self.assertEqual((len(exp['packages']), exp['packages']['GLMMadaptive']), (159, '0.9-9'))
         self.assertNotIn('GLMMadaptive', runtime.pins_for(runtime.RULE_CANDIDATE_150)['packages'])   # a 1.5.x run never accepts it
 
     def test_inventory_is_lock_plus_additions(self):
-        inv = runtime.inventory(runtime.RULE_CURRENT)
+        inv = runtime.inventory(runtime.RULE_CANDIDATE_160)
         self.assertEqual(runtime.sha_file(runtime.INVENTORY_160), runtime.INVENTORY_PIN_160)
         self.assertEqual((inv['candidate'], len(inv['packages']), len(inv['files'])), ('1.6.0', 159, 8882))
         i15 = runtime.inventory(runtime.RULE_CANDIDATE_150)
@@ -146,13 +147,13 @@ class Runtime160(unittest.TestCase):
             try:
                 runtime.ADDITIONS_160, runtime.ADDITIONS_PIN_160 = bad, runtime.sha_file(bad)
                 with self.assertRaisesRegex(runtime.RuntimeInventoryError, 'baseline package'):
-                    runtime.expected_packages(runtime.RULE_CURRENT)
+                    runtime.expected_packages(runtime.RULE_CANDIDATE_160)
             finally:
                 runtime.ADDITIONS_160, runtime.ADDITIONS_PIN_160 = old
             with self.assertRaisesRegex(runtime.RuntimeInventoryError, 'differs from its pin'):   # any edit of the pinned list
                 old = runtime.ADDITIONS_160
                 try:
-                    runtime.ADDITIONS_160 = bad; runtime.approved_additions(runtime.RULE_CURRENT)
+                    runtime.ADDITIONS_160 = bad; runtime.approved_additions(runtime.RULE_CANDIDATE_160)
                 finally:
                     runtime.ADDITIONS_160 = old
 
@@ -177,10 +178,11 @@ class Runtime160(unittest.TestCase):
                'rscript_sha256': i15['rscript_sha256']}
         with self.assertRaises(ValueError):
             review._check_runtime_fields(old)
-        inv = runtime.inventory(runtime.RULE_CURRENT)
+        inv = runtime.inventory(runtime.RULE_CURRENT)       # adapter 0.12.0: the current rule is 1.7.0 (its pins; test_v0120 refuses 1.6.0 too)
+        _c, _i, inv_pin, _a, add_pin = runtime.rule_files(runtime.RULE_CURRENT)
         review._check_runtime_fields({'runtime_rule': runtime.RULE_CURRENT, 'runtime_files_verified': len(inv['files']),
-                                      'runtime_inventory_sha256': runtime.INVENTORY_PIN_160,
-                                      'approved_additions_sha256': runtime.ADDITIONS_PIN_160, 'rscript_sha256': inv['rscript_sha256']})
+                                      'runtime_inventory_sha256': inv_pin,
+                                      'approved_additions_sha256': add_pin, 'rscript_sha256': inv['rscript_sha256']})
 
 
 # ---- x20 scorer on synthetic evidence ---------------------------------------------------------------------------------------

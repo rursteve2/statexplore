@@ -1,0 +1,38 @@
+case_id,check_id,oracle,policy,description
+ATA-228,ATA-228.fitted,EXACT:fitted,exact,"fully fixed B01 model fitted (state fitted, OK / WARNING)"
+ATA-228,ATA-228.implied,REF:b01_d01_population.json,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.n,EXACT:1200,exact,analysis N = 1200 (complete continuous.csv)
+ATA-228,ATA-228.options,"EXACT:[""observed"", ""observed""]",exact,predeclared variant: observed information
+ATA-228,ATA-228.ml_est,REF:b02_continuous.json,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,REF:b02_continuous.json,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,REF:b02_continuous.json,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.fit,REF:b02_continuous.json,fit:1e-6,B02 ML: chisq vs oracle
+ATA-229,ATA-229.fitted,EXACT:fitted,exact,MLR marker CFA fitted
+ATA-229,ATA-229.options,"EXACT:""robust.huber.white""",exact,robust Huber-White SE requested
+ATA-229,ATA-229.mlr_est,REF:b02_continuous.json,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,REF:b02_continuous.json,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,REF:b02_continuous.json,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.fit_standard,REF:b02_continuous.json,fit:1e-6,B02 MLR standard test: chisq vs oracle
+ATA-229,ATA-229.fit_scaled,REF:b02_continuous.json,fit:1e-6,"B02 MLR Yuan-Bentler (corrected oracle variant lavaan_yb_mplus, DEV-170-03): chisq.scaling.factor vs oracle"
+ATA-230,ATA-230.fitted,EXACT:fitted,exact,WLSMV ordinal CFA fitted
+ATA-230,ATA-230.ordinal,"EXACT:""probit""",exact,probit link
+ATA-230,ATA-230.options,"EXACT:""DWLS""",exact,DWLS estimator (WLSMV)
+ATA-230,ATA-230.levels,"EXACT:[""1"", ""2"", ""3"", ""4"", ""5""]",exact,five ordered levels present per item (oracle levels_present)
+ATA-230,ATA-230.thresholds,REF:b04_ordinal.json,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.dwls_est,REF:b04_ordinal.json,abs:1e-5,standardized-latent loadings / factor correlation vs DWLS reference
+ATA-230,ATA-230.scaled_shifted,REF:b04_ordinal.json,abs:1e-5,"scaled-shifted a, shift and tr(U Gamma) vs outer"
+ATA-230,ATA-230.fiml_refused,EXACT:sem.options.ordinal_fiml,exact,"ordinal FIML refused before R (typed id, alternative, no estimates, no R request)"
+ATA-231,ATA-231.fitted,EXACT:fitted,exact,parallel latent mediation fitted
+ATA-231,ATA-231.params_est,REF:c06_latent_mediation.json,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,REF:c06_latent_mediation.json,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.effects_verified,EXACT:true,exact,defined effects = products / sums of the path estimates (1e-10)
+ATA-231,ATA-231.effects,REF:c06_latent_mediation.json,abs:1e-6,C06 parallel: defined effect ind_1 (est) vs oracle
+ATA-232,ATA-232.fitted,EXACT:fitted,exact,configural two-group fit
+ATA-232,ATA-232.configural_est,REF:b02_continuous.json,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,REF:b02_continuous.json,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_fit,REF:b02_continuous.json,fit:1e-6,B02 mg_configural: chisq vs oracle
+ATA-232,ATA-232.metric_est,REF:b02_continuous.json,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,REF:b02_continuous.json,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_fit,REF:b02_continuous.json,fit:1e-6,B02 mg_metric: chisq vs oracle
+ATA-232,ATA-232.groups,"EXACT:[600, 600]",exact,per-group N
+ATA-233,ATA-233.refused,EXACT:sem.model.latent_interaction,exact,"syntax_interaction: latent interaction refused with the typed id (deferred), no estimates, no R request (no reduced model)"
