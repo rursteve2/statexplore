@@ -727,3 +727,25 @@ def full_report(model, blocks, group_names=None, mean_params_saturated=True, n_g
     out["_theta"] = th
     out["_V_exp"] = V_exp
     return out
+
+
+def sem_group(ov, factors, regressions, gtag="", shared=None, psi_cov=(), start_beta=0.3):
+    """Latent SEM group, marker scaling.  regressions: list of (outcome, predictor).  All latent (residual)
+    variances free; covariances only for pairs listed in psi_cov (lavaan default: exogenous latent covariances are
+    free - pass them explicitly).  Intercepts free (saturated unless shared), latent means fixed 0."""
+    sh = shared or {}
+    L = lambda s: sh.get(s, s + gtag)
+    g = cfa_group(ov, factors, marker=True, gtag=gtag, shared=shared)
+    lv = list(factors)
+    for a in range(len(lv)):
+        for b in range(a):
+            g.fix("PS", lv[a], lv[b], 0.0)
+    for a, b in psi_cov:
+        g.free("PS", a, b, L(f"psi_{a}_{b}"), 0.1)
+    for y, x in regressions:
+        g.free("BE", y, x, L(f"b_{y}_{x}"), start_beta)
+    return g
+
+
+def label_value(model, theta, label):
+    return theta[model.labels.index(label)]

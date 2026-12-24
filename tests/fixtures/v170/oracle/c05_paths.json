@@ -1,0 +1,528 @@
+{
+ "case": "C05",
+ "provenance": {
+  "generator": "tools/oracle170/case_c05.py",
+  "script_sha256": {
+   "case_c05.py": "ecdcd92083a6bf22a239ea7ea8c50916ec33ca71b552631c71170935c9e7273a",
+   "common.py": "1505e6f394cd503d0e69c2194e68c9531bf18c8fac2abe3889588a5d1ad0d608",
+   "semcore.py": "990b39f88288f5420d4de463853492f2304851f69ee843560a19a96854760f96"
+  },
+  "python": "3.11.1",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "platform": "Windows",
+  "inputs": {
+   "paths": {
+    "file": "paths.csv",
+    "sha256": "6495d4b57eceffccc1d3acc188984bdf9ff40f98e1e5465d4eda6a80459c57e4"
+   }
+  },
+  "independence": "pure NumPy/SciPy + hand calculation; lavaan, semTools and statexplore NOT imported"
+ },
+ "model": "m ~ a*x ; y ~ c*x + b*m ; indirect := a*b ; total := c + a*b (intercepts free; x variance free in the oracle -- with lavaan fixed.x=TRUE the x variance/mean are not counted as free parameters but the regression estimates and their ML SEs are identical, because the joint likelihood factorises into p(m,y|x) p(x) with variation-independent parameters)",
+ "exact_rational": {
+  "a": "1/2",
+  "b": "2/5",
+  "direct": "1/10",
+  "indirect": "1/5",
+  "total_regression_y_on_x": "3/10",
+  "total_c_plus_ab": "3/10",
+  "intercept_m": "0",
+  "intercept_y": "0"
+ },
+ "exact_float": {
+  "a": 0.5,
+  "b": 0.4,
+  "direct": 0.1,
+  "indirect": 0.2,
+  "total_regression_y_on_x": 0.3,
+  "total_c_plus_ab": 0.3,
+  "intercept_m": 0.0,
+  "intercept_y": 0.0
+ },
+ "exact_more": {
+  "n": 80,
+  "sum_x": "0",
+  "Sxx": "80",
+  "SSres_m": "80",
+  "SSres_y": "80",
+  "resvar_m_ML": "1",
+  "resvar_y_ML": "1",
+  "resvar_m_OLS": "40/39",
+  "resvar_y_OLS": "80/77",
+  "ml_se_squared_exact": {
+   "a": "1/80",
+   "b": "1/80",
+   "c": "1/64",
+   "sobel_indirect": "41/8000"
+  }
+ },
+ "algebra_tolerance": 1e-10,
+ "ml": {
+  "N": 80,
+  "n_per_group": [
+   80
+  ],
+  "groups": [
+   "all"
+  ],
+  "convergence": {
+   "loglik": -340.5452479691215,
+   "grad_max_abs": 9.992007221626409e-15,
+   "grad_max_abs_per_N": 1.249000902703301e-16,
+   "bfgs_nit": 12,
+   "bfgs_message": "Optimization terminated successfully.",
+   "newton_iter": 1,
+   "neg_hessian_min_eig": 39.99999999999993,
+   "neg_hessian_max_eig": 131.2310562561764
+  },
+  "parameters": [
+   {
+    "label": "a",
+    "cells": [
+     {
+      "group": "all",
+      "matrix": "BE",
+      "cell": [
+       1,
+       0
+      ],
+      "lavaan": "m ~ x"
+     }
+    ],
+    "est": 0.5,
+    "se_expected": 0.1118033988749895,
+    "ci95_expected": [
+     0.28086936485585456,
+     0.7191306351441454
+    ],
+    "se_observed": 0.11180339887498947,
+    "ci95_observed": [
+     0.2808693648558547,
+     0.7191306351441453
+    ],
+    "z_expected": 4.472135954999579
+   },
+   {
+    "label": "c",
+    "cells": [
+     {
+      "group": "all",
+      "matrix": "BE",
+      "cell": [
+       2,
+       0
+      ],
+      "lavaan": "y ~ x"
+     }
+    ],
+    "est": 0.09999999999999985,
+    "se_expected": 0.12500000000000008,
+    "ci95_expected": [
+     -0.14499549806750706,
+     0.3449954980675068
+    ],
+    "se_observed": 0.12500000000000006,
+    "ci95_observed": [
+     -0.144995498067507,
+     0.34499549806750673
+    ],
+    "z_expected": 0.7999999999999983
+   },
+   {
+    "label": "b",
+    "cells": [
+     {
+      "group": "all",
+      "matrix": "BE",
+      "cell": [
+       2,
+       1
+      ],
+      "lavaan": "y ~ m"
+     }
+    ],
+    "est": 0.39999999999999963,
+    "se_expected": 0.11180339887498952,
+    "ci95_expected": [
+     0.18086936485585417,
+     0.6191306351441451
+    ],
+    "se_observed": 0.11180339887498954,
+    "ci95_observed": [
+     0.18086936485585414,
+     0.6191306351441451
+    ],
+    "z_expected": 3.577708763999659
+   },
+   {
+    "label": "var_x",
+    "cells": [
+     {
+      "group": "all",
+      "matrix": "PS",
+      "cell": [
+       0,
+       0
+      ],
+      "lavaan": "x ~~ x"
+     }
+    ],
+    "est": 0.9999999999999999,
+    "se_expected": 0.15811388300841897,
+    "ci95_expected": [
+     0.6901024838477191,
+     1.3098975161522808
+    ],
+    "se_observed": 0.15811388300841897,
+    "ci95_observed": [
+     0.6901024838477191,
+     1.3098975161522808
+    ],
+    "z_expected": 6.324555320336758
+   },
+   {
+    "label": "var_m",
+    "cells": [
+     {
+      "group": "all",
+      "matrix": "PS",
+      "cell": [
+       1,
+       1
+      ],
+      "lavaan": "m ~~ m"
+     }
+    ],
+    "est": 0.9999999999999998,
+    "se_expected": 0.1581138830084189,
+    "ci95_expected": [
+     0.6901024838477192,
+     1.3098975161522803
+    ],
+    "se_observed": 0.1581138830084189,
+    "ci95_observed": [
+     0.6901024838477192,
+     1.3098975161522803
+    ],
+    "z_expected": 6.324555320336761
+   },
+   {
+    "label": "var_y",
+    "cells": [
+     {
+      "group": "all",
+      "matrix": "PS",
+      "cell": [
+       2,
+       2
+      ],
+      "lavaan": "y ~~ y"
+     }
+    ],
+    "est": 1.0000000000000009,
+    "se_expected": 0.1581138830084191,
+    "ci95_expected": [
+     0.6901024838477199,
+     1.309897516152282
+    ],
+    "se_observed": 0.15811388300841908,
+    "ci95_observed": [
+     0.6901024838477199,
+     1.309897516152282
+    ],
+    "z_expected": 6.324555320336758
+   },
+   {
+    "label": "int_x",
+    "cells": [
+     {
+      "group": "all",
+      "matrix": "AL",
+      "cell": [
+       0
+      ],
+      "lavaan": "x ~1"
+     }
+    ],
+    "est": 2.190782060784106e-43,
+    "se_expected": 0.1118033988749895,
+    "ci95_expected": [
+     -0.2191306351441454,
+     0.2191306351441454
+    ],
+    "se_observed": 0.11180339887498948,
+    "ci95_observed": [
+     -0.21913063514414538,
+     0.21913063514414538
+    ],
+    "z_expected": 1.9594950447201345e-42
+   },
+   {
+    "label": "int_m",
+    "cells": [
+     {
+      "group": "all",
+      "matrix": "AL",
+      "cell": [
+       1
+      ],
+      "lavaan": "m ~1"
+     }
+    ],
+    "est": 4.500180114284445e-43,
+    "se_expected": 0.11180339887498947,
+    "ci95_expected": [
+     -0.21913063514414535,
+     0.21913063514414535
+    ],
+    "se_observed": 0.11180339887498947,
+    "ci95_observed": [
+     -0.21913063514414535,
+     0.21913063514414535
+    ],
+    "z_expected": 4.025083458613117e-42
+   },
+   {
+    "label": "int_y",
+    "cells": [
+     {
+      "group": "all",
+      "matrix": "AL",
+      "cell": [
+       2
+      ],
+      "lavaan": "y ~1"
+     }
+    ],
+    "est": 2.7755575615628915e-18,
+    "se_expected": 0.11180339887498954,
+    "ci95_expected": [
+     -0.2191306351441455,
+     0.2191306351441455
+    ],
+    "se_observed": 0.11180339887498954,
+    "ci95_observed": [
+     -0.2191306351441455,
+     0.2191306351441455
+    ],
+    "z_expected": 2.482534153247272e-17
+   }
+  ],
+  "loglik": -340.5452479691215,
+  "loglik_saturated": -340.5452479691215,
+  "npar": 9,
+  "chisq": 0.0,
+  "df": 0,
+  "pvalue": null,
+  "chisq_per_group": [
+   0.0
+  ],
+  "baseline_chisq": 35.70296821027352,
+  "baseline_df": 3,
+  "baseline_pvalue": 8.6532864870647e-08,
+  "cfi": 1.0,
+  "tli": null,
+  "rmsea_N": null,
+  "rmsea_N_ci90": null,
+  "rmsea_Nminus1": null,
+  "rmsea_pclose_N": null,
+  "srmr_bentler_with_means_per_group": [
+   7.937210366562479e-17
+  ],
+  "srmr_bentler_no_means_per_group": [
+   9.721057689603551e-17
+  ],
+  "srmr_corr_offdiag_per_group": [
+   6.409875621278546e-17
+  ],
+  "aic_all_params": 699.090495938243,
+  "bic_all_params": 720.5287356503079,
+  "sabic_all_params": 692.1484846904897,
+  "srmr_bentler_with_means_weighted": 7.937210366562479e-17,
+  "srmr_bentler_with_means_unweighted": 7.937210366562479e-17,
+  "srmr_bentler_no_means_weighted": 9.721057689603551e-17,
+  "srmr_bentler_no_means_unweighted": 9.721057689603551e-17,
+  "standardized": [
+   {
+    "group": "all",
+    "std_all": [
+     {
+      "matrix": "BE",
+      "cell": [
+       1,
+       0
+      ],
+      "label": "a",
+      "est": 0.5,
+      "std_all": 0.447213595499958
+     },
+     {
+      "matrix": "BE",
+      "cell": [
+       2,
+       0
+      ],
+      "label": "c",
+      "est": 0.09999999999999985,
+      "std_all": 0.08944271909999142
+     },
+     {
+      "matrix": "BE",
+      "cell": [
+       2,
+       1
+      ],
+      "label": "b",
+      "est": 0.39999999999999963,
+      "std_all": 0.39999999999999947
+     },
+     {
+      "matrix": "PS",
+      "cell": [
+       0,
+       0
+      ],
+      "label": "var_x",
+      "est": 0.9999999999999999,
+      "std_all": 1.0000000000000002
+     },
+     {
+      "matrix": "PS",
+      "cell": [
+       1,
+       1
+      ],
+      "label": "var_m",
+      "est": 0.9999999999999998,
+      "std_all": 0.8000000000000002
+     },
+     {
+      "matrix": "PS",
+      "cell": [
+       2,
+       2
+      ],
+      "label": "var_y",
+      "est": 1.0000000000000009,
+      "std_all": 0.8000000000000003
+     },
+     {
+      "matrix": "AL",
+      "cell": [
+       0
+      ],
+      "label": "int_x",
+      "est": 2.190782060784106e-43,
+      "std_all": 2.1907820607841063e-43
+     },
+     {
+      "matrix": "AL",
+      "cell": [
+       1
+      ],
+      "label": "int_m",
+      "est": 4.500180114284445e-43,
+      "std_all": 4.025083458613117e-43
+     },
+     {
+      "matrix": "AL",
+      "cell": [
+       2
+      ],
+      "label": "int_y",
+      "est": 2.7755575615628915e-18,
+      "std_all": 2.4825341532472726e-18
+     }
+    ],
+    "r2_observed": {},
+    "r2_latent": {
+     "m": 0.20000000000000007,
+     "y": 0.19999999999999962
+    }
+   }
+  ],
+  "implied": [
+   {
+    "group": "all",
+    "Sigma": [
+     [
+      0.9999999999999999,
+      0.49999999999999994,
+      0.2999999999999996
+     ],
+     [
+      0.49999999999999994,
+      1.2499999999999998,
+      0.5499999999999994
+     ],
+     [
+      0.2999999999999996,
+      0.5499999999999994,
+      1.2500000000000004
+     ]
+    ],
+    "mu": [
+     2.190782060784106e-43,
+     5.595571144676498e-43,
+     2.7755575615628915e-18
+    ]
+   }
+  ],
+  "sample": [
+   {
+    "group": "all",
+    "S_divisor_n": [
+     [
+      1.0,
+      0.5,
+      0.29999999999999966
+     ],
+     [
+      0.5,
+      1.25,
+      0.5499999999999995
+     ],
+     [
+      0.29999999999999966,
+      0.5499999999999995,
+      1.2500000000000004
+     ]
+    ],
+    "ybar": [
+     0.0,
+     0.0,
+     2.7755575615628915e-18
+    ]
+   }
+  ],
+  "defined": {
+   "indirect": {
+    "est": 0.19999999999999982,
+    "se_expected": 0.07158910531638177,
+    "se_observed": 0.07158910531638177
+   },
+   "total": {
+    "est": 0.29999999999999966,
+    "se_expected": 0.12041594578792301,
+    "se_observed": 0.12041594578792299
+   }
+  }
+ },
+ "ml_npar_lavaan_fixed_x": 7,
+ "ml_df": 0,
+ "sobel_se_indirect_expected": 0.07158910531638177,
+ "delta_se_indirect_expected": 0.07158910531638177,
+ "cov_a_b_expected": -1.540743955509789e-34,
+ "ols_se_n_minus_k": {
+  "a": 0.11322770341445958,
+  "c": 0.12741179785940637,
+  "b": 0.11396057645963795
+ },
+ "ml_se_by_hand_n_divisor": {
+  "a": 0.11180339887498948,
+  "c": 0.125,
+  "b": 0.11180339887498948
+ },
+ "saturated_caveat": "df = 0: chi-square 0 and perfect fit indices are a consequence of saturation and cannot demonstrate theoretical validity"
+}
