@@ -222,6 +222,32 @@ res (5 files, stress not re-run) 41; register 25; kit_fq170 24 — no failures.
   after: fx2 tests 35 passed (`evidence/fx2/green_rr2.log`). Suites re-run, no failures (`evidence/fx2/t_r3_*.log`): the 12
   targeted files with unchanged counts, integ 26, gui 56, res 41, register 25.
 
+## Acceptance P1 on the built portable: matplotlib excluded from the frozen build
+
+Branch fast-forwarded to the v170/freeze head 94b87fd2 first (no merge commit; the merge back is a fast-forward).
+- Cause: `packaging/statexplore.spec` excluded `matplotlib`, while `viz/sem_diagram.py draw` imports it lazily (the only
+  user), so the frozen program raised ModuleNotFoundError for every SEM diagram (GUI tab, publication export; kit
+  S170.A03 / E01 FAIL). Source runs and tests could not see it.
+- Fix: `matplotlib` removed from `excludes`; hidden imports `matplotlib.figure` and the agg / svg / pdf backends added
+  (mpl-data and its fonts come with PyInstaller's matplotlib hook). `excludes` keeps tkinter, pytest, statsmodels.
+- `--selftest --full` now renders one SEM diagram (of the self-test CFA) to SVG, PDF and PNG and checks the file
+  signatures ("SEM diagram (svg / pdf / png)").
+- Test `tests/test_v170_integ_fx2_spec.py`: every module imported anywhere under `src/statexplore` (module level and
+  lazy imports, by AST) must not be in the spec's `excludes`; the diagram backends must be hidden imports. Red on the
+  94b87fd2 spec (2 failed, `evidence/fx2/red_94b87fd2_spec.log`), green after (with test_ata_pilot, test_v150_kit,
+  test_v160_kit_frozen_collect: 34 passed).
+- THIRD-PARTY-NOTICES.md: rows added for matplotlib 3.11.2 (Matplotlib / PSF-based license), the fonts it bundles
+  (DejaVu, STIX, Last Resort HE, BaKoMa) and its runtime dependencies (Pillow, kiwisolver, contourpy, fontTools,
+  cycler, pyparsing, python-dateutil, packaging) with their licenses; the v1.7.0 lavaan row the release tool requires is
+  unchanged.
+- Throwaway frozen build (private build folder; `packaging/build.py` with `STATEXPLORE_BUILD_DIR` and
+  `PYTHONPATH=<worktree>\src`, as the freeze build script does): `StatExplore.exe --selftest --full` OK, including
+  "SEM diagram (svg / pdf / png)" (`evidence/fx2/frozen_selftest_full.txt`). Note: a first build without PYTHONPATH
+  collected the statexplore submodules of the venv's installed (older) package, so the ws_sem_* registries were missing;
+  the freeze build script sets PYTHONPATH, so it is not affected. Rebuilt with PYTHONPATH: `--selftest --full` OK
+  (0 BAD) and `StatExplore.exe --acceptance --fixtures <kit>\fixtures --out <temp>\fx2acc --only S170`:
+  **Overall PASS, 23 of 23** (A03 and E01 included; `evidence/fx2/Acceptance_Summary_*.md`).
+
 ## Open items / owner questions
 - OWN-FX2-01 (above): ratify the FIML row rule disclosure.
 - MLR + FIML mediation probe (`p2`): resolved as F-13 (re-review round).
