@@ -158,7 +158,8 @@ class Runtime170(unittest.TestCase):
         self.assertEqual((runtime.INVENTORY_PIN_160, runtime.ADDITIONS_PIN_160, runtime.INVENTORY_BOUND_160),
                          ('f1d7f1a15a2b53b3d33a3215bd13c611891c5eca46cefde8f2f38104956a313d',
                           '498ebfa746834794b8d63db3e7e194fc322fab4c958b5420ecaa83fbf4acc07b', True))
-        self.assertIs(runtime.INVENTORY_BOUND_170, False)                         # PROVISIONAL until the freeze binds it
+        # bound at the freeze: build_inventory.py on the real 1.7.0 portable reproduced this pin exactly
+        self.assertIs(runtime.INVENTORY_BOUND_170, True)
 
     def test_additions_extend_160_and_equal_the_v170_lock(self):
         b = runtime.ADDITIONS_170.read_bytes()
@@ -200,7 +201,7 @@ class Runtime170(unittest.TestCase):
     def test_kit_build_refused_while_provisional(self):
         src = (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8')
         self.assertIn('if not runtime.INVENTORY_BOUND_170:', src)
-        self.assertIn("INVENTORY_BOUND_170 = False", (ROOT / 'controller/runtime.py').read_text(encoding='utf-8'))
+        self.assertIn("INVENTORY_BOUND_170 = True", (ROOT / 'controller/runtime.py').read_text(encoding='utf-8'))   # bound at the freeze
 
 
 # ---- x21 scorer on synthetic evidence -------------------------------------------------------------------------------------

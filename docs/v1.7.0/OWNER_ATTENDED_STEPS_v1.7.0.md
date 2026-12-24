@@ -4,12 +4,13 @@
 value marked `@@BUILD` is filled from the frozen build and the owner bundle built from it (`tools/fq170/mk_owner_bundle_f170.py`),
 and this page then travels with the bundle. The owner runs these checks personally on the **final Windows portable**
 (integrated candidate item 4; OWN-170-08). Until they exist and are reviewed, every check below is **PENDING** (G4
-PENDING_OWNER; never DEFERRED, never PASS from the bundle alone). Nothing is rebuilt; no result of v1.6.3 (build
+PENDING_OWNER; never PASS from the bundle alone), except the offline round A, which the owner deferred (OWN-170-10,
+2026-12-24): it is recorded as **OWNER_DEFERRED**, never as passed, and its steps stay below for when the owner runs it. Nothing is rebuilt; no result of v1.6.3 (build
 `45b4b87`) or of an earlier bundle counts for v1.7.0, and the old SX163OB bundle is never used to test new bytes.
 
 | Owner check | Status |
 |---|---|
-| A. Offline G4 (A1 rehearsal + A2 candidate round) | PENDING |
+| A. Offline G4 (A1 rehearsal + A2 candidate round) | OWNER_DEFERRED (OWN-170-10, owner decision 2026-12-24; a deferral, not a pass) |
 | B. Matched timing (PERF170-REV-1; optional v1.6.3 block) | PENDING |
 | C. Real Excel §2.23 (C1 – C6) | PENDING |
 
@@ -54,6 +55,8 @@ before any stage starts.
    performance specs. Run `Preflight.cmd` again afterwards.
 
 ## A. Offline G4 — one UAC prompt per round, attended
+
+**Status: OWNER_DEFERRED (OWN-170-10).** Run it only when the owner decides to; until then nothing here counts as run.
 
 Temporary outbound-block rules scoped to exactly the portable's bundled executables, a **positive network control**
 before / during / after, the offline workload (including the CFA/SEM kit case S170: lavaan fits through the bundled R

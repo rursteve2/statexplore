@@ -25,7 +25,8 @@ R-REPLAY VERIFIED ONLY, deliberately not compared (no independent agreement): WL
 
 Runtime rule **CANDIDATE_INVENTORY_1.7.0** = historical lock + `Approved_R_Package_Additions_1.7.0.csv` (the 15 rows of 1.6.0
 + lavaan 0.7-4, pbivnorm 0.6.0, quadprog 1.5-8, semTools 0.5-10, OWN-170-05) + `Candidate_Runtime_Inventory_1.7.0.json`
-(163 packages, 8957 files), `runtime.RULE_CURRENT`. **PROVISIONAL** (`INVENTORY_BOUND_170 = False`): emulated from the v1.6.3
+(163 packages, 8957 files), `runtime.RULE_CURRENT`. **BOUND** (`INVENTORY_BOUND_170 = True`: the real v1.7.0 build
+reproduced the pin exactly at the freeze); it was PROVISIONAL (`INVENTORY_BOUND_170 = False`): emulated from the v1.6.3
 portable by `reference/runtime/emulate_170.py` (build.py's own merge and lock command); the integrator binds it to the real
 v1.7.0 build at the freeze (`build_inventory.py`); `launcher/build_kit.py` refuses until then. `worker.R`,
 `r/packages.lock.json` and `r/packages_v160_additions.lock.json` are byte-identical to v1.6.3.

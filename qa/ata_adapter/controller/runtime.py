@@ -97,7 +97,8 @@ portable bundles 163 packages. The new rule = historical lock + Approved_R_Packa
 unchanged + the 4 v1.7.0 rows) + its own inventory Candidate_Runtime_Inventory_1.7.0.json, under the names *_170;
 RULE_CURRENT names it. Every older rule, file and pin (1.6.0 included) is unchanged, so 0.11.x archives replay with --legacy
 under CANDIDATE_INVENTORY_1.6.0.
-    PROVISIONAL BINDING (INVENTORY_BOUND_170 = False): the committed inventory is built from an EMULATED v1.7.0 runtime
+    BOUND (2026-12-24, freeze): build_inventory.py on the real v1.7.0 build reproduced INVENTORY_PIN_170 exactly.
+    Was PROVISIONAL BINDING (INVENTORY_BOUND_170 = False): the committed inventory is built from an EMULATED v1.7.0 runtime
     (reference/runtime/emulate_170.py): the R/ and rlib/ of the v1.6.3 portable (verified = the bound 1.6.0 inventory) +
     the r/library_v170 packages copied by packaging/build.py's own merge_extra_library + rlib/packages.lock.json
     regenerated with build.py's R command and library order. INVENTORY_PIN_170 is that file's SHA-256.
@@ -144,8 +145,8 @@ ADDITIONS_PIN_160 = '498ebfa746834794b8d63db3e7e194fc322fab4c958b5420ecaa83fbf4a
 INVENTORY_PIN_160 = 'f1d7f1a15a2b53b3d33a3215bd13c611891c5eca46cefde8f2f38104956a313d'  # 1.6.0 BOUND: the real 1.6.0 build reproduces the emulated inventory exactly (8882 files, 159 packages)
 INVENTORY_BOUND_160 = True                                                               # INTEGRATOR: True once bound to the real build
 ADDITIONS_PIN_170 = '6564f5a652ddf2f22215284cd51f551a450d8622169291972750077494a463ba'  # 1.7.0 additions (19 rows)
-INVENTORY_PIN_170 = 'cfffa71779f8850b52ff76ce8d6b86a69a4c11596139d36492c3f3913227f126'  # 1.7.0 PROVISIONAL: emulated v1.7.0 runtime (reference/runtime/emulate_170.py)
-INVENTORY_BOUND_170 = False                                                              # INTEGRATOR: True once bound to the real build (freeze)
+INVENTORY_PIN_170 = 'cfffa71779f8850b52ff76ce8d6b86a69a4c11596139d36492c3f3913227f126'  # 1.7.0 BOUND: the real 1.7.0 build reproduces the emulated inventory exactly (8957 files, 163 packages)
+INVENTORY_BOUND_170 = True                                                               # INTEGRATOR: True once bound to the real build (freeze)
 RULE_ACCEPTED = 'ACCEPTED_ALPHA2_PORTABLE'
 RULE_CANDIDATE = 'CANDIDATE_INVENTORY_' + CANDIDATE
 RULE_CANDIDATE_A6 = 'CANDIDATE_INVENTORY_' + CANDIDATE_A6

@@ -42,7 +42,9 @@ def test_REL161_readme_private_candidate_section():
     assert readme.index("**New in 1.6.1**") < readme.index("**New in 1.6.0.**") < readme.index("**New in 1.5.1.**")
     assert "releases/tag/v1.6.0" in readme
     # private candidate (nothing published) until the owner authorizes; afterwards the README names the v1.6.1 release
-    if "**New in 1.6.2** (private candidate" in readme:   # v1.6.2 successor: the private candidate is 1.6.2, 1.6.1 published
+    if "**New in 1.7.0** (private candidate" in readme:   # v1.7.0 successor: the private candidate is 1.7.0, 1.6.1 published
+        assert "releases/tag/v1.6.1" in readme and "**Download (1.7.0):** not available yet" in readme
+    elif "**New in 1.6.2** (private candidate" in readme:   # v1.6.2 successor: the private candidate is 1.6.2, 1.6.1 published
         assert "releases/tag/v1.6.1" in readme and "**Download (1.6.2):** not available yet" in readme
     else:
         assert ("private candidate" in readme) != ("releases/tag/v1.6.1" in readme)

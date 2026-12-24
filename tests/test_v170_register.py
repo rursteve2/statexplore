@@ -83,9 +83,15 @@ def test_V170REG_no_inherited_runtime_pass_and_no_fresh_rows_yet():
         assert r["Status"] == g.INHERITED_STATUS
         for c in ("Exact inputs", "Expected", "Actual", "Build", "Evidence", "Reviewer"):
             assert r[c] == "", (r["Register row"], c)
-    for r in fresh:                                           # nothing has run on new bytes yet
-        assert r["Origin"] == g.FRESH_ORIGIN and r["Status"] in ("PENDING", "NOT_RUN", "OWNER_DEFERRED"), r["Register row"]
-        assert r["Actual"] == "" and r["Build"].startswith("PENDING_FREEZE"), r["Register row"]
+    # freeze successor preset in the build commit (lesson FREEZE162-06): before the freeze nothing has run on new bytes;
+    # once make_register.FROZEN names the frozen build, a fresh row may carry a result of exactly that build
+    for r in fresh:
+        assert r["Origin"] == g.FRESH_ORIGIN, r["Register row"]
+        if r["Status"] in ("PENDING", "NOT_RUN", "OWNER_DEFERRED"):
+            assert r["Actual"] == "", r["Register row"]
+            assert r["Build"].startswith("PENDING_FREEZE") or (g.FROZEN and r["Build"].startswith(g.FROZEN)), r["Register row"]
+        else:
+            assert g.FROZEN and r["Build"].startswith(g.FROZEN) and r["Actual"] and r["Evidence"], r["Register row"]
     assert g.check_register((D / "register_v1.7.0.csv").read_bytes()) == []
 
 

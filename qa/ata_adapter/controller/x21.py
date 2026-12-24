@@ -48,7 +48,7 @@ FILES = {'contract_x21_sha256': CONTRACT, 'x21_case_map_sha256': CASE_MAP, 'x21_
 REFERENCES = {
     'b01_d01_population.json': 'f51bd02bb0e122f48d3e945ce2e89247b229004d351fb4c549d356cfc7490202',
     'b02_continuous.json': '78f20de8ba9ab4249d3542dcbf2029d14de3ca60f1795210ea59e99ad0f91d77',
-    'b04_ordinal.json': '6ba1792c9dd26ddd3ec5521dfe7c490cd4174ce34c3c1be5f7b470bc05abe4a0',
+    'b04_ordinal.json': '81316a50df2a34598dfd56c6ce92f1ef546fde06983c3d5a065c6f0c27490841',
     'c06_latent_mediation.json': '3268eb44ec85d33a0f31372b17196ce773cdfa1a0a1644eabd64ebd2d5dba6bc',
 }
 KINDS = ('value', 'fitted', 'refusal')

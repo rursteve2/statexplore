@@ -84,8 +84,12 @@ def test_REC170_defects():
             assert r["fix_commit"] not in ("", "-") and r["test_ids"] != "-", r["id"]
         for node in r["test_ids"].split("; "):
             assert g.node_problem(node) is None, (r["id"], node)
-    for k in ("FREEZE163-02", "FREEZE163-03", "R164-04", "REC7-01"):
-        assert new[k]["status"] == "OPEN", k
+    for k in ("FREEZE163-02", "FREEZE163-03", "R164-04"):      # freeze preset: CORRECTED only from the frozen Q1
+        if g.FROZEN is None or new[k]["status"] == "OPEN":
+            assert new[k]["status"] == "OPEN", k
+        else:
+            assert new[k]["status"] == "CORRECTED" and g.FROZEN in new[k]["fix_commit"] and "Q1" in new[k]["evidence"], k
+    assert new["REC7-01"]["status"] == "CORRECTED" and "a6b69294" in new["REC7-01"]["fix_commit"]   # freeze: fixed by integ
     carried = [r for r in rows if r["register"] != "v1.7.0" and r["id"] in ("FREEZE163-02", "FREEZE163-03")]
     assert len(carried) == 2 and all("SUPERSEDED_BY_V170_ROW" in r["v170_note"] for r in carried)
     assert new["R164-11"]["status"] == "OWNER_DECISION" and new["R170G-7-LABELS"]["status"] == "DISCLOSED"
@@ -182,7 +186,9 @@ def test_REC170_documents():
     readme = (D / "README_v1.7.0_draft.md").read_text(encoding="utf-8")
     assert "**New in 1.7.0**" in readme and "**Current version: 1.7.0**" in readme
     assert "**Download (1.7.0):** not available yet" in readme
-    assert "**Current version: 1.6.3**" in (ROOT / "README.md").read_text(encoding="utf-8")   # the freeze applies it
+    live = (ROOT / "README.md").read_text(encoding="utf-8")       # freeze successor: the freeze applied the draft
+    assert "**Current version: 1.7.0**" in live and "**Download (1.7.0):** not available yet" in live
+    assert "**New in 1.7.0**" in live and live.index("**New in 1.7.0**") < live.index("**New in 1.6.3**")
 
 
 def test_REC170_new_public_records_have_no_host_paths():

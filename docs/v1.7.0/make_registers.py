@@ -37,12 +37,14 @@ VERSION = "1.7.0"
 PENDING = "PENDING"
 DATE = "2026-12-24"
 STATUSES = {"CORRECTED", "OPEN", "DISCLOSED", "OWNER_DECISION"}
+FROZEN = None      # build commit of the frozen v1.7.0 candidate (set by the freeze records commit after the build)
 REC7 = "workstream rec7 commit on v170/rec (docs/v1.7.0/WS_REC7_NOTES.md)"
 RV164 = "review164/REVIEW_v164.md (private review folder)"
 RV = "review170/{}/REVIEW_{}.md (private review folder)"
 
 # ---- test node shorthands -------------------------------------------------------------------------------------------
 T = {k: f"tests/test_{v}.py::" for k, v in {
+    "ia": "v170_integ_admissibility", "ie": "v170_integ_engine", "ig": "v170_integ_gui", "ip": "v170_integ_paths",
     "a163": "v164_aud163", "run": "v164_runner", "reg": "v170_register", "cfo": "v170_cfa_oracle",
     "cfr": "v170_cfa_routes", "inf": "v170_sem_infra", "gm": "v170_gui_model", "gf": "v170_gui_fit",
     "g1": "v170_gui_review1", "inv": "v170_meas_invariance", "qual": "v170_meas_quality", "orc": "v170_oracle",
@@ -157,12 +159,15 @@ GROUP = {   # group -> (reviewed commit, fix round commit, notes file)
     "E": ("v170/res 6dac57e3", "0b40e276", "docs/v1.7.0/WS_RES_NOTES.md (Review round 1)"),
     "G": ("v170/gui 51035ee7", "661d3445", "docs/v1.7.0/WS_GUI_NOTES.md (Review round 1)"),
 }
-INTEG = "OPEN (assigned to the integration workstream; not fixed on dev/v170 487ccad6)"
+# (rows assigned to the integration workstream were OPEN until v170/integ; dispositions updated at the freeze)
 R170 = [   # group, id suffix, severity, area, summary, status, fix ('' = the group's fix round), tests, decision
     ("B", "P1-1", "P1", "admissibility verdict", "a NOT INTERPRETABLE solution was still presented as interpretable in "
      "the narrative, explanation, exports, diagram and GUI header; group B added admissibility.interpretable / reasons to "
-     "the contract (SEM_API.md section 10); carrying it to every surface belongs to integration", "OPEN",
-     "58fe12db (contract fields only)", n("cfo", "test_B06_underidentified_flagged_before_interpretation"), "none"),
+     "the contract (SEM_API.md section 10); carried to every surface by integration (narrative, explanations, tables, "
+     "exports, diagram, R views, GUI header)", "CORRECTED",
+     "58fe12db (contract fields); 23794ba5 (v170/integ, every surface)",
+     n("cfo", "test_B06_underidentified_flagged_before_interpretation") + n("ia", "test_INTEG_B06_*")
+     + n("ig", "test_INTEG_B06_not_interpretable_header_on_the_page"), "none"),
     ("B", "P2-1", "P2", "inherited test", "a successor edit swallowed three inherited assertions behind a comment "
      "(test_v170_sem_infra.py); restored (chisq > 0, 0 <= cfi <= 1, rmsea >= 0)", "CORRECTED", "",
      n("inf", "test_ENG_ml_cfa_end_to_end"), "none"),
@@ -172,8 +177,12 @@ R170 = [   # group, id suffix, severity, area, summary, status, fix ('' = the gr
                                    "test_B04_lavaan_nacov_equals_outer_variant")
      + n("orc", "test_b04_lavaan_convention_variant_self_consistent"), "INT-170-04"),
     ("B", "P2-3", "P2", "GUI surfaces", "A01 EFA copy, B07 nested tests and modification indices are reachable only "
-     "through the API (no GUI surface)", "OPEN", "-",
-     n("cfr", "test_A01_efa_copy_is_explicit_recorded_and_warns_on_same_cases", "test_MI_exploratory_only_and_apply_requires_confirmation"),
+     "through the API (no GUI surface); integration added the GUI surfaces (Factor Analysis 'Copy to CFA / SEM', "
+     "ModificationBox with explicit confirmation, NestedBox in the Compare tab)", "CORRECTED", "83e9b23e (v170/integ)",
+     n("cfr", "test_A01_efa_copy_is_explicit_recorded_and_warns_on_same_cases", "test_MI_exploratory_only_and_apply_requires_confirmation")
+     + n("ig", "test_INTEG_A01_efa_copy_from_the_factor_page_through_the_controller",
+         "test_INTEG_B_modification_needs_confirmation_and_creates_a_version_then_nested_test",
+         "test_INTEG_B07_nested_needs_two_current_fits"),
      "none"),
     ("B", "P3-1", "P3", "non-convergence", "non-convergence lost B's own explanation (test passed on lavaan's wording) and "
      "a not-interpretable fit got a 'descriptive' judgment; B's convergence text kept, judgment None + 'Not interpretable'",
@@ -199,23 +208,37 @@ R170 = [   # group, id suffix, severity, area, summary, status, fix ('' = the gr
      "CORRECTED", "20b42727", n("cfo", "test_B02_mlr_robust_se_and_standard_fit", "test_B02_mlr_scaled_test_vs_corrected_oracle_variant"),
      "INT-170-01"),
     ("C", "P3-1", "P3", "bootstrap seed", "a seed outside the R integer range (2^31, 2^40) passes validation; the fit runs "
-     "and the bootstrap block fails after R ran (shown, not silent); must be refused before R", INTEG, "-",
-     n("pb", "test_C07_unsupported_routes_are_refused_before_r"), "none"),
+     "and the bootstrap block fails after R ran (shown, not silent); now refused before R (sem.options.unsupported)",
+     "CORRECTED", "8011466d (v170/integ)", n("pb", "test_C07_unsupported_routes_are_refused_before_r")
+     + n("ie", "test_INTEG_seed_outside_r_integer_range_refused_before_r", "test_INTEG_largest_r_integer_seed_is_accepted"),
+     "none"),
     ("C", "P3-2", "P3", "disturbance_on_path", "sem.paths.disturbance_on_path refuses identified non-bow models "
      "(m ~ x; y ~ m; x ~~ y) with the wrong reason 'in general not identified'; conservative refusal acceptable, wording "
-     "to be corrected", INTEG, "-", n("pm", "test_PATH_recursive_models_with_covariances_are_accepted"), "none"),
+     "corrected (refusal kept, reason no longer claims non-identification)", "CORRECTED", "8011466d (v170/integ)",
+     n("pm", "test_PATH_recursive_models_with_covariances_are_accepted")
+     + n("ie", "test_INTEG_descendant_covariance_wording_does_not_claim_non_identification"), "none"),
     ("C", "P4-1", "P4", "interaction refusal ids", "lowercase xwith, A^2, I(A*B), int := A*B are refused before R under "
-     "generic ids instead of the latent-interaction explanation (nothing fitted, source kept)", INTEG, "-",
-     n("pm", "test_C08_syntax_interaction_keeps_previous_model_and_text"), "none"),
+     "generic ids instead of the latent-interaction explanation (nothing fitted, source kept); now the latent-interaction "
+     "id (observed powers: sem.model.observed_interaction)", "CORRECTED", "8011466d (v170/integ)",
+     n("pm", "test_C08_syntax_interaction_keeps_previous_model_and_text")
+     + n("ie", "test_INTEG_C08_interaction_forms_get_the_latent_interaction_id_in_syntax",
+         "test_INTEG_C08_stored_interaction_names_get_the_latent_interaction_id",
+         "test_INTEG_C08_observed_power_is_an_observed_product_not_a_latent_one"), "none"),
     ("C", "P4-2", "P4", "test strength", "test_C08_latent_mediation_and_group_comparison_remain_available checks the "
-     "interaction refusal with pytest.raises only, not the id sem.model.latent_interaction", INTEG, "-",
+     "interaction refusal with pytest.raises only, not the id sem.model.latent_interaction; now asserts the id",
+     "CORRECTED", "8011466d (v170/integ)",
      n("pm", "test_C08_latent_mediation_and_group_comparison_remain_available"), "none"),
     ("C", "P4-3", "P4", "test coverage", "no committed test for covariate-adjusted mediation, cov(a1, a2) in the delta SE "
      "of ind_total, std_all of defined effects, unit-variance invariance of std_all, RNG restore after bootstrap "
-     "(reviewer probes pass)", INTEG, "-", n("pb", "test_C07_seed_replay_is_identical_and_counts_recorded"), "none"),
+     "(reviewer probes pass); committed tests added", "CORRECTED", "8011466d (v170/integ); 412e3a6b",
+     n("pb", "test_C07_seed_replay_is_identical_and_counts_recorded")
+     + n("ip", "test_INTEG_C05_covariate_adjusted_parallel_mediation_and_std_all_vs_numpy",
+         "test_INTEG_C07_bootstrap_restores_the_callers_rng_state_in_fresh_r"), "none"),
     ("C", "P4-4", "P4", "mediation parsing", "_effects_parse skips a defined value lavaan does not return; a later "
-     "definition referring to it would raise KeyError (theoretical: lavaan returns every := row)", INTEG, "-",
-     n("pm", "test_MED_expression_evaluation_and_kinds"), "none"),
+     "definition referring to it would raise KeyError (theoretical: lavaan returns every := row); now a row error "
+     "(unverified), never a KeyError", "CORRECTED", "8011466d (v170/integ)",
+     n("pm", "test_MED_expression_evaluation_and_kinds")
+     + n("ie", "test_INTEG_effects_parse_missing_component_is_unverified_not_a_crash"), "none"),
     ("D", "P1-1", "P1", "latent means", "with the structural family and equal intercepts, the intercept of an endogenous "
      "factor was reported as a latent mean difference; latent means now only for exogenous factors, endogenous ones "
      "listed as regression intercepts, all-endogenous refused", "CORRECTED", "",
@@ -245,8 +268,10 @@ R170 = [   # group, id suffix, severity, area, summary, status, fix ('' = the gr
      n("qual", "test_QUAL_mixed_item_direction_blocks_unit_weight_omega"), "none"),
     ("D", "P4-3", "P4", "plain multigroup latent means", "plain multigroup fits showed latent means without the gate; "
      "labelled as a parameter listing, not a comparison. GUI part (never present those rows as mean comparisons) "
-     "belongs to integration", "CORRECTED", "4cc19896 (analysis side; GUI presentation: integration)",
-     n("inv", "test_D02_multigroup_overview_and_per_group_tables"), "none"),
+     "belongs to integration (done: the GUI labels the listing, not a mean comparison)", "CORRECTED",
+     "4cc19896 (analysis side); 83e9b23e (v170/integ, GUI presentation)",
+     n("inv", "test_D02_multigroup_overview_and_per_group_tables")
+     + n("ig", "test_INTEG_D_invariance_runner_partial_release_and_multigroup_listing"), "none"),
     ("E", "P1-1", "P1", "publication export", "the export leaked the host temp path and shipped a 'complete' script with "
      "no data check; portable relative script with a data SHA-256 check, NOT_AVAILABLE reason otherwise", "CORRECTED", "",
      n("rv1", "test_RV1_P1_publication_bundle_has_no_host_paths_and_replays_only_on_its_data",
@@ -262,12 +287,16 @@ R170 = [   # group, id suffix, severity, area, summary, status, fix ('' = the gr
      n("rv1", "test_RV1_P2_robust_fit_sentence_names_every_variant"), "none"),
     ("E", "P3-1", "P3", "stale labels", "stale labelling depended on the caller; labels now inside views, explanation, "
      "narrative and diagram. The GUI must pass the project (render_result / narrative / explanation / result_views): "
-     "integration", "CORRECTED", "0b40e276 (APIs; GUI wiring: integration)",
-     n("rv1", "test_RV1_P3_stale_labels_inside_views_explanation_narrative_and_diagram"), "none"),
+     "integration (done)", "CORRECTED", "0b40e276 (APIs); 83e9b23e (v170/integ, GUI wiring)",
+     n("rv1", "test_RV1_P3_stale_labels_inside_views_explanation_narrative_and_diagram")
+     + n("ig", "test_INTEG_E01_result_views_levels_rviews_diagram_and_publication"), "none"),
     ("E", "P3-2", "P3", "raw recorded script", "the inherited in-app 'complete' view could replay on other session data; "
      "every SEM view and export is now guarded, but the raw recorded result.script still reads the shared session "
-     "data.csv unchecked (infra / engine: embed the data check)", INTEG, "0b40e276 (views and exports guarded)",
-     n("rv1", "test_RV1_P1_in_app_exact_view_stops_on_other_session_data"), "none"),
+     "data.csv unchecked (infra / engine: embed the data check); the recorded script now stops unless the analysed "
+     "CSV's SHA-256 matches", "CORRECTED", "0b40e276 (views and exports guarded); 8011466d (v170/integ) (recorded script)",
+     n("rv1", "test_RV1_P1_in_app_exact_view_stops_on_other_session_data")
+     + n("ie", "test_INTEG_recorded_script_checks_its_input_and_replays_bit_identically",
+         "test_INTEG_portable_copies_replace_the_embedded_check"), "none"),
     ("E", "P3-3", "P3", "synthetic labelling", "the worked-example export was not labelled synthetic everywhere "
      "(diagrams, results table, manifest)", "CORRECTED", "",
      n("rv1", "test_RV1_P3_worked_example_outputs_are_labelled_synthetic"), "OQ170-02"),
@@ -310,7 +339,10 @@ R170 = [   # group, id suffix, severity, area, summary, status, fix ('' = the gr
        "test_R1_G6_fit_whose_data_changed_while_running_is_never_bound"), "none"),
     ("G", "6-ENG", "P3", "engine data read", "engine.fit reads the dataset object on the R thread, so a data edit during a "
      "fit can race with that read; the GUI no longer binds such a fit (R170G-6), the engine itself is unchanged",
-     INTEG, "-", n("g1", "test_R1_G6_fit_whose_data_changed_while_running_is_never_bound"), "none"),
+     "CORRECTED", "8011466d (v170/integ) (engine.snapshot taken on the GUI thread)",
+     n("g1", "test_R1_G6_fit_whose_data_changed_while_running_is_never_bound")
+     + n("ie", "test_INTEG_snapshot_has_request_identity_and_ignores_later_edits",
+         "test_INTEG_controller_dispatches_the_snapshot_not_the_live_dataset"), "none"),
     ("G", "7", "P3", "diagram keyboard", "diagram nodes were not keyboard-usable (focus, selection, delete) and the view "
      "did not re-fit on resize", "CORRECTED", "", n("g1", "test_R1_G7_diagram_keyboard_route"), "none"),
     ("G", "7-LABELS", "P3", "large-model labels", "labels are illegible at 'fit view' for large models (6 factors x 6 "
@@ -321,7 +353,8 @@ R170 = [   # group, id suffix, severity, area, summary, status, fix ('' = the gr
     ("G", "9", "P4", "reports list", "the Reports page did not mark stale SEM results (GUI notes G-10)", "CORRECTED", "",
      n("g1", "test_R1_G10_reports_page_marks_sem_results_and_copy_meta_is_own"), "none"),
     ("G", "9-PVAL", "P4", "p-value display", "p-values below 1e-16 display as '0' in the compact table (exact value in "
-     "the tooltip; inherited formatter); to display '<1e-16'", INTEG, "-", ["-"], "none"),
+     "the tooltip; inherited formatter); now displayed as '<1e-16'", "CORRECTED", "8011466d (v170/integ)",
+     n("ie", "test_INTEG_p_values_below_1e16_are_never_shown_as_zero"), "none"),
     ("G", "10", "P4", "compare copy", "a compare copy shared the SemModel meta dict of the original; meta deep-copied",
      "CORRECTED", "", n("g1", "test_R1_G10_reports_page_marks_sem_results_and_copy_meta_is_own"), "none"),
 ]
@@ -341,11 +374,14 @@ defect("REC7-01", "RECORDS_FINDING", "P3 (historical record tests; no product im
        "order-dependent; nothing else differs). SEM_API.md states the historical register must not grow. Fix options for "
        "integration: register edu.sem outside the v1.6.0 hook (as SEM refusals are), or a reviewed successor rule in "
        "the four historical tests that removes exactly the ids the v1.7.0 register declares NEW (V170_NEW_IDS)",
-       "docs/v1.7.0/WS_REC7_NOTES.md", "none", "OPEN", "workstream rec7 investigation (kit notes item 3a)", "-",
+       "docs/v1.7.0/WS_REC7_NOTES.md; docs/v1.7.0/WS_INTEG_NOTES.md (section 5, REC7-01)", "none", "CORRECTED",
+       "workstream rec7 investigation (kit notes item 3a); fixed by integration (option a: edu.sem through the "
+       "v1.7.0-scoped hook V170_EDU_CODE_ROUTES, v1.6.x registers unchanged)", "a6b69294 (v170/integ)",
        ["tests/test_v160_ifix_round3.py::test_V160_capability_register_is_generated_and_has_every_live_id",
         "tests/test_v161_records.py::test_REL161_capability_register_is_generated_from_the_live_code",
         "tests/test_v162_records.py::test_REL162_capability_register_is_generated_from_the_live_code",
-        "tests/test_v163_records.py::test_REL163_capability_register_is_generated_from_the_live_code"])
+        "tests/test_v163_records.py::test_REL163_capability_register_is_generated_from_the_live_code",
+        "tests/test_v170_register_records.py::test_REC170_capability_register_refuses_unreviewed_historical_growth"])
 defect("REC7-02", "RECORDS_FINDING", "P4 (test harness; no product impact)", "KIT163 red control after AUD163-001",
        "test_KIT163_red_relative_and_partial_text_parsed replaced _FIXED_DATETIME by re.compile('.*'); AUD163-001 reads "
        "the named group 'offset', so the red run crashed every X163 date / reshape step (6 failing checks instead of the "

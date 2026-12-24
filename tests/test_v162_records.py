@@ -41,7 +41,7 @@ def test_REL162_version_and_stable_label():
 def test_REL162_readme_private_candidate_section():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     # successor rule: a later 1.6.x may be the current version once published
-    assert re.search(r"\*\*Current version: 1\.6\.[2-9]\*\*", readme) and "**New in 1.6.2**" in readme
+    assert re.search(r"\*\*Current version: (?:1\.6\.[2-9]|1\.7\.0)\*\*", readme) and "**New in 1.6.2**" in readme   # v1.7.0 successor
     assert readme.index("**New in 1.6.2**") < readme.index("**New in 1.6.1**") < readme.index("**New in 1.6.0.**")
     # private candidate until the owner authorizes: v1.6.1 stays the latest published download, no v1.6.2 tag
     private = "**New in 1.6.2** (private candidate" in readme

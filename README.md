@@ -9,6 +9,40 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
+**New in 1.7.0** (private candidate, December 2026; not published yet; owner-run Excel and timing checks pending, the
+offline check deferred by the owner). Confirmatory factor analysis and structural equation modelling on a new
+**CFA / SEM** page, plus internal date / time corrections. The application reports version **1.7.0** (window title
+`StatExplore 1.7.0`). Until it is released, download the current release
+[v1.6.3](https://github.com/rursteve2/statexplore/releases/tag/v1.6.3).
+
+- **One model in three views:** a guided builder, an editable path diagram and validated model syntax (a documented
+  allowlist; free-form R is never run) always show the same model. A refused edit keeps the previous model and says
+  why; undo / redo and compare copies; any model or data change marks results as previous, and a previous result is
+  never exported as current.
+- **CFA:** one-factor, correlated-factor and second-order models; cross-loadings, residual covariances, fixed / free /
+  equal parameters; ML and MLR with complete cases or full-information ML; WLSMV for ordered items (thresholds,
+  delta / theta); admissibility checks before interpretation; fit indices with the standard / scaled / robust variant
+  named; nested-model tests with the correct robust corrections; modification indices only as exploratory prompts.
+- **Paths and latent SEM:** recursive models with observed and latent variables, mediation (parallel, serial; named
+  indirect, direct and total effects, delta-method SE, optional seeded percentile bootstrap); no causal wording.
+  Latent interactions (moderation) are not supported yet and are refused with an explanation.
+- **Measurement quality and groups:** omega, AVE and HTMT with their definitions (no automated validity verdicts);
+  multigroup models, measurement invariance for continuous and ordered items with auditable partial invariance, a
+  latent-means gate and separate structural equality tests.
+- **Results:** publication diagrams (SVG / PDF / PNG), a compact table and narrative, three explanation levels, the
+  five R views (including an exact replay script and educational code), a publication export, and a synthetic worked
+  example (invented nursing-attitude items, not a validated measure). Projects save and reopen the SEM state.
+- **Corrections:** UTC offsets with invalid minute or hour fields (e.g. `+01:60`) are refused instead of silently
+  shifted (AUD163-001); two fall-back clock times of one night stay two distinct instants (AUD163-002).
+- **Engine:** bundled offline R packages lavaan 0.7-4 and semTools 0.5-10 (with pbivnorm and quadprog); every result
+  records its options, seed, warnings and engine versions.
+- **Known limitations:** no BCa bootstrap and no bootstrap for multigroup or ordered models; standardized indirect /
+  total effects without SE; diagram positions are kept for the session only; labels of large diagrams need zoom; some
+  routes are verified by exact R replay only (e.g. FIML multigroup invariance). Details:
+  [release notes](docs/v1.7.0/RELEASE_NOTES_v1.7.0.md).
+- **Testing:** acceptance kit `SX-ACC-1.7.0-1` (532 checks = the 509 of 1.6.3 + case S170), testing adapter 0.12.0,
+  qualification runner F170.
+
 **New in 1.6.3** (published December 2026; owner-run Excel, offline and timing checks still pending). A corrective
 release of 1.6.2 after an independent post-release audit; no new features. The application reports version **1.6.3**
 (window title `StatExplore 1.6.3`). Download it from the
@@ -149,21 +183,18 @@ application reports version **1.5.1** (window title `StatExplore 1.5.1`). Downlo
   decisions and the qualification); registers, workstream notes, superseded-test and historical test-binding records
   in `docs/v1.5.1/`. Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
 
-**Current version: 1.6.3** (December 2026), for Windows
-x64, distributed as a portable ZIP (no installer). 1.6.3 corrects 1.6.2 as listed under **New in 1.6.3** above
-([release notes](docs/v1.6.3/RELEASE_NOTES_v1.6.3.md)); the 1.6.2 corrections
-([release notes](docs/v1.6.2/RELEASE_NOTES_v1.6.2.md)), the 1.6.1 corrections
-([release notes](docs/v1.6.1/RELEASE_NOTES_v1.6.1.md)), the 1.6.0 features
-([release notes](docs/v1.6.0/RELEASE_NOTES_v1.6.0.md)), the 1.5.1 corrections and the 1.5.0 features below are
-included.
+**Current version: 1.7.0** (December 2026; private candidate until released), for Windows x64, distributed as a
+portable ZIP (no installer). 1.7.0 adds CFA / SEM to 1.6.3 as listed under **New in 1.7.0** above
+([release notes](docs/v1.7.0/RELEASE_NOTES_v1.7.0.md)); the 1.6.3 corrections
+([release notes](docs/v1.6.3/RELEASE_NOTES_v1.6.3.md)) and every earlier release below are included.
 
 - [Release notes of 1.5.0](docs/v1.5.0/RELEASE_NOTES_v1.5.0.md): new features, compatibility, known limitations and
   refusals, decisions and the qualification.
 - [Registers, workstream notes and the manual acceptance plan](docs/v1.5.0/)
   ([manual_acceptance_v1.5.0.md](docs/v1.5.0/manual_acceptance_v1.5.0.md)).
 
-The program reports version **1.6.3** (window title `StatExplore 1.6.3`); its build metadata carries no candidate label
-(`_build.json`: `"candidate": null`). Like 1.5 and 1.6.0 to 1.6.2, 1.6.3 is distributed **portable-only**; the installer is
+The program reports version **1.7.0** (window title `StatExplore 1.7.0`); its build metadata carries no candidate label
+(`_build.json`: `"candidate": null`). Like 1.5 and 1.6.0 to 1.6.3, 1.7.0 is distributed **portable-only**; the installer is
 not published.
 Display scaling, accessibility, installer, upgrade, rollback / uninstall and clean-machine qualification are deferred
 to v1.8 (owner-approved).
@@ -287,6 +318,14 @@ features.
   registry metadata is corrected.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
   deterministically inside the program, and testing adapter 0.9.0.
+
+**Download (1.7.0):** not available yet (private candidate). After a release: the
+[release v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0): `StatExplore-1.7.0-portable.zip`
+(unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source `statexplore-1.7.0-source.zip`, the
+acceptance kit `StatExplore-1.7.0-Acceptance-Kit.zip`, the ATA pilot kit `StatExplore-1.7.0-ATA-Pilot-Kit.zip`, the
+qualification runner `StatExplore-1.7.0-Qualification-Runner.zip`, the evidence bundle `StatExplore-1.7.0-Evidence.zip`
+and the public Permanent Fixtures archives
+`StatExplore_Permanent_Fixtures_v0.19.0.public-1.zip` / `StatExplore_Permanent_Fixtures_v0.19.1.public-1.zip`.
 
 **Download (1.6.3):** the [release v1.6.3](https://github.com/rursteve2/statexplore/releases/tag/v1.6.3):
 `StatExplore-1.6.3-portable.zip` (unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source

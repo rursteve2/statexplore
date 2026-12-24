@@ -102,7 +102,7 @@ EVIDENCE_V163_MANIFEST = 'tests/fixtures/v163/PF130_candidate/bound_v1.6.3-45b4b
 # ---------------------------------------------------------------------------------------------- source-suite stages
 WS164 = ('aud163', 'runner')                       # internal v1.6.4 corrections (v164/fix, v164/run)
 WS170 = ('cfa', 'gui', 'integ', 'kit', 'meas', 'oracle', 'path', 'register', 'res', 'sem')
-PENDING_WS170 = ('integ',)                         # written in parallel: may be empty until merged; () before the build commit
+PENDING_WS170 = ()                                # written in parallel: may be empty until merged; () before the build commit
 V164_STAGES = [f'v164_{w}' for w in WS164] + ['v164_other']
 V170_STAGES = [f'v170_{w}' for w in WS170] + ['v170_other']
 SOURCE_STAGES = list(F163.SOURCE_STAGES) + V164_STAGES + V170_STAGES
@@ -245,7 +245,7 @@ ATA_REFERENCE = {**F163.ATA_REFERENCE, 'adapter': '0.12.0', 'contract': 'ATA-CON
                  'inherited_configured_inventory': V163_REFERENCE['ata']['configured_testcases'],
                  # F170: the configured suite must also run the successor adapter's own tests (471 + 21 = 492)
                  'configured_inventory_min': V163_REFERENCE['ata']['configured_testcases'] + ATA_V0120_TESTCASES,
-                 'controller_source_digest': '01de5ee887bfc74e0c87ae7bc7f3b6b850bb36c8d296bb17838dc665a10f806e',
+                 'controller_source_digest': 'db08516e98c53e2fced7832618720819aebb872a2a33755df3b564df143bbf4d',   # freeze: INVENTORY_BOUND_170 = True and x21 b04 reference refreshed (was 01de5ee8…)
                  'legacy_adapter': {'adapter': '0.11.3', 'controller_digest_prefix': '09fc05e2', 'runtime_rule': 'CANDIDATE_INVENTORY_1.6.0'}}
 
 # --------------------------------------------------------------------------------------------- PF

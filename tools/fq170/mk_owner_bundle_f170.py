@@ -276,9 +276,11 @@ def build(spec_path: Path, out: Path) -> Path:
                    'windows_path_max': 259, 'perf_python_version': PERF_PYTHON_VERSION,
                    'disk_free_gb_min': round(3 * sum(p.stat().st_size for _r, p, _x in plan) / 2 ** 30 + 5, 1)},
         'excel_checklist': 'inputs/excel/EXCEL_CHECKLIST_v1.7.0.md',
-        'owner_checks': {'G4_offline': 'PENDING', 'G4_matched_timing': 'PENDING', 'excel_2_23': 'PENDING',
-                         'rule': 'PENDING until actually run by the owner on the final Windows portable and reviewed'},
-        'g4': 'PENDING_OWNER until the owner runs exist and are reviewed; never PASS from this bundle alone, never DEFERRED',
+        'owner_checks': {'G4_offline': 'OWNER_DEFERRED', 'G4_matched_timing': 'PENDING', 'excel_2_23': 'PENDING',
+                         'rule': 'PENDING until actually run by the owner on the final Windows portable and reviewed; '
+                                 'G4_offline OWNER_DEFERRED by the owner (OWN-170-10, 2026-12-24): a deferral, never a pass'},
+        'g4': 'PENDING_OWNER until the owner runs exist and are reviewed; never PASS from this bundle alone; the bundle '
+              'itself defers nothing (the offline part is OWNER_DEFERRED by the owner, OWN-170-10)',
         'inputs': [{'role': role, 'path': rel, 'sha256': sha(root / rel), 'bytes': (root / rel).stat().st_size} for role, _p, rel in plan],
     }
     (root / 'BUNDLE.json').write_text(json.dumps(bundle, indent=1) + '\n', encoding='utf-8', newline='\n')
@@ -750,6 +752,9 @@ source (performance harness), the portables and kits under `work\\`, the bound r
 staging (the runner root is then a staged F170 runner).
 
 ## A. Offline test G4 (OWN-160-02 method, final v1.7.0 portable) - one UAC prompt per round, attended
+
+**Status: OWNER_DEFERRED** (OWN-170-10: the owner deferred the offline checks on 2026-12-24). The steps stay in this
+bundle for when the owner runs them; until then the offline round is recorded as deferred, never as passed.
 
 Scoped offline controls: each round creates temporary Windows Firewall **outbound-block rules scoped to only** the
 executables of the portable found on disk (one rule per program, `SX170-OFFLINE-<stamp>-<n>`), checks a **positive

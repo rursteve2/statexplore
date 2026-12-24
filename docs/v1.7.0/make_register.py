@@ -45,6 +45,7 @@ NEW_COLS = ["Requirement", "Test IDs", "Exact inputs", "Expected", "Actual", "Bu
 INHERITED_STATUS = "INHERITED_HISTORICAL"
 FRESH_STATUSES = {"PASS", "FAIL", "SKIP", "PENDING", "NOT_RUN", "BLOCKED", "OWNER_DEFERRED"}
 FRESH_ORIGIN = "Fresh v1.7.0"
+FROZEN = None                                   # build commit of the frozen v1.7.0 candidate (set by the freeze records commit)
 V163_BUILDS = ("45b4b87",)                      # the published v1.6.3 build: never the build of a fresh row
 MAP_FIELDS = ("Requirement", "Test IDs")        # the only new fields an inherited row may carry
 TRACKER_COL = "Test ID mapping"

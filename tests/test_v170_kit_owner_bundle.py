@@ -156,7 +156,9 @@ def test_owner_bundle_layout_readme_and_no_developer_paths(built):
     assert B["candidate"]["build_commit"] == BUILD and B["runner"]["offline_contract_sha256"] == "d" * 64
     assert [b["label"] for b in B["baselines"]] == ["v140", "v150", "v151", "v163"] and [b["required"] for b in B["baselines"]] == [True] * 3 + [False]
     assert B["excel_checklist"] == "inputs/excel/EXCEL_CHECKLIST_v1.7.0.md" and B["g4"].startswith("PENDING_OWNER")
-    assert {k: v for k, v in B["owner_checks"].items() if k != "rule"} == {"G4_offline": "PENDING", "G4_matched_timing": "PENDING", "excel_2_23": "PENDING"}
+    # freeze successor (OWN-170-10): the owner deferred the offline checks; recorded as OWNER_DEFERRED, never as passed
+    assert {k: v for k, v in B["owner_checks"].items() if k != "rule"} == {"G4_offline": "OWNER_DEFERRED", "G4_matched_timing": "PENDING", "excel_2_23": "PENDING"}
+    assert "OWN-170-10" in B["owner_checks"]["rule"] and "never a pass" in B["owner_checks"]["rule"]
     assert (root / "inputs" / "excel" / "EXCEL_CHECKLIST_v1.7.0.md").read_text(encoding="utf-8").startswith("# StatExplore 1.7.0 — real Excel checklist §2.23")
     assert B["runner"]["root_max_chars"] == MB.RUNNER_ROOT_MAX == 20 and MB.OWNER_ROUNDS == ("PERF", "PERFNEW", "OFFLINE")
     assert {c["id"] for c in B["perf"]["pending_owner_confirmations"]} == {"PERF170-C1", "PERF170-C2"}
