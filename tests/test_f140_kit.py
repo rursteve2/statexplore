@@ -30,7 +30,7 @@ B1_1_DIGEST = "71e100365d8576a397a3f1da5d30555fb8a5be2f55dcf075d0a46956bace8889"
 SXP = "beta2_multinomial_ill_scaled.sxp"
 SXP_SHA = "32987487fc74f6ba3fd6d04954f51a9842101242c2c3f26aab39da63ca028a35"
 GUIDE = ROOT / "docs" / "v1.4.0" / "manual_acceptance_v1.4.0.md"
-V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16", "X161", "X162", "X163")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) / SX-ACC-1.6.1-1 (X161) / SX-ACC-1.6.2-1 (X162) / SX-ACC-1.6.3-1 (X163) successor cases (tests/test_v150_kit.py)
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16", "X161", "X162", "X163", "S170")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) / SX-ACC-1.6.1-1 (X161) / SX-ACC-1.6.2-1 (X162) / SX-ACC-1.6.3-1 (X163) / SX-ACC-1.7.0-1 (S170) successor cases (tests/test_v150_kit.py)
 
 
 def _digest(contract, drop: tuple[str, ...]) -> str:
@@ -48,7 +48,7 @@ def test_stable_version_metadata_1_4_0_without_candidate_label():
     records no candidate label (`_build.json` "candidate": null)."""
     import statexplore
 
-    assert statexplore.__version__ in ("1.4.0", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.6.3") and statexplore.__candidate__ is None   # v1.5.0 / v1.5.1 successors
+    assert statexplore.__version__ in ("1.4.0", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.6.3", "1.7.0") and statexplore.__candidate__ is None   # v1.5.0 / v1.5.1 successors
     assert '"candidate": __candidate__' in (ROOT / "packaging/build.py").read_text(encoding="utf-8")
 
 
@@ -56,7 +56,7 @@ def test_acceptance_kit_f1_identity_with_unchanged_b3_inventory():
     from statexplore.acceptance import contract
 
     # SX-ACC-1.4.0-1, or its successor SX-ACC-1.5.0-1 (= 1.4.0-1 unchanged + the v1.5.0 cases, tests/test_v150_kit.py)
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1", "SX-ACC-1.6.0-1", "SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1", "SX-ACC-1.6.3-1")
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1", "SX-ACC-1.6.0-1", "SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1", "SX-ACC-1.6.3-1", "SX-ACC-1.7.0-1")
     assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V15) == 345 and len(contract.INVENTORY["F1"]) == 15
     assert sum(len(v) for k, v in contract.MEASUREMENTS.items() if k not in V15) == 12 and "F1" not in contract.MEASUREMENTS
     # every case, check id, measurement and pin of SX-ACC-1.4.0b3-1 unchanged (digest of the b3-1 tables) ...

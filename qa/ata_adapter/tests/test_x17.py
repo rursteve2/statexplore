@@ -46,7 +46,7 @@ class Pure17(unittest.TestCase):
         # 0.7.0 archives keep their own candidate version (1.4.0-alpha.7) and replay with --legacy
         self.assertEqual((x17.VERSION, x16.VERSION, x15.VERSION, x14.VERSION),
                          ('ATA-CONTRACT-1.7.0', 'ATA-CONTRACT-1.6.0', 'ATA-CONTRACT-1.5.0', 'ATA-CONTRACT-1.4.3'))
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.8.0', '0.9.0', '0.10.0', '0.10.1', '0.11.0', '0.11.1', '0.11.2')},   # 0.8.0 / 0.9.0 / 0.10.0 / 0.10.1 / 0.11.0 / 0.11.1 / 0.11.2: test_x18 / test_v090 / test_v0100 / test_v0101 / test_v0110 / test_v0111 / test_v0112
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.8.0', '0.9.0', '0.10.0', '0.10.1', '0.11.0', '0.11.1', '0.11.2', '0.11.3')},   # 0.8.0 / 0.9.0 / 0.10.0 / 0.10.1 / 0.11.0 / 0.11.1 / 0.11.2: test_x18 / test_v090 / test_v0100 / test_v0101 / test_v0110 / test_v0111 / test_v0112
                          {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                           '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7'})
         self.assertEqual(A.IDS_17, A.IDS_16 + x17.IDS)

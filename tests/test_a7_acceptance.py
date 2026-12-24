@@ -7,7 +7,7 @@ by monkeypatching) must fail exactly their own checks.
 """
 from __future__ import annotations
 
-V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16", "X161", "X162", "X163")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) / SX-ACC-1.6.1-1 (X161) / SX-ACC-1.6.2-1 (X162) / SX-ACC-1.6.3-1 (X163) successor cases (v1.5.0 kit): not part of this contract
+V15 = ("C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16", "X161", "X162", "X163", "S170")   # SX-ACC-1.5.0-1 / SX-ACC-1.5.1-1 (X151) / SX-ACC-1.6.0-1 (V16) / SX-ACC-1.6.1-1 (X161) / SX-ACC-1.6.2-1 (X162) / SX-ACC-1.6.3-1 (X163) / SX-ACC-1.7.0-1 (S170) successor cases (v1.5.0 kit): not part of this contract
 
 import hashlib
 import inspect
@@ -30,7 +30,7 @@ def test_acceptance_kit_a7_identity_with_unchanged_a6_inventory():
     # beta.2 (WS-KIT, intended): SX-ACC-1.4.0b2-1 = b1-1 unchanged + case B2 (tests/test_b2_kit.py); B2 is left out too
     # beta.3 (WS-KIT, intended): SX-ACC-1.4.0b3-1 = b2-1 unchanged + case B3 (tests/test_b3_kit.py); B3 is left out too;
     # v1.4.0 final: SX-ACC-1.4.0-1 = b3-1 unchanged + case F1 (tests/test_f140_kit.py); F1 is left out as well
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0a7-1", "SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1", "SX-ACC-1.6.0-1", "SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1", "SX-ACC-1.6.3-1")
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.4.0a7-1", "SX-ACC-1.4.0b1-1", "SX-ACC-1.4.0b2-1", "SX-ACC-1.4.0b3-1", "SX-ACC-1.4.0-1", "SX-ACC-1.5.0-1", "SX-ACC-1.5.1-1", "SX-ACC-1.6.0-1", "SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1", "SX-ACC-1.6.3-1", "SX-ACC-1.7.0-1")
     assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in ("B1", "B2", "B3", "F1") + V15) == 255
     assert len(contract.INVENTORY["A7"]) == 23
     # every case, check id, measurement and pin of SX-ACC-1.4.0a5-1 unchanged (the digest pinned by test_a6_ata.py)

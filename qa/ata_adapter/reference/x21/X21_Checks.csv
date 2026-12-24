@@ -1,0 +1,571 @@
+case_id,check_id,sub,kind,path,ref,tol,description
+ATA-228,ATA-228.fitted,b01_fixed_population,fitted,,EXACT:fitted,exact,"fully fixed B01 model fitted (state fitted, OK / WARNING)"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|a1,a1",b01_d01_population.json#entries_lower_triangle|0|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|a2,a1",b01_d01_population.json#entries_lower_triangle|1|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|a2,a2",b01_d01_population.json#entries_lower_triangle|2|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|a3,a1",b01_d01_population.json#entries_lower_triangle|3|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|a3,a2",b01_d01_population.json#entries_lower_triangle|4|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|a3,a3",b01_d01_population.json#entries_lower_triangle|5|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b1,a1",b01_d01_population.json#entries_lower_triangle|6|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b1,a2",b01_d01_population.json#entries_lower_triangle|7|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b1,a3",b01_d01_population.json#entries_lower_triangle|8|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b1,b1",b01_d01_population.json#entries_lower_triangle|9|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b2,a1",b01_d01_population.json#entries_lower_triangle|10|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b2,a2",b01_d01_population.json#entries_lower_triangle|11|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b2,a3",b01_d01_population.json#entries_lower_triangle|12|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b2,b1",b01_d01_population.json#entries_lower_triangle|13|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b2,b2",b01_d01_population.json#entries_lower_triangle|14|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b3,a1",b01_d01_population.json#entries_lower_triangle|15|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b3,a2",b01_d01_population.json#entries_lower_triangle|16|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b3,a3",b01_d01_population.json#entries_lower_triangle|17|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b3,b1",b01_d01_population.json#entries_lower_triangle|18|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b3,b2",b01_d01_population.json#entries_lower_triangle|19|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.implied,b01_fixed_population,value,"record|implied|0|b3,b3",b01_d01_population.json#entries_lower_triangle|20|hand_exact,abs:1e-10,"B01: all 21 implied entries (incl. a1,a2 = .56 and a1,b1 = .272) vs the hand-exact fractions"
+ATA-228,ATA-228.fitted,ml_marker,fitted,,EXACT:fitted,exact,ML marker CFA fitted
+ATA-228,ATA-228.n,ml_marker,value,record|analysis_n,EXACT:1200,exact,analysis N = 1200 (complete continuous.csv)
+ATA-228,ATA-228.options,ml_marker,value,record|lavaan_options|information,"EXACT:[""observed"", ""observed""]",exact,predeclared variant: observed information
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=A=~a2@1|est,b02_continuous.json#single_marker|parameters|0|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=A=~a2@1|se,b02_continuous.json#single_marker|parameters|0|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=A=~a2@1|ci_lower,b02_continuous.json#single_marker|parameters|0|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=A=~a2@1|ci_upper,b02_continuous.json#single_marker|parameters|0|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=A=~a3@1|est,b02_continuous.json#single_marker|parameters|1|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=A=~a3@1|se,b02_continuous.json#single_marker|parameters|1|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=A=~a3@1|ci_lower,b02_continuous.json#single_marker|parameters|1|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=A=~a3@1|ci_upper,b02_continuous.json#single_marker|parameters|1|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=B=~b2@1|est,b02_continuous.json#single_marker|parameters|2|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=B=~b2@1|se,b02_continuous.json#single_marker|parameters|2|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=B=~b2@1|ci_lower,b02_continuous.json#single_marker|parameters|2|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=B=~b2@1|ci_upper,b02_continuous.json#single_marker|parameters|2|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=B=~b3@1|est,b02_continuous.json#single_marker|parameters|3|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=B=~b3@1|se,b02_continuous.json#single_marker|parameters|3|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=B=~b3@1|ci_lower,b02_continuous.json#single_marker|parameters|3|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=B=~b3@1|ci_upper,b02_continuous.json#single_marker|parameters|3|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=A~~A@1|est,b02_continuous.json#single_marker|parameters|4|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=A~~A@1|se,b02_continuous.json#single_marker|parameters|4|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=A~~A@1|ci_lower,b02_continuous.json#single_marker|parameters|4|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=A~~A@1|ci_upper,b02_continuous.json#single_marker|parameters|4|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=A~~B@1|est,b02_continuous.json#single_marker|parameters|5|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=A~~B@1|se,b02_continuous.json#single_marker|parameters|5|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=A~~B@1|ci_lower,b02_continuous.json#single_marker|parameters|5|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=A~~B@1|ci_upper,b02_continuous.json#single_marker|parameters|5|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=B~~B@1|est,b02_continuous.json#single_marker|parameters|6|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=B~~B@1|se,b02_continuous.json#single_marker|parameters|6|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=B~~B@1|ci_lower,b02_continuous.json#single_marker|parameters|6|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=B~~B@1|ci_upper,b02_continuous.json#single_marker|parameters|6|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=a1~~a1@1|est,b02_continuous.json#single_marker|parameters|7|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=a1~~a1@1|se,b02_continuous.json#single_marker|parameters|7|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=a1~~a1@1|ci_lower,b02_continuous.json#single_marker|parameters|7|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=a1~~a1@1|ci_upper,b02_continuous.json#single_marker|parameters|7|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=a2~~a2@1|est,b02_continuous.json#single_marker|parameters|8|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=a2~~a2@1|se,b02_continuous.json#single_marker|parameters|8|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=a2~~a2@1|ci_lower,b02_continuous.json#single_marker|parameters|8|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=a2~~a2@1|ci_upper,b02_continuous.json#single_marker|parameters|8|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=a3~~a3@1|est,b02_continuous.json#single_marker|parameters|9|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=a3~~a3@1|se,b02_continuous.json#single_marker|parameters|9|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=a3~~a3@1|ci_lower,b02_continuous.json#single_marker|parameters|9|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=a3~~a3@1|ci_upper,b02_continuous.json#single_marker|parameters|9|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=b1~~b1@1|est,b02_continuous.json#single_marker|parameters|10|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=b1~~b1@1|se,b02_continuous.json#single_marker|parameters|10|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=b1~~b1@1|ci_lower,b02_continuous.json#single_marker|parameters|10|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=b1~~b1@1|ci_upper,b02_continuous.json#single_marker|parameters|10|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=b2~~b2@1|est,b02_continuous.json#single_marker|parameters|11|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=b2~~b2@1|se,b02_continuous.json#single_marker|parameters|11|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=b2~~b2@1|ci_lower,b02_continuous.json#single_marker|parameters|11|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=b2~~b2@1|ci_upper,b02_continuous.json#single_marker|parameters|11|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=b3~~b3@1|est,b02_continuous.json#single_marker|parameters|12|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=b3~~b3@1|se,b02_continuous.json#single_marker|parameters|12|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=b3~~b3@1|ci_lower,b02_continuous.json#single_marker|parameters|12|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=b3~~b3@1|ci_upper,b02_continuous.json#single_marker|parameters|12|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=a1~1@1|est,b02_continuous.json#single_marker|parameters|13|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=a1~1@1|se,b02_continuous.json#single_marker|parameters|13|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=a1~1@1|ci_lower,b02_continuous.json#single_marker|parameters|13|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=a1~1@1|ci_upper,b02_continuous.json#single_marker|parameters|13|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=a2~1@1|est,b02_continuous.json#single_marker|parameters|14|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=a2~1@1|se,b02_continuous.json#single_marker|parameters|14|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=a2~1@1|ci_lower,b02_continuous.json#single_marker|parameters|14|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=a2~1@1|ci_upper,b02_continuous.json#single_marker|parameters|14|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=a3~1@1|est,b02_continuous.json#single_marker|parameters|15|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=a3~1@1|se,b02_continuous.json#single_marker|parameters|15|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=a3~1@1|ci_lower,b02_continuous.json#single_marker|parameters|15|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=a3~1@1|ci_upper,b02_continuous.json#single_marker|parameters|15|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=b1~1@1|est,b02_continuous.json#single_marker|parameters|16|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=b1~1@1|se,b02_continuous.json#single_marker|parameters|16|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=b1~1@1|ci_lower,b02_continuous.json#single_marker|parameters|16|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=b1~1@1|ci_upper,b02_continuous.json#single_marker|parameters|16|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=b2~1@1|est,b02_continuous.json#single_marker|parameters|17|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=b2~1@1|se,b02_continuous.json#single_marker|parameters|17|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=b2~1@1|ci_lower,b02_continuous.json#single_marker|parameters|17|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=b2~1@1|ci_upper,b02_continuous.json#single_marker|parameters|17|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_est,ml_marker,value,record|parameters|key=b3~1@1|est,b02_continuous.json#single_marker|parameters|18|est,abs:1e-6,B02 ML marker: estimates vs oracle
+ATA-228,ATA-228.ml_se,ml_marker,value,record|parameters|key=b3~1@1|se,b02_continuous.json#single_marker|parameters|18|se_observed,abs:1e-6,B02 ML marker: SE (se_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=b3~1@1|ci_lower,b02_continuous.json#single_marker|parameters|18|ci95_observed|0,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.ml_ci,ml_marker,value,record|parameters|key=b3~1@1|ci_upper,b02_continuous.json#single_marker|parameters|18|ci95_observed|1,abs:1e-6,B02 ML marker: Wald CI (ci95_observed)
+ATA-228,ATA-228.fit,ml_marker,value,record|fit|chisq,b02_continuous.json#single_marker|chisq,fit:1e-6,B02 ML: chisq vs oracle
+ATA-228,ATA-228.fit,ml_marker,value,record|fit|df,b02_continuous.json#single_marker|df,fit:1e-6,B02 ML: df vs oracle
+ATA-228,ATA-228.fit,ml_marker,value,record|fit|pvalue,b02_continuous.json#single_marker|pvalue,fit:1e-6,B02 ML: pvalue vs oracle
+ATA-228,ATA-228.fit,ml_marker,value,record|fit|baseline.chisq,b02_continuous.json#single_marker|baseline_chisq,fit:1e-6,B02 ML: baseline.chisq vs oracle
+ATA-228,ATA-228.fit,ml_marker,value,record|fit|baseline.df,b02_continuous.json#single_marker|baseline_df,fit:1e-6,B02 ML: baseline.df vs oracle
+ATA-228,ATA-228.fit,ml_marker,value,record|fit|cfi,b02_continuous.json#single_marker|cfi,fit:1e-6,B02 ML: cfi vs oracle
+ATA-228,ATA-228.fit,ml_marker,value,record|fit|tli,b02_continuous.json#single_marker|tli,fit:1e-6,B02 ML: tli vs oracle
+ATA-228,ATA-228.fit,ml_marker,value,record|fit|rmsea,b02_continuous.json#single_marker|rmsea_N,fit:1e-6,B02 ML: rmsea vs oracle
+ATA-228,ATA-228.fit,ml_marker,value,record|fit|rmsea.ci.lower,b02_continuous.json#single_marker|rmsea_N_ci90|lower,fit:1e-6,B02 ML: rmsea.ci.lower vs oracle
+ATA-228,ATA-228.fit,ml_marker,value,record|fit|rmsea.ci.upper,b02_continuous.json#single_marker|rmsea_N_ci90|upper,fit:1e-6,B02 ML: rmsea.ci.upper vs oracle
+ATA-228,ATA-228.fit,ml_marker,value,record|fit|npar,b02_continuous.json#single_marker|npar,fit:1e-6,B02 ML: npar vs oracle
+ATA-228,ATA-228.fit,ml_marker,value,record|fit|logl,b02_continuous.json#single_marker|loglik,fit:1e-6,B02 ML: logl vs oracle
+ATA-228,ATA-228.fit,ml_marker,value,record|fit|unrestricted.logl,b02_continuous.json#single_marker|loglik_saturated,fit:1e-6,B02 ML: unrestricted.logl vs oracle
+ATA-229,ATA-229.fitted,mlr_marker,fitted,,EXACT:fitted,exact,MLR marker CFA fitted
+ATA-229,ATA-229.options,mlr_marker,value,record|lavaan_options|se,"EXACT:""robust.huber.white""",exact,robust Huber-White SE requested
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=A=~a2@1|est,b02_continuous.json#single_marker|parameters|0|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=A=~a2@1|se,b02_continuous.json#single_marker|parameters|0|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=A=~a2@1|ci_lower,b02_continuous.json#single_marker|parameters|0|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=A=~a2@1|ci_upper,b02_continuous.json#single_marker|parameters|0|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=A=~a3@1|est,b02_continuous.json#single_marker|parameters|1|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=A=~a3@1|se,b02_continuous.json#single_marker|parameters|1|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=A=~a3@1|ci_lower,b02_continuous.json#single_marker|parameters|1|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=A=~a3@1|ci_upper,b02_continuous.json#single_marker|parameters|1|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=B=~b2@1|est,b02_continuous.json#single_marker|parameters|2|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=B=~b2@1|se,b02_continuous.json#single_marker|parameters|2|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=B=~b2@1|ci_lower,b02_continuous.json#single_marker|parameters|2|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=B=~b2@1|ci_upper,b02_continuous.json#single_marker|parameters|2|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=B=~b3@1|est,b02_continuous.json#single_marker|parameters|3|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=B=~b3@1|se,b02_continuous.json#single_marker|parameters|3|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=B=~b3@1|ci_lower,b02_continuous.json#single_marker|parameters|3|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=B=~b3@1|ci_upper,b02_continuous.json#single_marker|parameters|3|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=A~~A@1|est,b02_continuous.json#single_marker|parameters|4|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=A~~A@1|se,b02_continuous.json#single_marker|parameters|4|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=A~~A@1|ci_lower,b02_continuous.json#single_marker|parameters|4|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=A~~A@1|ci_upper,b02_continuous.json#single_marker|parameters|4|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=A~~B@1|est,b02_continuous.json#single_marker|parameters|5|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=A~~B@1|se,b02_continuous.json#single_marker|parameters|5|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=A~~B@1|ci_lower,b02_continuous.json#single_marker|parameters|5|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=A~~B@1|ci_upper,b02_continuous.json#single_marker|parameters|5|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=B~~B@1|est,b02_continuous.json#single_marker|parameters|6|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=B~~B@1|se,b02_continuous.json#single_marker|parameters|6|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=B~~B@1|ci_lower,b02_continuous.json#single_marker|parameters|6|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=B~~B@1|ci_upper,b02_continuous.json#single_marker|parameters|6|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=a1~~a1@1|est,b02_continuous.json#single_marker|parameters|7|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=a1~~a1@1|se,b02_continuous.json#single_marker|parameters|7|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=a1~~a1@1|ci_lower,b02_continuous.json#single_marker|parameters|7|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=a1~~a1@1|ci_upper,b02_continuous.json#single_marker|parameters|7|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=a2~~a2@1|est,b02_continuous.json#single_marker|parameters|8|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=a2~~a2@1|se,b02_continuous.json#single_marker|parameters|8|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=a2~~a2@1|ci_lower,b02_continuous.json#single_marker|parameters|8|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=a2~~a2@1|ci_upper,b02_continuous.json#single_marker|parameters|8|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=a3~~a3@1|est,b02_continuous.json#single_marker|parameters|9|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=a3~~a3@1|se,b02_continuous.json#single_marker|parameters|9|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=a3~~a3@1|ci_lower,b02_continuous.json#single_marker|parameters|9|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=a3~~a3@1|ci_upper,b02_continuous.json#single_marker|parameters|9|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=b1~~b1@1|est,b02_continuous.json#single_marker|parameters|10|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=b1~~b1@1|se,b02_continuous.json#single_marker|parameters|10|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=b1~~b1@1|ci_lower,b02_continuous.json#single_marker|parameters|10|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=b1~~b1@1|ci_upper,b02_continuous.json#single_marker|parameters|10|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=b2~~b2@1|est,b02_continuous.json#single_marker|parameters|11|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=b2~~b2@1|se,b02_continuous.json#single_marker|parameters|11|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=b2~~b2@1|ci_lower,b02_continuous.json#single_marker|parameters|11|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=b2~~b2@1|ci_upper,b02_continuous.json#single_marker|parameters|11|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=b3~~b3@1|est,b02_continuous.json#single_marker|parameters|12|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=b3~~b3@1|se,b02_continuous.json#single_marker|parameters|12|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=b3~~b3@1|ci_lower,b02_continuous.json#single_marker|parameters|12|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=b3~~b3@1|ci_upper,b02_continuous.json#single_marker|parameters|12|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=a1~1@1|est,b02_continuous.json#single_marker|parameters|13|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=a1~1@1|se,b02_continuous.json#single_marker|parameters|13|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=a1~1@1|ci_lower,b02_continuous.json#single_marker|parameters|13|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=a1~1@1|ci_upper,b02_continuous.json#single_marker|parameters|13|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=a2~1@1|est,b02_continuous.json#single_marker|parameters|14|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=a2~1@1|se,b02_continuous.json#single_marker|parameters|14|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=a2~1@1|ci_lower,b02_continuous.json#single_marker|parameters|14|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=a2~1@1|ci_upper,b02_continuous.json#single_marker|parameters|14|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=a3~1@1|est,b02_continuous.json#single_marker|parameters|15|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=a3~1@1|se,b02_continuous.json#single_marker|parameters|15|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=a3~1@1|ci_lower,b02_continuous.json#single_marker|parameters|15|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=a3~1@1|ci_upper,b02_continuous.json#single_marker|parameters|15|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=b1~1@1|est,b02_continuous.json#single_marker|parameters|16|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=b1~1@1|se,b02_continuous.json#single_marker|parameters|16|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=b1~1@1|ci_lower,b02_continuous.json#single_marker|parameters|16|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=b1~1@1|ci_upper,b02_continuous.json#single_marker|parameters|16|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=b2~1@1|est,b02_continuous.json#single_marker|parameters|17|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=b2~1@1|se,b02_continuous.json#single_marker|parameters|17|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=b2~1@1|ci_lower,b02_continuous.json#single_marker|parameters|17|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=b2~1@1|ci_upper,b02_continuous.json#single_marker|parameters|17|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_est,mlr_marker,value,record|parameters|key=b3~1@1|est,b02_continuous.json#single_marker|parameters|18|est,abs:1e-6,B02 MLR (observed bread): estimates vs oracle
+ATA-229,ATA-229.mlr_se,mlr_marker,value,record|parameters|key=b3~1@1|se,b02_continuous.json#single_marker|parameters|18|se_robust_huber_white_observed_bread,abs:1e-6,B02 MLR (observed bread): SE (se_robust_huber_white_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=b3~1@1|ci_lower,b02_continuous.json#single_marker|parameters|18|ci95_robust_observed_bread|0,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.mlr_ci,mlr_marker,value,record|parameters|key=b3~1@1|ci_upper,b02_continuous.json#single_marker|parameters|18|ci95_robust_observed_bread|1,abs:1e-6,B02 MLR (observed bread): Wald CI (ci95_robust_observed_bread)
+ATA-229,ATA-229.fit_standard,mlr_marker,value,record|fit|chisq,b02_continuous.json#single_marker|chisq,fit:1e-6,B02 MLR standard test: chisq vs oracle
+ATA-229,ATA-229.fit_standard,mlr_marker,value,record|fit|df,b02_continuous.json#single_marker|df,fit:1e-6,B02 MLR standard test: df vs oracle
+ATA-229,ATA-229.fit_standard,mlr_marker,value,record|fit|cfi,b02_continuous.json#single_marker|cfi,fit:1e-6,B02 MLR standard test: cfi vs oracle
+ATA-229,ATA-229.fit_standard,mlr_marker,value,record|fit|tli,b02_continuous.json#single_marker|tli,fit:1e-6,B02 MLR standard test: tli vs oracle
+ATA-229,ATA-229.fit_standard,mlr_marker,value,record|fit|rmsea,b02_continuous.json#single_marker|rmsea_N,fit:1e-6,B02 MLR standard test: rmsea vs oracle
+ATA-229,ATA-229.fit_standard,mlr_marker,value,record|fit|logl,b02_continuous.json#single_marker|loglik,fit:1e-6,B02 MLR standard test: logl vs oracle
+ATA-229,ATA-229.fit_scaled,mlr_marker,value,record|fit|chisq.scaling.factor,b02_continuous.json#single_marker|mlr|scaling_variants|lavaan_yb_mplus|scaling_factor,fit:1e-6,"B02 MLR Yuan-Bentler (corrected oracle variant lavaan_yb_mplus, DEV-170-03): chisq.scaling.factor vs oracle"
+ATA-229,ATA-229.fit_scaled,mlr_marker,value,record|fit|chisq.scaled,b02_continuous.json#single_marker|mlr|scaling_variants|lavaan_yb_mplus|chisq_scaled,fit:1e-6,"B02 MLR Yuan-Bentler (corrected oracle variant lavaan_yb_mplus, DEV-170-03): chisq.scaled vs oracle"
+ATA-229,ATA-229.fit_scaled,mlr_marker,value,record|fit|pvalue.scaled,b02_continuous.json#single_marker|mlr|scaling_variants|lavaan_yb_mplus|pvalue_scaled,fit:1e-6,"B02 MLR Yuan-Bentler (corrected oracle variant lavaan_yb_mplus, DEV-170-03): pvalue.scaled vs oracle"
+ATA-229,ATA-229.fit_scaled,mlr_marker,value,record|fit|baseline.chisq.scaled,b02_continuous.json#single_marker|mlr|scaling_variants|lavaan_yb_mplus|baseline_chisq_scaled,fit:1e-6,"B02 MLR Yuan-Bentler (corrected oracle variant lavaan_yb_mplus, DEV-170-03): baseline.chisq.scaled vs oracle"
+ATA-229,ATA-229.fit_scaled,mlr_marker,value,record|fit|cfi.scaled,b02_continuous.json#single_marker|mlr|scaling_variants|lavaan_yb_mplus|cfi_scaled,fit:1e-6,"B02 MLR Yuan-Bentler (corrected oracle variant lavaan_yb_mplus, DEV-170-03): cfi.scaled vs oracle"
+ATA-229,ATA-229.fit_scaled,mlr_marker,value,record|fit|tli.scaled,b02_continuous.json#single_marker|mlr|scaling_variants|lavaan_yb_mplus|tli_scaled,fit:1e-6,"B02 MLR Yuan-Bentler (corrected oracle variant lavaan_yb_mplus, DEV-170-03): tli.scaled vs oracle"
+ATA-229,ATA-229.fit_scaled,mlr_marker,value,record|fit|rmsea.scaled,b02_continuous.json#single_marker|mlr|scaling_variants|lavaan_yb_mplus|rmsea_scaled_N,fit:1e-6,"B02 MLR Yuan-Bentler (corrected oracle variant lavaan_yb_mplus, DEV-170-03): rmsea.scaled vs oracle"
+ATA-230,ATA-230.fitted,wlsmv_stdlv,fitted,,EXACT:fitted,exact,WLSMV ordinal CFA fitted
+ATA-230,ATA-230.ordinal,wlsmv_stdlv,value,record|ordinal|link,"EXACT:""probit""",exact,probit link
+ATA-230,ATA-230.ordinal,wlsmv_stdlv,value,record|ordinal|parameterization,"EXACT:""delta""",exact,delta parameterization
+ATA-230,ATA-230.ordinal,wlsmv_stdlv,value,record|ordinal|thresholds_increasing,EXACT:true,exact,thresholds increasing
+ATA-230,ATA-230.options,wlsmv_stdlv,value,record|lavaan_options|estimator,"EXACT:""DWLS""",exact,DWLS estimator (WLSMV)
+ATA-230,ATA-230.levels,wlsmv_stdlv,value,record|ordinal|items|variable=a1|levels,"EXACT:[""1"", ""2"", ""3"", ""4"", ""5""]",exact,five ordered levels present per item (oracle levels_present)
+ATA-230,ATA-230.levels,wlsmv_stdlv,value,record|ordinal|items|variable=a2|levels,"EXACT:[""1"", ""2"", ""3"", ""4"", ""5""]",exact,five ordered levels present per item (oracle levels_present)
+ATA-230,ATA-230.levels,wlsmv_stdlv,value,record|ordinal|items|variable=a3|levels,"EXACT:[""1"", ""2"", ""3"", ""4"", ""5""]",exact,five ordered levels present per item (oracle levels_present)
+ATA-230,ATA-230.levels,wlsmv_stdlv,value,record|ordinal|items|variable=b1|levels,"EXACT:[""1"", ""2"", ""3"", ""4"", ""5""]",exact,five ordered levels present per item (oracle levels_present)
+ATA-230,ATA-230.levels,wlsmv_stdlv,value,record|ordinal|items|variable=b2|levels,"EXACT:[""1"", ""2"", ""3"", ""4"", ""5""]",exact,five ordered levels present per item (oracle levels_present)
+ATA-230,ATA-230.levels,wlsmv_stdlv,value,record|ordinal|items|variable=b3|levels,"EXACT:[""1"", ""2"", ""3"", ""4"", ""5""]",exact,five ordered levels present per item (oracle levels_present)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=a1/t1@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|0|thresholds|0,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=a1/t2@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|0|thresholds|1,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=a1/t3@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|0|thresholds|2,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=a1/t4@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|0|thresholds|3,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=a2/t1@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|1|thresholds|0,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=a2/t2@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|1|thresholds|1,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=a2/t3@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|1|thresholds|2,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=a2/t4@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|1|thresholds|3,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=a3/t1@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|2|thresholds|0,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=a3/t2@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|2|thresholds|1,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=a3/t3@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|2|thresholds|2,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=a3/t4@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|2|thresholds|3,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=b1/t1@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|3|thresholds|0,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=b1/t2@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|3|thresholds|1,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=b1/t3@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|3|thresholds|2,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=b1/t4@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|3|thresholds|3,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=b2/t1@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|4|thresholds|0,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=b2/t2@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|4|thresholds|1,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=b2/t3@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|4|thresholds|2,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=b2/t4@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|4|thresholds|3,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=b3/t1@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|5|thresholds|0,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=b3/t2@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|5|thresholds|1,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=b3/t3@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|5|thresholds|2,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.thresholds,wlsmv_stdlv,value,record|parameters|key=b3/t4@1|est,b04_ordinal.json#wlsmv_variants|outer|thresholds|5|thresholds|3,abs:1e-5,thresholds vs the independent DWLS reference (outer)
+ATA-230,ATA-230.dwls_est,wlsmv_stdlv,value,record|parameters|key=A=~a1@1|est,b04_ordinal.json#wlsmv_variants|outer|parameters_stdlv|0|est,abs:1e-5,standardized-latent loadings / factor correlation vs DWLS reference
+ATA-230,ATA-230.dwls_est,wlsmv_stdlv,value,record|parameters|key=a1~~a1@1|est,b04_ordinal.json#wlsmv_variants|outer|parameters_stdlv|0|residual_variance_implied,abs:1e-5,implied residual variances (delta) vs DWLS reference
+ATA-230,ATA-230.dwls_est,wlsmv_stdlv,value,record|parameters|key=A=~a2@1|est,b04_ordinal.json#wlsmv_variants|outer|parameters_stdlv|1|est,abs:1e-5,standardized-latent loadings / factor correlation vs DWLS reference
+ATA-230,ATA-230.dwls_est,wlsmv_stdlv,value,record|parameters|key=a2~~a2@1|est,b04_ordinal.json#wlsmv_variants|outer|parameters_stdlv|1|residual_variance_implied,abs:1e-5,implied residual variances (delta) vs DWLS reference
+ATA-230,ATA-230.dwls_est,wlsmv_stdlv,value,record|parameters|key=A=~a3@1|est,b04_ordinal.json#wlsmv_variants|outer|parameters_stdlv|2|est,abs:1e-5,standardized-latent loadings / factor correlation vs DWLS reference
+ATA-230,ATA-230.dwls_est,wlsmv_stdlv,value,record|parameters|key=a3~~a3@1|est,b04_ordinal.json#wlsmv_variants|outer|parameters_stdlv|2|residual_variance_implied,abs:1e-5,implied residual variances (delta) vs DWLS reference
+ATA-230,ATA-230.dwls_est,wlsmv_stdlv,value,record|parameters|key=B=~b1@1|est,b04_ordinal.json#wlsmv_variants|outer|parameters_stdlv|3|est,abs:1e-5,standardized-latent loadings / factor correlation vs DWLS reference
+ATA-230,ATA-230.dwls_est,wlsmv_stdlv,value,record|parameters|key=b1~~b1@1|est,b04_ordinal.json#wlsmv_variants|outer|parameters_stdlv|3|residual_variance_implied,abs:1e-5,implied residual variances (delta) vs DWLS reference
+ATA-230,ATA-230.dwls_est,wlsmv_stdlv,value,record|parameters|key=B=~b2@1|est,b04_ordinal.json#wlsmv_variants|outer|parameters_stdlv|4|est,abs:1e-5,standardized-latent loadings / factor correlation vs DWLS reference
+ATA-230,ATA-230.dwls_est,wlsmv_stdlv,value,record|parameters|key=b2~~b2@1|est,b04_ordinal.json#wlsmv_variants|outer|parameters_stdlv|4|residual_variance_implied,abs:1e-5,implied residual variances (delta) vs DWLS reference
+ATA-230,ATA-230.dwls_est,wlsmv_stdlv,value,record|parameters|key=B=~b3@1|est,b04_ordinal.json#wlsmv_variants|outer|parameters_stdlv|5|est,abs:1e-5,standardized-latent loadings / factor correlation vs DWLS reference
+ATA-230,ATA-230.dwls_est,wlsmv_stdlv,value,record|parameters|key=b3~~b3@1|est,b04_ordinal.json#wlsmv_variants|outer|parameters_stdlv|5|residual_variance_implied,abs:1e-5,implied residual variances (delta) vs DWLS reference
+ATA-230,ATA-230.dwls_est,wlsmv_stdlv,value,record|parameters|key=A~~B@1|est,b04_ordinal.json#wlsmv_variants|outer|parameters_stdlv|6|est,abs:1e-5,standardized-latent loadings / factor correlation vs DWLS reference
+ATA-230,ATA-230.scaled_shifted,wlsmv_stdlv,value,record|tests|test=scaled.shifted|scaling_factor,b04_ordinal.json#wlsmv_variants|outer|scaled_shifted|scaling_factor_1_over_a,abs:1e-5,"scaled-shifted a, shift and tr(U Gamma) vs outer"
+ATA-230,ATA-230.scaled_shifted,wlsmv_stdlv,value,record|tests|test=scaled.shifted|shift,b04_ordinal.json#wlsmv_variants|outer|scaled_shifted|shift,abs:1e-5,"scaled-shifted a, shift and tr(U Gamma) vs outer"
+ATA-230,ATA-230.scaled_shifted,wlsmv_stdlv,value,record|tests|test=scaled.shifted|trace_UGamma,b04_ordinal.json#wlsmv_variants|outer|trace_UGamma,abs:1e-5,"scaled-shifted a, shift and tr(U Gamma) vs outer"
+ATA-230,ATA-230.fiml_refused,ordinal_fiml_refused,refusal,,EXACT:sem.options.ordinal_fiml,exact,"ordinal FIML refused before R (typed id, alternative, no estimates, no R request)"
+ATA-231,ATA-231.fitted,parallel,fitted,,EXACT:fitted,exact,parallel latent mediation fitted
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=X=~x2@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|0|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=X=~x2@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|0|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=X=~x3@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|1|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=X=~x3@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|1|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=M1=~m2@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|2|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=M1=~m2@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|2|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=M1=~m3@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|3|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=M1=~m3@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|3|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=M2=~w2@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|4|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=M2=~w2@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|4|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=M2=~w3@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|5|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=M2=~w3@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|5|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=Y=~y2@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|6|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=Y=~y2@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|6|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=Y=~y3@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|7|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=Y=~y3@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|7|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=M1~X@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|8|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=M1~X@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|8|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=M2~X@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|9|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=M2~X@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|9|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=Y~X@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|10|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=Y~X@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|10|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=Y~M1@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|11|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=Y~M1@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|11|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=Y~M2@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|12|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=Y~M2@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|12|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=X~~X@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|13|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=X~~X@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|13|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=M1~~M1@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|14|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=M1~~M1@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|14|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=M2~~M2@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|15|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=M2~~M2@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|15|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=Y~~Y@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|16|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=Y~~Y@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|16|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=x1~~x1@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|17|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=x1~~x1@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|17|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=x2~~x2@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|18|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=x2~~x2@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|18|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=x3~~x3@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|19|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=x3~~x3@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|19|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=m1~~m1@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|20|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=m1~~m1@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|20|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=m2~~m2@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|21|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=m2~~m2@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|21|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=m3~~m3@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|22|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=m3~~m3@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|22|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=w1~~w1@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|23|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=w1~~w1@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|23|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=w2~~w2@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|24|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=w2~~w2@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|24|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=w3~~w3@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|25|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=w3~~w3@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|25|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=y1~~y1@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|26|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=y1~~y1@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|26|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=y2~~y2@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|27|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=y2~~y2@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|27|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.params_est,parallel,value,record|parameters|key=y3~~y3@1|est,c06_latent_mediation.json#parallel_lavaan_default|parameters|28|est,abs:1e-6,C06 parallel: estimates vs oracle
+ATA-231,ATA-231.params_se,parallel,value,record|parameters|key=y3~~y3@1|se,c06_latent_mediation.json#parallel_lavaan_default|parameters|28|se_observed,abs:1e-6,C06 parallel: SE (se_observed)
+ATA-231,ATA-231.effects_verified,parallel,value,record|defined_effects|verified,EXACT:true,exact,defined effects = products / sums of the path estimates (1e-10)
+ATA-231,ATA-231.effects,parallel,value,record|defined_effects|effects|name=ind_1|est,c06_latent_mediation.json#parallel_lavaan_default|defined|ind_M1|est,abs:1e-6,C06 parallel: defined effect ind_1 (est) vs oracle
+ATA-231,ATA-231.effects,parallel,value,record|defined_effects|effects|name=ind_1|se,c06_latent_mediation.json#parallel_lavaan_default|defined|ind_M1|se_observed,abs:1e-6,C06 parallel: defined effect ind_1 (se) vs oracle
+ATA-231,ATA-231.effects,parallel,value,record|defined_effects|effects|name=ind_2|est,c06_latent_mediation.json#parallel_lavaan_default|defined|ind_M2|est,abs:1e-6,C06 parallel: defined effect ind_2 (est) vs oracle
+ATA-231,ATA-231.effects,parallel,value,record|defined_effects|effects|name=ind_2|se,c06_latent_mediation.json#parallel_lavaan_default|defined|ind_M2|se_observed,abs:1e-6,C06 parallel: defined effect ind_2 (se) vs oracle
+ATA-231,ATA-231.effects,parallel,value,record|defined_effects|effects|name=ind_total|est,c06_latent_mediation.json#parallel_lavaan_default|defined|indirect_total|est,abs:1e-6,C06 parallel: defined effect ind_total (est) vs oracle
+ATA-231,ATA-231.effects,parallel,value,record|defined_effects|effects|name=ind_total|se,c06_latent_mediation.json#parallel_lavaan_default|defined|indirect_total|se_observed,abs:1e-6,C06 parallel: defined effect ind_total (se) vs oracle
+ATA-231,ATA-231.effects,parallel,value,record|defined_effects|effects|name=total|est,c06_latent_mediation.json#parallel_lavaan_default|defined|total|est,abs:1e-6,C06 parallel: defined effect total (est) vs oracle
+ATA-231,ATA-231.effects,parallel,value,record|defined_effects|effects|name=total|se,c06_latent_mediation.json#parallel_lavaan_default|defined|total|se_observed,abs:1e-6,C06 parallel: defined effect total (se) vs oracle
+ATA-231,ATA-231.fitted,serial,fitted,,EXACT:fitted,exact,serial latent mediation fitted
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=X=~x2@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|0|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=X=~x2@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|0|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=X=~x3@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|1|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=X=~x3@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|1|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=M1=~m2@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|2|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=M1=~m2@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|2|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=M1=~m3@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|3|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=M1=~m3@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|3|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=M2=~w2@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|4|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=M2=~w2@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|4|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=M2=~w3@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|5|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=M2=~w3@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|5|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=Y=~y2@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|6|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=Y=~y2@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|6|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=Y=~y3@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|7|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=Y=~y3@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|7|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=M1~X@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|8|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=M1~X@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|8|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=M2~X@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|9|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=M2~X@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|9|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=M2~M1@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|10|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=M2~M1@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|10|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=Y~X@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|11|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=Y~X@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|11|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=Y~M1@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|12|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=Y~M1@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|12|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=Y~M2@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|13|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=Y~M2@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|13|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=X~~X@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|14|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=X~~X@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|14|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=M1~~M1@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|15|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=M1~~M1@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|15|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=M2~~M2@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|16|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=M2~~M2@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|16|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=Y~~Y@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|17|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=Y~~Y@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|17|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=x1~~x1@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|18|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=x1~~x1@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|18|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=x2~~x2@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|19|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=x2~~x2@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|19|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=x3~~x3@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|20|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=x3~~x3@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|20|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=m1~~m1@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|21|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=m1~~m1@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|21|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=m2~~m2@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|22|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=m2~~m2@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|22|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=m3~~m3@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|23|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=m3~~m3@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|23|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=w1~~w1@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|24|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=w1~~w1@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|24|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=w2~~w2@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|25|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=w2~~w2@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|25|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=w3~~w3@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|26|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=w3~~w3@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|26|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=y1~~y1@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|27|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=y1~~y1@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|27|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=y2~~y2@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|28|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=y2~~y2@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|28|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.params_est,serial,value,record|parameters|key=y3~~y3@1|est,c06_latent_mediation.json#serial_lavaan_default|parameters|29|est,abs:1e-6,C06 serial: estimates vs oracle
+ATA-231,ATA-231.params_se,serial,value,record|parameters|key=y3~~y3@1|se,c06_latent_mediation.json#serial_lavaan_default|parameters|29|se_observed,abs:1e-6,C06 serial: SE (se_observed)
+ATA-231,ATA-231.effects_verified,serial,value,record|defined_effects|verified,EXACT:true,exact,defined effects = products / sums of the path estimates (1e-10)
+ATA-231,ATA-231.effects,serial,value,record|defined_effects|effects|name=ind_1|est,c06_latent_mediation.json#serial_lavaan_default|defined|ind_M1|est,abs:1e-6,C06 serial: defined effect ind_1 (est) vs oracle
+ATA-231,ATA-231.effects,serial,value,record|defined_effects|effects|name=ind_1|se,c06_latent_mediation.json#serial_lavaan_default|defined|ind_M1|se_observed,abs:1e-6,C06 serial: defined effect ind_1 (se) vs oracle
+ATA-231,ATA-231.effects,serial,value,record|defined_effects|effects|name=ind_2|est,c06_latent_mediation.json#serial_lavaan_default|defined|ind_M2|est,abs:1e-6,C06 serial: defined effect ind_2 (est) vs oracle
+ATA-231,ATA-231.effects,serial,value,record|defined_effects|effects|name=ind_2|se,c06_latent_mediation.json#serial_lavaan_default|defined|ind_M2|se_observed,abs:1e-6,C06 serial: defined effect ind_2 (se) vs oracle
+ATA-231,ATA-231.effects,serial,value,record|defined_effects|effects|name=ind_1_2|est,c06_latent_mediation.json#serial_lavaan_default|defined|ind_serial|est,abs:1e-6,C06 serial: defined effect ind_1_2 (est) vs oracle
+ATA-231,ATA-231.effects,serial,value,record|defined_effects|effects|name=ind_1_2|se,c06_latent_mediation.json#serial_lavaan_default|defined|ind_serial|se_observed,abs:1e-6,C06 serial: defined effect ind_1_2 (se) vs oracle
+ATA-231,ATA-231.effects,serial,value,record|defined_effects|effects|name=ind_total|est,c06_latent_mediation.json#serial_lavaan_default|defined|indirect_total|est,abs:1e-6,C06 serial: defined effect ind_total (est) vs oracle
+ATA-231,ATA-231.effects,serial,value,record|defined_effects|effects|name=ind_total|se,c06_latent_mediation.json#serial_lavaan_default|defined|indirect_total|se_observed,abs:1e-6,C06 serial: defined effect ind_total (se) vs oracle
+ATA-231,ATA-231.effects,serial,value,record|defined_effects|effects|name=total|est,c06_latent_mediation.json#serial_lavaan_default|defined|total|est,abs:1e-6,C06 serial: defined effect total (est) vs oracle
+ATA-231,ATA-231.effects,serial,value,record|defined_effects|effects|name=total|se,c06_latent_mediation.json#serial_lavaan_default|defined|total|se_observed,abs:1e-6,C06 serial: defined effect total (se) vs oracle
+ATA-232,ATA-232.fitted,configural,fitted,,EXACT:fitted,exact,configural two-group fit
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=A=~a2@1|est,b02_continuous.json#mg_configural|parameters|0|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=A=~a2@1|se,b02_continuous.json#mg_configural|parameters|0|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=A=~a3@1|est,b02_continuous.json#mg_configural|parameters|1|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=A=~a3@1|se,b02_continuous.json#mg_configural|parameters|1|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=B=~b2@1|est,b02_continuous.json#mg_configural|parameters|2|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=B=~b2@1|se,b02_continuous.json#mg_configural|parameters|2|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=B=~b3@1|est,b02_continuous.json#mg_configural|parameters|3|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=B=~b3@1|se,b02_continuous.json#mg_configural|parameters|3|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=A~~A@1|est,b02_continuous.json#mg_configural|parameters|4|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=A~~A@1|se,b02_continuous.json#mg_configural|parameters|4|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=A~~B@1|est,b02_continuous.json#mg_configural|parameters|5|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=A~~B@1|se,b02_continuous.json#mg_configural|parameters|5|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=B~~B@1|est,b02_continuous.json#mg_configural|parameters|6|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=B~~B@1|se,b02_continuous.json#mg_configural|parameters|6|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=a1~~a1@1|est,b02_continuous.json#mg_configural|parameters|7|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=a1~~a1@1|se,b02_continuous.json#mg_configural|parameters|7|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=a2~~a2@1|est,b02_continuous.json#mg_configural|parameters|8|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=a2~~a2@1|se,b02_continuous.json#mg_configural|parameters|8|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=a3~~a3@1|est,b02_continuous.json#mg_configural|parameters|9|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=a3~~a3@1|se,b02_continuous.json#mg_configural|parameters|9|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=b1~~b1@1|est,b02_continuous.json#mg_configural|parameters|10|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=b1~~b1@1|se,b02_continuous.json#mg_configural|parameters|10|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=b2~~b2@1|est,b02_continuous.json#mg_configural|parameters|11|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=b2~~b2@1|se,b02_continuous.json#mg_configural|parameters|11|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=b3~~b3@1|est,b02_continuous.json#mg_configural|parameters|12|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=b3~~b3@1|se,b02_continuous.json#mg_configural|parameters|12|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=a1~1@1|est,b02_continuous.json#mg_configural|parameters|13|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=a1~1@1|se,b02_continuous.json#mg_configural|parameters|13|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=a2~1@1|est,b02_continuous.json#mg_configural|parameters|14|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=a2~1@1|se,b02_continuous.json#mg_configural|parameters|14|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=a3~1@1|est,b02_continuous.json#mg_configural|parameters|15|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=a3~1@1|se,b02_continuous.json#mg_configural|parameters|15|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=b1~1@1|est,b02_continuous.json#mg_configural|parameters|16|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=b1~1@1|se,b02_continuous.json#mg_configural|parameters|16|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=b2~1@1|est,b02_continuous.json#mg_configural|parameters|17|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=b2~1@1|se,b02_continuous.json#mg_configural|parameters|17|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=b3~1@1|est,b02_continuous.json#mg_configural|parameters|18|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=b3~1@1|se,b02_continuous.json#mg_configural|parameters|18|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=A=~a2@2|est,b02_continuous.json#mg_configural|parameters|19|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=A=~a2@2|se,b02_continuous.json#mg_configural|parameters|19|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=A=~a3@2|est,b02_continuous.json#mg_configural|parameters|20|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=A=~a3@2|se,b02_continuous.json#mg_configural|parameters|20|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=B=~b2@2|est,b02_continuous.json#mg_configural|parameters|21|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=B=~b2@2|se,b02_continuous.json#mg_configural|parameters|21|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=B=~b3@2|est,b02_continuous.json#mg_configural|parameters|22|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=B=~b3@2|se,b02_continuous.json#mg_configural|parameters|22|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=A~~A@2|est,b02_continuous.json#mg_configural|parameters|23|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=A~~A@2|se,b02_continuous.json#mg_configural|parameters|23|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=A~~B@2|est,b02_continuous.json#mg_configural|parameters|24|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=A~~B@2|se,b02_continuous.json#mg_configural|parameters|24|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=B~~B@2|est,b02_continuous.json#mg_configural|parameters|25|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=B~~B@2|se,b02_continuous.json#mg_configural|parameters|25|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=a1~~a1@2|est,b02_continuous.json#mg_configural|parameters|26|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=a1~~a1@2|se,b02_continuous.json#mg_configural|parameters|26|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=a2~~a2@2|est,b02_continuous.json#mg_configural|parameters|27|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=a2~~a2@2|se,b02_continuous.json#mg_configural|parameters|27|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=a3~~a3@2|est,b02_continuous.json#mg_configural|parameters|28|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=a3~~a3@2|se,b02_continuous.json#mg_configural|parameters|28|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=b1~~b1@2|est,b02_continuous.json#mg_configural|parameters|29|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=b1~~b1@2|se,b02_continuous.json#mg_configural|parameters|29|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=b2~~b2@2|est,b02_continuous.json#mg_configural|parameters|30|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=b2~~b2@2|se,b02_continuous.json#mg_configural|parameters|30|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=b3~~b3@2|est,b02_continuous.json#mg_configural|parameters|31|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=b3~~b3@2|se,b02_continuous.json#mg_configural|parameters|31|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=a1~1@2|est,b02_continuous.json#mg_configural|parameters|32|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=a1~1@2|se,b02_continuous.json#mg_configural|parameters|32|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=a2~1@2|est,b02_continuous.json#mg_configural|parameters|33|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=a2~1@2|se,b02_continuous.json#mg_configural|parameters|33|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=a3~1@2|est,b02_continuous.json#mg_configural|parameters|34|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=a3~1@2|se,b02_continuous.json#mg_configural|parameters|34|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=b1~1@2|est,b02_continuous.json#mg_configural|parameters|35|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=b1~1@2|se,b02_continuous.json#mg_configural|parameters|35|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=b2~1@2|est,b02_continuous.json#mg_configural|parameters|36|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=b2~1@2|se,b02_continuous.json#mg_configural|parameters|36|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_est,configural,value,record|parameters|key=b3~1@2|est,b02_continuous.json#mg_configural|parameters|37|est,abs:1e-6,B02 mg_configural: estimates vs oracle
+ATA-232,ATA-232.configural_se,configural,value,record|parameters|key=b3~1@2|se,b02_continuous.json#mg_configural|parameters|37|se_observed,abs:1e-6,B02 mg_configural: SE (se_observed)
+ATA-232,ATA-232.configural_fit,configural,value,record|fit|chisq,b02_continuous.json#mg_configural|chisq,fit:1e-6,B02 mg_configural: chisq vs oracle
+ATA-232,ATA-232.configural_fit,configural,value,record|fit|df,b02_continuous.json#mg_configural|df,fit:1e-6,B02 mg_configural: df vs oracle
+ATA-232,ATA-232.configural_fit,configural,value,record|fit|pvalue,b02_continuous.json#mg_configural|pvalue,fit:1e-6,B02 mg_configural: pvalue vs oracle
+ATA-232,ATA-232.configural_fit,configural,value,record|fit|cfi,b02_continuous.json#mg_configural|cfi,fit:1e-6,B02 mg_configural: cfi vs oracle
+ATA-232,ATA-232.configural_fit,configural,value,record|fit|tli,b02_continuous.json#mg_configural|tli,fit:1e-6,B02 mg_configural: tli vs oracle
+ATA-232,ATA-232.configural_fit,configural,value,record|fit|rmsea,b02_continuous.json#mg_configural|rmsea_N,fit:1e-6,B02 mg_configural: rmsea vs oracle
+ATA-232,ATA-232.configural_fit,configural,value,record|fit|npar,b02_continuous.json#mg_configural|npar,fit:1e-6,B02 mg_configural: npar vs oracle
+ATA-232,ATA-232.configural_fit,configural,value,record|fit|logl,b02_continuous.json#mg_configural|loglik,fit:1e-6,B02 mg_configural: logl vs oracle
+ATA-232,ATA-232.fitted,metric,fitted,,EXACT:fitted,exact,metric two-group fit
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=A=~a2@1|est,b02_continuous.json#mg_metric|parameters|0|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=A=~a2@1|se,b02_continuous.json#mg_metric|parameters|0|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=A=~a2@2|est,b02_continuous.json#mg_metric|parameters|0|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=A=~a2@2|se,b02_continuous.json#mg_metric|parameters|0|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=A=~a3@1|est,b02_continuous.json#mg_metric|parameters|1|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=A=~a3@1|se,b02_continuous.json#mg_metric|parameters|1|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=A=~a3@2|est,b02_continuous.json#mg_metric|parameters|1|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=A=~a3@2|se,b02_continuous.json#mg_metric|parameters|1|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=B=~b2@1|est,b02_continuous.json#mg_metric|parameters|2|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=B=~b2@1|se,b02_continuous.json#mg_metric|parameters|2|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=B=~b2@2|est,b02_continuous.json#mg_metric|parameters|2|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=B=~b2@2|se,b02_continuous.json#mg_metric|parameters|2|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=B=~b3@1|est,b02_continuous.json#mg_metric|parameters|3|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=B=~b3@1|se,b02_continuous.json#mg_metric|parameters|3|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=B=~b3@2|est,b02_continuous.json#mg_metric|parameters|3|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=B=~b3@2|se,b02_continuous.json#mg_metric|parameters|3|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=A~~A@1|est,b02_continuous.json#mg_metric|parameters|4|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=A~~A@1|se,b02_continuous.json#mg_metric|parameters|4|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=A~~B@1|est,b02_continuous.json#mg_metric|parameters|5|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=A~~B@1|se,b02_continuous.json#mg_metric|parameters|5|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=B~~B@1|est,b02_continuous.json#mg_metric|parameters|6|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=B~~B@1|se,b02_continuous.json#mg_metric|parameters|6|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=a1~~a1@1|est,b02_continuous.json#mg_metric|parameters|7|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=a1~~a1@1|se,b02_continuous.json#mg_metric|parameters|7|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=a2~~a2@1|est,b02_continuous.json#mg_metric|parameters|8|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=a2~~a2@1|se,b02_continuous.json#mg_metric|parameters|8|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=a3~~a3@1|est,b02_continuous.json#mg_metric|parameters|9|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=a3~~a3@1|se,b02_continuous.json#mg_metric|parameters|9|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=b1~~b1@1|est,b02_continuous.json#mg_metric|parameters|10|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=b1~~b1@1|se,b02_continuous.json#mg_metric|parameters|10|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=b2~~b2@1|est,b02_continuous.json#mg_metric|parameters|11|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=b2~~b2@1|se,b02_continuous.json#mg_metric|parameters|11|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=b3~~b3@1|est,b02_continuous.json#mg_metric|parameters|12|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=b3~~b3@1|se,b02_continuous.json#mg_metric|parameters|12|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=a1~1@1|est,b02_continuous.json#mg_metric|parameters|13|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=a1~1@1|se,b02_continuous.json#mg_metric|parameters|13|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=a2~1@1|est,b02_continuous.json#mg_metric|parameters|14|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=a2~1@1|se,b02_continuous.json#mg_metric|parameters|14|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=a3~1@1|est,b02_continuous.json#mg_metric|parameters|15|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=a3~1@1|se,b02_continuous.json#mg_metric|parameters|15|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=b1~1@1|est,b02_continuous.json#mg_metric|parameters|16|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=b1~1@1|se,b02_continuous.json#mg_metric|parameters|16|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=b2~1@1|est,b02_continuous.json#mg_metric|parameters|17|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=b2~1@1|se,b02_continuous.json#mg_metric|parameters|17|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=b3~1@1|est,b02_continuous.json#mg_metric|parameters|18|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=b3~1@1|se,b02_continuous.json#mg_metric|parameters|18|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=A~~A@2|est,b02_continuous.json#mg_metric|parameters|19|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=A~~A@2|se,b02_continuous.json#mg_metric|parameters|19|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=A~~B@2|est,b02_continuous.json#mg_metric|parameters|20|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=A~~B@2|se,b02_continuous.json#mg_metric|parameters|20|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=B~~B@2|est,b02_continuous.json#mg_metric|parameters|21|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=B~~B@2|se,b02_continuous.json#mg_metric|parameters|21|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=a1~~a1@2|est,b02_continuous.json#mg_metric|parameters|22|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=a1~~a1@2|se,b02_continuous.json#mg_metric|parameters|22|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=a2~~a2@2|est,b02_continuous.json#mg_metric|parameters|23|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=a2~~a2@2|se,b02_continuous.json#mg_metric|parameters|23|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=a3~~a3@2|est,b02_continuous.json#mg_metric|parameters|24|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=a3~~a3@2|se,b02_continuous.json#mg_metric|parameters|24|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=b1~~b1@2|est,b02_continuous.json#mg_metric|parameters|25|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=b1~~b1@2|se,b02_continuous.json#mg_metric|parameters|25|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=b2~~b2@2|est,b02_continuous.json#mg_metric|parameters|26|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=b2~~b2@2|se,b02_continuous.json#mg_metric|parameters|26|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=b3~~b3@2|est,b02_continuous.json#mg_metric|parameters|27|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=b3~~b3@2|se,b02_continuous.json#mg_metric|parameters|27|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=a1~1@2|est,b02_continuous.json#mg_metric|parameters|28|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=a1~1@2|se,b02_continuous.json#mg_metric|parameters|28|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=a2~1@2|est,b02_continuous.json#mg_metric|parameters|29|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=a2~1@2|se,b02_continuous.json#mg_metric|parameters|29|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=a3~1@2|est,b02_continuous.json#mg_metric|parameters|30|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=a3~1@2|se,b02_continuous.json#mg_metric|parameters|30|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=b1~1@2|est,b02_continuous.json#mg_metric|parameters|31|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=b1~1@2|se,b02_continuous.json#mg_metric|parameters|31|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=b2~1@2|est,b02_continuous.json#mg_metric|parameters|32|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=b2~1@2|se,b02_continuous.json#mg_metric|parameters|32|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_est,metric,value,record|parameters|key=b3~1@2|est,b02_continuous.json#mg_metric|parameters|33|est,abs:1e-6,B02 mg_metric: estimates vs oracle
+ATA-232,ATA-232.metric_se,metric,value,record|parameters|key=b3~1@2|se,b02_continuous.json#mg_metric|parameters|33|se_observed,abs:1e-6,B02 mg_metric: SE (se_observed)
+ATA-232,ATA-232.metric_fit,metric,value,record|fit|chisq,b02_continuous.json#mg_metric|chisq,fit:1e-6,B02 mg_metric: chisq vs oracle
+ATA-232,ATA-232.metric_fit,metric,value,record|fit|df,b02_continuous.json#mg_metric|df,fit:1e-6,B02 mg_metric: df vs oracle
+ATA-232,ATA-232.metric_fit,metric,value,record|fit|pvalue,b02_continuous.json#mg_metric|pvalue,fit:1e-6,B02 mg_metric: pvalue vs oracle
+ATA-232,ATA-232.metric_fit,metric,value,record|fit|cfi,b02_continuous.json#mg_metric|cfi,fit:1e-6,B02 mg_metric: cfi vs oracle
+ATA-232,ATA-232.metric_fit,metric,value,record|fit|tli,b02_continuous.json#mg_metric|tli,fit:1e-6,B02 mg_metric: tli vs oracle
+ATA-232,ATA-232.metric_fit,metric,value,record|fit|rmsea,b02_continuous.json#mg_metric|rmsea_N,fit:1e-6,B02 mg_metric: rmsea vs oracle
+ATA-232,ATA-232.metric_fit,metric,value,record|fit|npar,b02_continuous.json#mg_metric|npar,fit:1e-6,B02 mg_metric: npar vs oracle
+ATA-232,ATA-232.metric_fit,metric,value,record|fit|logl,b02_continuous.json#mg_metric|loglik,fit:1e-6,B02 mg_metric: logl vs oracle
+ATA-232,ATA-232.groups,metric,value,record|nobs,"EXACT:[600, 600]",exact,per-group N
+ATA-233,ATA-233.refused,syntax_interaction,refusal,,EXACT:sem.model.latent_interaction,exact,"syntax_interaction: latent interaction refused with the typed id (deferred), no estimates, no R request (no reduced model)"
+ATA-233,ATA-233.refused,imported_interaction,refusal,,EXACT:sem.model.latent_interaction,exact,"imported_interaction: latent interaction refused with the typed id (deferred), no estimates, no R request (no reduced model)"

@@ -1,0 +1,272 @@
+{
+ "id": "PERF170-REV-1",
+ "date": "2026-12-24",
+ "decision": "OWN-170-08 (v1.7.0 owner decision): matched timing target = the final v1.7.0 portable (label v170); optional historical block = v1.6.3 (replaces v1.6.1); required baselines v1.4.0 / v1.5.0 / v1.5.1 (identities retained); the owner runs it on the final Windows portable. Basis OWN-160-20 / OWN-160-21 (PERF-REV-1 / PERF-REV-2). Integrated candidate item 4: the target and the optional block are CONFIRMED WITH THE OWNER BEFORE EXECUTION (PERF170-C1 / PERF170-C2, PENDING OWNER CONFIRMATION AT EXECUTION); no measurement exists and none is transferred",
+ "basis": {
+  "PERF-REV-1": {
+   "file": "tools/perf_protocol_v160_rev1.json",
+   "sha256": "c91ce15344519855b4a5560f0de4ae4a1c638085a06f8cfece0b8f14b6039179"
+  },
+  "PERF-REV-2": {
+   "file": "tools/perf_protocol_v160_rev2.json",
+   "sha256": "40b32fcbd9f4e75cbff4bc64a938032cfe10f4cf79a307fe394fd4617a671b59"
+  },
+  "protocol": "docs/v1.6.0/binding/PERF_OFFLINE_PROTOCOL.md Part A (A1-A7) and its revisions 1 / 2",
+  "PERF161-REV-1": {
+   "file": "tools/perf_protocol_v161_rev1.json",
+   "sha256": "7d66e310438a9755e7694245b7810f9803191e28d8df539554579c59d6c9b1b2"
+  },
+  "PERF162-REV-1": {
+   "file": "tools/perf_protocol_v162_rev1.json",
+   "sha256": "7f66f0efcdaaa47e55bfb8af1975313fd45bf8b4b888c926ba95d9048f33d520"
+  },
+  "PERF163-REV-1": {
+   "file": "tools/perf_protocol_v163_rev1.json",
+   "sha256": "46b7a2a7b6406dd8231b09739f095a607667497a0f9b20d5d4309e4657cd8314"
+  }
+ },
+ "change_from_basis": "PERF163-REV-1 one version further (it was never run): the v1.7.0 CFA/SEM candidate (label v170) takes the place of v1.6.3 (v163) in the four-version matched comparison and in the new-workload calibration / timing; every workload, fixture, tier, warm-up / repetition count, block size, seed, attempt cap, LOADED rule, flag threshold, ceiling, 2.5 h new-workload session cap and decision rule is unchanged (harness SX-BENCH-FROZEN 1.1.0 tools/sx_bench_frozen.py, driver tools/perf_newwl_v160.py, launchers perf_block.bat / perf_new_block.bat unchanged, checked by tests/test_v170_kit_fq170.py). The optional historical block is v1.6.3 (OWN-170-08, replacing v1.6.1), documented separately in tools/perf_protocol_v170_rev1_opt_v163.json. No CFA/SEM workload is added to the timed set (thresholds and workloads are preserved; a SEM timing workload would be a new protocol revision decided by the owner).",
+ "committed_before_any_candidate_measurement": true,
+ "matched": {
+  "artifacts": [
+   "v140",
+   "v150",
+   "v151",
+   "v170"
+  ],
+  "candidate": "v170",
+  "primary": "v151",
+  "warmup": 2,
+  "reps": 20,
+  "reps_per_block": 7,
+  "planned_blocks": 3,
+  "seed": 20261214,
+  "max_attempts": 30
+ },
+ "baselines_verified": {
+  "verified": "retained unchanged from PERF163-REV-1 (re-verified 2026-12-22; first verified 2026-12-17): 2026-12-22 (re-verified for PERF163-REV-1; first verified 2026-12-17 for PERF161-REV-1, again 2026-12-21 for PERF162-REV-1): SHA-256 of the developer-staged bytes against the official sums named per artifact, all MATCH, sums files unchanged; the owner bundle preflight re-verifies every copied file and the harness re-verifies the zip SHA-256 and every extracted file at init and at the start of every block",
+  "v140": {
+   "portable_zip": "StatExplore-1.4.0-portable.zip",
+   "portable_zip_sha256": "1d997e3ead6de2cf15abac692f68740e858b806912b4c5da93de550e04e43766",
+   "kit_zip": "StatExplore-1.4.0-Acceptance-Kit.zip",
+   "kit_zip_sha256": "6d118e1a2ea1f9fe914450b53cb30f8dea3669866e57108025b79e9e328bbaad",
+   "official_sums": [
+    "v1.4.0/SHA256SUMS.txt (91b1e73a93238f16afe8a99a4e0d74dc5e19ed9b28df42b9d6a4cb995b594fd6; v1.4.0 release SHA256SUMS)",
+    "Baseline_Assets.csv (3a8cf3b602637751eee1704163a71eb0f4f73917d5591f5d5a40fa798198a374; portable only)"
+   ]
+  },
+  "v150": {
+   "portable_zip": "StatExplore-1.5.0-portable.zip",
+   "portable_zip_sha256": "3066a0692bee77067ae8ff0476993a8812543c0917a7c454bed4665962288458",
+   "kit_zip": "StatExplore-1.5.0-Acceptance-Kit.zip",
+   "kit_zip_sha256": "786fbb7f80ee0796c1c6ed3444916ffc580856a2014bcbd78fa9400baa6050fb",
+   "official_sums": [
+    "v1.5.0/SHA256SUMS.txt (2302c16c4010acbaa4ee733a813aedbd5777d2228828d7428a4efed13694fc4f; v1.5.0 release SHA256SUMS)",
+    "Baseline_Assets.csv (portable only)"
+   ]
+  },
+  "v151": {
+   "portable_zip": "StatExplore-1.5.1-portable.zip",
+   "portable_zip_sha256": "589c0f8cb8c8cb74c8a3abf753acd2e8a57a699066643cff9bc1c2b723881b0f",
+   "kit_zip": "StatExplore-1.5.1-Acceptance-Kit.zip",
+   "kit_zip_sha256": "4e284caccc92f2c49210e48c59a0f1bf3426225f28d9bffc9b2257fd456c20e6",
+   "official_sums": [
+    "v1.5.1/SHA256SUMS.txt (15fc394796cfee6111abb3683056c016b6d28f15342cf25a9e798fe4e2e50356; v1.5.1 release SHA256SUMS)",
+    "Baseline_Assets.csv (portable + kit)"
+   ]
+  }
+ },
+ "candidate_artifact": {
+  "label": "v170",
+  "portable_zip": "StatExplore-1.7.0-portable.zip (@@BUILD: the frozen final v1.7.0 portable)",
+  "portable_zip_sha256": "@@BUILD: candidate_SHA256SUMS.txt of the frozen v1.7.0 build",
+  "kit_zip": "StatExplore-1.7.0-Acceptance-Kit.zip (@@BUILD)",
+  "kit_zip_sha256": "@@BUILD"
+ },
+ "new_workloads": {
+  "unchanged_from": "PERF-REV-2",
+  "timed": {
+   "ids": [
+    "LM-W02",
+    "MI-W11",
+    "ME-W01",
+    "PW-W01"
+   ],
+   "calibration": {
+    "warmup": 2,
+    "reps": 5
+   },
+   "timing": {
+    "warmup": 2,
+    "reps": 5
+   },
+   "sessions": [
+    "calibration A",
+    "timing A"
+   ],
+   "artifact": "the frozen v1.7.0 candidate (tier B)"
+  },
+  "smoke_only": {
+   "ids": [
+    "SC-W01",
+    "SC-W02",
+    "RE-W01",
+    "RE-W02",
+    "AG-W01",
+    "FA-W01",
+    "FA-W02",
+    "LM-W01",
+    "LM-W03",
+    "ED-W01",
+    "AM-W01",
+    "MI-W01",
+    "MI-W02",
+    "MI-W03",
+    "MI-W04",
+    "MI-W05",
+    "MI-W06",
+    "MI-W07",
+    "MI-W08",
+    "MI-W09",
+    "MI-W10",
+    "TE-W01",
+    "TE-W02",
+    "TE-W03"
+   ],
+   "mode": "session --mode smoke --full-params",
+   "claim": "functional completion only; no timing, budget or performance claim"
+  },
+  "driver_note": "perf_newwl_v160.py keeps its pinned A7 revision file perf_protocol_v160_rev1.json and its internal tier-B host label 'v160' (host folder host_v160); the measured artifact is identified by the StatExplore.exe SHA-256 in every record, which must equal the v1.7.0 candidate's",
+  "aud160_impact_v161": "the v1.6.1 inspector change (AUD160-001 / -002) is reached only by SC-W02 (smoke only: no timing claim). The matched harness workloads (tiers E / K / B) do not call the inspector. Developer source measurement 2026-12-17 (best of 3, same host, not evidence): inspect() 200k clean rows 1 value 2.422 s (v1.6.0 source) -> 2.858 s (v1.6.1 source), 2 values nested 2.563 -> 3.159 s, SC-W02 full-size inspect (100k persons x 10 waves) 7.368 -> 8.832 s; same absent_cells (0).",
+  "aud161_impact": "the v1.6.2 changes (AUD161-001 date refusal under numeric / occasion-index time coding, wide-to-long declared coding validation, G5-04 shared occasion-spacing tolerance) are input checks in the longitudinal inspector / reshape routes; as for v1.6.1 only SC-W02 (smoke only: no timing claim) reaches the inspector, and no matched harness workload (tiers E / K / B) calls it. No developer re-measure is claimed here.",
+  "v170_impact": "v1.7.0 adds the CFA/SEM routes (lavaan / semTools in the bundled R library) and the internal v1.6.4 corrections (AUD163-001 offset validation before normalisation, AUD163-002 fold-preserving instants); no matched harness workload (tiers E / K / B) calls a SEM route or an offset-bearing date, so the timed workloads measure unchanged code paths plus the larger runtime (R library size, start-up). No developer re-measure is claimed here."
+ },
+ "optional_historical_block": {
+  "status": "OPTIONAL (owner's choice; OWN-170-08 names v1.6.3; run PENDING OWNER CONFIRMATION AT EXECUTION, PERF170-C2); a SEPARATE session with its own revision file tools/perf_protocol_v170_rev1_opt_v163.json; never part of the G4 gate, never combined with the four-version session, no pass or flag transferred across builds",
+  "file": "tools/perf_protocol_v170_rev1_opt_v163.json",
+  "baseline": "v1.6.3 (OWN-170-08; replaces the v1.6.1 block of PERF161..163)",
+  "artifacts": {
+   "v163": {
+    "portable_zip": "StatExplore-1.6.3-portable.zip",
+    "portable_zip_sha256": "e0b382e568d531517899e1ae7b2aa8af4d3f278d9701a5a33585d7c097c17c1f",
+    "kit_zip": "StatExplore-1.6.3-Acceptance-Kit.zip",
+    "kit_zip_sha256": "2e569348ac122ce1c82813def6af8f672363c63ccb7b616aa9af21acf098863c",
+    "official_sums": [
+     "v1.6.3/SHA256SUMS.txt (8d2fbdf27c1a856d43c9c1dbbc8cb87cb28a0949e8e5ef7dc6602881dbe913d4; the v1.6.3 release SHA256SUMS; portable and kit bytes verified 2026-12-24, MATCH; = the sealed v1.6.3 binding inputs)"
+    ]
+   }
+  },
+  "switch_rule": "switching the optional baseline away from v1.6.3 requires explicit owner confirmation before any session is initialised"
+ },
+ "pending_owner_confirmations": [
+  {
+   "id": "PERF170-C1",
+   "item": "the final v1.7.0 portable (label v170) as the timing target (OWN-170-08; reconfirm on the frozen build hash before B0)",
+   "status": "DECIDED (OWN-170-08) - PENDING OWNER CONFIRMATION AT EXECUTION"
+  },
+  {
+   "id": "PERF170-C2",
+   "item": "whether to run the optional historical v1.6.3 block (v1.6.3 vs v1.7.0, separate session)",
+   "status": "PENDING OWNER CONFIRMATION"
+  }
+ ],
+ "session_plan": {
+  "B0": "init (owner computer, owner bundle Session_Init step, no timing): session <bundle>\\work\\G4_v170, 4 artifacts, --reps-per-block 7, --protocol-revision perf_protocol_v170_rev1.json; the harness prints the authoritative block estimate",
+  "B1-B3": "matched four-version blocks, ~2.3 h each (7 / 7 / 6 repetitions + 8 warm-ups), one idle window each; B4 (~50 min) only after a LOADED / killed repetition",
+  "B4-B5": "new-only workloads LM-W02, MI-W11, ME-W01, PW-W01: calibration A (~1.9 h) then timing A (~1.9 h, budgets from calibration A)",
+  "O1-O2": "OPTIONAL v1.6.3 vs v1.7.0 matched session (2 artifacts, 10 repetitions per block, ~1.5 h each), only after PERF170-C2",
+  "total": "see attended_timing_v170"
+ },
+ "attended_timing_v170": {
+  "basis": "carried over from attended_timing_v163 (no v1.6.x / v1.7.0 owner run exists; G4 PENDING_OWNER): the per-workload estimates are unchanged (v170_impact); the larger portable (R additions) may lengthen staging and start-up slightly; B0 on the owner computer prints the authoritative estimate and the first block rescales the rest",
+  "windows": [
+   {
+    "window": "W1",
+    "steps": "bundle copy + Preflight + Stage (hash and extract the portables, kits and runner)",
+    "estimate_h": [
+     0.3,
+     0.7
+    ],
+    "attended": "start, then unattended"
+   },
+   {
+    "window": "W1",
+    "steps": "Session_Init (B0, no timing)",
+    "estimate_h": [
+     0.1,
+     0.2
+    ],
+    "attended": "yes"
+   },
+   {
+    "window": "W1",
+    "steps": "offline A1 rehearsal (official v1.6.3) + A2 candidate round, one UAC prompt each",
+    "estimate_h": [
+     0.4,
+     2.0
+    ],
+    "attended": "yes (20 s GUI smoke observed)"
+   },
+   {
+    "window": "W1",
+    "steps": "real-Excel checks (records checklist)",
+    "estimate_h": [
+     0.3,
+     0.6
+    ],
+    "attended": "yes (hands-on)"
+   },
+   {
+    "window": "W2-W4",
+    "steps": "B1-B3 matched blocks",
+    "estimate_h": [
+     6.6,
+     6.9
+    ],
+    "attended": "idle PC; check the first loaded= line"
+   },
+   {
+    "window": "W5",
+    "steps": "B4 calibration A",
+    "estimate_h": [
+     1.9,
+     1.9
+    ],
+    "attended": "idle PC"
+   },
+   {
+    "window": "W6",
+    "steps": "B5 timing A",
+    "estimate_h": [
+     1.9,
+     1.9
+    ],
+    "attended": "idle PC"
+   },
+   {
+    "window": "any",
+    "steps": "evidence collection",
+    "estimate_h": [
+     0.1,
+     0.2
+    ],
+    "attended": "yes"
+   }
+  ],
+  "required_total_h": [
+   11.6,
+   14.4
+  ],
+  "required_windows": 6,
+  "optional": {
+   "steps": "O1-O2 optional v1.6.3 block (only after PERF170-C2)",
+   "estimate_h": [
+    3.0,
+    3.0
+   ],
+   "windows": 2
+  },
+  "conditional": "B4 extra matched block (~50 min) only after a LOADED / killed repetition; a re-run block is a new attended window"
+ },
+ "gate_rule": "G4 performance stays PENDING_OWNER until the owner's runs of B1-B5 exist and compare-session is reviewed; a flag needs a root cause and an owner disposition, thresholds never change"
+}

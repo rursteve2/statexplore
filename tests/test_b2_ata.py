@@ -139,7 +139,8 @@ def test_beta1_ata_02_case_inventory_and_gui_dispatch_cover_the_plan():
     assert "s = A.evaluate_gui(c, d, self.refs, None, None)" in tests
     # v1.5.0 (WS kit): current archives carry ATA-CONTRACT-1.9.0; 0.9.0 archives keep 1.8.0 (legacy replay)
     # v1.6.0 (WS kit, adapter 0.11.0): current archives carry ATA-CONTRACT-1.10.0 (= 1.9.0 unchanged + ATA-220 ... ATA-224)
-    assert review.CONTRACT_VERSION == "ATA-CONTRACT-1.10.0" and review.LEGACY["0.9.0"]["contract"] == x18.VERSION \
+    # v1.7.0 (WS kit, adapter 0.12.0): current archives carry ATA-CONTRACT-1.11.0 (= 1.10.0 unchanged + ATA-228 ... ATA-233)
+    assert review.CONTRACT_VERSION == "ATA-CONTRACT-1.11.0" and review.LEGACY["0.11.3"]["contract"] == "ATA-CONTRACT-1.10.0" and review.LEGACY["0.9.0"]["contract"] == x18.VERSION \
         and review._M090 == review._M080
     assert set(review._M080) - set(review._M031)                                 # a 0.8.0+ manifest is not a 0.3.1 one
 

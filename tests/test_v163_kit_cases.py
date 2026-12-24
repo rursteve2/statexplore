@@ -50,7 +50,9 @@ def test_KIT163_red_relative_and_partial_text_parsed(tmp_path, monkeypatch):
     completes partial dates), for time values and origins alike."""
     from statexplore.core import structure
 
-    monkeypatch.setattr(structure, "_FIXED_DATETIME", re.compile(r".*", re.S))
+    # v1.7.0 successor edit (v1.6.4 AUD163-001 reads the named group "offset" of the match): the put-back pattern still
+    # accepts any text and carries an empty "offset" group, so the mutation is the same AUD162-001 fault, not a crash
+    monkeypatch.setattr(structure, "_FIXED_DATETIME", re.compile(r".*(?P<offset>)", re.S))
     failed = _failed(tmp_path)
     assert failed == RED_CLOCK, failed
 

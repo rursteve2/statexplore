@@ -94,8 +94,8 @@ def _contracts():
     from statexplore.acceptance import contract
 
     new = R.contract_from_module(contract)
-    succ = ("X161", "X162", "X163")             # v1.6.1 / v1.6.2 / v1.6.3 successor cases (not part of SX-ACC-1.6.0-1)
-    if new["contract"] in ("SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1", "SX-ACC-1.6.3-1"):   # v1.6.1 successor rule: SX-ACC-1.6.1-1 = SX-ACC-1.6.0-1 unchanged + X161; v1.6.2: + X162; v1.6.3: + X163
+    succ = ("X161", "X162", "X163", "S170")     # v1.6.1 / v1.6.2 / v1.6.3 / v1.7.0 successor cases (not part of SX-ACC-1.6.0-1)
+    if new["contract"] in ("SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1", "SX-ACC-1.6.3-1", "SX-ACC-1.7.0-1"):   # v1.6.1 successor rule: SX-ACC-1.6.1-1 = SX-ACC-1.6.0-1 unchanged + X161; v1.6.2: + X162; v1.6.3: + X163; v1.7.0: + S170
         # (identity of the SX-ACC-1.6.0-1 tables: tests/test_v161_kit.py; the F161 rule: tests/test_v161_kit_fq161.py);
         # the F160 rule is applied to the SX-ACC-1.6.0-1 tables, i.e. the live contract without X161 / X162
         new = {**new, "contract": "SX-ACC-1.6.0-1",
@@ -299,8 +299,11 @@ def test_F160_binding_layout_coverage_and_acceptance(runner):
     b = json.loads((runner / "BINDING_F160.json").read_text(encoding="utf-8"))
     assert b["type"] == "StatExplore final qualification binding" and b["runner"] == R.VERSION
     assert b["candidate"]["baseline_build_commit"].startswith("2d8f5fde") and len(b["candidate"]["additional_ancestors"]) == 2
-    assert b["ata"]["cases"][-8:] == ["ATA-220", "ATA-221", "ATA-222", "ATA-223", "ATA-224", "ATA-225", "ATA-226", "ATA-227"]
-    assert len(b["ata"]["cases"]) == R.ATA_REFERENCE["cases"] and len(b["ata"]["gui_cases"]) == R.ATA_REFERENCE["gui_cases"]
+    # v1.7.0 successor edit (ATA-CONTRACT-1.11.0 = 1.10.0 + ATA-228..233 read from the live adapter): the 1.10.0 roster is the first 51
+    succ_ata = ["ATA-228", "ATA-229", "ATA-230", "ATA-231", "ATA-232", "ATA-233"]
+    assert b["ata"]["cases"][R.ATA_REFERENCE["cases"]:] in ([], succ_ata)
+    assert b["ata"]["cases"][:R.ATA_REFERENCE["cases"]][-8:] == ["ATA-220", "ATA-221", "ATA-222", "ATA-223", "ATA-224", "ATA-225", "ATA-226", "ATA-227"]
+    assert len(b["ata"]["cases"][:R.ATA_REFERENCE["cases"]]) == R.ATA_REFERENCE["cases"] and len(b["ata"]["gui_cases"]) == R.ATA_REFERENCE["gui_cases"]
     assert b["inputs"]["pf017"]["sha256"].startswith("6ab3de15")                        # PF v0.17.0 unchanged, stays bound
     assert "disposition" not in b["perf"] and "disposition" not in b["offline"]
     p = subprocess.run([sys.executable, "-B", "bind_f160.py", "coverage"], cwd=runner, capture_output=True, text=True)
