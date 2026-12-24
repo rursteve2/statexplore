@@ -5,6 +5,7 @@ Branch `v164/fix` from 2f3a4ec9 (= 45b4b87 + records / README; `src` identical t
 
 - Corrective commit: **ce425e22** "AUD163-001/002: validate UTC offset fields before parsing; keep distinct fall-back
   instants in object dates" (application code + permanent tests, one commit).
+- Review round 1 corrective commit: **eb0a2603** (R164-01..09, see `docs/v1.7.0/WS_FIX_NOTES.md`, "Review round 1").
 - Docs commit: this file, `time_audit_matrix_v1.6.4.csv`, `docs/v1.7.0/WS_FIX_NOTES.md`.
 
 ```
@@ -132,8 +133,8 @@ review's reproduction); P2 as proposed. Neither finding affects a fitted model: 
 
 ## Time audit repeat (14 areas)
 
-`time_audit_matrix_v1.6.4.csv` (columns of in/Time_Audit_Matrix.csv; Build = ce425e22). Every v1.6.3 matrix test plus the
-new AUD163 tests passes on ce425e22 (green.txt); statuses: 9 PASS, 5 PASS_WITH_LIMITS (TIME-02, -03, -06, -12, -14: the
+`time_audit_matrix_v1.6.4.csv` (columns of in/Time_Audit_Matrix.csv; Build = eb0a2603, the final corrective commit). Every v1.6.3 matrix test plus
+the new AUD163 tests passes on eb0a2603 (`evidence/fix_r1/green_aud163.txt`; first run on ce425e22, `evidence/fix/green.txt`); statuses: 9 PASS, 5 PASS_WITH_LIMITS (TIME-02, -03, -06, -12, -14: the
 v1.6.3 limits and owner questions OWN-TIME-01..03 are unchanged and still open). Original regressions repeated:
 blank Excel date (test_v162_aud161 `test_AUD161_001_blank_excel_date_is_no_second_visit`), relative dates
 (test_v163_aud162 AUD162-001 cases, TIME-01 / TIME-05), mixed / numeric schedules (AUD162-002 cases, TIME-09),
