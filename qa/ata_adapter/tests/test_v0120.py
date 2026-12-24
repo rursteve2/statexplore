@@ -376,43 +376,76 @@ def _builder():
     return m
 
 
+def _live_python():
+    return os.environ.get('ATA_SUITE_PYTHON') or sys.executable
+
+
 @unittest.skipUnless(LIVE, 'ATA_X21_LIVE=1 not set (source mode with statexplore importable and R + r/library_v170)')
 class LiveSource(unittest.TestCase):
     """The x21 worker on the candidate source with real R: what the production SEM code returns satisfies every 1.11.0 check
-    (scored by the controller's own rows; the worker gets only the declared configuration)."""
+    (scored by the controller's own rows; the worker gets only the declared configuration).
+    Freeze successor (v1.7.0): the worker and the red control run in a SUBPROCESS with the candidate source alone on
+    PYTHONPATH (in the configured suite another test may already have imported an older statexplore into this process),
+    with the application's interpreter (ATA_SUITE_PYTHON, the project venv, so the stdlib-only second interpreter of the
+    configured suite runs it too), on the candidate's bundled R runtime when ATA_CANDIDATE_PORTABLE_DIR is set (its merged rlib holds the v1.7.0
+    additions; a clean source extract has no r/library), else on the checkout's R (find_rscript, r/library)."""
+
+    def _env(self):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(('PYTHON', 'STATEXPLORE_'))}
+        env.update(PYTHONPATH=os.environ.get('ATA_CANDIDATE_SRC') or str(REPO / 'src'), PYTHONIOENCODING='utf-8',
+                   PYTHONDONTWRITEBYTECODE='1')
+        return env
+
+    def _runtime(self, env):
+        port = os.environ.get('ATA_CANDIDATE_PORTABLE_DIR')
+        if port:
+            return Path(port) / 'R/bin/x64/Rscript.exe', Path(port) / 'rlib'
+        r = subprocess.run([_live_python(), '-X', 'utf8', '-c', 'from statexplore.rbridge.locate import find_rscript; print(find_rscript() or "")'],
+                           env=env, capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertTrue(r.stdout.strip(), 'R not found')
+        return Path(r.stdout.strip()), REPO / 'r/library'
 
     def test_every_case_contract_pass_on_the_candidate_source(self):
-        if os.environ.get('ATA_CANDIDATE_SRC'):                     # configured suite: the pinned candidate tree (PYTHONPATH is cleared)
-            sys.path.insert(0, os.environ['ATA_CANDIDATE_SRC'])
-        sys.path.insert(0, str(ROOT / 'worker'))
-        import pilot_worker_x21 as W
-        from statexplore.rbridge.locate import find_rscript
-        rs = find_rscript(); self.assertIsNotNone(rs)
-        lib = REPO / 'r/library'
+        env = self._env()
+        rs, lib = self._runtime(env)
+        self.assertTrue(rs.is_file(), rs); self.assertTrue((lib / 'lavaan').is_dir(), lib)
+        worker = ROOT / 'worker' / 'pilot_worker_x21.py'
         with tempfile.TemporaryDirectory(prefix='x21') as tmp:
             for r in x21.case_map():
                 c = r['case_id']; d = Path(tmp) / c; d.mkdir()
                 cfg = d / 'x21_config.json'; cfg.write_text(json.dumps(r['configuration']), encoding='utf-8')
-                rc = W.main(['--case', c, '--dataset', str(x21.x17.fixture_path(r['fixture'])), '--out', str(d / 'raw'),
-                             '--rscript', str(rs), '--rlib', str(lib), '--config', str(cfg)])
-                self.assertEqual(rc, 0, (d / 'raw/worker_status.json').read_text(encoding='utf-8'))
+                p = subprocess.run([_live_python(), '-X', 'utf8', str(worker), '--case', c, '--dataset', str(x21.x17.fixture_path(r['fixture'])),
+                                    '--out', str(d / 'raw'), '--rscript', str(rs), '--rlib', str(lib), '--config', str(cfg)],
+                                   env=env, capture_output=True, text=True, timeout=1800)
+                status = d / 'raw/worker_status.json'
+                self.assertEqual(p.returncode, 0, status.read_text(encoding='utf-8') if status.is_file() else p.stderr[-2000:])
                 subs = {s['sub']: s for s in json.loads((d / 'raw/routes.json').read_text(encoding='utf-8'))['subs']}
                 got = _score(c, subs)
                 self.assertEqual({k for k, v in got.items() if v != 'PASS'}, set(), (c, got))
-                env = json.loads((d / 'raw/environment.json').read_text(encoding='utf-8'))
-                self.assertEqual(env['worker_script_sha256'], A.WORKER_R_PIN)
+                envj = json.loads((d / 'raw/environment.json').read_text(encoding='utf-8'))
+                self.assertEqual(envj['worker_script_sha256'], A.WORKER_R_PIN)
                 if c == 'ATA-233':
                     self.assertFalse(list((d / 'raw').glob('executed_*.R')))       # nothing was sent to R
                     # red control on the real record: a model with the interaction removed (the reduced model) is fitted
-                    # by the same code and is NOT a refusal
+                    # by the same code and is NOT a refusal (run in the same kind of subprocess)
                     sub = dict(r['configuration']['fields']['subs'][0]); sub['syntax'] = sub['syntax'].replace(' + A:B', '')
-                    from statexplore.analysis.session import RSession
-                    from statexplore.rbridge.worker import RWorker
-                    with RWorker(rs) as w:
-                        ds = W._import(d / 'raw/data' / sub['dataset'], sub['measures'])
-                        rec = W.run_sub(RSession(w, d / 'red'), ds, sub, d)
+                    spec = d / 'red_sub.json'; spec.write_text(json.dumps({'sub': sub, 'data': str(d / 'raw/data' / sub['dataset']),
+                                                                           'rscript': str(rs), 'rlib': str(lib), 'out': str(d)}), encoding='utf-8')
+                    code = ('import json, os, sys; s = json.load(open(sys.argv[1], encoding="utf-8")); sys.path.insert(0, sys.argv[2])\n'
+                            'os.environ.update(STATEXPLORE_R_LIB=s["rlib"], R_LIBS_USER=s["rlib"], R_LIBS_SITE=s["rlib"])\n'
+                            'import pilot_worker_x21 as W\n'
+                            'from pathlib import Path\n'
+                            'from statexplore.analysis.session import RSession\n'
+                            'from statexplore.rbridge.worker import RWorker\n'
+                            'with RWorker(Path(s["rscript"])) as w:\n'
+                            '    ds = W._import(Path(s["data"]), s["sub"]["measures"])\n'
+                            '    rec = W.run_sub(RSession(w, Path(s["out"]) / "red"), ds, s["sub"], Path(s["out"]))\n'
+                            'open(Path(s["out"]) / "red_rec.json", "w", encoding="utf-8").write(json.dumps(rec, default=str))\n')
+                    q = subprocess.run([_live_python(), '-X', 'utf8', '-c', code, str(spec), str(ROOT / 'worker')],
+                                       env=env, capture_output=True, text=True, timeout=1800)
+                    self.assertEqual(q.returncode, 0, q.stderr[-2000:])
+                    rec = json.loads((d / 'red_rec.json').read_text(encoding='utf-8'))
                     self.assertEqual(_score(c, {**subs, 'syntax_interaction': rec})['ATA-233.refused'], 'FAIL')
-
 
 def _pins(z):
     m = json.loads(zipfile.ZipFile(z).read('run_manifest.json'))

@@ -102,6 +102,39 @@ declared skip with the X04 justification (declarations 266 + 1). README phrase r
 (cfa_oracle 31 + 1x, cfa_routes 38 + 3x, meas_invariance 37 + 1x, meas_quality 12, path_models 33, path_bootstrap 16,
 sem_infra 86, res 5 files 41). Attempt-1 outputs kept in the private freeze folder `superseded_32f51bd`; nothing carried.
 
-## 6. Status
+## 6. Attempt 2 (build adf7b7d5, superseded at the configured ATA run)
+
+Build adf7b7d5 (portable `c4e82e5b…`, src_digest `b7c5ce98…` = attempt 1): self-test OK, inventory = pin, pilots
+55 + 2 + 32 GUI; skip probe on the clean extract: **0 undeclared** after 6 more declarations (273 in total): the
+source-layout test above and the five strict history xfails (DEV-170-03 / DEV-170-D01; pytest reports an expected
+failure as skipped; category SUPERSEDED, the corrected-variant tests named). The one-process 62-file probe also showed
+`test_v170_res_stress` orphan-check failures (six Rscript workers of other modules' session fixtures alive in that
+process); the real `v170_res` stage composition (the six res files in one process) passes 44 / 44 incl. the 1M-row and
+cancel tests: a probe-composition artifact, not a defect. Q1 runner environment reproduced before Q1
+(`STATEXPLORE_R_LIB` = the portable's merged rlib, `STATEXPLORE_R_LIB_EXTRA` unset): the shared guard finds lavaan /
+semTools there; path_models + meas_quality + sem_infra 130 passed, 1 skipped (the declared one).
+
+The configured ATA qualification run was **REJECTED** (492 testcases, 488 passed, 4 failed; 3.13 unittest failed):
+test-side gaps of the adapter 0.12.0 successor (the configured suite had never run in qualification mode before).
+Fixed in `qa/ata_adapter/tests` only (successor edits mirroring 0.11.0 for x20; controller unchanged, digest `2d9f1d7c…`):
+- `test_negative_controls.py` `CASES`: + `x21.case_map()` (ATA-228 … 233 were missing from the inventory).
+- `test_v090.py::Legacy080::test_080_identity_and_manifest_controls` and
+  `test_xver.py::LegacyReplay::test_xver01_relabelled_legacy_archive_is_not_current_evidence`: the relabel helpers
+  add `**x21.FILES` and use the current manifest field set `review._M0120` (was `_M0110`).
+- `test_v0120.py::LiveSource`: the x21 worker and the ATA-233 red control run in a subprocess with the candidate source
+  alone on `PYTHONPATH` (in the configured suite an earlier test had imported an older `statexplore`: "No module
+  named 'statexplore.analysis.sem'"), on the candidate's bundled R (`ATA_CANDIDATE_PORTABLE_DIR`: R + merged rlib) when
+  set; no `r\library` junction in the extract is needed any more.
+  The subprocess uses the application's interpreter (`ATA_SUITE_PYTHON`, the project venv), so the stdlib-only second
+  interpreter (3.13) of the configured suite runs the live check too (it failed there in-process before as well).
+Red: `ata\out_q` (adf7b7d5, 4 failed + 3.13 failed), `ata\out_q_fix1` (after the first two edits: 2 failed, the
+manifest-shape part), `ata\out_q_fix2` (3.13: LiveSource ran under the stdlib interpreter); green: `ata\out_q_fix`
+(worktree tree, same frozen archives): ACCOUNTED QUALIFICATION RUN 492 / 492 + 15 subtests, 3.13 unittest 181 ok,
+RUNNER_RC=0. **P4 (disclosed, not changed: controller pinned)**:
+`review.py` line 213 prints only the adapter / contract version strings when the contract-FILE digests differ, so the
+refusal reads "written by adapter 0.12.0 / ATA-CONTRACT-1.11.0, not 0.12.0 / ATA-CONTRACT-1.11.0" (misleading; the
+digests are the cause).
+
+## 7. Status
 
 Results of the build and the qualification are added by the records commit(s) after the build (no application byte changes).
