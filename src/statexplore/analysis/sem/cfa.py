@@ -269,7 +269,7 @@ def _why_missing(k: str, df: float | None, est: str) -> str:
 # ---- admissibility ----------------------------------------------------------------------------------------------------
 
 HEYWOOD_TEXT = ("A negative residual variance (Heywood case) means the model implies that the factor(s) explain more "
-                "than 100 % of that indicator's variance. Causes include sampling fluctuation around a true value near "
+                "than 100 % of that indicator's variance. Possible sources: sampling fluctuation around a true value near "
                 "0, a misspecified model, too few indicators per factor, very high loadings, outliers or a small "
                 "sample. The solution is inadmissible: do not interpret its estimates or fit; the variance is never "
                 "fixed or bounded automatically. Re-examine the model and data.")

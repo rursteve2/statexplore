@@ -49,19 +49,18 @@ statistics 1e-6 relative, WLSMV vs independent DWLS reference 1e-5; tolerances p
 - DEV-170-02 (group C): bootstrap intervals are percentile only (lavaan's bias-corrected type lacks the acceleration
   constant, so no BCa); owner question.
 <!-- v170/cfa (group B) entries -->
-- **DEV-170-B01 (cfa, MLR scaled test; = meas DEV-170-D01).** Predeclared: YB "h1 structured, observed A1". Reading of
-  lavaan 0.7-4 (`lav_test_yb`, `lav_test_yb_mplus_trace`, `lav_model_info_firstorder`, `lav_test_change_options`;
-  WS_CFA_NOTES.md 0.3): for `test = "yuan.bentler.mplus"` lavaan forces `h1.information = "unstructured"` for A1 / B1
-  (trace_h1 at the sample moments), while the h0 trace is f_g tr(B0_g E_inv) with B0_g = Delta' B1(structured) Delta
-  and E_inv the inverse of the OBSERVED (Hessian) h0 information. No option makes lavaan compute the predeclared
-  variant, and none of the three oracle variants is this combination; the oracle is not wrong (its variants are
-  self-consistent), it lacks lavaan's. An independent NumPy evaluation of the read formula with the oracle's own
-  semcore functions (tools/cfa170/yb_lavaan_reading.py; no lavaan) reproduces lavaan's factors: single 1.00732432
-  (app 1.00732432, diff 1.9e-9), configural 1.00318620 (meas: 1.003186). Options unchanged; the predeclared comparison
-  stays a strict xfail (`test_B02_mlr_scaled_test_vs_predeclared_variant`,
-  `test_B07_mlr_sb2001_vs_predeclared_oracle_variant`); the source-read reproduction is supporting evidence
-  (`test_B02_mlr_scaling_matches_source_reading`), labelled as such. Owner: adopt the read variant as the MLR
-  reference (oracle addition) or keep "R-replay verified only".
+- **DEV-170-03 (oracle correction, cfa; resolves meas DEV-170-D01).** The predeclared MLR variant ("h1 structured,
+  observed A1") is not what lavaan computes for `test = "yuan.bentler.mplus"`, and none of the oracle's frozen YB
+  variants was lavaan's statistic: lavaan 0.7-4 (`lav_test_yb`) forces the UNSTRUCTURED h1 information for A1 / B1 and
+  takes the h0 term as sum f_g tr(Delta' B1(structured) Delta E^-1) with E the observed (Hessian) h0 information,
+  while the oracle used one h1 point and (D'A1D)^-1. Correction (integrator instruction, 2026-12-24): new oracle
+  variant `lavaan_yb_mplus` (tools/oracle170/semcore.py `yb_scaling_lavaan`, derived from first principles with the
+  information choices read from the source; derivation and source references in WS_CFA_NOTES.md 0.3); old variants
+  kept in the JSON, labelled "not lavaan's statistic" (`variant_notes`); all references regenerated (append-only:
+  no existing value changed); oracle self-test added. The app's MLR options were NOT changed. App vs the corrected
+  variant (1e-6 rel): scaled statistics, scaling factors, scaled CFI/TLI/RMSEA and baseline <= 1.6e-7 rel (single
+  and four invariance steps); B07 SB2001 <= 1.6e-8 rel. The comparison with the old predeclared variant stays a strict
+  xfail as history.
 - **DEV-170-B02 (cfa, WLSMV SE and test statistics).** The predeclared NACOV reading holds: lavaan's NACOV and DWLS
   weights equal the oracle `outer` variant to 9e-8 (not `hessian`), estimates and thresholds agree to 1.3e-7, and
   the scaled-shifted a / shift / tr(U Gamma) to 8e-8. But lavaan's DWLS chi-square is numerically (N-1)/N times the

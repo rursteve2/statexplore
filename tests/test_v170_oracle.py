@@ -163,6 +163,14 @@ def test_b02_single_group_ml_mlr():
         assert rel(v["chisq_scaled"], m["chisq"] / v["scaling_factor"]) < 1e-12
         assert 0.9 < v["scaling_factor"] < 1.1
         assert abs(v["trace_UGamma"] - (v["trace_h1"] - v["trace_h0"])) < 1e-9
+    # DEV-170-03 (oracle correction, v170/cfa): lavaan's yuan.bentler.mplus variant. Its h1 term is the saturated trace
+    # at the sample moments, i.e. exactly the old unstructured variant's h1 term; its h0 term (observed-Hessian E)
+    # differs from every old variant, which are labelled as not lavaan's statistic
+    sv, notes = m["mlr"]["scaling_variants"], m["mlr"]["variant_notes"]
+    lv = sv["lavaan_yb_mplus"]
+    assert rel(lv["trace_h1"], sv["h1_unstructured_A1_expected"]["trace_h1"]) < 1e-12
+    assert all(abs(lv["trace_h0"] - v["trace_h0"]) > 1e-4 for k, v in sv.items() if k != "lavaan_yb_mplus")
+    assert all("not lavaan" in notes[k] for k in sv if k != "lavaan_yb_mplus")
 
 
 @pytest.mark.parametrize("level,df", [("configural", 16), ("metric", 20), ("scalar", 24), ("strict", 30)])
@@ -180,6 +188,7 @@ def test_b07_nested_lr_and_sb2001():
         assert rel(c["lr_chisq"], r0["chisq"] - r1["chisq"]) < 1e-12
         assert rel(c["lr_chisq"], c["lr_from_loglik"]) < 1e-9
         assert c["df"] == r0["df"] - r1["df"] > 0
+        assert "lavaan_yb_mplus" in c["sb2001"]                      # DEV-170-03 variant carried into B07
         for vn, v in c["sb2001"].items():
             c0 = r0["mlr"]["scaling_variants"][vn]["scaling_factor"]
             c1 = r1["mlr"]["scaling_variants"][vn]["scaling_factor"]

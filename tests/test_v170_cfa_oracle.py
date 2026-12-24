@@ -5,7 +5,7 @@ Tolerances (docs/v1.7.0/PLAN.md, predeclared, never widened): algebra 1e-10; ML/
 Wald CI built from them) 1e-6 absolute; fit statistics 1e-6 relative; WLSMV vs the independent DWLS reference 1e-5.
 Compared variants (WS_CFA_NOTES.md section 0, predeclared before the first comparison): ML SE = se_observed; MLR SE =
 se_robust_huber_white_observed_bread; MLR scaled test = h1_structured_A1_observed; WLSMV = the 'outer' NACOV variant.
-Recorded deviations (PLAN.md "Requested deviations", DEV-170-B01 / DEV-170-B02) are strict xfails: they fail visibly if
+Recorded deviations (PLAN.md "Requested deviations": DEV-170-03 oracle correction, DEV-170-B02) are strict xfails: they
 the numbers ever start to agree, and the mismatch size is written to the evidence file.
 
 Every comparison stores its max abs diff in <basetemp>/cfa_maxdiff.json (evidence for the notes).
@@ -266,9 +266,9 @@ def test_B02_mlr_robust_se_and_standard_fit(fitter):
     assert lo["information"] == ["observed", "observed"] and lo["meanstructure"] is True
 
 
-@pytest.mark.xfail(strict=True, reason="DEV-170-B01: lavaan 0.7-4 test='yuan.bentler.mplus' always uses the "
-                                       "UNSTRUCTURED h1 information for A1/B1 (lav_test_yb sets h1.information = "
-                                       "'unstructured'); no oracle variant matches (PLAN.md Requested deviations)")
+@pytest.mark.xfail(strict=True, reason="DEV-170-03 (history): the predeclared oracle variant is not lavaan's "
+                                       "yuan.bentler.mplus statistic (lavaan forces unstructured h1 for A1/B1 and uses "
+                                       "the observed h0 Hessian); compared with the corrected variant instead")
 def test_B02_mlr_scaled_test_vs_predeclared_variant(fitter):
     o = _ora("b02_continuous.json")["single_marker"]["mlr"]["scaling_variants"]["h1_structured_A1_observed"]
     res = fitter("b02_mlr", "inputs/continuous.csv", CFA, estimator="MLR")
@@ -276,7 +276,7 @@ def test_B02_mlr_scaled_test_vs_predeclared_variant(fitter):
     d = {"scaling": abs(fm["chisq.scaling.factor"] - o["scaling_factor"]),
          "chisq_scaled": abs(fm["chisq.scaled"] - o["chisq_scaled"]), "cfi_scaled": abs(fm["cfi.scaled"] -
                                                                                         o["cfi_scaled"])}
-    _record("B02.MLR.scaled_vs_predeclared(DEV-170-B01)", list(d.values()))
+    _record("B02.MLR.scaled_vs_predeclared(DEV-170-03)", list(d.values()))
     for k, v in d.items():
         assert v <= FIT_REL * max(1.0, abs(o.get(k, 1.0) or 1.0)), (k, v)
 
@@ -522,3 +522,28 @@ def test_B08_without_the_extra_parameter(fitter, case, without, lr):
     d = [_rel(fm["chisq"], o[without]["chisq"]), _rel(fm["logl"], o[without]["loglik"]),
          _rel(fm["chisq"] - with_fm["chisq"], o[lr])]
     assert _record(f"B08.{case}.without_and_lr_rel", d) <= FIT_REL
+
+
+
+MLR_MAP = {"scaling": ("chisq.scaling.factor", "scaling_factor"), "chisq_scaled": ("chisq.scaled", "chisq_scaled"),
+           "pvalue_scaled": ("pvalue.scaled", "pvalue_scaled"),
+           "baseline_scaling": ("baseline.chisq.scaling.factor", "baseline_scaling_factor"),
+           "baseline_chisq_scaled": ("baseline.chisq.scaled", "baseline_chisq_scaled"),
+           "cfi_scaled": ("cfi.scaled", "cfi_scaled"), "tli_scaled": ("tli.scaled", "tli_scaled"),
+           "rmsea_scaled": ("rmsea.scaled", "rmsea_scaled_N")}
+
+
+@pytest.mark.parametrize("variant,opts", [("single_marker", {}), ("mg_configural", {"group": "group"}),
+                                          ("mg_metric", {"group": "group", "group_equal": ("loadings",)}),
+                                          ("mg_scalar", {"group": "group", "group_equal": ("loadings", "intercepts")}),
+                                          ("mg_strict", {"group": "group",
+                                                         "group_equal": ("loadings", "intercepts", "residuals")})])
+def test_B02_mlr_scaled_test_vs_corrected_oracle_variant(fitter, variant, opts):
+    """DEV-170-03 (oracle correction): the oracle's `lavaan_yb_mplus` variant (semcore.yb_scaling_lavaan, derived from
+    first principles with lavaan 0.7-4's information choices read from its source) at the predeclared fit tolerance."""
+    o = _ora("b02_continuous.json")[variant]["mlr"]["scaling_variants"]["lavaan_yb_mplus"]
+    res = fitter(f"b02_mlr_{variant}", "inputs/continuous.csv", CFA, estimator="MLR", **opts)
+    fm = res.values["sem"]["blocks"]["fit_full"]["measures"]
+    t = next(x for x in res.values["sem"]["blocks"]["fit_full"]["tests"] if x["test"] == "yuan.bentler.mplus")
+    d = [_rel(fm[a], o[b]) for a, b in MLR_MAP.values()] + [_rel(t["trace_UGamma"], o["trace_UGamma"])]
+    assert _record(f"B02.MLR.{variant}.scaled_vs_lavaan_yb_mplus_rel(DEV-170-03)", d) <= FIT_REL, d

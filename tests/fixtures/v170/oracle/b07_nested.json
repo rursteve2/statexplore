@@ -5,7 +5,7 @@
   "script_sha256": {
    "case_b02.py": "f42d65501347ade10ce4f01deb4b9d46abc1c333766f01da191be853dbc4f56c",
    "common.py": "1505e6f394cd503d0e69c2194e68c9531bf18c8fac2abe3889588a5d1ad0d608",
-   "semcore.py": "990b39f88288f5420d4de463853492f2304851f69ee843560a19a96854760f96",
+   "semcore.py": "8b240320e798ffbb4a92475edc22498fc3abe9dec272868648ea833a8f2f0110",
    "ordcore.py": "5d03984616403cfd36da40b1d4bba73ba90f044842aaee465c6e6bb5539f34da"
   },
   "python": "3.11.1",
@@ -54,6 +54,14 @@
      "T_scaled_diff": 2.7298120365576573,
      "pvalue": 0.6040080606460752,
      "naive_scaled_difference_DO_NOT_USE": 2.7163503341581965
+    },
+    "lavaan_yb_mplus": {
+     "c0": 1.005418311343379,
+     "c1": 1.0031861950575296,
+     "cd": 1.0143467764867768,
+     "T_scaled_diff": 2.731853689484452,
+     "pvalue": 0.6036522456773799,
+     "naive_scaled_difference_DO_NOT_USE": 2.708652437799337
     }
    }
   },
@@ -90,6 +98,14 @@
      "T_scaled_diff": 1.7077740282758043,
      "pvalue": 0.7893049818747329,
      "naive_scaled_difference_DO_NOT_USE": 1.7289802975398416
+    },
+    "lavaan_yb_mplus": {
+     "c0": 1.0049527765628177,
+     "c1": 1.005418311343379,
+     "cd": 1.0026251026600104,
+     "T_scaled_diff": 1.7059255135057712,
+     "pvalue": 0.7896409673418833,
+     "naive_scaled_difference_DO_NOT_USE": 1.7131321654407863
     }
    }
   },
@@ -126,6 +142,14 @@
      "T_scaled_diff": 4.198575889127228,
      "pvalue": 0.6498236217972024,
      "naive_scaled_difference_DO_NOT_USE": 4.287541313905731
+    },
+    "lavaan_yb_mplus": {
+     "c0": 0.9968501282589023,
+     "c1": 1.0049527765628177,
+     "cd": 0.964439535043241,
+     "T_scaled_diff": 4.173356023392558,
+     "pvalue": 0.6532296003216369,
+     "naive_scaled_difference_DO_NOT_USE": 4.247374961737176
     }
    }
   }

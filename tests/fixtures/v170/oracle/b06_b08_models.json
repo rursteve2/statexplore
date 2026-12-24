@@ -5,7 +5,7 @@
   "script_sha256": {
    "case_b06_b08.py": "0f1f915726abb4c6c8a900fddafa7a7ff38271aa1f55e965e6c7944cb4058420",
    "common.py": "1505e6f394cd503d0e69c2194e68c9531bf18c8fac2abe3889588a5d1ad0d608",
-   "semcore.py": "990b39f88288f5420d4de463853492f2304851f69ee843560a19a96854760f96",
+   "semcore.py": "8b240320e798ffbb4a92475edc22498fc3abe9dec272868648ea833a8f2f0110",
    "ordcore.py": "5d03984616403cfd36da40b1d4bba73ba90f044842aaee465c6e6bb5539f34da"
   },
   "python": "3.11.1",
@@ -2308,7 +2308,26 @@
       "cfi_scaled": 0.9945520894210993,
       "tli_scaled": 0.9918281341316489,
       "rmsea_scaled_N": 0.02196632470152163
+     },
+     "lavaan_yb_mplus": {
+      "trace_h1": 53.877220876677185,
+      "trace_h0": 29.812215683795678,
+      "trace_UGamma": 24.065005192881507,
+      "scaling_factor": 1.002708549703396,
+      "chisq_scaled": 29.827632589287568,
+      "pvalue_scaled": 0.1905304925168674,
+      "baseline_scaling_factor": 1.000530314237654,
+      "baseline_chisq_scaled": 1100.327436293537,
+      "cfi_scaled": 0.9945245867102872,
+      "tli_scaled": 0.9917868800654308,
+      "rmsea_scaled_N": 0.022037151565193203
      }
+    },
+    "variant_notes": {
+     "h1_structured_A1_expected": "not lavaan's yuan.bentler.mplus statistic (one h1 point and (D'A1D)^-1 for the h0 part); kept for history, see variant lavaan_yb_mplus (DEV-170-03)",
+     "h1_structured_A1_observed": "not lavaan's yuan.bentler.mplus statistic (one h1 point and (D'A1D)^-1 for the h0 part); kept for history, see variant lavaan_yb_mplus (DEV-170-03)",
+     "h1_unstructured_A1_expected": "not lavaan's yuan.bentler.mplus statistic (one h1 point and (D'A1D)^-1 for the h0 part); kept for history, see variant lavaan_yb_mplus (DEV-170-03)",
+     "lavaan_yb_mplus": "lavaan 0.7-4 test='yuan.bentler.mplus' (DEV-170-03 derivation in semcore.yb_scaling_lavaan)"
     },
     "baseline_check_chisq": 1100.9109555990854
    },
@@ -3496,7 +3515,26 @@
       "cfi_scaled": 1.0,
       "tli_scaled": 1.0023732720377858,
       "rmsea_scaled_N": 0.0
+     },
+     "lavaan_yb_mplus": {
+      "trace_h1": 27.15332093413072,
+      "trace_h0": 19.81501073792213,
+      "trace_UGamma": 7.338310196208589,
+      "scaling_factor": 1.0483300280297985,
+      "chisq_scaled": 6.112276118145302,
+      "pvalue_scaled": 0.5267024265365132,
+      "baseline_scaling_factor": 1.0038815564169152,
+      "baseline_chisq_scaled": 852.0521300548552,
+      "cfi_scaled": 1.0,
+      "tli_scaled": 1.0022725770508374,
+      "rmsea_scaled_N": 0.0
      }
+    },
+    "variant_notes": {
+     "h1_structured_A1_expected": "not lavaan's yuan.bentler.mplus statistic (one h1 point and (D'A1D)^-1 for the h0 part); kept for history, see variant lavaan_yb_mplus (DEV-170-03)",
+     "h1_structured_A1_observed": "not lavaan's yuan.bentler.mplus statistic (one h1 point and (D'A1D)^-1 for the h0 part); kept for history, see variant lavaan_yb_mplus (DEV-170-03)",
+     "h1_unstructured_A1_expected": "not lavaan's yuan.bentler.mplus statistic (one h1 point and (D'A1D)^-1 for the h0 part); kept for history, see variant lavaan_yb_mplus (DEV-170-03)",
+     "lavaan_yb_mplus": "lavaan 0.7-4 test='yuan.bentler.mplus' (DEV-170-03 derivation in semcore.yb_scaling_lavaan)"
     },
     "baseline_check_chisq": 855.3594184678177
    },
@@ -4684,7 +4722,26 @@
       "cfi_scaled": 1.0,
       "tli_scaled": 1.0002412823412936,
       "rmsea_scaled_N": 0.0
+     },
+     "lavaan_yb_mplus": {
+      "trace_h1": 26.609459177607608,
+      "trace_h0": 19.932046824688275,
+      "trace_UGamma": 6.677412352919333,
+      "scaling_factor": 0.9539160504170476,
+      "chisq_scaled": 6.8995145522837635,
+      "pvalue_scaled": 0.4394169208891616,
+      "baseline_scaling_factor": 0.9666506551051245,
+      "baseline_chisq_scaled": 808.8589859773579,
+      "cfi_scaled": 1.0,
+      "tli_scaled": 1.0002712395566409,
+      "rmsea_scaled_N": 0.0
      }
+    },
+    "variant_notes": {
+     "h1_structured_A1_expected": "not lavaan's yuan.bentler.mplus statistic (one h1 point and (D'A1D)^-1 for the h0 part); kept for history, see variant lavaan_yb_mplus (DEV-170-03)",
+     "h1_structured_A1_observed": "not lavaan's yuan.bentler.mplus statistic (one h1 point and (D'A1D)^-1 for the h0 part); kept for history, see variant lavaan_yb_mplus (DEV-170-03)",
+     "h1_unstructured_A1_expected": "not lavaan's yuan.bentler.mplus statistic (one h1 point and (D'A1D)^-1 for the h0 part); kept for history, see variant lavaan_yb_mplus (DEV-170-03)",
+     "lavaan_yb_mplus": "lavaan 0.7-4 test='yuan.bentler.mplus' (DEV-170-03 derivation in semcore.yb_scaling_lavaan)"
     },
     "baseline_check_chisq": 781.8840686826788
    },

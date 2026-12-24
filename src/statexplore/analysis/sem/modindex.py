@@ -18,7 +18,7 @@ from .refusals import SemRefused, declare
 
 MAX_ROWS = 100
 EXPLORATORY_NOTE = ("Modification indices are exploratory prompts: each MI estimates the chi-square drop if that one "
-                    "parameter were freed. They are data-driven; adding parameters because of them capitalises on "
+                    "parameter were freed. They are data-driven; adding parameters on their basis capitalises on "
                     "chance. Nothing is applied automatically; a modification must be confirmed and creates a new "
                     "model version that should be confirmed in independent data.")
 
@@ -32,13 +32,16 @@ declare("sem.cfa.modification_invalid", "this modification cannot be added to th
 
 def mi_r(ctx: Any) -> list[str]:
     return _with_helpers([
-        "sx_mi <- lavaan::modindices(sx_fit, standardized = TRUE, power = FALSE, sort. = TRUE, minimum.value = 0)",
+        "sx_mi_eqnote <- FALSE",
+        "sx_mi <- withCallingHandlers(lavaan::modindices(sx_fit, standardized = TRUE, power = FALSE, sort. = TRUE,",
+        "  minimum.value = 0), warning = function(w) if (grepl(\"ignores equality constraints\", conditionMessage(w)))",
+        "  { sx_mi_eqnote <<- TRUE; invokeRestart(\"muffleWarning\") })   # disclosed in the block instead",
         f"sx_mi <- utils::head(sx_mi, {MAX_ROWS})",
         "if (is.null(sx_mi$group)) sx_mi$group <- rep(1L, nrow(sx_mi))",
         "for (sx_c in c(\"sepc.lv\", \"sepc.all\")) if (is.null(sx_mi[[sx_c]])) sx_mi[[sx_c]] <- rep(NA_real_, nrow(sx_mi))",
         "sx_blocks[[\"modindices\"]] <- list(lhs = I(sx_mi$lhs), op = I(sx_mi$op), rhs = I(sx_mi$rhs),",
         "  group = I(as.integer(sx_mi$group)), mi = I(sx_mi$mi), epc = I(sx_mi$epc), sepc_lv = I(sx_mi$sepc.lv),",
-        "  sepc_all = I(sx_mi$sepc.all))",
+        "  sepc_all = I(sx_mi$sepc.all), equality_note = sx_mi_eqnote)",
     ])
 
 
@@ -51,7 +54,11 @@ def mi_parse(raw: Any, ctx: Any) -> dict[str, Any]:
         rows.append({"lhs": back.get(r["lhs"], r["lhs"]), "op": r["op"], "rhs": back.get(r["rhs"], r["rhs"]),
                      "group": g, "group_label": glab[g - 1] if glab and g <= len(glab) else "",
                      "mi": r["mi"], "epc": r["epc"], "sepc_lv": r["sepc_lv"], "sepc_all": r["sepc_all"]})
-    return {"exploratory": True, "note": EXPLORATORY_NOTE, "rows": rows, "max_rows": MAX_ROWS}
+    out = {"exploratory": True, "note": EXPLORATORY_NOTE, "rows": rows, "max_rows": MAX_ROWS}
+    if isinstance(raw, dict) and raw.get("equality_note"):
+        out["equality_note"] = ("the model has equality constraints: modification indices do not consider releasing "
+                                "them (lavaan modindices ignores equality constraints; a score test is needed)")
+    return out
 
 
 E.register_block(E.OutputBlock("modindices", mi_r, mi_parse))

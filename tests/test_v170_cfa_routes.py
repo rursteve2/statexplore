@@ -238,6 +238,8 @@ def test_B02_one_factor_fixed_free_and_equality_constraints(rs):
     assert abs(ps[("G", "=~", "a2")]["est"] - ps[("G", "=~", "a3")]["est"]) <= 1e-12   # equality constraint
     assert ps[("b2", "~~", "b2")]["est"] == 0.5 and ps[("b2", "~~", "b2")]["free"] == 0
     assert ps[("G", "=~", "b1")]["free"] > 0 and c["admissibility"]["checks"][2]["ok"]
+    assert res.status.value == "ok", res.messages            # the modindices equality warning is disclosed, not raised
+    assert "equality constraints" in c["blocks"]["modindices"]["equality_note"]
 
 
 @pytest.mark.r
@@ -312,6 +314,7 @@ def test_B07_ml_lr_difference_vs_oracle(rs, mg, key, r0, r1):
     lv = p["lavaan"]
     d = [abs(lv["diff"] - o["lr_chisq"]) / o["lr_chisq"], abs(lv["pvalue"] - o["lr_pvalue"])]
     d += [abs(p["recomputed"]["lr_chisq"] - o["lr_chisq"]) / o["lr_chisq"]]
+    print(f"MAXDIFF B07.ML.{key} {max(d):.3g}")
     assert lv["df_diff"] == o["df"] and max(d) <= 1e-6, d
     assert "Satorra" not in res.tables[0].rows[0][0]
 
@@ -335,8 +338,22 @@ def test_B07_mlr_scaled_difference_is_sb2001_never_a_robust_subtraction(rs, mg, 
 
 
 @pytest.mark.r
-@pytest.mark.xfail(strict=True, reason="DEV-170-B01: the YB scaling factors c0 / c1 come from lavaan's unstructured-h1 "
-                                       "variant, which no oracle variant reproduces")
+@pytest.mark.parametrize("key,r0,r1", PAIRS)
+def test_B07_mlr_sb2001_vs_corrected_oracle_variant(rs, mg, key, r0, r1):
+    """DEV-170-03: SB2001 with the oracle's lavaan_yb_mplus scaling factors, predeclared fit tolerance 1e-6 rel."""
+    ds, fits = mg
+    res, _ = N.compare(rs, ds, fits[("MLR", r0)], fits[("MLR", r1)])
+    o = B07[key]["sb2001"]["lavaan_yb_mplus"]
+    p = res.values[N.KIND]
+    d = [abs(p["lavaan"]["diff"] - o["T_scaled_diff"]) / o["T_scaled_diff"], abs(p["lavaan"]["pvalue"] - o["pvalue"]),
+         abs(p["recomputed"]["cd"] - o["cd"]) / abs(o["cd"])]
+    print(f"MAXDIFF B07.MLR.{key} {max(d):.3g}")
+    assert max(d) <= 1e-6, d
+
+
+@pytest.mark.r
+@pytest.mark.xfail(strict=True, reason="DEV-170-03 (history): the predeclared oracle variant is not lavaan's "
+                                       "statistic")
 @pytest.mark.parametrize("key,r0,r1", PAIRS)
 def test_B07_mlr_sb2001_vs_predeclared_oracle_variant(rs, mg, key, r0, r1):
     ds, fits = mg
@@ -475,4 +492,4 @@ def test_registrations_are_single_and_delimited():
     assert {"fit_full", "admissibility", "rsquare", "residuals", "implied", "std_solution", "modindices"} <= \
         set(E.OUTPUT_BLOCKS)
     assert E.POST_FIT.count(CF.enrich) == 1
-    assert E.TABLE_BUILDERS[0] is CF._adm_table and E.TABLE_BUILDERS[-1] is MI._mi_table
+    assert E.TABLE_BUILDERS[0] is CF._adm_table and E.TABLE_BUILDERS.count(MI._mi_table) == 1
