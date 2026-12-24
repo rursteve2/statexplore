@@ -1,0 +1,18 @@
+{
+ "schema": "sx-v170-teaching-registry/1",
+ "campaign": "v1.7.0 integration: CFA / SEM worked example",
+ "base": "tests/fixtures/v150/V15-PF14 and tests/fixtures/v160/PF127_registry (unchanged)",
+ "datasets": {
+  "ds.sem_nursing_attitudes": "../res/ds.sem_nursing_attitudes.csv"
+ },
+ "references": {
+  "examples_expected_v170.json": {
+   "sha256": "b3b525c9702f8943e94adbec1a5efc71d07e658d37c4d280ee71cda7aab55094",
+   "script": "tools/integ170/sem_example_reference.R",
+   "examples": [
+    "ex.SEM01"
+   ],
+   "shipped": "src/statexplore/teaching_library/data/examples_expected_v170.json"
+  }
+ }
+}

@@ -30,6 +30,11 @@ REG = json.loads((V160 / "PF127_registry" / "REGISTRY.json").read_text(encoding=
 V15 = Path(__file__).parent / "fixtures" / "v150" / "V15-PF14"
 V15_REF = json.loads((V15 / "examples_expected.json").read_text(encoding="utf-8"))
 V15_DATASETS = {p.stem for p in (V15 / "data").glob("*.csv")}
+# v1.7.0 integ successor edit: the v1.7.0 teaching registry adds datasets / examples after this one (count grows)
+REG170 = json.loads((Path(__file__).parent / "fixtures" / "v170" / "integ" / "REGISTRY_v170.json").read_text(
+    encoding="utf-8"))
+V170_DATASETS = set(REG170["datasets"])
+V170_EXAMPLES = {i for m in REG170["references"].values() for i in m["examples"]}
 REL, ABS = 1e-7, 1e-10
 
 
@@ -44,7 +49,7 @@ def _ref(path: str) -> dict:
 
 def test_T06_v160_registry_lists_exactly_the_new_datasets():
     assert len(V15_DATASETS) == 12 and V15_DATASETS <= set(D.DATASETS)
-    assert set(REG["datasets"]) == set(D.DATASETS) - V15_DATASETS
+    assert set(REG["datasets"]) == set(D.DATASETS) - V15_DATASETS - V170_DATASETS
     assert not set(REG["datasets"]) & V15_DATASETS
 
 
@@ -78,8 +83,8 @@ def test_T06_v160_shipped_expected_equals_v15_plus_registry_references():
         assert not set(r) & set(v16) and not set(r) & set(V15_REF)
         v16.update(r)
     assert {k: v for k, v in exp.items() if k in V15_REF} == V15_REF
-    assert {k: v for k, v in exp.items() if k not in V15_REF} == v16
-    assert set(exp) == set(V15_REF) | set(v16) == set(X.EXAMPLES)
+    assert {k: v for k, v in exp.items() if k not in V15_REF and k not in V170_EXAMPLES} == v16
+    assert set(exp) == set(V15_REF) | set(v16) | V170_EXAMPLES == set(X.EXAMPLES)
 
 
 def test_T06_v160_every_registry_analysis_has_a_worked_example():

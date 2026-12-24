@@ -40,7 +40,9 @@ def test_RES_teach_example_dataset_is_pinned_synthetic_and_never_a_validated_mea
     assert len(df) == 450 and 20 <= len(df) <= 500 and SPEC.domain == "nursing" and SPEC.seed
     assert set(df[list(ITEMS)].stack().unique()) == {1, 2, 3, 4, 5}
     assert df.isna().sum().sum() == 0
-    assert SPEC.id not in D.DATASETS and SEM_DATASETS[SPEC.id] is SPEC        # own registry (v1.6.0 set pinned)
+    # v170/integ successor edit: integration registers the example dataset in datasets.DATASETS (the v1.6.0 set's
+    # tests take the v1.7.0 registry as the allowed addition)
+    assert D.DATASETS[SPEC.id] is SPEC and SEM_DATASETS[SPEC.id] is SPEC
     assert "not form a validated clinical measure" in NOT_VALIDATED and NOT_VALIDATED in SPEC.design
     texts = [SPEC.title, SPEC.design, SPEC.truth] + [v.label for v in SPEC.variables.values()]
     from statexplore.teaching_library import examples_sem as X

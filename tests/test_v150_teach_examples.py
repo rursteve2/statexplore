@@ -93,7 +93,9 @@ def test_T06_example_checks_reference_expected_values(eid):
     elif e.surface == "power":
         assert e.lesson.startswith("power.") and e.dataset == ""
     else:
-        assert e.surface in ("mixed", "survey", "eda") and e.dataset in D.DATASETS and e.lesson.startswith("method.")
+        # v1.7.0 integ successor edit: the SEM surface joins the accepted surface set (set grows)
+        assert e.surface in ("mixed", "survey", "eda", "sem") and e.dataset in D.DATASETS and \
+            e.lesson.startswith("method.")
 
 
 @pytest.mark.parametrize("eid", sorted(k for k, e in X.EXAMPLES.items() if e.surface == "power"))

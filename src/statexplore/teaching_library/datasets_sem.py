@@ -88,3 +88,11 @@ SPEC = DatasetSpec(
     notes=(NOT_VALIDATED,))
 
 SEM_DATASETS: dict[str, DatasetSpec] = {SPEC.id: SPEC}
+
+# ---- v1.7.0 integration (integ): registered in the shared teaching registry datasets.DATASETS ----
+from . import datasets as _D  # noqa: E402
+
+for _s in SEM_DATASETS.values():
+    if _D.DATASETS.get(_s.id, _s) is not _s:
+        raise ValueError(f"duplicate teaching dataset {_s.id}")
+    _D.DATASETS[_s.id] = _s

@@ -478,3 +478,8 @@ for _s in _MED_SPECS:
     if _s.id in DATASETS:
         raise ValueError(f"duplicate teaching dataset {_s.id}")
     DATASETS[_s.id] = _s
+
+# v1.7.0 integration (integ): the CFA / SEM worked-example dataset (teaching_library/datasets_sem.py, workstream res;
+# byte-pinned at tests/fixtures/v170/res/ds.sem_nursing_attitudes.csv)
+# (datasets_sem registers its SEM_DATASETS into DATASETS at its own end, so either import order works)
+from . import datasets_sem as _datasets_sem  # noqa: E402,F401
