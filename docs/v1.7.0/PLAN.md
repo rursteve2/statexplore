@@ -41,3 +41,16 @@ statistics 1e-6 relative, WLSMV vs independent DWLS reference 1e-5; tolerances p
 
 ## Requested deviations
 None yet. Any deviation is recorded here before merging.
+
+## Predeclared reference variants (set 2026-12-23, before any app-vs-oracle comparison)
+The oracle (v170/oracle 51ffe007) freezes labelled variants where lavaan conventions could not be confirmed without
+lavaan. Rule: the app passes these options EXPLICITLY to lavaan and is compared only with the matching variant:
+- ML/MLR: `information="observed"`, `h1.information="structured"`, `observed.information="hessian"`; ML test uses the N
+  divisor (`likelihood="normal"`). Expected-information SEs are reported only where the app labels them as such.
+- MLR scaled test: Yuan–Bentler (lavaan "yuan.bentler.mplus"), structured h1, observed A1 variant.
+- WLSMV: NACOV variant is chosen by reading the lavaan 0.7-4 source/documentation (not by trying both against output);
+  the reading is recorded in WS_CFA_NOTES.md before the first comparison.
+A mismatch with the predeclared variant is a deviation recorded here, never resolved by switching variants afterwards.
+Quantities without an independent reference (robust Brosseau-Liard/Savalei fit indices, MLR scaled test with FIML,
+ordinal multigroup invariance + threshold test, designed non-convergence) are labelled "R-replay verified only /
+no independent reference" in results registers unless a later reference is added.
