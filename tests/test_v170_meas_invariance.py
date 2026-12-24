@@ -223,12 +223,8 @@ def _parse_cell(txt: str) -> tuple[str, str, str]:
     raise ValueError(txt)
 
 
-# DEV-170-D02: the only cells allowed to exceed 1e-6 (lavaan's default optimizer), and only below 1.3e-6
-DEV_D02_CELLS = {("A", "A =~ a2", "est"), ("B", "A ~1", "est"), ("A", "X ~~ X", "est")}
-
-
-def _only_recorded(bad: list) -> bool:
-    return all((g, cell, what) in DEV_D02_CELLS and abs(d) < 1.3e-6 for g, cell, what, d in bad)
+# v170/fix2 (review F-6): the former DEV-170-D02 allowance (three cells below 1.3e-6) is removed: every cell must
+# meet the PLAN tolerance 1e-6 (the history xfail it served is gone).
 
 
 def _match(params: list[dict], oracle_params: list[dict], se_key: str = "se_observed") -> tuple[int, list]:
@@ -327,7 +323,7 @@ def test_D02_partial_releases_vs_independent_reference(sess):
         f = st[name]["fit"]
         assert f["df"] == o["df"] and _rel(f["chisq"], o["chisq"]) <= 1e-6 and _rel(f["logl"], o["loglik"]) <= 1e-6
         n, bad = _match(st[name]["parameters"], o["parameters"])
-        assert n >= 38 and _only_recorded(bad), (name, bad)
+        assert n >= 38 and not bad, (name, bad)
         assert "A =~ a2" not in st[name]["equal_across_groups"] and "A =~ a3" in st[name]["equal_across_groups"]
         assert st[name]["model"]["options"]["group_partial"] == st[name]["releases"]
     assert st["scalar"]["releases"] == ["A =~ a2", "a3 ~ 1"]
@@ -700,7 +696,7 @@ def test_D04_structural_path_equality_vs_oracle(d04):
         o = D04[key]
         assert st[name]["fit"]["df"] == o["df"] and _rel(st[name]["fit"]["chisq"], o["chisq"]) <= 1e-6
         n, bad = _match(st[name]["parameters"], o["parameters"])
-        assert n == 38 and _only_recorded(bad), (name, bad)
+        assert n == 38 and not bad, (name, bad)
     assert "Y ~ X" in st["structural"]["equal_across_groups"] and "Y ~ X" not in st["measurement"][
         "equal_across_groups"]
     k = c["comparisons"][0]

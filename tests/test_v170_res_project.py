@@ -124,6 +124,8 @@ def test_RES_E02_older_projects_open_take_a_sem_fit_and_keep_their_results(worke
     proj.add_result(r, art)
     slot = proj.sem.add(S.SemSlot(m))
     fitted = slot.record_fit(r, proj.dataset)
+    # review F-12: the binding follows the outcome exactly (a fitted OK / WARNING result binds, nothing else does)
+    assert fitted == (r.status.value in ("ok", "warning") and r.values["sem"].get("state") == "fitted"), r.messages
     proj.save(p)
     assert persistence.file_version(p) == 5 and proj.backup_path and persistence.file_version(proj.backup_path) == old_v
     again = Project.open(p)

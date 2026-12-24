@@ -99,7 +99,7 @@ def not_interpretable(c: dict[str, Any]) -> tuple[str, ...]:
         why = [str(x) for x in (ad.get("reasons") or ad.get("explanations") or []) if x]
         if not why:
             why = [f"{k['check']}: {k.get('detail', '')}" for k in ad.get("checks") or [] if k.get("ok") is False]
-        return tuple(why or ["the solution failed group B's admissibility checks"])
+        return tuple(why or ["the solution failed the admissibility checks"])
     conv = c.get("convergence") or {}
     why = []
     if conv and not conv.get("converged"):
