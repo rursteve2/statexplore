@@ -149,3 +149,16 @@ open; overwriting keeps `.v<old>-backup`; an unreadable v170 payload refuses the
 `r/packages_v170_additions.lock.json`). `locate.ADDITION_LIBRARIES` is the single list (worker R_LIBS, package-manager
 inventory = core, build merge into `rlib/`). `STATEXPLORE_R_LIB_EXTRA` (os.pathsep list) replaces the whole list: a
 suite-of-record runner for v1.7.0 must pass BOTH additions libraries.
+
+## 10. Admissibility verdict (v170/cfa; read this before presenting estimates)
+
+Every fitted contract has `values["sem"]["admissibility"]` (cfa.admissibility, POST_FIT hook):
+* `interpretable` - the single boolean every presentation layer (narrative, explanations, exports, diagram, GUI
+  header) must read: False when the fit did not converge, is not identified (df < 0 or singular information / no
+  vcov), or is inadmissible (negative residual or latent variance, |factor correlation| >= 1, non-PD theta / psi,
+  lavaan post-check failed), and also when the checks themselves could not be computed (fail closed).
+* `reasons` - list of plain-language explanations (same as `explanations`); show them before any estimate.
+* `checks` - [{check, ok, detail}] for the Admissibility table; `converged`, `identified`, `admissible` - the parts.
+When `interpretable` is False: the status is WARNING, `result.messages[0]` starts with "NOT INTERPRETABLE", the
+parameter table title carries "NOT INTERPRETABLE", and `fit_report.judgment` is None with a "Not interpretable"
+`judgment_note`. Do not derive the verdict from `convergence.post_check` alone.

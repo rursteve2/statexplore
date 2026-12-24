@@ -165,13 +165,12 @@ def test_RV1_P2_robust_fit_sentence_names_every_variant(fits):
         c = rs[key].values["sem"]
         s = RP.fit_sentence(c)
         assert s.startswith("scaled χ²(") and "standard χ²(" in s, s
-        # v170/cfa successor edit: with the cfa fit_full block present, the robust variants exist and are named;
-        # an index falls back to "(standard, not robust)" only where lavaan returned no robust value
+        # v170/cfa successor edit (deterministic, review B P4): the cfa fit_full block supplies lavaan's robust
+        # CFI / TLI / RMSEA for MLR and WLSMV, so every index must be named "(robust)"
         fm = c["blocks"]["fit_full"]["measures"]
         for idx in ("CFI", "TLI", "RMSEA"):
-            tag = r"\(robust\)" if isinstance(fm.get(idx.lower() + ".robust"), (int, float)) else \
-                r"\(standard, not robust\)"
-            assert re.search(idx + r" = [0-9.]+(, 90% CI \[[0-9.]+, [0-9.]+\])? " + tag, s), (idx, s)
+            assert isinstance(fm[idx.lower() + ".robust"], (int, float)), (key, idx)
+            assert re.search(idx + r" = [0-9.]+(, 90% CI \[[0-9.]+, [0-9.]+\])? \(robust\)", s), (idx, s)
         fake = dict(c, blocks={**c["blocks"], "fit_full": {"measures": {
             "cfi.robust": 0.951, "tli.robust": 0.942, "rmsea.robust": 0.061, "rmsea.ci.lower.robust": 0.05,
             "rmsea.ci.upper.robust": 0.07, "cfi.scaled": 0.9, "rmsea.scaled": 0.1}}})

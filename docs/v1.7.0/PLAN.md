@@ -63,14 +63,14 @@ statistics 1e-6 relative, WLSMV vs independent DWLS reference 1e-5; tolerances p
   variant (1e-6 rel): scaled statistics, scaling factors, scaled CFI/TLI/RMSEA and baseline <= 1.6e-7 rel (single
   and four invariance steps); B07 SB2001 <= 1.6e-8 rel. The comparison with the old predeclared variant stays a strict
   xfail as history.
-- **DEV-170-B02 (cfa, WLSMV SE and test statistics).** The predeclared NACOV reading holds: lavaan's NACOV and DWLS
-  weights equal the oracle `outer` variant to 9e-8 (not `hessian`), estimates and thresholds agree to 1.3e-7, and
-  the scaled-shifted a / shift / tr(U Gamma) to 8e-8. But lavaan's DWLS chi-square is numerically (N-1)/N times the
-  oracle's N*sum w (r - rho)^2 (5.98413 vs 5.98912; baseline 3716.75 vs 3719.85; source not traced), so the
-  scaled-shifted chi-square differs by 7.8e-3, scaled CFI by 2.2e-6 and scaled RMSEA by 2.0e-5; the robust SEs differ
-  by up to 3.2e-4 (loadings / factor correlation) and 5.6e-5 (thresholds) - a sandwich convention not resolved here.
-  Not tuned; labelled "R-replay verified only"; strict xfail `test_B04_wlsmv_se_and_test_statistics_vs_outer`
-  (owner / oracle question).
+- **DEV-170-B02 (cfa, WLSMV SE and test statistics) - RESOLVED (review B round 1, integrator decision):** the
+  differences were genuine lavaan 0.7-4 conventions, now made explicit and verified. NACOV / weights = oracle `outer`
+  (9e-8); lavaan's DWLS objective is 0.5 (N-1)/N F (test T = (N-1) sum w e^2), the robust.sem vcov uses the observed
+  (Hessian) bread (`information.bread = "observed"`, lavaan's WLSMV default, now pinned in the call and recorded in
+  `lavaan_options`) and divides by N - G. New oracle variant `lavaan_wlsmv_observed_bread`
+  (tools/oracle170/case_b04_d03.py `wlsmv_lavaan`, derived from first principles with the choices read from the
+  source; old variants kept, labelled in `wlsmv_variant_notes`; regeneration append-only). App vs the variant: SE /
+  CI / indices <= 6.4e-6 abs (1e-5), chi-squares <= 2.4e-7 rel (1e-6). Disclosed in WS_CFA_NOTES.md review round 1.
 
 ## Predeclared reference variants (set 2026-12-23, before any app-vs-oracle comparison)
 The oracle (v170/oracle 51ffe007) freezes labelled variants where lavaan conventions could not be confirmed without

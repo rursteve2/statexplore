@@ -81,8 +81,10 @@ def _mlr_args(m: "SemModel") -> dict[str, str]:
 def _wlsmv_args(m: "SemModel") -> dict[str, str]:
     par = getattr(m.options, "parameterization", "delta")
     it = getattr(m.options, "iter_max", None)            # lavaan default optimizer nlminb: iter.max
+    # information.bread = "observed": lavaan 0.7-4's WLSMV default, pinned explicitly (review B P2-2 / DEV-170-B02)
     return {"parameterization": f'"{par}"', "meanstructure": "TRUE", "se": '"robust.sem"',
-            "test": '"scaled.shifted"', **({"control": f"list(iter.max = {int(it)}L)"} if it is not None else {})}
+            "test": '"scaled.shifted"', "information.bread": '"observed"',
+            **({"control": f"list(iter.max = {int(it)}L)"} if it is not None else {})}
 # ---- end v170/cfa
 
 

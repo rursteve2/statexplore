@@ -221,13 +221,14 @@ def r_lines(fit: str = "sx_fit", model: str = "sx_model", target: str = 'sx_bloc
         "sx_q_ave <- function(...) sx_q_try(sx_q_df(semTools::AVE(sx_q_fit, return.df = TRUE, ...)))",
         "sx_q_res <- sx_q_try(unname(lapply(sx_q_list(lavaan::residuals(sx_q_fit, type = \"cor\")),",
         "  function(r) sx_q_mat(r$cov))))",
+        "sx_q_eqn <- FALSE",
         "sx_q_mi <- sx_q_try({ sx_q_m <- withCallingHandlers(lavaan::modindices(sx_q_fit, op = \"=~\",",
         "  sort. = FALSE, minimum.value = 0, free.remove = TRUE), warning = function(w)  # v170/cfa merge: the",
-        "  if (grepl(\"ignores equality constraints\", conditionMessage(w))) invokeRestart(\"muffleWarning\"));",
-        "  # equality-constraint note is disclosed by the modindices block of v170/cfa, not raised as a warning",
+        "  if (grepl(\"ignores equality constraints\", conditionMessage(w))) { sx_q_eqn <<- TRUE;",
+        "    invokeRestart(\"muffleWarning\") });   # disclosed in the prompts' note instead of a warning",
         "  if (is.null(sx_q_m$group)) sx_q_m$group <- 1L;",
         "  list(lhs = I(sx_q_m$lhs), rhs = I(sx_q_m$rhs), group = I(as.integer(sx_q_m$group)),",
-        "       mi = I(sx_q_m$mi), epc = I(sx_q_m$epc), sepc_all = I(sx_q_m$sepc.all)) })",
+        "       mi = I(sx_q_m$mi), epc = I(sx_q_m$epc), sepc_all = I(sx_q_m$sepc.all), equality_note = sx_q_eqn) })",
         f"{target} <- list(groups = sx_q_groups,",
         "  omega_implied = sx_q_rel(obs.var = FALSE, ord.scale = FALSE),",
         "  omega_observed = sx_q_rel(obs.var = TRUE, ord.scale = FALSE),",
@@ -398,9 +399,13 @@ def _mi(raw: Any, back: dict[str, str], labels: Sequence[str]) -> Any:
         out.append({"factor": back.get(r["lhs"], r["lhs"]), "item": back.get(r["rhs"], r["rhs"]),
                     "group": labels[g - 1] if 0 < g <= len(labels) else "", "mi": r.get("mi"), "epc": r.get("epc"),
                     "sepc_all": r.get("sepc_all")})
-    return {"note": "exploratory prompts only: a large modification index suggests where the model may be "
-                    "misspecified; adding a cross-loading changes the model and needs a substantive reason and "
-                    "a new confirmation sample", "rows": out}
+    note = ("exploratory prompts only: a large modification index suggests where the model may be "
+            "misspecified; adding a cross-loading changes the model and needs a substantive reason and "
+            "a new confirmation sample")
+    if raw.get("equality_note") is True or raw.get("equality_note") == [True]:     # v170/cfa review round 1 (P4)
+        note += ("; the model has equality constraints: these indices do not consider releasing them (lavaan "
+                 "modindices ignores equality constraints; a score test is needed)")
+    return {"note": note, "rows": out}
 
 
 def _check(q: dict[str, Any], labels: Sequence[str]) -> dict[str, Any]:
