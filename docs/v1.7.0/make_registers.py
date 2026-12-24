@@ -413,6 +413,10 @@ FX2 = [   # final independent review of the integrated candidate d5a6570c (HOLD)
     ("LB-1", "P3", "names with line breaks", "result / version names with line breaks could become R lines in the "
      "Sensitivity view or a tampered slot; reduced to one line (re-review 2)", "7c0c7d84",
      n("fs", "test_FX2_line_break_names_never_become_r_lines")),
+    ("ACC-1", "P1", "frozen build", "the PyInstaller spec excluded matplotlib while viz/sem_diagram.py imports it: the SEM "
+     "diagram (GUI and export) and kit S170 A03 / E01 failed in the frozen exe (independent acceptance run on the built "
+     "portable of 94b87fd2); matplotlib bundled, the self-test renders a SEM diagram, a test refuses excluded imported "
+     "modules", "f8844083", ["tests/test_v170_integ_fx2_spec.py"]),
     ("H-1", "P3", "privacy", "host work paths in the v1.7.0 package lock, tests and notes; replaced by neutral labels "
      "(lock pin updated)", "136d7816; 47aa3658; 1c133d76",
      n("fs", "test_FX2_privacy_lock_notes_and_tests_have_no_host_work_paths")),

@@ -155,7 +155,8 @@ request: the independent acceptance run on the BUILT portable found a P1 (matplo
 `packaging/statexplore.spec` while `viz/sem_diagram.py` imports it: the SEM diagram and kit S170 A03 / E01 fail in the
 frozen exe). The self-test `--full` does not touch the SEM diagram, and the S170 case had run only from source in the
 freeze so far; from the next build the S170 kit case runs on the built exe right after the build, before any long run.
-Fix on v170/fix2 (spec, frozen self-test check, regression test). Native-R check on this build's bundled R:
+Fix on v170/fix2 f8844083 (spec, frozen self-test renders a SEM diagram, `tests/test_v170_integ_fx2_spec.py`,
+matplotlib notice), merged; defect row R170F-ACC-1. The next commit is the build commit of attempt 5. Native-R check on this build's bundled R:
 `tools/integ170/sem_example_reference.R` reproduced `examples_expected_v170.json` exactly (max relative difference 0).
 
 Records (independent evidence review, E-1 / E-2):
