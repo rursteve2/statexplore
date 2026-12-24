@@ -70,6 +70,19 @@ class Preflight:
         return d
 
 
+def fiml_disclosure(pre: "Preflight") -> str:
+    """v170/fix2 (review F-3): one sentence for the result messages stating the FIML analysis N and every row count
+    lavaan's own row rule excluded or kept without outcome information ('' for listwise or when nothing applies)."""
+    if not pre.rule.startswith("full-information"):
+        return ""
+    keys = ("every model variable missing", "missing exogenous predictor", "endogenous variables are all missing")
+    lines = [r.strip().lstrip("-(").rstrip(")").strip() for r in pre.reasons if any(k in r for k in keys)]
+    if not lines:
+        return ""
+    return f"FIML sample (lavaan's row rule for missing = \"ml\", fixed.x): analysis N {pre.analysis_n:,}; " + \
+        "; ".join(lines) + "."
+
+
 def rows_sha256(rows: list[int]) -> str:
     """SHA-256 of the case row numbers written as text: comma-separated, ascending order as given."""
     return hashlib.sha256(",".join(str(int(r)) for r in rows).encode("ascii")).hexdigest()
@@ -123,13 +136,19 @@ def run(b: Binding, ds: Any) -> Preflight:
         if dropped:
             reasons.append(f"- {dropped:,} rows with a missing value on a model variable (listwise deletion)")
     else:
+        # v170/fix2 (review F-3, owner disclosure item): lavaan 0.7-4's own row rule for missing = "ml" with
+        # fixed.x = TRUE, followed exactly: a row is ignored only when EVERY model variable is missing ("some cases
+        # are empty and will be ignored"); a row with a missing exogenous predictor is excluded (fixed.x); a row
+        # whose predictors are observed but whose outcomes are all missing is KEPT, as lavaan keeps it. Each count is
+        # stated in the sample flow (and so in the result and the narrative).
         endo = [n for n in obs if n not in m.exogenous_observed()]
         exo = m.exogenous_observed()
-        use = ~miss[endo].all(axis=1)
-        rule = "full-information ML: rows with at least one observed endogenous value"
+        use = ~miss.all(axis=1)
+        rule = "full-information ML: rows with at least one observed model variable (lavaan ignores empty rows)"
         empty = int((~use).sum())
         if empty:
-            reasons.append(f"- {empty:,} rows with every endogenous model variable missing (no information)")
+            reasons.append(f"- {empty:,} rows with every model variable missing (no information; excluded, as "
+                           f"lavaan ignores empty rows)")
         if exo:
             rule += "; complete on the exogenous predictors (fixed.x)"
             bad_x = use & miss[exo].any(axis=1)
@@ -137,6 +156,11 @@ def run(b: Binding, ds: Any) -> Preflight:
                 reasons.append(f"- {int(bad_x.sum()):,} rows with a missing exogenous predictor (excluded: fixed.x; "
                                f"the predictors' distribution is not modelled)")
             use &= ~miss[exo].any(axis=1)
+            no_y = int((use & miss[endo].all(axis=1)).sum()) if endo else 0
+            if no_y:
+                reasons.append(f"  (the analysis N includes {no_y:,} rows whose endogenous variables are all missing: "
+                               f"lavaan keeps them because their predictors are observed; they carry no information "
+                               f"on the outcomes)")
     use_np = use.to_numpy()
     an = data[use_np]
     analysis_n = int(use_np.sum())

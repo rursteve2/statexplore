@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ...analysis.sem import report as RP
 from ...analysis.sem.syntax import emit
 from ..widgets.layout import section_scroll
 from .builder import SemBuilder
@@ -41,9 +42,13 @@ def compare_html(ctl: SemController, a: Any, b: Any) -> str:
         c = ((res.values or {}).get("sem") or {}) if res is not None else {}
         fit = c.get("fit") or (c.get("blocks") or {}).get("fit_basic") or {}
         keys = [k for k in ("chisq", "df", "pvalue", "cfi", "tli", "rmsea", "srmr", "aic", "bic") if k in fit]
+        stats = ", ".join(f"{k} {fit[k]:.4g}" if isinstance(fit[k], (int, float)) else f"{k} {fit[k]}" for k in keys)
+        why = RP.not_interpretable(c) if c else ()
+        if why:                    # v170/fix2 (review F-7): the verdict travels with the statistics
+            stats = (f"{RP.NOT_INTERPRETABLE} (see Admissibility; diagnosis only, do not compare): "
+                     + " ".join(why) + (" | " + stats if stats else ""))
         return [slot.name, slot.model.model_hash()[:12], st.state if st else "",
-                ", ".join(f"{k} {fit[k]:.4g}" if isinstance(fit[k], (int, float)) else f"{k} {fit[k]}" for k in keys)
-                if st is not None and st.current else "(no current fit)"]
+                stats if st is not None and st.current else "(no current fit)"]
 
     rows = [fit_row(a), fit_row(b)]
     head = "".join(f"<th>{h}</th>" for h in ("model", "hash", "fit state", "fit (current fits only)"))
@@ -207,6 +212,8 @@ class SemPage(QWidget):
                                 + (f" ({'; '.join(st.reasons)})" if st.reasons else "") + self._fit_note)
         if self.results.result is not None:
             self.results.refresh_status()
+        for w in (self.invariance, self.nested):      # v170/fix2 (review F-9)
+            w.refresh_status()
         self._update_buttons()
         self.refresh_compare()
 

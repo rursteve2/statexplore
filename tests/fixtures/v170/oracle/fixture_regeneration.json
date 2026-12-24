@@ -6,6 +6,22 @@
    "regen_fixtures.py": "915c12423247d04b91d009d41430de8431aadcb2e8db07a66a976b60292bccb5",
    "common.py": "1505e6f394cd503d0e69c2194e68c9531bf18c8fac2abe3889588a5d1ad0d608"
   },
+  "script_sha256_revisions": [
+   {
+    "revision": "v170/fix2",
+    "reason": "review H-2: host work paths removed from the oracle tools (delivered-fixture folder via SX170_FIXTURES, temp default via tempfile); no computation changed and no reference value was regenerated: only the tool hashes below were re-pinned (append-only).",
+    "script_sha256": {
+     "regen_fixtures.py": {
+      "previous": "915c12423247d04b91d009d41430de8431aadcb2e8db07a66a976b60292bccb5",
+      "current": "8473c4d30afc6f55f9b017ed98f989745636ea79162b2623276214deaecf4277"
+     },
+     "common.py": {
+      "previous": "1505e6f394cd503d0e69c2194e68c9531bf18c8fac2abe3889588a5d1ad0d608",
+      "current": "01b8cd43cea6a357171251bcf2ee28100be0da90caf672c3a63f3df2df8c6e0a"
+     }
+    }
+   }
+  ],
   "python": "3.11.1",
   "numpy": "2.4.6",
   "scipy": "1.17.1",

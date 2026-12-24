@@ -6,7 +6,7 @@ Details and the API for the v1.7.0 kit workstream: `docs/v1.7.0/v1.6.4/RUNNER_v1
 ## What was done
 - **FREEZE163-02.** The runner-root limit is now derived from the measured deepest path of each planned stage.
   - Measured: the `v163_kit` stage writes 249 characters below the root, so the root may have at most 9 characters.
-    This reproduces the 260-character path seen from `E:\sx163fq`.
+    This reproduces the 260-character path seen from `<drive>/sx163fq`.
   - Other stages, including the owner rounds, keep the inherited limit of 20 characters.
   - Owner-bundle rules are unchanged: bundle root 40, runner root 20.
   - Roots are normalised. Relative roots and components ending in a space or a dot are refused.
@@ -30,11 +30,11 @@ Details and the API for the v1.7.0 kit workstream: `docs/v1.7.0/v1.6.4/RUNNER_v1
 - `tests/test_v164_runner.py` (14 tests)
 - `docs/v1.7.0/v1.6.4/RUNNER_v1.6.4.md`, `docs/v1.7.0/WS_RUN_NOTES.md`
 
-## Tests and evidence (`E:\sx_v170_work\ev\run\`)
+## Tests and evidence (`evidence/run\`)
 
 | Run | Result | Log |
 |---|---|---|
-| `test_v164_runner.py` on 45b4b87 (`E:\sx7_base`, temporary copy `test_v164_runner_runws.py`, deleted afterwards; base tree left clean) | 14 failed. The boundary tests fail on the real defect: a 10-character root is accepted. | `red_45b4b87_test_v164_runner.log` |
+| `test_v164_runner.py` on 45b4b87 (`<drive>/sx7_base`, temporary copy `test_v164_runner_runws.py`, deleted afterwards; base tree left clean) | 14 failed. The boundary tests fail on the real defect: a 10-character root is accepted. | `red_45b4b87_test_v164_runner.log` |
 | `test_v164_runner.py` on `7d034208` | 14 passed | `green_test_v164_runner.log` |
 | Inherited `test_v163_kit_fq163.py` + `test_v163_kit_owner_bundle.py` | 23 passed | `inherited_kit163.log` |
 | Depth probe (F163 assembly under an audit hook) | longest path below the fixture folder: 224 characters | `depth_probe.log`, `probe/depth_probe.py` |

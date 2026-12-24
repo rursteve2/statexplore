@@ -184,6 +184,20 @@ def result_current(result: Any, store: SemStore, ds: Any) -> SlotStatus:
     return slot.result_status(result, ds)
 
 
+def derived_stale_reasons(result: Any, store: Any, ds: Any) -> list[str] | None:
+    """v170/fix2 (review F-9): stale reasons of an invariance / nested result ([] = current); None for other kinds."""
+    v = getattr(result, "values", None) or {}
+    if isinstance(v.get("sem_invariance"), dict):
+        from .invariance import stale_reasons
+
+        return stale_reasons(result, store or SemStore(), ds)
+    if isinstance(v.get("sem_nested"), dict):
+        from .nested import stale_reasons as nested_stale
+
+        return nested_stale(result, store or SemStore(), ds)
+    return None
+
+
 def export_guard(project: Any, results: list[Any]) -> None:
     """Refuse to export stale SEM results as current (sem.state.stale). Non-SEM results are not affected."""
     store = getattr(project, "sem", None) or SemStore()
@@ -194,6 +208,13 @@ def export_guard(project: Any, results: list[Any]) -> None:
             from .invariance import stale_reasons
 
             why = stale_reasons(r, store, project.dataset)
+            if why:
+                bad.append(f"{r.id} ({r.title}): {'; '.join(why)}")
+            continue
+        if isinstance((r.values or {}).get("sem_nested"), dict):     # v170/fix2 (review F-9)
+            from .nested import stale_reasons as nested_stale
+
+            why = nested_stale(r, store, project.dataset)
             if why:
                 bad.append(f"{r.id} ({r.title}): {'; '.join(why)}")
             continue

@@ -63,6 +63,28 @@ def admissibility_r(ctx: Any) -> list[str]:
         "sx_info <- tryCatch(lavaan::lavInspect(sx_fit, \"information\"), error = function(e) NULL)",
         "sx_ev <- if (is.null(sx_info) || any(!is.finite(sx_info))) NULL else",
         "  eigen(sx_info, symmetric = TRUE, only.values = TRUE)$values",
+        # v170/fix2 (review F-1): identification on a scale-free criterion. The analytic EXPECTED information
+        # (Delta' W Delta) is exactly singular for a structurally unidentified model at any parameter value, whatever
+        # the scaling or estimator; the numerically differentiated observed information is not (BFGS noise). Both are
+        # projected onto the null space of the equality-constraint Jacobian and equilibrated (D^-1/2 I D^-1/2: free
+        # of the parameters' units) before their eigenvalues are taken.
+        "sx_iexp <- tryCatch(lavaan::lavInspect(sx_fit, \"information.expected\"), error = function(e) NULL)",
+        "sx_ceq <- tryCatch(sx_fit@Model@ceq.JAC, error = function(e) NULL)",
+        "sx_eqev <- function(M) {",
+        "  if (is.null(M) || length(M) == 0L || any(!is.finite(M))) return(NULL)",
+        "  M <- as.matrix(M); proj <- FALSE",
+        "  if (!is.null(sx_ceq) && NROW(sx_ceq) > 0L && NCOL(sx_ceq) == ncol(M)) {",
+        "    q <- qr(t(sx_ceq)); Z <- qr.Q(q, complete = TRUE)",
+        "    Z <- Z[, setdiff(seq_len(ncol(M)), seq_len(q$rank)), drop = FALSE]",
+        "    M <- crossprod(Z, M %*% Z); proj <- TRUE",
+        "  }",
+        "  d <- diag(M)",
+        "  if (length(d) == 0L || any(d <= 0)) return(list(ev = I(numeric(0)), nonpos = sum(d <= 0), dim = nrow(M),",
+        "    projected = proj))",
+        "  s <- 1 / sqrt(d)",
+        "  list(ev = I(eigen(M * outer(s, s), symmetric = TRUE, only.values = TRUE)$values), nonpos = 0L,",
+        "    dim = nrow(M), projected = proj)",
+        "}",
         "sx_vc <- tryCatch(suppressWarnings(lavaan::lavInspect(sx_fit, \"vcov\")), error = function(e) NULL)",
         "sx_vc_ok <- !is.null(sx_vc) && length(sx_vc) > 0L && all(is.finite(diag(sx_vc))) && all(diag(sx_vc) > 0)",
         "sx_th <- sx_g(lavaan::lavInspect(sx_fit, \"theta\"))",
@@ -73,6 +95,7 @@ def admissibility_r(ctx: Any) -> list[str]:
         "  n_eq_constraints = tryCatch(NROW(sx_fit@Model@ceq.JAC), error = function(e) NA_integer_),",
         "  info_dim = if (is.null(sx_info)) NA_integer_ else nrow(sx_info),",
         "  info_eigen = I(if (is.null(sx_ev)) numeric(0) else sx_ev), vcov_ok = sx_vc_ok,",
+        "  info_expected_eq = sx_eqev(sx_iexp), info_observed_eq = sx_eqev(sx_info),",
         "  theta = lapply(sx_th, sx_mat), cov_lv = if (is.null(sx_cl)) list() else lapply(sx_cl, sx_mat),",
         "  cor_lv = if (is.null(sx_rl)) list() else lapply(sx_rl, sx_mat))",
     ])
@@ -85,9 +108,20 @@ def admissibility_parse(raw: Any, ctx: Any) -> dict[str, Any]:
     return {"npar": raw.get("npar"), "df": raw.get("df"),
             "n_eq_constraints": raw.get("n_eq_constraints") or 0, "info_dim": raw.get("info_dim"),
             "info_eigen": _list(raw.get("info_eigen")), "vcov_ok": bool(raw.get("vcov_ok")),
+            "info_expected_eq": _eqev(raw.get("info_expected_eq")),
+            "info_observed_eq": _eqev(raw.get("info_observed_eq")),
             "theta": [mat(x, back) for x in _list(raw.get("theta"))],
             "cov_lv": [mat(x, back) for x in _list(raw.get("cov_lv"))],
             "cor_lv": [mat(x, back) for x in _list(raw.get("cor_lv"))]}
+
+
+def _eqev(raw: Any) -> dict[str, Any] | None:
+    """Equilibrated (and constraint-projected) information eigenvalues; None when lavaan could not provide it."""
+    if not isinstance(raw, dict):
+        return None
+    return {"eigen": [x for x in _list(raw.get("ev")) if isinstance(x, (int, float))],
+            "nonpositive_diagonal": int(raw.get("nonpos") or 0), "dim": raw.get("dim"),
+            "projected": bool(raw.get("projected"))}
 
 
 # ---- rsquare --------------------------------------------------------------------------------------------------------

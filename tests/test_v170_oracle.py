@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 from fractions import Fraction
 from pathlib import Path
 
@@ -21,7 +22,9 @@ ORA = ROOT / "tests" / "fixtures" / "v170" / "oracle"
 TOOLS = ROOT / "tools" / "oracle170"
 INPUTS_ORACLE = ROOT / "tests" / "fixtures" / "v170" / "inputs_oracle"
 INPUTS = ROOT / "tests" / "fixtures" / "v170" / "inputs"
-DELIVERED = Path(r"E:\sx_v170_work\in\fixtures")      # owner handoff (optional, read-only)
+# owner handoff (optional, read-only): its folder is given by SX170_FIXTURES on the development machine (no host path
+# in the source, review H-2)
+DELIVERED = Path(os.environ["SX170_FIXTURES"]) if os.environ.get("SX170_FIXTURES") else INPUTS / "_no_handoff"
 
 FILES = ["fixture_regeneration.json", "b01_d01_population.json", "b02_continuous.json", "b03_missing.json",
          "b04_ordinal.json", "d03_ordinal_shift.json", "b07_nested.json", "c05_paths.json",
@@ -41,12 +44,23 @@ def rel(a, b):
 
 
 # ------------------------------------------------------------------------------------------------ provenance
+def effective_script_sha256(prov):
+    """The frozen tool hashes with the append-only re-pin revisions applied in order (v170/fix2, review H-2: a revision
+    may only replace a hash it names as `previous`; the reference values themselves are never regenerated)."""
+    eff = dict(prov["script_sha256"])
+    for rev in prov.get("script_sha256_revisions", []):
+        for fname, ch in rev["script_sha256"].items():
+            assert eff[fname] == ch["previous"], (rev["revision"], fname)
+            eff[fname] = ch["current"]
+    return eff
+
+
 @pytest.mark.parametrize("name", FILES)
 def test_provenance_matches_committed_generators(name):
     d = load(name)
     prov = d["provenance"]
     assert prov["independence"].startswith("pure NumPy/SciPy")
-    for fname, h in prov["script_sha256"].items():
+    for fname, h in effective_script_sha256(prov).items():
         assert sha(TOOLS / fname) == h, f"{name}: {fname} changed after the reference was frozen"
     for key, inp in prov["inputs"].items():
         found = [base / inp["file"] for base in (INPUTS_ORACLE, INPUTS, DELIVERED) if (base / inp["file"]).is_file()]

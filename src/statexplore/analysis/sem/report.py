@@ -402,6 +402,8 @@ def assumptions(c: dict[str, Any]) -> list[str]:
     out = ["The model is correctly specified: the listed loadings, paths and covariances are the only non-zero "
            "relations; everything not drawn is fixed at zero.",
            "Observations are independent (no clustering, weights or survey design are modelled)."]
+    if c.get("design_notice"):                       # v170/fix2 (review F-4): a declared cluster variable
+        out.append(str(c["design_notice"]))
     if est == "ML":
         out.append("Maximum likelihood with normal-theory standard errors and test: the indicators are assumed "
                    "approximately multivariate normal.")

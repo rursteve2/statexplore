@@ -102,6 +102,18 @@ def _map_partial(text: str, m) -> str:
 _ID_ROLES = (Role.ID, Role.CLUSTER)
 
 
+def cluster_notice(ds: Any) -> str:
+    """v170/fix2 (review F-4): a specific notice when the dataset declares a cluster variable ('' otherwise). This
+    version fits the rows as independent observations; the declared design is never dropped silently."""
+    names = [n for n, v in (getattr(ds, "variables", None) or {}).items() if getattr(v, "role", None) is Role.CLUSTER]
+    if not names:
+        return ""
+    return ("Design: the dataset declares " + ", ".join(names) + " as a cluster variable, but this SEM version does "
+            "not model clustering (no multilevel or cluster-robust SEM): the rows are analysed as independent "
+            "observations, so standard errors and tests ignore the clustering and can be too small. Interpret with "
+            "that limitation, or analyse the clustered design with a method that models it.")
+
+
 _TOKEN_SPLIT = re.compile(r"[^0-9A-Za-z\u00c0-\uffff]+|(?<=[a-z\u00df-\u00ff])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 _ID_TOKENS = frozenset({"id", "ids"})
 SEQUENTIAL_MIN_ROWS = 10

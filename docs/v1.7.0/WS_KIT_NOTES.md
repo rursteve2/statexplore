@@ -1,9 +1,9 @@
 # WS kit (v170/kit): runner F170, kit SX-ACC-1.7.0-1, ATA 0.12.0, owner bundle SX170OB, release tooling
 
-Branch `v170/kit` from `7dbfed26` (all CFA/SEM groups + v1.6.4 corrections merged), worktree `E:\sx7_kit`. No build, no
+Branch `v170/kit` from `7dbfed26` (all CFA/SEM groups + v1.6.4 corrections merged), worktree `<drive>/sx7_kit`. No build, no
 tag, no push. Application code outside the brief untouched (no edit in `src/statexplore/gui`, `analysis/sem`, `worker.R`,
 R locks). Templates: v1.6.3 `36fb55e9` / `78543e32` / `619f3571` / `36312d8c`, v1.6.0 `15a4dd31`, v1.6.4 `7d034208`
-(RUNNER_v1.6.4.md). Private evidence: `E:\sx_v170_work\ev\kit\` (`runner\`, `depth\`, `demo\`, `kit\`, `ata\`, `rel\`).
+(RUNNER_v1.6.4.md). Private evidence: `evidence/kit\` (`runner\`, `depth\`, `demo\`, `kit\`, `ata\`, `rel\`).
 
 ## Kit case S170 / SX-ACC-1.7.0-1, version 1.7.0
 
@@ -114,8 +114,8 @@ F170 semantics (`f170_rules`):
 - `STAGE_DEPTH` (f170_rules) for **every** nested-runner stage: v160_kit 205, v161_kit 219, v162_kit 234, v163_kit 249,
   v164_runner 248 (`Q1\W\tmp_v164_runner\m0\` + 224), v170_kit **252** (`Q1\W\tmp_v170_kit\fq1700\` + 227). A test checks
   that every test file that assembles a runner sits in a stage with a declared depth, and re-measures the F170 depth.
-- Result: **Q1 root limit 6 characters** (set by v170_kit; target `E:\q7`), Q2 and the owner rounds 20. Red control:
-  the F163 rule accepts `E:\sx170fq` (10) although v170_kit would reach 263 characters; F170 refuses it before any stage.
+- Result: **Q1 root limit 6 characters** (set by v170_kit; target `<drive>/q7`), Q2 and the owner rounds 20. Red control:
+  the F163 rule accepts `<drive>/sx170fq` (10) although v170_kit would reach 263 characters; F170 refuses it before any stage.
 - No `short_workspace` was needed.
 
 ### FREEZE163-03 wired (contained stage trees, attempts, sealing)
@@ -131,7 +131,7 @@ F170 semantics (`f170_rules`):
 - End of round: `verify_attempts` into the session, then `f170.seal_round` = `f170_proc.seal_evidence` (replaces
   `package_evidence`; `<zip>.seal.json` with late writes).
 - **Real-stage demonstration** (`tools/fq170/demo_interrupt_f170.py`, `ev/kit/demo/demo_run2.log`, `DEMO_F170.json`,
-  `Results/`): assembled runner `E:\sx_tmp\m170\…`, stage `v164_runner` running the real `tests/test_v164_runner.py`
+  `Results/`): assembled runner `<temp>/m170\…`, stage `v164_runner` running the real `tests/test_v164_runner.py`
   (16 tests, nested process trees) through `runner.command`; STOP_F170 after 8 s -> OPERATOR_STOP, 22 tree PIDs seen and
   all dead, cleanup verified, attempt sealed (`ffbd3fde…`), unrelated control process alive, resume refused while the stop
   file existed; seal 1 `SX_F170_DEMO_1_87b52e2e.zip` (`5d842ae7…`); resume -> PASS_WITHIN_SCOPE 16 / 16 in
@@ -140,8 +140,8 @@ F170 semantics (`f170_rules`):
   source tree, NOT a frozen-build result: FREEZE163-02/03 close only after the Q1 run of the frozen build (register F003 /
   F004 PENDING).
 - The demo ran an earlier failed attempt first (`demo_run1.log`): the stage's basetemp parent did not exist (demo
-  script defect, fixed; the runner creates `W` itself). Its work folder `E:\d7` remains (top-level drive folders cannot
-  be removed by the agent: please delete `E:\d7` by hand).
+  script defect, fixed; the runner creates `W` itself). Its work folder `<drive>/d7` remains (top-level drive folders cannot
+  be removed by the agent: please delete `<drive>/d7` by hand).
 
 ### Suite of record: both R addition libraries
 
@@ -200,7 +200,7 @@ FREEZE163-03, kit, ATA, suite of record, offline G4, matched timing, Excel §2.2
 
 ## Tests and evidence
 
-| Run | Scope | Result | Log (`E:\sx_v170_work\ev\kit\`) |
+| Run | Scope | Result | Log (`evidence/kit\`) |
 |---|---|---|---|
 | F170 | `test_v170_kit_fq170.py` (24 incl. 2 real assemblies, measured depth, assembled-runner stage loop, synthetic bind / manifest / preflight, sealed v1.6.3 offline rehearsal) + `test_v170_kit_owner_bundle.py` (4) + `test_v160_kit_fq160.py` | 1 failed (fq160 ATA roster tail: successor edit, then green below), 41 passed; earlier runs red only on the then-unpredeclared S170 ids (`UNBOUND_PLACEHOLDER`, as designed) | `runner/fq170_1.log`, `fq170_2.log`, `fq170_final.log`, `owner_bundle_1.log` |
 | inherited runner | `test_v160_kit_fq160` (+ edit), `_bind`, `test_v161_kit_fq161`, `test_v162_kit_fq162`, `test_v163_kit_fq163`, `test_v163_kit_owner_bundle`, `test_v164_runner` | 99 passed | `runner/inherited_runner_final.log` |
@@ -217,7 +217,7 @@ FREEZE163-03, kit, ATA, suite of record, offline G4, matched timing, Excel §2.2
 1. **Freeze (not done here, by brief):** set `f170_rules.PENDING_WS170 = ()` after the integ merge; build; bind the ATA
    runtime inventory (`INVENTORY_BOUND_170`); build the ATA pilot kit and run the 0.12.0 pilots (source / frozen /
    killed) + configured suite (>= 492; Python 3.11 + 3.13); assemble F170 with `mk_runner_f170.py` (short output root),
-   move it to a root of <= 6 characters (e.g. `E:\q7`), bind / seal / `manifest` / `preflight`; Q1 then Q2; real-display
+   move it to a root of <= 6 characters (e.g. `<drive>/q7`), bind / seal / `manifest` / `preflight`; Q1 then Q2; real-display
    kit; suite of record with BOTH `--extra-lib`; regenerate `EXCEL_CHECKLIST_v1.7.0.md` with `--check`; re-derive the
    teaching pin if lessons changed; owner bundle from the frozen inputs; fill `@@BUILD` in OWNER_ATTENDED_STEPS; register
    rows F001–F011 then get their actual results (all PENDING now).
@@ -233,7 +233,7 @@ FREEZE163-03, kit, ATA, suite of record, offline G4, matched timing, Excel §2.2
    reviewed allow lines, never blind waivers); Python licenses come from a fixed table.
 5. `docs/v1.7.0/register_v1.7.0.csv` fresh rows F001–F011 were appended here: other workstreams appending in parallel may
    collide on the F### numbers at merge (renumber, never rewrite).
-6. Leftover demo folder `E:\d7` (top-level drive folder; the agent may not remove it): delete by hand.
+6. Leftover demo folder `<drive>/d7` (top-level drive folder; the agent may not remove it): delete by hand.
 7. No CFA/SEM workload in PERF170-REV-1 (thresholds / workloads preserved); adding one is an owner decision.
 
 ## Owner questions

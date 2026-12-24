@@ -205,8 +205,10 @@ class ReportTabs(QTabWidget):
         v = self.views[key or self.view.currentData()]
         if not v.available:
             raise ValueError(f"the view is not available: {v.reason}")
+        from ...analysis.sem.rviews import neutral_data_path
+
         p = Path(path)
-        p.write_text(v.text, encoding="utf-8")
+        p.write_text(neutral_data_path(v.text), encoding="utf-8")     # review F-11: no session temp path
         return p
 
     def _save_code_dialog(self) -> None:

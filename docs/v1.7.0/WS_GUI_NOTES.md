@@ -1,6 +1,6 @@
 # Workstream gui (v170/gui) — group A interface notes
 
-Branch `v170/gui` from dev/v170 9d976a9d; worktree E:\sx7_gui. Scope: OWN-170-02 (guided builder + editable diagram +
+Branch `v170/gui` from dev/v170 9d976a9d; worktree <drive>/sx7_gui. Scope: OWN-170-02 (guided builder + editable diagram +
 synchronized validated syntax), spec 02 section A interface paragraphs, tracker A02 / A03 (GUI side).
 
 ## Done
@@ -43,7 +43,7 @@ synchronized validated syntax), spec 02 section A interface paragraphs, tracker 
     diagram, preflight / results / compare tabs (compare: hashes, fit state, fit values of current fits only, unified
     syntax diff). `current` / `_ctx` follow the integration.ResultLinks pattern (the J result-link bar attaches).
 - Tests: `tests/test_v170_gui_model.py` (27, no R), `tests/test_v170_gui_fit.py` (2, R).
-- Offscreen screenshots (with `QT_QPA_FONTDIR`): E:\sx_v170_work\ev\gui\01_page_builder.png, 02_syntax_refused.png,
+- Offscreen screenshots (with `QT_QPA_FONTDIR`): evidence/gui\01_page_builder.png, 02_syntax_refused.png,
   03_results_current.png, 04_results_previous.png (generator gen_screens.py next to them). Checked: text, tables,
   banners and refusal messages legible at 1600x980; the parameter table needed per-block table widgets instead of
   HTML tables (fixed); diagram labels are small at "fit view" for wide models (zoom buttons).
@@ -60,10 +60,10 @@ No app-vs-oracle numbers are claimed here: the GUI only displays the contract (e
 
 ## Tests run (Windows venv, R 4.6.2, QT offscreen)
 - `t_gui m4`: test_v170_gui_model.py + test_v170_gui_fit.py: **28 passed** (after removing an in-test screenshot
-  that had no font directory) — log E:\sx_tmp\7gui\gui_tests.log.
+  that had no font directory) — log <temp>/7gui\gui_tests.log.
 - Inherited (no edits): test_v160_infra2_gui_inventory, test_v160_infra_hooks, test_v160_ifix_registry, test_gui,
   test_v160_efa_gui, test_v160_integ2_entry, test_a6_gui, test_v160_integ2_teaching: **79 passed** — log
-  E:\sx_tmp\7gui\inherited_final.log. test_a6_gui `every_page_fits` first failed at 1093x614 (page minimum width
+  <temp>/7gui\inherited_final.log. test_a6_gui `every_page_fits` first failed at 1093x614 (page minimum width
   forced the window to 1152 px); fixed by wrapping the model bar / diagram tool row (FlowLayout) and a 300 px builder
   column, then passed.
 - No successor edits to inherited tests.
@@ -90,7 +90,7 @@ No app-vs-oracle numbers are claimed here: the GUI only displays the contract (e
 ## Review round 1 (independent review G, review170/G/REVIEW_G.md: HOLD on 51035ee7)
 Numbering as in the integrator's request (review numbering in brackets where it differs). Red = the new tests run on
 the pre-fix code (tracked changes stashed): 17 failed / 10 passed (the 10 are G-3 negatives / already-matching names),
-log E:\sx_tmp\7gui\review1_red.log. Green: all pass (below).
+log <temp>/7gui\review1_red.log. Green: all pass (below).
 
 | Finding | Fix | Tests (tests/test_v170_gui_review1.py) |
 |---|---|---|
@@ -111,9 +111,9 @@ race with that read — the GUI no longer binds such a fit (G-6), the engine its
 
 Runs after the fixes (Windows venv, R 4.6.2):
 - test_v170_gui_model + test_v170_gui_fit + test_v170_gui_review1 + test_v170_sem_infra (foundation changed) +
-  test_pb_iso (Reports page): **176 passed** — E:\sx_tmp\7gui\review1_green.log.
-- Inherited GUI files (same 8 as before): **79 passed** — E:\sx_tmp\7gui\inherited_r1.log.
-- Reviewer probes (copies with output paths redirected to E:\sx_tmp\7gui\probes, fixtures from this worktree; the
+  test_pb_iso (Reports page): **176 passed** — <temp>/7gui\review1_green.log.
+- Inherited GUI files (same 8 as before): **79 passed** — <temp>/7gui\inherited_r1.log.
+- Reviewer probes (copies with output paths redirected to <temp>/7gui\probes, fixtures from this worktree; the
   review folder is untouched): probe_g1 74 PASS, 0 FINDING; probe_g2 14 PASS, 0 FINDING. Compared with the review
   results only finding lines changed (FINDING -> PASS), plus: the G-4 traceback (ERROR) is now a typed refusal, which
   the probe records as `[FAIL] unusual names via builder refused: sem.syntax.bad_name` (expected: the probe assumed

@@ -144,7 +144,9 @@ def test_INTEG_R_invalid_modification_rows_are_refused():
     rows = [{"lhs": "A", "op": "=~", "rhs": "a1", "group": 1, "mi": 1.0, "epc": 0.1, "sepc_all": 0.1},
             {"lhs": "a1", "op": "|", "rhs": "t1", "group": 1, "mi": 1.0, "epc": 0.1, "sepc_all": 0.1}]
     r.values["sem"] = {"state": "fitted", "model_hash": m.model_hash(), "data_identity": data_identity(ds),
-                       "blocks": {"modindices": {"rows": rows}}}
+                       "blocks": {"modindices": {"rows": rows}},
+                       # v170/fix2 (review F-8): modifications need a converged, interpretable fit (fail closed)
+                       "convergence": {"converged": True}, "admissibility": {"interpretable": True}}
     assert slot.record_fit(r, ds)
     for row in rows:
         with pytest.raises(SemRefused) as e:

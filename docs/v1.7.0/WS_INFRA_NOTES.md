@@ -1,12 +1,12 @@
 # Workstream infra (v170/infra) — notes
 
-Branch `v170/infra` from dev/v170 9ac9f00b; worktree E:\sx7_infra. API for later workstreams: `SEM_API.md`.
+Branch `v170/infra` from dev/v170 9ac9f00b; worktree <drive>/sx7_infra. API for later workstreams: `SEM_API.md`.
 
 ## Done
 1. **R packages (OWN-170-05).** lavaan 0.7-4, pbivnorm 0.6.0, quadprog 1.5-8 installed from the archived v1.6.0
-   copies (E:\sx_v160_work\rpkg_archive, SHA256SUMS verified OK) and semTools 0.5-10 (latest CRAN Windows binary for R
-   4.6, built R 4.6.2, downloaded once to E:\sx_v170_work\rpkg_archive_v170 with SHA256SUMS.txt) into
-   E:\sx_v170_work\rlib_v170 with the app's R 4.6.2. semTools needs lavaan (>= 0.7-2), methods, graphics, pbivnorm,
+   copies (<v1.6.0 work folder>/rpkg_archive, SHA256SUMS verified OK) and semTools 0.5-10 (latest CRAN Windows binary for R
+   4.6, built R 4.6.2, downloaded once to <v1.7.0 work folder>/rpkg_archive_v170 with SHA256SUMS.txt) into
+   <v1.7.0 work folder>/rlib_v170 with the app's R 4.6.2. semTools needs lavaan (>= 0.7-2), methods, graphics, pbivnorm,
    stats, utils: nothing else was missing (mnormt, numDeriv in r/library; MASS recommended). Lock
    `r/packages_v170_additions.lock.json` (versions, SHA-256 of the binary zips, license GPL (>= 2), source).
    THIRD-PARTY-NOTICES.md: one row for the four packages with CRAN source links (the v1.6.0 GLMMadaptive precedent
@@ -39,9 +39,9 @@ Branch `v170/infra` from dev/v170 9ac9f00b; worktree E:\sx7_infra. API for later
 - `t_infra final`: test_v170_sem_infra.py + inherited test_v160_infra_d01, test_backward_compat, test_f140_iso,
   test_w1_01_contracts, test_v160_infra_x04, test_v150_rcode_static, test_v160_integ2_rrepro: **302 passed, 6
   skipped** (inherited parametric skips "mu exists only for the one-sample test"); log
-  E:\sx_tmp\infra\final_tests.log.
+  <temp>/infra\final_tests.log.
 - `python -m statexplore --selftest --full` (source run): OK, incl. "CFA (lavaan 0.7.4, semTools 0.5.10): ok";
-  log E:\sx_tmp\infra\selftest.log.
+  log <temp>/infra\selftest.log.
 - Exact replay: the recorded script rerun in a fresh `Rscript --vanilla` gives bit-identical estimates and SEs.
 
 ## Design decisions (for review)

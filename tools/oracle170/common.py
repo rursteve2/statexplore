@@ -17,10 +17,9 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 OUT_DIR = REPO / "tests" / "fixtures" / "v170" / "oracle"
 INPUTS_ORACLE = REPO / "tests" / "fixtures" / "v170" / "inputs_oracle"
-# Delivered owner fixtures (read-only).  Override with SX170_FIXTURES; the repo byte copies in
-# tests/fixtures/v170/inputs are accepted too (matched by SHA-256).
-_CANDIDATES = [os.environ.get("SX170_FIXTURES", ""), r"E:\sx_v170_work\in\fixtures",
-               "/mnt/e/sx_v170_work/in/fixtures", str(REPO / "tests" / "fixtures" / "v170" / "inputs")]
+# Delivered owner fixtures (read-only): their folder is given by SX170_FIXTURES (no host path in the source, review
+# H-2); the repo byte copies in tests/fixtures/v170/inputs are accepted too (matched by SHA-256).
+_CANDIDATES = [os.environ.get("SX170_FIXTURES", ""), str(REPO / "tests" / "fixtures" / "v170" / "inputs")]
 
 
 def fixture_dir() -> Path:

@@ -26,6 +26,10 @@ declare("sem.cfa.modification_unconfirmed", "a model modification is applied onl
         "review the modification index and expected change, then confirm the modification explicitly")
 declare("sem.cfa.modification_stale", "the modification index does not belong to the current fit of this model",
         "refit the current model and choose a modification from its own list")
+declare("sem.cfa.modification_not_interpretable", "modification indices of a solution that did not converge or is "
+        "not interpretable (not identified or inadmissible) are not valid prompts: the score tests are evaluated at "
+        "estimates that are not a usable solution", "resolve the convergence / admissibility problem shown in the "
+        "Admissibility table first, then use the modification indices of an interpretable fit")
 declare("sem.cfa.modification_invalid", "this modification cannot be added to the model",
         "choose a row of the modification-index list of the current fit")
 
@@ -77,6 +81,20 @@ def _mi_table(c: dict[str, Any]) -> list[Any]:
 
 
 
+def not_usable(result: Any) -> str:
+    """Why `result`'s modification indices must not be offered ('' when they may): not converged, or group B's
+    admissibility verdict is missing or not interpretable (fail closed)."""
+    c = (getattr(result, "values", None) or {}).get("sem") or {}
+    if not (c.get("convergence") or {}).get("converged"):
+        return "the estimation did not converge"
+    ad = c.get("admissibility")
+    if not isinstance(ad, dict) or ad.get("interpretable") is not True:
+        why = (ad or {}).get("reasons") if isinstance(ad, dict) else None
+        return "the solution is NOT INTERPRETABLE" + (": " + " ".join(why) if why else
+                                                      " (no admissibility verdict)")
+    return ""
+
+
 def apply_modification(slot: Any, result: Any, ds: Any, row: dict[str, Any], *, confirmed: bool) -> Any:
     """Add the parameter of one modification-index row of `result` to `slot`'s model as a NEW model version.
 
@@ -87,6 +105,9 @@ def apply_modification(slot: Any, result: Any, ds: Any, row: dict[str, Any], *, 
     st = slot.result_status(result, ds)
     if not st.current:
         raise SemRefused("sem.cfa.modification_stale", "; ".join(st.reasons))
+    why = not_usable(result)
+    if why:                                   # v170/fix2 (review F-8)
+        raise SemRefused("sem.cfa.modification_not_interpretable", why)
     rows = (((result.values.get("sem") or {}).get("blocks") or {}).get("modindices") or {}).get("rows") or []
     key = lambda r: (r.get("lhs"), r.get("op"), r.get("rhs"), r.get("group", 1))  # noqa: E731
     hit = next((r for r in rows if key(r) == key(row)), None)

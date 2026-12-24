@@ -1,6 +1,6 @@
 # Workstream res (group E: results and integration) — notes
 
-Branch `v170/res` from dev/v170 9d976a9d; worktree E:\sx7_res. Spec: 02 section E (and A's "five existing R views").
+Branch `v170/res` from dev/v170 9d976a9d; worktree <drive>/sx7_res. Spec: 02 section E (and A's "five existing R views").
 Tracker rows E01–E03. Everything reads the result contract `sx-sem-result/1` only (SEM_API §6); no contract field
 was changed or added (schema stays `/1`).
 
@@ -68,11 +68,11 @@ was changed or added (schema stays `/1`).
 | E02 | test_v170_res_project.py (7): save/reopen current + exportable, autosave recovery copy, 3 older fixtures + SEM fit + backup, interrupted save atomic, offline replay of exported bundle | stored contract JSON; persistence contract; fresh offline Rscript | bit-identical est/SE | pass |
 | E03 | test_v170_res_stress.py (3): 1,000,000 × 6, 20 repeated fits, cancellation mid-request; module check of no R descendants | generator truth (|std − truth| < .01 at N = 1e6); ceilings in module docstring | ceilings | pass |
 
-Measurements (E:\sx_v170_work\ev\res\stress_*.json): 1M rows — CSV write + import 15.9 s, fit 19.4 s, R worker
+Measurements (evidence/res\stress_*.json): 1M rows — CSV write + import 15.9 s, fit 19.4 s, R worker
 working set 358 MB; 20 fits — R working set 134.1 → 135.9 MB, Python heap 0.07 → 0.14 MB; cancellation — worker
 killed 1 s into an R request, request ended in 0.49 s (`REngineError`), no R process left, previous fit kept, refit OK.
 
-## Tests run (Windows venv, R 4.6.2, logs in E:\sx_v170_work\ev\res\)
+## Tests run (Windows venv, R 4.6.2, logs in evidence/res\)
 - `final_res_tests.log`: all test_v170_res_*.py + test_v150_rcode_static.py — **150 passed**.
 - `inherited_teach.log`: test_v150_teach_library, test_v151_teach_content, test_v160_ifix_teach, test_v160_infra_hooks,
   test_v160_integ2_teaching, test_v150_teach_examples — **1477 passed** (incl. native-R check of every numeric example).
@@ -107,7 +107,7 @@ std.all without SE until B's `std_solution` exists; narrative says so.
 ## Review round 1 (review170/E/REVIEW_E.md, HOLD on 6dac57e3)
 Red on 6dac57e3 (pre-fix source, same tests): `ev\res\review1_red_on_6dac57e3.log` — 8 failed. Green after:
 `ev\res\review1_green.log` — all res tests + R05, **155 passed**. Reviewer probes rerun on this tree (copies retargeted
-to E:\sx7_res, outputs in `ev\res\rv1_probes\`): bundle privacy hits 0 for all four exports (was 4 each); fit sentences
+to <drive>/sx7_res, outputs in `ev\res\rv1_probes\`): bundle privacy hits 0 for all four exports (was 4 each); fit sentences
 name every variant; stale export refused; E02 / E03 unchanged (200k fit, 10 fits no growth, cancel 0.46 s, no R
 descendants). The probe's REPLAY / HAZARD lines replay the RAW `result.script` from a shared session: that is the
 inherited infra design (P3-2, reported to infra); the in-app view and every exported copy are now guarded (below).

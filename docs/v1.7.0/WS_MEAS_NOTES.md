@@ -1,6 +1,6 @@
 # Workstream meas (v170/meas, group D) — notes
 
-Branch `v170/meas` from dev/v170 9d976a9d; worktree E:\sx7_meas. Scope: spec 02 section D, tracker rows D01–D04.
+Branch `v170/meas` from dev/v170 9d976a9d; worktree <drive>/sx7_meas. Scope: spec 02 section D, tracker rows D01–D04.
 semTools 0.5-10 from r/library_v170 (OWN-170-05).
 
 ## Done
@@ -98,11 +98,11 @@ Shared files (small, delimited): engine.py (2 import lines at the end, "workstre
 
 ## Tests run (targeted, Windows venv, R 4.6.2, lavaan 0.7-4, semTools 0.5-10)
 - `t_meas final1`: test_v170_meas_quality.py + test_v170_meas_invariance.py + test_v170_sem_infra.py +
-  test_v170_oracle.py: **158 passed, 2 xfailed** (the two recorded deviations); log E:\sx_tmp\meas\final1.log.
+  test_v170_oracle.py: **158 passed, 2 xfailed** (the two recorded deviations); log <temp>/meas\final1.log.
   Replay tests added after it: `t_meas rp` 2 passed.
-- Final `t_meas final2` (same four files + inherited test_v160_infra_d01.py, test_backward_compat.py): **178 passed, 2 xfailed**; log E:\sx_tmp\meas\final2.log.
-- Red run on the v1.6.3 tree (E:\sx7_base, copies deleted afterwards, tree clean): both new files fail at collection
-  (`No module named statexplore.analysis.sem`); log E:\sx_tmp\meas\red_base.log.
+- Final `t_meas final2` (same four files + inherited test_v160_infra_d01.py, test_backward_compat.py): **178 passed, 2 xfailed**; log <temp>/meas\final2.log.
+- Red run on the v1.6.3 tree (<drive>/sx7_base, copies deleted afterwards, tree clean): both new files fail at collection
+  (`No module named statexplore.analysis.sem`); log <temp>/meas\red_base.log.
 - pyflakes clean on the new modules and tests.
 
 ## Open items
@@ -121,7 +121,7 @@ Shared files (small, delimited): engine.py (2 import lines at the end, "workstre
 3. DEV-170-D02: accept lavaan's default nlminb precision (~1.2e-6), or pin a tighter optimizer (e.g. BFGS with a
    small reltol) app-wide via workstream cfa?
 
-## Review round 1 (independent review E:\sx_v170_work\review170\D\REVIEW_D.md: HOLD)
+## Review round 1 (independent review <v1.7.0 work folder>/review170\D\REVIEW_D.md: HOLD)
 Fixes on v170/meas (red = new tests run against the f5e2c53b source with this branch's tests: 6 failed; green below).
 - **P1-1** endogenous factor intercepts: `invariance.latent_means()` reports latent means only for exogenous factors;
   a factor regressed on others is listed under `not_reported` ("its '~ 1' is a regression intercept, not a latent
@@ -150,8 +150,8 @@ Fixes on v170/meas (red = new tests run against the f5e2c53b source with this br
   present those rows as mean comparisons.
 - DEV-170-D01 / DEV-170-D02: unchanged (strict xfails kept; oracle fix assigned to group B; BFGS pin at integration).
   PLAN.md not touched further.
-- Runs: red log E:\sx_tmp\meas\rv1_red.log (6 failed, 41 passed, 2 xfailed); `t_meas rv2` (meas + infra + oracle +
-  test_v160_infra_d01 + test_backward_compat): **180 passed, 2 xfailed**, log E:\sx_tmp\meas\rv2.log. Reviewer probes
+- Runs: red log <temp>/meas\rv1_red.log (6 failed, 41 passed, 2 xfailed); `t_meas rv2` (meas + infra + oracle +
+  test_v160_infra_d01 + test_backward_compat): **180 passed, 2 xfailed**, log <temp>/meas\rv2.log. Reviewer probes
   p2_quality, p3_invariance, p4_population re-run unchanged except for the temp path (copies and logs in
-  E:\sx_tmp\meas\probes): structural + intercepts now lists X only (marker units, "not tested in this analysis");
+  <temp>/meas\probes): structural + intercepts now lists X only (marker units, "not tested in this analysis");
   binary latent means refused; D01 algebra unchanged; the wording scan hits are the same 7 negations as before.

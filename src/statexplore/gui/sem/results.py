@@ -270,11 +270,17 @@ class ResultsPanel(QWidget):
                     bl.addWidget(out)
                 elif out:
                     bl.addWidget(self._label(out))
+            from ...analysis.sem import report as _RP
+            from ...analysis.sem.engine import NI_NOTE
+
+            flag = bool(_RP.not_interpretable(c))       # v170/fix2 (review F-5): the verdict on every shown table
+            mark = (lambda t: t if not flag or t.name == "Admissibility" or (t.notes or "").startswith(NI_NOTE) else
+                    Table(t.name, t.columns, t.rows, t.row_names, NI_NOTE + (t.notes or "")))
             for name, shown in render_blocks(c):
                 if isinstance(shown, str):
                     bl.addWidget(self._label(f"<h3>{html.escape(name.replace('_', ' ').capitalize())}</h3>{shown}"))
                     continue
-                for t in shown:
+                for t in map(mark, shown):
                     self.tables.append(t)
                     bl.addWidget(self._label(f"<h3>{html.escape(t.name[:1].upper() + t.name[1:])}</h3>"))
                     bl.addWidget(table_widget(t))
@@ -286,7 +292,7 @@ class ResultsPanel(QWidget):
                 bl.addWidget(self._label("<h3>Multigroup parameter listing</h3><p><i>A listing of where parameters "
                                          "are equal or free and where latent means are estimated - not a comparison "
                                          "of latent means (use the Invariance tab).</i></p>"))
-                for t in MG.tables(c):
+                for t in map(mark, MG.tables(c)):
                     if any(t.name == x.name for x in self.tables):
                         continue
                     self.tables.append(t)

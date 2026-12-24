@@ -1,6 +1,6 @@
 # Workstream cfa (v170/cfa, group B) — notes
 
-Branch `v170/cfa` from dev/v170 9d976a9d; worktree E:\sx7_cfa.
+Branch `v170/cfa` from dev/v170 9d976a9d; worktree <drive>/sx7_cfa.
 
 ## 0. Predeclarations (written and committed BEFORE the first app-vs-oracle comparison)
 
@@ -140,23 +140,23 @@ tests/test_v170_sem_infra.py (successor edits, see 5).
 | B07 | routes::test_B07_incompatible_*, _inadmissible_* | refusal ids | exact | PASS: other data / rows, listwise vs FIML, other estimator, wrong direction, NET-not-nested, inadmissible -> refused, no statistic |
 | B08 | oracle::test_B08_* (5) | b08 | as B02 | PASS: second order est 2.9e-9, cross-loading 3.1e-9, residual cov 4.2e-9 (std.all of the residual covariance compared on the oracle's total-variance definition; lavaan's residual-correlation definition checked 1e-10), fit <= 8.0e-7 rel, LR without the parameter 2.8e-14 rel, second order = correlated first order (chisq, df 24) |
 
-Every comparison writes its max diff to `<basetemp>/cfa_maxdiff.json` (last run: E:\sx_tmp\cfa\cfa_maxdiff.json).
+Every comparison writes its max diff to `<basetemp>/cfa_maxdiff.json` (last run: <temp>/cfa\cfa_maxdiff.json).
 Mutations: information "expected" -> 3 B02 tests fail; Heywood detection disabled -> B06 test fails (restored).
 
 ## 4. Tests run (targeted, Windows venv, R 4.6.2, lavaan 0.7-4)
 - Before merging dev/v170: cfa_oracle + cfa_routes + sem_infra + test_v170_oracle: 171 passed, 5 xfailed
-  (E:\sx_tmp\cfa\final_tests.log).
+  (<temp>/cfa\final_tests.log).
 - Final (after merging dev/v170 0472d264 + 4c88f85d): SEM suites (cfa, infra, oracle, path, meas) 276 passed +
   6 strict xfails (DEV-170-03 history x4 incl. D01, DEV-170-B02 x1, plus D's own) with the one D01 failure of that
   run fixed afterwards (quality guard accepted only floats; rerun meas_quality + res_project: 19 passed); res 44
-  passed; gui + register 71 passed. Logs E:\sx_tmp\cfa\final8_*tests.log.
+  passed; gui + register 71 passed. Logs <temp>/cfa\final8_*tests.log.
 - Earlier, after merging dev/v170 ef44e36e (v170/path) and the DEV-170-03 oracle correction: cfa_oracle + cfa_routes +
   sem_infra + test_v170_oracle + test_v170_path_models + _path_bootstrap + _register: 241 passed, 5 xfailed (the
   strict xfails: DEV-170-03 history x4, DEV-170-B02 x1), **2 failed in group C's test_v170_path_bootstrap.py**
-  (E:\sx_tmp\cfa\final3_tests.log), see 6. Max diffs: E:\sx_tmp\cfa\cfa_maxdiff.json. Oracle regeneration log:
-  E:\sx_tmp\cfa\regen.log (append-only check: no existing value changed in any of the 11 JSONs).
+  (<temp>/cfa\final3_tests.log), see 6. Max diffs: <temp>/cfa\cfa_maxdiff.json. Oracle regeneration log:
+  <temp>/cfa\regen.log (append-only check: no existing value changed in any of the 11 JSONs).
 - `python -m statexplore --selftest --full`: OK incl. "CFA (lavaan 0.7.4, semTools 0.5.10): ok"
-  (E:\sx_tmp\cfa\selftest.log).
+  (<temp>/cfa\selftest.log).
 
 ## 5. Successor edits to inherited tests
 - Group C (integrator decision 1): tests/test_v170_path_bootstrap.py::test_C07_unsupported_routes_are_refused_before_r
@@ -202,7 +202,7 @@ Mutations: information "expected" -> 3 B02 tests fail; Heywood detection disable
 2. WLSMV: the oracle's SE / test-statistic convention (N vs N-1, sandwich) differs from lavaan's; ask the oracle
    workstream to add lavaan's convention from a source reading, or keep "R-replay verified only"?
 
-## Review round 1 (independent review B: HOLD; E:\sx_v170_work\review170\B\REVIEW_B.md)
+## Review round 1 (independent review B: HOLD; <v1.7.0 work folder>/review170\B\REVIEW_B.md)
 | Finding | Fix | Test (red before / green after) |
 |---|---|---|
 | P2-1 inherited assertions swallowed by a comment (test_v170_sem_infra.py:521) | comment moved to its own line; `chisq > 0`, `0 <= cfi <= 1`, `rmsea >= 0` live again | test_ENG_ml_cfa_end_to_end |
@@ -223,6 +223,6 @@ information.bread = "observed"); `lav_model_vcov`: n = ntotal - ngroups for non-
 sqrt(max((X2/N)/df - c/N, 0)) sqrt(G), scaled-shifted with X2 = T_ss. Hence E = (N-1)/N [Delta'W Delta - sum w e
 d2 rho], V = E^-1 Delta'W Gamma W Delta E^-1 / (N - 1) (single group), implemented in `wlsmv_lavaan`.
 
-Round 1 runs: red - each new / changed round-1 test failed on the previous source (src stashed; E:\sx_tmp\cfa\red_r1.log
+Round 1 runs: red - each new / changed round-1 test failed on the previous source (src stashed; <temp>/cfa\red_r1.log
 and the per-test runs); green - all 18 tests/test_v170_*.py: 397 passed, 5 xfailed (all strict, all DEV-170-03
-history: 4 cfa + 1 meas), 0 failed (E:\sx_tmp\cfa\round1_all.log).
+history: 4 cfa + 1 meas), 0 failed (<temp>/cfa\round1_all.log).

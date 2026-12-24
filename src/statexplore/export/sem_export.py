@@ -119,6 +119,10 @@ def portable_scripts(result: Any, project: Any, scratch: Path) -> tuple[dict[str
     complete, _u = portable_text(result.script, DATA_NAME, check, row_column=rc)
     vis, _u = portable_text(visualization_text(RP.contract_of(result), result.script, NO_INSTALL), DATA_NAME, check,
                             row_column=rc)
+    ni = RP.not_interpretable(RP.contract_of(result))
+    if ni:                                    # v170/fix2 (review F-11): the verdict travels with the published code
+        head = f"# {RP.NOT_INTERPRETABLE}: {' '.join(ni)}\n# Values for diagnosis only.\n#\n"
+        complete, vis = head + complete, head + vis
     return {"complete": complete, "visualization": vis, "sha256": sha}, ""
 
 

@@ -777,8 +777,13 @@ def test_D02_partial_reference_provenance_matches_committed_generator():
     prov = PART["provenance"]
     files = {"case_d02_partial.py": ROOT / "tools/meas170/case_d02_partial.py"}
     files.update({n: ROOT / "tools/oracle170" / n for n in ("common.py", "semcore.py", "ordcore.py", "case_b02.py")})
+    eff = dict(prov["script_sha256"])                 # v170/fix2: append-only re-pin revisions (review H-2)
+    for rev in prov.get("script_sha256_revisions", []):
+        for n, ch in rev["script_sha256"].items():
+            assert eff[n] == ch["previous"], n
+            eff[n] = ch["current"]
     for name, path in files.items():
-        assert prov["script_sha256"][name] == hashlib.sha256(path.read_bytes()).hexdigest(), name
+        assert eff[name] == hashlib.sha256(path.read_bytes()).hexdigest(), name
     assert prov["inputs"]["continuous"]["sha256"] == hashlib.sha256((INPUTS / "continuous.csv").read_bytes()
                                                                      ).hexdigest()
     assert "NOT imported" in prov["independence"]

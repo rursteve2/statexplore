@@ -1,6 +1,6 @@
 # Workstream rec7 (v1.7.0 records): decisions, defect / capability / traceability registers, manual plan, drafts
 
-Branch `v170/rec` from dev/v170 `487ccad6`, worktree `E:\sx7_rec7`. Records only, plus the tests named in the brief; no
+Branch `v170/rec` from dev/v170 `487ccad6`, worktree `<drive>/sx7_rec7`. Records only, plus the tests named in the brief; no
 `src/` change (integration edits src in parallel). Templates: docs/v1.6.3 (make_registers.py, make_capability_register.py,
 DECISIONS, RELEASE_NOTES, manual_acceptance) one version further.
 
@@ -28,7 +28,7 @@ of the registration, not of the tests; no allowed successor pattern fixes it wit
 the tests were NOT edited. Fix options (integration's decision): (a) register edu.sem outside the v1.6.0 hook (as the
 SEM refusals are) — the four tests then pass unchanged and `make_capability_register.py` adds edu.sem as V170_EDU_CODE
 by itself; or (b) a reviewed successor rule in the four tests that drops exactly `V170_NEW_IDS` before comparing.
-Failing tests = the four above (log `E:\sx_tmp\rec7\final_run.log`, 3 of them; v160 run separately: 1 failed).
+Failing tests = the four above (log `<temp>/rec7\final_run.log`, 3 of them; v160 run separately: 1 failed).
 
 ## Investigation 2: KIT163 red control 6 vs 2 checks (REC7-02, CORRECTED; INT-170-12)
 Cause confirmed: the red control replaces `structure._FIXED_DATETIME` by `re.compile(".*")`; the v1.6.4 AUD163-001 fix
@@ -48,7 +48,7 @@ unique name into the read-only v1.6.3 tree (45b4b87) passes there too (1 passed;
 
 ## Tests run (one job at a time; Windows venv)
 - `t_rec7 fin`: test_v170_register_records, test_v170_register, test_v163_kit_cases, test_v170_kit, test_v163_records,
-  test_v162_records, test_v161_records: **60 passed, 3 failed** (= REC7-01) — `E:\sx_tmp\rec7\final_run.log`.
+  test_v162_records, test_v161_records: **60 passed, 3 failed** (= REC7-01) — `<temp>/rec7\final_run.log`.
 - `t_rec7 cap0`: test_v160_ifix_round3 -k capability: 1 failed (REC7-01).
 - `make_registers.py --check`: up to date; `make_capability_register.py --check`: up to date; `make_register.py --check`:
   0 errors.
