@@ -1,0 +1,282 @@
+{
+ "case": "B01_D01",
+ "provenance": {
+  "generator": "tools/oracle170/case_b01_d01.py",
+  "script_sha256": {
+   "case_b01_d01.py": "5702545cd627a678a40b39121a244a50c37a1ad9e2fb69013a095f2daf234664",
+   "common.py": "1505e6f394cd503d0e69c2194e68c9531bf18c8fac2abe3889588a5d1ad0d608",
+   "semcore.py": "990b39f88288f5420d4de463853492f2304851f69ee843560a19a96854760f96"
+  },
+  "python": "3.11.1",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "platform": "Windows",
+  "inputs": {
+   "population_cov": {
+    "file": "population_cov.csv",
+    "sha256": "0a727535de1e9bd309f1971ba353b948eaf09d404a71d3efcda7db535fc71c95"
+   }
+  },
+  "independence": "pure NumPy/SciPy + hand calculation; lavaan, semTools and statexplore NOT imported"
+ },
+ "model": "B01 / D01 (population_cov.csv): implied covariance, AVE, composite reliability (omega) and HTMT.\n\nPopulation model: standardized factors A, B with corr .40; loadings A: .80 .70 .60, B: .85 .75 .65; residual\nvariances 1 - lambda^2; independent residuals.  The CSV is a covariance (here correlation) matrix, NOT raw rows.\nEvery quantity is computed twice: exact rational hand calculation (fractions) and float matrix algebra\n(Lambda Phi Lambda' + Theta); a CFA fitted to the matrix itself (any N) recovers the parameters with chisq = 0.\n",
+ "entries_lower_triangle": [
+  {
+   "row": "a1",
+   "col": "a1",
+   "csv": "1",
+   "hand_exact": "1",
+   "equal_exact": true
+  },
+  {
+   "row": "a2",
+   "col": "a1",
+   "csv": "0.56",
+   "hand_exact": "14/25",
+   "equal_exact": true
+  },
+  {
+   "row": "a2",
+   "col": "a2",
+   "csv": "1",
+   "hand_exact": "1",
+   "equal_exact": true
+  },
+  {
+   "row": "a3",
+   "col": "a1",
+   "csv": "0.48",
+   "hand_exact": "12/25",
+   "equal_exact": true
+  },
+  {
+   "row": "a3",
+   "col": "a2",
+   "csv": "0.42",
+   "hand_exact": "21/50",
+   "equal_exact": true
+  },
+  {
+   "row": "a3",
+   "col": "a3",
+   "csv": "1",
+   "hand_exact": "1",
+   "equal_exact": true
+  },
+  {
+   "row": "b1",
+   "col": "a1",
+   "csv": "0.272",
+   "hand_exact": "34/125",
+   "equal_exact": true
+  },
+  {
+   "row": "b1",
+   "col": "a2",
+   "csv": "0.238",
+   "hand_exact": "119/500",
+   "equal_exact": true
+  },
+  {
+   "row": "b1",
+   "col": "a3",
+   "csv": "0.204",
+   "hand_exact": "51/250",
+   "equal_exact": true
+  },
+  {
+   "row": "b1",
+   "col": "b1",
+   "csv": "1",
+   "hand_exact": "1",
+   "equal_exact": true
+  },
+  {
+   "row": "b2",
+   "col": "a1",
+   "csv": "0.24",
+   "hand_exact": "6/25",
+   "equal_exact": true
+  },
+  {
+   "row": "b2",
+   "col": "a2",
+   "csv": "0.21",
+   "hand_exact": "21/100",
+   "equal_exact": true
+  },
+  {
+   "row": "b2",
+   "col": "a3",
+   "csv": "0.18",
+   "hand_exact": "9/50",
+   "equal_exact": true
+  },
+  {
+   "row": "b2",
+   "col": "b1",
+   "csv": "0.6375",
+   "hand_exact": "51/80",
+   "equal_exact": true
+  },
+  {
+   "row": "b2",
+   "col": "b2",
+   "csv": "1",
+   "hand_exact": "1",
+   "equal_exact": true
+  },
+  {
+   "row": "b3",
+   "col": "a1",
+   "csv": "0.208",
+   "hand_exact": "26/125",
+   "equal_exact": true
+  },
+  {
+   "row": "b3",
+   "col": "a2",
+   "csv": "0.182",
+   "hand_exact": "91/500",
+   "equal_exact": true
+  },
+  {
+   "row": "b3",
+   "col": "a3",
+   "csv": "0.156",
+   "hand_exact": "39/250",
+   "equal_exact": true
+  },
+  {
+   "row": "b3",
+   "col": "b1",
+   "csv": "0.5525",
+   "hand_exact": "221/400",
+   "equal_exact": true
+  },
+  {
+   "row": "b3",
+   "col": "b2",
+   "csv": "0.4875",
+   "hand_exact": "39/80",
+   "equal_exact": true
+  },
+  {
+   "row": "b3",
+   "col": "b3",
+   "csv": "1",
+   "hand_exact": "1",
+   "equal_exact": true
+  }
+ ],
+ "all_entries_exact": true,
+ "a1_a2": "14/25",
+ "a1_b1": "34/125",
+ "max_abs_matrix_vs_csv": 1.1102230246251565e-16,
+ "implied_matrix_float": [
+  [
+   1.0,
+   0.5599999999999999,
+   0.48,
+   0.272,
+   0.24000000000000005,
+   0.20800000000000005
+  ],
+  [
+   0.5599999999999999,
+   1.0,
+   0.42,
+   0.23799999999999996,
+   0.20999999999999996,
+   0.182
+  ],
+  [
+   0.48,
+   0.42,
+   1.0,
+   0.204,
+   0.18,
+   0.156
+  ],
+  [
+   0.272,
+   0.238,
+   0.20400000000000001,
+   1.0,
+   0.6375,
+   0.5525
+  ],
+  [
+   0.24000000000000005,
+   0.21000000000000002,
+   0.18000000000000002,
+   0.6375,
+   1.0,
+   0.48750000000000004
+  ],
+  [
+   0.20800000000000002,
+   0.182,
+   0.156,
+   0.5525,
+   0.48750000000000004,
+   1.0
+  ]
+ ],
+ "factor_A": {
+  "sum_lambda": "21/10",
+  "sum_theta": "151/100",
+  "ave_exact": "149/300",
+  "ave": 0.49666666666666665,
+  "omega_composite_reliability_exact": "441/592",
+  "omega_composite_reliability": 0.7449324324324325,
+  "omega_formula": "(sum lambda)^2 / ((sum lambda)^2 + sum theta), standardized simple structure, uncorrelated residuals"
+ },
+ "factor_B": {
+  "sum_lambda": "9/4",
+  "sum_theta": "517/400",
+  "ave_exact": "683/1200",
+  "ave": 0.5691666666666667,
+  "omega_composite_reliability_exact": "2025/2542",
+  "omega_composite_reliability": 0.7966168371361133,
+  "omega_formula": "(sum lambda)^2 / ((sum lambda)^2 + sum theta), standardized simple structure, uncorrelated residuals"
+ },
+ "ave_A_hand": "(.64 + .49 + .36)/3 = 1.49/3",
+ "htmt": {
+  "definition": "Henseler, Ringle & Sarstedt (2015): mean heterotrait-heteromethod correlation / sqrt(mean monotrait A correlation * mean monotrait B correlation), arithmetic means of off-diagonal correlations; HTMT2 (Roemer et al. 2021) uses geometric means (for a congeneric population model HTMT2 equals the factor correlation exactly, .4); correlations here are the population matrix",
+  "mean_heterotrait_exact": "21/100",
+  "mean_monotrait_A_exact": "73/150",
+  "mean_monotrait_B_exact": "671/1200",
+  "htmt_squared_exact": "7938/48983",
+  "htmt": 0.40256207420443285,
+  "htmt_matrix_route": 0.40256207420443285,
+  "htmt2_geometric": 0.39999999999999986
+ },
+ "fornell_larcker_note": "AVE^(1/2) > |phi| (Fornell-Larcker) A: 0.704746 B: 0.754431 vs .4 -- descriptive only",
+ "cfa_on_matrix_stdlv": {
+  "N_assumed": 1000,
+  "estimates": {
+   "l_A_a1": 0.8000000000000002,
+   "l_A_a2": 0.7000000000000002,
+   "l_A_a3": 0.6,
+   "l_B_b1": 0.8500000000000001,
+   "l_B_b2": 0.75,
+   "l_B_b3": 0.6499999999999999,
+   "psi_B_A": 0.39999999999999997,
+   "th_a1": 0.36,
+   "th_a2": 0.5099999999999999,
+   "th_a3": 0.6400000000000001,
+   "th_b1": 0.2774999999999999,
+   "th_b2": 0.4374999999999999,
+   "th_b3": 0.5775000000000001,
+   "nu_a1": 0.0,
+   "nu_a2": 0.0,
+   "nu_a3": 0.0,
+   "nu_b1": 0.0,
+   "nu_b2": 0.0,
+   "nu_b3": 0.0
+  },
+  "chisq": 0.0,
+  "grad_max_abs": 3.507610868425105e-13
+ }
+}
