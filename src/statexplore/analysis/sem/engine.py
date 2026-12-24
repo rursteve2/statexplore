@@ -36,6 +36,7 @@ class OutputBlock:
     r_lines: Callable[["Ctx"], list[str]]
     parse: Callable[[Any, "Ctx"], Any]
     applies: Callable[[SemModel], bool] = lambda m: True
+    packages: tuple[str, ...] = ()        # extra R packages the block needs (e.g. ("semTools",)), loaded only if applied
 
 
 @dataclass
@@ -276,7 +277,11 @@ def fit(session: Any, ds: Any, model: SemModel, *, title: str | None = None) -> 
     body = build_body(ctx)
     inputs = {"analysis": KIND, "model": b.model.to_dict(), "model_hash": b.model.model_hash(),
               "names": b.names.to_dict()}
-    result, raw = session.run(view, kind=KIND, title=title, body=body, packages=PACKAGES, inputs=inputs)
+    pk = list(PACKAGES)
+    for blk in OUTPUT_BLOCKS.values():
+        if blk.applies(b.model):
+            pk += [x for x in blk.packages if x not in pk]
+    result, raw = session.run(view, kind=KIND, title=title, body=body, packages=pk, inputs=inputs)
     result.seed = b.model.options.seed
     result.missing_data = pre.rule
     contract: dict[str, Any] = {
