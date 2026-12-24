@@ -23,6 +23,7 @@ ACC_161_1_DIGEST = "7582015ff8d64256a3e51d1c6bb331fdff3eebe3b7dd4e3d72a117a7c7a9
 OLD = ROOT / "tests" / "fixtures" / "v163" / "contract_SX-ACC-1.6.2-1.py"   # = git show dc386fb:src/statexplore/acceptance/contract.py
 OLD_SHA256 = "88830892972c8757ef6806cfee3df31492c079148edcfcc95fba04597293bc8f"
 V163 = ("X163",)
+V170 = ("S170",)   # v1.7.0 successor rule: SX-ACC-1.7.0-1 = SX-ACC-1.6.3-1 unchanged + S170 (tests/test_v170_kit.py); left out here
 # the runner workstream (tools/fq163) hard-codes these ids
 X163 = ["X163.date.relative_text_refused", "X163.date.origin_fixed", "X163.date.fixed_duplicate_control",
         "X163.date.excel_blank_control", "X163.reshape.numeric_schedule_refused", "X163.reshape.iso_replay",
@@ -57,27 +58,34 @@ def test_KIT163_contract_identity_inherited_502_unchanged():
     from statexplore.acceptance import contract
 
     old = _old_contract()
-    assert contract.CONTRACT_VERSION == "SX-ACC-1.6.3-1"
-    assert _digest(contract, V163, contract.PINNED_FIXTURES, contract.CASE_FIXTURES) == ACC_162_1_DIGEST
-    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V163) == 502
-    assert len(contract.INVENTORY["X163"]) == 7 and sum(len(v) for v in contract.INVENTORY.values()) == 502 + 7 == 509
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.6.3-1", "SX-ACC-1.7.0-1")   # v1.6.3, or its successor (+ S170)
+    assert _digest(contract, V163 + V170, contract.PINNED_FIXTURES, contract.CASE_FIXTURES) == ACC_162_1_DIGEST
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V163 + V170) == 502
+    assert len(contract.INVENTORY["X163"]) == 7 and sum(len(v) for k, v in contract.INVENTORY.items() if k not in V170) == 502 + 7 == 509
     assert sum(len(v) for v in contract.MEASUREMENTS.values()) == 12 and "X163" not in contract.MEASUREMENTS
     assert contract.MEASUREMENTS == old.MEASUREMENTS
-    assert contract.CASE_ORDER[-1] == "X163" and contract.CASE_ORDER[:-1] == old.CASE_ORDER
+    order = [c for c in contract.CASE_ORDER if c not in V170]
+    assert order[-1] == "X163" and order[:-1] == old.CASE_ORDER
     assert contract.CASE_FIXTURES["X163"] == []
     assert contract.REAL_DISPLAY_CASES == old.REAL_DISPLAY_CASES == ["N1"] and contract.PENDING_CASES == {}
     # fixture set, manual fixtures and shipped-content pins unchanged (v1.6.3 changes no lesson, no simulation)
     assert (contract.FIXTURE_SET, contract.MANUAL_FIXTURES) == (old.FIXTURE_SET, old.MANUAL_FIXTURES)
-    assert contract.TEACHING_LIBRARY_MANIFEST == old.TEACHING_LIBRARY_MANIFEST == \
-        "84c3c78cc8ed874ce70c9a7d8e0aeb3593ac1395522e4a75f217386eb0e2ae5d"
+    assert old.TEACHING_LIBRARY_MANIFEST == "84c3c78cc8ed874ce70c9a7d8e0aeb3593ac1395522e4a75f217386eb0e2ae5d"
+    # v1.7.0 successor rule: SX-ACC-1.7.0-1 re-derives the pin for the v1.7.0 teaching library (tests/test_v170_kit.py);
+    # the v1.6.0 .. v1.6.3 value stays recorded in contract.py
+    import inspect
+
+    assert contract.TEACHING_LIBRARY_MANIFEST in ("84c3c78cc8ed874ce70c9a7d8e0aeb3593ac1395522e4a75f217386eb0e2ae5d", "ed2cd8613f985b728d86d21e3eab2c2b62e5efcc3433514fe61ecf5c10a27285")
+    assert "84c3c78cc8ed874ce70c9a7d8e0aeb3593ac1395522e4a75f217386eb0e2ae5d" in inspect.getsource(contract)
     assert contract.SIM_REPLAY_SHA256 == old.SIM_REPLAY_SHA256 == \
         "a5faf641b2ce252df7257ff1d4036f09dd674a12c2f038d68beb1afc2d119717"
     assert contract.PINNED_FIXTURES == old.PINNED_FIXTURES and contract.GENERATED_FIXTURES == old.GENERATED_FIXTURES
     assert contract.inherited_pins() == old.inherited_pins()
-    assert contract.inherited_case_fixtures() == {**old.inherited_case_fixtures(), "X163": []}
-    inherited = {k for c, v in contract.INVENTORY.items() if c not in V163 for k in v}
+    assert {c: v for c, v in contract.inherited_case_fixtures().items() if c not in V170} == \
+        {**old.inherited_case_fixtures(), "X163": []}
+    inherited = {k for c, v in contract.INVENTORY.items() if c not in V163 + V170 for k in v}
     assert not inherited & set(contract.INVENTORY["X163"]) and all(k.startswith("X163.") for k in contract.INVENTORY["X163"])
-    assert {c: v for c, v in contract.INVENTORY.items() if c not in V163} == old.INVENTORY
+    assert {c: v for c, v in contract.INVENTORY.items() if c not in V163 + V170} == old.INVENTORY
     assert contract.verify(["X163"], [], [], ["X163"], ["X163"])            # an empty run never satisfies the contract
     assert "(509 checks, 12 measurements)" in contract.__doc__ and "(502 checks, 12 measurements)" in contract.__doc__
     assert old.__doc__.split("(502 checks, 12 measurements).")[0] in contract.__doc__        # lineage text kept
@@ -89,6 +97,7 @@ def test_KIT163_X163_inventory_is_the_case_source():
     assert [c for c, _n in cases_v163.X163_CHECKS] == contract.INVENTORY["X163"] == X163
     assert cases_v163.CHECK_IDS == {"X163": X163}
     assert ("X163", cases_v163.case_x163) in cases.CASES and [c for c, _ in cases.CASES] == contract.CASE_ORDER
+    assert [c for c in contract.CASE_ORDER if c not in V170][-1] == "X163"
     src = (ROOT / "src/statexplore/acceptance/cases_v163.py").read_text(encoding="utf-8")
     assert "from openpyxl import Workbook" in src and "import_xlsx(" in src          # genuine workbooks, the app importer
     assert "_guarded(" in src and "time.sleep(" in src                               # every step guarded; repeated calls
@@ -120,9 +129,10 @@ def test_KIT163_kit_texts_name_the_v163_contract():
     readme = (kit / "README.md").read_text(encoding="utf-8")
     assert "SX-ACC-1.6.3-1" in readme and "509 mandatory checks" in readme and "| X163 |" in readme
     assert "SX-ACC-1.6.2-1" in readme and "502 mandatory checks" in readme and "| X162 |" in readme   # lineage kept
-    assert "StatExplore-1.6.3-portable.zip" in readme and "StatExplore_v1.6.3_Acceptance_Results" in readme
+    assert "StatExplore-1.6.3-portable.zip" in readme and any(f"StatExplore_v{v}_Acceptance_Results" in readme
+                                                              for v in ("1.6.3", "1.7.0"))   # v1.7.0 successor kit
     assert "StatExplore-1.6.2-portable.zip" in readme                                                  # v1.6.2 kits named
-    assert readme.splitlines()[0].startswith("# StatExplore 1.6.3 ")
+    assert readme.splitlines()[0].startswith(("# StatExplore 1.6.3 ", "# StatExplore 1.7.0 "))
     for f in ("Run_Acceptance.cmd", "Run_Acceptance.ps1"):
         t = (kit / f).read_text(encoding="utf-8")
         assert "SX-ACC-1.6.3-1 = SX-ACC-1.6.2-1 + " in t and "X163" in t and "SX-ACC-1.6.2-1 = SX-ACC-1.6.1-1 + " in t, f
@@ -132,10 +142,11 @@ def test_KIT163_kit_texts_name_the_v163_contract():
 def test_KIT163_version_metadata_1_6_3_without_candidate_label():
     import statexplore
 
-    assert statexplore.__version__ == "1.6.3" and statexplore.__candidate__ is None
-    assert 'version = "1.6.3"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    v = statexplore.__version__        # v1.7.0 successor rule: 1.7.0 (pinned exactly by tests/test_v170_kit.py)
+    assert v in ("1.6.3", "1.7.0") and statexplore.__candidate__ is None
+    assert f'version = "{v}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     iss = (ROOT / "packaging" / "statexplore.iss").read_text(encoding="utf-8")
-    assert "AppVersion=1.6.3\n" in iss and "OutputBaseFilename=StatExplore-1.6.3-Setup" in iss
+    assert f"AppVersion={v}\n" in iss and f"OutputBaseFilename=StatExplore-{v}-Setup" in iss
 
 
 def test_KIT163_manual_acceptance_guide_exists():
