@@ -1,0 +1,34 @@
+{
+  "R": "R version 4.6.2 (2026-10-29 ucrt)",
+  "packages": {
+    "lavaan": "0.7-4",
+    "pbivnorm": "0.6.0",
+    "quadprog": "1.5-8",
+    "semTools": "0.5-10"
+  },
+  "sha256": {
+    "lavaan": "42e45e60316b8b5ade1254e461e18cb7c605f0a254d7255ba573be8d7b68ce26",
+    "pbivnorm": "380f12a4b28c0d2e86e68a6848c2c50e737189215be7276769e219485268baa8",
+    "quadprog": "1e0c2ec709e36b0e74e936185726d811956202f1f61a2bc1c6d2f1dc997540ea",
+    "semTools": "01e3b329854bd94b1253efcbecd4eb8321d959aacc386c752bda85f49c0cfdf2"
+  },
+  "license": {
+    "lavaan": "GPL (>= 2)",
+    "pbivnorm": "GPL (>= 2)",
+    "quadprog": "GPL (>= 2)",
+    "semTools": "GPL (>= 2)"
+  },
+  "source": {
+    "lavaan": "CRAN Windows binary lavaan_0.7-4.zip (R 4.6 contrib), archived v1.6.0 oracle copy (E:/sx_v160_work/rpkg_archive)",
+    "pbivnorm": "CRAN Windows binary pbivnorm_0.6.0.zip (R 4.6 contrib), archived v1.6.0 oracle copy (E:/sx_v160_work/rpkg_archive)",
+    "quadprog": "CRAN Windows binary quadprog_1.5-8.zip (R 4.6 contrib), archived v1.6.0 oracle copy (E:/sx_v160_work/rpkg_archive)",
+    "semTools": "CRAN Windows binary semTools_0.5-10.zip (https://cloud.r-project.org/bin/windows/contrib/4.6/), downloaded once 2026-12-23 (E:/sx_v170_work/rpkg_archive_v170)"
+  },
+  "decision": "OWN-170-05",
+  "dependencies_already_bundled": [
+    "MASS (R recommended)",
+    "mnormt (r/library)",
+    "numDeriv (r/library)",
+    "methods, parallel, stats4, stats, utils, graphics, grDevices (base R)"
+  ]
+}

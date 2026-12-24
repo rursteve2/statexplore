@@ -19,6 +19,12 @@ DEFAULT_R_LIB = APP_DIR / ("rlib" if FROZEN else "r/library")
 # a baseline package.
 DEFAULT_R_LIB_EXTRA = APP_DIR / ("rlib" if FROZEN else "r/library_v160")
 ADDITIONS_LOCK = APP_DIR / "r" / "packages_v160_additions.lock.json"
+# v1.7.0 / OWN-170-05: the CFA/SEM additions (lavaan, pbivnorm, quadprog, semTools) are a second pinned library
+# (r/library_v170, lock r/packages_v170_additions.lock.json), searched after the v1.6.0 additions and merged into rlib/
+# in builds like them. ADDITION_LIBRARIES is the single list every consumer (worker, package manager, build) reads.
+DEFAULT_R_LIB_V170 = APP_DIR / ("rlib" if FROZEN else "r/library_v170")
+ADDITIONS_LOCK_V170 = APP_DIR / "r" / "packages_v170_additions.lock.json"
+ADDITION_LIBRARIES = ((DEFAULT_R_LIB_EXTRA, ADDITIONS_LOCK), (DEFAULT_R_LIB_V170, ADDITIONS_LOCK_V170))
 BUNDLED_RSCRIPT = APP_DIR / "R" / "bin" / "x64" / "Rscript.exe"
 WORKER_SCRIPT = Path(__file__).resolve().parents[1] / "r" / "worker.R"
 
@@ -93,14 +99,27 @@ def r_library() -> Path:
 
 def r_library_extra() -> Path:
     """The library of approved v1.6.0 package additions (X04): STATEXPLORE_R_LIB_EXTRA, else r/library_v160 in source
-    runs and rlib (the merged bundle library) when frozen. It is searched AFTER r_library()."""
-    return Path(os.environ.get("STATEXPLORE_R_LIB_EXTRA") or DEFAULT_R_LIB_EXTRA)
+    runs and rlib (the merged bundle library) when frozen. It is searched AFTER r_library(). v1.7.0: the first entry
+    of r_library_extras()."""
+    return r_library_extras()[0]
+
+
+def r_library_extras() -> list[Path]:
+    """Every approved-additions library in search order (v1.6.0, then v1.7.0). STATEXPLORE_R_LIB_EXTRA, when set,
+    replaces the whole list (os.pathsep-separated; a single path keeps its v1.6.0 meaning). Frozen: just rlib."""
+    env = os.environ.get("STATEXPLORE_R_LIB_EXTRA")
+    paths = [Path(p) for p in env.split(os.pathsep) if p] if env else [lib for lib, _lock in ADDITION_LIBRARIES]
+    out: list[Path] = []
+    for p in paths:
+        if p not in out:
+            out.append(p)
+    return out
 
 
 def r_libs_env(existing: str | None = None, extra: str | None = None) -> str:
-    """Value for R_LIBS: the extra library (`extra`, else r_library_extra()), then any R_LIBS the caller already set
-    (kept, never dropped)."""
-    parts = [str(extra or r_library_extra())]
+    """Value for R_LIBS: the extra libraries (`extra`, an os.pathsep list, else r_library_extras()), then any R_LIBS
+    the caller already set (kept, never dropped)."""
+    parts = [p for p in extra.split(os.pathsep) if p] if extra else [str(p) for p in r_library_extras()]
     if existing:
         parts += [p for p in existing.split(os.pathsep) if p and p not in parts]
     return os.pathsep.join(parts)

@@ -36,6 +36,11 @@ PROJECT_VERSION_MI = 3
 # lineage on its next save. Overwriting an older file keeps a `.v<old>-backup` copy first (save()).
 PROJECT_VERSION_V160 = 4
 V160_SCHEMA = "sx-project-v160/1"
+# v1.7.0 (CFA/SEM infra): a project that holds SEM model slots (analysis.sem.state.SemStore) is written as format 5
+# (additive meta key "v170", schema sx-project-v170/1). Format 5 is written ONLY when SEM models exist, so every other
+# project keeps its format 2 / 3 / 4 bytes; v1.6.x refuses a format-5 file ("newer version") instead of dropping the
+# models on its next save. Overwriting an older file keeps a `.v<old>-backup` copy first (save()).
+PROJECT_VERSION_V170 = 5
 
 _DDL = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -133,9 +138,14 @@ class Project:
         from ..mi.store import ProjectSets
 
         self.imputation_sets = ProjectSets()         # v1.5 MI: separate imputation sets (original data untouched)
+        from ..analysis.sem.state import SemStore
+
+        self.sem = SemStore()                        # v1.7.0: SEM model slots (model, undo, fitted-state binding)
 
     def format_version(self) -> int:
         """The format this project is written in: 3 when it holds imputation sets, else 2 (unchanged)."""
+        if len(getattr(self, "sem", ())):
+            return PROJECT_VERSION_V170
         if v160_payload(self.dataset) is not None:
             return PROJECT_VERSION_V160
         return PROJECT_VERSION_MI if len(getattr(self, "imputation_sets", ())) else PROJECT_VERSION
@@ -296,6 +306,8 @@ class Project:
         extra = v160_payload(ds)
         if extra is not None:
             meta["v160"] = extra
+        if len(getattr(self, "sem", ())):
+            meta["v170"] = self.sem.to_payload()
         con.executemany("INSERT INTO meta VALUES (?, ?)", [(k, json.dumps(v)) for k, v in meta.items()])
         con.executemany(
             "INSERT INTO variables VALUES (?, ?, ?)",
@@ -341,7 +353,7 @@ class Project:
             meta = {k: json.loads(v) for k, v in con.execute("SELECT key, value FROM meta")}
             if meta.get("format") != PROJECT_FORMAT:
                 raise ProjectError("Not a StatExplore project file.")
-            if meta.get("version", 0) > PROJECT_VERSION_V160:
+            if meta.get("version", 0) > PROJECT_VERSION_V170:
                 raise ProjectError("Project was saved by a newer StatExplore version.")
             variables = [VariableMeta.from_dict(json.loads(m)) for (m,) in
                          con.execute("SELECT meta FROM variables ORDER BY position")]
@@ -378,6 +390,7 @@ class Project:
 
             project.models = [ModelSpec.from_dict(m) for m in meta.get("models", [])]
             project.settings = dict(meta.get("settings") or {})
+            project.sem = restore_v170(meta.get("v170"))
         except sqlite3.DatabaseError as e:
             raise ProjectError(f"Project file is damaged or unreadable: {e}") from e
         finally:
@@ -385,6 +398,17 @@ class Project:
         project.path = path
         project.loaded_version = int(meta.get("version", 1))
         return project
+
+
+def restore_v170(payload: Any):
+    """The SEM model slots of a format-5 file; a payload this version cannot read refuses the whole project."""
+    from ..analysis.sem.refusals import SemRefused
+    from ..analysis.sem.state import SemStore
+
+    try:
+        return SemStore.from_payload(payload)
+    except (SemRefused, KeyError, TypeError, ValueError) as e:
+        raise ProjectError(f"Project holds SEM models this version cannot read: {e}") from None
 
 
 def v160_payload(ds: Dataset) -> dict[str, Any] | None:

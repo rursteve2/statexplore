@@ -24,7 +24,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .locate import find_rscript, r_library, r_library_extra, r_libs_env
+from .locate import find_rscript, r_library, r_library_extras, r_libs_env
 
 BASE_PACKAGES = {"R", "base", "compiler", "datasets", "graphics", "grDevices", "grid", "methods", "parallel",
                  "splines", "stats", "stats4", "tcltk", "tools", "utils"}
@@ -173,7 +173,8 @@ def inventory(rscript: str | None = None) -> list[dict[str, Any]]:
     """Installed packages in the core and user libraries (core first)."""
     lib = user_library()
     code = (
-        "libs <- c(core = Sys.getenv('STATEXPLORE_R_LIB'), extra = Sys.getenv('STATEXPLORE_R_LIB_EXTRA'),"
+        "ex <- strsplit(Sys.getenv('STATEXPLORE_R_LIB_EXTRA'), .Platform$path.sep, fixed = TRUE)[[1]]\n"   # v1.7.0: v160 + v170
+        "libs <- c(core = Sys.getenv('STATEXPLORE_R_LIB'), setNames(ex, rep('extra', length(ex))),"
         " user = Sys.getenv('STATEXPLORE_USER_LIB'))\n"
         "libs <- libs[nzchar(libs) & dir.exists(libs)]\n"
         "libs <- libs[!duplicated(tolower(normalizePath(libs, '/', FALSE)))]\n"
@@ -188,7 +189,7 @@ def inventory(rscript: str | None = None) -> list[dict[str, Any]]:
         "cat(jsonlite::toJSON(out, auto_unbox = TRUE, null = 'null', na = 'null'))\n"
     )
     out = _rscript(["-e", code], rscript, extra_env={"STATEXPLORE_USER_LIB": str(lib),
-                                                     "STATEXPLORE_R_LIB_EXTRA": str(r_library_extra())}, timeout=120)
+                                                     "STATEXPLORE_R_LIB_EXTRA": os.pathsep.join(map(str, r_library_extras()))}, timeout=120)
     text = out.stdout.strip().splitlines()[-1] if out.stdout.strip() else "[]"
     rows = json.loads(text)
     seen: set[str] = set()
