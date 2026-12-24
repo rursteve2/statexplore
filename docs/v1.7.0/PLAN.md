@@ -78,6 +78,11 @@ lavaan. Rule: the app passes these options EXPLICITLY to lavaan and is compared 
 - ML/MLR: `information="observed"`, `h1.information="structured"`, `observed.information="hessian"`; ML test uses the N
   divisor (`likelihood="normal"`). Expected-information SEs are reported only where the app labels them as such.
 - MLR scaled test: Yuan–Bentler (lavaan "yuan.bentler.mplus"), structured h1, observed A1 variant.
+  Clarification (v170/fix2, final review F-6, P4): for MLR the standard errors (`se = "robust.huber.white"`) and the
+  scaled test (`test = "yuan.bentler.mplus"`) are lavaan 0.7-4's MLR defaults and are NOT passed by the single-model
+  fit (the bootstrap refits pass their own `se` / `test`); the values in force are recorded in every result
+  (`lavaan_options`) and asserted by test_v170_cfa_oracle, and the invariance route passes `test` explicitly. All other
+  options above are passed explicitly.
 - WLSMV: NACOV variant is chosen by reading the lavaan 0.7-4 source/documentation (not by trying both against output);
   the reading is recorded in WS_CFA_NOTES.md before the first comparison.
 A mismatch with the predeclared variant is a deviation recorded here, never resolved by switching variants afterwards.

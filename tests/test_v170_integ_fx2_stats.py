@@ -365,3 +365,48 @@ def test_FX2_F14_preflight_covariance_check_is_scale_free(tmp_path):
     d.to_csv(p, index=False)
     _b, _v, pre = E.prepare(import_file(p), parse("A =~ a1 + a2 + a3\nB =~ b1 + b2 + b3\n"))
     assert "sem.data.not_positive_definite" in {i.rid for i in pre.blockers()}
+
+
+# ---- re-review 2: F-15 / F-16 / line-break names ---------------------------------------------------------------------
+
+@pytest.mark.r
+def test_FX2_F15_se_unreliable_withholds_ses_in_every_block(sess):
+    ds = import_file(FIX / "inputs" / "paths.csv")
+    tc = tuple(v for v in ("x", "m", "y") if ds.var(v).is_categorical)
+    res, _ = E.fit(sess, ds, parse(MED, SemOptions(estimator="MLR", treat_continuous=tc)))
+    c = res.values["sem"]
+    assert c["admissibility"]["standard_errors_usable"] is False
+    eff = c["blocks"]["defined_effects"]["effects"]
+    assert eff and all(r["se"] is None and r["ci_lower"] is None and r["pvalue"] is None for r in eff)
+    assert all(r["est"] is not None for r in eff)
+    for typ, rows in c["blocks"]["std_solution"].items():
+        assert rows and all(r["se"] is None and r["ci_lower"] is None for r in rows), typ
+    tab = next(t for t in res.tables if t.name == "Defined effects")
+    i = tab.columns.index("se")
+    assert all(row[i] is None for row in tab.rows)
+
+
+@pytest.mark.r
+def test_FX2_F16_numerical_conditioning_is_not_called_non_identification(sess, tmp_path):
+    d = pd.read_csv(FIX / "inputs" / "continuous.csv")
+    d["a1"] = d["a1"] * 1e4
+    d["b3"] = d["b3"] / 1e4
+    p = tmp_path / "rescaled_1e8.csv"
+    d.to_csv(p, index=False)
+    res = _fit(sess, p, "A =~ a1 + a2 + a3\nB =~ b1 + b2 + b3\n")
+    ad = res.values["sem"]["admissibility"]
+    assert ad["interpretable"] is False and ad["identified"] is True and ad["information"]["full_rank"] is True
+    text = " ".join(ad["reasons"])
+    assert "Numerical problem" in text and "Rescale the variables" in text and "not identified" not in text
+
+
+def test_FX2_line_break_names_never_become_r_lines():
+    from statexplore.analysis.sem.rviews import _one_line
+    from statexplore.analysis.sem.state import SemSlot
+
+    bad = 'M1\nsystem("echo x")\r tail'
+    assert "\n" not in _one_line(bad) and "\r" not in _one_line(bad) and " " not in _one_line(bad)
+    d = SemSlot(parse("A =~ a1 + a2 + a3\n")).to_dict()
+    d["name"] = bad
+    s = SemSlot.from_dict(d)
+    assert "\n" not in s.name and s.name.startswith("M1 system(")
