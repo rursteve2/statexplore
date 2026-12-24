@@ -1,0 +1,150 @@
+# Workstream fix2 (v170/fix2) — fixes for the independent final review of v1.7.0
+
+Branch `v170/fix2` from d5a6570c (the reviewed integrated candidate). Input: the final review (FINAL/REVIEW_FINAL.md,
+private review folder; verdict HOLD: F-1, F-2, F-7, F-8, F-9 P1; F-3, F-10 P2; P3 items). README.md, tasks/todo.md and
+version numbers are untouched. `src/statexplore/r/worker.R` is unchanged. Evidence (private): `evidence/fx2/`
+(test logs, red / green runs, re-run review probes under `evidence/fx2/probes/`).
+
+New tests: `tests/test_v170_integ_fx2_stats.py` (25) and `tests/test_v170_integ_fx2_gui.py` (3) — named into the
+existing `v170_integ` runner stage (the F170 stage rule assigns files by workstream prefix).
+Red on d5a6570c (tracked changes stashed, new test files only): **27 failed, 1 passed** (the passing one is the
+interpretable-fit control of the Compare tab) — `evidence/fx2/red_d5a6570c_final.log`. Green on the fix head:
+**28 passed** — `evidence/fx2/green_final.log`.
+
+## Per finding
+
+### F-1 (P1) unidentified model reported interpretable under unit-variance scaling + ML
+- Cause: the rank test used the raw OBSERVED information (lavaan's numerically differentiated Hessian) with an absolute
+  tolerance `max|ev| * n * eps * 1e3`. BFGS stops where the null directions of an unidentified model are about 1e-9
+  relative, not 0, so the test passed under std.lv / ML; with marker scaling or MLR the same model failed — the verdict
+  depended on scaling and estimator, not on the model. Equality constraints were handled by allowing a deficit of
+  `neq`, which can hide a real deficit in constrained multigroup models.
+- Fix (`analysis/sem/fit_blocks.py`, `analysis/sem/cfa.py`): the admissibility block now also returns the spectra of
+  the analytic EXPECTED information (`lavInspect(fit, "information.expected")`) and of the observed information, each
+  projected onto the null space of the equality-constraint Jacobian (`ceq.JAC`) and equilibrated (D^-1/2 I D^-1/2:
+  free of parameter units). `information_check`: structural rank on the expected information with the oracle's B06
+  criterion (eigenvalue > 1e-9 x largest; a zero diagonal = no information); near-singular observed information
+  (smallest / largest < sqrt(eps) = 1.5e-8, the accuracy of a finite-difference Hessian, or a non-positive diagonal)
+  -> not identified (empirical), not interpretable, with the reason. Older payloads fall back to the old rule.
+  Same criterion for every scaling and estimator. The Admissibility table states rank, basis and ratio.
+- Calibration (all fits of cfa_oracle, cfa_routes, integ_admissibility, path_models, integ_engine, meas_quality; 73
+  fits): every identified model has an equilibrated ratio >= 5.1e-3 (expected and observed); the designed
+  unidentified B06 model -1e-16. No oracle / fixture model changed its verdict.
+- Tests: `test_FX2_F1_unidentified_model_flagged_under_every_scaling_and_estimator` (both probe models x
+  {unit variance, marker} x {ML, MLR}), `..._identified_control_keeps_its_verdict`, `..._information_check_criteria_are_scale_free`.
+- Probe `p5_unidentified_stdlv`: all four blocks now `interpretable False identified False` (was True for blocks 1 and
+  4); `p3_admiss_misc` e / e2 flagged, controls a-c, f-h still interpretable.
+
+### F-2 (P1) invariance / structural sequences presented inadmissible steps as usable
+- Cause: steps were judged only on `error` / `converged`; no admissibility or identification check per step.
+- Fix (`analysis/sem/invariance.py`): every step runs the same R admissibility block as an ordinary fit (inside
+  `local()` on the step's fit) and gets group B's verdict (`cfa.admissibility`): `admissibility`, `interpretable`.
+  `_sequence_stop`: the first step that failed, did not converge, was withheld or is NOT INTERPRETABLE ends the
+  sequence's conclusion; every comparison from there on is withheld (no chi-square difference / p, reason given), a
+  comparison involving an unusable step is withheld, latent means are refused for such a step or beyond the stop,
+  Wald tests from an unusable measurement step are withheld. Status WARNING with a leading `NOT INTERPRETABLE:` message
+  naming each step and its reasons; the step table marks each such step ("NOT INTERPRETABLE (statistics for diagnosis
+  only): ...") and its note says where the sequence stops.
+- Tests: `test_FX2_F2_inadmissible_steps_marked_and_no_difference_test`, `..._admissible_sequence_unchanged`,
+  `..._sequence_stops_at_first_unusable_step`.
+- Probe `p1_inv_inadmissible`: all three steps marked NOT INTERPRETABLE (negative x1 variance in B), both comparisons
+  "not evaluated: the sequence stops at ... (configural)", no p-values, latent means not compared.
+
+### F-3 (P2) FIML with observed predictors; withheld steps still tabulated
+- Rule now followed (verified by running lavaan 0.7-4 through the engine, whose sample check compares the preflight
+  rows with lavaan's `case.idx` and fails closed on any difference): `missing = "ml"`, `fixed.x = TRUE` — a row is
+  ignored when EVERY model variable is missing; a row with a missing exogenous observed predictor is deleted (lavaan:
+  "N cases were deleted due to missing values in exogenous variable(s), while fixed_x = TRUE"); a row whose predictors
+  are observed but whose outcomes are all missing is KEPT. `analysis/sem/preflight.py` applies exactly this, states
+  each count in the sample flow (excluded empty rows; excluded rows with a missing predictor; "the analysis N includes
+  k rows whose endogenous variables are all missing: lavaan keeps them ...") and `fiml_disclosure` adds one result
+  message "FIML sample (lavaan's row rule ...): analysis N ...; ..." (engine and invariance route). The narrative's
+  "Analysis N / Sample flow" lines carry the same counts; `cfa.MISSING_TEXT["fiml"]` describes the rule.
+- Withheld steps (`sample_mismatch`): the step table shows no statistics ("withheld: ..."), comparisons withheld, Wald
+  tests withheld with the reason in the table note.
+- Tests: `test_FX2_F3_fiml_follows_lavaan_row_rule_and_states_it` (mediation and single-outcome, ML and MLR; N 70 / 50
+  = lavaan nobs), `test_FX2_F3_withheld_steps_tabulate_no_statistics_or_wald` (forced mismatch).
+- Probes: `p2_fiml_rows` all four fits now fitted (N 70 / 70 / 50 / 50 = lavaan; were FAILED); `p4_inv_fiml_mismatch`
+  no mismatch any more (N 800, the 10 indicator-empty rows kept and stated).
+- **Owner-disclosure item (OWN-FX2-01, proposed):** the FIML sample rule changed from "rows with at least one observed
+  endogenous value" to lavaan's own rule above; rows with all outcomes missing but observed predictors now count in N
+  (they add no information on the outcomes). Stated in every affected result and narrative.
+
+### F-4 (P3) cluster-role variable ignored
+- `binding.cluster_notice`: a dataset with a declared cluster variable gets a specific "Design: ..." result message
+  (fit and invariance) and an assumptions line (`report.assumptions`): rows analysed as independent, SEs / tests can be
+  too small. Test `test_FX2_F4_declared_cluster_variable_gets_a_specific_notice`.
+
+### F-5 (P3) other tables of a flagged fit unmarked
+- `engine.mark_tables`: every result table of a NOT INTERPRETABLE fit except Admissibility gets the verdict at the
+  start of its notes (titles unchanged: they are lookup keys); the GUI results panel marks its block tables the same
+  way (`gui/sem/results.py`). Tests `test_FX2_F5_every_table_of_a_flagged_fit_carries_the_verdict` and the GUI test.
+
+### F-7 (P1) Compare tab
+- `gui/sem/page.py compare_html`: a current fit that is not interpretable shows "NOT INTERPRETABLE (see Admissibility;
+  diagnosis only, do not compare): reasons | statistics". Test `test_FX2_F7_F8_...` (+ unmarked control).
+  Probe `probe_s1`: "Compare tab html: FLAG" for all six cases (was NOFLAG).
+
+### F-8 (P1) modification indices from an unusable fit
+- `modindex.not_usable` + `apply_modification` refuse with the new typed id `sem.cfa.modification_not_interpretable`
+  (not converged, no verdict, or not interpretable; fail closed). `ModificationBox` disables the list / confirmation /
+  button and says why. Route roster and capability register regenerated for the new id.
+- Successor edit: `tests/test_v170_integ_routes.py::test_INTEG_R_invalid_modification_rows_are_refused` — its
+  stand-in contract gains `convergence` / `admissibility` (the new precondition); the invalid-row assertions unchanged.
+- Probe `probe_s1`: ModificationBox apply disabled for every case; no "apply (confirmed)" line any more.
+
+### F-9 (P1) invariance / nested panels and export guard
+- `nested.stale_reasons` (both compared results must still be the current fits of their versions on unchanged data),
+  `state.derived_stale_reasons`, a `sem_nested` branch in `state.export_guard`; the reports list marks invariance /
+  nested results current / PREVIOUS (and a current flagged fit "(NOT INTERPRETABLE)"). `InvariancePanel` / `NestedBox`
+  `refresh_status` (called on every status change and model reload) prefix a "PREVIOUS RESULT — ..." banner, removed
+  again when the result is current. Checked all SEM result kinds (sem, sem_invariance, sem_nested; bootstrap and
+  mediation live inside `sem`). Test `test_FX2_F9_invariance_and_nested_panels_go_stale`.
+- Probe `probe_s2`: both panels "labelled previous: True" after data and model change; nested export guard
+  `sem.state.stale`, `exporters.export([nested])` refused (was written).
+
+### F-10 (P2) xlsx
+- `write_xlsx`: for a flagged SEM fit every table sheet starts with the verdict line (table from row 3), the code sheet
+  starts with it as a comment, the index status reads "warning (NOT INTERPRETABLE)". Test
+  `test_FX2_F10_xlsx_verdict_on_every_result_sheet`. Probe `probe_s1`: every xlsx sheet FLAG.
+
+### F-11 (P3) parts done
+- "Save R code" (`report_panel.save_code_to`) writes `rviews.neutral_data_path(text)`: the session temp path becomes the
+  portable export's locator for `data.csv` next to the script; the recorded SHA-256 input check is kept (the in-app view
+  keeps its exact runnable path). Published `R/complete.R` / `R/visualization.R` of a flagged fit start with the
+  NOT INTERPRETABLE comment. Tests `test_FX2_F11_saved_view_has_no_session_temp_path` + GUI save test.
+
+### Privacy (H-1 / H-2)
+- `r/packages_v170_additions.lock.json`: work paths replaced by "private v1.6.0 / v1.7.0 package archive"; its pin in
+  `tools/fq170/f170_rules.py SOURCE_PINS_NEW` updated (bbc53b47...).
+- Tests: owner-handoff and package-archive folders now come from `SX170_FIXTURES` / `SX170_RPKG_ARCHIVES`, the stress
+  evidence folder from `SX170_EVIDENCE_RES` (optional development-machine checks; unset = skipped, as before when the
+  folders were absent).
+- `docs/v1.7.0/WS_*_NOTES.md`: host paths replaced by neutral labels (`evidence/...`, `<temp>/...`,
+  `<v1.7.0 work folder>/...`, `<drive>/...`); text otherwise unchanged.
+- Test `test_FX2_privacy_lock_notes_and_tests_have_no_host_work_paths`.
+- Not changed (owner disposition): `tools/oracle170/common.py` and `regen_fixtures.py` keep their default paths — their
+  SHA-256 is recorded in the committed oracle provenance, so editing them would invalidate the oracle fixtures;
+  inherited historical records (v1.6.3 registers / fixtures, register rows copied into the v1.7.0 registers) are
+  append-only; kit tests use short example roots by design.
+
+## Tests run (Windows venv, R 4.6.2, lavaan 0.7-4; logs `evidence/fx2/`)
+| Run | Result | Log |
+|---|---|---|
+| the review's 12 files (cfa_oracle, cfa_routes, meas_invariance, meas_quality, path_models, path_bootstrap, integ_admissibility, integ_engine, integ_paths, sem_infra, oracle, v164_aud163) | 31+1x, 38+3x, 37+1x, 12, 33, 16, 13, 21, 2, 86, 29, 55 — identical counts to the review, no failures | t_summary12.log, t_*.log |
+| test_v170_gui_* | 56 passed | t_gui.log |
+| test_v170_res_* (incl. stress) | 44 passed | t_res.log |
+| test_v170_integ_* (incl. fx2) | 54 passed (after the routes successor edit; first run 1 failed = that test) | t_integ2.log |
+| kit files, each in its own process | kit 10, kit_cases 6, kit_fq170 24, kit_owner_bundle 4, kit_release 12 | t_kit*.log, t_kfq.log, t_kob.log |
+| records: v170_register, v170_register_records, v163/v162/v161 records, v161 privacy derivative, v150 pool records | 68 passed | t_rec.log |
+| final re-run after the GUI table mark: fx2 + integ_gui + gui_fit + integ_admissibility + res_results | 63 passed | (console) |
+
+First kit_fq170 run failed only because the new test files had no runner stage (renamed into `v170_integ`); first
+kit_owner_bundle run failed only on the bundle-root length of my basetemp label (rerun with a short label passes).
+
+## Open items / owner questions
+- OWN-FX2-01 (above): ratify the FIML row rule disclosure.
+- MLR + FIML mediation probe (`p2`): lavaan warns that the robust vcov has smallest eigenvalue -2.7e-18 (numerically
+  zero); passed through as an R warning, the fit is otherwise judged interpretable. Worth a look by the re-review.
+- New refusal id `sem.cfa.modification_not_interpretable` (registers regenerated; no make_registers trace row added).
+- A short re-review of the fix commits (review item 6).
