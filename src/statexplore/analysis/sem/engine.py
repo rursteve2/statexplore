@@ -50,6 +50,8 @@ class Ctx:
 
 
 OUTPUT_BLOCKS: dict[str, OutputBlock] = {}
+# v170/path: R time limit rules, callable(model) -> seconds; the largest applies (default 300 s, e.g. bootstrap: more)
+RUN_TIMEOUTS: list[Callable[[SemModel], float]] = []
 
 
 def register_block(b: OutputBlock) -> None:
@@ -281,7 +283,8 @@ def fit(session: Any, ds: Any, model: SemModel, *, title: str | None = None) -> 
     for blk in OUTPUT_BLOCKS.values():
         if blk.applies(b.model):
             pk += [x for x in blk.packages if x not in pk]
-    result, raw = session.run(view, kind=KIND, title=title, body=body, packages=pk, inputs=inputs)
+    timeout = max([300.0] + [float(rule(b.model)) for rule in RUN_TIMEOUTS])
+    result, raw = session.run(view, kind=KIND, title=title, body=body, packages=pk, inputs=inputs, timeout=timeout)
     result.seed = b.model.options.seed
     result.missing_data = pre.rule
     contract: dict[str, Any] = {

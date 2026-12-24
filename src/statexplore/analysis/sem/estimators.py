@@ -57,8 +57,14 @@ def register_estimator(e: Estimator) -> None:
 register_estimator(Estimator(
     "ML", "Maximum likelihood", "ML", continuous=True, ordered=False,
     missing={"listwise": "listwise", "fiml": "ml"},
-    description="Normal-theory ML; standard errors from the expected information; complete cases (listwise) or "
-                "full-information ML under MAR (FIML)."))
+    description="Normal-theory ML; standard errors from the observed information (PLAN.md predeclared reference "
+                "variant); complete cases (listwise) or full-information ML under MAR (FIML).",
+    # v170/path: PLAN.md "Predeclared reference variants" -- the information options are passed explicitly; the
+    # optimizer is pinned to quasi-Newton BFGS with reltol 1e-14 because lavaan's default nlminb stops at a gradient
+    # of ~1e-7 (estimate error ~1e-6, the size of the PLAN tolerance); see WS_PATH_NOTES.md
+    extra_args=lambda m: {"information": '"observed"', "h1.information": '"structured"',
+                          "observed.information": '"hessian"', "optim.method": '"BFGS"',
+                          "control": "list(reltol = 1e-14)"}))
 register_estimator(Estimator(
     "MLR", "Robust maximum likelihood", "MLR", continuous=True, ordered=False,
     missing={"listwise": "listwise", "fiml": "ml"},
