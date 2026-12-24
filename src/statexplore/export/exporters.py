@@ -799,6 +799,14 @@ def export(project: Project, result_ids: Iterable[str], folder: Path, formats: s
     # EXT-A4-07: every exported result must be exactly the fit / sample / result it claims; a contradicting binding
     # (edited script, plot data bound to another result or other rows) is refused before anything is written, and a
     # historical result that cannot be proven is exported labelled as unverified
+    # v1.7.0: a fitted SEM result whose model or data changed after the fit is stale and is never exported as current
+    from ..analysis.sem.refusals import SemRefused
+    from ..analysis.sem.state import export_guard
+
+    try:
+        export_guard(project, results)
+    except SemRefused as e:
+        raise ExportError("Not exported: " + e.text()) from None
     verdicts = [(r, verify_result(r)) for r in results]
     bad = [f"{r.id} ({r.title}): {v.text()}" for r, v in verdicts if v.status == "mismatch"]
     if bad:

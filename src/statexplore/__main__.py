@@ -148,6 +148,28 @@ def _full_selftest(say, rscript, tmp: Path) -> bool:
             except Exception as e:  # report and continue
                 say(f"  BAD {name}: {e}")
                 ok = False
+    try:   # v1.7.0 (OWN-170-05): the CFA/SEM engine (lavaan, r/library_v170 merged into rlib) and semTools load
+        from .analysis.sem import engine as sem_engine
+        from .analysis.sem import parse as sem_parse
+
+        f = rng.normal(size=(200, 2)) @ np.array([[1.0, 0.0], [0.4, 0.9]])
+        cf = pd.DataFrame({f"i{j + 1}": 0.8 * f[:, j // 3] + 0.6 * rng.normal(size=200) for j in range(6)})
+        cf.to_csv(tmp / "cfa.csv", index=False)
+        cds = import_file(tmp / "cfa.csv")
+        with RWorker(rscript) as w3:
+            s3 = RSession(w3, tmp / "cfa")
+            res, _ = sem_engine.fit(s3, cds, sem_parse("F1 =~ i1 + i2 + i3\nF2 =~ i4 + i5 + i6"))
+            st = w3.run("sx_result <- list(v = as.character(utils::packageVersion('semTools')))",
+                        packages=["semTools"], isolate=True).result
+        c = res.values.get("sem") or {}
+        good = res.status.value in ("ok", "warning") and (c.get("convergence") or {}).get("converged") is True \
+            and (c.get("engine") or {}).get("lavaan") == "0.7.4" and st.get("v") == "0.5.10"
+        say(f"  {'ok ' if good else 'BAD'} CFA (lavaan {(c.get('engine') or {}).get('lavaan')}, semTools {st.get('v')}): "
+            f"{res.status.value} {res.messages[:1] if not good else ''}")
+        ok &= good
+    except Exception as e:  # noqa: BLE001
+        say(f"  BAD CFA (lavaan): {e}")
+        ok = False
     try:   # alpha.3 Research Design engine: SciPy noncentral distributions must be in the frozen build
         from .design.power import DesignSpec, solve_n
 

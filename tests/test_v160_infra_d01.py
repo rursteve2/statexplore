@@ -229,7 +229,8 @@ def test_D01_unreadable_or_edited_lineage_refuses_project(tmp_path):
     newer = tmp_path / "newer.sxp"
     newer.write_bytes(src.read_bytes())
     con = sqlite3.connect(newer)
-    con.execute("UPDATE meta SET value = '5' WHERE key = 'version'")
+    # v1.7.0 successor edit: format 5 (SEM models) is now readable; the first newer format is 6
+    con.execute("UPDATE meta SET value = '6' WHERE key = 'version'")
     con.commit()
     con.close()
     with pytest.raises(ProjectError, match="newer"):
