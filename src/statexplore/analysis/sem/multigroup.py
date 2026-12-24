@@ -42,18 +42,28 @@ def summary(c: dict[str, Any]) -> dict[str, Any] | None:
             differ.append(txt)
     per_group = [{"group": g.get("group"), "rows": g.get("rows"), "analysis_n": g.get("analysis_n")}
                  for g in (c.get("preflight") or {}).get("per_group", [])]
-    means_free = [p for p in params if p["op"] == "~1" and p["lhs"] in _latents(c) and p.get("free")]
+    endo = _endogenous_latents(c)
+    means_free = [p for p in params if p["op"] == "~1" and p["lhs"] in _latents(c) - endo and p.get("free")]
+    icpt_free = [p for p in params if p["op"] == "~1" and p["lhs"] in endo and p.get("free")]
     return {"schema": MULTIGROUP_SCHEMA, "group": opts["group"], "groups": labels,
             "reference_group": labels[0] if labels else None,
             "reference_rule": "first group in the model's group order",
             "group_equal": list(opts.get("group_equal") or []), "group_partial": list(opts.get("group_partial") or []),
             "equal_across_groups": equal, "free_per_group": differ, "fixed_in_all_groups": fixed,
             "latent_means_estimated_in": sorted({p["group_label"] for p in means_free}),
+            "factor_intercepts_estimated_in": sorted({p["group_label"] for p in icpt_free}),
+            "endogenous_factors": sorted(endo),
             "per_group_sample": per_group}
 
 
 def _latents(c: dict[str, Any]) -> set[str]:
     return {p["lhs"] for p in c.get("parameters") or [] if p["op"] == "=~"}
+
+
+def _endogenous_latents(c: dict[str, Any]) -> set[str]:
+    """Factors regressed on other variables: their '~ 1' parameter is a regression intercept, not a mean."""
+    lat = _latents(c)
+    return {p["lhs"] for p in c.get("parameters") or [] if p["op"] == "~" and p["lhs"] in lat}
 
 
 def tables(c: dict[str, Any]) -> list[Table]:
@@ -66,15 +76,20 @@ def tables(c: dict[str, Any]) -> list[Table]:
             ["equality constraints requested", ", ".join(s["group_equal"]) or "none (configural)"],
             ["partial releases", ", ".join(s["group_partial"]) or "none"],
             ["parameters equal across groups", str(len(s["equal_across_groups"]))],
-            ["latent means estimated in", ", ".join(s["latent_means_estimated_in"]) or
+            ["latent means (exogenous factors) estimated in", ", ".join(s["latent_means_estimated_in"]) or
              "none (latent means fixed at 0 in every group)"]]
+    if s["endogenous_factors"]:
+        rows.append(["regression intercepts of regressed factors (" + ", ".join(s["endogenous_factors"]) +
+                     ") estimated in", ", ".join(s["factor_intercepts_estimated_in"]) or "none"])
     rows += [[f"sample: {g['group']}", f"{g['analysis_n']} analysed of {g['rows']} rows"]
              for g in s["per_group_sample"]]
     out = [Table("Multigroup overview", ["item", "value"], rows,
                  notes="Equality is read from the fitted parameter table (shared labels), not from the request "
                        "alone. Latent means of non-reference groups, when estimated, are differences from the "
-                       "reference group; compare them only under at least partial scalar invariance "
-                       "(see the invariance sequence).")]
+                       "reference group. This is a parameter listing, not a comparison: latent means are compared "
+                       "only by the invariance analysis, whose gate needs at least partial scalar invariance with "
+                       "two anchor items per factor. The '~ 1' of a factor regressed on others is a regression "
+                       "intercept, not a mean.")]
     groups = s["groups"]
     by_key: dict[tuple, dict[str, dict[str, Any]]] = {}
     order: list[tuple] = []
@@ -90,7 +105,8 @@ def tables(c: dict[str, Any]) -> list[Table]:
     prow = []
     for k in order:
         txt = f"{k[0]} {k[1]} {k[2]}".strip() if k[1] != "~1" else f"{k[0]} ~ 1"
-        r: list[Any] = [txt]
+        r: list[Any] = [txt + (" (regression intercept)" if k[1] == "~1" and k[0] in s["endogenous_factors"]
+                               else "")]
         for g in groups:
             q = by_key[k].get(g) or {}
             r += [q.get("est"), q.get("se")]

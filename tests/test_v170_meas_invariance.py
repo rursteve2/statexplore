@@ -223,6 +223,14 @@ def _parse_cell(txt: str) -> tuple[str, str, str]:
     raise ValueError(txt)
 
 
+# DEV-170-D02: the only cells allowed to exceed 1e-6 (lavaan's default optimizer), and only below 1.3e-6
+DEV_D02_CELLS = {("A", "A =~ a2", "est"), ("B", "A ~1", "est"), ("A", "X ~~ X", "est")}
+
+
+def _only_recorded(bad: list) -> bool:
+    return all((g, cell, what) in DEV_D02_CELLS and abs(d) < 1.3e-6 for g, cell, what, d in bad)
+
+
 def _match(params: list[dict], oracle_params: list[dict], se_key: str = "se_observed") -> tuple[int, list]:
     """Compare every oracle cell (est and se, 1e-6 absolute); returns (cells compared, mismatches)."""
     idx = {}
@@ -318,7 +326,8 @@ def test_D02_partial_releases_vs_independent_reference(sess):
         o = PART[key]
         f = st[name]["fit"]
         assert f["df"] == o["df"] and _rel(f["chisq"], o["chisq"]) <= 1e-6 and _rel(f["logl"], o["loglik"]) <= 1e-6
-        assert _match(st[name]["parameters"], o["parameters"])[0] >= 38   # estimates: see the DEV-170-D02 test
+        n, bad = _match(st[name]["parameters"], o["parameters"])
+        assert n >= 38 and _only_recorded(bad), (name, bad)
         assert "A =~ a2" not in st[name]["equal_across_groups"] and "A =~ a3" in st[name]["equal_across_groups"]
         assert st[name]["model"]["options"]["group_partial"] == st[name]["releases"]
     assert st["scalar"]["releases"] == ["A =~ a2", "a3 ~ 1"]
@@ -535,7 +544,7 @@ def test_D03_wu_estabrook_identification_is_documented_and_applied(sess):
         lv = {(p["lhs"], p["group_label"]): p for p in ps if p["op"] == "~~" and p["lhs"] == p["rhs"] and
               p["lhs"] in ("A", "B")}
         assert all(not lv[(f, "A")]["free"] and lv[(f, "A")]["est"] == 1 for f in ("A", "B"))   # std.lv reference
-    assert st["thresholds"]["inseparable"] if "inseparable" in st["thresholds"] else True
+    assert "inseparable" not in st["thresholds"]                                  # five categories: separable
     assert c["lrt_method"] == "satorra.2000" and all(k["method"] == "satorra.2000" for k in c["comparisons"])
 
 
@@ -589,6 +598,9 @@ def test_D03_binary_and_three_category_items_are_not_tested_like_continuous(sess
     assert cmp["thresholds"]["available"] is False and cmp["thresholds"]["equivalent"] is True
     assert cmp["loadings"]["available"] is True
     assert cmp["intercepts"]["available"] is False and "nested" in cmp["intercepts"]["reason"]
+    lm = c["latent_means"]                      # review P2-1: no latent means from a non-nested step
+    assert lm["available"] is False and "not a testable restriction" in lm["reason"]
+    assert "cannot be tested separately" in lm["reason"]
     three = _mut(tmp_path, "three", "ordinal_shift.csv",
                  lambda d: d.assign(**{n: d[n].map({1: 1, 2: 1, 3: 2, 4: 3, 5: 3}) for n in ITEMS}))
     r3 = I.run(sess, _ord(three), ORD_MODEL, I.InvarianceSpec(steps=("configural", "thresholds", "loadings")))
@@ -676,7 +688,8 @@ def test_D04_structural_path_equality_vs_oracle(d04):
     for name, key in (("measurement", "beta_free"), ("structural", "beta_equal")):
         o = D04[key]
         assert st[name]["fit"]["df"] == o["df"] and _rel(st[name]["fit"]["chisq"], o["chisq"]) <= 1e-6
-        assert _match(st[name]["parameters"], o["parameters"])[0] > 0   # estimates: see the DEV-170-D02 test
+        n, bad = _match(st[name]["parameters"], o["parameters"])
+        assert n == 38 and _only_recorded(bad), (name, bad)
     assert "Y ~ X" in st["structural"]["equal_across_groups"] and "Y ~ X" not in st["measurement"][
         "equal_across_groups"]
     k = c["comparisons"][0]
@@ -759,3 +772,37 @@ def test_D02_partial_reference_provenance_matches_committed_generator():
     assert prov["inputs"]["continuous"]["sha256"] == hashlib.sha256((INPUTS / "continuous.csv").read_bytes()
                                                                      ).hexdigest()
     assert "NOT imported" in prov["independence"]
+
+
+@pytest.mark.r
+def test_D04_endogenous_factor_intercept_is_never_a_latent_mean(sess):
+    """Review P1-1: with equal intercepts, Y ~ 1 of the regressed factor Y is a regression intercept; only the
+    exogenous X gets a latent mean difference, in marker units, and the note does not cite a test that was not run."""
+    ds = import_file(ROOT / "tests/fixtures/v170/inputs_oracle/d04_groups.csv")
+    m = parse("X =~ x1 + x2 + x3\nY =~ y1 + y2 + y3\nY ~ X\n",
+              SemOptions(group="group", group_equal=("loadings", "intercepts")))
+    res = I.run(sess, ds, m, I.InvarianceSpec(family="structural", steps=I.STRUCTURAL_STEPS))
+    lm = res.values[I.KIND]["latent_means"]
+    assert lm["available"] and [r["factor"] for r in lm["rows"]] == ["X"]
+    assert lm["not_reported"][0]["factor"] == "Y" and "regression intercept" in lm["not_reported"][0]["reason"]
+    assert "marker item" in lm["units"] and "not tested in this analysis" in lm["note"]
+    assert "scalar test" not in lm["note"]
+    tab = next(t for t in res.tables if t.name == "Latent mean differences")
+    assert [r[0] for r in tab.rows] == ["X"]
+    fit, _ = E.fit(sess, ds, m)
+    s = MG.summary(fit.values["sem"])
+    assert s["endogenous_factors"] == ["Y"] and s["latent_means_estimated_in"] == ["B"]
+    assert s["factor_intercepts_estimated_in"] == ["B"]
+    pg = next(t for t in fit.tables if t.name == "Per-group estimates")
+    assert any(r[0] == "Y ~ 1 (regression intercept)" for r in pg.rows)
+    assert not any(r[0] == "Y ~ 1" for r in pg.rows)
+    ov = next(t for t in fit.tables if t.name == "Multigroup overview")
+    assert any(r[0].startswith("regression intercepts of regressed factors (Y)") for r in ov.rows)
+    assert "parameter listing, not a comparison" in ov.notes
+
+
+def test_D04_all_factors_endogenous_gives_no_latent_means():
+    base = parse("X =~ x1 + x2 + x3\nY =~ y1 + y2 + y3\nY ~ X\nX ~ z\n", SemOptions(group="group"))
+    pl = type("P", (), {"kind": "continuous", "releases": []})()
+    lm = I.latent_means({"base_model": base.to_dict(), "steps": [], "groups": ["A", "B"]}, pl)
+    assert lm["available"] is False and "regression intercepts" in lm["reason"]

@@ -697,12 +697,24 @@ def _parse_wald(raw: Any, b: Any, step0: dict[str, Any]) -> list[dict[str, Any]]
 # ---- latent means gate -----------------------------------------------------------------------------------------------
 
 def latent_means(c: dict[str, Any], pl: Plan) -> dict[str, Any]:
-    """Latent mean differences from the reference group, or the reason they are not compared."""
+    """Latent mean differences from the reference group, or the reason they are not compared.
+
+    Only EXOGENOUS factors have a latent mean parameter: for a factor regressed on others (Y ~ X) the `~1` row is the
+    regression intercept, not a mean, and is never reported as a mean difference. The chosen step must be reached
+    by an available nested comparison (a step that is not a testable restriction, e.g. semTools' binary intercepts
+    re-identification, gives no basis for comparability)."""
     need = "intercepts"
-    fac = _items_by_factor(SemModel.from_dict(c["base_model"]))
+    base = SemModel.from_dict(c["base_model"])
+    fac = _items_by_factor(base)
+    endo = sorted({p.lhs for p in base.params if p.op == "~" and p.lhs in fac})
+    exo = [f for f in fac if f not in endo]
     cand = [s for s in c["steps"] if need in s["group_equal"]]
     no = lambda why: {"available": False, "refusal": SemRefused(  # noqa: E731
-        "sem.invariance.latent_means_not_comparable", why).as_dict(), "reason": why}
+        "sem.invariance.latent_means_not_comparable", why).as_dict(), "reason": why,
+        "endogenous_factors": endo}
+    if not exo:
+        return no("every factor is regressed on another factor (" + ", ".join(endo) + "): their '~ 1' parameters are "
+                  "regression intercepts, not latent means")
     if not cand:
         return no("no fitted step constrains the intercepts" + (" (ordered: thresholds, loadings and intercepts)"
                                                                 if pl.kind == "ordered" else "") +
@@ -712,11 +724,18 @@ def latent_means(c: dict[str, Any], pl: Plan) -> dict[str, Any]:
     s = pref[0] if pref else cand[0]          # the least restricted step with equal intercepts
     if s.get("error") or not s.get("converged") or not s.get("post_check"):
         return no(f"the {s['name']} step did not converge to an admissible solution")
+    into = next((k for k in c.get("comparisons", []) if k["restricted"] == s["name"]), None)
+    if into is not None and not into.get("available"):
+        why = (f"the {s['name']} step is not a testable restriction of the {into['unrestricted']} step "
+               f"({into.get('reason', 'no test')})")
+        if s.get("inseparable"):
+            why += "; " + "; ".join(s["inseparable"])
+        return no(why + ": the comparability of latent means would rest on untested constraints")
     rel = pl.releases
     anchors = {}
-    for f, its in fac.items():
-        anchors[f] = [i for i in its if not any((r.op == "=~" and r.lhs == f and r.rhs == i) or
-                                                (r.op in ("~1", "|") and r.lhs == i) for r in rel)]
+    for f in exo:
+        anchors[f] = [i for i in fac[f] if not any((r.op == "=~" and r.lhs == f and r.rhs == i) or
+                                                   (r.op in ("~1", "|") and r.lhs == i) for r in rel)]
     short = {f: a for f, a in anchors.items() if len(a) < 2}
     if short:
         return no("fewer than two anchor items (loading and intercept" + (" and thresholds" if pl.kind == "ordered"
@@ -725,7 +744,7 @@ def latent_means(c: dict[str, Any], pl: Plan) -> dict[str, Any]:
     ref = c["groups"][0]
     rows = []
     for p in s["parameters"]:
-        if p["op"] == "~1" and p["lhs"] in fac:
+        if p["op"] == "~1" and p["lhs"] in exo:
             if p["group_label"] == ref:
                 if p["free"] or abs(p["est"] or 0) > 0:
                     return no("the reference group's latent mean is not fixed at 0 (identification)")
@@ -736,14 +755,22 @@ def latent_means(c: dict[str, Any], pl: Plan) -> dict[str, Any]:
                          **{k: p.get(k) for k in ("est", "se", "z", "pvalue", "ci_lower", "ci_upper")}})
     if not rows:
         return no("the latent means are not estimated in the fitted step")
-    return {"available": True, "step": s["name"], "anchors": anchors,
-            "units": "difference from the reference group (mean fixed 0); units of the reference group's factor "
-                     "metric (" + ("marker item scale" if pl.kind == "continuous" and
-                                   c["base_model"]["options"].get("scaling") == "marker" else
-                                   "reference-group factor SD") + ")",
-            "note": "Comparability rests on the imposed (partial) scalar constraints; inspect the scalar test before "
-                    "interpreting. The app does not decide that invariance holds.",
-            "rows": rows}
+    marker = pl.kind != "ordered" and base.options.scaling == "marker"
+    if into is not None:
+        basis = (f"inspect the comparison {s['name']} vs {into['unrestricted']} (chi-square difference "
+                 f"{into.get('chisq_diff')}, df {into.get('df_diff')}) before interpreting")
+    else:
+        basis = "the equal intercepts are imposed in the base model and are not tested in this analysis"
+    out = {"available": True, "step": s["name"], "anchors": anchors,
+           "units": "difference from the reference group (mean fixed 0); units of the reference group's factor "
+                    "metric (" + ("the marker item's scale" if marker else "reference-group factor SD") + ")",
+           "note": "Comparability rests on the imposed (partial) scalar constraints; " + basis +
+                   ". The app does not decide that invariance holds.",
+           "rows": rows, "endogenous_factors": endo}
+    if endo:
+        out["not_reported"] = [{"factor": f, "reason": "regressed on another factor: its '~ 1' parameter is a "
+                                                      "regression intercept, not a latent mean"} for f in endo]
+    return out
 
 
 # ---- staleness and tables -------------------------------------------------------------------------------------------

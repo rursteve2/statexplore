@@ -120,3 +120,38 @@ Shared files (small, delimited): engine.py (2 import lines at the end, "workstre
 2. Latent-mean gate: at least two anchor items per factor (Byrne, Shavelson & Muthén 1989 convention). Confirm.
 3. DEV-170-D02: accept lavaan's default nlminb precision (~1.2e-6), or pin a tighter optimizer (e.g. BFGS with a
    small reltol) app-wide via workstream cfa?
+
+## Review round 1 (independent review E:\sx_v170_work\review170\D\REVIEW_D.md: HOLD)
+Fixes on v170/meas (red = new tests run against the f5e2c53b source with this branch's tests: 6 failed; green below).
+- **P1-1** endogenous factor intercepts: `invariance.latent_means()` reports latent means only for exogenous factors;
+  a factor regressed on others is listed under `not_reported` ("its '~ 1' is a regression intercept, not a latent
+  mean"); a model whose factors are all endogenous is refused. Units note follows the scaling for every family
+  (marker -> "the marker item's scale"; std.lv / ordered -> reference-group factor SD). The note cites the actual
+  comparison into the chosen step, or says the equal intercepts are imposed in the base model and not tested
+  (structural family). `multigroup.summary()` separates `latent_means_estimated_in` (exogenous) from
+  `factor_intercepts_estimated_in` / `endogenous_factors`; overview and per-group rows label "Y ~ 1 (regression
+  intercept)". Tests: test_D04_endogenous_factor_intercept_is_never_a_latent_mean (d04 with intercepts equal),
+  test_D04_all_factors_endogenous_gives_no_latent_means.
+- **P2-1** binary items: latent means are refused when the comparison leading into the chosen step is unavailable
+  (not nested / equivalent); the reason carries the step's `inseparable` notes. Test: assertion added to
+  test_D03_binary_and_three_category_items_are_not_tested_like_continuous.
+- **P3-1** the partial-release and D04 tests now assert that every estimate/SE mismatch above 1e-6 is one of the 3
+  recorded DEV-170-D02 cells and below 1.3e-6 (an empty list also passes, for the BFGS pin at integration); the
+  strict xfail stays.
+- **P3-2** HTMT table has a `scale` column (latent-response scale (polychoric) for ordered items) and a note.
+- **P3-3** cross-loadings: decision = show both. Columns renamed "composite omega (implied / observed
+  denominator)"; new `omega_factor_only_implied` = (sum of the factor's loadings)^2 psi / w'Sigma w and a table column
+  "omega, this factor's variance only (implied)"; a `composite_note` explains the composite value includes the other
+  factor. b08_cross_loading: A 0.78622 composite / 0.71987 factor-only, B 0.79248 / 0.67027 (= the reviewer's values).
+- **P4-1** always-true assertion replaced by `"inseparable" not in st["thresholds"]`.
+- **P4-2** HTMT pairs record `negative_correlations`; the row note says absolute values were used and names the pairs.
+- **P4-3** plain multigroup fits: overview row "latent means (exogenous factors) estimated in" and a note that this is a
+  parameter listing, not a comparison (comparisons only through the invariance gate). For the GUI (group A): do not
+  present those rows as mean comparisons.
+- DEV-170-D01 / DEV-170-D02: unchanged (strict xfails kept; oracle fix assigned to group B; BFGS pin at integration).
+  PLAN.md not touched further.
+- Runs: red log E:\sx_tmp\meas\rv1_red.log (6 failed, 41 passed, 2 xfailed); `t_meas rv2` (meas + infra + oracle +
+  test_v160_infra_d01 + test_backward_compat): **180 passed, 2 xfailed**, log E:\sx_tmp\meas\rv2.log. Reviewer probes
+  p2_quality, p3_invariance, p4_population re-run unchanged except for the temp path (copies and logs in
+  E:\sx_tmp\meas\probes): structural + intercepts now lists X only (marker units, "not tested in this analysis");
+  binary latent means refused; D01 algebra unchanged; the wording scan hits are the same 7 negations as before.

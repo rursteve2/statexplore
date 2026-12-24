@@ -105,6 +105,15 @@ def test_QUAL_cross_loading_refuses_ave_and_labels_general_omega():
     assert a["ave"]["computed"] is False and "more than one factor" in a["ave"]["reason"]
     assert a["omega"]["formula"] == "general" and "cross-loading items a3" in a["omega"]["formula_note"]
     assert "omega_simple_formula" not in a["omega"]
+    # review P3-3: the composite value includes B's variance; the factor-only value counts A's loadings only
+    S = q["groups"][0]["factors"]
+    assert "composite omega" in a["omega"]["composite_note"]
+    Sig = [[sum(L[i][x] * [[1, .4], [.4, 1]][x][y] * L[j][y] for x in range(2) for y in range(2)) + Th[i][j]
+            for j in range(6)] for i in range(6)]
+    expect = (.8 + .7 + .5) ** 2 / sum(Sig[i][j] for i in range(3) for j in range(3))
+    assert abs(a["omega"]["omega_factor_only_implied"] - expect) <= 1e-12
+    assert a["omega"]["omega_factor_only_implied"] < a["omega"]["omega_implied"]
+    assert "composite_note" not in S["B"]["omega"] or S["B"]["cross_loading_items"]
     assert q["groups"][0]["htmt"][0]["computed"] is False                      # shared item a3
 
 
@@ -131,6 +140,8 @@ def test_QUAL_mixed_item_direction_blocks_unit_weight_omega():
     assert a["omega"]["computed"] is False and "a2" in a["omega"]["reason"] and "reverse-score" in \
         a["omega"]["reason"]
     assert q["groups"][0]["factors"]["B"]["omega"]["computed"] is True
+    h = q["groups"][0]["htmt"][0]                     # review P4-2: absolute values flagged in the row
+    assert ["a1", "a2"] in h["negative_correlations"] and ["a2", "b1"] in h["negative_correlations"]
 
 
 FORBIDDEN = re.compile(r"\b(is valid|are valid|validity (is )?(established|supported|confirmed)|discriminant "
@@ -255,6 +266,9 @@ def test_QUAL_ordinal_values_carry_latent_response_scale_labels(r_session):
     tab = next(t for t in res.tables if t.name.startswith("Measurement quality"))
     assert all(r[3] == "latent-response scale (polychoric)" for r in tab.rows)
     assert "omega (ordinal composite scale)" in tab.columns
+    ht = next(t for t in res.tables if t.name.startswith("HTMT"))      # review P3-2: scale labelled
+    assert ht.columns[2] == "scale" and all(r[2] == "latent-response scale (polychoric)" for r in ht.rows)
+    assert "polychoric" in ht.notes
 
 
 @pytest.mark.r

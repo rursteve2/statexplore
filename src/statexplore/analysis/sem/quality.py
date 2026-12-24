@@ -89,6 +89,13 @@ def omega_general(L, Phi, Sigma, items: Sequence[int]) -> Any:
     return _mat_quad(w, common_cov(L, Phi)) / _mat_quad(w, Sigma)
 
 
+def omega_factor_only(L, Phi, Sigma, items: Sequence[int], fj: int) -> Any:
+    """(sum of the items' loadings on factor fj)^2 psi_jj / w' Sigma w: only factor fj's common variance."""
+    s = sum(L[i][fj] for i in items)
+    w = [1 if i in items else 0 for i in range(len(L))]
+    return s * s * Phi[fj][fj] / _mat_quad(w, Sigma)
+
+
 def omega_simple(loadings: Sequence[Any], psi: Any, thetas: Sequence[Any]) -> Any:
     """(sum lambda)^2 psi / ((sum lambda)^2 psi + sum theta): simple structure, uncorrelated residuals only."""
     s = sum(loadings)
@@ -302,7 +309,14 @@ def compute(groups: list[dict[str, Any]], m: SemModel, group_labels: Sequence[st
                                  + ("residual covariances enter the denominator" if info["residual_covariances"]
                                     else "")),
                                 "omega_implied": omega_general(L, Phi, Simp, its),
-                                "omega_observed": omega_general(L, Phi, Sobs, its)}
+                                "omega_observed": omega_general(L, Phi, Sobs, its),
+                                # this factor's common variance only (equals omega_implied under simple structure)
+                                "omega_factor_only_implied": omega_factor_only(L, Phi, Simp, its, fj)}
+                if info["cross_loading_items"]:
+                    rec["omega"]["composite_note"] = (
+                        "composite omega: the true-score variance of the unit-weighted composite includes the "
+                        "other factor(s) through the cross-loading item(s); omega_factor_only_implied counts only "
+                        f"{f}'s contribution")
                 if simple:
                     rec["omega"]["omega_simple_formula"] = omega_simple(
                         [L[i][fj] for i in its], Phi[fj][fj], [Th["m"][Th["rows"].index(items[i])]
@@ -332,8 +346,13 @@ def compute(groups: list[dict[str, Any]], m: SemModel, group_labels: Sequence[st
                                             "(cross-loading) item"})
                     continue
                 h, ma, mb = htmt_parts(Rob, ia, ib)
+                allit = ia + ib
+                neg = sorted({(items[i], items[j]) for x, i in enumerate(allit) for j in allit[x + 1:]
+                              if Rob[i][j] < 0})
                 pairs.append({"factors": [lat[a], lat[b]], "computed": True, "htmt": htmt(Rob, ia, ib),
-                              "htmt2": htmt2(Rob, ia, ib), "mean_heterotrait": h, "mean_monotrait": [ma, mb]})
+                              "htmt2": htmt2(Rob, ia, ib), "mean_heterotrait": h, "mean_monotrait": [ma, mb],
+                              "scale": st["factors"][lat[a]]["scale"],
+                              "negative_correlations": [list(x) for x in neg]})
         out_groups.append({"group": group_labels[gi] if gi < len(group_labels) else "", "factors": per,
                            "htmt": pairs})
     return {"groups": out_groups}
@@ -438,18 +457,32 @@ def tables(c: dict[str, Any]) -> list[Table]:
                          (ord_omega.get(f) or [None] * (gi + 1))[gi] if isinstance(ord_omega, dict) and
                          "error" not in ord_omega else None,
                          av.get("ave_implied") if av.get("computed") else None,
-                         om.get("formula") if om.get("computed") else "not computed: " + om["reason"],
+                         om.get("omega_factor_only_implied") if om.get("computed") else None,
+                         (om.get("formula") + ("; " + om["composite_note"] if om.get("composite_note") else ""))
+                         if om.get("computed") else "not computed: " + om["reason"],
                          "" if av.get("computed") else "AVE not computed: " + av["reason"]])
     out = [Table("Measurement quality (reliability and AVE)",
-                 ["group", "factor", "items", "scale", "omega (implied denominator)",
-                  "omega (observed denominator)", "omega (ordinal composite scale)", "AVE", "formula", "note"], rows,
+                 ["group", "factor", "items", "scale", "composite omega (implied denominator)",
+                  "composite omega (observed denominator)", "omega (ordinal composite scale)", "AVE",
+                  "omega, this factor's variance only (implied)", "formula", "note"], rows,
                  notes=" | ".join([q["definitions"]["omega"], q["definitions"]["denominator"],
                                    q["definitions"]["ave"], q["definitions"]["item_direction"]] + q["limitations"]))]
-    hrows = [[g["group"], " / ".join(p["factors"]), p.get("htmt"), p.get("htmt2"),
-              "" if p.get("computed") else p.get("reason")] for g in q["groups"] for p in g["htmt"]]
+    def _hnote(p: dict[str, Any]) -> str:
+        if not p.get("computed"):
+            return p.get("reason", "")
+        if p.get("negative_correlations"):
+            return ("absolute values used; negative correlations between " +
+                    ", ".join("/".join(x) for x in p["negative_correlations"]) +
+                    ": check the item coding (HTMT assumes consistently coded items)")
+        return ""
+
+    hrows = [[g["group"], " / ".join(p["factors"]),
+              _fmt_scale(p.get("scale") or q["structure"]["factors"][p["factors"][0]]["scale"]),
+              p.get("htmt"), p.get("htmt2"), _hnote(p)] for g in q["groups"] for p in g["htmt"]]
     if hrows:
-        out.append(Table("HTMT (heterotrait-monotrait ratio)", ["group", "factors", "HTMT", "HTMT2", "note"], hrows,
-                         notes=q["definitions"]["htmt"] + " No cut-off is applied."))
+        out.append(Table("HTMT (heterotrait-monotrait ratio)", ["group", "factors", "scale", "HTMT", "HTMT2", "note"],
+                         hrows, notes=q["definitions"]["htmt"] + " For ordered items the correlations are "
+                         "polychoric (latent-response scale). No cut-off is applied."))
     mi = q.get("cross_loading_mi")
     if isinstance(mi, dict) and mi.get("rows"):
         top = sorted(mi["rows"], key=lambda r: -(r["mi"] or 0))[:10]
