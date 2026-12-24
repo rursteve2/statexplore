@@ -33,7 +33,7 @@ class SemController(QObject):
     status_changed = Signal()          # fitted / stale state may have changed (model, data or a fit)
     slots_changed = Signal()
     fit_started = Signal()
-    fit_finished = Signal(object, bool)  # (AnalysisResult, recorded as the slot's current fit)
+    fit_finished = Signal(object, bool, object)  # (AnalysisResult, recorded as the slot's current fit, its SemSlot)
     fit_failed = Signal(str)
 
     def __init__(self, state: Any):
@@ -42,6 +42,7 @@ class SemController(QObject):
         self.slot: S.SemSlot | None = None
         self._redo: dict[str, list[SemModel]] = {}
         self._last: dict[str, Any] = {}           # slot id -> last result produced in this session (any status)
+        self._unbound: dict[str, str] = {}        # result id -> why it was not bound as a current fit
         self.fitting = False
         self.last_refusal: SemRefused | None = None
         state.project_changed.connect(self._project_changed)
@@ -70,7 +71,7 @@ class SemController(QObject):
 
     # ---- project -------------------------------------------------------------------------------------------------
     def _project_changed(self) -> None:
-        self.slot, self._redo, self._last, self.last_refusal = None, {}, {}, None
+        self.slot, self._redo, self._last, self.last_refusal, self._unbound = None, {}, {}, None, {}
         st = self.store
         if st is not None and st.slots:
             sel = (self.project.settings.get(SETTINGS_KEY) or {}).get("selected")
@@ -123,6 +124,10 @@ class SemController(QObject):
         self.last_refusal = None
         self._changed(source)
         return True
+
+    def report_refusal(self, e: SemRefused, source: str) -> None:
+        """A view could not even build its proposal (typed reason shown; nothing changed)."""
+        self._refuse(e, source)
 
     def _refuse(self, e: SemRefused, source: str) -> None:
         self.last_refusal = e
@@ -208,7 +213,10 @@ class SemController(QObject):
         k = 1
         while f"{base} (copy {k})" in names:
             k += 1
-        copy = self.store.add(self.slot.copy(f"{base} (copy {k})"))
+        import copy as _copy
+
+        model = replace(self.slot.model, meta=_copy.deepcopy(self.slot.model.meta))   # no shared meta (review G-10)
+        copy = self.store.add(S.SemSlot(model, f"{base} (copy {k})"))
         self.slot = copy
         self._remember_selection()
         self.slots_changed.emit()
@@ -242,11 +250,24 @@ class SemController(QObject):
         return self._last.get(slot.id)
 
     def result_status(self, result: Any) -> S.SlotStatus:
-        """Current-ness of a shown result (foundation state.result_current)."""
+        """Current-ness of a result shown for the SELECTED model version: current only when it is that version's
+        current fit (foundation SemSlot.result_status); a fit bound to another version, or one that was never bound
+        (the model or the data changed while it ran), is a previous result with the concrete reason."""
         c = (getattr(result, "values", None) or {}).get("sem") or {}
         if c.get("state") != "fitted":
             return S.SlotStatus("unfitted", (f"no estimates: the fit was {c.get('state') or 'not run'}",))
-        return S.result_current(result, self.store or S.SemStore(), self.dataset)
+        store = self.store or S.SemStore()
+        owner = store.slot_of_result(result.id)
+        slot = self.slot
+        if owner is not None and owner is not slot:
+            return S.SlotStatus("stale", (f"a result of the model version {owner.name!r}, not of the selected one",))
+        if owner is not None:
+            return owner.result_status(result, self.dataset)
+        reasons = S.compare_identity(c.get("model_hash", ""), c.get("data_identity") or {}, slot.model,
+                                     self.dataset) if slot is not None else ()
+        if result.id in self._unbound:
+            reasons = tuple(reasons) + (self._unbound[result.id],)
+        return S.SlotStatus("stale", reasons or ("a previous result: not this model version's current fit",))
 
     def export_guard(self, result: Any) -> None:
         """Raises SemRefused (sem.state.stale) when `result` is not the current fit of an unchanged model."""
@@ -259,6 +280,9 @@ class SemController(QObject):
             return False
         model = slot.model
         ctx = capture(self.state)
+        from ...analysis.sem.binding import data_identity
+
+        ident = data_identity(ds)                # the data the fit was requested for
         self.fitting = True
         self.fit_started.emit()
 
@@ -267,16 +291,23 @@ class SemController(QObject):
             self.fit_failed.emit(STALE_NOTE)
 
         self.state.run_r(lambda s: E.fit(s, ds, model, title=f"{slot.name}: CFA / SEM ({model.options.estimator})"),
-                         bound(self.state, ctx, lambda out: self._fit_done(out, slot, model), stale),
+                         bound(self.state, ctx, lambda out: self._fit_done(out, slot, model, ident), stale),
                          bound(self.state, ctx, self._fit_error, stale))
         return True
 
-    def _fit_done(self, out: Any, slot: S.SemSlot, model: SemModel) -> None:
+    def _fit_done(self, out: Any, slot: S.SemSlot, model: SemModel, requested: dict | None = None) -> None:
         self.fitting = False
         result, artifacts = out
         self.state.add_result(result, artifacts)
         recorded = False
-        if slot.model.model_hash() == model.model_hash():
+        c = (result.values or {}).get("sem") or {}
+        from ...analysis.sem.binding import data_identity
+
+        if requested is not None and (c.get("data_identity") != requested or
+                                      data_identity(self.dataset) != requested):
+            # the data changed while the fit ran (whatever the worker read): never bound as the current fit
+            self._unbound[result.id] = "the data changed while the fit ran (refit on the current data)"
+        elif slot.model.model_hash() == model.model_hash():
             try:
                 recorded = slot.record_fit(result, self.dataset)
             except SemRefused:               # the data changed while the fit ran: kept as a previous result
@@ -284,7 +315,7 @@ class SemController(QObject):
         self._last[slot.id] = result
         if recorded:
             self.state.dirty = True
-        self.fit_finished.emit(result, recorded)
+        self.fit_finished.emit(result, recorded, slot)
         self.status_changed.emit()
 
     def _fit_error(self, msg: str) -> None:

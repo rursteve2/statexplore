@@ -118,12 +118,13 @@ def status_text(status: Any) -> tuple[str, str]:
     if status.state == "current":
         return "Current result: fitted for exactly this model and data.", "#1b5e20"
     if status.state == "stale":
-        what = []
-        if any("model" in r for r in status.reasons):
+        what = []                                # from the typed reasons of state.compare_identity
+        if any(r.startswith("the model changed") for r in status.reasons):
             what.append("model changed")
-        if any("data" in r for r in status.reasons):
+        if any(r.startswith(("the data values changed", "the data view changed", "the data changed"))
+               for r in status.reasons):
             what.append("data changed")
-        head = f"{PREVIOUS} — {' and '.join(what)}" if what else PREVIOUS
+        head = f"{PREVIOUS} — {' and '.join(what)}" if what else f"{PREVIOUS} (not this model version's current fit)"
         return (head + ". Refit to make them current; they cannot be exported as current. ("
                 + "; ".join(status.reasons) + ")"), "#8a5300"
     return "; ".join(status.reasons) or "Not fitted.", "#455a64"

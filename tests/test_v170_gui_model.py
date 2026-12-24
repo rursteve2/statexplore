@@ -245,9 +245,9 @@ def test_GUI_A02_unsupported_settings_refused_or_not_offered(page):
     b = page.builder
     # estimator / missing combinations: only the registered ones are offered
     b.set_options(estimator="WLSMV")
-    assert [b.missing.itemData(i) for i in range(b.missing.count())] == ["listwise"]
+    assert b.offered_missing() == ["listwise"]
     b.set_options(estimator="ML")
-    assert [b.missing.itemData(i) for i in range(b.missing.count())] == ["listwise", "fiml"]
+    assert b.offered_missing() == ["listwise", "fiml"]
     # ordered items with ML: the foundation's typed refusal
     b.set_treatment("a1", "ordered")
     b.request_apply()

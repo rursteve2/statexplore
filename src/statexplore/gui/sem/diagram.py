@@ -43,10 +43,25 @@ class NodeItem(QGraphicsItem):
         super().__init__()
         self.name, self.kind, self.text = name, kind, text          # kind: latent | observed | pending
         self.edges: list[Any] = []
-        self.setFlags(QGraphicsItem.ItemIsMovable | QGraphicsItem.ItemIsSelectable |
+        self.setFlags(QGraphicsItem.ItemIsMovable | QGraphicsItem.ItemIsSelectable | QGraphicsItem.ItemIsFocusable |
                       QGraphicsItem.ItemSendsGeometryChanges)
         self.setToolTip(tip or name)
         self.setZValue(2)
+
+    def keyPressEvent(self, event: Any) -> None:  # noqa: N802
+        """Keyboard route (review G-7): Tab moves the focus between variables, Space / Return toggles the selection
+        (the selection order gives the path direction), arrow keys move the variable."""
+        k = event.key()
+        if k in (Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter):
+            self.setSelected(not self.isSelected())
+            event.accept()
+            return
+        step = {Qt.Key_Left: (-20, 0), Qt.Key_Right: (20, 0), Qt.Key_Up: (0, -20), Qt.Key_Down: (0, 20)}.get(k)
+        if step:
+            self.moveBy(*step)
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     @property
     def w(self) -> float:
@@ -64,6 +79,8 @@ class NodeItem(QGraphicsItem):
         pen = QPen(PENDING if self.kind == "pending" else INK, 2.4 if self.isSelected() else 1.4)
         if self.kind == "pending":
             pen.setStyle(Qt.DashLine)
+        if self.hasFocus():
+            pen.setWidthF(3.0)
         if self.isSelected():
             pen.setColor(QColor("#c0392b"))
         p.setPen(pen)
@@ -337,6 +354,7 @@ class SemDiagram(QWidget):
             b = QToolButton()
             b.setText(text)
             b.setToolTip(tip)
+            b.setAccessibleName(tip)
             b.clicked.connect(fn)
             bar.addWidget(b)
             self.buttons[key] = b
@@ -345,7 +363,20 @@ class SemDiagram(QWidget):
         lay.addWidget(barw)
         lay.addWidget(self.view, 1)
         self._pos_by_slot: dict[str, dict[str, tuple[float, float]]] = {}
+        self._auto_fit = True                 # re-fit on resize until the user zooms
+        for key in ("zin", "zout"):
+            self.buttons[key].clicked.connect(lambda: setattr(self, "_auto_fit", False))
         self._slot_id: str | None = None
+        self.view.setFocusPolicy(Qt.StrongFocus)
+        self.view.installEventFilter(self)            # Delete / Backspace removes the selection (keyboard route)
+
+    def eventFilter(self, obj: Any, event: Any) -> bool:  # noqa: N802
+        from PySide6.QtCore import QEvent
+
+        if obj is self.view and event.type() == QEvent.KeyPress and event.key() in (Qt.Key_Delete, Qt.Key_Backspace):
+            self.delete_selected()
+            return True
+        return super().eventFilter(obj, event)
 
     # ---- drawing -------------------------------------------------------------------------------------------------
     def _display(self, n: str) -> tuple[str, str]:
@@ -407,9 +438,15 @@ class SemDiagram(QWidget):
         self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-40, -40, 40, 40))
 
     def fit_view(self) -> None:
+        self._auto_fit = True
         r = self.scene.itemsBoundingRect().adjusted(-30, -30, 30, 30)
         if r.width() > 0:
             self.view.fitInView(r, Qt.KeepAspectRatio)
+
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if self._auto_fit:
+            self.fit_view()
 
     def reset_layout(self) -> None:
         self.positions = {}
@@ -515,5 +552,6 @@ class SemDiagram(QWidget):
         o = m.options
         opts = replace(o, ordered=tuple(n for n in o.ordered if n not in names),
                        treat_continuous=tuple(n for n in o.treat_continuous if n not in names),
+                       not_identifiers=tuple(n for n in o.not_identifiers if n not in names),
                        group_partial=tuple(r for r in o.group_partial if not any(n in r.split() for n in names)))
         return self.ctl.apply(replace(m, params=params, options=opts), "diagram")

@@ -81,6 +81,20 @@ class SyntaxPanel(QWidget):
         self.status.setText(f"In sync with the model (hash {m.model_hash()[:12]})." if m is not None else
                             "No model yet: type a model and apply it, or use the builder / diagram.")
 
+    def model_changed(self, source: str) -> None:
+        """Follow a model change; typed text that was not applied is kept (never replaced silently) and labelled."""
+        if source == "syntax" or not self.dirty:
+            self.show_model()
+            return
+        if source in ("project", "new", "select"):
+            self.show_model()
+            self.status.setText("Unapplied syntax was discarded: another model version was opened.")
+            return
+        m = self.ctl.model
+        self.status.setText(f"<b style='color:#8a5300'>Your unapplied syntax is kept, but the model changed in another "
+                            f"view ({html.escape(source)}; now {m.model_hash()[:12] if m else 'empty'}).</b> Apply "
+                            f"replaces the whole model with this text; Revert to model shows the model's text.")
+
     def _edited(self) -> None:
         if not self._setting:
             self.dirty = True

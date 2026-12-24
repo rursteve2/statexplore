@@ -9,6 +9,7 @@ cannot be chosen as indicators (the foundation refuses them too: sem.model.id_as
 """
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -21,6 +22,7 @@ from PySide6.QtWidgets import (
 
 from ...analysis.sem.estimators import ESTIMATORS
 from ...analysis.sem.model import GROUP_EQUAL, Param, SemModel
+from ...analysis.sem.refusals import SemRefused
 from ...analysis.sem.syntax import fmt_number
 from ...core.variables import Measure, Role, Storage
 
@@ -36,7 +38,11 @@ def ineligible_reason(ds: Any, name: str) -> str:
     """Why a dataset variable cannot be an indicator / outcome ("" = it can). Mirrors binding._check_variables."""
     from ...analysis.sem.binding import _looks_like_id
 
+    from ...analysis.sem.model import _BAD_NAME
+
     v = ds.var(name)
+    if _BAD_NAME.search(name):
+        return "name with a backtick / line break / control character (rename the column to use it)"
     if v.role is Role.EXCLUDED:
         return "excluded variable"
     if _looks_like_id(v):
@@ -46,6 +52,14 @@ def ineligible_reason(ds: Any, name: str) -> str:
     if v.storage is Storage.STRING:
         return "text values"
     return ""
+
+
+def sequential_note(ds: Any, name: str) -> bool:
+    """True for a numeric column of distinct consecutive integers (binding.sequential_id): usable only after the user
+    confirms it is a measurement (option not_identifiers)."""
+    from ...analysis.sem.binding import sequential_id
+
+    return not ineligible_reason(ds, name) and sequential_id(ds, name)
 
 
 def group_candidates(ds: Any) -> list[str]:
@@ -92,6 +106,7 @@ class BuilderDraft:
     scaling: str = "marker"
     group: str | None = None
     group_equal: tuple[str, ...] = ()
+    not_identifiers: list[str] = field(default_factory=list)   # confirmed measurements despite sequential values
 
     def observed(self) -> list[str]:
         lat = {f for f, _ in self.factors}
@@ -130,7 +145,55 @@ def draft_from_model(model: SemModel | None) -> BuilderDraft:
     for n in model.observed():
         d.treatment[n] = "ordered" if n in o.ordered else "explicit" if n in o.treat_continuous else "continuous"
     d.estimator, d.missing, d.scaling, d.group, d.group_equal = o.estimator, o.missing, o.scaling, o.group, o.group_equal
+    d.not_identifiers = list(o.not_identifiers)
     return d
+
+
+OPTION_FIELDS = ("estimator", "missing", "scaling", "group", "group_equal")
+
+
+def rebase_draft(origin: BuilderDraft, draft: BuilderDraft, new_origin: BuilderDraft) -> BuilderDraft:
+    """Carry the user's unapplied builder edits (origin -> draft) onto a model that changed in another view
+    (new_origin): additions and removals of indicators / paths / covariances, changed treatments and options. Nothing
+    the other view changed is reverted."""
+    def ind(d: BuilderDraft) -> list[tuple[str, str]]:
+        return [(f, i) for f, xs in d.factors for i in xs]
+
+    out = BuilderDraft(factors=[(f, list(xs)) for f, xs in new_origin.factors],
+                       regressions=list(new_origin.regressions), covariances=list(new_origin.covariances),
+                       treatment=dict(new_origin.treatment), not_identifiers=list(new_origin.not_identifiers),
+                       **{k: getattr(new_origin, k) for k in OPTION_FIELDS})
+    removed = set(ind(origin)) - set(ind(draft))
+    out.factors = [(f, [i for i in xs if (f, i) not in removed]) for f, xs in out.factors]
+    for f, i in ind(draft):
+        if (f, i) in set(ind(origin)):
+            continue
+        for k, (g, xs) in enumerate(out.factors):
+            if g == f:
+                if i not in xs:
+                    xs.append(i)
+                break
+        else:
+            out.factors.append((f, [i]))
+    out.factors = [(f, xs) for f, xs in out.factors if xs]
+    for attr, sym in (("regressions", False), ("covariances", True)):
+        norm = (lambda t: tuple(sorted(t))) if sym else (lambda t: t)  # noqa: E731
+        o_set, d_set = {norm(t) for t in getattr(origin, attr)}, {norm(t) for t in getattr(draft, attr)}
+        cur = [t for t in getattr(out, attr) if not (norm(t) in o_set and norm(t) not in d_set)]
+        have = {norm(t) for t in cur}
+        cur += [t for t in getattr(draft, attr) if norm(t) not in o_set and norm(t) not in have]
+        setattr(out, attr, cur)
+    for n, t in draft.treatment.items():
+        if origin.treatment.get(n) != t:
+            out.treatment[n] = t
+    for k in OPTION_FIELDS:
+        if getattr(draft, k) != getattr(origin, k):
+            setattr(out, k, getattr(draft, k))
+    for n in set(draft.not_identifiers) - set(origin.not_identifiers):
+        out.not_identifiers.append(n)
+    out.not_identifiers = [n for n in out.not_identifiers if n not in set(origin.not_identifiers) -
+                           set(draft.not_identifiers)]
+    return out
 
 
 def model_from_draft(draft: BuilderDraft, base: SemModel | None) -> SemModel:
@@ -153,7 +216,8 @@ def model_from_draft(draft: BuilderDraft, base: SemModel | None) -> SemModel:
                    group_levels=o.group_levels if same_group else None,
                    group_equal=tuple(draft.group_equal) if draft.group else (),
                    group_partial=o.group_partial if draft.group and same_group else (),
-                   ordered=ordered, treat_continuous=explicit)
+                   ordered=ordered, treat_continuous=explicit,
+                   not_identifiers=tuple(n for n in draft.not_identifiers if n in obs))
     return replace(base, params=tuple(params), options=opts)
 
 
@@ -167,6 +231,8 @@ class SemBuilder(QWidget):
         super().__init__()
         self.ctl = controller
         self.draft = BuilderDraft()
+        self._origin = BuilderDraft()          # the model as last loaded: draft != origin = unapplied edits
+        self._refused: BuilderDraft | None = None   # the draft as it was when its Apply was refused
         lay = QVBoxLayout(self)
         lay.setContentsMargins(4, 4, 4, 4)
         self.ds_label = QLabel("")
@@ -185,6 +251,11 @@ class SemBuilder(QWidget):
         self.vars.setAccessibleName("Dataset variables")
         lay.addWidget(QLabel("Dataset variables (select rows, then assign them):"))
         lay.addWidget(self.vars, 2)
+        self.confirm_btn = QPushButton("Confirm: not an ID")
+        self.confirm_btn.setToolTip("For numeric columns whose values are distinct consecutive integers (they look "
+                                    "like a record number / ID): use them only after confirming they are measurements")
+        self.confirm_btn.clicked.connect(lambda: self.confirm_not_identifiers(self.selected_variables()))
+        lay.addWidget(self.confirm_btn)
         # factors
         fbox = QGroupBox("Factors (latent variables) and their indicators")
         fl = QVBoxLayout(fbox)
@@ -192,7 +263,7 @@ class SemBuilder(QWidget):
         self.factor_name = QLineEdit()
         self.factor_name.setPlaceholderText("new factor name, e.g. Attitude")
         self.factor_name.setAccessibleName("New factor name")
-        self.add_factor_btn = QPushButton("Add factor with selected indicators")
+        self.add_factor_btn = QPushButton("Add factor (selected rows)")
         self.add_factor_btn.clicked.connect(self._add_factor)
         row.addWidget(self.factor_name, 1)
         row.addWidget(self.add_factor_btn)
@@ -203,9 +274,9 @@ class SemBuilder(QWidget):
         self.tree.setMinimumHeight(130)
         fl.addWidget(self.tree)
         row = QHBoxLayout()
-        self.assign_btn = QPushButton("Assign selected variables to factor")
+        self.assign_btn = QPushButton("Assign rows to factor")
         self.assign_btn.clicked.connect(self._assign)
-        self.remove_btn = QPushButton("Remove from factors")
+        self.remove_btn = QPushButton("Remove")
         self.remove_btn.clicked.connect(self._remove_tree)
         row.addWidget(self.assign_btn)
         row.addWidget(self.remove_btn)
@@ -252,6 +323,10 @@ class SemBuilder(QWidget):
         self.estimator.currentIndexChanged.connect(self._estimator_changed)
         self.missing = QComboBox()
         self.missing.setAccessibleName("Missing data")
+        self.missing.currentIndexChanged.connect(self._missing_note)
+        self.missing_note = QLabel("")
+        self.missing_note.setWordWrap(True)
+        self.missing_note.setStyleSheet("color: #8a5300")
         self.scaling = QComboBox()
         for k, t in SCALING_TEXT.items():
             self.scaling.addItem(t, k)
@@ -261,6 +336,7 @@ class SemBuilder(QWidget):
         self.group.currentIndexChanged.connect(self._group_changed)
         of.addRow("Estimator", self.estimator)
         of.addRow("Missing data", self.missing)
+        of.addRow(self.missing_note)
         of.addRow("Scaling", self.scaling)
         of.addRow("Groups", self.group)
         self.equal_box = QWidget()
@@ -282,6 +358,11 @@ class SemBuilder(QWidget):
         row.addWidget(self.apply_btn)
         row.addWidget(self.reload_btn)
         lay.addLayout(row)
+        self.note = QLabel("")
+        self.note.setWordWrap(True)
+        self.note.setAccessibleName("Builder note")
+        self.note.setStyleSheet("color: #8a5300")
+        lay.addWidget(self.note)
         self._estimator_changed()
         self.reload_dataset()
 
@@ -307,13 +388,14 @@ class SemBuilder(QWidget):
             self.vars.insertRow(r)
             why = ineligible_reason(ds, n)
             label = v.label or (v.display_name if v.display_name != n else "")
-            cells = [n, label, v.measure.value, reverse_text(ds, n), "cannot be an indicator: " + why if why else
-                     "indicator / outcome"]
+            seq = not why and sequential_note(ds, n)
+            use = ("no: " + why) if why else ("check: distinct 1..n values (ID?) - confirm to use" if seq else "yes")
+            cells = [n, label, v.measure.value, reverse_text(ds, n), use]
             for c, t in enumerate(cells):
                 it = QTableWidgetItem(t)
                 it.setData(Qt.UserRole, n)
-                it.setToolTip(f"{n} — {v.display_name}" + (f" — {v.label}" if v.label else "") + (f"\n{why}" if why
-                                                                                                    else ""))
+                it.setToolTip(f"{n} — {v.display_name}" + (f" — {v.label}" if v.label else "") + (f"\n{use}" if why
+                                                                                                    or seq else ""))
                 if why:
                     it.setFlags(Qt.ItemIsEnabled)          # visible, not selectable
                 self.vars.setItem(r, c, it)
@@ -407,19 +489,49 @@ class SemBuilder(QWidget):
                 self.draft.covariances.remove((a, b))
         self._render()
 
+    def confirm_not_identifiers(self, names: list[str]) -> None:
+        """Explicit confirmation that sequential-looking numeric columns are measurements (option not_identifiers)."""
+        ds = self.ctl.dataset
+        for n in names:
+            if ds is not None and sequential_note(ds, n) and n not in self.draft.not_identifiers:
+                self.draft.not_identifiers.append(n)
+        self._render()
+
     def set_treatment(self, name: str, treat: str) -> None:
         self.draft.treatment[name] = treat
         self._render()
 
     # ---- options -------------------------------------------------------------------------------------------------
     def _estimator_changed(self) -> None:
-        """Missing-data choices limited to the estimator's registered combinations."""
+        """Only the estimator's registered missing-data choices can be picked; a current choice the new estimator does
+        not offer is KEPT (never replaced silently): the note says so and Apply is refused by the foundation."""
         est = ESTIMATORS.get(self.estimator.currentData())
-        keep = self.missing.currentData()
+        keep = self.missing.currentData() or "listwise"
+        self.missing.blockSignals(True)
         self.missing.clear()
-        for k in (est.missing if est else {}):
-            self.missing.addItem(MISSING_TEXT.get(k, k), k)
+        offered = est.missing if est else {}
+        for k in MISSING_TEXT:
+            self.missing.addItem(MISSING_TEXT[k] + ("" if k in offered else
+                                                     f" (not available with {self.estimator.currentData()})"), k)
+            if k not in offered:
+                self.missing.model().item(self.missing.count() - 1).setEnabled(False)
         self.missing.setCurrentIndex(max(0, self.missing.findData(keep)))
+        self.missing.blockSignals(False)
+        self._missing_note()
+
+    def offered_missing(self) -> list[str]:
+        m = self.missing.model()
+        return [self.missing.itemData(i) for i in range(self.missing.count()) if m.item(i).isEnabled()]
+
+    def _missing_note(self) -> None:
+        k = self.missing.currentData()
+        if k is not None and k not in self.offered_missing():
+            self.missing_note.setText(
+                f"{MISSING_TEXT.get(k, k)} is not available with {self.estimator.currentData()}: it was kept, so "
+                f"Apply is refused. Choose another missing-data treatment explicitly; the analysis N may change "
+                f"(see Data preflight).")
+        else:
+            self.missing_note.setText("")
 
     def _group_changed(self) -> None:
         on = self.group.currentData() is not None
@@ -431,7 +543,9 @@ class SemBuilder(QWidget):
         d.missing = self.missing.currentData() or "listwise"
         d.scaling = self.scaling.currentData() or "marker"
         d.group = self.group.currentData()
-        d.group_equal = tuple(k for k in GROUP_EQUAL if self.equal[k].isChecked()) if d.group else ()
+        eq = tuple(k for k in GROUP_EQUAL if self.equal[k].isChecked()) if d.group else ()
+        if set(eq) != set(d.group_equal) or len(eq) != len(d.group_equal):
+            d.group_equal = eq                  # (an unchanged set keeps the model's order)
 
     def _write_options(self) -> None:
         d = self.draft
@@ -459,12 +573,53 @@ class SemBuilder(QWidget):
         return model_from_draft(self.draft, self.ctl.model)
 
     def request_apply(self) -> None:
-        self.apply_requested.emit(self.to_model())
+        try:
+            model = self.to_model()
+        except SemRefused as e:                 # e.g. a column name that cannot be written in the syntax
+            self.ctl.report_refusal(e, "builder")
+            self._refused = copy.deepcopy(self.draft)
+            return
+        self.apply_requested.emit(model)
+        # still unapplied after the request: it was refused (typed reason shown); remembered as such
+        self._refused = copy.deepcopy(self.draft) if self.is_dirty() else None
+
+    def is_dirty(self) -> bool:
+        """Unapplied builder edits (the draft differs from the model as last loaded)."""
+        self._read_options()
+        return self.draft != self._origin
 
     def load_model(self) -> None:
         self.draft = draft_from_model(self.ctl.model)
+        self._origin = copy.deepcopy(self.draft)
+        self._refused = None
+        self.note.setText("")
         self._write_options()
         self._render()
+
+    def model_changed(self, source: str) -> None:
+        """Follow a model change. Unapplied builder edits are never dropped silently: after an edit in another view
+        they are carried onto the new model (rebase_draft) and labelled; opening another model version discards them
+        with a note."""
+        if source == "builder" or not self.is_dirty():
+            self.load_model()
+            return
+        if source in ("select", "new", "project"):
+            self.load_model()
+            self.note.setText("Unapplied builder edits were discarded: another model version was opened.")
+            return
+        if self._refused is not None and self.draft == self._refused:
+            self.load_model()
+            self.note.setText(f"Your builder edit that was refused earlier was discarded when the model changed in "
+                              f"another view ({source}); the builder now shows the model. Make the edit again to "
+                              f"retry it.")
+            return
+        new_origin = draft_from_model(self.ctl.model)
+        self.draft = rebase_draft(self._origin, self.draft, new_origin)
+        self._origin = copy.deepcopy(new_origin)
+        self._write_options()
+        self._render()
+        self.note.setText(f"Unapplied builder edits kept: the model changed in another view ({source}). "
+                          f"Apply adds your edits to the new model; Reload from model discards them.")
 
     # ---- rendering -----------------------------------------------------------------------------------------------
     def _label(self, n: str) -> str:
@@ -482,6 +637,8 @@ class SemBuilder(QWidget):
             for j, x in enumerate(ind):
                 ch = QTreeWidgetItem([self._label(x) + ("  [marker]" if j == 0 and self.draft.scaling == "marker" and
                                                         not any(x == g for g, _ in self.draft.factors) else ""), ""])
+                if x in self.draft.not_identifiers:
+                    ch.setText(0, ch.text(0) + "  [confirmed: not an ID]")
                 ch.setData(0, Qt.UserRole, x)
                 top.addChild(ch)
                 if x not in {g for g, _ in self.draft.factors}:

@@ -86,3 +86,38 @@ No app-vs-oracle numbers are claimed here: the GUI only displays the contract (e
 ## Owner questions
 - None blocking. Confirm that ordinal / binary items should stay "not declared" (refused until the user picks ordered
   or explicit continuous) rather than default to "ordered".
+
+## Review round 1 (independent review G, review170/G/REVIEW_G.md: HOLD on 51035ee7)
+Numbering as in the integrator's request (review numbering in brackets where it differs). Red = the new tests run on
+the pre-fix code (tracked changes stashed): 17 failed / 10 passed (the 10 are G-3 negatives / already-matching names),
+log E:\sx_tmp\7gui\review1_red.log. Green: all pass (below).
+
+| Finding | Fix | Tests (tests/test_v170_gui_review1.py) |
+|---|---|---|
+| G-1 (P2) fit of another version shown as current | `fit_finished` carries the fitted slot; the page shows a result only under its own version (status line notes "the fit of 'X' finished; shown when that version is selected"); `SemController.result_status` judges a shown result against the SELECTED version (a result bound to another version is "a result of the model version 'X'"); version combo / New / Compare copy / Rename disabled while a fit runs | test_R1_G1_fit_of_another_version_is_not_shown_as_current, test_R1_G1_version_switching_locked_while_a_fit_runs |
+| G-2 (P2) ML->WLSMV silently changed FIML to listwise | the missing-data combo lists every treatment, the estimator's unsupported ones disabled; a current choice is KEPT with a note ("... not available with WLSMV: kept, Apply is refused; the analysis N may change") and Apply is refused by the foundation (`sem.options.unsupported` "WLSMV with missing = 'fiml'"; with ordered items `sem.options.ordinal_fiml`) | test_R1_G2_estimator_switch_never_changes_fiml_silently, test_R1_G2_ordered_with_fiml_gives_the_foundation_reason |
+| G-3 (P2, foundation, authorized) ID detection | `binding._looks_like_id`: inherited pattern OR name / label tokens (split on separators and camelCase) containing `id` / `ids` / `identif*` (patient_id, subject_id, ID_number, subjectID); new `binding.sequential_id` (numeric, >= 10 rows, distinct consecutive integers) refuses with the new id `sem.model.sequential_id` unless the user confirms it via the new option `SemOptions.not_identifiers` (non-base field: omitted from the canonical JSON while empty, so every earlier model hash is unchanged; validated in `_check_options`; mapped by resolve_names; stripped on diagram delete). Builder: such columns show "check: distinct 1..n values (ID?)" and a "Confirm: not an ID" button | test_R1_G3_token_based_id_names[13 cases incl. negatives idea, valid, acid, ideal_score, video], test_R1_G3_id_label_and_names_refused_as_indicators, test_R1_G3_sequential_integer_column_needs_explicit_confirmation (Likert 1..5 and distinct non-consecutive negatives) |
+| G-4 (P3) backtick column | `ineligible_reason` lists names with a backtick / control character as not usable; `SemBuilder.request_apply` routes a SemRefused raised while building the proposal to the typed refusal line; foundation `sem.syntax.bad_name` alternative corrected (back-quoting does not cover a backtick) | test_R1_G4_backtick_column_not_eligible_and_builder_refusal_typed |
+| G-5 (P3) unapplied edits discarded | builder: unapplied draft (draft != model as loaded) is rebased onto a model changed in another view (`rebase_draft`: the user's additions / removals / treatments / options only; nothing the other view did is reverted) and labelled; a draft whose Apply was refused is discarded on the next other-view change with a note; opening another version discards with a note. Syntax: typed, unapplied text is kept and labelled (Apply replaces the model with it, Revert shows the model) | test_R1_G5_unapplied_builder_draft_kept_and_merged, test_R1_G5_unapplied_syntax_kept_after_other_view_edit, test_R1_G5_switching_version_discards_with_a_note |
+| G-6 (P3) wrong stale reason | banner classified from the typed `compare_identity` reasons ("the model changed" / "the data ... changed"); unbound results get their concrete reasons; the fit records the data identity at request time and a fit whose data changed while it ran is never bound ("the data changed while the fit ran") whatever the worker read (made the probe g2 race deterministic) | test_R1_G6_data_change_during_fit_labelled_data_changed, test_R1_G6_fit_whose_data_changed_while_running_is_never_bound |
+| G-7 (P3) diagram keyboard | nodes focusable (Tab), Space / Return toggles selection (selection order = direction), arrows move, Delete / Backspace deletes the selection; tool buttons have accessible names; the view re-fits on resize until the user zooms | test_R1_G7_diagram_keyboard_route |
+| G-8 (P3) large-model labels at fit view | known limitation (documented): text scales with the view; zoom + re-fit on resize; a denser layout for > 4 factors is not done | — |
+| G-9 [review G-8] builder column clipping | builder column 360 px; shorter button texts ("Add factor (selected rows)", "Assign rows to factor", "Remove", "Confirm: not an ID"); Use column "yes" / "no: <reason>" / "check: ..." | test_R1_G9_builder_buttons_fit_the_column; test_a6_gui every_page_fits (6 sizes) still passes |
+| G-10 [review G-9/G-10] Reports marks; copy meta | `gui/pages/reports.py` (inherited page, small additive edit as requested): fitted SEM results are listed with "— current SEM fit" / "— PREVIOUS result (model or data changed; not exportable as current)", reloaded on show and on data changes; compare copy deep-copies the model meta (done in the controller; `SemSlot.copy` in state.py left unchanged) | test_R1_G10_reports_page_marks_sem_results_and_copy_meta_is_own |
+
+Not changed: p-values below 1e-16 display as "0" in the compact table (exact value in the tooltip; inherited
+formatter `fmt_cell`). Note: `engine.fit` reads the dataset object in the R thread; a data edit made during a fit can
+race with that read — the GUI no longer binds such a fit (G-6), the engine itself is unchanged.
+
+Runs after the fixes (Windows venv, R 4.6.2):
+- test_v170_gui_model + test_v170_gui_fit + test_v170_gui_review1 + test_v170_sem_infra (foundation changed) +
+  test_pb_iso (Reports page): **176 passed** — E:\sx_tmp\7gui\review1_green.log.
+- Inherited GUI files (same 8 as before): **79 passed** — E:\sx_tmp\7gui\inherited_r1.log.
+- Reviewer probes (copies with output paths redirected to E:\sx_tmp\7gui\probes, fixtures from this worktree; the
+  review folder is untouched): probe_g1 74 PASS, 0 FINDING; probe_g2 14 PASS, 0 FINDING. Compared with the review
+  results only finding lines changed (FINDING -> PASS), plus: the G-4 traceback (ERROR) is now a typed refusal, which
+  the probe records as `[FAIL] unusual names via builder refused: sem.syntax.bad_name` (expected: the probe assumed
+  acceptance), and the unicode-factor INFO line now runs (it followed the exception). The probe's own error
+  (`missing_values` not editable) is unchanged.
+- Successor edit to my own earlier test: test_GUI_A02_unsupported_settings_refused_or_not_offered now checks the
+  offered (enabled) missing-data choices (`offered_missing()`), since an unavailable current choice is kept.

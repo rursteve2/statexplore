@@ -64,6 +64,7 @@ class SemPage(QWidget):
         self.state = state
         self.ctl = SemController(state)
         self.current = None          # the shown AnalysisResult (integration.ResultLinks)
+        self._fit_note = ""          # a fit of another model version finished (review G-1)
         self._ctx = None
         lay = QVBoxLayout(self)
         t = QLabel(TITLE)
@@ -123,7 +124,7 @@ class SemPage(QWidget):
         cl.addLayout(crow)
         cl.addWidget(self.compare_view, 1)
         self.left = QTabWidget()
-        self.left.addTab(section_scroll(self.builder, 300), "Guided builder")
+        self.left.addTab(section_scroll(self.builder, 360), "Guided builder")
         self.left.addTab(self.syntax, "Syntax")
         self.right = QTabWidget()
         self.right.addTab(self.preflight, "Data preflight")
@@ -159,8 +160,9 @@ class SemPage(QWidget):
     # ---- signals ---------------------------------------------------------------------------------------------------
     def _model_changed(self, source: str) -> None:
         self.refusal.setText("")
-        self.builder.load_model()            # also after a builder edit: shows the normalized model
-        self.syntax.show_model()
+        self._fit_note = ""
+        self.builder.model_changed(source)   # unapplied builder / syntax edits are kept and labelled
+        self.syntax.model_changed(source)
         self.diagram.rebuild()
         if source != "diagram":                # a diagram edit keeps the user's zoom
             self.diagram.fit_view()
@@ -185,7 +187,7 @@ class SemPage(QWidget):
             txt = {"unfitted": "not fitted yet", "current": "fitted: the shown estimates are current",
                    "stale": "previous results — model or data changed: refit to update"}[st.state]
             self.status.setText(f"{self.ctl.slot.name} · model {m.model_hash()[:12]} · {txt}"
-                                + (f" ({'; '.join(st.reasons)})" if st.reasons else ""))
+                                + (f" ({'; '.join(st.reasons)})" if st.reasons else "") + self._fit_note)
         if self.results.result is not None:
             self.results.refresh_status()
         self._update_buttons()
@@ -216,8 +218,10 @@ class SemPage(QWidget):
         has = self.ctl.slot is not None
         self.btn["undo"].setEnabled(self.ctl.can_undo() and not busy)
         self.btn["redo"].setEnabled(self.ctl.can_redo() and not busy)
-        self.btn["copy"].setEnabled(has)
-        self.btn["rename"].setEnabled(has)
+        self.btn["copy"].setEnabled(has and not busy)       # no version switching while a fit runs (review G-1)
+        self.btn["rename"].setEnabled(has and not busy)
+        self.btn["new"].setEnabled(not busy)
+        self.slot_combo.setEnabled(not busy)
         self.btn["fit"].setEnabled(has and self.ctl.dataset is not None and not busy)
 
     def _busy(self, busy: bool) -> None:
@@ -238,10 +242,16 @@ class SemPage(QWidget):
         self._update_buttons()
         return ok
 
-    def _fit_finished(self, result: Any, recorded: bool) -> None:
+    def _fit_finished(self, result: Any, recorded: bool, slot: Any = None) -> None:
+        """A fit is shown only under the model version it was fitted for; another selected version keeps its own
+        result (review G-1)."""
         self.btn["cancel"].setEnabled(False)
-        self._show(result)
-        self.right.setCurrentWidget(self.results)
+        if slot is None or slot is self.ctl.slot:
+            self._show(result)
+            self.right.setCurrentWidget(self.results)
+            self._status_changed()
+            return
+        self._fit_note = f" — the fit of {slot.name!r} finished; it is shown when that version is selected."
         self._status_changed()
 
     def _fit_failed(self, msg: str) -> None:
