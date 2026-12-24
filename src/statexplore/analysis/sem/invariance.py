@@ -41,6 +41,8 @@ from typing import Any
 from ...core.schema import AnalysisResult, EngineInfo, Status, Table
 from ...rbridge.codegen import r_num, r_str, r_vec
 from . import engine as E
+from . import fit_blocks as FB
+from . import preflight as PF
 from .binding import data_identity
 from .model import SemModel
 from .refusals import SemRefused, declare
@@ -396,6 +398,7 @@ def build_body(ctx: E.Ctx, pl: Plan) -> str:
          "  if (!is.list(idx)) idx <- list(idx)",
          "  rows <- sort(unlist(lapply(idx, function(i) as.integer(rownames(sx_d))[i])))",
          "  list(syntax = txt, converged = isTRUE(lavaan::lavInspect(fit, \"converged\")),",
+         "    iterations = tryCatch(as.integer(lavaan::lavInspect(fit, \"iterations\")), error = function(e) NA_integer_),",
          "    post_check = isTRUE(suppressWarnings(lavaan::lavInspect(fit, \"post.check\"))),",
          "    nobs = I(as.integer(lavaan::lavInspect(fit, \"nobs\"))), rows = I(rows),",
          "    group_label = I(as.character(lavaan::lavInspect(fit, \"group.label\"))),",
@@ -433,6 +436,12 @@ def build_body(ctx: E.Ctx, pl: Plan) -> str:
               f"  sx_fits[[{nm}]] <- tryCatch(lavaan::sem(\n    {_args_text(_step_args(b, s, pl))}),"
               " error = function(e) e)",
               f"  sx_steps[[{nm}]] <- sx_inv_extract(sx_fits[[{nm}]], sx_txt)",
+              # v170/fix2 (review F-2): the same admissibility block as an ordinary fit, per step
+              f"  if (!inherits(sx_fits[[{nm}]], \"error\")) sx_steps[[{nm}]]$admissibility <- tryCatch(local({{",
+              f"    sx_fit <- sx_fits[[{nm}]]; sx_blocks <- list()",
+              *("    " + x for x in FB.admissibility_r(ctx)),
+              "    sx_blocks[[\"admissibility\"]]",
+              "  }), error = function(e) list(error = conditionMessage(e)))",
               "}"]
     method = LRT_METHOD[b.model.options.estimator]
     L += ["sx_ok <- function(f) !inherits(f, \"error\") && isTRUE(lavaan::lavInspect(f, \"converged\"))",
@@ -516,6 +525,12 @@ def run(session: Any, ds: Any, base: SemModel, spec: InvarianceSpec, *, title: s
     body = E.input_check(session, view) + body           # v170/integ: the recorded script checks its input
     result, raw = session.run(view, kind=KIND, title=title, body=body, packages=pk, inputs=inputs)
     result.missing_data = pre.rule
+    if PF.fiml_disclosure(pre):                       # v170/fix2 (review F-3)
+        result.messages.append(PF.fiml_disclosure(pre))
+    from .binding import cluster_notice
+
+    if cluster_notice(ds):                            # v170/fix2 (review F-4)
+        result.messages.append(cluster_notice(ds))
     c: dict[str, Any] = {
         "schema": INVARIANCE_SCHEMA, "state": "fitted", "family": pl.family, "indicator_kind": pl.kind,
         "base_model": b.model.to_dict(), "base_model_hash": b.model.model_hash(), "spec": spec.to_dict(),
@@ -537,10 +552,25 @@ def run(session: Any, ds: Any, base: SemModel, spec: InvarianceSpec, *, title: s
     c["engine"].update(lavaan=raw.get("lavaan_version"), semTools=raw.get("semtools_version"),
                        r_version=raw.get("r_version"))
     c["steps"] = [_parse_step(s, (raw.get("steps") or {}).get(s["name"]), b, pre, pl) for s in pl.steps]
+    c["sequence"] = _sequence_stop(c["steps"])
+    stop = c["sequence"].get("index")
     c["comparisons"] = [_compare(u, r, (raw.get("comparisons") or {}).get(f"{r['name']}|{u['name']}"), b, pl)
                         for u, r in zip(c["steps"][:-1], c["steps"][1:])]
+    for i, k in enumerate(c["comparisons"]):        # comparison i: step i (unrestricted) vs step i + 1
+        if stop is not None and i >= stop:            # beyond the first unusable step: no conclusion is drawn
+            for key in ("chisq_diff", "df_diff", "pvalue", "scale", "shift", "recomputed"):
+                k.pop(key, None)
+            k.update(available=False, withheld_by_sequence=True,
+                     reason=f"not evaluated: the sequence stops at the first step without a usable, interpretable "
+                            f"solution ({c['sequence']['step']})")
     if pl.family == "structural":
         c["structural_tests"] = _parse_wald(raw.get("wald"), b, c["steps"][0])
+        s0 = c["steps"][0]
+        why0 = _step_unusable(s0)
+        if why0:                            # a Wald test from an unusable measurement step is never tabulated
+            for w in c["structural_tests"]:
+                w.update(stat=None, df=None, pvalue=None, withheld=True,
+                         error=f"withheld: the {s0['name']} step {why0}")
     c["latent_means"] = latent_means(c, pl)
     bad = [s for s in c["steps"] if s.get("error") or not s.get("converged")]
     if any(s.get("error") for s in c["steps"]):
@@ -548,6 +578,15 @@ def run(session: Any, ds: Any, base: SemModel, spec: InvarianceSpec, *, title: s
     if bad:
         result.status = Status.WARNING if result.status is not Status.FAILED else result.status
         result.messages.insert(0, "Step(s) without a usable fit: " + ", ".join(s["name"] for s in bad))
+    ni = [s for s in c["steps"] if not s.get("error") and s.get("converged") and not s.get("sample_mismatch")
+          and s.get("interpretable") is False]
+    if ni:                                    # v170/fix2 (review F-2): group B's verdict per step
+        if result.status is Status.OK:
+            result.status = Status.WARNING
+        result.messages.insert(0, "NOT INTERPRETABLE: " + "; ".join(
+            f"the {s['name']} step: " + " ".join(s["admissibility"].get("reasons") or ["admissibility failed"])
+            for s in ni) + f". Its statistics are shown for diagnosis only, no difference test uses it, and the "
+                           f"sequence stops at the {c['sequence']['step']} step.")
     if any(s.get("sample_mismatch") for s in c["steps"]):
         result.status = Status.FAILED
         result.messages.insert(0, "A step analysed other rows than the preflight sample; its results are withheld.")
@@ -596,7 +635,53 @@ def _parse_step(s: dict[str, Any], raw: Any, b: Any, pre: Any, pl: Plan) -> dict
     rec["equalities"] = [{"lhs": a, "rhs": c} for a, c in zip(E._l((raw.get("equalities") or {}).get("lhs")),
                                                                E._l((raw.get("equalities") or {}).get("rhs")))]
     rec["equal_across_groups"] = _equal_params(params, labels)
+    _step_admissibility(rec, raw, b)
     return rec
+
+
+def _step_admissibility(rec: dict[str, Any], raw: dict[str, Any], b: Any) -> None:
+    """v170/fix2 (review F-2): group B's verdict (convergence, identification, admissibility) for one step, from the
+    same R block as an ordinary fit. A step without the block (an extraction error) is not interpretable."""
+    from types import SimpleNamespace
+
+    from .cfa import admissibility
+
+    blk = raw.get("admissibility")
+    if isinstance(blk, dict) and "error" not in blk:
+        blk = FB.admissibility_parse(blk, SimpleNamespace(binding=b))
+    elif not isinstance(blk, dict):
+        blk = {"error": "no admissibility output"}
+    it = raw.get("iterations")
+    pseudo = {"blocks": {"admissibility": blk}, "parameters": rec["parameters"], "fit": rec.get("fit") or {},
+              "convergence": {"converged": rec["converged"], "post_check": rec["post_check"],
+                              "iterations": it if isinstance(it, int) else None}}
+    ad = admissibility(pseudo, b)
+    rec["admissibility"] = ad
+    rec["interpretable"] = bool(ad["interpretable"])
+
+
+def _step_unusable(s: dict[str, Any]) -> str:
+    """Why a step's statistics cannot be used ('' when they can): failed, not converged, other rows than the preflight
+    sample (withheld), or NOT INTERPRETABLE by group B's admissibility verdict."""
+    if s.get("error"):
+        return "failed (" + str(s["error"])[:200] + ")"
+    if not s.get("converged"):
+        return "did not converge"
+    if s.get("sample_mismatch"):
+        return "analysed other rows than the preflight sample (its results are withheld)"
+    if s.get("interpretable") is False:
+        return "is NOT INTERPRETABLE: " + " ".join((s.get("admissibility") or {}).get("reasons") or
+                                                   ["it failed the admissibility checks"])
+    return ""
+
+
+def _sequence_stop(steps: list[dict[str, Any]]) -> dict[str, Any]:
+    """The first step without a usable, interpretable solution: the sequence's conclusion stops there (review F-2)."""
+    for i, s in enumerate(steps):
+        why = _step_unusable(s)
+        if why:
+            return {"index": i, "step": s["name"], "reason": f"the {s['name']} step {why}"}
+    return {"index": None, "step": None, "reason": ""}
 
 
 def _equal_params(params: list[dict[str, Any]], labels: list[str]) -> list[str]:
@@ -627,6 +712,11 @@ def _compare(u: dict[str, Any], r: dict[str, Any], raw: Any, b: Any, pl: Plan) -
     checks = []
     if r.get("error") or u.get("error") or not (r.get("converged") and u.get("converged")):
         rec.update(available=False, reason="a step did not converge or failed; no test")
+        return rec
+    bad = [(x["name"], _step_unusable(x)) for x in (u, r) if _step_unusable(x)]
+    if bad:                                   # review F-2 / F-3: no difference test from an unusable step
+        rec.update(available=False, not_interpretable=True,
+                   reason="no test: " + "; ".join(f"the {n} step {w}" for n, w in bad))
         return rec
     checks.append(("same analysed rows", r["rows_sha256"] == u["rows_sha256"] and not r["sample_mismatch"]))
     ko = ("estimator", "se", "test", "missing", "parameterization", "information", "h1.information")
@@ -724,8 +814,12 @@ def latent_means(c: dict[str, Any], pl: Plan) -> dict[str, Any]:
                   "with item intercept differences")
     pref = [x for x in cand if x["name"] in ("scalar", "intercepts")]
     s = pref[0] if pref else cand[0]          # the least restricted step with equal intercepts
-    if s.get("error") or not s.get("converged") or not s.get("post_check"):
-        return no(f"the {s['name']} step did not converge to an admissible solution")
+    if s.get("error") or not s.get("converged") or not s.get("post_check") or s.get("interpretable") is False:
+        return no(f"the {s['name']} step did not converge to an admissible solution" +
+                  (f" ({_step_unusable(s)})" if _step_unusable(s) else ""))
+    stop = (c.get("sequence") or {}).get("index")
+    if stop is not None and stop <= c["steps"].index(s):
+        return no(f"the sequence stops before the {s['name']} step: {c['sequence']['reason']}")
     into = next((k for k in c.get("comparisons", []) if k["restricted"] == s["name"]), None)
     if into is not None and not into.get("available"):
         why = (f"the {s['name']} step is not a testable restriction of the {into['unrestricted']} step "
@@ -802,15 +896,23 @@ def tables(c: dict[str, Any]) -> list[Table]:
     out = []
     rows = []
     for s in c.get("steps", []):
-        f = s.get("fit") or {}
+        f = {} if s.get("sample_mismatch") else (s.get("fit") or {})      # review F-3: withheld means not shown
+        why = _step_unusable(s)
+        mark = ("withheld: the step " + why if s.get("sample_mismatch") else
+                "NOT INTERPRETABLE (statistics for diagnosis only): " + why[len("is NOT INTERPRETABLE: "):]
+                if s.get("interpretable") is False and not s.get("error") and s.get("converged") else "")
         rows.append([s["name"], ", ".join(s["group_equal"]) or "none", ", ".join(s["releases"]) or "none",
                      f.get("npar"), f.get("chisq"), f.get("df"), f.get("chisq.scaled"), f.get("cfi"),
                      f.get("rmsea"), f.get("srmr"), "yes" if s.get("converged") else "no",
-                     "; ".join(s.get("inseparable", [])) or s.get("error", "")])
+                     "; ".join(x for x in [mark, *s.get("inseparable", [])] if x) or s.get("error", "")])
+    seq = c.get("sequence") or {}
+    stop_note = (f" The sequence stops at the {seq['step']} step ({seq['reason']}): no comparison from that step on "
+                 f"is evaluated." if seq.get("step") else "")
     out.append(Table("Invariance sequence" if c.get("family") == "measurement" else "Structural equality: models",
                      ["step", "equal across groups", "released", "npar", "chisq", "df", "chisq (scaled)", "CFI",
                       "RMSEA", "SRMR", "converged", "note"], rows,
-                     notes=" ".join(c.get("identification", [])) + f" Reference group: {c.get('reference_group')}."))
+                     notes=" ".join(c.get("identification", [])) + f" Reference group: {c.get('reference_group')}."
+                           + stop_note))
     crow = []
     for k in c.get("comparisons", []):
         crow.append([f"{k['restricted']} vs {k['unrestricted']}", k["family"], k["method"],
@@ -821,8 +923,10 @@ def tables(c: dict[str, Any]) -> list[Table]:
                                  "never used. The app does not declare invariance: interpret the tests together "
                                  "with the per-group estimates."))
     if c.get("structural_tests"):
+        withheld = [w for w in c["structural_tests"] if w.get("withheld")]
         out.append(Table("Structural paths: Wald tests", ["path", "Wald chisq", "df", "p"],
-                         [[w["path"], w["stat"], w["df"], w["pvalue"]] for w in c["structural_tests"]]))
+                         [[w["path"], w["stat"], w["df"], w["pvalue"]] for w in c["structural_tests"]],
+                         notes=withheld[0]["error"] if withheld else ""))
     lm = c.get("latent_means") or {}
     if lm.get("available"):
         out.append(Table("Latent mean differences", ["factor", "group", "vs reference", "est", "se", "z", "p",
