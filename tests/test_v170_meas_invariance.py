@@ -393,11 +393,9 @@ def test_D02_mlr_scaled_difference_vs_oracle_predeclared_variant(mlr_seq):
         assert _rel(cmp[r]["chisq_diff"], o["T_scaled_diff"]) <= 1e-6, (r, cmp[r]["chisq_diff"], o)
 
 
-@pytest.mark.r
-def test_D02_recorded_script_replays_exactly(ml_seq, tmp_path):
+def _replay(res, tmp_path) -> dict:
     from statexplore.rbridge.locate import find_rscript, r_library, r_libs_env
 
-    _ds, res = ml_seq
     out = tmp_path / "out.json"
     script = tmp_path / "replay.R"
     script.write_text(res.script + "\nwriteLines(jsonlite::toJSON(lapply(sx_steps, function(s) s$fit), digits = "
@@ -407,9 +405,26 @@ def test_D02_recorded_script_replays_exactly(ml_seq, tmp_path):
     done = subprocess.run([str(find_rscript()), "--vanilla", str(script)], env=env, capture_output=True, text=True,
                           timeout=600)
     assert done.returncode == 0, done.stderr[-2000:]
-    fresh = json.loads(out.read_text(encoding="utf-8"))
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
+@pytest.mark.r
+def test_D02_recorded_script_replays_exactly(ml_seq, tmp_path):
+    _ds, res = ml_seq
+    fresh = _replay(res, tmp_path)
     for name, s in _steps(res).items():
         assert fresh[name]["chisq"] == s["fit"]["chisq"] and fresh[name]["logl"] == s["fit"]["logl"], name
+
+
+@pytest.mark.r
+def test_D03_ordered_sequence_replays_exactly_in_fresh_r(sess, tmp_path):
+    """The basis of "R-replay verified" for the ordinal invariance tests: the recorded script (data load + measEq
+    syntax generation + fits) rerun in a fresh Rscript --vanilla gives bit-identical step statistics."""
+    res = _ord_run(sess, INPUTS / "ordinal_shift.csv")
+    fresh = _replay(res, tmp_path)
+    for name, s in _steps(res).items():
+        for k in ("chisq", "chisq.scaled", "df", "npar"):
+            assert fresh[name][k] == s["fit"][k], (name, k)
 
 
 @pytest.mark.r

@@ -40,7 +40,9 @@ Numerical acceptance: algebra 1e-10; lavaan vs independent oracle estimates 1e-6
 statistics 1e-6 relative, WLSMV vs independent DWLS reference 1e-5; tolerances predeclared here, never widened later.
 
 ## Requested deviations
-None yet. Any deviation is recorded here before merging.
+Any deviation is recorded here before merging.
+- DEV-170-D01 (meas, 2026-12-24): MLR Yuan-Bentler (mplus) scaling factors from lavaan 0.7-4 with the predeclared options (information = observed, h1.information = structured) differ from every oracle variant (configural 1.003186 vs predeclared h1_structured_A1_observed 1.011819); the SB2001 differences inherit it (metric vs configural 2.7319 vs 2.7442). Recorded, not tuned: test_D02_mlr_scaled_difference_vs_oracle_predeclared_variant is xfail(strict). Cross-check that remains: lavTestLRT equals the SB2001 formula on lavaan's own per-model statistics (1e-8). Needs workstream cfa / oracle review of the oracle's structured-h1 A1 computation.
+- DEV-170-D02 (meas, 2026-12-24): lavaan's default nlminb convergence leaves 3 of 154 compared estimates of the partial-invariance and D04 models 1.06e-6 to 1.23e-6 from the oracle (tolerance 1e-6; chi-squares within 1e-6 relative). Tolerance not widened, optimizer not changed (estimation settings are a cross-group decision); xfail(strict) test_D02_D04_partial_and_structural_estimates_vs_oracle_1e6. Probe: rel.tol 1e-11 / 1e-12 make nlminb report non-convergence; optim.method GN reaches 5e-8, BFGS reltol 1e-14 7e-10.
 
 ## Predeclared reference variants (set 2026-12-23, before any app-vs-oracle comparison)
 The oracle (v170/oracle 51ffe007) freezes labelled variants where lavaan conventions could not be confirmed without
