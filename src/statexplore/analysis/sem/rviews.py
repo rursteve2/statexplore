@@ -196,6 +196,11 @@ def visualization_text(c: dict[str, Any], script: str, no_install: str) -> str:
             + script.rstrip("\n") + "\n\n" + draw)
 
 
+def _one_line(text: Any) -> str:
+    """A label for an R comment line: line breaks and other control characters become spaces."""
+    return re.sub(r"[\x00-\x1f\x7f\u0085\u2028\u2029]+", " ", str(text or "")).strip()
+
+
 def sensitivity_view(result: Any, project: Any = None):
     """Fitted compare copies: other SEM results in the project fitted on the same data identity whose slot is a copy
     of (or the slot of) this result's model slot are explicit alternative fits; their exact scripts, oldest first."""
@@ -215,6 +220,7 @@ def sensitivity_view(result: Any, project: Any = None):
              "own recorded result, exact script, oldest first). Nothing here selects a 'best' model.",
              NO_INSTALL.rstrip("\n")]
     for r in alts:
-        parts += ["", f"# ==== {r.title} (result {r.id}, model {r.values['sem'].get('model_hash', '')[:12]}) ====",
+        title = _one_line(r.title)                # review F-11: a name never becomes an R line
+        parts += ["", f"# ==== {title} (result {r.id}, model {r.values['sem'].get('model_hash', '')[:12]}) ====",
                   r.script]
     return View("\n".join(parts) + "\n")

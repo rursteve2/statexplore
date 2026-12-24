@@ -137,7 +137,10 @@ class SemSlot:
             raise SemRefused("sem.syntax.parse_error", f"SEM model slot of an unknown layout {d.get('schema')!r}"
                              if isinstance(d, dict) else "SEM model slot is not an object")
         f = d.get("fitted")
-        s = cls(SemModel.from_dict(d["model"]), str(d.get("name", "Model")), str(d["id"]),
+        import re
+
+        name = re.sub(r"[\x00-\x1f\x7f\u0085\u2028\u2029]+", " ", str(d.get("name", "Model"))).strip() or "Model"
+        s = cls(SemModel.from_dict(d["model"]), name, str(d["id"]),                # re-review: one-line names
                 FitBinding(f["result_id"], f["model_hash"], dict(f["data_identity"])) if f else None,
                 [SemModel.from_dict(m) for m in d.get("undo") or []])
         return s

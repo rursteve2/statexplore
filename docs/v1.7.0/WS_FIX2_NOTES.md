@@ -201,6 +201,27 @@ fx2 32; cfa_oracle 31+1x; cfa_routes 38+3x; meas_invariance 37+1x; meas_quality 
 16; integ_admissibility 13; integ_engine 21; integ_paths 2; sem_infra 86; oracle 29; integ (4 files) 26; gui 56;
 res (5 files, stress not re-run) 41; register 25; kit_fq170 24 — no failures.
 
+## Re-review 2 round (verdict GO for code at d49f52d2; P3 items fixed before the build)
+
+- F-15: for an `se_unreliable` fit the SEs, z, p and CIs are now withheld at any depth in every output block except
+  the bootstrap block (percentile intervals do not use the covariance matrix): parameters, `defined_effects`
+  (Defined effects table), `std_solution` and any other row carrying `se` (`cfa._withhold_se`); the xlsx and every
+  other surface read these values. Test `test_FX2_F15_se_unreliable_withholds_ses_in_every_block`.
+- F-16: when the analytic expected information has full rank but the numerically differentiated observed information
+  is not positive definite / nearly singular (e.g. variable SDs ~1e8 apart), the model is reported identified and the
+  verdict NOT INTERPRETABLE gives a numerical-conditioning reason ("Numerical problem ... Rescale the variables"),
+  never "not identified". Test `test_FX2_F16_numerical_conditioning_is_not_called_non_identification`
+  (a1 x 1e4, b3 / 1e4).
+- Line-break names: the Sensitivity view writes result titles through `rviews._one_line` (control characters and line
+  breaks become spaces) and `SemSlot.from_dict` reduces a tampered slot name to one line. Test
+  `test_FX2_line_break_names_never_become_r_lines`.
+- P4: PLAN.md "Predeclared reference variants" gains an appended clarification: MLR `se` / `test` are lavaan 0.7-4's
+  defaults (robust.huber.white / yuan.bentler.mplus), not passed by the single-model fit, recorded per result and
+  asserted by test_v170_cfa_oracle; the earlier text is unchanged.
+- Red on d49f52d2: each of the three new tests fails (`evidence/fx2/red_d49f52d2_{F15,F16,line_break}.log`); green
+  after: fx2 tests 35 passed (`evidence/fx2/green_rr2.log`). Suites re-run, no failures (`evidence/fx2/t_r3_*.log`): the 12
+  targeted files with unchanged counts, integ 26, gui 56, res 41, register 25.
+
 ## Open items / owner questions
 - OWN-FX2-01 (above): ratify the FIML row rule disclosure.
 - MLR + FIML mediation probe (`p2`): resolved as F-13 (re-review round).
