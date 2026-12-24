@@ -148,6 +148,27 @@ extracting the F151 runner): the FREEZE163-02 path class for the suite-of-record
 (`<drive>/s7`: 255). The known `tests/test_gui.py::test_analysis_builder_runs_regression` timeout did not occur in
 this suite of record (PASS). No application byte changed (src_digest `b7c5ce98…` in every attempt).
 
-## 8. Status
+## 8. Attempt 4 (build 94b87fd2, stopped before the suite of record)
+
+Build 94b87fd2 (portable `3bce8a8f…`): pilots 55 + 2 + 32 GUI; stopped during the skip probe on the integrator's
+request: the independent acceptance run on the BUILT portable found a P1 (matplotlib excluded in
+`packaging/statexplore.spec` while `viz/sem_diagram.py` imports it: the SEM diagram and kit S170 A03 / E01 fail in the
+frozen exe). The self-test `--full` does not touch the SEM diagram, and the S170 case had run only from source in the
+freeze so far; from the next build the S170 kit case runs on the built exe right after the build, before any long run.
+Fix on v170/fix2 (spec, frozen self-test check, regression test). Native-R check on this build's bundled R:
+`tools/integ170/sem_example_reference.R` reproduced `examples_expected_v170.json` exactly (max relative difference 0).
+
+Records (independent evidence review, E-1 / E-2):
+- Offline G4: the runner rules of F170 keep offline as a REQUIRED round (REQUIRED, never DEFERRED; PENDING_OWNER until
+  run); the owner deferred it (OWN-170-10). Both describe the same open item; offline is NOT passed.
+- Declared skips: "predeclared" means declared before THIS attempt's suite of record, not before any run. The v1.6.3
+  list (266 rows) was extended during the attempts by 6 rows, each justified: the source-layout test
+  `test_v170_sem_infra.py::test_INFRA_worker_loads_lavaan_and_semtools_from_library_v170` (X04 justification) and the
+  five strict history xfails (DEV-170-03 / DEV-170-D01: `test_v170_cfa_oracle.py::test_B02_mlr_scaled_test_vs_predeclared_variant`,
+  `test_v170_cfa_routes.py::test_B07_mlr_sb2001_vs_predeclared_oracle_variant` x 3,
+  `test_v170_meas_invariance.py::test_D02_mlr_scaled_difference_vs_oracle_predeclared_variant`; category SUPERSEDED,
+  pytest reports an expected failure as skipped): 272 rows.
+
+## 9. Status
 
 Results of the build and the qualification are added by the records commit(s) after the build (no application byte changes).

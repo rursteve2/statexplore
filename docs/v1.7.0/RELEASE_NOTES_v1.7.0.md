@@ -115,7 +115,7 @@ check), R170G-6-ENG (engine data read during a fit), R170G-9-PVAL (p < 1e-16 sho
 
 | Check | Status |
 |---|---|
-| Offline G4 (A1 rehearsal + A2 candidate round) | **OWNER_DEFERRED** (OWN-170-10, 2026-12-24; not run, never a pass) |
+| Offline G4 (A1 rehearsal + A2 candidate round) | **OWNER_DEFERRED** (OWN-170-10, 2026-12-24; not run, never a pass). The runner rules of F170 keep offline as a REQUIRED round (`f170_rules`: REQUIRED, never DEFERRED, PENDING_OWNER until run); that runner status and the owner's deferral are the same open item, not two different results |
 | Matched timing PERF170-REV-1 (v1.4.0 / v1.5.0 / v1.5.1 / v1.7.0; optional v1.6.3 block) | PENDING_OWNER (PERF170-C1 / -C2 to confirm) |
 | Real Excel §2.23 C1 – C6 (`EXCEL_CHECKLIST_v1.7.0.md`) | PENDING_OWNER |
 
