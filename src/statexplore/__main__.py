@@ -170,6 +170,18 @@ def _full_selftest(say, rscript, tmp: Path) -> bool:
     except Exception as e:  # noqa: BLE001
         say(f"  BAD CFA (lavaan): {e}")
         ok = False
+    try:   # v1.7.0 acceptance P1: the SEM path diagram (matplotlib Figure + svg / pdf / agg backends) in the build
+        from .viz import sem_diagram as SD
+
+        sizes = {fmt: len(SD.render(c, fmt)) for fmt in ("svg", "pdf", "png")}
+        heads = {fmt: SD.render(c, fmt)[:8] for fmt in ("svg", "pdf", "png")}
+        good = all(sizes.values()) and heads["pdf"].startswith(b"%PDF") and heads["png"].startswith(b"\x89PNG") \
+            and (b"<?xml" in heads["svg"] or heads["svg"].startswith(b"<svg"))
+        say(f"  {'ok ' if good else 'BAD'} SEM diagram (svg / pdf / png): {sizes}")
+        ok &= good
+    except Exception as e:  # noqa: BLE001
+        say(f"  BAD SEM diagram: {e!r}")
+        ok = False
     try:   # alpha.3 Research Design engine: SciPy noncentral distributions must be in the frozen build
         from .design.power import DesignSpec, solve_n
 
