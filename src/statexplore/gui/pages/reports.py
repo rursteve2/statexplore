@@ -73,6 +73,7 @@ class ReportsPage(QWidget):
         state.project_changed.connect(self._reload)
         state.project_changed.connect(self.log.clear)      # EXT-A7-03: the previous project's export listing
         state.result_added.connect(lambda _r: self._reload())
+        state.metadata_changed.connect(self._reload)      # v1.7.0: SEM current / previous marks follow data changes
         self._reload()
 
     @staticmethod
@@ -84,6 +85,10 @@ class ReportsPage(QWidget):
     def _checked(lst: QListWidget) -> list[str]:
         return [lst.item(i).data(Qt.UserRole) for i in range(lst.count()) if lst.item(i).checkState() == Qt.Checked]
 
+    def showEvent(self, event) -> None:  # noqa: N802 - v1.7.0: SEM marks follow model edits made on other pages
+        super().showEvent(event)
+        self._reload()
+
     def _reload(self) -> None:
         keep_r, keep_s = set(self._checked(self.results)), set(self._checked(self.searches))
         self.results.clear()
@@ -92,7 +97,7 @@ class ReportsPage(QWidget):
         if p is None:
             return
         for r in reversed(p.results):
-            it = QListWidgetItem(f"{r.created_at} — {r.title} [{r.status.value}]")
+            it = QListWidgetItem(f"{r.created_at} — {r.title} [{r.status.value}]" + _sem_mark(p, r))
             it.setData(Qt.UserRole, r.id)
             it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
             it.setCheckState(Qt.Checked if r.id in keep_r else Qt.Unchecked)
@@ -145,3 +150,17 @@ class ReportsPage(QWidget):
                                 + (f"\n\n{len(refused)} analysis(es) got no runnable reproduction: the data they analysed "
                                    "cannot be proven (see REPRODUCTION_UNAVAILABLE.txt in their folders)." if refused else ""))
         self.last_export = target
+
+
+def _sem_mark(project, r) -> str:
+    """v1.7.0 (review G-10): a fitted SEM result is marked current or previous (model / data changed after the fit);
+    other results are listed unchanged. Export of a previous one is refused by exporters.export_guard."""
+    c = (r.values or {}).get("sem") if isinstance(getattr(r, "values", None), dict) else None
+    if not isinstance(c, dict) or c.get("state") != "fitted":
+        return ""
+    from ...analysis.sem.state import SemStore, result_current
+
+    st = result_current(r, getattr(project, "sem", None) or SemStore(), project.dataset)
+    return " — current SEM fit" if st.current else " — PREVIOUS result (model or data changed; not exportable as current)"
+
+
