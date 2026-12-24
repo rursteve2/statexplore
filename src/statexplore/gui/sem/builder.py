@@ -312,6 +312,13 @@ class SemBuilder(QWidget):
         self.remove_path_btn = QPushButton("Remove")
         self.remove_path_btn.clicked.connect(self._remove_path)
         sg.addWidget(self.remove_path_btn, 2, 4, Qt.AlignTop)
+        # v170/integ: treatment of observed variables that appear only in regressions / covariances (not indicators)
+        self.path_treat = QTreeWidget()
+        self.path_treat.setHeaderLabels(["Observed variable in paths", "Treatment"])
+        self.path_treat.setAccessibleName("Treatment of path variables")
+        self.path_treat.setRootIsDecorated(False)
+        self.path_treat.setMaximumHeight(110)
+        sg.addWidget(self.path_treat, 3, 0, 1, 5)
         lay.addWidget(sbox)
         # options
         obox = QGroupBox("Estimation")
@@ -652,6 +659,21 @@ class SemBuilder(QWidget):
                     self.tree.setItemWidget(ch, 1, combo)
             top.setExpanded(True)
         self.tree.resizeColumnToContents(0)
+        self.path_treat.clear()
+        ind = {i for _f, its in self.draft.factors for i in its} | {f for f, _ in self.draft.factors}
+        for x in [n for n in self.draft.observed() if n not in ind]:
+            it = QTreeWidgetItem([self._label(x), ""])
+            it.setData(0, Qt.UserRole, x)
+            self.path_treat.addTopLevelItem(it)
+            combo = QComboBox()
+            for k, t in TREAT.items():
+                combo.addItem(t, k)
+            combo.setCurrentIndex(max(0, combo.findData(self.draft.treatment.get(x, "continuous"))))
+            combo.setAccessibleName(f"Treatment of {x}")
+            combo.currentIndexChanged.connect(lambda _i, n=x, c=combo: self.draft.treatment.__setitem__(
+                n, c.currentData()))
+            self.path_treat.setItemWidget(it, 1, combo)
+        self.path_treat.resizeColumnToContents(0)
         self.paths.clear()
         for y, x in self.draft.regressions:
             it = QListWidgetItem(f"{self._label(y)}  ~  {self._label(x)}   (regression)")

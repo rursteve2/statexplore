@@ -232,13 +232,18 @@ def test_RES_E01_defined_effects_and_unknown_blocks_render_generically(fits):
                            "modindices": [{"lhs": "a1", "op": "~~", "rhs": "b1", "mi": 4.2}],
                            "bootstrap": {"error": "boom"}, "reliability": {"omega": [0.8, 0.7], "factor": ["A", "B"]}})
     tabs = {t.name: t for t in RP.block_tables(fake)}
-    assert tabs["Block fit_full"].rows == [["chisq.scaled", 3.5], ["cfi.robust", 0.99]]
+    # v170/integ successor edit: fit_full now has group B's dedicated renderer (read from the contract's fit_report),
+    # so it is no longer generic; the generic rendering is checked on an unregistered block name instead
+    assert "Block fit_full" not in tabs and any(n.startswith("Fit statistics") for n in tabs)
+    gen = {t.name: t for t in RP.block_tables(dict(c, blocks={"zz_fit": {"chisq.scaled": 3.5, "cfi.robust": 0.99}}))}
+    assert gen["Block zz_fit"].rows == [["chisq.scaled", 3.5], ["cfi.robust", 0.99]]
     assert tabs["Block modindices"].columns == ["lhs", "op", "rhs", "mi"]
     assert tabs["Block bootstrap: failed"].rows == [["boom"]]                              # failure reported, not hidden
     assert tabs["Block reliability"].rows == [[0.8, "A"], [0.7, "B"]]
     RP.BLOCK_RENDERERS["fit_full"] = lambda payload, contract: []
     try:
-        assert "Block fit_full" not in {t.name for t in RP.block_tables(fake)}
+        names = {t.name for t in RP.block_tables(fake)}
+        assert "Block fit_full" not in names and not any(n.startswith("Fit statistics") for n in names)
     finally:
         del RP.BLOCK_RENDERERS["fit_full"]
 

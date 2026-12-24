@@ -145,6 +145,14 @@ class FactorPage(QWidget):
             tl.addWidget(btn)
             if key == "fa_efa":
                 tl.addWidget(self.save_scores)
+                # v1.7.0 (integ, tracker A01): explicit EFA -> CFA copy into the CFA / SEM workspace
+                self.cfa_copy = QPushButton("Copy to CFA / SEM…")
+                self.cfa_copy.setToolTip("Build a confirmatory model from this EFA: you assign (or exclude) every item "
+                                         "explicitly; the suggestion is only shown. A new model version opens in the "
+                                         "CFA / SEM workspace (not fitted).")
+                self.cfa_copy.setEnabled(False)
+                self.cfa_copy.clicked.connect(self._copy_to_cfa)
+                tl.addWidget(self.cfa_copy)
             tl.addStretch()
             self.tabs.addTab(tab, title)
         self.tabs.addTab(self._compare_tab(), "5 Compare & select")
@@ -266,6 +274,8 @@ class FactorPage(QWidget):
         self.heat_label.setText("")
         self.note.reset()
         self.selection = None
+        if hasattr(self, "cfa_copy"):
+            self.cfa_copy.setEnabled(False)
 
     def _reload(self) -> None:
         ds = self.state.dataset
@@ -362,6 +372,22 @@ class FactorPage(QWidget):
         self._show_heat()
         from ...core.factor_scores import scores_block
         self.save_scores.setEnabled(result.kind == "fa_efa" and isinstance(scores_block(result), dict))
+        self.cfa_copy.setEnabled(result.kind == "fa_efa")
+
+    def _copy_to_cfa(self) -> bool:
+        """v1.7.0 A01: the assignment dialog, then the copy (analysis.sem.cfa_copy) is handed to the CFA / SEM page
+        (open_preconfigured), which adds it through SemController as a new model version."""
+        from ..sem.efa_copy import EfaCopyDialog
+
+        r, ctx = self.current, self._ctx
+        if r is None or r.kind != "fa_efa" or not live(self.state, ctx):
+            return False
+        dlg = EfaCopyDialog(r, self.state.dataset, self)
+        if dlg.exec() != EfaCopyDialog.Accepted or dlg.model is None or not live(self.state, ctx):
+            return False
+        self.state.open_preconfigured.emit("CFA / SEM", {"page": "CFA / SEM", "key": "", "sem_model": dlg.model,
+                                                         "name": "CFA from EFA"})
+        return True
 
     def _save_scores(self) -> None:
         """One confirmed derived variable per factor (core.factor_scores; op factor_score, D01 lineage)."""

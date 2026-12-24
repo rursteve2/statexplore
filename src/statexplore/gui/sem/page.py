@@ -123,13 +123,28 @@ class SemPage(QWidget):
         crow.addWidget(self.cmp_b, 1)
         cl.addLayout(crow)
         cl.addWidget(self.compare_view, 1)
+        # v170/integ: group B / C / D surfaces
+        from .tools import BootstrapBox, InvariancePanel, MediationBox, NestedBox
+
+        self.nested = NestedBox(self.ctl, self._compare_pair)
+        cl.addWidget(self.nested)
+        self.mediation = MediationBox(self.ctl)
+        self.bootstrap = BootstrapBox(self.ctl)
+        pw = QWidget()
+        pl = QVBoxLayout(pw)
+        pl.addWidget(self.mediation)
+        pl.addWidget(self.bootstrap)
+        pl.addStretch()
+        self.invariance = InvariancePanel(self.ctl)
         self.left = QTabWidget()
         self.left.addTab(section_scroll(self.builder, 360), "Guided builder")
         self.left.addTab(self.syntax, "Syntax")
+        self.left.addTab(section_scroll(pw, 300), "Mediation & bootstrap")
         self.right = QTabWidget()
         self.right.addTab(self.preflight, "Data preflight")
         self.right.addTab(self.results, "Results")
         self.right.addTab(cmp, "Compare")
+        self.right.addTab(section_scroll(self.invariance, 300), "Invariance")
         self.split = QSplitter(Qt.Horizontal)
         self.split.addWidget(self.left)
         self.split.addWidget(self.diagram)
@@ -167,7 +182,9 @@ class SemPage(QWidget):
         if source != "diagram":                # a diagram edit keeps the user's zoom
             self.diagram.fit_view()
         self.preflight.refresh()
-        if source in ("project", "select", "new"):
+        for w in (self.mediation, self.bootstrap, self.invariance):
+            w.reload()
+        if source in ("project", "select", "new", "modification"):
             self._show(self.ctl.result_of())
         self._slots_changed()
         self._update_buttons()
@@ -264,6 +281,19 @@ class SemPage(QWidget):
 
         self.current, self._ctx = result, capture(self.state)
         self.results.show_result(result)
+
+    def _compare_pair(self) -> tuple[Any, Any]:
+        st = self.ctl.store
+        get = lambda sid: next((s for s in st.slots if s.id == sid), None) if st is not None else None  # noqa: E731
+        return get(self.cmp_a.currentData()), get(self.cmp_b.currentData())
+
+    def receive(self, target: dict) -> bool:
+        """open_preconfigured hand-off (v170/integ): a model built elsewhere (the EFA -> CFA copy of the Factor
+        Analysis page) becomes a NEW model version through the controller's validated path."""
+        model = (target or {}).get("sem_model")
+        if model is None:
+            return False
+        return self.ctl.new_version(model, (target or {}).get("name") or "CFA from EFA", "efa") is not None
 
     def refresh_compare(self) -> None:
         st = self.ctl.store

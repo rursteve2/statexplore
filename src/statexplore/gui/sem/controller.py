@@ -35,6 +35,8 @@ class SemController(QObject):
     fit_started = Signal()
     fit_finished = Signal(object, bool, object)  # (AnalysisResult, recorded as the slot's current fit, its SemSlot)
     fit_failed = Signal(str)
+    analysis_finished = Signal(str, object)   # v170/integ: ("invariance" | "nested", AnalysisResult)
+    analysis_failed = Signal(str, str)
 
     def __init__(self, state: Any):
         super().__init__()
@@ -291,7 +293,17 @@ class SemController(QObject):
             self.fitting = False
             self.fit_failed.emit(STALE_NOTE)
 
-        self.state.run_r(lambda s: E.fit(s, snap, model, title=f"{slot.name}: CFA / SEM ({model.options.estimator})"),
+        title = f"{slot.name}: CFA / SEM ({model.options.estimator})"
+        if model.options.bootstrap:            # v170/integ: the cancellable bootstrap route (group C)
+            import threading
+
+            from ...analysis.sem import bootstrap as BS
+
+            self._cancel_event = ev = threading.Event()
+            run = lambda s: BS.fit(s, snap, model, cancel=ev, title=title)      # noqa: E731
+        else:
+            run = lambda s: E.fit(s, snap, model, title=title)                  # noqa: E731
+        self.state.run_r(run,
                          bound(self.state, ctx, lambda out: self._fit_done(out, slot, model, ident), stale),
                          bound(self.state, ctx, self._fit_error, stale))
         return True
@@ -325,4 +337,100 @@ class SemController(QObject):
         self.fit_failed.emit(msg)                # last: the page shows why the fit did not complete
 
     def cancel(self) -> None:
+        ev = getattr(self, "_cancel_event", None)
+        if ev is not None:
+            ev.set()
         self.state.cancel_r()
+
+    # ---- v170/integ: group B / C / D actions -------------------------------------------------------------------------
+    def new_version(self, model: SemModel, name: str, source: str) -> S.SemSlot | None:
+        """Validate `model` and add it as a NEW model version (slot), selected; the current version is unchanged."""
+        if self.store is None:
+            self._refuse(SemRefused("sem.model.empty", "open a dataset or project first"), source)
+            return None
+        try:
+            model = self.validate(model)
+        except SemRefused as e:
+            self._refuse(e, source)
+            return None
+        slot = self.store.add(S.SemSlot(model, self._unique(name)))
+        self.slot = slot
+        self._remember_selection()
+        self.slots_changed.emit()
+        self.last_refusal = None
+        self._changed(source)
+        return slot
+
+    def _unique(self, base: str) -> str:
+        names = {s.name for s in self.slots()}
+        if base not in names:
+            return base
+        k = 2
+        while f"{base} ({k})" in names:
+            k += 1
+        return f"{base} ({k})"
+
+    def apply_modification(self, result: Any, row: dict[str, Any], *, confirmed: bool) -> S.SemSlot | None:
+        """Group B's confirmed modification (modindex.apply_modification: only confirmed, only from the selected
+        version's CURRENT fit, only a row of its list) as a NEW model version; the fitted version is kept, so the
+        two can be compared (nested test) after the new one is fitted."""
+        from ...analysis.sem import modindex as MI
+
+        slot = self.slot
+        if slot is None:
+            return None
+        probe = S.SemSlot(slot.model, slot.name, fitted=slot.fitted)       # the checks run on a copy of the binding
+        try:
+            nm = MI.apply_modification(probe, result, self.dataset, row, confirmed=confirmed)
+        except SemRefused as e:
+            self._refuse(e, "modification")
+            return None
+        return self.new_version(nm, f"{slot.name} + {nm.meta['modifications'][-1]['parameter']}", "modification")
+
+    def apply_options(self, source: str, **kw: Any) -> bool:
+        """Change model options (e.g. bootstrap / seed) through the validated path."""
+        if self.model is None:
+            return False
+        return self.apply(replace(self.model, options=replace(self.model.options, **kw)), source)
+
+    def _background(self, kind: str, fn: Any) -> bool:
+        ctx = capture(self.state)
+
+        def done(out: Any) -> None:
+            res, arts = out if isinstance(out, tuple) else (out, {})
+            self.state.add_result(res, arts)
+            self.analysis_finished.emit(kind, res)
+
+        self.state.run_r(fn, bound(self.state, ctx, done, lambda: self.analysis_failed.emit(kind, STALE_NOTE)),
+                         bound(self.state, ctx, lambda m: self.analysis_failed.emit(kind, m),
+                               lambda: self.analysis_failed.emit(kind, STALE_NOTE)))
+        return True
+
+    def run_invariance(self, spec: Any) -> bool:
+        """Group D's invariance / structural-equality sequence of the selected version (one R run, a dataset snapshot
+        taken now)."""
+        from ...analysis.sem import invariance as I
+
+        if self.slot is None or self.dataset is None:
+            return False
+        snap, model = E.snapshot(self.dataset), self.slot.model
+        return self._background("invariance", lambda s: I.run(s, snap, model, spec))
+
+    def run_nested(self, restricted: S.SemSlot, unrestricted: S.SemSlot) -> bool:
+        """Group B's nested comparison of two versions' CURRENT fits (refused unless both are current)."""
+        from ...analysis.sem import nested as N
+
+        if self.dataset is None:
+            return False
+        res = []
+        for sl in (restricted, unrestricted):
+            r = self.result_of(sl)
+            if r is None or not sl.status(self.dataset).current or sl.fitted is None or r.id != sl.fitted.result_id:
+                self._refuse(SemRefused("sem.nested.incompatible", f"{sl.name!r} has no current fit: fit both "
+                                        "versions on the current data first"), "nested")
+                return False
+            res.append(r)
+        snap = E.snapshot(self.dataset)
+        return self._background("nested", lambda s: N.compare(s, snap, res[0], res[1],
+                                                              title=f"Nested test: {restricted.name} in "
+                                                                    f"{unrestricted.name}"))

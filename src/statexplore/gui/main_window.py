@@ -453,6 +453,9 @@ class MainWindow(QMainWindow):
         if page not in self.pages:
             return
         self.sidebar.setCurrentRow(SECTIONS.index(page))
+        if page == "CFA / SEM" and (target or {}).get("sem_model") is not None:     # v1.7.0: EFA -> CFA copy
+            self.pages[page].receive(target)
+            return
         key = (target or {}).get("key") or ""
         if not key:
             return

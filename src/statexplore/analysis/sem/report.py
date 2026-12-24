@@ -19,15 +19,21 @@ from ...core import numfmt
 from ...core.schema import Table
 from .refusals import SemRefused
 
-# Block names the parallel groups are expected to add (SEM_API §7 examples). Until a renderer is registered for one,
-# it is shown generically; none of them is required for the table / narrative / diagram of this module.
+# Block names of the groups (v170/integ reconciliation: the names group E expected vs the blocks B / C / D register).
+# Expected "nested" / "invariance" are separate result kinds (sem_nested, sem_invariance), "multigroup" is a table
+# builder on every multigroup contract, "effects" is "defined_effects", "reliability" / "htmt" are one block
+# "measurement_quality"; "implied" and "path_summary" were not expected.
 EXPECTED_BLOCKS = {
     "fit_full": "B (robust / scaled fit variants)", "modindices": "B (exploratory modification indices)",
     "residuals": "B (residual correlations)", "rsquare": "B (R-squared)", "std_solution": "B (standardized SEs)",
-    "admissibility": "B", "nested": "B (nested model tests)",
-    "bootstrap": "C (seeded bootstrap, attempted / failed / retained)", "effects": "C (indirect / total effects)",
-    "reliability": "D (omega / AVE)", "htmt": "D", "invariance": "D (invariance sequence)", "multigroup": "D",
+    "admissibility": "B", "implied": "B (model-implied moments)",
+    "bootstrap": "C (seeded bootstrap, attempted / failed / retained)", "defined_effects": "C (defined effects)",
+    "path_summary": "C (route definition and caveats)", "measurement_quality": "D (omega / AVE / HTMT)",
 }
+RENAMED_BLOCKS = {"effects": "defined_effects", "reliability": "measurement_quality", "htmt": "measurement_quality",
+                  "nested": "result kind sem_nested (analysis.sem.nested)",
+                  "invariance": "result kind sem_invariance (analysis.sem.invariance)",
+                  "multigroup": "table builder analysis.sem.multigroup.tables (no block)"}
 KNOWN_BLOCKS = ("parameters", "fit_basic")
 BLOCK_RENDERERS: dict[str, Callable[[Any, dict[str, Any]], list[Table]]] = {}
 
@@ -335,8 +341,26 @@ def block_tables(c: dict[str, Any]) -> list[Table]:
         if name in KNOWN_BLOCKS and not (isinstance(payload, dict) and set(payload) == {"error"}):
             continue
         r = BLOCK_RENDERERS.get(name)
-        out += r(payload, c) if r else _generic(name, payload)
+        if r is not None:
+            out += r(payload, c)
+            continue
+        g = group_renderers().get(name)          # v170/integ: the group's own tables; generic when they show nothing
+        try:
+            tb = g(payload, c) if g and not (isinstance(payload, dict) and set(payload) == {"error"}) else None
+        except Exception:  # noqa: BLE001 - an unexpected payload shape is shown generically, never hidden
+            tb = None
+        out += tb if tb else _generic(name, payload)
     return out
+
+
+def group_renderers() -> dict[str, Callable[[Any, dict[str, Any]], list[Table]]]:
+    """The dedicated tables of groups B / C / D for their blocks (their own table builders, read from the contract)."""
+    from . import bootstrap as BS, cfa as CF, mediation as MED, modindex as MI, paths as PA, quality as Q
+
+    return {"admissibility": lambda _p, c: CF._adm_table(c), "fit_full": lambda _p, c: CF._fit_report_table(c),
+            "rsquare": lambda _p, c: CF._r2_table(c), "modindices": lambda _p, c: MI._mi_table(c),
+            "defined_effects": lambda _p, c: MED._effects_table(c), "bootstrap": lambda _p, c: BS._boot_table(c),
+            "path_summary": lambda _p, c: PA._summary_table(c), "measurement_quality": lambda _p, c: Q.tables(c)}
 
 
 # ---- currentness ------------------------------------------------------------------------------------------------------

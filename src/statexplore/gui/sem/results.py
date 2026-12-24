@@ -120,8 +120,15 @@ BLOCK_RENDERERS["parameters"] = parameters_tables
 def render_blocks(contract: dict[str, Any]) -> list[tuple[str, list[Table] | str]]:
     """(block name, tables or html) for every block of the contract, through BLOCK_RENDERERS or block_tables."""
     out = []
-    for name, payload in (contract.get("blocks") or {}).items():
+    blocks = contract.get("blocks") or {}
+    order = [n for n in ("admissibility",) if n in blocks] + [n for n in blocks if n != "admissibility"]
+    for name, payload in ((n, blocks[n]) for n in order):     # v170/integ: group B's admissibility table first
         fn = BLOCK_RENDERERS.get(name)
+        if fn is None and not (isinstance(payload, dict) and set(payload) == {"error"}):
+            from ...analysis.sem.report import group_renderers     # v170/integ: the groups' own tables
+
+            g = group_renderers().get(name)
+            fn = (lambda p, c, g=g, n=name: g(p, c) or block_tables(n.replace("_", " "), p)) if g else None
         try:
             out.append((name, fn(payload, contract) if fn else block_tables(name.replace("_", " "), payload)))
         except Exception as e:  # noqa: BLE001 - a broken renderer is shown, never hidden
@@ -221,6 +228,12 @@ class ResultsPanel(QWidget):
         self.export_btn.clicked.connect(self._export_dialog)
         self.export_btn.setEnabled(False)
         row.addWidget(self.export_btn)
+        self.pub_btn = QPushButton("Export publication…")
+        self.pub_btn.setToolTip("Diagrams (SVG / PDF / PNG), results table, narrative, three explanations and the R "
+                                "views of the shown CURRENT result (a previous result is refused)")
+        self.pub_btn.clicked.connect(self._publication_dialog)
+        self.pub_btn.setEnabled(False)
+        row.addWidget(self.pub_btn)
         row.addStretch()
         lay.addLayout(row)
         self.note = QLabel("")
@@ -238,9 +251,16 @@ class ResultsPanel(QWidget):
         body = QWidget()
         bl = QVBoxLayout(body)
         self.tables = []
+        self.report = None
+        self.modification = None
         if result is not None:
             c = (result.values or {}).get("sem") or {}
             bl.addWidget(self._label(header_html(c)))
+            from .report_panel import ReportTabs            # v170/integ: diagram, 3 levels, narrative, 5 R views
+
+            self.report = ReportTabs(self.ctl)
+            self.report.show_result(result)
+            bl.addWidget(self.report)
             for section in RESULT_SECTIONS:
                 try:
                     out = section(c, status)
@@ -260,6 +280,27 @@ class ResultsPanel(QWidget):
                     bl.addWidget(table_widget(t))
                     if t.notes:
                         bl.addWidget(self._label(f"<i>{html.escape(t.notes)}</i>"))
+            if (c.get("options") or {}).get("group") and c.get("state") == "fitted":
+                from ...analysis.sem import multigroup as MG
+
+                bl.addWidget(self._label("<h3>Multigroup parameter listing</h3><p><i>A listing of where parameters "
+                                         "are equal or free and where latent means are estimated - not a comparison "
+                                         "of latent means (use the Invariance tab).</i></p>"))
+                for t in MG.tables(c):
+                    if any(t.name == x.name for x in self.tables):
+                        continue
+                    self.tables.append(t)
+                    bl.addWidget(self._label(f"<b>{html.escape(t.name)}</b>"))
+                    bl.addWidget(table_widget(t))
+                    if t.notes:
+                        bl.addWidget(self._label(f"<i>{html.escape(t.notes)}</i>"))
+            if isinstance((c.get("blocks") or {}).get("modindices"), dict) and \
+                    "error" not in c["blocks"]["modindices"]:
+                from .tools import ModificationBox
+
+                self.modification = ModificationBox(self.ctl, result, bool(status is not None and
+                                                                           status.state == "current"))
+                bl.addWidget(self.modification)
             for m in result.messages[:6]:
                 bl.addWidget(self._label(f"<i>{html.escape(m)}</i>"))
         bl.addStretch()
@@ -273,6 +314,7 @@ class ResultsPanel(QWidget):
             self.banner.setStyleSheet("")
             self._body(None)
             self.export_btn.setEnabled(False)
+            self.pub_btn.setEnabled(False)
             return
         status = self.ctl.result_status(result)
         text, colour = status_text(status)
@@ -281,6 +323,7 @@ class ResultsPanel(QWidget):
                                   f"border: 1px solid {colour}; }}")
         self._body(result, status)
         self.export_btn.setEnabled(True)
+        self.pub_btn.setEnabled(status.state == "current")
 
     def refresh_status(self) -> None:
         self.show_result(self.result)
@@ -311,3 +354,23 @@ class ResultsPanel(QWidget):
             self.note.setText(str(e))
             return
         self.note.setText(f"Exported {len(paths)} file(s).")
+
+    # ---- v170/integ: publication export (export.sem_export) ------------------------------------------------------
+    def export_publication_to(self, folder: Any) -> list[Any]:
+        """The publication bundle of the shown result; a previous result raises ExportError before writing."""
+        from ...export.sem_export import export_publication
+
+        return export_publication(self.ctl.project, self.result.id, folder)
+
+    def _publication_dialog(self) -> None:
+        if self.result is None:
+            return
+        folder = QFileDialog.getExistingDirectory(self, "Export publication bundle to folder")
+        if not folder:
+            return
+        try:
+            paths = self.export_publication_to(folder)
+        except Exception as e:  # noqa: BLE001 - shown
+            self.note.setText(str(e))
+            return
+        self.note.setText(f"Publication bundle written ({len(paths)} file(s)).")
