@@ -96,6 +96,9 @@ def admissibility_r(ctx: Any) -> list[str]:
         "  info_dim = if (is.null(sx_info)) NA_integer_ else nrow(sx_info),",
         "  info_eigen = I(if (is.null(sx_ev)) numeric(0) else sx_ev), vcov_ok = sx_vc_ok,",
         "  info_expected_eq = sx_eqev(sx_iexp), info_observed_eq = sx_eqev(sx_info),",
+        # v170/fix2 (re-review F-13): the estimates' (robust) covariance matrix itself, same scale-free spectrum
+        "  vcov_eq = if (is.null(sx_vc) || length(sx_vc) == 0L) NULL else sx_eqev(sx_vc),",
+        "  vcov_finite = !is.null(sx_vc) && length(sx_vc) > 0L && all(is.finite(sx_vc)),",
         "  theta = lapply(sx_th, sx_mat), cov_lv = if (is.null(sx_cl)) list() else lapply(sx_cl, sx_mat),",
         "  cor_lv = if (is.null(sx_rl)) list() else lapply(sx_rl, sx_mat))",
     ])
@@ -110,6 +113,7 @@ def admissibility_parse(raw: Any, ctx: Any) -> dict[str, Any]:
             "info_eigen": _list(raw.get("info_eigen")), "vcov_ok": bool(raw.get("vcov_ok")),
             "info_expected_eq": _eqev(raw.get("info_expected_eq")),
             "info_observed_eq": _eqev(raw.get("info_observed_eq")),
+            "vcov_eq": _eqev(raw.get("vcov_eq")), "vcov_finite": raw.get("vcov_finite"),
             "theta": [mat(x, back) for x in _list(raw.get("theta"))],
             "cov_lv": [mat(x, back) for x in _list(raw.get("cov_lv"))],
             "cor_lv": [mat(x, back) for x in _list(raw.get("cor_lv"))]}

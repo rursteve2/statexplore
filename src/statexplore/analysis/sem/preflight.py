@@ -232,15 +232,23 @@ def run(b: Binding, ds: Any) -> Preflight:
                                         f"{len(x)} complete rows for {len(cont)} variables"
                                         + (f" in group {lab}" if lab else ""), {"group": lab}))
                 continue
-            ev = np.linalg.eigvalsh(np.cov(x, rowvar=False))
-            ok = bool(ev.min() > 1e-10 * max(ev.max(), 1e-300))
+            cv = np.cov(x, rowvar=False)
+            ev = np.linalg.eigvalsh(cv)
+            # v170/fix2 (re-review F-14): judged on the CORRELATION matrix (free of the variables' units); a zero
+            # variance is not positive definite (and is reported as such by the zero-variance check too)
+            sd = np.sqrt(np.clip(np.diag(cv), 0.0, None))
+            if (sd > 0).all():
+                evr = np.linalg.eigvalsh(cv / np.outer(sd, sd))
+                ok = bool(evr.min() > 1e-10 * max(evr.max(), 1e-300))
+            else:
+                evr, ok = np.array([0.0]), False
             cov_rep.append({"group": lab, "rows": int(len(x)), "min_eigenvalue": float(ev.min()),
-                            "max_eigenvalue": float(ev.max()), "status": "positive definite" if ok else
-                            "not positive definite"})
+                            "max_eigenvalue": float(ev.max()), "min_correlation_eigenvalue": float(evr.min()),
+                            "status": "positive definite" if ok else "not positive definite"})
             if not ok:
                 issues.append(Issue("sem.data.not_positive_definite", "block" if o.missing == "listwise" else "warn",
-                                    f"smallest eigenvalue {ev.min():.3g}" + (f" in group {lab}" if lab else ""),
-                                    {"group": lab}))
+                                    f"smallest eigenvalue of the correlation matrix {evr.min():.3g}"
+                                    + (f" in group {lab}" if lab else ""), {"group": lab}))
     # reverse-scored mapping (derived variables) and declared coding directions
     rev = []
     for n in obs:

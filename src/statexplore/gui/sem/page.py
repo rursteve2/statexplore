@@ -42,7 +42,9 @@ def compare_html(ctl: SemController, a: Any, b: Any) -> str:
         c = ((res.values or {}).get("sem") or {}) if res is not None else {}
         fit = c.get("fit") or (c.get("blocks") or {}).get("fit_basic") or {}
         keys = [k for k in ("chisq", "df", "pvalue", "cfi", "tli", "rmsea", "srmr", "aic", "bic") if k in fit]
-        stats = ", ".join(f"{k} {fit[k]:.4g}" if isinstance(fit[k], (int, float)) else f"{k} {fit[k]}" for k in keys)
+        stats = ", ".join("pvalue < .001" if k == "pvalue" and isinstance(fit[k], (int, float)) and fit[k] < 0.001
+                          else f"{k} {fit[k]:.4g}" if isinstance(fit[k], (int, float)) else f"{k} {fit[k]}"
+                          for k in keys)                       # review F-12: never "pvalue 0"
         why = RP.not_interpretable(c) if c else ()
         if why:                    # v170/fix2 (review F-7): the verdict travels with the statistics
             stats = (f"{RP.NOT_INTERPRETABLE} (see Admissibility; diagnosis only, do not compare): "
