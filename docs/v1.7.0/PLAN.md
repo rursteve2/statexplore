@@ -40,7 +40,14 @@ Numerical acceptance: algebra 1e-10; lavaan vs independent oracle estimates 1e-6
 statistics 1e-6 relative, WLSMV vs independent DWLS reference 1e-5; tolerances predeclared here, never widened later.
 
 ## Requested deviations
-None yet. Any deviation is recorded here before merging.
+- DEV-170-01 (group C, 2026-12-24): lavaan's default optimizer (nlminb) stops early on the C06 serial model (estimates up
+  to 3.2e-6 from the oracle; tightening nlminb gives non-convergence). All ML/MLR fits are pinned to
+  `optim.method="BFGS"`, `control=list(reltol=1e-14)` (worst C06 gap 4.9e-9). Tolerance unchanged. Disclosure: the
+  choice was made on lavaan's own gradient norm, but the probe that showed it also printed the oracle differences, so it
+  was not blind. Accepted by the integrator as an optimizer convergence setting (not a reference-variant choice);
+  convergence of every route under the pin is checked by groups B/C/D. Probe log kept in the private evidence.
+- DEV-170-02 (group C): bootstrap intervals are percentile only (lavaan's bias-corrected type lacks the acceleration
+  constant, so no BCa); owner question.
 
 ## Predeclared reference variants (set 2026-12-23, before any app-vs-oracle comparison)
 The oracle (v170/oracle 51ffe007) freezes labelled variants where lavaan conventions could not be confirmed without
