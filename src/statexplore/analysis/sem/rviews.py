@@ -130,6 +130,12 @@ def views(result: Any, dataset: Any = None, project: Any = None) -> dict[str, An
     out = _views(result, dataset, project)
     head = stale_header(result, project) if (getattr(result, "values", None) or {}).get("sem", {}).get(
         "state") == "fitted" else ""
+    if (getattr(result, "values", None) or {}).get("sem", {}).get("state") == "fitted":
+        from . import report as RP
+
+        ni = RP.not_interpretable(result.values["sem"])      # v170/integ (review B P1-1)
+        if ni:
+            head = f"# {RP.NOT_INTERPRETABLE}: {' '.join(ni)}\n# Values for diagnosis only.\n#\n" + head
     if head:
         out = {k: (View(head + v.text) if v.available else v) for k, v in out.items()}
     return out

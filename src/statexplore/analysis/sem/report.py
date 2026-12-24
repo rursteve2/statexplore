@@ -75,6 +75,47 @@ def contract_of(result: Any) -> dict[str, Any]:
     return c
 
 
+# ---- v170/integ: admissibility verdict (group B) on every presentation surface (review B P1-1) -----------------------
+
+NOT_INTERPRETABLE = "NOT INTERPRETABLE"
+
+
+def not_interpretable(c: dict[str, Any]) -> tuple[str, ...]:
+    """Reasons why a fitted solution must not be interpreted; () when it may be. Group B's verdict
+    (`admissibility.interpretable` + its reasons / explanations) decides; a contract without that verdict (older
+    results) falls back to convergence, lavaan's post-check and a negative df (fail closed on what is known)."""
+    if c.get("state") != "fitted":
+        return ()
+    ad = c.get("admissibility")
+    if isinstance(ad, dict) and ad.get("interpretable") is not None:
+        if ad.get("interpretable") is True:
+            return ()
+        why = [str(x) for x in (ad.get("reasons") or ad.get("explanations") or []) if x]
+        if not why:
+            why = [f"{k['check']}: {k.get('detail', '')}" for k in ad.get("checks") or [] if k.get("ok") is False]
+        return tuple(why or ["the solution failed group B's admissibility checks"])
+    conv = c.get("convergence") or {}
+    why = []
+    if conv and not conv.get("converged"):
+        why.append("the estimation did not converge")
+    elif conv and not conv.get("post_check"):
+        why.append("lavaan's post-estimation check failed (e.g. a negative variance or a non-positive-definite latent "
+                   "covariance matrix)")
+    df = (c.get("fit") or {}).get("df")
+    if _ok(df) and float(df) < 0:
+        why.append(f"df = {f(df, 0)} is negative: the model is not identified")
+    return tuple(why)
+
+
+def interpretability_banner(c: dict[str, Any], prefix: str = "") -> list[str]:
+    """Banner lines (Markdown) for a NOT INTERPRETABLE solution; [] otherwise."""
+    why = not_interpretable(c)
+    if not why:
+        return []
+    return [f"{prefix}**{NOT_INTERPRETABLE}:** " + " ".join(why) + " The estimates, fit statistics and diagrams are "
+            "shown for diagnosis only: do not interpret or report them.", ""]
+
+
 def kinds(c: dict[str, Any]) -> dict[str, str]:
     return dict(((c.get("binding") or {}).get("names") or {}).get("kind") or {})
 
@@ -162,8 +203,10 @@ def compact_rows(c: dict[str, Any]) -> list[dict[str, Any]]:
 def compact_table(c: dict[str, Any]) -> Table:
     conf = (c.get("options") or {}).get("conf", 0.95)
     rows = [[r[k] for k in COMPACT_COLUMNS] for r in compact_rows(c)]
-    return Table("SEM results (compact)", list(COMPACT_COLUMNS), rows,
-                 notes=f"estimate: unstandardized; se, {numfmt.fmt_level(conf)} CI (Wald) and p for free parameters "
+    ni = not_interpretable(c)
+    return Table("SEM results (compact)" + (f" - {NOT_INTERPRETABLE}" if ni else ""), list(COMPACT_COLUMNS), rows,
+                 notes=(f"{NOT_INTERPRETABLE}: {' '.join(ni)} Values for diagnosis only. " if ni else "") +
+                       f"estimate: unstandardized; se, {numfmt.fmt_level(conf)} CI (Wald) and p for free parameters "
                        "only (fixed = set by the model); std_all: completely standardized.")
 
 
@@ -214,6 +257,11 @@ def fit_sentence(c: dict[str, Any]) -> str:
     m = _measures(c)
     df = m.get("df")
     scaled = _ok(m.get("chisq.scaled"))
+    if _ok(df) and float(df) < 0:            # v170/integ (review B P1-1): no index of an unidentified model
+        return (f"The model is not identified (df = {f(df, 0)}): no fit statistic is computed or interpreted.")
+    if not_interpretable(c):
+        return (f"Fit statistics are not reported for interpretation: the solution is {NOT_INTERPRETABLE} (see the "
+                "admissibility check).")
     if _ok(df) and float(df) == 0:
         return ("The model is just-identified (df = 0): its fit cannot be tested, and no fit index is interpreted "
                 "(they are 'perfect' by construction).")
@@ -362,6 +410,9 @@ def limitations(c: dict[str, Any], *, example: bool = False) -> list[str]:
     out.append("Standardized estimates are shown without standard errors (the reported SEs, intervals and p belong to "
                "the unstandardized estimates).")
     conv = c.get("convergence") or {}
+    ni = not_interpretable(c)
+    if ni:
+        out.append(f"The solution is {NOT_INTERPRETABLE}: " + " ".join(ni))
     if conv and not conv.get("converged"):
         out.append("The estimation did not converge: no estimate should be interpreted.")
     elif conv and not conv.get("post_check"):
@@ -477,6 +528,8 @@ def narrative(result: Any, project: Any = None, *, title: str = "") -> str:
         return "\n".join(L + [f"**Not fitted ({c.get('state')}).** {ref.get('reason', '')} {ref.get('detail', '')}",
                               ""])
     L += stale_banner(result, project, "> ")
+    L += interpretability_banner(c, "> ")
+    ni = not_interpretable(c)
     o = c.get("options") or {}
     fam = {"cfa": "confirmatory factor analysis", "latent": "structural equation model with latent variables",
            "path": "observed-variable path model"}[model_family(c)]
@@ -488,11 +541,14 @@ def narrative(result: Any, project: Any = None, *, title: str = "") -> str:
           f"A {fam} was estimated with lavaan (estimator {o.get('estimator')}; missing data {o.get('missing')}).",
           "", "Model syntax:", "", "```", (c.get("syntax") or "").rstrip("\n"), "```", "",
           "## Cases used", ""] + [f"- {x}" for x in cases_text(c)]
-    L += ["", "## Results", "", fit_sentence(c), ""] + [f"- {x}" for x in _results_text(c)]
+    L += ["", "## Results", "", fit_sentence(c), ""]
+    L += ([f"- The estimates are not described here: the solution is {NOT_INTERPRETABLE} (the tables keep the values "
+           "for diagnosis)."] if ni else [f"- {x}" for x in _results_text(c)])
     conv = c.get("convergence") or {}
     L += ["", f"Estimation {'converged' if conv.get('converged') else 'did NOT converge'} after "
-              f"{conv.get('iterations')} iterations; admissibility check "
-              f"{'passed' if conv.get('post_check') else 'FAILED'}.", ""]
+              f"{conv.get('iterations')} iterations; lavaan post-check "
+              f"{'passed' if conv.get('post_check') else 'FAILED'}; admissibility: "
+              + (f"{NOT_INTERPRETABLE} ({' '.join(ni)})" if ni else "interpretable") + ".", ""]
     other = [t for t in block_tables(c)]
     if other:
         L += ["Further result blocks (see the exported tables): " + ", ".join(t.name for t in other) + ".", ""]
@@ -560,12 +616,16 @@ def explanation(result: Any, level: str = DEFAULT_LEVEL, project: Any = None) ->
                 lids.append(les["id"])
     L = [f"# Explanation ({level.capitalize()}{' - default' if level == DEFAULT_LEVEL else ''})", ""]
     L += stale_banner(result, project, "> ")
+    L += interpretability_banner(c, "> ")
     for lid in lids[:2]:
         rl = render_lesson(lid, level, lib)
         L += [f"## {rl.title}", ""] + [f"> {n}" for n in rl.notices] + ([""] if rl.notices else [])
         for s in rl.sections:
             L += [f"### {s.heading}", "", s.text, ""] + ([s.detail, ""] if s.detail else [])
-    if c.get("state") == "fitted":
+    if c.get("state") == "fitted" and not_interpretable(c):
+        L += ["## Your result", "", f"- Your solution is {NOT_INTERPRETABLE}: " + " ".join(not_interpretable(c))
+              + " Read the lesson above for what such a result means; its numbers are not explained here."]
+    elif c.get("state") == "fitted":
         L += ["## Your result", ""] + [f"- {x}" for x in _your_result(c, level)]
     from ...teaching_library.examples_sem import is_example_result
 

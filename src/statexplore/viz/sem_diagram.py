@@ -429,6 +429,10 @@ def caption(contract: dict[str, Any], group: int, standardized: bool, *, stale_r
 
     if is_example_result(contract):
         head = "SYNTHETIC teaching data (not a validated measure) - " + head
+    from ..analysis.sem.report import NOT_INTERPRETABLE, not_interpretable
+
+    if not_interpretable(contract):          # v170/integ (review B P1-1)
+        head = f"{NOT_INTERPRETABLE} (see the admissibility check; diagnosis only) - " + head
     if stale_reasons == (NOT_CHECKED,):
         head = "CURRENTNESS NOT CHECKED (no project) - " + head
     elif stale_reasons:

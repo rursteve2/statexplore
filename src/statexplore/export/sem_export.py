@@ -56,6 +56,10 @@ def _html_table(c: dict[str, Any], title: str) -> str:
     notice = _synthetic(c)
     if notice:
         fit = f"<strong>{html.escape(notice)}</strong></p>\n<p>" + fit
+    ni = RP.not_interpretable(c)               # v170/integ (review B P1-1)
+    if ni:
+        fit = (f"<strong style=\"color:#b71c1c\">{RP.NOT_INTERPRETABLE}: {html.escape(' '.join(ni))} Values for "
+               "diagnosis only: do not interpret or report them.</strong></p>\n<p>") + fit
     return (f"<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>{html.escape(title)}</title>\n"
             "<style>body{font-family:sans-serif;font-size:10pt}table{border-collapse:collapse}td,th{padding:2px 8px;"
             "border-bottom:1px solid #ccc;text-align:left}</style></head><body>\n"
@@ -154,11 +158,15 @@ def export_publication(project: Any, result_id: str, parent: str | Path, *, form
                 put(f"{name}.{fmt}", D.render(c, fmt, standardized=std, group=g, title=title), "plot")
         rows = RP.compact_rows(c)
         notice = _synthetic(c)
+        ni = RP.not_interpretable(c)
         put("results_table.csv", (f"# {notice}\n" if notice else "")
+            + (f"# {RP.NOT_INTERPRETABLE}: {' '.join(ni)} Values for diagnosis only.\n" if ni else "")
             + _csv(RP.COMPACT_COLUMNS, ([r[k] for k in RP.COMPACT_COLUMNS] for r in rows)), "results")
         put("results_table.html", _html_table(c, title), "report")
         for i, t in enumerate(RP.block_tables(c)):
-            put(f"block_{i:02d}.csv", f"# {t.name}\n" + _csv(list(t.columns), t.rows), "results")
+            put(f"block_{i:02d}.csv", f"# {t.name}\n" + (f"# {RP.NOT_INTERPRETABLE} solution: values for diagnosis "
+                                                         "only.\n" if ni else "") + _csv(list(t.columns), t.rows),
+                "results")
         put("narrative.md", RP.narrative(result, project, title=title), "report")
         for lv in RP.LEVELS:
             put(f"explanation_{lv}.md", RP.explanation(result, lv, project), "report")
@@ -195,6 +203,7 @@ def export_publication(project: Any, result_id: str, parent: str | Path, *, form
                "seed": c.get("seed"), "warnings": c.get("warnings"),
                "script_sha256": hashlib.sha256((result.script or "").encode("utf-8")).hexdigest(),
                "current": True, "raw_records_included": False, "synthetic_example": bool(_synthetic(c)),
+               "interpretable": not RP.not_interpretable(c), "not_interpretable_reasons": list(RP.not_interpretable(c)),
                "notice": _synthetic(c) or None, "files": dict(sorted(files.items()))}
         tx.write_text(MANIFEST, json.dumps(man, indent=2, default=str) + "\n", "manifest")
         rels = list(files) + [MANIFEST]

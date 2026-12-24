@@ -161,10 +161,18 @@ def header_html(contract: dict[str, Any]) -> str:
     if sample:
         out.append(f"<p><b>Analysis N</b> {sample.get('analysis_n')} (cases: {html.escape(str(sample.get('case_id_kind')))}"
                    f"; row digest {html.escape(str(sample.get('case_rows_sha256', ''))[:12])})</p>")
+    from ...analysis.sem.report import NOT_INTERPRETABLE, not_interpretable
+
+    ni = not_interpretable(contract)       # v170/integ (review B P1-1): group B's verdict, not only lavaan's post-check
+    if ni:
+        out.insert(0, f"<p style='color:#b71c1c; font-weight:700; border:2px solid #b71c1c; padding:4px'>"
+                      f"{NOT_INTERPRETABLE}: {html.escape(' '.join(ni))} The estimates and fit statistics below are "
+                      "shown for diagnosis only: do not interpret or report them.</p>")
     conv = contract.get("convergence")
     if conv:
-        out.append(f"<p><b>Converged</b> {conv.get('converged')} · iterations {conv.get('iterations')} · admissible "
-                   f"(post-check) {conv.get('post_check')}</p>")
+        out.append(f"<p><b>Converged</b> {conv.get('converged')} · iterations {conv.get('iterations')} · lavaan "
+                   f"post-check {'passed' if conv.get('post_check') else 'FAILED'} · admissibility "
+                   f"{NOT_INTERPRETABLE if ni else 'interpretable'}</p>")
     if contract.get("warnings"):
         out.append("<p><b>Warnings</b></p><ul>" + "".join(f"<li>{html.escape(str(w))}</li>"
                                                          for w in contract["warnings"]) + "</ul>")
