@@ -7,6 +7,7 @@ sx_d<i> for defined parameters. `NameTable` holds both directions so every R out
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -83,6 +84,7 @@ def resolve_names(model: SemModel, ds: Any) -> SemModel:
     m = lambda n: mapping.get(n, n)  # noqa: E731
     o = model.options
     opts = replace(o, ordered=tuple(m(n) for n in o.ordered), treat_continuous=tuple(m(n) for n in o.treat_continuous),
+                   not_identifiers=tuple(m(n) for n in o.not_identifiers),
                    group_partial=tuple(_map_partial(r, m) for r in o.group_partial))
     params = tuple(replace(p, lhs=m(p.lhs), rhs=m(p.rhs) if p.rhs else "") for p in model.params)
     return replace(model, params=params, options=opts).validate()
@@ -100,10 +102,46 @@ def _map_partial(text: str, m) -> str:
 _ID_ROLES = (Role.ID, Role.CLUSTER)
 
 
+_TOKEN_SPLIT = re.compile(r"[^0-9A-Za-z\u00c0-\uffff]+|(?<=[a-z\u00df-\u00ff])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
+_ID_TOKENS = frozenset({"id", "ids"})
+SEQUENTIAL_MIN_ROWS = 10
+
+
+def name_tokens(text: str) -> list[str]:
+    """Lower-case word tokens of a name / label: split on '_', '-', '.', spaces and other separators and at camelCase
+    boundaries ("patient_id", "subjectID", "ID-number" -> ..., "id", ...)."""
+    return [t.lower() for t in _TOKEN_SPLIT.split(text or "") if t]
+
+
 def _looks_like_id(v: Any) -> bool:
+    """ID role / cluster role, or a name / label that marks an identifier: an 'id' token ("patient_id", "subjectID",
+    "ID number"), a word starting with 'identif', or the inherited pattern (measurement._ID_RE). Words that merely
+    contain the letters (idea, valid, acid) are not identifiers."""
     from ..measurement import _ID_RE
 
-    return v.role in _ID_ROLES or bool(_ID_RE.search(f"{v.label} {v.name}"))
+    if v.role in _ID_ROLES or _ID_RE.search(f"{v.label} {v.name}"):
+        return True
+    toks = name_tokens(v.name) + name_tokens(v.label)
+    return any(t in _ID_TOKENS or t.startswith("identif") for t in toks)
+
+
+def sequential_id(ds: Any, name: str) -> bool:
+    """A numeric column whose values are distinct consecutive integers (k, k+1, ..., k+n-1) on at least
+    SEQUENTIAL_MIN_ROWS rows looks like a record number / ID even without an ID name. A measurement repeats values
+    (e.g. a 1..5 Likert item), so it never matches."""
+    import numpy as np
+
+    v = ds.var(name)
+    if v.storage is not Storage.NUMERIC:
+        return False
+    try:
+        x = ds.column(name).dropna().to_numpy(dtype=float)       # imported or derived values
+    except (TypeError, ValueError):
+        return False
+    if len(x) < SEQUENTIAL_MIN_ROWS or not np.all(np.isfinite(x)) or not np.all(x == np.round(x)):
+        return False
+    u = np.unique(x)
+    return len(u) == len(x) and float(u[-1] - u[0]) == len(u) - 1
 
 
 @dataclass
@@ -183,6 +221,9 @@ def _check_variables(model: SemModel, ds: Any) -> None:
         if _looks_like_id(v):
             raise SemRefused("sem.model.id_as_indicator", f"{v.display_name} (role {v.role.value}"
                              + (", name / label marks an identifier" if v.role not in _ID_ROLES else "") + ")")
+        if n not in o.not_identifiers and sequential_id(ds, n):
+            raise SemRefused("sem.model.sequential_id", f"{v.display_name} (distinct consecutive integers on every "
+                                                        f"row)")
         if v.storage is Storage.DATETIME:
             raise SemRefused("sem.model.nominal_indicator", f"{v.display_name} is a date / time")
         if v.storage is Storage.STRING and n not in o.ordered:

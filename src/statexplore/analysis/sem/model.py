@@ -225,9 +225,12 @@ class SemOptions:
     bootstrap: int = 0                             # number of resamples; 0 = delta-method uncertainty only (default)
     boot_ci: str = "percentile"                    # bootstrap interval type (only "percentile" is offered)
     # ---- end v170/path ----
+    # v1.7.0 review G-3 (non-base field: omitted from the canonical JSON while empty, so earlier hashes are unchanged):
+    # numeric columns the user confirmed are measurements although their values look like a sequential ID
+    not_identifiers: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        for f in ("group_equal", "group_partial", "ordered", "treat_continuous"):
+        for f in ("group_equal", "group_partial", "ordered", "treat_continuous", "not_identifiers"):
             v = getattr(self, f)
             if isinstance(v, (str, bytes)) or not isinstance(v, (tuple, list)):
                 raise SemRefused("sem.options.unsupported", f"{f} must be a list")
@@ -449,6 +452,10 @@ def _check_options(m: SemModel) -> None:
         raise SemRefused("sem.options.unsupported", "a variable is both ordered and treated as continuous: "
                          + ", ".join(sorted(set(o.ordered) & set(o.treat_continuous))))
     obs = set(m.observed())
+    for n in o.not_identifiers:
+        if n not in obs:
+            raise SemRefused("sem.options.unsupported", f"{n!r} is confirmed as 'not an identifier' but is not an "
+                                                        f"observed variable of the model")
     for n in o.ordered + o.treat_continuous:
         if n not in obs:
             raise SemRefused("sem.options.unsupported", f"{n!r} is declared ordered / continuous but is not an "

@@ -80,7 +80,8 @@ for _rid, _reason, _alt in (
     ("sem.syntax.duplicate", "the same parameter is specified twice",
      "specify each parameter once (combine its modifiers in one term)"),
     ("sem.syntax.bad_name", "a name is empty or contains a backtick, a line break or a control character",
-     "rename the factor / label; dataset variables with unusual names are escaped automatically"),
+     "rename the factor / label; dataset variables with unusual names are back-quoted automatically, except names "
+     "with a backtick, a line break or a control character (rename that column first)"),
     # ---- model structure ----
     ("sem.model.latent_interaction", _LAT_MOD,
      "fit the model without the latent interaction only if that is the model you intend, or compare observed "
@@ -95,6 +96,10 @@ for _rid, _reason, _alt in (
      "label and a variable / factor)", "rename the factor or the label so every name means one thing"),
     ("sem.model.id_as_indicator", "an identifier (ID role, cluster or a name / label that marks an ID) cannot be an "
      "indicator, predictor or outcome", "remove it from the model; IDs identify units, they are not measurements"),
+    ("sem.model.sequential_id", "the variable's values are distinct consecutive integers (1, 2, 3, ... on every row): "
+     "it looks like a record number or ID, and an ID is never used as a measurement silently",
+     "remove it from the model, or, if it really is a measurement, confirm that explicitly ('not an identifier' in the "
+     "builder; option not_identifiers)"),
     ("sem.model.group_in_model", "the grouping variable of a multigroup model cannot also be a model variable",
      "remove it from the model statements; group comparisons come from the multigroup setting"),
     ("sem.model.excluded_variable", "an excluded variable cannot be used in a model",
