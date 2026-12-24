@@ -338,9 +338,16 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
                            if rank is not None else "not available") + (f"; smallest eigenvalue {min(ev):.3g}"
                                                                         if ev else ""))
     separate_se = "vcov_finite" in blk          # v170/fix2 (re-review F-13): the SE check is its own check
+    # re-review 2 F-16: a full-rank analytic expected information means the model IS identified; a failing observed
+    # (numerically differentiated) information beside it is a numerical-conditioning problem, not non-identification
+    numeric_bad = separate_se and info["basis"] == "expected" and info["full_rank"] and info["near_singular"]
     if separate_se:
         info_ok = info["full_rank"] and not info["near_singular"]
-        add("information matrix", info_ok, info["detail"])
+        add("information matrix", info_ok, info["detail"] + ("; identified (the expected information has full rank); "
+                                                             "numerical problem in the observed information"
+                                                             if numeric_bad else ""))
+        if numeric_bad:
+            info_ok = True
     else:                                       # older payload: the inherited combined check
         info_ok = vc_ok and info["full_rank"] and not info["near_singular"]
         add("information matrix", info_ok, info["detail"] + ("; standard errors computed" if vc_ok else
@@ -411,9 +418,11 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
     admissible = not (neg_res or neg_lv or bad_r or pd_bad) and post
     if not post and admissible is False and not (neg_res or neg_lv or bad_r or pd_bad):
         explain.append("lavaan's post-estimation check failed: the solution is not admissible.")
+    if numeric_bad and identified:
+        explain.append(NUMERIC_TEXT.format(why=info["near_reason"].split(":")[0]))
     if identified and not se["ok"]:
         explain.append(se["reason"])
-    interpretable = converged and identified and admissible and se["ok"]
+    interpretable = converged and identified and admissible and se["ok"] and not numeric_bad
     return {"standard_errors_usable": se["ok"], "standard_errors_reason": se["reason"] if not se["ok"] else "","converged": converged, "identified": identified, "admissible": admissible,
             "interpretable": interpretable, "checks": checks, "explanations": explain, "reasons": list(explain),
             "negative_residual_variances": neg_res, "negative_latent_variances": neg_lv,
@@ -490,6 +499,29 @@ def information_check(blk: dict[str, Any]) -> dict[str, Any]:
 SE_TEXT = ("Standard errors unreliable [sem.cfa.se_unreliable]: {why}. The model is identified and the point estimates "
            "are not affected, but the standard errors, z / p values and confidence intervals{robust} cannot be used; "
            "they are withheld. {alt}")
+
+
+NUMERIC_TEXT = ("Numerical problem: {why}, although the model is identified (the analytic expected information has "
+                "full rank). The numerically differentiated information breaks down, typically because the variables' "
+                "scales differ by many orders of magnitude; standard errors and tests of this solution cannot be "
+                "trusted. Rescale the variables (e.g. thousands instead of units, or standardize) and refit; nothing "
+                "was changed automatically.")
+
+
+SE_KEYS = ("se", "z", "pvalue", "ci_lower", "ci_upper")
+
+
+def _withhold_se(x: Any) -> None:
+    """Set SE, z, p and CI to None in every dict (at any depth) that carries an 'se' key."""
+    if isinstance(x, dict):
+        if "se" in x:
+            x.update({k: None for k in SE_KEYS if k in x})
+        for v in x.values():
+            if isinstance(v, (dict, list)):
+                _withhold_se(v)
+    elif isinstance(x, list):
+        for v in x:
+            _withhold_se(v)
 
 
 def se_check(blk: dict[str, Any], vc_ok: bool, c: dict[str, Any]) -> dict[str, Any]:
@@ -598,11 +630,11 @@ def enrich(result: Any, c: dict[str, Any], ctx: Any) -> None:
     c["admissibility"] = ad
     if ad.get("standard_errors_usable") is False:      # v170/fix2 (re-review F-13): never shown as usable
         c["standard_errors_withheld"] = ad["standard_errors_reason"]
-        keys = ("se", "z", "pvalue", "ci_lower", "ci_upper")
-        for rows in [c.get("parameters") or []] + [v for v in (c.get("blocks") or {}).values() if isinstance(v, list)]:
-            for r in rows:
-                if isinstance(r, dict) and "se" in r:
-                    r.update({k: None for k in keys if k in r})
+        _withhold_se(c.get("parameters") or [])
+        for name, blk in (c.get("blocks") or {}).items():
+            if name != "bootstrap":             # re-review 2 F-15: every block that carries delta-method SEs
+                _withhold_se(blk)               # (defined effects, standardized solution, ...); bootstrap
+                                                # percentile intervals do not use the covariance matrix
     if b.model.options.ordered:
         c["ordinal"] = ordinal_report(c, b)
         if not c["ordinal"]["thresholds_increasing"]:
