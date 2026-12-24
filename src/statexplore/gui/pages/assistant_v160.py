@@ -91,9 +91,10 @@ def learn(state, t: AV.Target, title: str = "") -> None:
                                mode="recommendation"))
 
 
-def open_target(page, state, t: AV.Target, answers: dict, advice: AV.Advice | None) -> bool:
-    """Confirm, record (rule set v160-1), then show the workspace. Nothing is preselected or fitted."""
-    AV.validate_target(t)
+def open_target(page, state, t: AV.Target, answers: dict, advice: AV.Advice | None, av=AV) -> bool:
+    """Confirm, record (rule set v160-1, or `av`'s rule set: v1.7.0 tab), then show the workspace. Nothing is
+    preselected or fitted."""
+    av.validate_target(t)
     ctx = state.context()
     if QMessageBox.question(page, "Open workspace", f"Open {t.page}?\n\nNothing is selected or fitted: you choose the "
                             "variables and options there and run the analysis yourself.") != QMessageBox.Yes:
@@ -105,28 +106,31 @@ def open_target(page, state, t: AV.Target, answers: dict, advice: AV.Advice | No
                                 "while the question was open.")
         return False
     if state.project is not None:
-        state.project.settings.setdefault(AV.LOG_KEY, []).append(AV.record(answers, advice or AV.recommend(answers), t))
+        state.project.settings.setdefault(av.LOG_KEY, []).append(av.record(answers, advice or av.recommend(answers), t))
         state.dirty = True
     state.open_preconfigured.emit(t.page, {"page": t.page, "key": "", "estimator": ""})
     return True
 
 
 class V160AssistantPanel(QWidget):
+    AV = AV            # the rule-set module (v1.7.0: a subclass uses analysis.assistant_v170)
+    INTRO = ("Questionnaires, reliability, agreement, factor structure, structured mixed and longitudinal models, "
+             "multilevel mediation, power planning and multiple imputation (rule set {v}). Fixed offline rules; the "
+             "data are not read and nothing is fitted or selected for you.")
+
     def __init__(self, state) -> None:
         super().__init__()
+        AV = self.AV       # noqa: N806
         self.state = state
-        self.advice: AV.Advice = AV.recommend({})
+        self.advice = AV.recommend({})
         self.open_buttons: list = []
         self.learn_buttons: list = []
-        intro = QLabel(f"Questionnaires, reliability, agreement, factor structure, structured mixed and longitudinal "
-                       f"models, multilevel mediation, power planning and multiple imputation (rule set "
-                       f"{AV.RULESET_VERSION}). Fixed offline rules; the data are not read and nothing is fitted or "
-                       "selected for you.")
+        intro = QLabel(self.INTRO.format(v=AV.RULESET_VERSION))
         intro.setWordWrap(True)
         qwrap = QWidget()
         ql = QVBoxLayout(qwrap)
         self.boxes: dict[str, _Box] = {}
-        for q in AV.QUESTIONS.values():
+        for q in self.AV.QUESTIONS.values():
             b = _Box(q, self._refresh)
             b.setVisible(False)
             self.boxes[q.key] = b
@@ -166,7 +170,7 @@ class V160AssistantPanel(QWidget):
 
     def answers(self) -> dict:
         raw = self._raw()
-        return {k: raw[k] for k in AV.path(raw) if k in raw}
+        return {k: raw[k] for k in self.AV.path(raw) if k in raw}
 
     def answer(self, key: str, value) -> None:
         self.boxes[key].set_value(value)
@@ -178,10 +182,10 @@ class V160AssistantPanel(QWidget):
         self._refresh()
 
     def _refresh(self) -> None:
-        on = set(AV.path(self._raw()))
+        on = set(self.AV.path(self._raw()))
         for k, b in self.boxes.items():
             b.setVisible(k in on)
-        self.advice = AV.recommend(self.answers())
+        self.advice = self.AV.recommend(self.answers())
         while self.rlay.count():
             it = self.rlay.takeAt(0)
             if it.widget():
@@ -204,7 +208,7 @@ class V160AssistantPanel(QWidget):
         self.rlay.addStretch()
 
     def open_target(self, t: AV.Target) -> bool:
-        return open_target(self, self.state, t, self.answers(), self.advice)
+        return open_target(self, self.state, t, self.answers(), self.advice, self.AV)
 
 
 def _text(rich: str) -> QLabel:
@@ -213,3 +217,12 @@ def _text(rich: str) -> QLabel:
     lab.setTextFormat(Qt.RichText)
     lab.setTextInteractionFlags(Qt.TextSelectableByMouse)
     return lab
+
+
+class V170AssistantPanel(V160AssistantPanel):
+    """v1.7.0 (integ): CFA / SEM questions, rule set v170-1 (analysis.assistant_v170); same widgets and confirmation /
+    recording / "Learn about this method" behaviour as the v1.6.0 tab."""
+    from ...analysis import assistant_v170 as AV       # noqa: N814
+    INTRO = ("Confirmatory factor analysis, path and structural equation models, mediation and measurement invariance "
+             "(rule set {v}). Fixed offline rules; the data are not read and no model is built, fitted or selected "
+             "for you.")

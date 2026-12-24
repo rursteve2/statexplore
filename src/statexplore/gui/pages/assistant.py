@@ -127,6 +127,10 @@ class AssistantPage(QWidget):
         self.tabs = QTabWidget()
         self.tabs.addTab(split, "General analysis questions")
         self.tabs.addTab(self.v160, "Measurement, planning & multilevel (v1.6.0)")
+        from .assistant_v160 import V170AssistantPanel     # v1.7.0: separately versioned CFA / SEM rule set v170-1
+
+        self.v170 = V170AssistantPanel(state)
+        self.tabs.addTab(self.v170, "CFA / SEM (v1.7.0)")
         lay.addWidget(self.tabs, 1)
         self.supplement_buttons: list = []
         self._refresh()

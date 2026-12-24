@@ -23,6 +23,7 @@ SURFACE_ROUTES = {
     "Structured Mixed Models": ["mixedstruct:builder"], "Longitudinal Growth & Covariance": ["long:curve"],
     "Multilevel Mediation & Moderation": ["registry:mlmed_mediation"], "Simulation Power": ["simpower:refit_lmm"],
     "Structured Model Discovery": ["amd:structured_search"], "Scale Development": ["scoring:definition"],
+    "CFA / SEM": ["sem:cfa", "sem:latent", "sem:path"],          # v1.7.0 (integ): lessons method.SEM01 / SEM02
 }
 NO_RESULT = "No stored result is shown in this workspace yet: run an analysis first."
 
