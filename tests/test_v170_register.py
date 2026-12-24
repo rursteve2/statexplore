@@ -75,11 +75,17 @@ def test_V170REG_36_inherited_rows_byte_identical():
 def test_V170REG_no_inherited_runtime_pass_and_no_fresh_rows_yet():
     g = _gen()
     rows = _reg_rows()
-    assert len(rows) == 36                                    # nothing has run on new bytes yet
-    for r in rows:
+    # successor (records rec7): fresh rows F### are appended by the workstreams (kit F001 - F011); the 36 inherited rows
+    # stay first and unchanged, and no fresh row may claim a run before a frozen v1.7.0 build exists
+    inh, fresh = rows[:36], rows[36:]
+    assert len(inh) == 36 and all(r["Origin"] != g.FRESH_ORIGIN for r in inh)
+    for r in inh:
         assert r["Status"] == g.INHERITED_STATUS
         for c in ("Exact inputs", "Expected", "Actual", "Build", "Evidence", "Reviewer"):
             assert r[c] == "", (r["Register row"], c)
+    for r in fresh:                                           # nothing has run on new bytes yet
+        assert r["Origin"] == g.FRESH_ORIGIN and r["Status"] in ("PENDING", "NOT_RUN", "OWNER_DEFERRED"), r["Register row"]
+        assert r["Actual"] == "" and r["Build"].startswith("PENDING_FREEZE"), r["Register row"]
     assert g.check_register((D / "register_v1.7.0.csv").read_bytes()) == []
 
 
@@ -87,15 +93,22 @@ def test_V170REG_regenerates_byte_identically():
     g = _gen()
     reg = (D / "register_v1.7.0.csv").read_bytes()
     trk = (D / "verification_tracker_v1.7.0.csv").read_bytes()
-    assert g.build_register(reg) == reg and g.build_register(None) == reg
+    head = b"\r\n".join(reg.split(b"\r\n")[:37]) + b"\r\n"     # successor (rec7): fresh rows appended after the 36
+    assert g.build_register(reg) == reg and g.build_register(None) == head
     assert g.build_tracker(None, trk) == trk
     assert g.main(["--check"]) == 0
+
+
+def _free_ids(k=2):
+    """successor (rec7): the next unused F### ids (the workstreams append F001 ...)."""
+    used = {r["Register row"] for r in _reg_rows()}
+    return [f"F{i:03d}" for i in range(1, 1000) if f"F{i:03d}" not in used][:k]
 
 
 def _fresh(g, **kw):
     cols = list(_reg_rows()[0])
     r = dict.fromkeys(cols, "")
-    r.update({"Origin": g.FRESH_ORIGIN, "Register row": "F001", "Requirement": "AUD163-001",
+    r.update({"Origin": g.FRESH_ORIGIN, "Register row": _free_ids()[0], "Requirement": "AUD163-001",
               "Test IDs": "tests/test_x.py::test_a", "Exact inputs": "fixture X", "Expected": "3600",
               "Actual": "3600", "Build": "abcdef1", "Evidence": "E.zip (" + "1" * 64 + ")", "Reviewer": "R",
               "Status": "PASS"})
@@ -127,7 +140,7 @@ def test_V170REG_validator_red_controls(case):
     elif case == "owner_deferred_without_id":
         data += _fresh(g, Status="OWNER_DEFERRED", Actual="", Evidence="")
     elif case == "fresh_ok":
-        data += _fresh(g) + _fresh(g, **{"Register row": "F002", "Status": "OWNER_DEFERRED", "Actual": "",
+        data += _fresh(g) + _fresh(g, **{"Register row": _free_ids()[1], "Status": "OWNER_DEFERRED", "Actual": "",
                                          "Evidence": "OWN-170-01"})
     errs = g.check_register(data.encode("utf-8"))
     assert (errs == []) == (case == "fresh_ok"), errs
