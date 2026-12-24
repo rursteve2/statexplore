@@ -175,7 +175,8 @@ def lavaan_args(b: Binding) -> list[tuple[str, str]]:
     return args
 
 
-def build_body(ctx: Ctx) -> str:
+def build_body(ctx: Ctx, blocks: tuple[str, ...] | None = None) -> str:
+    """`blocks`: only these output blocks (None = every applicable block; () = none, e.g. for nested tests)."""
     b, m, o, t = ctx.binding, ctx.model, ctx.model.options, ctx.binding.names
     obs = [t.r(n) for n in m.observed()]
     grp = t.r(o.group) if o.group else None
@@ -212,7 +213,7 @@ def build_body(ctx: Ctx) -> str:
           "  sx_result <- list(engine_error = conditionMessage(sx_fit))",
           "} else {"]
     for name, blk in OUTPUT_BLOCKS.items():
-        if not blk.applies(m):
+        if not blk.applies(m) or (blocks is not None and name not in blocks):
             continue
         body = "\n".join("    " + x for x in blk.r_lines(ctx))
         L += [f"  # output block: {name}",
@@ -344,6 +345,8 @@ def fit(session: Any, ds: Any, model: SemModel, *, title: str | None = None) -> 
         result.status = Status.WARNING
         result.messages.append("Check: the solution is not admissible (lavaan post-check failed, e.g. a negative "
                                "variance or a non-positive-definite latent covariance matrix).")
+    for hook in POST_FIT:          # v170/cfa extension point: contract enrichment, admissibility, status
+        hook(result, contract, ctx)
     result.tables = [tb for build in TABLE_BUILDERS for tb in build(contract)]
     return result, {}
 
@@ -363,7 +366,10 @@ def _param_table(c: dict[str, Any]) -> list[Table]:
             "std_all"]
     rows = [[p["group_label"], p["lhs"], p["op"], p["rhs"], p["label"], p["free"], p["est"], p["se"], p["z"],
              p["pvalue"], p["ci_lower"], p["ci_upper"], p["std_all"]] for p in c.get("parameters", [])]
-    return [Table("Parameter estimates", cols, rows, notes="free = 0: fixed (or defined / constraint); std_all: "
+    title = "Parameter estimates"
+    if (c.get("admissibility") or {}).get("interpretable") is False:      # v170/cfa
+        title += " - NOT INTERPRETABLE (see Admissibility)"
+    return [Table(title, cols, rows, notes="free = 0: fixed (or defined / constraint); std_all: "
                                                           "completely standardized")]
 
 
@@ -379,3 +385,10 @@ def _sample_table(c: dict[str, Any]) -> list[Table]:
 
 
 TABLE_BUILDERS: list[Callable[[dict[str, Any]], list[Table]]] = [_param_table, _fit_table, _sample_table]
+
+# Post-fit hooks (v170/cfa): callable(result, contract, ctx) run after a successful, sample-checked fit and before the
+# tables are built; they add contract fields and may lower the status (never raise it).
+POST_FIT: list[Callable[[AnalysisResult, dict[str, Any], Ctx], None]] = []
+
+# ---- v170/cfa (group B) registrations: blocks, hooks, table builders ----
+from . import cfa as _cfa  # noqa: E402,F401

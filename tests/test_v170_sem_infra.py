@@ -518,18 +518,20 @@ def test_ENG_ml_cfa_end_to_end(ml_fit):
     assert c["sample"]["case_rows"] == list(range(1, 1201))
     assert c["sample"]["engine_rows_sha256"] == c["sample"]["case_rows_sha256"]
     f = c["fit"]
-    assert f["npar"] == 13 and f["df"] == 8 and f["chisq"] > 0 and 0 <= f["cfi"] <= 1 and f["rmsea"] >= 0
+    assert f["npar"] == 19 and f["df"] == 8     # v170/cfa successor edit: meanstructure pinned TRUE (+6 intercepts) and f["chisq"] > 0 and 0 <= f["cfi"] <= 1 and f["rmsea"] >= 0
     ps = {(p["lhs"], p["op"], p["rhs"]): p for p in c["parameters"]}
     assert ps[("A", "=~", "a1")]["free"] == 0 and ps[("A", "=~", "a1")]["est"] == 1      # marker
     assert ps[("B", "=~", "b1")]["free"] == 0
     assert all(ps[k]["free"] > 0 and ps[k]["se"] > 0 for k in [("A", "=~", "a2"), ("A", "=~", "a3"),
                                                                 ("B", "=~", "b2"), ("B", "=~", "b3"),
                                                                 ("A", "~~", "B")])
-    assert len([p for p in c["parameters"] if p["free"]]) == 13
+    assert len([p for p in c["parameters"] if p["free"]]) == 19                  # v170/cfa: 13 + 6 intercepts
     assert 0 < ps[("A", "~~", "B")]["std_all"] < 1                             # factor correlation
     for p in c["parameters"]:                                                 # names mapped back, never R ids
         assert not (p["lhs"].startswith("sx_") or p["lhs"].startswith("v0"))
-    assert [t.name for t in res.tables] == ["Parameter estimates", "Model fit", "Analysis sample"]
+    names = [t.name for t in res.tables]          # v170/cfa successor edit: table list grows (cfa tables added)
+    assert [t for t in names if t in ("Parameter estimates", "Model fit", "Analysis sample")] == \
+        ["Parameter estimates", "Model fit", "Analysis sample"]
     assert "lavaan::sem(" in res.script and "sx_f1 =~ v003 + v004 + v005" in res.script
     assert res.values["analysis_provenance"]["input_sha256"]
 

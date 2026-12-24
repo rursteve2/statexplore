@@ -221,6 +221,10 @@ class SemOptions:
     cluster: str | None = None
     weights: str | None = None
     imputation: str | None = None
+    # v170/cfa: WLSMV parameterization of ordered indicators ("delta" | "theta"); validated in cfa.py
+    parameterization: str = "delta"
+    # v170/cfa: optimizer iteration limit (lavaan control iter.max); None = lavaan default
+    iter_max: int | None = None
 
     def __post_init__(self) -> None:
         for f in ("group_equal", "group_partial", "ordered", "treat_continuous"):

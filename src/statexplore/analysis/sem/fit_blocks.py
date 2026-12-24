@@ -1,0 +1,198 @@
+"""v170/cfa (group B): R output blocks of a fitted CFA / SEM (registered in engine.OUTPUT_BLOCKS by cfa.py).
+
+Every block runs after a successful lavaan fit inside the engine's tryCatch (a failure is reported in the contract as
+`{"error": ...}`, never hidden). Matrices travel as {names, rows}; R identifiers are mapped back to model names by the
+parsers. Nothing here judges the numbers: cfa.py does that from the parsed payloads.
+
+    fit_full      every lavaan fitMeasures() value + the lavaan test list (standard / scaled / shifted variants)
+    admissibility df, npar, information-matrix eigenvalues, vcov check, theta / psi / latent correlations per group
+    rsquare       R^2 of the endogenous variables per group (lavInspect "r2")
+    residuals     residual correlations (Bentler; "cor" for ordered data) and standardized (z) residuals per group
+    implied       model-implied covariance (correlation for ordered data) and means per group
+    std_solution  standardizedSolution() with delta-method SE / CI, std.lv and std.all
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from ...rbridge.codegen import r_num
+
+# R helpers shared by the blocks (defined once per script by the first block, idempotent)
+_HELPERS = [
+    "sx_g <- function(x) if (lavaan::lavInspect(sx_fit, \"ngroups\") == 1L) list(x) else unname(x)",
+    "sx_mat <- function(M) { M <- as.matrix(M); list(rnames = I(as.character(rownames(M))),",
+    "  cnames = I(as.character(colnames(M))),",
+    "  rows = lapply(seq_len(nrow(M)), function(i) I(unname(as.numeric(M[i, ])))) ) }",
+    "sx_n1 <- function(x) if (is.null(x) || length(x) == 0L) NA_real_ else as.numeric(x)[1]",
+]
+
+
+def _with_helpers(lines: list[str]) -> list[str]:
+    return list(_HELPERS) + lines
+
+
+# ---- fit_full -------------------------------------------------------------------------------------------------------
+
+def fit_full_r(ctx: Any) -> list[str]:
+    return _with_helpers([
+        "sx_fm <- lavaan::fitMeasures(sx_fit)",
+        "sx_ts <- lavaan::lavInspect(sx_fit, \"test\")",
+        "sx_blocks[[\"fit_full\"]] <- list(names = I(names(sx_fm)), values = I(unname(as.numeric(sx_fm))),",
+        "  tests = lapply(unname(sx_ts), function(t) list(test = t$test, stat = sx_n1(t$stat), df = sx_n1(t$df),",
+        "    pvalue = sx_n1(t$pvalue), scaling_factor = sx_n1(t$scaling.factor), shift = sx_n1(t$shift.parameter),",
+        "    trace_UGamma = sx_n1(t$trace.UGamma), label = if (is.null(t$label)) \"\" else as.character(t$label))),",
+        "  ntotal = lavaan::lavInspect(sx_fit, \"ntotal\"), ngroups = lavaan::lavInspect(sx_fit, \"ngroups\"),",
+        "  npar = lavaan::lavInspect(sx_fit, \"npar\"))",
+    ])
+
+
+def fit_full_parse(raw: Any, ctx: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        return {}
+    names, vals = _list(raw.get("names")), _list(raw.get("values"))
+    return {"measures": {k: v for k, v in zip(names, vals)},
+            "tests": [{k: t.get(k) for k in ("test", "stat", "df", "pvalue", "scaling_factor", "shift",
+                                             "trace_UGamma", "label")} for t in _list(raw.get("tests"))],
+            "ntotal": raw.get("ntotal"), "ngroups": raw.get("ngroups"), "npar": raw.get("npar")}
+
+
+# ---- admissibility --------------------------------------------------------------------------------------------------
+
+def admissibility_r(ctx: Any) -> list[str]:
+    return _with_helpers([
+        "sx_info <- tryCatch(lavaan::lavInspect(sx_fit, \"information\"), error = function(e) NULL)",
+        "sx_ev <- if (is.null(sx_info) || any(!is.finite(sx_info))) NULL else",
+        "  eigen(sx_info, symmetric = TRUE, only.values = TRUE)$values",
+        "sx_vc <- tryCatch(suppressWarnings(lavaan::lavInspect(sx_fit, \"vcov\")), error = function(e) NULL)",
+        "sx_vc_ok <- !is.null(sx_vc) && length(sx_vc) > 0L && all(is.finite(diag(sx_vc))) && all(diag(sx_vc) > 0)",
+        "sx_th <- sx_g(lavaan::lavInspect(sx_fit, \"theta\"))",
+        "sx_cl <- tryCatch(sx_g(lavaan::lavInspect(sx_fit, \"cov.lv\")), error = function(e) NULL)",
+        "sx_rl <- tryCatch(sx_g(lavaan::lavInspect(sx_fit, \"cor.lv\")), error = function(e) NULL)",
+        "sx_blocks[[\"admissibility\"]] <- list(",
+        "  npar = lavaan::lavInspect(sx_fit, \"npar\"), df = sx_n1(lavaan::fitMeasures(sx_fit, \"df\")),",
+        "  n_eq_constraints = tryCatch(NROW(sx_fit@Model@ceq.JAC), error = function(e) NA_integer_),",
+        "  info_dim = if (is.null(sx_info)) NA_integer_ else nrow(sx_info),",
+        "  info_eigen = I(if (is.null(sx_ev)) numeric(0) else sx_ev), vcov_ok = sx_vc_ok,",
+        "  theta = lapply(sx_th, sx_mat), cov_lv = if (is.null(sx_cl)) list() else lapply(sx_cl, sx_mat),",
+        "  cor_lv = if (is.null(sx_rl)) list() else lapply(sx_rl, sx_mat))",
+    ])
+
+
+def admissibility_parse(raw: Any, ctx: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        return {}
+    back = ctx.binding.names.from_r
+    return {"npar": raw.get("npar"), "df": raw.get("df"),
+            "n_eq_constraints": raw.get("n_eq_constraints") or 0, "info_dim": raw.get("info_dim"),
+            "info_eigen": _list(raw.get("info_eigen")), "vcov_ok": bool(raw.get("vcov_ok")),
+            "theta": [mat(x, back) for x in _list(raw.get("theta"))],
+            "cov_lv": [mat(x, back) for x in _list(raw.get("cov_lv"))],
+            "cor_lv": [mat(x, back) for x in _list(raw.get("cor_lv"))]}
+
+
+# ---- rsquare --------------------------------------------------------------------------------------------------------
+
+def rsquare_r(ctx: Any) -> list[str]:
+    return _with_helpers([
+        "sx_r2 <- sx_g(lavaan::lavInspect(sx_fit, \"r2\"))",
+        "sx_blocks[[\"rsquare\"]] <- lapply(sx_r2, function(v) list(names = I(names(v)), values = I(unname(v))))",
+    ])
+
+
+def rsquare_parse(raw: Any, ctx: Any) -> list[dict[str, Any]]:
+    back, glab = ctx.binding.names.from_r, ctx.binding.group_labels or [""]
+    out = []
+    for g, x in enumerate(_list(raw), 1):
+        for n, v in zip(_list(x.get("names")), _list(x.get("values"))):
+            out.append({"group": g, "group_label": glab[g - 1] if g <= len(glab) else "", "variable": back.get(n, n),
+                        "r2": v})
+    return out
+
+
+# ---- residuals ------------------------------------------------------------------------------------------------------
+
+def residuals_r(ctx: Any) -> list[str]:
+    cat = any(k == "ordered" for k in ctx.binding.kinds.values())
+    rtype = "cor" if cat else "cor.bentler"
+    return _with_helpers([
+        f"sx_rc <- sx_g(lavaan::lavResiduals(sx_fit, type = \"{rtype}\", se = FALSE, zstat = FALSE, summary = FALSE))",
+        "sx_rz <- tryCatch(sx_g(lavaan::lavResiduals(sx_fit, type = \"raw\", se = FALSE, zstat = TRUE,",
+        "  summary = FALSE)), error = function(e) NULL)",
+        f"sx_blocks[[\"residuals\"]] <- list(type = \"{rtype}\", cor = lapply(sx_rc, function(r) sx_mat(r$cov)),",
+        "  z = if (is.null(sx_rz)) list() else lapply(sx_rz, function(r) if (is.null(r$cov.z)) NULL else sx_mat(r$cov.z)))",
+    ])
+
+
+def residuals_parse(raw: Any, ctx: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        return {}
+    back = ctx.binding.names.from_r
+    return {"type": raw.get("type"), "cor": [mat(x, back) for x in _list(raw.get("cor"))],
+            "z": [mat(x, back) if x else None for x in _list(raw.get("z"))]}
+
+
+# ---- implied --------------------------------------------------------------------------------------------------------
+
+def implied_r(ctx: Any) -> list[str]:
+    return _with_helpers([
+        "sx_im <- sx_g(lavaan::lavInspect(sx_fit, \"implied\"))",
+        "sx_blocks[[\"implied\"]] <- lapply(sx_im, function(s) list(cov = sx_mat(s$cov),",
+        "  mean = if (is.null(s$mean)) NULL else list(names = I(names(s$mean)), values = I(unname(as.numeric(s$mean))))))",
+    ])
+
+
+def implied_parse(raw: Any, ctx: Any) -> list[dict[str, Any]]:
+    back = ctx.binding.names.from_r
+    out = []
+    for x in _list(raw):
+        m = x.get("mean")
+        out.append({"cov": mat(x.get("cov"), back),
+                    "mean": {back.get(n, n): v for n, v in zip(_list(m.get("names")), _list(m.get("values")))}
+                    if isinstance(m, dict) else None})
+    return out
+
+
+# ---- standardized solution ------------------------------------------------------------------------------------------
+
+def std_r(ctx: Any) -> list[str]:
+    conf = r_num(ctx.model.options.conf)
+    L = _with_helpers([])
+    L.append("sx_stds <- list()")
+    for typ in ("std.lv", "std.all"):
+        L += [f"sx_ss <- lavaan::standardizedSolution(sx_fit, type = \"{typ}\", se = TRUE, zstat = FALSE,",
+              f"  pvalue = FALSE, ci = TRUE, level = {conf}, remove.eq = TRUE, remove.ineq = TRUE, remove.def = FALSE,",
+              "  output = \"data.frame\")",
+              "if (is.null(sx_ss$group)) sx_ss$group <- 1L",
+              f"sx_stds[[\"{typ}\"]] <- list(lhs = I(sx_ss$lhs), op = I(sx_ss$op), rhs = I(sx_ss$rhs),",
+              "  group = I(as.integer(sx_ss$group)), est = I(sx_ss$est.std), se = I(sx_ss$se),",
+              "  ci_lower = I(sx_ss$ci.lower), ci_upper = I(sx_ss$ci.upper))"]
+    L.append("sx_blocks[[\"std_solution\"]] <- sx_stds")
+    return L
+
+
+def std_parse(raw: Any, ctx: Any) -> dict[str, list[dict[str, Any]]]:
+    from .engine import _cols
+
+    back = ctx.binding.names.from_r
+    out: dict[str, list[dict[str, Any]]] = {}
+    for typ, cols in (raw or {}).items():
+        out[typ] = [{"lhs": back.get(r["lhs"], r["lhs"]), "op": r["op"],
+                     "rhs": back.get(r["rhs"], r["rhs"]) if r["rhs"] else "", "group": int(r["group"] or 0),
+                     "est": r["est"], "se": r["se"], "ci_lower": r["ci_lower"], "ci_upper": r["ci_upper"]}
+                    for r in _cols(cols)]
+    return out
+
+
+# ---- helpers --------------------------------------------------------------------------------------------------------
+
+def _list(x: Any) -> list[Any]:
+    return [] if x is None else (x if isinstance(x, list) else [x])
+
+
+def mat(x: Any, back: dict[str, str]) -> dict[str, Any] | None:
+    """{names, rows} from an R matrix payload, names mapped back to model names."""
+    if not isinstance(x, dict):
+        return None
+    rn = [back.get(n, n) for n in _list(x.get("rnames"))]
+    cn = [back.get(n, n) for n in _list(x.get("cnames"))] or rn
+    return {"rnames": rn, "cnames": cn, "rows": [_list(r) for r in _list(x.get("rows"))]}
