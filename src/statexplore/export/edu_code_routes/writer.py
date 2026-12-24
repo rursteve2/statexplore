@@ -20,6 +20,9 @@ TESTED = {
     "GPArotation": "2026.8-2", "mvtnorm": "1.4-2", "GLMMadaptive": "0.9-9",
     # v1.6.0 (prefreeze, OWN-160-10): exploratory plots draw with ggplot2 as the production plot does
     "ggplot2": "4.0.4",
+    # v1.7.0 (workstream res): the SEM educational route (export/sem_edu.py) uses lavaan from the approved v1.7.0
+    # additions library (r/packages_v170_additions.lock.json, OWN-170-05)
+    "lavaan": "0.7-4",
 }
 BASE = ("stats", "graphics", "utils", "grDevices", "methods", "base")
 DATA_FILE = "analysis_data.csv"

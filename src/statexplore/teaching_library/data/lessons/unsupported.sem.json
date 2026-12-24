@@ -1,10 +1,10 @@
 {
   "id": "unsupported.sem",
-  "version": 1,
+  "version": 2,
   "kind": "unsupported",
   "status": "unsupported",
-  "title": "Confirmatory factor analysis and structural equation models (not in 1.5)",
-  "summary": "What CFA, latent SEM, indirect effects in SEM, measurement invariance and fit indices are, and what StatExplore 1.5 offers instead.",
+  "title": "SEM extensions not in this release (latent moderation and other deferred routes)",
+  "summary": "CFA, path analysis and latent SEM are available from version 1.7 (method.SEM01, method.SEM02); latent moderation and several design extensions are not, and what to do instead.",
   "matrix_ids": [],
   "rev1_card": null,
   "rev2_topic": "T16",
@@ -44,17 +44,17 @@
     "family": "Not supported in this release"
   },
   "facts": {
-    "estimand": "Not computed by StatExplore 1.5. Factor loadings, residual variances, factor covariances and structural paths among latent variables under a specified model; model-implied indirect effects (products of paths); equality of measurement parameters across groups (invariance).",
-    "null": "Not applicable in StatExplore 1.5. The chi-square test of exact fit has H0: the model-implied covariance matrix equals the population covariance matrix; nested invariance tests have H0: the constrained parameters are equal across groups.",
-    "statistic": "Not computed by StatExplore 1.5. Likelihood-ratio (model) chi-square, scaled chi-square for non-normal data, fit indices (RMSEA, CFI, TLI, SRMR), Wald tests of paths.",
-    "interval": "Not computed by StatExplore 1.5. Wald intervals for parameters; RMSEA interval from the noncentral chi-square; delta-method or bootstrap intervals for indirect effects."
+    "estimand": "Not computed for the deferred routes in this release (latent moderation, ordinal FIML, clustered / weighted / survey SEM, pooled MI SEM). Factor loadings, residual variances, factor covariances and structural paths among latent variables under a specified model; model-implied indirect effects (products of paths); equality of measurement parameters across groups (invariance).",
+    "null": "Not applicable to the deferred routes in this release. The chi-square test of exact fit has H0: the model-implied covariance matrix equals the population covariance matrix; nested invariance tests have H0: the constrained parameters are equal across groups.",
+    "statistic": "Not computed for the deferred routes in this release (latent moderation, ordinal FIML, clustered / weighted / survey SEM, pooled MI SEM). Likelihood-ratio (model) chi-square, scaled chi-square for non-normal data, fit indices (RMSEA, CFI, TLI, SRMR), Wald tests of paths.",
+    "interval": "Not computed for the deferred routes in this release (latent moderation, ordinal FIML, clustered / weighted / survey SEM, pooled MI SEM). Wald intervals for parameters; RMSEA interval from the noncentral chi-square; delta-method or bootstrap intervals for indirect effects."
   },
   "levels": {
     "beginner": [
       {
         "id": "status",
         "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Confirmatory factor analysis (CFA), latent-variable structural equation models (SEM), path models with latent variables, measurement invariance testing and SEM fit indices are not implemented in this release; they are planned for version 1.9 on the provisional roadmap. Simple observed-variable mediation (X -> M -> Y with a bootstrap interval for the indirect effect) IS available (method.C47)."
+        "text": "**Version 1.7 fits CFA, path models and latent SEM** (method.SEM01, method.SEM02). Not available in this release: interactions between latent variables (latent moderation is refused and no reduced model is fitted in its place), ordinal full-information ML, clustered / weighted / survey designs and SEM pooled over multiple imputations. Earlier releases (1.5, 1.6) fitted no CFA or SEM at all."
       },
       {
         "id": "idea",
@@ -69,14 +69,14 @@
       {
         "id": "now",
         "heading": "What you can do now",
-        "text": "Cronbach's alpha for item sets (method.C52), regression with observed scale scores (method.C11), and simple observed-variable mediation with a bootstrap interval for the indirect effect (method.C47)."
+        "text": "Fit the model without the latent interaction (your explicit choice, a different model), compare groups with a multigroup model, or use observed-variable moderation in regression (method.C11)."
       }
     ],
     "intermediate": [
       {
         "id": "status",
         "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Confirmatory factor analysis (CFA), latent-variable structural equation models (SEM), path models with latent variables, measurement invariance testing and SEM fit indices are not implemented in this release; they are planned for version 1.9 on the provisional roadmap. Simple observed-variable mediation (X -> M -> Y with a bootstrap interval for the indirect effect) IS available (method.C47)."
+        "text": "**Version 1.7 fits CFA, path models and latent SEM** (method.SEM01, method.SEM02). Not available in this release: interactions between latent variables (latent moderation is refused and no reduced model is fitted in its place), ordinal full-information ML, clustered / weighted / survey designs and SEM pooled over multiple imputations. Earlier releases (1.5, 1.6) fitted no CFA or SEM at all."
       },
       {
         "id": "cfa",
@@ -103,7 +103,7 @@
       {
         "id": "status",
         "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Confirmatory factor analysis (CFA), latent-variable structural equation models (SEM), path models with latent variables, measurement invariance testing and SEM fit indices are not implemented in this release; they are planned for version 1.9 on the provisional roadmap. Simple observed-variable mediation (X -> M -> Y with a bootstrap interval for the indirect effect) IS available (method.C47)."
+        "text": "**Version 1.7 fits CFA, path models and latent SEM** (method.SEM01, method.SEM02). Not available in this release: interactions between latent variables (latent moderation is refused and no reduced model is fitted in its place), ordinal full-information ML, clustered / weighted / survey designs and SEM pooled over multiple imputations. Earlier releases (1.5, 1.6) fitted no CFA or SEM at all."
       },
       {
         "id": "estimation",
@@ -125,7 +125,7 @@
       {
         "id": "status",
         "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Confirmatory factor analysis (CFA), latent-variable structural equation models (SEM), path models with latent variables, measurement invariance testing and SEM fit indices are not implemented in this release; they are planned for version 1.9 on the provisional roadmap. Simple observed-variable mediation (X -> M -> Y with a bootstrap interval for the indirect effect) IS available (method.C47)."
+        "text": "**Version 1.7 fits CFA, path models and latent SEM** (method.SEM01, method.SEM02). Not available in this release: interactions between latent variables (latent moderation is refused and no reduced model is fitted in its place), ordinal full-information ML, clustered / weighted / survey designs and SEM pooled over multiple imputations. Earlier releases (1.5, 1.6) fitted no CFA or SEM at all."
       },
       {
         "id": "formulas",
@@ -135,9 +135,17 @@
     ]
   },
   "assumptions": [
-    "Not applicable in StatExplore 1.5 (not implemented)."
+    "Not applicable (the deferred routes are not implemented)."
   ],
   "alternatives": [
+    {
+      "lesson": "method.SEM01",
+      "when": "Confirmatory factor analysis (available from 1.7)."
+    },
+    {
+      "lesson": "method.SEM02",
+      "when": "Path analysis and latent SEM without latent interactions (available from 1.7)."
+    },
     {
       "lesson": "method.C52",
       "when": "Internal consistency (Cronbach's alpha) of an item set."
@@ -173,9 +181,9 @@
     }
   ],
   "limitations": [
-    "StatExplore 1.5 fits no CFA, latent SEM or invariance models and reports no SEM fit indices.",
-    "The mediation route uses observed variables only and is not a latent-variable model.",
-    "Roadmap timing (1.9) is provisional."
+    "Latent moderation is refused in this release; the source model is kept unchanged.",
+    "Ordinal FIML, clustered / weighted / survey SEM and pooled MI SEM are not offered.",
+    "Earlier releases (1.5, 1.6) fitted no CFA or SEM."
   ],
   "inputs": [],
   "outputs": [],
@@ -201,7 +209,7 @@
     "not_to_write": [
       "'The SEM proved the hypothesized causal model.'",
       "'Fit was excellent by conventional standards' without reporting the indices.",
-      "'StatExplore fitted a CFA.' - version 1.5 does not."
+      "'StatExplore fitted the latent interaction.' - this release refuses latent moderation."
     ]
   },
   "valid_cases": [],
@@ -220,5 +228,5 @@
     "teaching_library_rev2",
     "statexplore_roadmap_v150"
   ],
-  "reviewed": "2026-12-11"
+  "reviewed": "2026-12-24"
 }

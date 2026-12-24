@@ -1,0 +1,54 @@
+[
+  {
+    "id": "exr.sem01.choice",
+    "type": "concept_quiz",
+    "objective": "Interpret CFA fit without over-claiming.",
+    "lessons": [
+      "method.SEM01"
+    ],
+    "prompt": "A three-factor CFA of twelve invented attitude items gives CFI = .99 and RMSEA = .02. Which statement is acceptable?",
+    "mode": "choice",
+    "options": [
+      "The model reproduced the item covariances closely; this alone does not make the items a validated measure.",
+      "The items are now a validated clinical scale.",
+      "Good fit proves that no other factor structure is possible.",
+      "Because RMSEA is small, the standardized loadings need no reporting."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: fit is descriptive and says nothing about validity on its own.",
+      "No: validity needs separate evidence; the example items are synthetic.",
+      "No: equivalent and alternative models can fit equally well.",
+      "No: report the loadings with their uncertainty."
+    ],
+    "rationale": "Fit indices summarise the discrepancy between implied and observed covariances (Kline 2016); they do not establish validity."
+  },
+  {
+    "id": "exr.sem02.choice",
+    "type": "spot_mistake",
+    "objective": "Avoid causal claims from paths.",
+    "lessons": [
+      "method.SEM02"
+    ],
+    "prompt": "Which sentence about a structural path estimated in cross-sectional survey data is acceptable?",
+    "mode": "choice",
+    "options": [
+      "Optimism was associated with collaboration under the model (standardized path .42, 95% CI from the unstandardized estimate).",
+      "Optimism causes collaboration.",
+      "The good fit confirms the direction of the arrow.",
+      "The indirect effect needs no interval because both paths are significant."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct.",
+      "No: the data are observational.",
+      "No: a reversed model can fit identically.",
+      "No: report the defined effect with its own interval."
+    ],
+    "rationale": "Paths are model-implied associations; causal claims rest on design assumptions, not fit (Bollen 1989; Pearl 2009)."
+  }
+]
