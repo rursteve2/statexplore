@@ -135,10 +135,10 @@ interpretable-fit control of the Compare tab) — `evidence/fx2/red_d5a6570c_fin
   revisions in order (a revision may only replace the hash it names as `previous`). Oracle tests: test_v170_oracle 29
   passed, test_v170_cfa_oracle 31 passed 1 xfailed, D02 provenance 1 passed; `fixture_dir()` resolves with and without
   `SX170_FIXTURES`.
-- Privacy grep over the whole diff 45b4b87..HEAD (added lines): no Windows user name, no e-mail, no real `C:\Users`
+- Privacy grep over the whole diff 45b4b87..HEAD (added lines): no Windows user name, no e-mail, no real Windows user-profile
   path. Remaining hits are by design or historical: public release links in README / README draft; detection
   patterns and synthetic planted paths in kit / release tests and tools; inherited v1.6.x register rows and the
-  frozen v1.6.3 PF130 session records (`E:/sx_v16x_work/...`, append-only history). No `E:\sx_` path remains in a
+  frozen v1.6.3 PF130 session records (earlier work-folder paths, append-only history). No work-folder path remains in a
   shipping source or tool file added in v1.7.0.
 - Inherited historical records (v1.6.3 registers / fixtures, register rows copied into the v1.7.0 registers) are
   append-only and unchanged; kit tests use short example roots by design.
