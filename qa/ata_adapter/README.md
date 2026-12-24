@@ -1,3 +1,40 @@
+# StatExplore Application Testing Adapter v0.12.0 (ATA-CONTRACT-1.11.0)
+
+**v0.12.0 (2026-12-24, v1.7.0 CFA / SEM private candidate).** Candidate: v1.7.0, which reports `1.7.0`
+(`adapter.CANDIDATE_APP_VERSION`). Contract **ATA-CONTRACT-1.11.0 = ATA-CONTRACT-1.10.0 byte-preserved + ATA-228 ...
+ATA-233** (`controller/x21.py`, A1 only, data-driven like 1.10.0; every 1.3 ... 1.10.0 contract file, row, tolerance,
+reference, case map, check table, fixture and scorer module unchanged, pinned in `tests/test_v0120.py`; the 51 inherited
+cases, 2 refusal cases, 32 A3 routes and 55 anchors keep their expectations). The new cases run the v1.7.0 SEM code
+(`statexplore.analysis.sem`: `parse` + `engine.fit`, `mediation.build`, `SemModel.from_dict`) through the seam
+`StatExplore.exe --ata-pilot-x21` (`worker/pilot_worker_x21.py` = `src/statexplore/ata_pilot_x21.py` byte for byte) on the
+v1.7.0 synthetic inputs, and compare with the FROZEN independent oracle references of `tests/fixtures/v170/oracle` (pure
+NumPy / SciPy, lavaan never imported; byte copies in `reference/x21/refs`, SHA-256 pinned). `reference/x21/build_x21.py` is
+the single source of cases, sub-configurations and 570 check rows (37 check ids); `--check` reproduces the committed files.
+
+| Case | Captures | Tolerance (PLAN.md, never widened) |
+|---|---|---|
+| ATA-228 | CFA ML: 21 implied entries of the fixed population model (.56, .272) vs hand-exact fractions; marker CFA estimates, observed-information SE, Wald CI, fit; N 1200 | 1e-10 algebra; 1e-6 abs; fit 1e-6 rel |
+| ATA-229 | CFA MLR: estimates, Huber-White SE (observed bread), CI; standard fit; Yuan-Bentler scaled fit vs the corrected variant `lavaan_yb_mplus` (DEV-170-03) | 1e-6 abs; fit 1e-6 rel |
+| ATA-230 | ordinal WLSMV: 5 levels per item, probit / delta, 24 thresholds, DWLS loadings / correlation / implied residual variances, scaled-shifted a / shift / tr(UΓ) vs `outer`; ordinal FIML refused before R | 1e-5 abs |
+| ATA-231 | latent mediation (guided route), parallel + serial: every estimate and SE, defined indirect / total effects and delta SE, self-verification | 1e-6 abs |
+| ATA-232 | multigroup invariance step: configural and metric (loadings equal) two-group fits, estimates, SE, fit, per-group N | 1e-6 abs; fit 1e-6 rel |
+| ATA-233 | latent interaction refused (`sem.model.latent_interaction`) from syntax and from an imported model: no estimates, **no R request** (no reduced model) | exact |
+
+R-REPLAY VERIFIED ONLY, deliberately not compared (no independent agreement): WLSMV robust SE and test statistics
+(DEV-170-B02), the MLR scaled test with FIML, ordinal multigroup threshold tests.
+
+Runtime rule **CANDIDATE_INVENTORY_1.7.0** = historical lock + `Approved_R_Package_Additions_1.7.0.csv` (the 15 rows of 1.6.0
++ lavaan 0.7-4, pbivnorm 0.6.0, quadprog 1.5-8, semTools 0.5-10, OWN-170-05) + `Candidate_Runtime_Inventory_1.7.0.json`
+(163 packages, 8957 files), `runtime.RULE_CURRENT`. **PROVISIONAL** (`INVENTORY_BOUND_170 = False`): emulated from the v1.6.3
+portable by `reference/runtime/emulate_170.py` (build.py's own merge and lock command); the integrator binds it to the real
+v1.7.0 build at the freeze (`build_inventory.py`); `launcher/build_kit.py` refuses until then. `worker.R`,
+`r/packages.lock.json` and `r/packages_v160_additions.lock.json` are byte-identical to v1.6.3.
+
+Run-manifest fields: `review._M0120 = _M0113 + x21.FILES`. Adapter **0.11.3** archives keep `1.6.3`, ATA-CONTRACT-1.10.0 and
+CANDIDATE_INVENTORY_1.6.0 and replay with `--legacy` (controller digest `09fc05e2…`): the v1.6.3 release candidate-source pilot
+`0091acd0` (`f1a5d84f…`), frozen pilot `ffd0016c` (`e75d250c…`) and frozen killed-worker pilot `38842307` (`1fb39d6f…`).
+Kit build: `StatExplore-1.7.0-ATA-Pilot-Kit`; the QA program is `StatExplore-1.7.0-portable.zip`.
+
 # StatExplore Application Testing Adapter v0.11.3 (ATA-CONTRACT-1.10.0)
 
 **v0.11.3 (2026-12-22, v1.6.3 corrective release).** Candidate: v1.6.3, which reports `1.6.3`

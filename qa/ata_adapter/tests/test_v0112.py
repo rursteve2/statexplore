@@ -43,11 +43,11 @@ class Pure0112(unittest.TestCase):
     def test_versions(self):
         # adapter 0.11.3 (v1.6.3, test_v0113) moved 0.11.2 to --legacy: its candidate rule (1.6.2), contract (1.10.0), plan (51)
         # and run-manifest fields are kept; the current versions are pinned in test_v0113
-        self.assertEqual((x20.VERSION, review.CONTRACT_VERSION, review.LEGACY['0.11.2']['contract']), ('ATA-CONTRACT-1.10.0',) * 3)
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION}, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
+        self.assertEqual((x20.VERSION, review.LEGACY['0.11.2']['contract']), ('ATA-CONTRACT-1.10.0',) * 2)   # current contract: test_v0120
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.11.3')}, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                                             '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0',
                                             '0.10.0': '1.5.0', '0.10.1': '1.5.1', '0.11.0': '1.6.0', '0.11.1': '1.6.1', '0.11.2': '1.6.2'})
-        self.assertEqual(A.PLANNED, A.IDS_110); self.assertEqual((len(A.IDS_19), len(A.PLANNED)), (43, 51))   # the 51 cases kept
+        self.assertEqual(A.PLANNED[:51], A.IDS_110); self.assertEqual((len(A.IDS_19), len(A.IDS_110)), (43, 51))   # the 51 cases kept (0.12.0: + 6, test_v0120)
         self.assertEqual(review._M0112, review._M0111); self.assertEqual(review._M0111, review._M0110)   # same run-manifest fields
 
     def test_contract_and_runtime_unchanged(self):
@@ -55,7 +55,7 @@ class Pure0112(unittest.TestCase):
         self.assertEqual({k: _lf(f) for k, f in x20.FILES.items()}, CONTRACT_110_PINS)
         self.assertEqual((len(x20.load_contract()), len(x20.checks()), x20.PENDING), (50, 113, []))
         # the current runtime rule with its pins (no R package changed in v1.6.2)
-        self.assertEqual((runtime.RULE_CURRENT, runtime.INVENTORY_PIN_160, runtime.ADDITIONS_PIN_160, runtime.INVENTORY_BOUND_160),
+        self.assertEqual((runtime.RULE_CANDIDATE_160, runtime.INVENTORY_PIN_160, runtime.ADDITIONS_PIN_160, runtime.INVENTORY_BOUND_160),   # RULE_CURRENT until 0.12.0 (test_v0120)
                          ('CANDIDATE_INVENTORY_1.6.0', 'f1d7f1a15a2b53b3d33a3215bd13c611891c5eca46cefde8f2f38104956a313d',
                           '498ebfa746834794b8d63db3e7e194fc322fab4c958b5420ecaa83fbf4acc07b', True))
         # the x19 / x20 workers stay the application's seam modules byte for byte
@@ -95,15 +95,15 @@ class Pure0112(unittest.TestCase):
 
     def test_gui_plan(self):
         self.assertEqual(A.GUI_2XX, A.GUI_2XX_110)
-        for c in A.PLANNED:
+        for c in A.IDS_110:
             self.assertEqual(A.gui_planned(c), A.gui_planned(c, '0.11.1'), c)       # 0.11.2 plans what 0.11.1 planned
             self.assertEqual(A.gui_planned(c), A.gui_planned(c, '0.11.0'), c)
-        self.assertEqual(len([c for c in A.PLANNED if A.gui_planned(c, '0.11.1')]), 32)
-        self.assertEqual(len([c for c in A.PLANNED if A.gui_planned(c)]), 32)
+        self.assertEqual(len([c for c in A.IDS_110 if A.gui_planned(c, '0.11.1')]), 32)
+        self.assertEqual(len([c for c in A.IDS_110 if A.gui_planned(c)]), 32)
 
     def test_kit_texts(self):
         bk = (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8')
-        self.assertIn('if not runtime.INVENTORY_BOUND_160:', bk)        # adapter 0.11.3: kit name of v1.6.3 (test_v0113)
+        self.assertIn('if not runtime.INVENTORY_BOUND_', bk)            # 0.12.0: the 1.7.0 guard (test_v0120); adapter 0.11.3: kit name of v1.6.3 (test_v0113)
         ps1 = (ROOT / 'launcher/Run_ATA_Pilot.ps1').read_text(encoding='utf-8')
         self.assertIn("'--candidate-runtime'", ps1)                       # adapter 0.11.3: v1.6.3 portable name (test_v0113)
         kit = (ROOT / 'launcher/README_KIT.txt').read_text(encoding='utf-8')

@@ -38,7 +38,9 @@ a = Analysis(
               # adapter 0.10.0 / 0.10.1: the 1.5.0 candidate runtime rule (controller/runtime.py; unchanged for v1.5.1)
               "Candidate_Runtime_Inventory_1.5.0.json", "Approved_R_Package_Additions_1.5.0.csv",
               # adapter 0.11.0 / 0.11.1 / 0.11.2 / 0.11.3: the 1.6.0 candidate runtime rule (+ GLMMadaptive 0.9-9, OWN-160-05; unchanged for v1.6.1 / v1.6.2 / v1.6.3)
-              "Candidate_Runtime_Inventory_1.6.0.json", "Approved_R_Package_Additions_1.6.0.csv")]
+              "Candidate_Runtime_Inventory_1.6.0.json", "Approved_R_Package_Additions_1.6.0.csv",
+              # adapter 0.12.0: the 1.7.0 candidate runtime rule (+ lavaan, pbivnorm, quadprog, semTools, OWN-170-05)
+              "Candidate_Runtime_Inventory_1.7.0.json", "Approved_R_Package_Additions_1.7.0.csv")]
           # ATA-CONTRACT-1.7.0 files (adapter 0.7.0; controller/x17.py, x17gui.py) and the archived alpha.3 ATA-108 result
           + [(str(root / "reference" / "contracts" / "ATA_Contract_v1_7_0.csv"), "reference/contracts"),
              (str(root / "reference" / "contracts" / "ATA_Contract_v1_7_0_gui.csv"), "reference/contracts"),
@@ -61,11 +63,16 @@ a = Analysis(
           + [(str(root / "reference" / "x20" / n), "reference/x20") for n in ("X20_Case_Map.csv", "X20_Checks.csv", "X20_References.csv")]
           + [(str(p), "reference/x20/fixtures") for p in sorted((root / "reference" / "x20" / "fixtures").glob("x20_*.json"))]
           + [(str(p), "reference/x20/refs") for p in sorted((root / "reference" / "x20" / "refs").iterdir())]
+          # ATA-CONTRACT-1.11.0 files (adapter 0.12.0; controller/x21.py): contract, case map, check table, inputs, pinned oracle references
+          + [(str(root / "reference" / "contracts" / "ATA_Contract_v1_11_0.csv"), "reference/contracts")]
+          + [(str(root / "reference" / "x21" / n), "reference/x21") for n in ("X21_Case_Map.csv", "X21_Checks.csv", "X21_References.csv")]
+          + [(str(p), "reference/x21/fixtures") for p in sorted((root / "reference" / "x21" / "fixtures").glob("x21_*.json"))]
+          + [(str(p), "reference/x21/refs") for p in sorted((root / "reference" / "x21" / "refs").iterdir())]
           + [
              # controller digest of the reviewed source (launcher/build_kit.py; read by controller.adapter.controller_digest)
              (os.environ["ATA_CONTROLLER_DIGEST_FILE"], ".")],
     hiddenimports=["controller.adapter", "controller.review", "controller.contract", "controller.x14", "controller.display",
-                   "controller.pf034c", "controller.x15", "controller.x16", "controller.x16gui", "controller.x17", "controller.x17gui", "controller.x18", "controller.x18gui", "controller.x19", "controller.x20", "controller.runtime", "build_contract_x14",
+                   "controller.pf034c", "controller.x15", "controller.x16", "controller.x16gui", "controller.x17", "controller.x17gui", "controller.x18", "controller.x18gui", "controller.x19", "controller.x20", "controller.x21", "controller.runtime", "build_contract_x14",
                    "verify_design", "compare_frozen_anchors"],
     excludes=["tkinter", "pytest", "PySide6", "pandas", "matplotlib", "statexplore"],
 )
