@@ -1,0 +1,134 @@
+{
+ "case": "B07",
+ "provenance": {
+  "generator": "tools/oracle170/case_b02.py",
+  "script_sha256": {
+   "case_b02.py": "f42d65501347ade10ce4f01deb4b9d46abc1c333766f01da191be853dbc4f56c",
+   "common.py": "1505e6f394cd503d0e69c2194e68c9531bf18c8fac2abe3889588a5d1ad0d608",
+   "semcore.py": "990b39f88288f5420d4de463853492f2304851f69ee843560a19a96854760f96",
+   "ordcore.py": "5d03984616403cfd36da40b1d4bba73ba90f044842aaee465c6e6bb5539f34da"
+  },
+  "python": "3.11.1",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "platform": "Windows",
+  "inputs": {
+   "continuous": {
+    "file": "continuous.csv",
+    "sha256": "277f2f290067938a78c2eeef5480f0f313f6e04951e6d40032efec66d1495e1f"
+   }
+  },
+  "independence": "pure NumPy/SciPy + hand calculation; lavaan, semTools and statexplore NOT imported"
+ },
+ "comparisons": {
+  "metric_vs_configural": {
+   "restricted": "metric",
+   "unrestricted": "configural",
+   "lr_chisq": 2.771046983762062,
+   "df": 4,
+   "lr_pvalue": 0.5968407818819166,
+   "loglik_restricted": -9160.125409661234,
+   "loglik_unrestricted": -9158.739886169353,
+   "lr_from_loglik": 2.771046983762062,
+   "sb2001": {
+    "h1_structured_A1_expected": {
+     "c0": 1.0118120476806058,
+     "c1": 1.0091306454459814,
+     "cd": 1.0225376566191038,
+     "T_scaled_diff": 2.7099705969990304,
+     "pvalue": 0.6074710168915771,
+     "naive_scaled_difference_DO_NOT_USE": 2.6823772199621843
+    },
+    "h1_structured_A1_observed": {
+     "c0": 1.0114100508463941,
+     "c1": 1.0118192197043818,
+     "cd": 1.0097733754144436,
+     "T_scaled_diff": 2.7442266267168463,
+     "pvalue": 0.6014980038857516,
+     "naive_scaled_difference_DO_NOT_USE": 2.748360635807664
+    },
+    "h1_unstructured_A1_expected": {
+     "c0": 1.0098492418564475,
+     "c1": 1.008535198248174,
+     "cd": 1.0151054162895417,
+     "T_scaled_diff": 2.7298120365576573,
+     "pvalue": 0.6040080606460752,
+     "naive_scaled_difference_DO_NOT_USE": 2.7163503341581965
+    }
+   }
+  },
+  "scalar_vs_metric": {
+   "restricted": "scalar",
+   "unrestricted": "metric",
+   "lr_chisq": 1.7104037431090546,
+   "df": 4,
+   "lr_pvalue": 0.7888269142468167,
+   "loglik_restricted": -9160.980611532788,
+   "loglik_unrestricted": -9160.125409661234,
+   "lr_from_loglik": 1.7104037431090546,
+   "sb2001": {
+    "h1_structured_A1_expected": {
+     "c0": 1.009761220409443,
+     "c1": 1.0118120476806058,
+     "cd": 0.9995070840536293,
+     "T_scaled_diff": 1.711247244163886,
+     "pvalue": 0.7886735478155638,
+     "naive_scaled_difference_DO_NOT_USE": 1.742480461205794
+    },
+    "h1_structured_A1_observed": {
+     "c0": 1.0098390630630087,
+     "c1": 1.0114100508463941,
+     "cd": 1.001984124146082,
+     "T_scaled_diff": 1.7070168098388854,
+     "pvalue": 0.7894426201089397,
+     "naive_scaled_difference_DO_NOT_USE": 1.7309881389300692
+    },
+    "h1_unstructured_A1_expected": {
+     "c0": 1.0084643431157045,
+     "c1": 1.0098492418564475,
+     "cd": 1.001539849411989,
+     "T_scaled_diff": 1.7077740282758043,
+     "pvalue": 0.7893049818747329,
+     "naive_scaled_difference_DO_NOT_USE": 1.7289802975398416
+    }
+   }
+  },
+  "strict_vs_scalar": {
+   "restricted": "strict",
+   "unrestricted": "scalar",
+   "lr_chisq": 4.024949542770628,
+   "df": 6,
+   "lr_pvalue": 0.6732999063972642,
+   "loglik_restricted": -9162.993086304174,
+   "loglik_unrestricted": -9160.980611532788,
+   "lr_from_loglik": 4.024949542770628,
+   "sb2001": {
+    "h1_structured_A1_expected": {
+     "c0": 1.000244370122048,
+     "c1": 1.009761220409443,
+     "cd": 0.962176968972468,
+     "T_scaled_diff": 4.183169700132159,
+     "pvalue": 0.6519040237129969,
+     "naive_scaled_difference_DO_NOT_USE": 4.268270152697497
+    },
+    "h1_structured_A1_observed": {
+     "c0": 1.0017148251863346,
+     "c1": 1.0098390630630087,
+     "cd": 0.9692178736796375,
+     "T_scaled_diff": 4.1527809712071235,
+     "pvalue": 0.6560096231160315,
+     "naive_scaled_difference_DO_NOT_USE": 4.226291725512549
+    },
+    "h1_unstructured_A1_expected": {
+     "c0": 0.9985007488493173,
+     "c1": 1.0084643431157045,
+     "cd": 0.9586463717837687,
+     "T_scaled_diff": 4.198575889127228,
+     "pvalue": 0.6498236217972024,
+     "naive_scaled_difference_DO_NOT_USE": 4.287541313905731
+    }
+   }
+  }
+ },
+ "method": "ML: LR difference = chisq0 - chisq1 on df0 - df1. MLR: Satorra-Bentler (2001) scaled difference T_d = (T0 - T1)/c_d, c_d = (df0*c0 - df1*c1)/(df0 - df1) with the ML chisq and the Yuan-Bentler scaling factors c of each model (each variant)."
+}
