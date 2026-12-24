@@ -157,9 +157,52 @@ interpretable-fit control of the Compare tab) — `evidence/fx2/red_d5a6570c_fin
 First kit_fq170 run failed only because the new test files had no runner stage (renamed into `v170_integ`); first
 kit_owner_bundle run failed only on the bundle-root length of my basetemp label (rerun with a short label passes).
 
+## Re-review round (FINAL/REVIEW_FINAL.md "Re-review", on 1c133d76)
+
+### F-13 (P2) singular robust (MLR) covariance accepted, or flagged as "not identified"
+- Cause: `sx_vc_ok` tested only the diagonal of `lavInspect(fit, "vcov")`, and a failure was folded into the
+  information check, so its only reason was non-identification.
+- Fix (`fit_blocks.py`, `cfa.py`, `invariance.py`): the block also returns the spectrum of the estimates' covariance
+  matrix itself (the sandwich under MLR), constraint-projected and equilibrated like the information (`vcov_eq`,
+  `vcov_finite`). New separate check "standard errors" (`cfa.se_check`): non-finite, a zero / undefined variance, or
+  smallest / largest eigenvalue < NEAR_TOL (1.5e-8) -> `standard_errors_usable False` with its own reason and typed id
+  `sem.cfa.se_unreliable` (robust case: the sandwich middle part is rank deficient when the cases do not vary enough;
+  ML or bootstrap as alternatives). Identification now rests on the information only (a full-rank information is never
+  reported as non-identification). The solution is NOT INTERPRETABLE with that reason; SE, z, p and CI are withheld
+  (None) in the parameters and in every block row carrying them; estimates stay. Invariance steps use the same check
+  (with the step's lavaan options). Route roster and capability register regenerated for the new id.
+- No fixture verdict changed: 81 fits of cfa_oracle, cfa_routes, integ_admissibility, path_models, integ_engine,
+  meas_quality, path_bootstrap, integ_paths — the only SE failure is the designed under-identified B06 model (already
+  flagged as not identified; SE reason not added there); smallest usable equilibrated vcov ratio 7.9e-3.
+- Tests: `test_FX2_F13_singular_robust_vcov_flagged_with_its_true_reason` (the two p7 cases: paths.csv MLR listwise;
+  modified paths MLR FIML), `test_FX2_F13_ml_control_has_usable_standard_errors`. Red on 1c133d76 (3 failed,
+  `evidence/fx2/red_1c133d76_F13.log`), green after.
+- Probe `p7_mlr_vcov` re-run: both MLR cases `identified True`, `interpretable False` (standard errors), SEs withheld;
+  ML FIML control interpretable with SE 0.200.
+
+### F-14 (P3) preflight covariance check depended on units
+- `preflight.py`: positive definiteness judged on the correlation matrix (relative eigenvalue 1e-10); a zero variance
+  is not PD. Raw eigenvalues still reported, plus `min_correlation_eigenvalue`. Test
+  `test_FX2_F14_preflight_covariance_check_is_scale_free` (a1 x 1000, b3 / 1000 accepted; an exact dependency still
+  refused). Red on 1c133d76 (`evidence/fx2/red_1c133d76_F14.log`), green after.
+
+### F-6 / F-12 (P4) hygiene
+- `test_v170_meas_invariance.py`: the DEV-170-D02 allowance (`DEV_D02_CELLS` / `_only_recorded`, 1.3e-6) removed;
+  both comparisons now require no mismatch at the PLAN 1e-6 (tightening; passes).
+- `report.py` fallback text no longer says "group B's"; `invariance.py` passes `scaled_shifted = TRUE, a_method =
+  "delta"` explicitly for WLSMV (same statistic, as nested.py); Compare tab prints "pvalue < .001" instead of 0;
+  `test_v170_res_project.py` now asserts that the slot binding follows the fit outcome exactly.
+- Not changed: MLR `se` / `test` stay lavaan defaults recorded in `lavaan_options` (explicit values would break the
+  bootstrap refits that pass their own); the other F-12 weak tests (res_teach, integ_gui) are data-dependent and left
+  for the owner's test review; the version-name line-break item (P3, hand-edited project files only) is open.
+
+### Tests after this round (logs `evidence/fx2/t_r2_*.log`)
+fx2 32; cfa_oracle 31+1x; cfa_routes 38+3x; meas_invariance 37+1x; meas_quality 12; path_models 33; path_bootstrap
+16; integ_admissibility 13; integ_engine 21; integ_paths 2; sem_infra 86; oracle 29; integ (4 files) 26; gui 56;
+res (5 files, stress not re-run) 41; register 25; kit_fq170 24 — no failures.
+
 ## Open items / owner questions
 - OWN-FX2-01 (above): ratify the FIML row rule disclosure.
-- MLR + FIML mediation probe (`p2`): lavaan warns that the robust vcov has smallest eigenvalue -2.7e-18 (numerically
-  zero); passed through as an R warning, the fit is otherwise judged interpretable. Worth a look by the re-review.
+- MLR + FIML mediation probe (`p2`): resolved as F-13 (re-review round).
 - New refusal id `sem.cfa.modification_not_interpretable` (registers regenerated; no make_registers trace row added).
 - A short re-review of the fix commits (review item 6).

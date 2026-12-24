@@ -312,3 +312,56 @@ def test_FX2_privacy_lock_notes_and_tests_have_no_host_work_paths():
         if hits:
             bad[p.name] = hits[:3]
     assert not bad, bad
+
+
+# ---- re-review F-13 / F-14 -------------------------------------------------------------------------------------------
+
+MED = "m ~ a*x\ny ~ b*m + cp*x\nind := a*b"
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("case", ["complete_listwise", "modified_fiml"])
+def test_FX2_F13_singular_robust_vcov_flagged_with_its_true_reason(sess, paths_missing, case):
+    """paths.csv has 8 distinct rows: the MLR sandwich 'meat' is rank deficient while the information is fine."""
+    p = FIX / "inputs" / "paths.csv" if case == "complete_listwise" else paths_missing[0]
+    ds = import_file(p)
+    tc = tuple(v for v in ("x", "m", "y") if ds.var(v).is_categorical)
+    res, _ = E.fit(sess, ds, parse(MED, SemOptions(estimator="MLR", missing="listwise" if case.startswith("complete")
+                                                   else "fiml", treat_continuous=tc)))
+    c = res.values["sem"]
+    ad = c["admissibility"]
+    assert ad["identified"] is True and ad["information"]["full_rank"] is True       # not an identification issue
+    assert ad["standard_errors_usable"] is False and ad["interpretable"] is False
+    assert "not identified" not in " ".join(ad["reasons"])
+    assert "sem.cfa.se_unreliable" in " ".join(ad["reasons"]) and "robust (sandwich)" in " ".join(ad["reasons"])
+    se_chk = next(k for k in ad["checks"] if k["check"] == "standard errors")
+    assert se_chk["ok"] is False
+    free = [q for q in c["parameters"] if q["free"] or q["op"] == ":="]
+    assert all(q["se"] is None and q["pvalue"] is None and q["ci_lower"] is None for q in free)
+    assert all(isinstance(q["est"], (int, float)) for q in free)                            # estimates kept
+    assert res.messages[0].startswith(NI) and "Standard errors unreliable" in res.messages[0]
+
+
+@pytest.mark.r
+def test_FX2_F13_ml_control_has_usable_standard_errors(sess, paths_missing):
+    ds = import_file(paths_missing[0])
+    tc = tuple(v for v in ("x", "m", "y") if ds.var(v).is_categorical)
+    res, _ = E.fit(sess, ds, parse(MED, SemOptions(estimator="ML", missing="fiml", treat_continuous=tc)))
+    ad = res.values["sem"]["admissibility"]
+    assert ad["standard_errors_usable"] is True and ad["interpretable"] is True
+
+
+def test_FX2_F14_preflight_covariance_check_is_scale_free(tmp_path):
+    d = pd.read_csv(FIX / "inputs" / "continuous.csv")
+    d["a1"] = d["a1"] * 1000
+    d["b3"] = d["b3"] / 1000
+    p = tmp_path / "rescaled.csv"
+    d.to_csv(p, index=False)
+    _b, _v, pre = E.prepare(import_file(p), parse("A =~ a1 + a2 + a3\nB =~ b1 + b2 + b3\n"))
+    assert not pre.blocked, [i.detail for i in pre.blockers()]
+    assert all(x["status"] == "positive definite" for x in pre.covariance)
+    # an exact linear dependency is still refused, whatever the units
+    d["b3"] = d["a1"] / 1000 + d["a2"]
+    d.to_csv(p, index=False)
+    _b, _v, pre = E.prepare(import_file(p), parse("A =~ a1 + a2 + a3\nB =~ b1 + b2 + b3\n"))
+    assert "sem.data.not_positive_definite" in {i.rid for i in pre.blockers()}
