@@ -450,6 +450,9 @@ def _check_options(m: SemModel) -> None:
         raise SemRefused("sem.options.unsupported", f"confidence level {o.conf!r}")
     if o.seed is not None and (isinstance(o.seed, bool) or not isinstance(o.seed, int)):
         raise SemRefused("sem.options.unsupported", f"seed {o.seed!r}")
+    if o.seed is not None and abs(o.seed) > 2147483647:    # v170/integ (review C P3-1): R's set.seed takes an integer
+        raise SemRefused("sem.options.unsupported", f"seed {o.seed} is outside R's integer range "
+                         "(-2147483647 to 2147483647); choose a smaller whole number")
     if o.ordered and o.missing == "fiml":
         raise SemRefused("sem.options.ordinal_fiml", ", ".join(o.ordered))
     if set(o.ordered) & set(o.treat_continuous):

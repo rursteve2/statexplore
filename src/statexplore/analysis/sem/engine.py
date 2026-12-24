@@ -242,6 +242,46 @@ def build_body(ctx: Ctx, blocks: tuple[str, ...] | None = None) -> str:
     return "\n".join(L) + "\n"
 
 
+# ---- v170/integ: data snapshot and recorded input check ------------------------------------------------------------
+
+def snapshot(ds: Any) -> Any:
+    """A private copy of the dataset for a background fit, taken on the GUI thread BEFORE dispatch (v170/integ: the R
+    thread must never read the live dataset, which the user may edit while the fit runs). The raw frame is immutable
+    (frozen buffers, AUD136-01) and shared; variable metadata, derived variables, filters, holdout and every cache are
+    copied, so the snapshot has the data identity of the moment it was taken."""
+    import copy
+
+    if ds is None:
+        return None
+    return copy.deepcopy(ds, {id(ds.raw): ds.raw})
+
+
+INPUT_CHECK_HEAD = "# ---- StatExplore: input check (the data file must be the data this result analysed) ----"
+INPUT_CHECK_END = "# ---- end of input check ----"
+
+
+def input_check_r(sha: str) -> str:
+    """R lines that stop unless `sx_data_file` (located by the data-load script) has the SHA-256 `sha`."""
+    return (f"{INPUT_CHECK_HEAD}\n"
+            f'sx_input_sha256 <- "{sha}"  # SHA-256 of the data file read above, recorded with the result\n'
+            "if (!identical(unname(tools::sha256sum(sx_data_file)), sx_input_sha256))\n"
+            "  stop(\"The data file \", sx_data_file, \" is not the data this SEM result analysed (SHA-256 differs): \",\n"
+            "       \"this run would not be a replay of the result.\", call. = FALSE)\n"
+            f"{INPUT_CHECK_END}\n")
+
+
+def input_check(session: Any, view: Any) -> str:
+    """The input check for the data the worker reads for `view` (synchronizes the worker first; '' for sessions
+    without a data state, e.g. test stand-ins). Prepended to the body, so the recorded script = what the worker
+    evaluated: a replay on the same data is unchanged, on other data it stops."""
+    ensure = getattr(session, "ensure_data", None)
+    if ensure is None:
+        return ""
+    ensure(view)
+    sha = (getattr(session, "bound", None) or {}).get("input_sha256") or ""
+    return input_check_r(sha) if sha else ""
+
+
 # ---- run --------------------------------------------------------------------------------------------------------------
 
 def _not_run(model: SemModel, title: str, ref: SemRefused, pre: PF.Preflight | None = None,
@@ -285,6 +325,7 @@ def fit(session: Any, ds: Any, model: SemModel, *, title: str | None = None) -> 
         if blk.applies(b.model):
             pk += [x for x in blk.packages if x not in pk]
     timeout = max([300.0] + [float(rule(b.model)) for rule in RUN_TIMEOUTS])
+    body = input_check(session, view) + body           # v170/integ: the recorded script checks its input
     result, raw = session.run(view, kind=KIND, title=title, body=body, packages=pk, inputs=inputs, timeout=timeout)
     result.seed = b.model.options.seed
     result.missing_data = pre.rule

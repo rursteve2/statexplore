@@ -282,7 +282,8 @@ class SemController(QObject):
         ctx = capture(self.state)
         from ...analysis.sem.binding import data_identity
 
-        ident = data_identity(ds)                # the data the fit was requested for
+        snap = E.snapshot(ds)                    # v170/integ: the R thread reads this copy, never the live dataset
+        ident = data_identity(snap)              # the data the fit was requested for
         self.fitting = True
         self.fit_started.emit()
 
@@ -290,7 +291,7 @@ class SemController(QObject):
             self.fitting = False
             self.fit_failed.emit(STALE_NOTE)
 
-        self.state.run_r(lambda s: E.fit(s, ds, model, title=f"{slot.name}: CFA / SEM ({model.options.estimator})"),
+        self.state.run_r(lambda s: E.fit(s, snap, model, title=f"{slot.name}: CFA / SEM ({model.options.estimator})"),
                          bound(self.state, ctx, lambda out: self._fit_done(out, slot, model, ident), stale),
                          bound(self.state, ctx, self._fit_error, stale))
         return True

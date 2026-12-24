@@ -30,8 +30,9 @@ from .refusals import SemRefused, declare
 from ...core.schema import Table
 
 declare("sem.paths.disturbance_on_path",
-        "a covariance links two variables that are also connected by a directed path (for example y ~ m together "
-        "with y ~~ m); such a model is non-recursive and the path is in general not identified",
+        "a covariance links a variable with one of its descendants on a directed path (for example y ~ m together "
+        "with y ~~ m, or x ~~ y with x -> m -> y); such models are not supported in this version (a covariance "
+        "beside a direct path, a 'bow', is not identified; other forms may be identified but are not validated here)",
         "remove the covariance or the path; covariances are supported between variables that are not on one "
         "directed path (exogenous covariates, residuals of parallel mediators, residuals of indicators)")
 
@@ -89,7 +90,7 @@ def _check_disturbance_on_path(m: SemModel) -> None:
                 raise SemRefused("sem.paths.disturbance_on_path", f"{p.text()} ({a} is on a directed path to {b})")
 
 
-_PRODUCT = re.compile(r"\s*(?::|\*|\bXWITH\b)\s*")
+_PRODUCT = re.compile(r"\s*(?::|\*|\^|\bXWITH\b)\s*", re.I)       # v170/integ: any case, powers
 
 
 def _check_interaction_names(m: SemModel) -> None:
@@ -98,7 +99,8 @@ def _check_interaction_names(m: SemModel) -> None:
     lat = set(m.latents())
     for p in m.params:
         for name in (p.lhs, p.rhs):
-            parts = [x for x in _PRODUCT.split(name or "") if x]
+            bare = re.sub(r"^\s*I\((.*)\)\s*$", r"\1", name or "")      # I(A*B) (v170/integ, review C P4-1)
+            parts = [x for x in _PRODUCT.split(bare) if x]
             if len(parts) >= 2 and any(x.strip() in lat for x in parts):
                 raise SemRefused("sem.model.latent_interaction", f"{p.text()}: {name!r} is an interaction of "
                                                                  f"latent variables")

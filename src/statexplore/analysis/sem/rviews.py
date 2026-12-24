@@ -106,8 +106,8 @@ def data_check(sha: str, what: str) -> str:
 def with_data_check(script: str, sha: str | None) -> str:
     """The in-app exact script with the recorded input check inserted right after its data-file line (the replay
     itself is unchanged; on other data the script stops instead of silently fitting them)."""
-    if not sha or not DATA_LINE.search(script or ""):
-        return script
+    if not sha or not DATA_LINE.search(script or "") or "\nsx_input_sha256 <- " in script:
+        return script                     # v170/integ: the recorded script carries its own check already
     return DATA_LINE.sub(lambda m: m.group(0) + "\n" + data_check(sha, "the analysed data file, recorded with the "
                                                                     "result"), script, count=1)
 

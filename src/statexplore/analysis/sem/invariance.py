@@ -513,6 +513,7 @@ def run(session: Any, ds: Any, base: SemModel, spec: InvarianceSpec, *, title: s
     pk = ["lavaan"] + (["semTools"] if pl.kind == "ordered" else [])
     inputs = {"analysis": KIND, "model": b.model.to_dict(), "model_hash": b.model.model_hash(),
               "spec": spec.to_dict(), "spec_hash": spec.spec_hash(), "names": b.names.to_dict()}
+    body = E.input_check(session, view) + body           # v170/integ: the recorded script checks its input
     result, raw = session.run(view, kind=KIND, title=title, body=body, packages=pk, inputs=inputs)
     result.missing_data = pre.rule
     c: dict[str, Any] = {

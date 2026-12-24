@@ -214,6 +214,7 @@ def compare(session: Any, ds: Any, res0: Any, res1: Any, *, title: str = "Nested
     view = E.analysis_view(ds, m1)
     inputs = {"analysis": KIND, "restricted": res0.id, "unrestricted": res1.id,
               "restricted_hash": m0.model_hash(), "unrestricted_hash": m1.model_hash()}
+    body = E.input_check(session, view) + body           # v170/integ: the recorded script checks its input
     result, raw = session.run(view, kind=KIND, title=title, body=body, packages=["lavaan"], inputs=inputs)
     rec = recompute(c0, c1) if est in ("ML", "MLR") else None
     payload: dict[str, Any] = {"schema": SCHEMA, "state": "computed" if raw else "failed", "estimator": est,

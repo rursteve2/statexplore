@@ -249,10 +249,18 @@ def _effects_parse(raw: Any, ctx: E.Ctx) -> dict[str, Any]:
     for d in m.defined:
         i = by_name.get(d.name)
         if i is None:
-            rows.append({"name": d.name, "expr": d.expr, "error": "not returned by lavaan"})
+            rows.append({"name": d.name, "expr": d.expr, "error": "not returned by lavaan", "verified": False})
+            values[d.name] = math.nan          # v170/integ (review C P4-4): a later definition using it gets NaN
             continue
         est = _num(L("est")[i])
-        check = evaluate(d.expr, values)
+        try:
+            check = evaluate(d.expr, values)
+        except KeyError as e:                  # a component lavaan did not return: unverified, never a crash
+            check = math.nan
+            rows.append({"name": d.name, "expr": d.expr, "error": f"component {e} not returned by lavaan",
+                         "est": est, "verified": False})
+            values[d.name] = est if est is not None else math.nan
+            continue
         values[d.name] = est if est is not None else math.nan
         diff = abs(check - est) if est is not None else math.inf
         kinds[d.name] = classify(d.expr, path_labels, kinds)

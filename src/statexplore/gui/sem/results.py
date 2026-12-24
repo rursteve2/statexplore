@@ -34,9 +34,25 @@ MAX_ROWS = 400
 PREVIOUS = "Previous results"
 
 
-def cell_text(v: Any) -> str:
+P_FLOOR = 1e-16             # lavaan's p = 2 * (1 - pnorm(|z|)): no precision below double epsilon
+P_COLUMNS = {"pvalue", "pvalue.scaled", "pvalue.robust", "p", "p_value", "pvalue_scaled"}
+
+
+def is_p_column(name: str | None) -> bool:
+    from ...core.numfmt import is_p_name
+
+    return bool(name) and (str(name).lower() in P_COLUMNS or is_p_name(str(name)))
+
+
+def cell_text(v: Any, column: str | None = None) -> str:
+    """Display text of one cell. In a p column (v170/integ) a p below 1e-16 (including lavaan's 0) reads "<1e-16",
+    never "0"; other p values through numfmt.fmt_p."""
     if isinstance(v, bool):
         return str(v)
+    if isinstance(v, (int, float)) and is_p_column(column):
+        from ...core import numfmt
+
+        return "<1e-16" if 0 <= float(v) < P_FLOOR else numfmt.fmt_p(v)
     if isinstance(v, (int, float)):
         try:
             return fmt_cell(v)
@@ -163,7 +179,7 @@ def table_widget(t: Table) -> QTableWidget:
     w.setAccessibleName(t.name)
     for i, row in enumerate(t.rows[:MAX_ROWS]):
         for j, v in enumerate(row):
-            it = QTableWidgetItem(cell_text(v))
+            it = QTableWidgetItem(cell_text(v, t.columns[j] if j < len(t.columns) else None))
             if isinstance(v, (int, float)) and not isinstance(v, bool):
                 it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 it.setToolTip(repr(v))                      # the exact stored value

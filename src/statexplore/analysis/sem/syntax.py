@@ -245,14 +245,29 @@ def _names_side(toks: list[Tok], st: Statement) -> list[str]:
 
 
 def _interaction_check(toks: list[Tok], st: Statement, latents: set[str]) -> None:
+    """Products / powers of variables in a model statement: `:`, XWITH (any case), `^` and `I(...)` (v170/integ,
+    review C P4-1). With a factor involved -> the latent-interaction deferral; otherwise an observed product."""
+    def refuse(near: set[str], what: str) -> None:
+        rid = "sem.model.latent_interaction" if near & latents else "sem.model.observed_interaction"
+        raise SemRefused(rid, f"line {st.line}: {what!r}", line=st.line)
+
+    names = {x.text for x in toks if x.kind == "name"}
     for i, t in enumerate(toks):
-        if t.kind == "name" and t.text == "XWITH":
-            raise SemRefused("sem.model.latent_interaction", f"line {st.line}: XWITH", line=st.line)
-        if t.kind == "op" and t.text == ":":
+        if t.kind == "name" and t.text.upper() == "XWITH":
+            raise SemRefused("sem.model.latent_interaction", f"line {st.line}: {t.text}", line=st.line)
+        if t.kind == "op" and t.text in (":", "^"):
             near = {x.text for x in toks[max(0, i - 1):i + 2] if x.kind == "name"}
-            rid = "sem.model.latent_interaction" if near & latents else "sem.model.observed_interaction"
-            raise SemRefused(rid, f"line {st.line}: {' '.join(x.text for x in toks[max(0, i - 1):i + 2])!r}",
-                             line=st.line)
+            refuse(near, " ".join(x.text for x in toks[max(0, i - 1):i + 2]))
+        if t.kind == "name" and t.text == "I" and i + 1 < len(toks) and toks[i + 1].text == "(":
+            refuse(names, st.text.strip())
+
+
+def _defined_interaction_check(rhs: list[Tok], st: Statement, latents: set[str]) -> None:
+    """`int := A*B` with factors A, B: a defined parameter is a function of labels, never a product of factors."""
+    if {t.text for t in rhs if t.kind == "name"} & latents and any(t.text in ("*", ":", "^") for t in rhs):
+        raise SemRefused("sem.model.latent_interaction", f"line {st.line}: {st.text.strip()!r} multiplies factors "
+                                                         "(a ':=' definition is a function of parameter labels)",
+                         line=st.line)
 
 
 def parse(text: str, options: SemOptions | None = None, meta: dict[str, Any] | None = None) -> SemModel:
@@ -290,6 +305,7 @@ def parse(text: str, options: SemOptions | None = None, meta: dict[str, Any] | N
             if "`" in st.text:
                 raise SemRefused("sem.syntax.free_form", f"line {st.line}: back-quoted names in an expression")
             if op == ":=":
+                _defined_interaction_check(rhs_t, st, latents)
                 if len(lhs_t) != 1 or lhs_t[0].kind != "name":
                     raise SemRefused("sem.syntax.parse_error", f"line {st.line}: ':=' needs one name on the left",
                                      line=st.line)

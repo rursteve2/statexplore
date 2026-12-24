@@ -20,6 +20,9 @@ FORMATS = {"xlsx": "Excel workbook", "pdf": "PDF report", "docx": "Word document
 
 _PLOT_PATH = re.compile(r'"[^"\n]*/plots/([0-9a-f]{12}\.(?:png|svg|pdf))"')
 _DATA_FILE = re.compile(r'^sx_data_file <- "[^"\n]*"$', re.M)
+# v1.7.0 (analysis/sem/engine.input_check_r): a recorded input check of the session data file; a portable copy carries
+# its own check of the exported file instead
+_INPUT_CHECK = re.compile(r"^# ---- StatExplore: input check [^\n]*\n.*?^# ---- end of input check ----\n", re.M | re.S)
 
 
 def slug(text: str, n: int = 40) -> str:
@@ -166,6 +169,7 @@ def portable_text(script: str, data_name: str = "data.csv", data_check: str = ""
     the analysis columns, manageable line lengths. `data_check` is R code run right after the data file is located.
     `row_column`: the data file written for the kept columns carries `sx_row` (session.row_column_needed).
     Returns (script, columns the data file must contain)."""
+    script = _INPUT_CHECK.sub("", script)     # v1.7.0 SEM scripts: the embedded check names the session data file
     used = used_aliases(script)
     if used is not None:
         script = prune_script(script, used)

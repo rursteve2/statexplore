@@ -384,8 +384,9 @@ def test_C06_negative_control_expected_information_variant_differs(c06_fits):
 @pytest.mark.r
 def test_C08_latent_mediation_and_group_comparison_remain_available(r_sess):
     slot = S.SemSlot(MED.build(MED.MediationSpec("X", ("M1", "M2"), "Y", measurement=LAT4)))
-    with pytest.raises(SemRefused):
+    with pytest.raises(SemRefused) as e:
         slot.edit_syntax(INTERACTION_TEXT.replace("a", "x").replace("b", "m"))
+    assert e.value.rid == "sem.model.latent_interaction"       # v170/integ (review C P4-2): the id, not any refusal
     ds = import_file(ORACLE_IN / "c06_parallel.csv")
     res, _ = E.fit(r_sess, ds, slot.model)                                    # the kept model still fits
     assert res.status.value == "ok" and slot.record_fit(res, ds)
