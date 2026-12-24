@@ -48,6 +48,9 @@ HOOKS: Mapping[str, Hook] = {h.name: h for h in (
     Hook("SIM_IDS", "list", "teaching_library.schema.SIM_IDS", True),
     Hook("TEACHING_ROUTES", "list", "teaching_library.routes.all_routes (route ids)", False),
     Hook("EDU_CODE_ROUTES", "routes", "export.edu_code_routes.routes (callable(Route) -> list[Route])", False),
+    # v1.7.0 (integ, REC7-01): education-code routes of v1.7.0 workspaces, kept out of the v1.6.0 hook above
+    Hook("V170_EDU_CODE_ROUTES", "routes", "export.edu_code_routes.v170_routes (callable(Route) -> list[Route])",
+         False),
     Hook("REFUSALS", "dict", "core.refusals (id -> (reason, alternative))", True),
     Hook("UI_REFUSALS", "dict", "core.registry.UI_REFUSALS (id -> what is refused)", True),
     Hook("GUI_PAGES", "pages", "gui.main_window SECTIONS / pages (PageEntry)", True),

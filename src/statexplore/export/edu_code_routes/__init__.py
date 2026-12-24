@@ -104,6 +104,23 @@ def _routes() -> dict[str, Route]:
         if r.key in out:
             raise ext.ExtensionError(f"EDU_CODE_ROUTES: route {r.key!r} collides with an existing route")
         out[r.key] = r
+    for r in v170_routes(Route):          # v1.7.0 (integ, REC7-01): own hook, outside the v1.6.0 one
+        if r.key in out:
+            raise ext.ExtensionError(f"V170_EDU_CODE_ROUTES: route {r.key!r} collides with an existing route")
+        out[r.key] = r
+    return out
+
+
+def v170_routes(route_cls: type) -> list[Any]:
+    """Education-code routes of v1.7.0 extensions (hook V170_EDU_CODE_ROUTES, e.g. edu.sem). Kept apart from
+    extensions.extension_routes (v1.6.0 EDU_CODE_ROUTES), so the frozen v1.6.x capability registers do not grow."""
+    from statexplore import extensions as ext
+
+    out = []
+    for mod, fn in ext._values("V170_EDU_CODE_ROUTES"):
+        if not callable(fn):
+            raise ext.ExtensionError(f"{mod}.V170_EDU_CODE_ROUTES must be callable(Route) -> list[Route]")
+        out += list(fn(route_cls))
     return out
 
 
