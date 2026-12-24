@@ -529,7 +529,7 @@ def test_ENG_ml_cfa_end_to_end(ml_fit):
     assert 0 < ps[("A", "~~", "B")]["std_all"] < 1                             # factor correlation
     for p in c["parameters"]:                                                 # names mapped back, never R ids
         assert not (p["lhs"].startswith("sx_") or p["lhs"].startswith("v0"))
-    assert [t.name for t in res.tables] == ["Parameter estimates", "Model fit", "Analysis sample"]
+    assert [t.name for t in res.tables][:3] == ["Parameter estimates", "Model fit", "Analysis sample"]
     assert "lavaan::sem(" in res.script and "sx_f1 =~ v003 + v004 + v005" in res.script
     assert res.values["analysis_provenance"]["input_sha256"]
 

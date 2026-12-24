@@ -189,6 +189,14 @@ def export_guard(project: Any, results: list[Any]) -> None:
     store = getattr(project, "sem", None) or SemStore()
     bad = []
     for r in results:
+        # ---- workstream meas (group D): invariance / structural-equality results (kind sem_invariance) ----
+        if isinstance((r.values or {}).get("sem_invariance"), dict):
+            from .invariance import stale_reasons
+
+            why = stale_reasons(r, store, project.dataset)
+            if why:
+                bad.append(f"{r.id} ({r.title}): {'; '.join(why)}")
+            continue
         if not isinstance((r.values or {}).get("sem"), dict):
             continue
         if (r.values["sem"].get("state") != "fitted"):

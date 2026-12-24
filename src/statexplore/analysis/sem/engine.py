@@ -382,3 +382,8 @@ def _sample_table(c: dict[str, Any]) -> list[Table]:
 
 
 TABLE_BUILDERS: list[Callable[[dict[str, Any]], list[Table]]] = [_param_table, _fit_table, _sample_table]
+
+
+# ---- workstream meas (group D): measurement-quality block and multigroup tables register here ------------------------
+from . import quality as _meas_quality  # noqa: E402,F401
+from . import multigroup as _meas_multigroup  # noqa: E402,F401
