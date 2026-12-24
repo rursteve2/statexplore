@@ -393,7 +393,7 @@ def _results_text(c: dict[str, Any]) -> list[str]:
                            f"{f(p.get('se'))}, {conf} CI {ci_text(p.get('ci_lower'), p.get('ci_upper'))}).")
             if p["op"] == "~~" and p["lhs"] == p["rhs"] and _ok(p.get("est")) and float(p["est"]) < 0:
                 out.append(f"{pre}the variance of {p['lhs']} is negative ({f(p['est'])}): an improper solution.")
-    return out
+    return [x[:1].upper() + x[1:] for x in out]
 
 
 def narrative(result: Any, project: Any = None, *, title: str = "") -> str:
