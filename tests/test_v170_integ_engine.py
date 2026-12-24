@@ -23,6 +23,28 @@ from statexplore.analysis.sem import engine as E
 from statexplore.analysis.sem.binding import data_identity
 from statexplore.core.importers import import_file
 
+@pytest.fixture(scope="module")
+def _own_worker():
+    """A worker of this module only (stopped at its end): the session-wide conftest worker would outlive the module
+    and count as an R descendant in the E03 stress tests' process checks."""
+    from statexplore.rbridge.locate import find_rscript
+    from statexplore.rbridge.worker import RWorker
+
+    if find_rscript() is None:
+        pytest.skip("R is not installed")
+    w = RWorker()
+    w.start()
+    yield w
+    w.stop()
+
+
+@pytest.fixture
+def r_session(_own_worker, tmp_path):
+    from statexplore.analysis.session import RSession
+
+    return RSession(_own_worker, tmp_path / "rsession")
+
+
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = ROOT / "tests" / "fixtures" / "v170" / "inputs"
 C05 = "m ~ a*x\ny ~ b*m + cp*x\nind := a*b\ntot := cp + a*b"

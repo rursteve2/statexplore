@@ -14,6 +14,28 @@ import pytest
 from statexplore.teaching_library import datasets as D
 from statexplore.teaching_library import examples as X
 
+@pytest.fixture(scope="module")
+def _own_worker():
+    """A worker of this module only (stopped at its end): the session-wide conftest worker would outlive the module
+    and count as an R descendant in the E03 stress tests' process checks."""
+    from statexplore.rbridge.locate import find_rscript
+    from statexplore.rbridge.worker import RWorker
+
+    if find_rscript() is None:
+        pytest.skip("R is not installed")
+    w = RWorker()
+    w.start()
+    yield w
+    w.stop()
+
+
+@pytest.fixture
+def r_session(_own_worker, tmp_path):
+    from statexplore.analysis.session import RSession
+
+    return RSession(_own_worker, tmp_path / "rsession")
+
+
 ROOT = Path(__file__).resolve().parents[1]
 V170 = ROOT / "tests" / "fixtures" / "v170" / "integ"
 REG = json.loads((V170 / "REGISTRY_v170.json").read_text(encoding="utf-8"))
