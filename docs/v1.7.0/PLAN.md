@@ -41,6 +41,22 @@ statistics 1e-6 relative, WLSMV vs independent DWLS reference 1e-5; tolerances p
 
 ## Requested deviations
 None yet. Any deviation is recorded here before merging.
+<!-- v170/cfa (group B) entries; DEV-170-01 (ML optimizer pin) is recorded by v170/path -->
+- **DEV-170-B01 (cfa, MLR scaled test).** Predeclared: YB "h1 structured, observed A1". lavaan 0.7-4
+  `lav_test_yb` sets `h1.information = "unstructured"` for `test = "yuan.bentler.mplus"` whatever
+  `h1.information` says, and its h0 trace uses the observed (Hessian) information: a combination the oracle does not
+  contain. Scaling factor 1.0073243 vs the oracle 1.0132318 (observed A1) / 1.0087674 (unstructured, expected A1);
+  scaled chi-square, scaled CFI/TLI/RMSEA and the MLR SB2001 differences (B07) inherit it. ML statistics, MLR
+  estimates and robust SEs agree to <= 1.3e-9. The options were not changed: the MLR scaled quantities are labelled
+  "R-replay verified only" until the oracle adds this variant (owner / oracle question). Strict xfail tests
+  `test_B02_mlr_scaled_test_vs_predeclared_variant`, `test_B07_mlr_sb2001_vs_predeclared_oracle_variant`.
+- **DEV-170-B02 (cfa, WLSMV SE and test statistics).** The predeclared NACOV reading holds: lavaan's NACOV and DWLS
+  weights equal the oracle `outer` variant to 9e-8 (not `hessian`), estimates and thresholds agree to 1.3e-7, and
+  the scaled-shifted a / shift / tr(U Gamma) to 8e-8. But lavaan's DWLS chi-square is (N-1)/N times the oracle's
+  N*sum w (r - rho)^2 (5.98413 vs 5.98912; baseline 3716.75 vs 3719.85), so the scaled-shifted chi-square
+  differs by 7.8e-3, scaled CFI by 2.2e-6 and scaled RMSEA by 2.0e-5; the robust SEs differ by up to 3.2e-4
+  (loadings / factor correlation) and 5.6e-5 (thresholds) - a sandwich convention not resolved here. Not tuned; labelled "R-replay verified only"; strict xfail
+  `test_B04_wlsmv_se_and_test_statistics_vs_outer` (owner / oracle question).
 
 ## Predeclared reference variants (set 2026-12-23, before any app-vs-oracle comparison)
 The oracle (v170/oracle 51ffe007) freezes labelled variants where lavaan conventions could not be confirmed without

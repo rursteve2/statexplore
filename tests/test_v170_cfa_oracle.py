@@ -5,7 +5,7 @@ Tolerances (docs/v1.7.0/PLAN.md, predeclared, never widened): algebra 1e-10; ML/
 Wald CI built from them) 1e-6 absolute; fit statistics 1e-6 relative; WLSMV vs the independent DWLS reference 1e-5.
 Compared variants (WS_CFA_NOTES.md section 0, predeclared before the first comparison): ML SE = se_observed; MLR SE =
 se_robust_huber_white_observed_bread; MLR scaled test = h1_structured_A1_observed; WLSMV = the 'outer' NACOV variant.
-Recorded deviations (PLAN.md "Requested deviations", DEV-170-02 / DEV-170-03) are strict xfails: they fail visibly if
+Recorded deviations (PLAN.md "Requested deviations", DEV-170-B01 / DEV-170-B02) are strict xfails: they fail visibly if
 the numbers ever start to agree, and the mismatch size is written to the evidence file.
 
 Every comparison stores its max abs diff in <basetemp>/cfa_maxdiff.json (evidence for the notes).
@@ -266,7 +266,7 @@ def test_B02_mlr_robust_se_and_standard_fit(fitter):
     assert lo["information"] == ["observed", "observed"] and lo["meanstructure"] is True
 
 
-@pytest.mark.xfail(strict=True, reason="DEV-170-02: lavaan 0.7-4 test='yuan.bentler.mplus' always uses the "
+@pytest.mark.xfail(strict=True, reason="DEV-170-B01: lavaan 0.7-4 test='yuan.bentler.mplus' always uses the "
                                        "UNSTRUCTURED h1 information for A1/B1 (lav_test_yb sets h1.information = "
                                        "'unstructured'); no oracle variant matches (PLAN.md Requested deviations)")
 def test_B02_mlr_scaled_test_vs_predeclared_variant(fitter):
@@ -276,7 +276,7 @@ def test_B02_mlr_scaled_test_vs_predeclared_variant(fitter):
     d = {"scaling": abs(fm["chisq.scaling.factor"] - o["scaling_factor"]),
          "chisq_scaled": abs(fm["chisq.scaled"] - o["chisq_scaled"]), "cfi_scaled": abs(fm["cfi.scaled"] -
                                                                                         o["cfi_scaled"])}
-    _record("B02.MLR.scaled_vs_predeclared(DEV-170-02)", list(d.values()))
+    _record("B02.MLR.scaled_vs_predeclared(DEV-170-B01)", list(d.values()))
     for k, v in d.items():
         assert v <= FIT_REL * max(1.0, abs(o.get(k, 1.0) or 1.0)), (k, v)
 
@@ -375,7 +375,7 @@ def test_B04_scaled_shifted_correction_terms(fitter):
     assert _record("B04.scaled_shifted_a_shift_trUG", d) <= WLS_TOL
 
 
-@pytest.mark.xfail(strict=True, reason="DEV-170-03: lavaan's DWLS chi-square equals (N-1)/N times the oracle's "
+@pytest.mark.xfail(strict=True, reason="DEV-170-B02: lavaan's DWLS chi-square equals (N-1)/N times the oracle's "
                                        "N*sum w (r - rho)^2, and its robust SEs differ from the oracle sandwich by up "
                                        "to ~3e-4 although NACOV / weights agree to 1e-12 (PLAN.md Requested "
                                        "deviations)")
@@ -394,7 +394,7 @@ def test_B04_wlsmv_se_and_test_statistics_vs_outer(fitter):
     for t in out["thresholds"]:
         app = [p for p in c["parameters"] if p["op"] == "|" and p["lhs"] == t["variable"]]
         d += [abs(p["se"] - s) for p, s in zip(app, t["se_robust"])]
-    _record("B04.se_and_tests_vs_outer(DEV-170-03)", d)
+    _record("B04.se_and_tests_vs_outer(DEV-170-B02)", d)
     assert max(d) <= WLS_TOL
 
 
