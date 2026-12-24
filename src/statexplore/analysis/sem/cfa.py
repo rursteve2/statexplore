@@ -50,9 +50,10 @@ ESTIMATOR_TEXT = {
 MISSING_TEXT = {
     "listwise": "complete cases on every model variable (listwise deletion): valid if the data are missing completely "
                 "at random (MCAR); cases with any missing model value are excluded and counted below",
-    "fiml": "full-information ML (lavaan missing = \"ml\"): every case with at least one observed endogenous value "
-            "contributes; valid under missing at random (MAR) given the model variables and multivariate normality; "
-            "cases with a missing exogenous observed predictor are excluded (fixed.x) and counted below",
+    "fiml": "full-information ML (lavaan missing = \"ml\"): every case with at least one observed model variable "
+            "contributes (lavaan's rule; a case whose predictors are observed but whose outcomes are all missing is "
+            "kept and counted below); valid under missing at random (MAR) given the model variables and multivariate "
+            "normality; cases with a missing exogenous observed predictor are excluded (fixed.x) and counted below",
 }
 
 
@@ -321,25 +322,33 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
     ev = [x for x in blk.get("info_eigen") or [] if isinstance(x, (int, float))]
     neq = blk.get("n_eq_constraints") or 0
     dim = blk.get("info_dim")
-    rank = None
-    if ev:
-        tol = max(abs(x) for x in ev) * max(len(ev), 1) * 2.220446049250313e-16 * 1e3
-        rank = sum(1 for x in ev if x > tol)
     vc_ok = bool(blk.get("vcov_ok"))
-    info_ok = vc_ok and (rank is None or dim is None or rank >= dim - int(neq))
-    add("information matrix", info_ok,
-        (f"rank {rank} of {dim}" + (f" ({neq} equality constraints)" if neq else "") if rank is not None else
-         "not available") + ("; standard errors computed" if vc_ok else "; the variance-covariance matrix of the "
-                             "estimates could not be computed (singular information)") +
-        (f"; smallest eigenvalue {min(ev):.3g}" if ev else ""))
+    info = information_check(blk)
+    rank = info["rank"]
+    if info["basis"] == "raw":                 # older payload without the equilibrated spectra (fallback)
+        tol = max(abs(x) for x in ev) * max(len(ev), 1) * 2.220446049250313e-16 * 1e3 if ev else 0.0
+        rank = sum(1 for x in ev if x > tol) if ev else None
+        info["full_rank"] = rank is None or dim is None or rank >= dim - int(neq)
+        info["rank"] = rank
+        info["detail"] = ((f"rank {rank} of {dim}" + (f" ({neq} equality constraints)" if neq else "")
+                           if rank is not None else "not available") + (f"; smallest eigenvalue {min(ev):.3g}"
+                                                                        if ev else ""))
+    info_ok = vc_ok and info["full_rank"] and not info["near_singular"]
+    add("information matrix", info_ok, info["detail"] + ("; standard errors computed" if vc_ok else
+                                                         "; the variance-covariance matrix of the estimates could "
+                                                         "not be computed (singular information)"))
     identified = df_ok and info_ok
     if not identified:
         why = []
         if not df_ok:
             why.append(f"df = {df} is negative (more free parameters than observed moments)")
-        if not info_ok:
+        if not (vc_ok and info["full_rank"]):
             why.append("the information matrix is singular (rank deficient): at least one parameter (combination) "
-                       "is not determined by the data (empirical under-identification)")
+                       "is not determined by the data (" + ("structural" if info["basis"] == "expected" and
+                                                            not info["full_rank"] else "empirical") +
+                       " under-identification)")
+        elif info["near_singular"]:
+            why.append(info["near_reason"])
         explain.append(UNIDENT_TEXT.format(why="; ".join(why)))
     # variances
     neg_res, neg_lv = [], []
@@ -394,8 +403,74 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
     return {"converged": converged, "identified": identified, "admissible": admissible,
             "interpretable": interpretable, "checks": checks, "explanations": explain, "reasons": list(explain),
             "negative_residual_variances": neg_res, "negative_latent_variances": neg_lv,
-            "factor_correlations_out_of_range": bad_r, "information_rank": rank, "information_dim": dim,
-            "information_min_eigenvalue": min(ev) if ev else None, "df": df}
+            "factor_correlations_out_of_range": bad_r, "information_rank": rank,
+            "information_dim": info["dim"] if info["basis"] != "raw" else dim,
+            "information_min_eigenvalue": min(ev) if ev else None, "information": info, "df": df}
+
+
+# v170/fix2 (review F-1): identification on a scale-free criterion, the same for every scaling and estimator.
+# Both information matrices come equilibrated (D^-1/2 I D^-1/2) and projected onto the equality-constraint null space
+# (fit_blocks.admissibility_r), so their eigenvalue ratios do not depend on the units of the parameters.
+# * structural: the analytic EXPECTED information is exactly singular for a model that is not (locally) identified at
+#   any parameter value; an eigenvalue below RANK_TOL x the largest is a rank deficit (the oracle's B06 criterion).
+# * numerical: the OBSERVED information is lavaan's numerically differentiated Hessian (relative accuracy about
+#   sqrt(machine eps)); an eigenvalue below NEAR_TOL x the largest cannot be told from 0, so the estimates are not
+#   determined by the data (near-singular -> not interpretable, with the reason).
+RANK_TOL = 1e-9
+NEAR_TOL = 2.220446049250313e-16 ** 0.5
+
+
+def information_check(blk: dict[str, Any]) -> dict[str, Any]:
+    exp, obs = blk.get("info_expected_eq"), blk.get("info_observed_eq")
+    out: dict[str, Any] = {"basis": "raw", "rank": None, "dim": None, "full_rank": True, "near_singular": False,
+                           "near_reason": "", "rank_tol": RANK_TOL, "near_tol": NEAR_TOL, "expected_ratio": None,
+                           "observed_ratio": None, "detail": "not available"}
+    parts = []
+
+    def spec(e: Any) -> tuple[list[float], int, Any] | None:
+        if not isinstance(e, dict):
+            return None
+        return [float(x) for x in e.get("eigen") or []], int(e.get("nonpositive_diagonal") or 0), e.get("dim")
+
+    se, so = spec(exp), spec(obs)
+    base = se if se is not None and (se[0] or se[1]) else so if so is not None and (so[0] or so[1]) else None
+    if base is not None:
+        out["basis"] = "expected" if base is se else "observed"
+        ev, nonpos, d = base
+        out["dim"] = d if d is not None else len(ev)
+        if nonpos:
+            out["rank"], out["full_rank"] = None, False
+            parts.append(f"{out['basis']} information: {nonpos} parameter(s) with no information (zero diagonal)")
+        else:
+            top = max(ev)
+            out["rank"] = sum(1 for x in ev if x > RANK_TOL * top) if top > 0 else 0
+            out["full_rank"] = top > 0 and out["rank"] == len(ev)
+            out[f"{out['basis']}_ratio"] = min(ev) / top if top > 0 else None
+            parts.append(f"rank {out['rank']} of {len(ev)} ({out['basis']} information, equilibrated"
+                         + ("; equality constraints projected out" if (exp if base is se else obs).get("projected")
+                            else "") + f"; smallest / largest eigenvalue {min(ev) / top:.3g})" if top > 0 else
+                         f"{out['basis']} information is zero")
+    if so is not None and (so[0] or so[1]):
+        ev, nonpos, _d = so
+        top = max(ev) if ev else 0.0
+        ratio = min(ev) / top if ev and top > 0 else None
+        out["observed_ratio"] = ratio
+        if nonpos or ratio is None or ratio < NEAR_TOL:
+            out["near_singular"] = True
+            out["near_reason"] = ("the observed information matrix is " + (
+                "not positive definite (a parameter with non-positive curvature)" if nonpos or ratio is None or
+                ratio <= 0 else f"nearly singular (smallest / largest eigenvalue {ratio:.3g} < {NEAR_TOL:.2g}, "
+                                "the accuracy of the numerically differentiated information)") +
+                ": the estimates are not determined by the data (empirical under-identification); their standard "
+                "errors are meaningless")
+            if base is not so:
+                parts.append(f"observed information: smallest / largest eigenvalue "
+                             + (f"{ratio:.3g}" if ratio is not None else "undefined") + " (nearly singular)")
+        elif base is not so:
+            parts.append(f"observed information: smallest / largest eigenvalue {ratio:.3g}")
+    if parts:
+        out["detail"] = "; ".join(parts)
+    return out
 
 
 def _eig_min(mx: dict[str, Any] | None) -> float | None:
