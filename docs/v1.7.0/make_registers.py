@@ -395,6 +395,15 @@ FX2 = [   # final independent review of the integrated candidate d5a6570c (HOLD)
     ("F-11", "P3", "saved R code", "'Save R code' wrote the session temp path; the saved view uses a neutral data locator "
      "and flagged published scripts start with the verdict", "5fbfe96f; 136d7816",
      n("fs", "test_FX2_F11_saved_view_has_no_session_temp_path")),
+    ("F-13", "P2", "MLR robust vcov", "a singular robust (sandwich) covariance of the estimates was accepted or flagged "
+     "as 'not identified'; separate standard-errors check on the (robust) vcov with its own reason and refusal id "
+     "sem.cfa.se_unreliable, SE / z / p / CI withheld (re-review round)", "c372ec5b",
+     n("fs", "test_FX2_F13_*")),
+    ("F-14", "P3", "preflight", "the preflight positive-definiteness check depended on variable units; judged on the "
+     "correlation matrix (re-review round)", "ca44da1f", n("fs", "test_FX2_F14_preflight_covariance_check_is_scale_free")),
+    ("F-6-12", "P4", "test hygiene", "the DEV-170-D02 allowance removed (both comparisons at the PLAN 1e-6); wording, "
+     "explicit WLSMV options in invariance, 'pvalue < .001' in the Compare tab, a stronger slot-binding assertion",
+     "e435bc9d", n("inv", "test_D02_D04_partial_and_structural_estimates_vs_oracle_1e6")),
     ("H-1", "P3", "privacy", "host work paths in the v1.7.0 package lock, tests and notes; replaced by neutral labels "
      "(lock pin updated)", "136d7816; 47aa3658; 1c133d76",
      n("fs", "test_FX2_privacy_lock_notes_and_tests_have_no_host_work_paths")),
