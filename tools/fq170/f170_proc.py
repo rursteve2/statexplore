@@ -29,6 +29,8 @@ Design:
   * `seal_evidence` hashes each file from the same bytes it writes into the ZIP (manifest == ZIP by construction),
     verifies the ZIP, publishes it atomically (never over an existing name) and then re-hashes the folder: anything
     written after sealing is reported as `late_writes` (adverse) in the returned seal record and <zip>.seal.json.
+    A stale unpublished <zip>.partial from a crash during an earlier seal is recorded (`stale_partial_removed`) and
+    removed (v1.6.4 review R164-07); `verify_attempts` skips only retry_* folders the session records (R164-06).
 
 API:
     run_tree(args, log, cwd, env, timeout, *, stop=None, poll=0.2, grace=3.0, fault=None) -> process record
@@ -334,7 +336,9 @@ def seal_attempt(d, status: str, process: dict | None, note: str = '') -> dict:
     return {**rec, 'attempt_sums_sha256': _sha_file(d / ATTEMPT_SUMS)}
 
 
-def _verify_attempt_dir(d: Path) -> list[str]:
+def _verify_attempt_dir(d: Path, later=frozenset()) -> list[str]:
+    """`later`: names of the retry_* children of `d` that the session records as later attempts (R164-06: only those
+    are skipped; any other file below a retry_* folder is reported as added)."""
     sums = d / ATTEMPT_SUMS
     if not sums.is_file():
         return [f'{d.name}: not sealed']
@@ -343,7 +347,7 @@ def _verify_attempt_dir(d: Path) -> list[str]:
         h, _, n = line.partition('  ')
         want[n] = h
     have = {p.relative_to(d).as_posix() for p in _files(d, skip=(ATTEMPT_SUMS,))}
-    nested = {n for n in have if n.split('/', 1)[0].startswith('retry_') and n not in want}   # later attempts live below
+    nested = {n for n in have if '/' in n and n.split('/', 1)[0] in later and n not in want}   # recorded later attempts
     probs = [f'{d.name}: missing {n}' for n in sorted(set(want) - have)]
     probs += [f'{d.name}: added {n}' for n in sorted(have - set(want) - nested)]
     probs += [f'{d.name}: changed {n}' for n in sorted(want) if n in have and _sha_file(d / n) != want[n]]
@@ -393,10 +397,14 @@ def verify_attempts(e, stages: dict) -> list[str]:
     """Every preserved attempt folder (earlier attempts, and the current one once it was sealed as blocked) still
     matches its seal. An attempt still running has no seal yet and is not checked."""
     e, probs = Path(e), []
+    recorded = {a['evidence'] for rec in stages.values() for a in [*rec.get('prior_attempts', []), rec] if a.get('evidence')}
     for name, rec in sorted(stages.items()):
         for a in [*rec.get('prior_attempts', []), *([rec] if rec.get('attempt_sums_sha256') else [])]:
             d = e / a['evidence']
-            probs += [f'{name}: {p}' for p in (_verify_attempt_dir(d) if d.is_dir() else [f'{a["evidence"]} missing'])]
+            later = frozenset(r.rsplit('/', 1)[1] for r in recorded
+                              if r.startswith(a['evidence'] + '/') and r.count('/') == a['evidence'].count('/') + 1
+                              and r.rsplit('/', 1)[1].startswith('retry_'))
+            probs += [f'{name}: {p}' for p in (_verify_attempt_dir(d, later) if d.is_dir() else [f'{a["evidence"]} missing'])]
             want = a.get('attempt_sums_sha256') or a.get('sealed_at_resume')
             if want and (d / ATTEMPT_SUMS).is_file() and _sha_file(d / ATTEMPT_SUMS) != want:
                 probs.append(f'{name}: {a["evidence"]} seal differs from the session record')
@@ -433,6 +441,14 @@ def seal_evidence(e, dst) -> dict:
     if dst.exists():
         raise FileExistsError(f'{dst} exists (evidence is never overwritten)')
     part = dst.with_name(dst.name + '.partial')
+    stale = None
+    if part.is_symlink() or (part.exists() and not part.is_file()):
+        raise FileExistsError(f'{part} exists and is not a regular file (left for manual review)')
+    if part.is_file():
+        # R164-07: an unpublished build left by a crash during an earlier seal to this name (the final name does not
+        # exist, so it was never published). It is recorded (size, SHA-256) in the seal record and removed.
+        stale = {'name': part.name, 'bytes': part.stat().st_size, 'sha256': _sha_file(part)}
+        part.unlink()
     files = _files(e, skip=('SHA256SUMS.txt',))
     rows = []
     with zipfile.ZipFile(part, 'x', zipfile.ZIP_DEFLATED, allowZip64=True) as z:
@@ -453,5 +469,7 @@ def seal_evidence(e, dst) -> dict:
     seal = {'archive': dst.name, 'sha256': _sha_file(dst), 'entries': entries,
             'manifest_sha256': hashlib.sha256(manifest.encode('utf-8')).hexdigest(), 'late_writes': late,
             'status': 'SEALED' if not late else 'SEALED_LATE_WRITES_DETECTED'}
+    if stale:
+        seal['stale_partial_removed'] = stale
     _dump(dst.with_name(dst.name + '.seal.json'), seal)
     return seal

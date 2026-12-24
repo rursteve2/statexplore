@@ -343,3 +343,41 @@ def test_FREEZE163_03_late_writer_is_reported_and_package_stays_consistent(tmp_p
         assert json.loads((tmp_path / f"S{i}.zip.seal.json").read_text())["late_writes"] == seal["late_writes"]
     finally:
         w.kill(); w.wait(10)
+
+
+def test_FREEZE163_03_unrecorded_retry_folder_under_sealed_attempt_is_reported_R164_06(tmp_path):
+    # review R164-06: only retry_* folders the session records as later attempts are skipped below a sealed attempt
+    P = _proc()
+    e = tmp_path / "Session"
+    stages = {}
+    d1 = P.begin_attempt(stages, "st", e)
+    (d1 / "out.txt").write_text("partial")
+    P.finish_attempt(stages, "st", {"status": "BLOCKED_OR_INTERRUPTED", "error": "x"}, d1, e)
+    d2 = P.begin_attempt(stages, "st", e)
+    (d2 / "out.txt").write_text("ok")
+    P.finish_attempt(stages, "st", {"status": "PASS_WITHIN_SCOPE"}, d2, e)
+    assert d2.parent == d1 and P.verify_attempts(e, stages) == []             # the recorded retry is not "added"
+    (d1 / "retry_evil").mkdir()
+    (d1 / "retry_evil" / "x.txt").write_text("planted")
+    assert P.verify_attempts(e, stages) == ["st: st: added retry_evil/x.txt"]
+
+
+def test_FREEZE163_03_stale_partial_is_recorded_and_does_not_block_sealing_R164_07(tmp_path):
+    # review R164-07: a <zip>.partial left by a crash during sealing made every later seal to that name fail
+    P = _proc()
+    e, res = tmp_path / "Session", tmp_path / "Results"
+    e.mkdir(); res.mkdir()
+    (e / "a.txt").write_text("a")
+    stale = res / "pkg.zip.partial"
+    stale.write_bytes(b"stale")
+    seal = P.seal_evidence(e, res / "pkg.zip")
+    assert seal["status"] == "SEALED" and P.verify_sealed(res / "pkg.zip") == seal["entries"] and not stale.exists()
+    import hashlib
+    assert seal["stale_partial_removed"] == {"name": "pkg.zip.partial", "bytes": 5,
+                                             "sha256": hashlib.sha256(b"stale").hexdigest()}
+    assert json.loads((res / "pkg.zip.seal.json").read_text())["stale_partial_removed"] == seal["stale_partial_removed"]
+    assert "stale_partial_removed" not in P.seal_evidence(e, res / "pkg2.zip")     # normal seal: no such key
+    (res / "pkg3.zip.partial").mkdir()                                              # not a regular file: left alone
+    with pytest.raises(FileExistsError):
+        P.seal_evidence(e, res / "pkg3.zip")
+    assert (res / "pkg3.zip.partial").is_dir() and not (res / "pkg3.zip").exists()

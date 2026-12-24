@@ -7,12 +7,14 @@ and the bound F163 runner used for the published v1.6.3 evidence. The fixes are 
 
 ## FREEZE163-02: runner-root limit derived from each stage (`tools/fq170/f170_root.py`)
 
-Cause (measured, `ev/run/depth_probe.log`): the `runner` fixture of `tests/test_v163_kit_fq163.py` assembles the runner
+Cause (measured, `evidence/run/depth_probe.log`; `evidence/` is the private evidence root of the v1.7.0 work, kept
+outside the repository, as defined in `CORRECTIONS_v1.6.4.md`): the `runner` fixture of `tests/test_v163_kit_fq163.py` assembles the runner
 through nested scratch folders. During that assembly the deepest temporary path below the fixture folder has 224
 characters (`_f162_assembly\_f161_assembly\_f160_assembly\_f151_extract\StatExplore-1.5.1-Qualification-Runner\historical_docs\F140\...\SX_F140_Q1_..._0091b1af.zip`).
 The stage puts that folder at `<root>\Q1\W\tmp_v163_kit\fq1630\`, which adds 25 characters, so the stage writes 249
 characters below the root. The full path is root + `\` + 249, and Windows allows at most 259. The root can therefore have
-at most 9 characters. With `E:\sx163fq` (10 characters) the path was 260 characters, which is the v1.6.3 Q1 failure.
+at most 9 characters. With the v1.6.3 root, the folder `sx163fq` directly below a drive (10 characters with the drive letter, colon and
+separator), the path was 260 characters, which is the v1.6.3 Q1 failure.
 The inherited rule (20 characters for every stage) accepted that root.
 
 Rule: for every planned stage with a measured depth `d` (`STAGE_DEPTH`), `len(root) + 1 + d <= 259`. A drive root
@@ -42,7 +44,7 @@ folder `m0`, depth `len('Q1\W\tmp_<stage>\m0\') + 224`) and the F170 kit test.
 ## FREEZE163-03: interruption, cleanup, recovery, sealing (`tools/fq170/f170_proc.py`)
 
 Inherited defects:
-- `runner.command` reproduced with the published v1.5.1 body (`ev/run/inherited_command_probe.log`). It only catches
+- `runner.command` reproduced with the published v1.5.1 body (`evidence/run/inherited_command_probe.log`). It only catches
   `psutil.Error`. An `OSError` such as WinError 1455 raised during observation escapes. The cleanup handler then
   observes again and fails again, so the whole stage tree, root included, keeps running and keeps writing.
 - `package_evidence` hashes the files first and zips them afterwards. A late writer therefore produces a package whose
@@ -86,6 +88,27 @@ The stage-depth preflight is described in the previous section.
 - Resume after the runner died.
 - A late writer is reported and the ZIP stays consistent.
 
-On 45b4b87 all 14 fail. The boundary tests fail on the real defect: a 10-character root is accepted. The others fail
-because no successor exists. On 7d034208 all 14 pass. The inherited `test_v163_kit_fq163.py` and
+On 45b4b87 all 14 fail, but only 2 of them reproduce the defect: the two `v163_kit` boundary tests fail because a
+10-character root is accepted. The other 12 fail only because the successor module does not exist on 45b4b87
+(`pytest.fail` / `assert R is not None` in the loader); they are red-by-absence, not defect reproductions, and must not
+be counted as such in the register. On 7d034208 all 14 pass. The inherited `test_v163_kit_fq163.py` and
 `test_v163_kit_owner_bundle.py` pass unchanged (23).
+
+## Review round 1 (R164-04 .. R164-07)
+
+- **FREEZE163-02 and FREEZE163-03 stay OPEN** (R164-04). The fixes exist only as successor modules with unit tests
+  (`tools/fq170/f170_root.py`, `f170_proc.py`). No runner calls them yet: wiring them into runner F170 belongs to the
+  v1.7.0 kit workstream. The acceptance items (preflight enforcing the stage limit; a real interrupted stage cleaned,
+  recovered and sealed) are therefore not demonstrated on a runner. They can close only after F170 is wired and a real
+  stage is interrupted and resumed. The F170 kit-stage projection above (depth 264, no root fits) is also still open.
+- Red evidence (R164-05): of the 14 red tests on 45b4b87, 12 are red only because the module is absent and 2 (the
+  boundary tests) reproduce the defect; see the previous section.
+- R164-06: `verify_attempts` skipped every file below any `retry_*` folder of a sealed attempt, so a planted
+  `retry_evil/x.txt` was not reported. Now only the `retry_*` folders that the session records as later attempts are
+  skipped; anything else is reported as `added`.
+- R164-07: a stale `<zip>.partial` left by a crash during sealing made every later `seal_evidence` to that name fail.
+  The final name does not exist in that case, so the partial file was never published: it is now recorded in the seal
+  record and `<zip>.seal.json` (`stale_partial_removed`: name, bytes, SHA-256) and removed before sealing. A `.partial`
+  that is not a regular file (folder, link) is left in place and sealing refuses (`FileExistsError`).
+- Tests: `test_FREEZE163_03_unrecorded_retry_folder_under_sealed_attempt_is_reported_R164_06`,
+  `test_FREEZE163_03_stale_partial_is_recorded_and_does_not_block_sealing_R164_07` (red on 42682db4, green after).

@@ -375,16 +375,18 @@ def _fixed_timestamp(v: Any) -> pd.Timestamp | str:
     if isinstance(v, pd.Period):
         return pd.Timestamp(v.start_time)
     if _aware_datetime(v):
-        # v1.6.4 AUD163-002: the instant is Python's own (utcoffset honours fold); a wall time that does not exist in
-        # its time zone (skipped by a spring-forward change) is refused, never shifted by an assumed offset
+        # v1.6.4 AUD163-002: the instant is Python's own (utcoffset honours fold). Review R164-02 / R164-03: no
+        # round trip back into the zone -- a spring-gap wall time keeps the v1.6.3 instant (the proposal to refuse it is
+        # owner question OWN-164-02) and a tzinfo whose dst() is None encodes as in v1.6.3. An instant Python cannot
+        # express in UTC (year 1 / 9999 at the range end) keeps the v1.6.3 pandas reading (pd.Timestamp honours fold).
         try:
-            utc = v.astimezone(_dt.timezone.utc)
+            return pd.Timestamp(v.astimezone(_dt.timezone.utc))
+        except (OverflowError, ValueError):
+            pass
+        try:
+            return pd.Timestamp(v)
         except (OverflowError, ValueError):
             return f"a date outside the representable range ({v!r})"
-        if utc.astimezone(v.tzinfo).replace(tzinfo=None) != v.replace(tzinfo=None):
-            return (f"a wall time that does not exist in its time zone ({v!r}; skipped by a clock change); give the "
-                    "time with an explicit UTC offset")
-        return pd.Timestamp(utc)
     if isinstance(v, (_dt.date, np.datetime64)):       # datetime / Timestamp are dates too
         t = pd.Timestamp(v)
         return f"a missing date ({v!r})" if pd.isna(t) else t
@@ -404,8 +406,10 @@ def _fixed_timestamp(v: Any) -> pd.Timestamp | str:
 
 
 def _aware_datetime(v: Any) -> bool:
-    """A plain Python datetime (not a pandas Timestamp) that carries a time zone / UTC offset."""
-    return isinstance(v, _dt.datetime) and not isinstance(v, pd.Timestamp) and v.utcoffset() is not None
+    """A plain Python datetime (not a pandas Timestamp, not NaT -- review R164-08) that carries a time zone / UTC
+    offset."""
+    return (isinstance(v, _dt.datetime) and not isinstance(v, pd.Timestamp) and v is not pd.NaT
+            and v.utcoffset() is not None)
 
 
 def _instant_key(v: Any) -> tuple:

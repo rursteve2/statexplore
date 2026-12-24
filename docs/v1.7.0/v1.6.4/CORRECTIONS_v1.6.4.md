@@ -15,15 +15,19 @@ Branch `v164/fix` from 2f3a4ec9 (= 45b4b87 + records / README; `src` identical t
 
 No other application file changed. No inherited test was edited. `worker.R` untouched.
 
-## Evidence (E:\sx_v170_work\ev\fix\)
+## Evidence (`evidence/fix/`)
+
+`evidence/` is the private evidence root of the v1.7.0 work (kept outside the repository; not published). Every
+evidence path in these v1.6.4 records is relative to it: `evidence/fix/` (AUD163 fixes), `evidence/fix_r1/` (review
+round 1), `evidence/run/` (runner).
 
 | File | Content |
 |---|---|
 | `env.txt` | Python 3.11.1 (64-bit, MSC v.1934), pandas 3.1.1, numpy 2.4.6, tzdata 2026.6, pyarrow 26.0.1, openpyxl 3.1.5, pyreadstat 1.3.8, PySide6 6.12.0, pytest 9.2.0, pytest-qt 4.5.0; Windows 10.0.19045.6456 (AMD64); zoneinfo TZPATH empty, so America/New_York comes from the tzdata package |
-| `red.txt` | `tests/test_v164_aud163.py` copied as `tests/test_zz_fix164_red.py` into E:\sx7_base (45b4b87), run with `t_base.bat`, then deleted (base tree left clean): **32 failed, 20 passed** |
+| `red.txt` | `tests/test_v164_aud163.py` copied as `tests/test_zz_fix164_red.py` into the read-only v1.6.3 build tree (45b4b87), run with `t_base.bat`, then deleted (base tree left clean): **32 failed, 20 passed** |
 | `green.txt` | HEAD ce425e22: new tests + all inherited time regressions **222 passed**; runner-isolation test **1 passed**; per-test `-vv` listing of the new file **52 passed**; neighbouring suites (pre-commit on identical bytes) **113 passed** |
 | `neighbour_regression.txt` | test_b3_d03, test_v162_kit_cases, test_v163_records, test_mixed, test_v136: 113 passed |
-| `probes_before.txt` / `probes_after.txt` | the supplied probes (in/hist163/out: offsets, excel, boundaries, extra, fixed, gui, million) run unchanged with PYTHONPATH = E:\sx7_base\src and E:\sx7_fix\src (`run_probes.py`) |
+| `probes_before.txt` / `probes_after.txt` | the supplied probes (in/hist163/out: offsets, excel, boundaries, extra, fixed, gui, million) run unchanged with PYTHONPATH = the `src` folder of the 45b4b87 tree and of the v164/fix worktree (`run_probes.py`) |
 
 The 20 tests that pass on 45b4b87 are deliberate controls that must hold on both builds: the 15 valid-offset cases
 (minute 59, hour boundaries), Z / fractional seconds, the plain-Python fold oracle, the tz-aware pandas / explicit
@@ -83,9 +87,17 @@ asserted in `test_AUD163_002_plain_python_oracle`). `pd.Timestamp` itself honour
 Fix: `_instant_key` keys a plain aware `datetime` by (wall time with microseconds, `utcoffset()` - which honours fold -,
 the tzinfo object); every other value keeps the type-qualified value key (text, date objects, naive datetimes, pandas
 Timestamps, which already compare as instants with nanoseconds). `_fixed_timestamp` converts a plain aware datetime with
-Python's own `astimezone(UTC)`, so the instant and the key always agree. A wall time that does not exist in its zone
-(spring-forward gap; Python would silently apply the pre- or post-transition offset by fold) is refused with an
-actionable message instead of shifted. Naive values are never given a zone (naive fold 0 / fold 1 stay one civil time).
+Python's own `astimezone(UTC)`, so the instant and the key always agree. Naive values are never given a zone (naive
+fold 0 / fold 1 stay one civil time).
+
+Review round 1 (R164-02, R164-03, R164-08, R164-09): ce425e22 also refused an aware wall time that does not exist in its
+zone (spring-forward gap) through a round trip back into the zone. That refusal was outside the brief, applied to object
+storage only (native tz-aware storage, `pd.Timestamp` objects and a save / reopen of the refused dataset all accepted the
+same value) and the round trip raised a raw `ValueError` for a tzinfo whose `dst()` is `None`. It is reverted: a
+spring-gap value keeps the 45b4b87 result (Python's instant: pre-transition offset for fold 0, post-transition offset
+for fold 1; also as an origin), a `dst() = None` tzinfo encodes as on 45b4b87 (`[0, 3600]`), `pd.NaT` is again "a
+missing date" in `_fixed_timestamp`, and an aware value whose instant Python cannot express in UTC
+(year 1 / 9999 at the range end) keeps the 45b4b87 pandas value instead of the "outside the representable range" refusal. The refusal is proposed to the owner as OWN-164-02.
 
 Later steps audited: `inspect` groups on the encoded times (`analysis/structure_checks.py:136-180`), `long_to_wide`
 orders and places cells by encoded time and labels with `str(v)` (which includes the fold-aware offset), `wide_to_long`
@@ -128,7 +140,7 @@ blank Excel date (test_v162_aud161 `test_AUD161_001_blank_excel_date_is_no_secon
 date-derived duration tests (test_v162_aud161 `test_AUD161_001_durations_and_numbers_are_not_dates` and the AUD161 date / duration cases), irregular schedules (test_v161_aud160), d03 infrastructure
 (test_v160_infra_d03), FREEZE162-05 runner isolation (`test_F163_runner_assembly_isolated_from_preloaded_runner_modules`).
 Unsupported combinations refuse with typed refusals (invalid offsets, mixed aware / naive, aware / naive origin
-mismatch, non-existent wall times, numbers / durations / relative text under date coding). Source immutability (frame
+mismatch, numbers / durations / relative text under date coding). Source immutability (frame
 snapshots, file hashes), missingness (missing time rows, missing visits, absent cells), ordering (both row orders,
 declared order) and the analysis sample (eligible persons and distinct visits per outcome; filtered rows reported) are
 asserted in the listed tests. TIME-11 / TIME-12 include the fresh-Rscript fit and independent oracle (ran, passed).
@@ -136,5 +148,10 @@ asserted in the listed tests. TIME-11 / TIME-12 include the fresh-Rscript fit an
 ## Owner questions
 
 - OWN-164-01: keep the offset hour range 00-23 (representable) or narrow to real-world -12:00..+14:00?
-- OWN-164-02: ratify refusing non-existent aware wall times (spring gap) in object storage (API-only), and the AUD163-002
-  exposure conclusion (API-only; P3 shipped exposure or P2 if the API counts).
+- OWN-164-02 (proposal, not implemented): should an aware wall time that does not exist in its time zone (spring-forward
+  gap, e.g. New York 2025-03-09 02:30) be refused instead of read with Python's instant? Current behaviour (v1.6.3 and
+  v1.6.4 alike): accepted, fold 0 with the pre-transition and fold 1 with the post-transition offset. Disclosure from the
+  review (R164-02): a refusal limited to object storage would be inconsistent, because the same value is accepted in
+  native tz-aware storage, as `pd.Timestamp` objects and after save / reopen (stored as a shifted tz-aware time), and
+  `01:30 + 1 h` wall arithmetic produces such values. A consistent rule would have to cover every storage type. Also:
+  ratify the AUD163-002 exposure conclusion (API-only; P3 shipped exposure or P2 if the API counts).

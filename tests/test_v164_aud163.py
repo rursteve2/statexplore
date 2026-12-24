@@ -344,16 +344,68 @@ def test_AUD163_002_naive_civil_time_never_given_a_zone():
     assert rid == RID and "never assumed" in msg
 
 
-def test_AUD163_002_nonexistent_wall_time_refused_not_shifted():
+def test_AUD163_002_nonexistent_wall_time_keeps_v163_behaviour_R164_02():
+    # Review R164-02: the spring-gap refusal was outside the brief and inconsistent across storage types (native
+    # tz-aware storage, pd.Timestamp objects and save / reopen all accepted the same value). Reverted: an aware wall time
+    # skipped by a spring-forward change keeps the v1.6.3 (45b4b87) result, Python's own instant (utcoffset by fold).
+    # Refusing it is owner question OWN-164-02. This test documents the current behaviour.
     gap = dt.datetime(2025, 3, 9, 2, 30, tzinfo=NY)                       # skipped by the spring-forward change
     coding = TimeCoding("datetime", units="seconds", origin="2025-03-09T07:00:00Z")
     for fold in (0, 1):
-        rid, msg = _refused(lambda f=fold: coding.encode(pd.Series([gap.replace(fold=f)], dtype=object)))
-        assert rid == RID and "does not exist in its time zone" in msg
+        g = gap.replace(fold=fold)
+        oracle = (g.astimezone(UTC) - dt.datetime(2025, 3, 9, 7, 0, tzinfo=UTC)).total_seconds()
+        assert oracle == (1800.0, -1800.0)[fold]                          # 07:30Z (EST offset) / 06:30Z (EDT offset)
+        assert coding.encode(pd.Series([g], dtype=object)).tolist() == [oracle]
     ok = pd.Series([dt.datetime(2025, 3, 9, 1, 30, tzinfo=NY), dt.datetime(2025, 3, 9, 3, 30, tzinfo=NY)],
                    dtype=object)
     assert coding.encode(ok).tolist() == [-1800.0, 1800.0]                 # 06:30Z (EST) and 07:30Z (EDT)
+    # wall arithmetic across the gap (accepted by 45b4b87): 01:30 + 1 h is the gap wall time 02:30 -> 07:30Z
+    step = dt.datetime(2025, 3, 9, 1, 30, tzinfo=NY) + dt.timedelta(hours=1)
+    assert coding.encode(pd.Series([dt.datetime(2025, 3, 9, 1, 30, tzinfo=NY), step], dtype=object)).tolist() \
+        == [-1800.0, 1800.0]
+    # R164-09: a gap wall time as the origin is accepted as in v1.6.3 (no generic "not a fixed date" refusal)
+    og = TimeCoding("datetime", units="seconds", origin=gap)
+    assert og.encode(pd.Series(["2025-03-09T07:30:00Z"])).tolist() == [0.0]
 
+
+class _NoDst(dt.tzinfo):
+    """A fixed-offset tzinfo whose dst() returns None (allowed by the datetime protocol)."""
+    def __init__(self, hours):
+        self._o = dt.timedelta(hours=hours)
+
+    def utcoffset(self, d):
+        return self._o
+
+    def dst(self, d):
+        return None
+
+    def tzname(self, d):
+        return "NODST"
+
+
+def test_AUD163_002_tzinfo_dst_none_encodes_as_v163_R164_03():
+    # Review R164-03: the zone round trip raised a raw ValueError (fromutc: non-None dst() result required); 45b4b87
+    # encoded [0, 3600]. Plain-Python oracle: utcoffset only.
+    a = dt.datetime(2025, 11, 2, 1, 30, tzinfo=_NoDst(-4))
+    b = dt.datetime(2025, 11, 2, 1, 30, tzinfo=_NoDst(-5))
+    assert (a.astimezone(UTC) - O_UTC).total_seconds() == 0.0 and (b.astimezone(UTC) - O_UTC).total_seconds() == 3600.0
+    assert SECS.encode(pd.Series([a, b], dtype=object)).tolist() == [0.0, 3600.0]
+
+
+def test_AUD163_002_fixed_timestamp_nat_is_a_missing_date_R164_08():
+    from statexplore.core.structure import _fixed_timestamp
+    assert _fixed_timestamp(pd.NaT) == "a missing date (NaT)"            # 45b4b87 text; was a raw ValueError
+    assert SECS.encode(pd.Series([F0, pd.NaT, None, F1], dtype=object)).tolist()[::3] == [0.0, 3600.0]
+
+
+def test_AUD163_002_aware_range_ends_keep_v163_values():
+    # review round 1 (probe "aware year 1 underflow / 9999 overflow"): ce425e22 refused these as out of range because
+    # astimezone(UTC) overflows; 45b4b87 encoded them. Oracle: naive wall-clock difference minus the UTC offset.
+    base = dt.datetime(2025, 11, 2, 5, 30)
+    for v in (dt.datetime(1, 1, 1, 0, 0, tzinfo=dt.timezone(dt.timedelta(hours=5))),
+              dt.datetime(9999, 12, 31, 23, 0, tzinfo=dt.timezone(dt.timedelta(hours=-5)))):
+        oracle = (v.replace(tzinfo=None) - base).total_seconds() - v.utcoffset().total_seconds()
+        assert SECS.encode(pd.Series([v], dtype=object)).tolist() == [oracle]
 
 @pytest.mark.parametrize("order", [0, 1])
 def test_AUD163_002_long_to_wide_two_columns_and_round_trip(order):
