@@ -65,7 +65,7 @@ def test_fixture_regeneration_identical():
 def test_privacy_no_user_paths_in_references():
     for name in FILES:
         text = (ORA / name).read_text(encoding="utf-8")
-        assert "Users\\" not in text and "/mnt/c/" not in text and "Stephen" not in text
+        assert "Users\\" not in text and "/mnt/c/" not in text and "Desktop" not in text
 
 
 # ------------------------------------------------------------------------------------------------ B01 / D01

@@ -81,7 +81,7 @@ never imported. No application code was changed.
   in the suite.
 - Every fit converged: gradient/N < 1e-10 and the negative Hessian is positive definite. Phi2 agrees with the exact
   origin formula to 0 and with SciPy's MVN to 2e-16.
-- `tests/test_v170_oracle.py` (28 passed, `t_oracle.bat t3`, basetemp E:\sx_tmp\7oracle_t3) checks:
+- `tests/test_v170_oracle.py` (28 passed, `t_oracle.bat t4`, basetemp E:\sx_tmp\7oracle_t4) checks:
   - each JSON's script hash against the committed generators, and the input hashes;
   - the loglik recomputed from the stored implied and sample moments;
   - the CFI, TLI, RMSEA (with the ncx2 CI inversion), AIC/BIC and CI formulas;
