@@ -17,8 +17,13 @@ a = Analysis(
            # manifest); without it the frozen page fails closed ("The teaching library could not be loaded")
            (str(root / "src" / "statexplore" / "teaching_library" / "data"), "statexplore/teaching_library/data")],
     hiddenimports=["pyreadstat._readstat_parser", "openpyxl", "docx", "pyarrow", "statexplore.gui.main_window",
-                   "statexplore.ata_pilot", "statexplore.ata_pilot_x19", "statexplore.ata_pilot_x20", "statexplore.ata_pilot_x21", "statexplore.ata_gui"] + _ALL,
-    excludes=["tkinter", "pytest", "statsmodels", "matplotlib"],
+                   "statexplore.ata_pilot", "statexplore.ata_pilot_x19", "statexplore.ata_pilot_x20", "statexplore.ata_pilot_x21", "statexplore.ata_gui",
+                   # v1.7.0 (acceptance P1): the SEM path diagram imports matplotlib lazily (viz/sem_diagram.py draw):
+                   # the Figure API and the three file backends it saves through; mpl-data comes with matplotlib's hook
+                   "matplotlib.figure", "matplotlib.backends.backend_agg", "matplotlib.backends.backend_svg",
+                   "matplotlib.backends.backend_pdf"] + _ALL,
+    # never exclude a module the app imports (tests/test_v170_integ_fx2_spec.py checks every import under src/)
+    excludes=["tkinter", "pytest", "statsmodels"],
 )
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="StatExplore", console=False)
