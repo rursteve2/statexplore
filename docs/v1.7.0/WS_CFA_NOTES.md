@@ -155,17 +155,30 @@ Mutations: information "expected" -> 3 B02 tests fail; Heywood detection disable
   (E:\sx_tmp\cfa\selftest.log).
 
 ## 5. Successor edits to inherited tests
+- Group C (integrator decision 1): tests/test_v170_path_bootstrap.py::test_C07_unsupported_routes_are_refused_before_r
+  accepts `sem.bootstrap.unsupported_route` or `sem.options.unsupported` for WLSMV on continuous paths (still refused
+  before R: the `NoR` session raises if R is called); ::test_C07_seed_replay_is_identical_and_counts_recorded expects
+  the meanstructure intercepts `m ~1`, `y ~1` in the bootstrapped parameter list (count grows).
+- Group D (integrator decision 2): tests/test_v170_meas_invariance.py: strict xfail of
+  test_D02_D04_partial_and_structural_estimates_vs_oracle_1e6 removed (DEV-170-D02 resolved by DEV-170-01; tolerance
+  unchanged); the DEV-170-D01 old-variant xfail reason updated to "history"; new
+  test_D02_mlr_scaled_difference_vs_corrected_oracle_variant (lavaan_yb_mplus, 1e-6 rel).
+- Merge integration fixes in other groups' code (minimal, marked "v170/cfa merge"): sem/invariance.py ordered steps
+  drop the `parameterization` argument from `E.lavaan_args` because the invariance spec sets it itself (otherwise
+  lavaan stops: duplicated argument); sem/quality.py muffles only lavaan's "modindices ignores equality constraints"
+  warning in its cross-loading check (it turned every equality-constrained CFA into a WARNING; the note is disclosed
+  by the modindices block). Group C's bootstrap draw indices moved by the two intercepts (0, 1, 2, 7, 8).
+  tests/fixtures/v170/oracle_meas/d02_partial.json regenerated with tools/meas170/case_d02_partial.py because
+  semcore.py changed (DEV-170-03): only its provenance hashes changed (checked field by field).
 - tests/test_v170_sem_infra.py::test_ENG_ml_cfa_end_to_end: npar 13 -> 19 and free-parameter count 13 -> 19 (count
   grows: meanstructure pinned TRUE adds the 6 intercepts); table list compared as the ordered subsequence of the
   three infra tables (table list grows). Nothing else changed.
 
 ## 6. Open items / for the integrator and other groups
-- **Group C tests failing in this branch (cross-group interface change, their file not edited):**
-  (a) `test_C07_unsupported_routes_are_refused_before_r[opts1]` expects `sem.bootstrap.unsupported_route` for WLSMV
-  on continuous paths; the WLSMV estimator now refuses earlier with `sem.options.unsupported` ("WLSMV needs ordered
-  indicators", spec: WLSMV is for ordered items). (b) `test_C07_seed_replay_is_identical_and_counts_recorded` lists
-  the bootstrapped parameter keys exactly; `meanstructure=TRUE` adds `m ~1`, `y ~1` (count grows). Both need a
-  successor edit by group C / the integrator, or a decision to change my pin.
+- Integrator decisions applied (2026-12-24, before the independent review): pin kept (meanstructure = TRUE, early
+  WLSMV refusal); successor edits in group C's tests (see 5); dev/v170 a2178d28 (v170/meas) merged; DEV-170-D02
+  resolved by DEV-170-01 (xfail removed), DEV-170-D01 pointed at DEV-170-03 (old-variant xfail kept as history, new
+  comparison with `lavaan_yb_mplus`).
 - DEV-170-B02 (PLAN.md): owner / oracle decision on the WLSMV SE / N-1 convention (the same kind of source reading as
   DEV-170-03 would settle it).
 - `nested.py` uses lavaan's internal `lav_test_net_pair` (pinned 0.7-4; a lavaan upgrade must re-check it).

@@ -395,3 +395,7 @@ POST_FIT: list[Callable[[AnalysisResult, dict[str, Any], Ctx], None]] = []
 
 # ---- v170/cfa (group B) registrations: blocks, hooks, table builders ----
 from . import cfa as _cfa  # noqa: E402,F401
+
+# ---- workstream meas (group D): measurement-quality block and multigroup tables register here ------------------------
+from . import quality as _meas_quality  # noqa: E402,F401
+from . import multigroup as _meas_multigroup  # noqa: E402,F401
