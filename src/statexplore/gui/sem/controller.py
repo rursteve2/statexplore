@@ -1,0 +1,296 @@
+"""SemController: the single owner of CFA / SEM model edits in the GUI.
+
+Every view (builder, diagram, syntax) proposes a complete SemModel through `apply()`. The proposal is validated by the
+foundation (model.validate structure checks, then binding.bind dataset checks when a dataset is open); only a valid
+model reaches `SemSlot.set_model`. A refusal (typed SemRefused) changes nothing: the previous valid model stays, and
+the `refused` signal carries the typed reason for the view that proposed it.
+
+Fitted state is never tracked here: `SemSlot.status(ds)` / `state.result_current` (analysis.sem.state) decide whether
+a shown result is current; any model or data change makes it stale until a successful refit.
+"""
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import Any
+
+from PySide6.QtCore import QObject, Signal
+
+from ...analysis.sem import engine as E
+from ...analysis.sem import state as S
+from ...analysis.sem.binding import bind
+from ...analysis.sem.model import SemModel
+from ...analysis.sem.refusals import SemRefused
+from ...analysis.sem.syntax import edit as syntax_edit
+from ...analysis.sem.syntax import parse as syntax_parse
+from ..isolation import STALE_NOTE, bound, capture
+
+SETTINGS_KEY = "sem_page"          # project.settings entry: the selected model slot (presentation state)
+
+
+class SemController(QObject):
+    model_changed = Signal(str)        # source: builder | diagram | syntax | undo | redo | select | project | new
+    refused = Signal(object, str)      # (SemRefused, source): the proposal was refused, the previous model is intact
+    status_changed = Signal()          # fitted / stale state may have changed (model, data or a fit)
+    slots_changed = Signal()
+    fit_started = Signal()
+    fit_finished = Signal(object, bool)  # (AnalysisResult, recorded as the slot's current fit)
+    fit_failed = Signal(str)
+
+    def __init__(self, state: Any):
+        super().__init__()
+        self.state = state
+        self.slot: S.SemSlot | None = None
+        self._redo: dict[str, list[SemModel]] = {}
+        self._last: dict[str, Any] = {}           # slot id -> last result produced in this session (any status)
+        self.fitting = False
+        self.last_refusal: SemRefused | None = None
+        state.project_changed.connect(self._project_changed)
+        state.metadata_changed.connect(self.status_changed.emit)
+        self._project_changed()
+
+    # ---- accessors ----------------------------------------------------------------------------------------------
+    @property
+    def project(self) -> Any:
+        return self.state.project
+
+    @property
+    def dataset(self) -> Any:
+        return self.state.dataset
+
+    @property
+    def store(self) -> S.SemStore | None:
+        return getattr(self.project, "sem", None) if self.project is not None else None
+
+    @property
+    def model(self) -> SemModel | None:
+        return self.slot.model if self.slot is not None else None
+
+    def slots(self) -> list[S.SemSlot]:
+        return list(self.store.slots) if self.store is not None else []
+
+    # ---- project -------------------------------------------------------------------------------------------------
+    def _project_changed(self) -> None:
+        self.slot, self._redo, self._last, self.last_refusal = None, {}, {}, None
+        st = self.store
+        if st is not None and st.slots:
+            sel = (self.project.settings.get(SETTINGS_KEY) or {}).get("selected")
+            self.slot = next((s for s in st.slots if s.id == sel), st.slots[0])
+        self.slots_changed.emit()
+        self.model_changed.emit("project")
+        self.status_changed.emit()
+
+    def _remember_selection(self) -> None:
+        if self.project is not None:
+            self.project.settings[SETTINGS_KEY] = {"selected": self.slot.id if self.slot else None}
+
+    def _changed(self, source: str) -> None:
+        self.state.dirty = True
+        self.model_changed.emit(source)
+        self.status_changed.emit()
+
+    # ---- validation and edits --------------------------------------------------------------------------------------
+    def validate(self, model: SemModel) -> SemModel:
+        """Structure checks, then (with an open dataset) name resolution + dataset checks. Returns the model with
+        display names resolved to dataset variable names; raises SemRefused."""
+        model = model.validate()
+        if self.dataset is not None:
+            model = replace(bind(model, self.dataset).model, meta=dict(model.meta))
+        return model
+
+    def apply(self, model: SemModel, source: str) -> bool:
+        """Make `model` the current model (a new slot when none is selected). False on refusal: nothing changed."""
+        if self.project is None:
+            self._refuse(SemRefused("sem.model.empty", "open a dataset or project first"), source)
+            return False
+        try:
+            model = self.validate(model)
+            if self.slot is None:
+                slot = S.SemSlot(model, name=self._new_name("Model"))
+                self.store.add(slot)
+                self.slot = slot
+                self._remember_selection()
+                self.slots_changed.emit()
+            else:
+                before = (self.slot.model.model_hash(), self.slot.model.meta)
+                self.slot.set_model(model)
+                if (self.slot.model.model_hash(), self.slot.model.meta) == before:
+                    self.last_refusal = None
+                    return True                                  # nothing changed (no undo step, no stale)
+                self._redo.pop(self.slot.id, None)
+        except SemRefused as e:
+            self._refuse(e, source)
+            return False
+        self.last_refusal = None
+        self._changed(source)
+        return True
+
+    def _refuse(self, e: SemRefused, source: str) -> None:
+        self.last_refusal = e
+        self.refused.emit(e, source)
+
+    def edit_syntax(self, text: str) -> bool:
+        """Parse the allowlist syntax (never executed) and apply it; options and meta of the current model are kept."""
+        try:
+            model = syntax_edit(self.model, text) if self.model is not None else syntax_parse(text)
+        except SemRefused as e:
+            self._refuse(e, "syntax")
+            return False
+        return self.apply(model, "syntax")
+
+    def edit_params(self, fn: Any, source: str) -> bool:
+        """Apply `fn(params: list) -> list` to the current model's parameters (diagram edits)."""
+        base = self.model or SemModel()
+        try:
+            params = tuple(fn(list(base.params)))
+            model = replace(base, params=params)
+        except SemRefused as e:
+            self._refuse(e, source)
+            return False
+        return self.apply(model, source)
+
+    def can_undo(self) -> bool:
+        return bool(self.slot and self.slot.undo_stack)
+
+    def can_redo(self) -> bool:
+        return bool(self.slot and self._redo.get(self.slot.id))
+
+    def undo(self) -> bool:
+        if not self.can_undo():
+            return False
+        cur = self.slot.model
+        self.slot.undo()
+        self._redo.setdefault(self.slot.id, []).append(cur)
+        self._changed("undo")
+        return True
+
+    def redo(self) -> bool:
+        if not self.can_redo():
+            return False
+        m = self._redo[self.slot.id].pop()
+        try:
+            self.slot.set_model(m)            # it was valid when it was current; set_model re-checks the structure
+        except SemRefused as e:
+            self._refuse(e, "redo")
+            return False
+        self._changed("redo")
+        return True
+
+    # ---- slots (model versions) ------------------------------------------------------------------------------------
+    def _new_name(self, base: str) -> str:
+        names = {s.name for s in self.slots()}
+        i = len(names) + 1
+        while f"{base} {i}" in names:
+            i += 1
+        return f"{base} {i}"
+
+    def new_model(self) -> None:
+        """Start an empty draft; the first valid edit creates a new slot (an empty model is never a slot)."""
+        self.slot = None
+        self._remember_selection()
+        self.model_changed.emit("new")
+        self.status_changed.emit()
+
+    def select(self, slot_id: str | None) -> None:
+        st = self.store
+        if st is None:
+            return
+        self.slot = next((s for s in st.slots if s.id == slot_id), None)
+        self._remember_selection()
+        self.model_changed.emit("select")
+        self.status_changed.emit()
+
+    def compare_copy(self) -> S.SemSlot | None:
+        """Duplicate the current model version (no fit of its own) and select the copy for editing."""
+        if self.slot is None or self.store is None:
+            return None
+        base = self.slot.name
+        names = {s.name for s in self.slots()}
+        k = 1
+        while f"{base} (copy {k})" in names:
+            k += 1
+        copy = self.store.add(self.slot.copy(f"{base} (copy {k})"))
+        self.slot = copy
+        self._remember_selection()
+        self.slots_changed.emit()
+        self._changed("select")
+        return copy
+
+    def rename(self, name: str) -> None:
+        if self.slot is not None and name.strip() and name.strip() != self.slot.name:
+            self.slot.name = name.strip()
+            self.state.dirty = True
+            self.slots_changed.emit()
+
+    # ---- fit state --------------------------------------------------------------------------------------------------
+    def status(self) -> S.SlotStatus:
+        if self.slot is None:
+            return S.SlotStatus("unfitted")
+        return self.slot.status(self.dataset)
+
+    def result_of(self, slot: S.SemSlot | None = None) -> Any:
+        """The result shown for a slot: its bound fit (current or now stale), else the last result of this session."""
+        slot = slot or self.slot
+        if slot is None or self.project is None:
+            return None
+        if slot.fitted is not None:
+            r = next((r for r in self.project.results if r.id == slot.fitted.result_id), None)
+            last = self._last.get(slot.id)
+            if last is not None and (r is None or last is not r):
+                return last                     # a later attempt (refused / failed / stale fit) of this session
+            if r is not None:
+                return r
+        return self._last.get(slot.id)
+
+    def result_status(self, result: Any) -> S.SlotStatus:
+        """Current-ness of a shown result (foundation state.result_current)."""
+        c = (getattr(result, "values", None) or {}).get("sem") or {}
+        if c.get("state") != "fitted":
+            return S.SlotStatus("unfitted", (f"no estimates: the fit was {c.get('state') or 'not run'}",))
+        return S.result_current(result, self.store or S.SemStore(), self.dataset)
+
+    def export_guard(self, result: Any) -> None:
+        """Raises SemRefused (sem.state.stale) when `result` is not the current fit of an unchanged model."""
+        S.export_guard(self.project, [result])
+
+    # ---- fitting (background, cancellable through AppState.cancel_r) ----------------------------------------------------
+    def fit(self) -> bool:
+        slot, ds = self.slot, self.dataset
+        if slot is None or ds is None or self.fitting:
+            return False
+        model = slot.model
+        ctx = capture(self.state)
+        self.fitting = True
+        self.fit_started.emit()
+
+        def stale() -> None:
+            self.fitting = False
+            self.fit_failed.emit(STALE_NOTE)
+
+        self.state.run_r(lambda s: E.fit(s, ds, model, title=f"{slot.name}: CFA / SEM ({model.options.estimator})"),
+                         bound(self.state, ctx, lambda out: self._fit_done(out, slot, model), stale),
+                         bound(self.state, ctx, self._fit_error, stale))
+        return True
+
+    def _fit_done(self, out: Any, slot: S.SemSlot, model: SemModel) -> None:
+        self.fitting = False
+        result, artifacts = out
+        self.state.add_result(result, artifacts)
+        recorded = False
+        if slot.model.model_hash() == model.model_hash():
+            try:
+                recorded = slot.record_fit(result, self.dataset)
+            except SemRefused:               # the data changed while the fit ran: kept as a previous result
+                recorded = False
+        self._last[slot.id] = result
+        if recorded:
+            self.state.dirty = True
+        self.fit_finished.emit(result, recorded)
+        self.status_changed.emit()
+
+    def _fit_error(self, msg: str) -> None:
+        self.fitting = False
+        self.status_changed.emit()
+        self.fit_failed.emit(msg)                # last: the page shows why the fit did not complete
+
+    def cancel(self) -> None:
+        self.state.cancel_r()
