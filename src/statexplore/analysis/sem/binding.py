@@ -187,8 +187,12 @@ def _check_variables(model: SemModel, ds: Any) -> None:
             raise SemRefused("sem.model.nominal_indicator", f"{v.display_name} is a date / time")
         if v.storage is Storage.STRING and n not in o.ordered:
             raise SemRefused("sem.model.nominal_indicator", f"{v.display_name} holds text values")
-        if v.measure is Measure.NOMINAL:
-            raise SemRefused("sem.model.nominal_indicator", v.display_name)
+        if v.measure is Measure.NOMINAL and n not in o.treat_continuous:
+            raise SemRefused("sem.model.nominal_indicator", f"{v.display_name} (nominal; list it in 'treat as "
+                                                            f"continuous' only if its numeric codes are quantities)")
+        if v.measure is Measure.NOMINAL and n in o.ordered:
+            raise SemRefused("sem.model.nominal_indicator", f"{v.display_name} is nominal (unordered) and cannot be "
+                                                            f"an ordered indicator")
         if v.measure in (Measure.ORDINAL, Measure.BINARY) and n not in o.ordered and n not in o.treat_continuous:
             raise SemRefused("sem.model.ordinal_undeclared", f"{v.display_name} ({v.measure.value})")
         if n in o.treat_continuous and v.storage is Storage.STRING:

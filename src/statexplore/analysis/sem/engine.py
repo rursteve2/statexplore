@@ -138,11 +138,16 @@ register_block(OutputBlock("fit_basic", _fit_r, _fit_parse))
 def analysis_view(ds: Any, model: SemModel) -> Any:
     """The dataset as the model sees it: ordinal / binary variables listed in treat_continuous are analysed with their
     numeric codes (an explicit, recorded analysis-specific treatment; the project dataset is unchanged)."""
-    from ..measurement import VariableTreatment, apply_treatments
+    from ..measurement import TreatmentError, VariableTreatment, apply_treatments
 
-    ts = [VariableTreatment(n, "continuous", acknowledged=True) for n in model.options.treat_continuous
-          if ds.var(n).is_categorical]
-    return apply_treatments(ds, ts) if ts else ds
+    # listing a variable in treat_continuous IS the user's explicit acknowledgement (and, for a numeric nominal
+    # variable, the confirmation that its codes are quantities); it is recorded in the model and the script
+    ts = [VariableTreatment(n, "continuous", acknowledged=True, numeric_confirmed=True)
+          for n in model.options.treat_continuous if ds.var(n).is_categorical]
+    try:
+        return apply_treatments(ds, ts) if ts else ds
+    except TreatmentError as e:
+        raise SemRefused("sem.model.nominal_indicator", str(e)) from None
 
 
 def lavaan_args(b: Binding) -> list[tuple[str, str]]:

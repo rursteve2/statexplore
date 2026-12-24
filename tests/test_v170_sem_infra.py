@@ -722,3 +722,42 @@ def test_PERSIST_older_projects_open_and_upgrade_with_backup(src, tmp_path):
     assert proj.backup_path is not None and proj.backup_path.is_file()
     again = Project.open(p)
     assert len(again.results) == nres and again.sem.slots[0].model == proj.sem.slots[0].model
+
+
+@pytest.mark.r
+def test_ENG_ordered_wlsmv_multigroup_route_runs(r_session):
+    """Pipeline check of the ordered route (WLSMV, explicit ordered levels, groups); numbers are workstream D's."""
+    from statexplore.core.variables import Measure
+
+    if not (ROOT / "r/library_v170/lavaan").is_dir():
+        pytest.skip("r/library_v170 not present")
+    ds = _ds("ordinal.csv")
+    items = ("a1", "a2", "a3", "b1", "b2", "b3")
+    for n in items:
+        ds.set_variable_field(n, "measure", Measure.ORDINAL)
+    res, _ = E.fit(r_session, ds, parse(CFA, SemOptions(estimator="WLSMV", ordered=items, group="group")))
+    c = res.values["sem"]
+    assert res.status.value == "ok" and c["state"] == "fitted", res.messages
+    assert c["lavaan_options"]["estimator"] == "DWLS" and c["lavaan_options"]["parameterization"] == "delta"
+    th = [p for p in c["parameters"] if p["op"] == "|"]
+    assert len(th) == 6 * 4 * 2 and {p["lhs"] for p in th} == set(items)       # 4 thresholds per item and group
+    assert 'ordered(as.character(sx_d$v003), levels = c("1", "2", "3", "4", "5"))' in res.script
+
+
+@pytest.mark.r
+def test_ENG_observed_paths_with_defined_effects(r_session):
+    """paths.csv (README): exact slopes a = .5, b = .4, direct = .1, indirect = .2, total = .3; the fitted values
+    agree within 1e-6 (the PLAN tolerance for lavaan vs independent references). x is listed in treat_continuous."""
+    if not (ROOT / "r/library_v170/lavaan").is_dir():
+        pytest.skip("r/library_v170 not present")
+    ds = _ds("paths.csv")
+    tc = tuple(n for n in ("x", "m", "y") if ds.var(n).is_categorical)
+    res, _ = E.fit(r_session, ds, parse("m ~ a*x\ny ~ b*m + cp*x\nind := a*b\ntot := cp + a*b",
+                                        SemOptions(treat_continuous=tc)))
+    assert res.status.value == "ok", res.messages
+    est = {(p["lhs"], p["op"]): p["est"] for p in res.values["sem"]["parameters"] if p["op"] == ":="}
+    ps = {(p["lhs"], p["rhs"]): p for p in res.values["sem"]["parameters"] if p["op"] == "~"}
+    assert ps[("m", "x")]["label"] == "a" and abs(ps[("m", "x")]["est"] - 0.5) < 1e-6
+    assert abs(ps[("y", "m")]["est"] - 0.4) < 1e-6 and abs(ps[("y", "x")]["est"] - 0.1) < 1e-6
+    assert abs(est[("ind", ":=")] - 0.2) < 1e-6 and abs(est[("tot", ":=")] - 0.3) < 1e-6
+    assert res.values["sem"]["fit"]["df"] == 0

@@ -100,7 +100,8 @@ for _rid, _reason, _alt in (
     ("sem.model.excluded_variable", "an excluded variable cannot be used in a model",
      "change its role back to a normal variable in the Variables view, or remove it from the model"),
     ("sem.model.nominal_indicator", "nominal (unordered) variables are not supported as model variables",
-     "declare an ordered variable as ordinal, or use a binary variable as an ordered indicator"),
+     "declare an ordered variable as ordinal, use a binary variable as an ordered indicator, or list a numeric "
+     "variable whose codes are quantities in 'treat as continuous'"),
     ("sem.model.ordinal_undeclared", "an ordinal variable is used without saying how to treat it; it is never "
      "treated as continuous or ordered silently", "declare it in 'ordered indicators' (WLSMV) or explicitly in "
      "'treat as continuous'"),
