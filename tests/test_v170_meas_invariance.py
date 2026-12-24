@@ -391,9 +391,9 @@ def test_D02_mlr_robust_se_vs_oracle_observed_bread(mlr_seq):
 
 
 @pytest.mark.r
-@pytest.mark.xfail(strict=True, reason="DEV-170-D01 (docs/v1.7.0/WS_MEAS_NOTES.md): lavaan's Yuan-Bentler (mplus) "
-                                       "scaling factors differ from every oracle variant, incl. the predeclared "
-                                       "h1 structured / observed A1 one; recorded, not tuned")
+@pytest.mark.xfail(strict=True, reason="DEV-170-D01 / DEV-170-03 (history): the predeclared oracle variant is not "
+                                       "lavaan's yuan.bentler.mplus statistic; compared with the corrected variant "
+                                       "lavaan_yb_mplus in test_D02_mlr_scaled_difference_vs_corrected_oracle_variant")
 def test_D02_mlr_scaled_difference_vs_oracle_predeclared_variant(mlr_seq):
     cmp = {k["restricted"]: k for k in mlr_seq.values[I.KIND]["comparisons"]}
     for r, key in (("metric", "metric_vs_configural"), ("scalar", "scalar_vs_metric"),
@@ -401,6 +401,17 @@ def test_D02_mlr_scaled_difference_vs_oracle_predeclared_variant(mlr_seq):
         o = B07["comparisons"][key]["sb2001"]["h1_structured_A1_observed"]
         assert _rel(cmp[r]["chisq_diff"], o["T_scaled_diff"]) <= 1e-6, (r, cmp[r]["chisq_diff"], o)
 
+
+
+@pytest.mark.r
+def test_D02_mlr_scaled_difference_vs_corrected_oracle_variant(mlr_seq):
+    """v170/cfa successor test (DEV-170-03): D's MLR SB2001 differences vs the corrected oracle variant
+    lavaan_yb_mplus at the predeclared fit-statistic tolerance (1e-6 relative)."""
+    cmp = {k["restricted"]: k for k in mlr_seq.values[I.KIND]["comparisons"]}
+    for r, key in (("metric", "metric_vs_configural"), ("scalar", "scalar_vs_metric"),
+                   ("strict", "strict_vs_scalar")):
+        o = B07["comparisons"][key]["sb2001"]["lavaan_yb_mplus"]
+        assert _rel(cmp[r]["chisq_diff"], o["T_scaled_diff"]) <= 1e-6, (r, cmp[r]["chisq_diff"], o)
 
 def _replay(res, tmp_path) -> dict:
     from statexplore.rbridge.locate import find_rscript, r_library, r_libs_env
@@ -726,9 +737,8 @@ def test_D04_structural_family_refusals():
 # ---- recorded deviation DEV-170-D02: lavaan's default optimizer precision ------------------------------------------
 
 @pytest.mark.r
-@pytest.mark.xfail(strict=True, reason="DEV-170-D02 (docs/v1.7.0/WS_MEAS_NOTES.md): lavaan's default nlminb "
-                                       "convergence leaves estimate errors of ~1.2e-6 in these models (PLAN "
-                                       "tolerance 1e-6); recorded, tolerance not widened, optimizer not changed")
+# DEV-170-D02 resolved by DEV-170-01 (v170/cfa merge successor edit): the strict xfail was removed because the
+# app-wide BFGS / reltol 1e-14 pin brings these estimates within the unchanged 1e-6 tolerance.
 def test_D02_D04_partial_and_structural_estimates_vs_oracle_1e6(sess, d04):
     ds = import_file(INPUTS / "continuous.csv")
     res = _cached("partial", lambda: I.run(sess, ds, parse(CFA, SemOptions(group="group")),

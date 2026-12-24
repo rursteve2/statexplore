@@ -225,6 +225,10 @@ class SemOptions:
     bootstrap: int = 0                             # number of resamples; 0 = delta-method uncertainty only (default)
     boot_ci: str = "percentile"                    # bootstrap interval type (only "percentile" is offered)
     # ---- end v170/path ----
+    # v170/cfa: WLSMV parameterization of ordered indicators ("delta" | "theta"); validated in cfa.py
+    parameterization: str = "delta"
+    # v170/cfa: optimizer iteration limit (lavaan control iter.max); None = lavaan default
+    iter_max: int | None = None
     # v1.7.0 review G-3 (non-base field: omitted from the canonical JSON while empty, so earlier hashes are unchanged):
     # numeric columns the user confirmed are measurements although their values look like a sequential ID
     not_identifiers: tuple[str, ...] = ()

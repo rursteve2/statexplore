@@ -445,6 +445,39 @@ def yb_scaling(model, theta, blocks, df, h1="structured", info="expected"):
     return {"trace_h1": tr_h1, "trace_h0": tr_h0, "trace_UGamma": tr_U, "scaling_factor": tr_U / df}
 
 
+def yb_scaling_lavaan(model, theta, blocks, df):
+    """lavaan 0.7-4 test = "yuan.bentler.mplus" scaling factor (v170/cfa DEV-170-03, oracle correction), derived from
+    first principles of the YB (2000) / Mplus MLR correction c = tr(U Gamma) / df with the information choices lavaan
+    makes (source reading: lav_test_yb, lav_test_yb_mplus_trace, lav_model_info_firstorder, lav_test_change_options):
+      tr(U Gamma) = sum_g tr(A1_g^-1 B1_g)  -  sum_g f_g tr(B0_g E^-1)
+      * A1_g, B1_g: saturated (mu, vech Sigma) expected and first-order information per unit, evaluated at the
+        UNSTRUCTURED (sample) moments -- lav_test_yb forces h1.information = "unstructured" for this test. At the
+        saturated MLE expected = observed, so the h1 term is the same for either A1 type.
+      * B0_g = Delta_g' B1_g(structured) Delta_g: first-order information of the model at the model-implied moments
+        (lav_model_info_firstorder under h1.information = "structured").
+      * E = the per-unit observed h0 information -H(theta)/N (information = "observed", observed.information =
+        "hessian"); NOT Delta' A1 Delta. f_g = n_g / N.
+    The earlier variants (yb_scaling) use one h1 point and (D'A1D)^-1 for the h0 part: they are not lavaan's statistic
+    (kept for history)."""
+    N = sum(b.n for b in blocks)
+    e_inv = np.linalg.inv(-hessian(model, theta, blocks) / N)
+    tr_h1 = tr_h0 = 0.0
+    for b in blocks:
+        a1u, _a1o, b1u, _ = h1_pieces(b.S, b.ybar, b.rows, True)
+        tr_h1 += float(np.trace(np.linalg.solve(a1u, b1u)))
+        sig, mu = model.implied(theta, b.g)
+        _ae, _ao, b1s, _ = h1_pieces(sig, mu, b.rows, True)
+        D = delta_matrix(model, theta, b.g, True)
+        tr_h0 += b.n / N * float(np.trace(D.T @ b1s @ D @ e_inv))
+    tr_U = tr_h1 - tr_h0
+    return {"trace_h1": tr_h1, "trace_h0": tr_h0, "trace_UGamma": tr_U, "scaling_factor": tr_U / df}
+
+
+LAVAAN_YB = "lavaan_yb_mplus"
+NOT_LAVAAN_NOTE = ("not lavaan's yuan.bentler.mplus statistic (one h1 point and (D'A1D)^-1 for the h0 part); kept for "
+                   "history, see variant lavaan_yb_mplus (DEV-170-03)")
+
+
 # --------------------------------------------------------------------------------------------- reporting
 def describe_params(model, gi_names=None):
     """Human-readable description of every free parameter: list of (label, [cells])."""
@@ -686,7 +719,11 @@ def full_report(model, blocks, group_names=None, mean_params_saturated=True, n_g
                 if h1 == "unstructured" and info == "observed":
                     continue   # identical to expected at the saturated MLE
                 variants[f"h1_{h1}_A1_{info}"] = yb_scaling(model, th, blocks, df, h1=h1, info=info)
-        out["mlr"] = {"scaling_variants": variants}
+        variants[LAVAAN_YB] = yb_scaling_lavaan(model, th, blocks, df)
+        out["mlr"] = {"scaling_variants": variants,
+                      "variant_notes": {**{k: NOT_LAVAAN_NOTE for k in variants if k != LAVAAN_YB},
+                                        LAVAAN_YB: "lavaan 0.7-4 test='yuan.bentler.mplus' (DEV-170-03 derivation in "
+                                                   "semcore.yb_scaling_lavaan)"}}
         for name, v in variants.items():
             c = v["scaling_factor"]
             v["chisq_scaled"] = chisq / c
@@ -701,8 +738,11 @@ def full_report(model, blocks, group_names=None, mean_params_saturated=True, n_g
         rb = fit(ind, blocks)
         bvars = {}
         for name in variants:
-            h1, info = name.split("_")[1], name.split("_")[3]
-            bvars[name] = yb_scaling(ind, rb["theta"], blocks, df_b, h1=h1, info=info)
+            if name == LAVAAN_YB:
+                bvars[name] = yb_scaling_lavaan(ind, rb["theta"], blocks, df_b)
+            else:
+                h1, info = name.split("_")[1], name.split("_")[3]
+                bvars[name] = yb_scaling(ind, rb["theta"], blocks, df_b, h1=h1, info=info)
             cb = bvars[name]["scaling_factor"]
             c = variants[name]["scaling_factor"]
             Ts, Tbs = chisq / c, chisq_b / cb

@@ -48,8 +48,29 @@ statistics 1e-6 relative, WLSMV vs independent DWLS reference 1e-5; tolerances p
   convergence of every route under the pin is checked by groups B/C/D. Probe log kept in the private evidence.
 - DEV-170-02 (group C): bootstrap intervals are percentile only (lavaan's bias-corrected type lacks the acceleration
   constant, so no BCa); owner question.
-- DEV-170-D01 (meas, 2026-12-24): MLR Yuan-Bentler (mplus) scaling factors from lavaan 0.7-4 with the predeclared options (information = observed, h1.information = structured) differ from every oracle variant (configural 1.003186 vs predeclared h1_structured_A1_observed 1.011819); the SB2001 differences inherit it (metric vs configural 2.7319 vs 2.7442). Recorded, not tuned: test_D02_mlr_scaled_difference_vs_oracle_predeclared_variant is xfail(strict). Cross-check that remains: lavTestLRT equals the SB2001 formula on lavaan's own per-model statistics (1e-8). Needs workstream cfa / oracle review of the oracle's structured-h1 A1 computation.
-- DEV-170-D02 (meas, 2026-12-24): lavaan's default nlminb convergence leaves 3 of 154 compared estimates of the partial-invariance and D04 models 1.06e-6 to 1.23e-6 from the oracle (tolerance 1e-6; chi-squares within 1e-6 relative). Tolerance not widened, optimizer not changed (estimation settings are a cross-group decision); xfail(strict) test_D02_D04_partial_and_structural_estimates_vs_oracle_1e6. Probe: rel.tol 1e-11 / 1e-12 make nlminb report non-convergence; optim.method GN reaches 5e-8, BFGS reltol 1e-14 7e-10.
+- DEV-170-D01 (meas, 2026-12-24; RESOLVED by DEV-170-03: the predeclared variant was not lavaan's statistic; D's MLR scaled differences are now compared with the corrected oracle variant lavaan_yb_mplus, the old-variant xfail is kept as history): MLR Yuan-Bentler (mplus) scaling factors from lavaan 0.7-4 with the predeclared options (information = observed, h1.information = structured) differ from every oracle variant (configural 1.003186 vs predeclared h1_structured_A1_observed 1.011819); the SB2001 differences inherit it (metric vs configural 2.7319 vs 2.7442). Recorded, not tuned: test_D02_mlr_scaled_difference_vs_oracle_predeclared_variant is xfail(strict). Cross-check that remains: lavTestLRT equals the SB2001 formula on lavaan's own per-model statistics (1e-8). Needs workstream cfa / oracle review of the oracle's structured-h1 A1 computation.
+- DEV-170-D02 (meas, 2026-12-24; RESOLVED by DEV-170-01: under the app-wide BFGS / reltol 1e-14 pin the estimates agree within 1e-6, the xfail was removed): lavaan's default nlminb convergence leaves 3 of 154 compared estimates of the partial-invariance and D04 models 1.06e-6 to 1.23e-6 from the oracle (tolerance 1e-6; chi-squares within 1e-6 relative). Tolerance not widened, optimizer not changed (estimation settings are a cross-group decision); xfail(strict) test_D02_D04_partial_and_structural_estimates_vs_oracle_1e6. Probe: rel.tol 1e-11 / 1e-12 make nlminb report non-convergence; optim.method GN reaches 5e-8, BFGS reltol 1e-14 7e-10.
+<!-- v170/cfa (group B) entries -->
+- **DEV-170-03 (oracle correction, cfa; resolves meas DEV-170-D01).** The predeclared MLR variant ("h1 structured,
+  observed A1") is not what lavaan computes for `test = "yuan.bentler.mplus"`, and none of the oracle's frozen YB
+  variants was lavaan's statistic: lavaan 0.7-4 (`lav_test_yb`) forces the UNSTRUCTURED h1 information for A1 / B1 and
+  takes the h0 term as sum f_g tr(Delta' B1(structured) Delta E^-1) with E the observed (Hessian) h0 information,
+  while the oracle used one h1 point and (D'A1D)^-1. Correction (integrator instruction, 2026-12-24): new oracle
+  variant `lavaan_yb_mplus` (tools/oracle170/semcore.py `yb_scaling_lavaan`, derived from first principles with the
+  information choices read from the source; derivation and source references in WS_CFA_NOTES.md 0.3); old variants
+  kept in the JSON, labelled "not lavaan's statistic" (`variant_notes`); all references regenerated (append-only:
+  no existing value changed); oracle self-test added. The app's MLR options were NOT changed. App vs the corrected
+  variant (1e-6 rel): scaled statistics, scaling factors, scaled CFI/TLI/RMSEA and baseline <= 1.6e-7 rel (single
+  and four invariance steps); B07 SB2001 <= 1.6e-8 rel. The comparison with the old predeclared variant stays a strict
+  xfail as history.
+- **DEV-170-B02 (cfa, WLSMV SE and test statistics) - RESOLVED (review B round 1, integrator decision):** the
+  differences were genuine lavaan 0.7-4 conventions, now made explicit and verified. NACOV / weights = oracle `outer`
+  (9e-8); lavaan's DWLS objective is 0.5 (N-1)/N F (test T = (N-1) sum w e^2), the robust.sem vcov uses the observed
+  (Hessian) bread (`information.bread = "observed"`, lavaan's WLSMV default, now pinned in the call and recorded in
+  `lavaan_options`) and divides by N - G. New oracle variant `lavaan_wlsmv_observed_bread`
+  (tools/oracle170/case_b04_d03.py `wlsmv_lavaan`, derived from first principles with the choices read from the
+  source; old variants kept, labelled in `wlsmv_variant_notes`; regeneration append-only). App vs the variant: SE /
+  CI / indices <= 6.4e-6 abs (1e-5), chi-squares <= 2.4e-7 rel (1e-6). Disclosed in WS_CFA_NOTES.md review round 1.
 
 ## Predeclared reference variants (set 2026-12-23, before any app-vs-oracle comparison)
 The oracle (v170/oracle 51ffe007) freezes labelled variants where lavaan conventions could not be confirmed without

@@ -47,7 +47,8 @@ def _model(**opts):
 
 REFUSED = [
     (dict(estimator="MLR", bootstrap=100, seed=1), "sem.bootstrap.unsupported_route"),
-    (dict(estimator="WLSMV", bootstrap=100, seed=1), "sem.bootstrap.unsupported_route"),
+    # v170/cfa successor edit: WLSMV without ordered indicators is refused by the estimator itself (before R)
+    (dict(estimator="WLSMV", bootstrap=100, seed=1), ("sem.bootstrap.unsupported_route", "sem.options.unsupported")),
     (dict(missing="fiml", bootstrap=100, seed=1), "sem.bootstrap.unsupported_route"),
     (dict(bootstrap=100), "sem.bootstrap.seed_required"),
     (dict(bootstrap=5, seed=1), "sem.bootstrap.bad_count"),
@@ -62,13 +63,14 @@ def test_C07_unsupported_routes_are_refused_before_r(opts, rid):
     ds, _ = _paths_ds()
     with pytest.raises(SemRefused) as e:
         _model(**opts)
-    assert e.value.rid == rid and e.value.alternative
+    rids = rid if isinstance(rid, tuple) else (rid,)
+    assert e.value.rid in rids and e.value.alternative
     from statexplore.analysis.sem import SemModel
 
     m = SemModel(parse(C05_SYNTAX).params, parse(C05_SYNTAX).defined,
                  options=SemOptions(treat_continuous=_paths_ds()[1], **opts))   # unvalidated (builder / import)
     res, _ = E.fit(NoR(), ds, m)
-    assert res.status.value == "invalid" and res.values["refusal"]["id"] == rid
+    assert res.status.value == "invalid" and res.values["refusal"]["id"] in rids     # NoR: no R call
 
 
 def test_C07_multigroup_and_ordered_bootstrap_refused():
@@ -130,6 +132,7 @@ def test_C07_seed_replay_is_identical_and_counts_recorded(boot_pair):
     assert b3["draws"] != b1["draws"]                                                # negative control: other seed
     keys = [(p["lhs"], p["op"], p["rhs"]) for p in b1["parameters"]]
     assert keys == [("m", "~", "x"), ("y", "~", "m"), ("y", "~", "x"), ("m", "~~", "m"), ("y", "~~", "y"),
+                    ("m", "~1", ""), ("y", "~1", ""),            # v170/cfa successor edit: meanstructure = TRUE
                     ("ind", ":=", "a*b"), ("tot", ":=", "cp+a*b")]
     # the point estimates are the full-sample (delta-method) fit; the delta SEs stay the default uncertainty
     ps = {(p["lhs"], p["op"], p["rhs"]): p for p in r1.values["sem"]["parameters"]}
@@ -137,7 +140,7 @@ def test_C07_seed_replay_is_identical_and_counts_recorded(boot_pair):
         assert p["est"] == ps[(p["lhs"], p["op"], p["rhs"])]["est"]
     assert "Bootstrap intervals" in [t.name for t in r1.tables]
     # replayed draws of each resample: product / sum identity holds draw by draw
-    a, b, cp, ind, tot = (np.array(b1["draws"][i]) for i in (0, 1, 2, 5, 6))
+    a, b, cp, ind, tot = (np.array(b1["draws"][i]) for i in (0, 1, 2, 7, 8))   # v170/cfa: + 2 intercepts
     assert np.max(np.abs(ind - a * b)) <= 1e-10 and np.max(np.abs(tot - (cp + a * b))) <= 1e-10
 
 

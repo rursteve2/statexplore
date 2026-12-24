@@ -355,7 +355,8 @@ def _args_text(args: list[tuple[str, str]]) -> str:
 def _step_args(b: Any, step: dict[str, Any], pl: Plan) -> list[tuple[str, str]]:
     est = b.model.options.estimator
     if pl.kind == "ordered":
-        args = [(k, v) for k, v in E.lavaan_args(b) if k not in ("model", "std.lv", "group.equal", "group.partial")]
+        args = [(k, v) for k, v in E.lavaan_args(b) if k not in ("model", "std.lv", "group.equal", "group.partial",
+                                                                  "parameterization")]   # v170/cfa merge: set below
         args = [("model", "sx_txt"), *args, ("parameterization", r_str(pl.spec.parameterization))]
     else:
         args = E.lavaan_args(replace(b, model=step["model"]))

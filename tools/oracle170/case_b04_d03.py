@@ -124,6 +124,99 @@ def wlsmv(X, a_type):
     }
 
 
+def _rho_hessians(theta, pairs, fac, nf):
+    """Analytic second derivatives d2 rho_ij / dtheta dtheta' of the std.lv delta-parameterization correlation
+    structure (theta = loadings, then factor correlations in cfa_rho's lower-triangle order)."""
+    p, K = len(fac), len(theta)
+    phi_idx, k = {}, p
+    for a in range(nf):
+        for b in range(a):
+            phi_idx[(a, b)] = k
+            k += 1
+    out = []
+    for (i, j) in pairs:
+        H = np.zeros((K, K))
+        fi, fj = fac[i], fac[j]
+        if fi == fj:
+            H[i, j] = H[j, i] = 1.0
+        else:
+            q = phi_idx[(max(fi, fj), min(fi, fj))]
+            H[i, j] = H[j, i] = theta[q]
+            H[i, q] = H[q, i] = theta[j]
+            H[j, q] = H[q, j] = theta[i]
+        out.append(H)
+    return out
+
+
+def wlsmv_lavaan(X):
+    """DEV-170-B02 (v170/cfa, review round 1): lavaan 0.7-4's WLSMV conventions, from first principles with the
+    choices read from its source (WS_CFA_NOTES.md, review round 1):
+      * NACOV / weights: the 'outer' variant (muthen1984 outer-product A matrix; W = diag(NACOV)^-1).
+      * objective (lav_model_objective): fx = 0.5 (N-1)/N sum w (r - rho)^2; test (lav_model_test): T = 2 N fx
+        = (N-1) sum w (r - rho)^2; baseline likewise.
+      * scaled-shifted: a, shift from tr(U Gamma), tr((U Gamma)^2) as before (unchanged); T_ss = a T + shift.
+      * vcov (lav_model_vcov, robust.sem, information.bread = "observed"): bread E = observed information = Hessian
+        of the group-weighted gradient (lav_model_grad: group_w = (n_g - 1)/N for DWLS)
+        = (N-1)/N [Delta' W Delta - sum_k w_k e_k d2 rho_k], meat Delta' W Gamma W Delta,
+        V = E^-1 meat E^-1 / (N - G) with G = 1 group.
+      * RMSEA (lav_fit_rmsea): sqrt(max((T/N)/df - 1/N, 0)), scaled with T_ss and the same N."""
+    n = X.shape[0]
+    nc = oc.nacov(X, NCAT, "outer")
+    G = nc["NACOV"]
+    nth, pairs, r = nc["nth"], nc["pairs"], nc["rhos"]
+    wfull = 1 / np.diag(G)
+    w = wfull[nth:]
+    t, D, e, gmax = oc.dwls_fit(r, w, pairs, FAC, 2)
+    K = len(t)
+    q = nth + len(pairs)
+    Df = np.zeros((q, nth + K))
+    Df[:nth, :nth] = np.eye(nth)
+    Df[nth:, nth:] = D
+    W = np.diag(wfull)
+    Hs = _rho_hessians(t, pairs, FAC, 2)
+    H = Df.T @ W @ Df
+    H[nth:, nth:] -= sum(w[k] * e[k] * Hs[k] for k in range(len(pairs)))
+    E = (n - 1) / n * H
+    Ei = np.linalg.inv(E)
+    V = Ei @ Df.T @ W @ G @ W @ Df @ Ei / (n - 1)
+    se = np.sqrt(np.diag(V))
+    T = (n - 1) * float(np.sum(w * e ** 2))
+    df = len(pairs) - K
+    bread_exp = np.linalg.inv(Df.T @ W @ Df)
+    U = W - W @ Df @ bread_exp @ Df.T @ W
+    UG = U @ G
+    tr1, tr2 = float(np.trace(UG)), float(np.trace(UG @ UG))
+    a = math.sqrt(df / tr2)
+    b = df - a * tr1
+    Tb = (n - 1) * float(np.sum(w * r ** 2))
+    dfb = len(pairs)
+    Db = np.zeros((q, nth))
+    Db[:nth, :nth] = np.eye(nth)
+    Ub = W - W @ Db @ np.linalg.inv(Db.T @ W @ Db) @ Db.T @ W
+    UGb = Ub @ G
+    ab = math.sqrt(dfb / float(np.trace(UGb @ UGb)))
+    bb = dfb - ab * float(np.trace(UGb))
+    Tss, Tbss = a * T + b, ab * Tb + bb
+    rm = lambda x, d: math.sqrt(max((x / n) / d - 1 / n, 0))  # noqa: E731
+    labels = [f"lambda_{v}" for v in OV] + ["phi_A_B"]
+    z = stats.norm.ppf(0.975)
+    params = [{"label": l, "est": t[k], "se_robust": se[nth + k],
+               "ci95": [t[k] - z * se[nth + k], t[k] + z * se[nth + k]]} for k, l in enumerate(labels)]
+    th_se = [{"variable": OV[j], "thresholds": nc["taus"][j], "se_robust": list(se[4 * j:4 * j + 4])}
+             for j in range(6)]
+    return {"A_matrix_variant": "outer", "convention": "lavaan 0.7-4 (N-1 objective, observed-information bread, "
+                                                       "vcov / (N - G))",
+            "parameters_stdlv": params, "thresholds": th_se, "chisq": T, "df": df,
+            "pvalue": float(stats.chi2.sf(T, df)),
+            "scaled_shifted": {"a": a, "scaling_factor_1_over_a": 1 / a, "shift": b, "chisq": Tss,
+                               "pvalue": float(stats.chi2.sf(Tss, df))},
+            "baseline": {"chisq": Tb, "df": dfb, "scaled_shifted_chisq": Tbss, "a": ab, "shift": bb},
+            "cfi": 1 - max(T - df, 0) / max(T - df, Tb - dfb, 0), "tli": (Tb / dfb - T / df) / (Tb / dfb - 1),
+            "rmsea": rm(T, df), "cfi_scaled": 1 - max(Tss - df, 0) / max(Tss - df, Tbss - dfb, 0),
+            "tli_scaled": (Tbss / dfb - Tss / df) / (Tbss / dfb - 1), "rmsea_scaled": rm(Tss, df),
+            "observed_minus_expected_bread_max_abs": float(np.max(np.abs(E - Df.T @ W @ Df)))}
+
+
 def main():
     p1, hdr, rows1, X1, g1 = load("ordinal.csv")
     p2, _, rows2, X2, g2 = load("ordinal_shift.csv")
@@ -142,6 +235,13 @@ def main():
             pol[f"{OV[i]}~~{OV[j]}"] = {"rho": r, "loglik": ll, "score_at_rho": sc}
     out["polychoric_pooled"] = pol
     out["wlsmv_variants"] = {a: wlsmv(X1, a) for a in ("outer", "hessian")}
+    out["wlsmv_variants"]["lavaan_wlsmv_observed_bread"] = wlsmv_lavaan(X1)
+    out["wlsmv_variant_notes"] = {
+        "outer": "classic convention (N, (D'WD)^-1 bread, / N); NACOV / weights = lavaan's; not lavaan's SE / test "
+                 "convention (DEV-170-B02)",
+        "hessian": "alternative NACOV A matrix; not lavaan's",
+        "lavaan_wlsmv_observed_bread": "lavaan 0.7-4 WLSMV convention (DEV-170-B02 resolution; derivation in "
+                                       "wlsmv_lavaan)"}
     out["conventions"] = {
         "thresholds": "tau_c = qnorm(cumulative proportion), per variable (marginal probit)",
         "polychoric": "two-step: maximise sum n_ab log P_ab(rho) with thresholds fixed; brentq on the analytic score",

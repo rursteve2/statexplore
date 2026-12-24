@@ -54,24 +54,53 @@ def register_estimator(e: Estimator) -> None:
     ESTIMATORS[e.name] = e
 
 
+# ---- v170/cfa (group B): predeclared lavaan options, passed explicitly (PLAN.md "Predeclared reference variants",
+# WS_CFA_NOTES.md section 0) -- never left to lavaan's defaults, which differ between estimators. The ML optimizer pin
+# (BFGS, reltol 1e-14) is the one group C introduced and the integrator accepted (DEV-170-01); it applies to ML and MLR.
+# Merge note: this block supersedes the v170/path ML extra_args lambda (same options plus likelihood, meanstructure,
+# se, test and the optional iteration limit).
+_ML_PINNED = {"likelihood": '"normal"', "information": '"observed"', "h1.information": '"structured"',
+              "observed.information": '"hessian"', "meanstructure": "TRUE", "optim.method": '"BFGS"'}
+
+
+def _ml_control(m: "SemModel") -> dict[str, str]:
+    it = getattr(m.options, "iter_max", None)            # BFGS (stats::optim): maxit
+    return {"control": "list(reltol = 1e-14" + (f", maxit = {int(it)}L" if it is not None else "") + ")"}
+
+
+def _ml_args(m: "SemModel") -> dict[str, str]:
+    return {**_ML_PINNED, **_ml_control(m)}          # se / test: lavaan's ML defaults ("standard"), recorded
+
+
+def _mlr_args(m: "SemModel") -> dict[str, str]:
+    return {**_ML_PINNED, **_ml_control(m)}          # se / test: lavaan's MLR defaults (robust.huber.white,
+    # yuan.bentler.mplus), recorded in the contract's lavaan_options; not repeated so that refits that pass their own
+    # se / test (v170/path bootstrap: se = "none", test = "none") stay valid
+
+
+def _wlsmv_args(m: "SemModel") -> dict[str, str]:
+    par = getattr(m.options, "parameterization", "delta")
+    it = getattr(m.options, "iter_max", None)            # lavaan default optimizer nlminb: iter.max
+    # information.bread = "observed": lavaan 0.7-4's WLSMV default, pinned explicitly (review B P2-2 / DEV-170-B02)
+    return {"parameterization": f'"{par}"', "meanstructure": "TRUE", "se": '"robust.sem"',
+            "test": '"scaled.shifted"', "information.bread": '"observed"',
+            **({"control": f"list(iter.max = {int(it)}L)"} if it is not None else {})}
+# ---- end v170/cfa
+
+
 register_estimator(Estimator(
     "ML", "Maximum likelihood", "ML", continuous=True, ordered=False,
     missing={"listwise": "listwise", "fiml": "ml"},
-    description="Normal-theory ML; standard errors from the observed information (PLAN.md predeclared reference "
-                "variant); complete cases (listwise) or full-information ML under MAR (FIML).",
-    # v170/path: PLAN.md "Predeclared reference variants" -- the information options are passed explicitly; the
-    # optimizer is pinned to quasi-Newton BFGS with reltol 1e-14 because lavaan's default nlminb stops at a gradient
-    # of ~1e-7 (estimate error ~1e-6, the size of the PLAN tolerance); see WS_PATH_NOTES.md
-    extra_args=lambda m: {"information": '"observed"', "h1.information": '"structured"',
-                          "observed.information": '"hessian"', "optim.method": '"BFGS"',
-                          "control": "list(reltol = 1e-14)"}))
+    description="Normal-theory ML; standard errors from the observed information (Hessian); complete cases "
+                "(listwise) or full-information ML under MAR (FIML).", extra_args=_ml_args))
 register_estimator(Estimator(
     "MLR", "Robust maximum likelihood", "MLR", continuous=True, ordered=False,
     missing={"listwise": "listwise", "fiml": "ml"},
-    description="ML point estimates with Huber-White robust standard errors and a scaled (Yuan-Bentler) test "
-                "statistic."))
+    description="ML point estimates with Huber-White robust standard errors (observed-information bread) and a "
+                "scaled (Yuan-Bentler, Mplus variant) test statistic.", extra_args=_mlr_args))
 register_estimator(Estimator(
-    "WLSMV", "Diagonally weighted least squares (WLSMV)", "WLSMV", continuous=True, ordered=True,
-    missing={"listwise": "listwise"},
-    description="DWLS estimates with robust standard errors and a mean- and variance-adjusted test; ordered "
-                "indicators via polychoric correlations (delta parameterization); complete cases only."))
+    "WLSMV", "Diagonally weighted least squares (WLSMV)", "WLSMV", continuous=False, ordered=True,
+    missing={"listwise": "listwise"}, requires_ordered=True,
+    description="DWLS estimates with robust standard errors and a mean- and variance-adjusted (scaled-shifted) test; "
+                "ordered indicators via polychoric correlations (probit link; delta or theta parameterization); "
+                "complete cases only.", extra_args=_wlsmv_args))

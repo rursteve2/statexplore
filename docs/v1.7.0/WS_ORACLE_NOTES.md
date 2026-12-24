@@ -104,3 +104,10 @@ never imported. No application code was changed.
    reference, or should be labelled as unverified.
 3. `tests/fixtures/v170/inputs` (infra) was not present on this branch. The inputs are matched by SHA-256 against the
    delivered files, and the test checks the copies once they are merged.
+
+## Correction DEV-170-03 (added by v170/cfa on integrator instruction, 2026-12-24)
+The frozen YB variants are not lavaan's `yuan.bentler.mplus` statistic. Added variant `lavaan_yb_mplus`
+(`semcore.yb_scaling_lavaan`: unstructured h1 trace, structured B0, observed-Hessian h0 information; derivation and
+lavaan source references in WS_CFA_NOTES.md 0.3). Old variants kept, labelled in `mlr.variant_notes`; all JSONs
+regenerated with run_all.py (append-only, no existing value changed; provenance hashes updated); self-test in
+tests/test_v170_oracle.py.

@@ -163,6 +163,14 @@ def test_b02_single_group_ml_mlr():
         assert rel(v["chisq_scaled"], m["chisq"] / v["scaling_factor"]) < 1e-12
         assert 0.9 < v["scaling_factor"] < 1.1
         assert abs(v["trace_UGamma"] - (v["trace_h1"] - v["trace_h0"])) < 1e-9
+    # DEV-170-03 (oracle correction, v170/cfa): lavaan's yuan.bentler.mplus variant. Its h1 term is the saturated trace
+    # at the sample moments, i.e. exactly the old unstructured variant's h1 term; its h0 term (observed-Hessian E)
+    # differs from every old variant, which are labelled as not lavaan's statistic
+    sv, notes = m["mlr"]["scaling_variants"], m["mlr"]["variant_notes"]
+    lv = sv["lavaan_yb_mplus"]
+    assert rel(lv["trace_h1"], sv["h1_unstructured_A1_expected"]["trace_h1"]) < 1e-12
+    assert all(abs(lv["trace_h0"] - v["trace_h0"]) > 1e-4 for k, v in sv.items() if k != "lavaan_yb_mplus")
+    assert all("not lavaan" in notes[k] for k in sv if k != "lavaan_yb_mplus")
 
 
 @pytest.mark.parametrize("level,df", [("configural", 16), ("metric", 20), ("scalar", 24), ("strict", 30)])
@@ -180,6 +188,7 @@ def test_b07_nested_lr_and_sb2001():
         assert rel(c["lr_chisq"], r0["chisq"] - r1["chisq"]) < 1e-12
         assert rel(c["lr_chisq"], c["lr_from_loglik"]) < 1e-9
         assert c["df"] == r0["df"] - r1["df"] > 0
+        assert "lavaan_yb_mplus" in c["sb2001"]                      # DEV-170-03 variant carried into B07
         for vn, v in c["sb2001"].items():
             c0 = r0["mlr"]["scaling_variants"][vn]["scaling_factor"]
             c1 = r1["mlr"]["scaling_variants"][vn]["scaling_factor"]
@@ -205,6 +214,27 @@ def test_b03_missing_counts_and_fiml():
 
 
 # ------------------------------------------------------------------------------------------------ B04 / D03
+def test_b04_lavaan_convention_variant_self_consistent():
+    """DEV-170-B02 (v170/cfa review round 1): the lavaan-convention variant shares the outer variant's NACOV, estimates
+    and U Gamma traces; its test statistics are exactly (N-1)/N times the outer ones; its SEs differ only through the
+    observed-Hessian bread and the N - 1 divisor (so not by one constant factor)."""
+    v = load("b04_ordinal.json")["wlsmv_variants"]
+    o, lv = v["outer"], v["lavaan_wlsmv_observed_bread"]
+    n = 1200
+    assert rel(lv["chisq"], o["chisq_standard_N"] * (n - 1) / n) < 1e-12
+    assert rel(lv["baseline"]["chisq"], o["baseline"]["chisq_standard"] * (n - 1) / n) < 1e-12
+    assert rel(lv["scaled_shifted"]["a"], o["scaled_shifted"]["a"]) < 1e-12
+    assert rel(lv["scaled_shifted"]["shift"], o["scaled_shifted"]["shift"]) < 1e-12
+    assert rel(lv["scaled_shifted"]["chisq"], lv["scaled_shifted"]["a"] * lv["chisq"] + lv["scaled_shifted"]["shift"]) \
+        < 1e-12
+    est_o = [p["est"] for p in o["parameters_stdlv"]]
+    assert [p["est"] for p in lv["parameters_stdlv"]] == est_o
+    ratios = [a["se_robust"] / b["se_robust"] for a, b in zip(lv["parameters_stdlv"], o["parameters_stdlv"])]
+    assert max(ratios) - min(ratios) > 1e-3 and lv["observed_minus_expected_bread_max_abs"] > 1e-3
+    notes = load("b04_ordinal.json")["wlsmv_variant_notes"]
+    assert "not lavaan" in notes["outer"] and "not lavaan" in notes["hessian"]
+
+
 def test_b04_thresholds_polychorics_dwls():
     d = load("b04_ordinal.json")
     assert d["phi2_selfcheck"]["max_abs_vs_exact_origin_formula"] < 1e-14
@@ -214,7 +244,7 @@ def test_b04_thresholds_polychorics_dwls():
         assert np.max(np.abs(np.array(t["tau"]) - special.ndtri(np.cumsum(cnt)[:-1] / cnt.sum()))) < 1e-14
     for g, lv in d["levels_present_by_group"].items():
         assert all(x == [1, 2, 3, 4, 5] for x in lv.values())
-    for name, v in d["wlsmv_variants"].items():
+    for name, v in ((k, x) for k, x in d["wlsmv_variants"].items() if k in ("outer", "hessian")):   # classic variants
         assert v["dwls_grad_max_abs"] < 1e-12 and v["df"] == 8
         a = math.sqrt(v["df"] / v["trace_UGamma2"])
         assert rel(v["scaled_shifted"]["a"], a) < 1e-12
