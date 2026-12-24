@@ -25,7 +25,6 @@ import math
 from typing import Any, Sequence
 
 from ...core.schema import Table
-from ...rbridge.codegen import r_vec
 from . import engine as E
 from .model import SemModel
 

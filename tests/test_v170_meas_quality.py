@@ -37,7 +37,7 @@ def _pop_exact() -> list[list[F]]:
     return [[F(x) for x in ln.split(",")[1:]] for ln in lines[1:]]
 
 
-# ---- D01: population algebra (no R) -----------------------------------------------------------------------------------
+# ---- D01: population algebra (no R) ---------------------------------------------------------------------------------
 
 def test_D01_ave_omega_exact_from_population_parameters():
     """AVE A = (.64 + .49 + .36)/3 = 1.49/3 exactly; omega and AVE of both factors equal the oracle fractions."""
@@ -72,7 +72,7 @@ def test_D01_negative_control_mutated_loading_changes_ave():
     assert Q.ave_standardized([F("0.8"), F("0.71"), F("0.6")]) != F("1.49") / 3
 
 
-# ---- compatibility rules (no R) -----------------------------------------------------------------------------------------
+# ---- compatibility rules (no R) -------------------------------------------------------------------------------------
 
 def test_QUAL_structure_flags_cross_loadings_residual_covariances_regressions():
     m = parse(CFA + "B =~ a3\na1 ~~ a2\n")
