@@ -1,0 +1,224 @@
+{
+  "id": "method.SEM02",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Path analysis and structural equation models with latent variables",
+  "summary": "Regressions among observed or latent variables in one recursive model, with direct, indirect (defined) and total effects and their delta-method uncertainty (lavaan).",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": "T16",
+  "routes": [
+    "sem:latent",
+    "sem:path",
+    "sem:defined"
+  ],
+  "options": {},
+  "synonyms": [
+    "structural equation modeling",
+    "SEM",
+    "path analysis",
+    "latent regression",
+    "indirect effect",
+    "mediation",
+    "direct effect",
+    "total effect"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "association"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal"
+    ],
+    "design": [
+      "observational",
+      "any"
+    ],
+    "family": "Structural equation models"
+  },
+  "facts": {
+    "estimand": "Regression paths among the modelled variables, their residual (disturbance) variances, and defined effects such as a product of paths (indirect effect) or a sum (total effect), on the stated scale.",
+    "null": "Each Wald z: H0 the path (or defined effect) is zero. Model chi-square: H0 exact fit of the implied covariance matrix.",
+    "statistic": "Wald z from the delta-method SE for defined effects; model chi-square and fit indices as in a CFA.",
+    "interval": "Wald (delta-method) intervals; a product of paths has a skewed sampling distribution, so seeded bootstrap intervals are offered only on separately validated routes."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "A structural equation model puts several regressions into one picture, for example attitudes predicting support for shared decision-making. Factors measured by several items can be predictors and outcomes, which separates the construct from item error."
+      },
+      {
+        "id": "arrows",
+        "heading": "Arrows are not causes",
+        "text": "An arrow says which variable is regressed on which. In observational data a path is an association under the model; the model fitting well does not show that one variable causes another."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "parts",
+        "heading": "Measurement and structural part",
+        "text": "The measurement part links items to factors (as in a CFA); the structural part regresses factors or observed variables on each other. Only recursive (acyclic) models are fitted."
+      },
+      {
+        "id": "effects",
+        "heading": "Direct, indirect and total effects",
+        "text": "With labelled paths, an indirect effect is the product a x b and a total effect the sum c' + a x b. They are on the scale of the outcome (unstandardized) unless the standardized column is read."
+      },
+      {
+        "id": "report",
+        "heading": "What to report",
+        "text": "Estimates with SE and interval, standardized paths, the fit of the whole model, the cases used, and the explicit statement that the paths are associations."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "uncertainty",
+        "heading": "Uncertainty of defined effects",
+        "text": "The delta method approximates Var(ab) ≈ b² Var(a) + a² Var(b) + 2ab Cov(a, b). Its symmetric interval can be poor for small samples; bootstrap intervals, when offered, report the number of attempted, failed and retained fits and the seed."
+      },
+      {
+        "id": "identification",
+        "heading": "Identification and equivalence",
+        "text": "Equivalent models (e.g. reversed paths) can fit identically; theory and design, not fit, decide between them. Causal mediation additionally needs no unmeasured confounding of each path."
+      },
+      {
+        "id": "moderation",
+        "heading": "Latent moderation",
+        "text": "Interactions between latent variables are deferred in this release: they are refused and no reduced model is fitted in their place."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "η = Bη + Γξ + ζ with Var(ζ) = Ψ; y = Λ_y η + ε, x = Λ_x ξ + δ."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "B, Γ, Ψ (and the measurement parameters); defined effects g(θ) such as ab or c' + ab."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "- Implied covariance of η: (I - B)⁻¹(ΓΦΓᵀ + Ψ)(I - B)⁻ᵀ.\n- Delta method: Var(g(θ̂)) ≈ ∇gᵀ V(θ̂) ∇g; for g = ab with Cov(a, b) = 0: SE = sqrt(b² SE_a² + a² SE_b²)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "a = 0.5, b = 0.4, SE_a = SE_b = sqrt(0.0125): indirect effect {{ind}} with delta-method SE {{se_ind}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "The designed paths of the v1.7.0 paths fixture (N = 80, exact slopes a = .5, b = .4; SE_a = SE_b = sqrt(1/80)).",
+    "r_check": "a <- 0.5; b <- 0.4; v <- 0.0125\nc(ind = a * b, se_ind = sqrt(b^2 * v + a^2 * v))",
+    "values": {
+      "ind": 0.2,
+      "se_ind": 0.07158910531638177
+    },
+    "text": "indirect effect {{ind}}, SE {{se_ind}}.",
+    "kinds": {}
+  },
+  "assumptions": [
+    "Recursive (acyclic) model specified in advance.",
+    "Independent observations.",
+    "Distributional assumptions of the estimator (as in a CFA).",
+    "For a causal reading: no unmeasured confounding of any path (not testable from the fit)."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C47",
+      "when": "A single observed-variable mediation with a bootstrap interval."
+    },
+    {
+      "lesson": "method.C11",
+      "when": "One outcome with observed predictors (linear regression)."
+    },
+    {
+      "lesson": "method.SEM01",
+      "when": "Only the measurement model is of interest."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The SEM showed that optimism causes collaboration.",
+      "right": "Optimism was associated with collaboration under the model (standardized path .42); the data are observational.",
+      "why": "Fit and path size do not identify causal direction (Bollen 1989)."
+    },
+    {
+      "wrong": "The indirect effect is significant because both paths are significant.",
+      "right": "Report the defined indirect effect with its own interval.",
+      "why": "The product has its own sampling distribution."
+    }
+  ],
+  "limitations": [
+    "Observational paths are never causal proof.",
+    "Delta-method intervals are symmetric approximations.",
+    "Latent moderation is deferred (refused).",
+    "The worked example uses SYNTHETIC psychiatric nursing attitude items invented for teaching; they are not a validated clinical measure."
+  ],
+  "inputs": [
+    "Model syntax or the guided builder; labelled paths for defined effects"
+  ],
+  "outputs": [
+    "Path diagram (unstandardized and standardized)",
+    "Compact results table with defined effects",
+    "Fit indices",
+    "Publication narrative",
+    "Five R views"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [],
+  "simulations": [],
+  "exercises": [
+    "exr.sem02.choice"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "The model (diagram or syntax) and estimator",
+      "Paths with SE / CI and standardized values",
+      "Defined effects with their interval method",
+      "Fit of the whole model",
+      "That the paths are associations"
+    ],
+    "examples": {
+      "apa7": "The indirect effect was {{ind}} (delta-method SE = {{se_ind}}).",
+      "clinical": "Indirect effect {{ind}}, SE {{se_ind}} (delta method).",
+      "general": "Indirect effect = {{ind}}; SE = {{se_ind}} (delta method)."
+    },
+    "not_to_write": [
+      "'The model proved the causal chain.'",
+      "'Mediation was confirmed.'"
+    ]
+  },
+  "valid_cases": [
+    "Observed-variable path models",
+    "Latent regressions after a supported measurement model",
+    "Named indirect and total effects"
+  ],
+  "invalid_cases": [
+    "Latent interactions (refused)",
+    "Non-recursive feedback loops",
+    "Interpreting a path as a causal effect"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.SEM02]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.SEM02]",
+    "tests/test_v170_res_teach.py::test_RES_teach_three_levels_for_sem_results"
+  ],
+  "references": [
+    "bollen_1989",
+    "kline_2016",
+    "rosseel_2012",
+    "pearl_2009"
+  ],
+  "reviewed": "2026-12-24"
+}

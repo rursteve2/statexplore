@@ -137,6 +137,10 @@ def design_curve_code(design: dict[str, Any]) -> str:
 def result_views(result, dataset=None, project=None, educational: str | None = None) -> dict[str, View]:
     from ..gui.pages.eda import educational_from_script
 
+    if result.kind == "sem":                   # v1.7.0 (workstream res): the five views of a SEM result
+        from ..analysis.sem.rviews import views as sem_views
+
+        return sem_views(result, dataset, project)
     if result.kind == "approach_comparison":   # AUD9-05: no R code of its own; the fits' scripts are the sensitivity view
         why = ("a comparison runs no R code of its own: each approach is a separate result with its own exact script "
                "(see the Sensitivity view, or open each fit)")
