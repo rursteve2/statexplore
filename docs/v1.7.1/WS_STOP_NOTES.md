@@ -92,7 +92,7 @@ No report embeds the diagram (publication export writes SVG, PDF and PNG files),
   Some red cases fail on the missing control or argument itself (Reset view, `label_rect`, `wrap`).
 - Successor edits: `run_r` stand-ins in `tests/test_pb_iso.py`, `tests/b2_iso_util.py` and `tests/test_a5_screen.py` accept
   keyword options. No assertion changed.
-- Green on the final code: 40 + 5 + 35 above; related suites 463 passed, 1 failed in six runs (v1.7.0 GUI, stress, R
+- Green on the final code: 40 + 5 + 35 above; related suites 462 passed, 1 failed in six runs (v1.7.0 GUI, stress, R
   leak, bootstrap, results, admissibility and engine tests; the isolation, late-result and cancel tests of v1.3.1 to
   v1.5; Studio; Visualization; `test_gui.py`), the new tests included in that count. The full suite was not run.
 - Two inherited tests fail in some runs and fail in the same way on the unchanged base code (same command, same files):
