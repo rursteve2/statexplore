@@ -139,3 +139,20 @@ private evidence, `first_comparison*`); they are not blind.
 - **DEV-171-N4 (split tests, nothing removed).** Quantities that miss their tolerance (RMSEA CI ends under ML / MLR, multigroup
   WLSMV robust CFI / TLI, WLSMV theta estimates) are compared in tests of their own with the predeclared tolerance, so the
   verified quantities stay visible. Those tests fail and stay failing until the application changes or the owner decides.
+
+## 8. Protocol extension 1 (correction round; committed before its references are computed)
+Reason: the independent review found no case with more than two groups and no equal-loadings WLSMV fit.
+- Inputs: `v171/num/inputs/num_fiml3.csv` (seed 1710603; groups 220 / 300 / 410)
+  be4d820a36f9077ebd9574e6adeb79113f918cea42b9bbe951940dcaa79d63eb; `num_ordinal3.csv` (seed 1710903; 300 / 450 / 600, four
+  categories) aeb47291623407ba0d257541b6e75bde4d6b10dffe4ddb215affc884afdad5b1.
+- Conventions C1 to C8 with the deviations N1 to N3 unchanged; the constraints of group B in C6 apply to every group after A.
+- New model "equal loadings, free thresholds" (WLSMV, delta, `engine.fit` with group_equal = loadings, unit-variance scaling):
+  loadings equal, factor variances 1 in A and free in the others, thresholds free, response scales 1, intercepts and factor
+  means 0. References for all ordinal files; statistics, estimates, robust RMSEA and its CI under C5 and C8.
+- Same quantities, tolerances and tests as sections 3 to 5, with num_fiml3 added to V171-06 / -07 / -08 and num_ordinal3 to
+  V171-07 / -09 / -10. The comparison code (mapping of app fields to reference fields) is committed together with the
+  references, before the first comparison.
+- Availability, exact: with thresholds equal (WLSMV) no robust index is available. Robust CFI / TLI / NNFI / RNI of WLSMV fits
+  with more than one group are withheld by the application (proposed restriction OWN-171-01), so their references are kept as
+  evidence and the application is tested for their absence with the reason.
+- The scaled-shifted shift is compared directly once the application records it (replaces N3 for the invariance steps).

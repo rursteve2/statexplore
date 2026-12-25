@@ -9,6 +9,9 @@ correction). Two files with unequal groups, misfit and non-normality are added; 
   missing patterns (a1 depends on b1: MAR; the others at random). No row is empty and every item pair is observed.
 * num_ordinal.csv: six four-category items, groups A (400) and B (650), the same kind of misfit, thresholds of b2, the
   loading of a3 and the residual variance of b3 differ in B.
+Protocol extension 1 (three groups, NUMERICAL_PROTOCOL.md section 8):
+* num_fiml3.csv: groups A (220), B (300), C (410); num_ordinal3.csv: A (300), B (450), C (600), four categories. Groups A
+  and B as above; C has other factor moments and a different a2 intercept / thresholds of a2.
 """
 import math
 import random
@@ -29,11 +32,13 @@ def skew(r, k=6):
 
 
 def latent_row(r, g, draw):
-    b = g == "B"
+    b, c = g == "B", g == "C"
     u, v = draw(r), draw(r)
     fa, fb = u, 0.45 * u + math.sqrt(1 - 0.45 ** 2) * v
     if b:
         fa, fb = 0.3 + 1.15 * fa, -0.2 + 0.9 * fb
+    if c:
+        fa, fb = -0.25 + 0.85 * fa, 0.35 + 1.2 * fb
     e = [draw(r) for _ in range(6)]
     e[3] = 0.35 * e[0] + math.sqrt(1 - 0.35 ** 2) * e[3]            # omitted residual covariance a1, b1
     lam = [0.80, 0.70, 0.45 if b else 0.65, 0.85, 0.70, 0.60]
@@ -69,9 +74,35 @@ def ordinal():
     return rows
 
 
+def continuous3():
+    r = random.Random(1710603)
+    rows = [["id", "group", *ITEMS]]
+    for i in range(930):
+        g = "A" if i < 220 else "B" if i < 520 else "C"
+        y = latent_row(r, g, skew)
+        y[4] += 0.25 if g == "B" else 0.0
+        y[1] += 0.30 if g == "C" else 0.0
+        miss = [r.random() < p for p in (0.05 + (0.30 if y[3] > 0.5 else 0.0), 0.06, 0.10, 0.0, 0.12, 0.08)]
+        rows.append([str(i + 1), g, *("" if m else f"{v:.8f}" for v, m in zip(y, miss))])
+    return rows
+
+
+def ordinal3():
+    r = random.Random(1710903)
+    cuts = [(-1.0, 0.1, 1.1), (-0.8, 0.0, 0.9), (-1.2, -0.2, 0.8), (-0.9, 0.2, 1.2), (-0.7, 0.3, 1.0), (-1.1, 0.0, 1.0)]
+    other = {("B", 4): (-0.4, 0.3, 1.5), ("C", 1): (-1.1, -0.4, 0.8)}
+    rows = [["id", "group", *ITEMS]]
+    for i in range(1350):
+        g = "A" if i < 300 else "B" if i < 750 else "C"
+        y = latent_row(r, g, lambda q: q.gauss(0, 1))
+        rows.append([str(i + 1), g, *(str(1 + sum(v > c for c in other.get((g, k), cuts[k]))) for k, v in enumerate(y))])
+    return rows
+
+
 if __name__ == "__main__":
     import hashlib
 
-    for name, rows in (("num_fiml.csv", continuous()), ("num_ordinal.csv", ordinal())):
+    for name, rows in (("num_fiml.csv", continuous()), ("num_ordinal.csv", ordinal()),
+                       ("num_fiml3.csv", continuous3()), ("num_ordinal3.csv", ordinal3())):
         p = write_csv_bytes(OUT / name, rows)
         print(hashlib.sha256(p.read_bytes()).hexdigest(), name, len(rows) - 1)
