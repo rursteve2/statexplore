@@ -9,10 +9,10 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**New in 1.7.0** (private candidate, December 2026; owner-run Excel and timing checks pending, the
-offline check deferred by the owner). Confirmatory factor analysis and structural equation modelling on a new
-**CFA / SEM** page, plus internal date / time corrections. The application reports version **1.7.0** (window title
-`StatExplore 1.7.0`). Until it is released, download the current release
+**New in 1.7.0** (published December 2026; owner-run Excel and timing checks pending, the offline check deferred by
+the owner). Confirmatory factor analysis and structural equation modelling on a new **CFA / SEM** page, plus internal
+date / time corrections. The application reports version **1.7.0** (window title `StatExplore 1.7.0`). Download it
+from the [release v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0); the previous release is
 [v1.6.3](https://github.com/rursteve2/statexplore/releases/tag/v1.6.3).
 
 - **One model in three views:** a guided builder, an editable path diagram and validated model syntax (a documented
@@ -183,7 +183,7 @@ application reports version **1.5.1** (window title `StatExplore 1.5.1`). Downlo
   decisions and the qualification); registers, workstream notes, superseded-test and historical test-binding records
   in `docs/v1.5.1/`. Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
 
-**Current version: 1.7.0** (December 2026; private candidate until released), for Windows x64, distributed as a
+**Current version: 1.7.0** (December 2026), for Windows x64, distributed as a
 portable ZIP (no installer). 1.7.0 adds CFA / SEM to 1.6.3 as listed under **New in 1.7.0** above
 ([release notes](docs/v1.7.0/RELEASE_NOTES_v1.7.0.md)); the 1.6.3 corrections
 ([release notes](docs/v1.6.3/RELEASE_NOTES_v1.6.3.md)) and every earlier release below are included.
@@ -319,8 +319,8 @@ features.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
   deterministically inside the program, and testing adapter 0.9.0.
 
-**Download (1.7.0):** not available yet (private candidate). After a release: the
-[release v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0): `StatExplore-1.7.0-portable.zip`
+**Download (1.7.0):** the [release v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0):
+`StatExplore-1.7.0-portable.zip`
 (unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source `statexplore-1.7.0-source.zip`, the
 acceptance kit `StatExplore-1.7.0-Acceptance-Kit.zip`, the ATA pilot kit `StatExplore-1.7.0-ATA-Pilot-Kit.zip`, the
 qualification runner `StatExplore-1.7.0-Qualification-Runner.zip`, the evidence bundle `StatExplore-1.7.0-Evidence.zip`

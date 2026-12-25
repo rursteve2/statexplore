@@ -190,7 +190,10 @@ def test_REC170_documents():
     assert "**New in 1.7.0**" in readme and "**Current version: 1.7.0**" in readme
     assert "**Download (1.7.0):** not available yet" in readme
     live = (ROOT / "README.md").read_text(encoding="utf-8")       # freeze successor: the freeze applied the draft
-    assert "**Current version: 1.7.0**" in live and "**Download (1.7.0):** not available yet" in live
+    # publication successor: once v1.7.0 is published the live README names its tagged downloads instead
+    published = "**Download (1.7.0):** the [release v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0)" in live
+    assert "**Current version: 1.7.0**" in live and published != ("**Download (1.7.0):** not available yet" in live)
+    assert published != ("private candidate" in live)
     assert "**New in 1.7.0**" in live and live.index("**New in 1.7.0**") < live.index("**New in 1.6.3**")
 
 
