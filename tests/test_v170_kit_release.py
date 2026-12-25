@@ -342,3 +342,12 @@ def test_FRZ170_probe_may_not_contain_or_equal_a_real_identity():
         with pytest.raises(MK.Refusal, match="probe"):
             _cats_probe((bad,))
 
+
+def test_FRZ170_allow_value_as_json_string(tmp_path):
+    f = tmp_path / "allow.txt"
+    f.write_text('HOSTNAME_ATTR|k.zip!a.py|"x\\ny"\nUSER_PATH_ANY|k.zip!a.py|plain\n', encoding="utf-8")
+    assert MK.load_allow(f) == [("HOSTNAME_ATTR", "k.zip!a.py", "x\ny"), ("USER_PATH_ANY", "k.zip!a.py", "plain")]
+    f.write_text('HOSTNAME_ATTR|k.zip!a.py|"broken\n', encoding="utf-8")
+    with pytest.raises(MK.Refusal):
+        MK.load_allow(f)
+

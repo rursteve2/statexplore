@@ -124,7 +124,8 @@ ALLOWABLE = ("USER_PATH_ANY", "HOSTNAME_ATTR", "PROBE")
 
 
 def load_allow(path) -> list[tuple[str, str, str]]:
-    """`CATEGORY|<exact member>|<exact value>` lines (CATEGORY in ALLOWABLE); anything else refuses."""
+    """`CATEGORY|<exact member>|<exact value>` lines (CATEGORY in ALLOWABLE; a value starting with '"' is a JSON string,
+    for values holding line breaks or '|'); anything else refuses."""
     if not path:
         return []
     out = []
@@ -137,7 +138,13 @@ def load_allow(path) -> list[tuple[str, str, str]]:
             raise Refusal(f"allow line is not CATEGORY|member|value: {ln[:80]!r}")
         if parts[0] not in ALLOWABLE:
             raise Refusal(f"allow line category {parts[0]!r} cannot be declared (identity categories never)")
-        out.append((parts[0], parts[1], parts[2]))
+        val = parts[2]
+        if val.startswith('"'):                               # a value with control characters / '|': a JSON string
+            try:
+                val = json.loads(val)
+            except ValueError:
+                raise Refusal(f"allow line value is not a JSON string: {ln[:80]!r}")
+        out.append((parts[0], parts[1], val))
     return out
 
 
