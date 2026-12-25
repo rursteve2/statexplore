@@ -118,4 +118,24 @@ The failing evidence stays, and a specific restriction (route, evidence, exact U
 WS_NUM_NOTES.md. Nothing is removed or relaxed by this workstream.
 
 ## Deviations (append-only)
-None at predeclaration.
+None at predeclaration (commit 5e8642c4). Reference code and values were committed next (cc4e0b1e), then compared.
+All entries below were made on 25 December 2026 AFTER the first comparison (raw logs and per-value differences kept in the
+private evidence, `first_comparison*`); they are not blind.
+
+- **DEV-171-N1 (tolerance rule transcription).** Section 3 wrote the v1.7.0 rule for fit statistics as "1e-10 absolute when
+  the reference is 0". The v1.7.0 test (`tests/test_v170_cfa_oracle.py::_cmp_fit`) accepts 1e-6 relative OR 1e-10 absolute
+  for every fit statistic; that rule is now used for E2. It matters only for p-values near machine precision (num_fiml strict:
+  p 1.11e-16 against 1.20e-16; scaled 3.997e-15 against 3.963e-15: `1 - pchisq` cancels in lavaan). With the rule as first
+  written these 2 values miss; the first result is kept in the log.
+- **DEV-171-N2 (WLSMV RMSEA sample size).** C5 predeclared N in the standard and scaled-shifted RMSEA (taken over from the
+  v1.7.0 note on `lav_fit_rmsea`). The first comparison missed by the factor sqrt(N / (N - G)) in every WLSMV RMSEA quantity.
+  lavaan's `lav_inspect_ntotal` returns N - G for DWLS, which is the divisor consistent with T = sum (n_g - 1) e'W e
+  (F = T / (N - G)). The reference now uses N - G; the predeclared variant stays in every JSON
+  (`rmsea_as_predeclared_with_N`) and is a negative control. v1.7.0 could not see it: its B04 case (N = 1200, G = 1) differed
+  by less than 1e-5. The robust (catML) RMSEA keeps N, as predeclared. No other reference value changed.
+- **DEV-171-N3 (how the shift is compared).** The app's invariance step record has no shift value (lavaan 0.7-4 has no fit
+  measure of the requested name `chisq.shift.parameters`). The shift is compared through the identity b = T_ss - T a from the
+  app's own step values, and directly from the test list of `engine.fit` for single-group fits.
+- **DEV-171-N4 (split tests, nothing removed).** Quantities that miss their tolerance (RMSEA CI ends under ML / MLR, multigroup
+  WLSMV robust CFI / TLI, WLSMV theta estimates) are compared in tests of their own with the predeclared tolerance, so the
+  verified quantities stay visible. Those tests fail and stay failing until the application changes or the owner decides.

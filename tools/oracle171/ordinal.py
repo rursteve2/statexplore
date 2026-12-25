@@ -175,9 +175,10 @@ def report(step, par, smp):
     fitm = {"npar": m.K, "df": df, "chisq": T, "chisq.scaled": Ts, "pvalue.scaled": float(stats.chi2.sf(Ts, df)),
             "chisq.scaling.factor": 1 / a, "chisq.shift.parameters": b, "baseline.chisq": Tb, "baseline.df": dfb,
             "baseline.chisq.scaled": Tbs, "srmr": srmr, **dict(zip(("cfi", "tli"), cfi_tli(T, df, Tb, dfb))),
-            **rmsea_set(T, df, N, G), **dict(zip(("cfi.scaled", "tli.scaled"), cfi_tli(Ts, df, Tbs, dfb))),
-            **rmsea_set(Ts, df, N, G, ".scaled")}
+            **rmsea_set(T, df, N - G, G), **dict(zip(("cfi.scaled", "tli.scaled"), cfi_tli(Ts, df, Tbs, dfb))),
+            **rmsea_set(Ts, df, N - G, G, ".scaled")}                    # N - G: protocol deviation DEV-171-N2
     out = {"N": N, "n_per_group": [x["n"] for x in smp], "fit": fitm,
+           "rmsea_as_predeclared_with_N": {**rmsea_set(T, df, N, G), **rmsea_set(Ts, df, N, G, ".scaled")},
            "params": params(m, r["theta"], np.sqrt(np.diag(V)), np.sqrt(np.diag(Ve))),
            "convergence": {"grad_max_abs": r["grad"], "hessian_min_eig": float(np.linalg.eigvalsh(r["H"]).min())},
            "controls": {"chisq_N_instead_of_N_minus_1": T + sum(float(np.sum(w * z ** 2)) for w, z in zip(W, e))}}
