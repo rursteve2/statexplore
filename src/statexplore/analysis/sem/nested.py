@@ -77,6 +77,8 @@ def compatibility(res0: Any, res1: Any) -> dict[str, Any]:
         ad = c.get("admissibility") or {}
         if not ad.get("interpretable", False):
             raise SemRefused("sem.nested.not_interpretable", f"the {name} model")
+        if c.get("fit_unavailable"):          # v171/pre: no test statistic to difference
+            raise SemRefused("sem.data.no_saturated_model", f"nested comparison, the {name} model")
     problems = []
     if c0.get("data_identity") != c1.get("data_identity"):
         problems.append("different data (content or view identity)")

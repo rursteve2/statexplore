@@ -514,6 +514,8 @@ def run(session: Any, ds: Any, base: SemModel, spec: InvarianceSpec, *, title: s
         pl = plan(b.model, spec, b)
     except SemRefused as e:
         return _refused(base, spec, e, title)
+    if pre.saturated_unavailable and not pre.blocked:        # v171/pre: every step is compared through its test
+        return _refused(base, spec, SemRefused("sem.data.no_saturated_model", "; ".join(PF.uncovered(pre))), title)
     if pre.blocked:
         first = pre.blockers()[0]
         return _refused(base, spec, SemRefused(first.rid, "; ".join(i.detail for i in pre.blockers()
@@ -528,6 +530,7 @@ def run(session: Any, ds: Any, base: SemModel, spec: InvarianceSpec, *, title: s
     result.missing_data = pre.rule
     if PF.fiml_disclosure(pre):                       # v170/fix2 (review F-3)
         result.messages.append(PF.fiml_disclosure(pre))
+    result.messages += PF.coverage_notes(pre)         # v171/pre
     from .binding import cluster_notice
 
     if cluster_notice(ds):                            # v170/fix2 (review F-4)
@@ -636,11 +639,11 @@ def _parse_step(s: dict[str, Any], raw: Any, b: Any, pre: Any, pl: Plan) -> dict
     rec["equalities"] = [{"lhs": a, "rhs": c} for a, c in zip(E._l((raw.get("equalities") or {}).get("lhs")),
                                                                E._l((raw.get("equalities") or {}).get("rhs")))]
     rec["equal_across_groups"] = _equal_params(params, labels)
-    _step_admissibility(rec, raw, b)
+    _step_admissibility(rec, raw, b, pre)
     return rec
 
 
-def _step_admissibility(rec: dict[str, Any], raw: dict[str, Any], b: Any) -> None:
+def _step_admissibility(rec: dict[str, Any], raw: dict[str, Any], b: Any, pre: Any = None) -> None:
     """v170/fix2 (review F-2): group B's verdict (convergence, identification, admissibility) for one step, from the
     same R block as an ordinary fit. A step without the block (an extraction error) is not interpretable."""
     from types import SimpleNamespace
@@ -653,7 +656,9 @@ def _step_admissibility(rec: dict[str, Any], raw: dict[str, Any], b: Any) -> Non
     elif not isinstance(blk, dict):
         blk = {"error": "no admissibility output"}
     it = raw.get("iterations")
-    pseudo = {"blocks": {"admissibility": blk}, "parameters": rec["parameters"], "fit": rec.get("fit") or {},
+    issues = [{"rid": i.rid, "detail": i.detail} for i in getattr(pre, "issues", ())]     # v171/pre: units
+    pseudo = {"preflight": {"issues": issues}, "blocks": {"admissibility": blk},
+              "parameters": rec["parameters"], "fit": rec.get("fit") or {},
               "lavaan_options": rec.get("lavaan_options") or {},
               "convergence": {"converged": rec["converged"], "post_check": rec["post_check"],
                               "iterations": it if isinstance(it, int) else None}}

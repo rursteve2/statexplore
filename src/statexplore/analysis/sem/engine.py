@@ -123,6 +123,9 @@ FIT_BASIC = ("npar", "chisq", "df", "pvalue", "chisq.scaled", "df.scaled", "pval
 
 
 def _fit_r(ctx: Ctx) -> list[str]:
+    if ctx.preflight.saturated_unavailable:          # v171/pre: only what the fitted likelihood itself defines
+        return ["sx_blocks[[\"fit_basic\"]] <- list(npar = sx_fit@loglik$npar,",
+                "  logl = sx_fit@loglik$loglik, aic = sx_fit@loglik$AIC, bic = sx_fit@loglik$BIC)"]
     return ["sx_fm <- lavaan::fitMeasures(sx_fit)",
             f"sx_fm <- sx_fm[intersect({r_vec(list(FIT_BASIC))}, names(sx_fm))]",
             "sx_blocks[[\"fit_basic\"]] <- as.list(stats::setNames(as.numeric(sx_fm), names(sx_fm)))"]
@@ -177,6 +180,17 @@ def lavaan_args(b: Binding) -> list[tuple[str, str]]:
     return args
 
 
+# v171/pre (AUD170-001): the pinned lavaan stops with "subscript out of bounds" while estimating the SATURATED model
+# when an item or a pair has no observed values, whether or not the user's model is identified. A model the preflight
+# found identified is estimated without it: same likelihood, estimator and information, no test, no baseline. The
+# starting values must not use the missing moments (start = "simple"). SATURATED_BLOCKS need that model.
+NO_SATURATED_ARGS = (("h1", "FALSE"), ("baseline", "FALSE"), ("test", '"none"'), ("start", '"simple"'))
+SATURATED_BLOCKS = ("residuals", "modindices")
+FIT_UNAVAILABLE = ("No chi-square test and no fit index exist for this result: an item or a pair of items has no "
+                   "observed values (in a group), so the saturated model they compare with does not exist. The estimates, "
+                   "standard errors and the log-likelihood use the observed values only")
+
+
 def build_body(ctx: Ctx, blocks: tuple[str, ...] | None = None) -> str:
     """`blocks`: only these output blocks (None = every applicable block; () = none, e.g. for nested tests)."""
     b, m, o, t = ctx.binding, ctx.model, ctx.model.options, ctx.binding.names
@@ -187,6 +201,8 @@ def build_body(ctx: Ctx, blocks: tuple[str, ...] | None = None) -> str:
          "# Names: R identifiers in this script -> model names"]
     for name, rid in t.to_r.items():
         L.append(f"#   {rid} = {json.dumps(name, ensure_ascii=False)} ({t.kind[name]})")
+    if any(i["observed"] < i["rows"] for i in ctx.preflight.item_coverage):       # v171/pre (AUD170-001)
+        L += [f"# {json.dumps(x, ensure_ascii=False)[1:-1]}" for x in PF.coverage_lines(vars(ctx.preflight))]
     L += [f"sx_vars <- {r_vec(obs)}"]
     if grp:
         L += [f"sx_d <- dat[, c(sx_vars, {r_str(grp)}), drop = FALSE]",
@@ -207,7 +223,12 @@ def build_body(ctx: Ctx, blocks: tuple[str, ...] | None = None) -> str:
     if o.missing == "listwise":
         L.append("sx_d <- sx_d[stats::complete.cases(sx_d[, sx_vars, drop = FALSE]), , drop = FALSE]  # listwise")
     L.append("sx_model <- " + r_str(emit(m, name=t.r, label=t.r)))
-    args = ",\n  ".join(f"{k} = {v}" for k, v in lavaan_args(b))
+    pairs = lavaan_args(b)
+    if ctx.preflight.saturated_unavailable:                  # v171/pre: see NO_SATURATED_ARGS
+        L.append("# An item or item pair has no observed values: the saturated model does not exist, so neither it nor "
+                 "a test is computed")
+        pairs = [(k, v) for k, v in pairs if k not in dict(NO_SATURATED_ARGS)] + list(NO_SATURATED_ARGS)
+    args = ",\n  ".join(f"{k} = {v}" for k, v in pairs)
     L += [f"sx_fit <- tryCatch(lavaan::sem(\n  {args}), error = function(e) e)",
           "sx_blocks <- list()",
           "sx_block_errors <- list()",
@@ -216,6 +237,8 @@ def build_body(ctx: Ctx, blocks: tuple[str, ...] | None = None) -> str:
           "} else {"]
     for name, blk in OUTPUT_BLOCKS.items():
         if not blk.applies(m) or (blocks is not None and name not in blocks):
+            continue
+        if ctx.preflight.saturated_unavailable and name in SATURATED_BLOCKS:
             continue
         body = "\n".join("    " + x for x in blk.r_lines(ctx))
         L += [f"  # output block: {name}",
@@ -344,6 +367,12 @@ def fit(session: Any, ds: Any, model: SemModel, *, title: str | None = None) -> 
     result.values["sem"] = contract
     if PF.fiml_disclosure(pre):                       # v170/fix2 (review F-3): never a silent sample rule
         result.messages.append(PF.fiml_disclosure(pre))
+    result.messages += PF.coverage_notes(pre)         # v171/pre
+    if pre.saturated_unavailable:
+        contract["fit_unavailable"] = FIT_UNAVAILABLE
+        result.messages.append(FIT_UNAVAILABLE + ".")
+        if result.status is Status.OK:
+            result.status = Status.WARNING
     from .binding import cluster_notice
 
     if cluster_notice(ds):                            # v170/fix2 (review F-4)
@@ -371,6 +400,9 @@ def fit(session: Any, ds: Any, model: SemModel, *, title: str | None = None) -> 
         if name in errors:
             contract["blocks"][name] = {"error": _rename_msg(str(errors[name]), b)}
             result.messages.append(f"Output block {name} failed: {contract['blocks'][name]['error']}")
+            continue
+        if pre.saturated_unavailable and name in SATURATED_BLOCKS:
+            contract["blocks"][name] = {"error": FIT_UNAVAILABLE}
             continue
         contract["blocks"][name] = blk.parse(blocks.get(name), ctx)
     contract["parameters"] = contract["blocks"].get("parameters") or []
@@ -447,7 +479,13 @@ def _fit_table(c: dict[str, Any]) -> list[Table]:
 def _sample_table(c: dict[str, Any]) -> list[Table]:
     pre = c["preflight"]
     rows = [[g["group"] or "all", g["rows"], g["analysis_n"]] for g in pre["per_group"]]
-    return [Table("Analysis sample", ["group", "rows", "analysis_n"], rows, notes="; ".join(pre["reasons"]))]
+    out = [Table("Analysis sample", ["group", "rows", "analysis_n"], rows, notes="; ".join(pre["reasons"]))]
+    if pre.get("item_coverage"):                      # v171/pre (AUD170-001)
+        out.append(Table("Item coverage", ["group", "item", "observed values", "rows", "percent observed"], [
+            [i["group"] or "all", i["display"], i["observed"], i["rows"],
+             round(100.0 * i["observed"] / i["rows"], 1) if i["rows"] else None] for i in pre["item_coverage"]],
+            notes="Observed values of each item, not complete rows. " + " ".join(PF.coverage_lines(pre))))
+    return out
 
 
 TABLE_BUILDERS: list[Callable[[dict[str, Any]], list[Table]]] = [_param_table, _fit_table, _sample_table]

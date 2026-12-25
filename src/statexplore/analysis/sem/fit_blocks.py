@@ -34,6 +34,13 @@ def _with_helpers(lines: list[str]) -> list[str]:
 # ---- fit_full -------------------------------------------------------------------------------------------------------
 
 def fit_full_r(ctx: Any) -> list[str]:
+    if ctx.preflight.saturated_unavailable:          # v171/pre: no saturated model, so no fitMeasures()
+        return ["sx_ll <- sx_fit@loglik",
+                "sx_blocks[[\"fit_full\"]] <- list(names = I(c(\"npar\", \"logl\", \"aic\", \"bic\")),",
+                "  values = I(c(sx_ll$npar, sx_ll$loglik,",
+                "    sx_ll$AIC, sx_ll$BIC)), tests = list(),",
+                "  ntotal = lavaan::lavInspect(sx_fit, \"ntotal\"), ngroups = lavaan::lavInspect(sx_fit, \"ngroups\"),",
+                "  npar = lavaan::lavInspect(sx_fit, \"npar\"))"]
     return _with_helpers([
         "sx_fm <- lavaan::fitMeasures(sx_fit)",
         "sx_ts <- lavaan::lavInspect(sx_fit, \"test\")",
@@ -59,6 +66,9 @@ def fit_full_parse(raw: Any, ctx: Any) -> dict[str, Any]:
 # ---- admissibility --------------------------------------------------------------------------------------------------
 
 def admissibility_r(ctx: Any) -> list[str]:
+    # v171/pre: lavaan counts moments that have no data; the preflight's count holds the observed ones only
+    df = (f"{ctx.preflight.identification['df']}" if ctx.preflight.saturated_unavailable else
+          'sx_n1(lavaan::fitMeasures(sx_fit, "df"))')
     return _with_helpers([
         "sx_info <- tryCatch(lavaan::lavInspect(sx_fit, \"information\"), error = function(e) NULL)",
         "sx_ev <- if (is.null(sx_info) || any(!is.finite(sx_info))) NULL else",
@@ -91,7 +101,7 @@ def admissibility_r(ctx: Any) -> list[str]:
         "sx_cl <- tryCatch(sx_g(lavaan::lavInspect(sx_fit, \"cov.lv\")), error = function(e) NULL)",
         "sx_rl <- tryCatch(sx_g(lavaan::lavInspect(sx_fit, \"cor.lv\")), error = function(e) NULL)",
         "sx_blocks[[\"admissibility\"]] <- list(",
-        "  npar = lavaan::lavInspect(sx_fit, \"npar\"), df = sx_n1(lavaan::fitMeasures(sx_fit, \"df\")),",
+        "  npar = lavaan::lavInspect(sx_fit, \"npar\"), df = " + df + ",",
         "  n_eq_constraints = tryCatch(NROW(sx_fit@Model@ceq.JAC), error = function(e) NA_integer_),",
         "  info_dim = if (is.null(sx_info)) NA_integer_ else nrow(sx_info),",
         "  info_eigen = I(if (is.null(sx_ev)) numeric(0) else sx_ev), vcov_ok = sx_vc_ok,",

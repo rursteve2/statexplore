@@ -17,6 +17,7 @@ from typing import Any, Callable
 
 from ...core import numfmt
 from ...core.schema import Table
+from .preflight import coverage_lines
 from .refusals import SemRefused
 
 # Block names of the groups (v170/integ reconciliation: the names group E expected vs the blocks B / C / D register).
@@ -256,6 +257,8 @@ def fit_sentence(c: dict[str, Any]) -> str:
     estimator (MLR, WLSMV) the scaled test is reported and each index uses lavaan's robust version when the result
     holds it (fit_full), else its scaled version, else the standard index labelled 'standard, not robust'."""
     fb = c.get("fit") or {}
+    if c.get("fit_unavailable"):                      # v171/pre (AUD170-001)
+        return c["fit_unavailable"] + "."
     if not fb:
         err = ((c.get("blocks") or {}).get("fit_basic") or {}).get("error") if isinstance(
             (c.get("blocks") or {}).get("fit_basic"), dict) else None
@@ -451,6 +454,13 @@ def limitations(c: dict[str, Any], *, example: bool = False) -> list[str]:
     return out
 
 
+COVERAGE_TEXT = {
+    "sem.data.item_not_observed_constrained": "Identified by constraints only (assumed, not observed, in this group)",
+    "sem.data.pair_not_observed_identified": "Implied by the model only (never observed together)",
+    "sem.data.low_item_coverage": "Few observed values",
+}
+
+
 def cases_text(c: dict[str, Any]) -> list[str]:
     s, pre = c.get("sample") or {}, c.get("preflight") or {}
     out = [f"Analysis N = {s.get('analysis_n')} ({pre.get('rule', '')})."]
@@ -459,6 +469,8 @@ def cases_text(c: dict[str, Any]) -> list[str]:
     for g in pre.get("per_group") or []:
         if g.get("group"):
             out.append(f"Group {g['group']}: {g.get('analysis_n')} of {g.get('rows')} rows analysed.")
+    out += coverage_lines(pre)                        # v171/pre (AUD170-001): items, not only rows
+    out += [f"{COVERAGE_TEXT[i['rid']]}: {i['detail']}." for i in pre.get("issues") or [] if i["rid"] in COVERAGE_TEXT]
     out.append(f"Cases are identified by {s.get('case_id_kind', 'row number')}; digest of the analysed rows (SHA-256): "
                f"{s.get('case_rows_sha256', '')}" + (" (equals lavaan's analysed rows)" if s.get("engine_rows_sha256")
                                                      == s.get("case_rows_sha256") else " (engine rows differ!)") + ".")
@@ -608,7 +620,8 @@ def _your_result(c: dict[str, Any], level: str) -> list[str]:
     fb = c.get("fit") or {}
     n = (c.get("sample") or {}).get("analysis_n")
     if level == "beginner":
-        out = [f"Your model was fitted to {n} cases. " + ("Its fit cannot be judged (it has no degrees of freedom)."
+        out = [f"Your model was fitted to {n} cases. " + (c["fit_unavailable"] + "." if c.get("fit_unavailable") else
+                                                         "Its fit cannot be judged (it has no degrees of freedom)."
                                                          if _ok(fb.get("df")) and float(fb["df"]) == 0 else
                                                          "Read the fit numbers as a description of how closely the "
                                                          "model reproduces the data, not as proof that it is right.")]

@@ -21,6 +21,7 @@ from . import binding as B
 from . import engine as E
 from . import fit_blocks as FB
 from . import model as M
+from .preflight import SCALE_RIDS
 from .refusals import SemRefused, declare
 
 for _rid, _reason, _alt in (
@@ -355,6 +356,12 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
                                                              "could not be computed (singular information)"))
     identified = df_ok and info_ok
     se = se_check(blk, vc_ok, c) if separate_se else {"ok": True, "reason": ""}
+    units = [i["detail"] for i in (c.get("preflight") or {}).get("issues") or []
+             if i.get("rid") == SCALE_RIDS[0]]
+    if units and se["ok"]:                      # v171/pre (AUD170-002): wrong without any sign in the matrices themselves
+        why = "the units of " + "; ".join(units) + " are outside the range in which the engine computes them accurately"
+        se = {"ok": False, "ratio": se.get("ratio"), "detail": "FAILED: " + why, "reason": SE_TEXT.format(
+            why=why, robust="", alt="Rescale the variables (derived variables in other units) and fit again.")}
     if separate_se:
         add("standard errors", se["ok"], se["detail"])
     if not identified:
@@ -646,6 +653,17 @@ def enrich(result: Any, c: dict[str, Any], ctx: Any) -> None:
         c["exploration"] = exp
         if exp.get("warning"):
             result.messages.append(exp["warning"])
+    if c.get("fit_unavailable"):                       # v171/pre: nothing to judge the fit with
+        c["fit_report"]["judgment"] = None
+        c["fit_report"]["judgment_note"] = c["fit_unavailable"] + "."
+        c["fit_report"]["tests"], c["fit_report"]["baseline"] = [], {}
+        c["fit_report"]["indices"], c["fit_report"]["unavailable"] = {}, [
+            {"quantity": "chi-square, CFI, TLI, RMSEA, SRMR", "reason": "no saturated model"}]
+    scale = next((i for i in (c.get("preflight") or {}).get("issues") or [] if i.get("rid") in SCALE_RIDS), None)
+    if scale and not ad["interpretable"]:              # v171/pre (AUD170-002): units alone can cause this outcome
+        ad["explanations"] = [f"The variables have very different or extreme units ({scale['detail']}): the numerical "
+                              "outcome below can come from the units alone and does not establish that the model or the "
+                              "data are at fault. Put the variables on similar units and fit again."] + ad["explanations"]
     if not ad["interpretable"]:
         # review B P3-1: no fit judgment for a solution that is not interpretable
         c["fit_report"]["judgment"] = None
