@@ -203,7 +203,8 @@ def test_F170_acceptance_rule_positive_and_red(monkeypatch):
 
 def test_F170_acceptance_rule_against_the_kit_case_and_contract():
     """S170_IDS = the kit case's own ids (cases_v170.CHECK_IDS) and the live SX-ACC-1.7.0-1 contract.py satisfies the rule."""
-    from statexplore.acceptance import cases_v170, contract as C
+    from statexplore.acceptance import cases_v170
+    C = _load(ROOT / "tests" / "fixtures" / "v171" / "contract_SX-ACC-1.7.0-1.py", "sx_contract_170")   # v1.7.1 successor: the live contract is SX-ACC-1.7.1-1
     assert {"S170": list(cases_v170.CHECK_IDS["S170"])} == {"S170": R.S170_IDS} == {k: list(v) for k, v in R.NEW_CASE_IDS.items()}
     assert C.CONTRACT_VERSION == "SX-ACC-1.7.0-1"
     res = R.check_acceptance_contract(R.contract_from_module(C), _inherited())
@@ -611,7 +612,7 @@ def test_F170_runner_binding_layout_coverage_and_acceptance(runner, tmp_path):
     assert "perf_protocol_v170_rev1.json" in b["perf"]["protocol_revision"] and b["offline"]["contract"] == "contracts/offline_f170.json"
     p = _bind(runner, "coverage")
     assert p.returncode == 0 and "0 without an owning subcommand" in p.stdout, p.stdout[-800:]
-    live = ROOT / "src/statexplore/acceptance/contract.py"
+    live = ROOT / "tests" / "fixtures" / "v171" / "contract_SX-ACC-1.7.0-1.py"     # v1.7.1 successor: the v1.7.0 build's contract
     p = _bind(runner, "acceptance", "--contract", str(live))
     assert p.returncode == 0, p.stdout + p.stderr
     b2 = json.loads((runner / "BINDING_F170.json").read_text(encoding="utf-8"))
