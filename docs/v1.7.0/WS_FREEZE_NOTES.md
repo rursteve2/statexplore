@@ -260,6 +260,12 @@ frozen values; release notes finalized for the frozen candidate (no placeholder,
   test ids inside the evidence), **synthetic probe** 1 (`tests/test_v151_evid_sanitizer.py`), **PF public archives** 2
   (already published with v1.6.3). The sanitizer tokens need no line after change (1).
 
+- History privacy gate (RP-4): `tools/v161_privacy/host_gate.py --git --range 2f3a4ec9..<records head>` with the
+  identity file: **PASS** (739 items, 0 hit rows; 6 allowed by the private history allow file = the committed
+  `allow_synthetic.txt` minus its two lines without a blob in this range, plus three reviewed synthetic junit host
+  values in `tests/test_v170_kit_release.py`, `tools/sanitize_evidence_v151.py`, `tests/test_b2_ata.py`). Re-run on the
+  final head after this note; the report is kept with the private evidence.
+
 ## 12. Open items and owner decisions
 
 - G4 (owner): offline OWNER_DEFERRED (OWN-170-10; the F170 runner rule keeps it REQUIRED: the same open item, not a
