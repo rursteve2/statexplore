@@ -1,0 +1,35 @@
+# StatExplore v1.7.1 decisions
+
+Source of the owner instructions: the consolidated v1.7.1 corrective handoff of 25 December 2026 (private copy outside the
+repository). The lines below state its content; they are not a transcript. Approving a decision authorizes only the work it
+names: implementation, verification and acceptance stay separate. Integrator dispositions (INT-171-*) are PROPOSED until
+the owner ratifies them. `make_registers.py` reads the tables of this file (one row per id) into
+`decision_register_v1.7.1.csv` and carries every v1.7.0 row unchanged (column `v171_note` appended; nothing is re-confirmed).
+
+## Owner decisions (handoff of 25 December 2026)
+
+| OWN-171-01 | **Focused corrective round approved:** AUD170-001, AUD170-002, the Stop and large-diagram items, the numerical coverage and the traceability items are to be corrected and verified on a v1.7.1 candidate. This replaces the earlier request to propose a round first. |
+| OWN-171-02 | **No blanket ratification:** earlier deviations, severity changes and P3 deferrals are not ratified as a group. Each one stays as recorded until the owner decides it individually. |
+| OWN-171-03 | **Private delivery, no publication:** no public tag, release (draft included) or change of Latest is authorized. The conditional release decision OWN-170-09 applied to the v1.7.0 build only. A release of v1.7.1 needs a separate owner authorization. |
+| OWN-171-04 | **v1.7.0 is preserved and v1.8.0 is on hold:** the v1.7.0 build, tag, assets and records stay unchanged. Meta-analysis stays the next feature milestone and does not start before the corrective milestone is resolved. |
+| OWN-171-05 | **Offline G4 stays deferred (OWN-170-10 continues):** recorded as OWNER_DEFERRED, never as a pass. |
+| OWN-171-06 | **Excel and timing wait for the final candidate:** real Excel section 2.23 and matched timing stay PENDING until the final candidate is identified. The timing target and the optional block are confirmed with the owner before any run. No pass is transferred and no long owner run is repeated without need. |
+| OWN-171-07 | **AUD163 corrections retained:** the AUD163-001 and AUD163-002 corrections are retained within their verified scope and their regressions are rerun. Overall acceptance stays open. |
+| OWN-171-08 | **Unverifiable routes:** a route that cannot be verified gets a specific restriction proposed to the owner. No silent removal, unsupported claim or relaxed tolerance. |
+| OWN-171-09 | **Reviews and exit:** a Fable review after each group, after corrections and at completion. Acceptance needs zero open P0 to P2 and no unapproved P3. |
+
+## Integrator dispositions (pending owner ratification)
+
+| INT-171-01 | **Kit case X171:** SX-ACC-1.7.1-1 is the unchanged SX-ACC-1.7.0-1 contract (532 checks, 12 measurements) and one corrective case X171 with 7 checks for AUD170-001 and AUD170-002. The Stop, diagram and numerical items are covered by the source suite and the operator steps, not by X171. |
+| INT-171-02 | **ATA adapter 0.12.1:** a patch version of the testing adapter is needed because adapter 0.12.0 refuses a build that reports 1.7.1. The contract ATA-CONTRACT-1.11.0, every scorer, the workers and the runtime rule are unchanged. |
+| INT-171-03 | **Runner F171:** the F170 runner one version further. The assembly adds no folder level, so the Q1 runner root limit stays 6 characters. |
+| INT-171-04 | **Optional timing block not run by default:** the independent review recommends skipping the historical v1.6.3 block unless it is needed. The inputs can still be put in the owner bundle if the owner asks for them (PERF171-C2). |
+| INT-171-05 | **R164-05 resolved by classification and new evidence:** the recorded red run stays as it is; the 14 checks are classified and their behaviour is measured on the old code (`R164_05.md`). |
+
+## Open owner questions (not decisions)
+
+| PERF171-C1 | **Timing target, to be confirmed by the owner:** is the final v1.7.1 portable (hash filled at the freeze) the target of the four-version comparison? |
+| PERF171-C2 | **Optional block, to be confirmed by the owner:** run the historical v1.6.3 block (separate, never part of G4) or not? Proposed: not run. |
+
+The owner questions and proposed dispositions of v1.7.0 (OWN-164-01, OWN-164-02, OQ170-01, OQ170-02, OWN-FX2-01, INT-170-01 to
+INT-170-12, OWN-TIME-01 to OWN-TIME-03) stay open. They are in the carried part of the register.

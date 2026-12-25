@@ -1,0 +1,155 @@
+"""v1.7.1 REC: the registers of docs/v1.7.1 are generated, carry v1.7.0 byte for byte, and no row closes without evidence."""
+from __future__ import annotations
+
+import csv
+import hashlib
+import importlib.util
+import io
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+D, D170 = ROOT / "docs" / "v1.7.1", ROOT / "docs" / "v1.7.0"
+OWNER_TEMPLATE_SHA256 = "c8ebf076bf618a10f9092894aebf3b90878b94ba681974062f52117d9308ccd5"     # 01_Closure_tracker.csv of the handoff
+
+
+def _gen(name="make_registers"):
+    spec = importlib.util.spec_from_file_location(f"_sx171_{name}", D / f"{name}.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def _rows(p: Path) -> list[dict]:
+    with p.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def test_REC171_registers_are_generated_and_carry_v170_unchanged():
+    r = subprocess.run([sys.executable, "-I", str(D / "make_registers.py"), "--check"], capture_output=True, text=True, cwd=ROOT)
+    assert r.returncode == 0, r.stdout + r.stderr
+    for name, extra in (("decision_register", 1), ("defect_register", 1), ("requirements_traceability", 3)):
+        o, n = (list(csv.reader(io.StringIO(p.read_text(encoding="utf-8")))) for p in (D170 / f"{name}_v1.7.0.csv", D / f"{name}_v1.7.1.csv"))
+        assert n[0][:-extra] == o[0] and len({len(x) for x in n}) == 1
+        carried = [x[:-extra] for x in n[1:] if not x[-1].startswith("NEW_V171") and not x[-extra].startswith("NEW_V171")]
+        want = [x if len(x) == len(o[0]) else x[:-1] + ["-", x[-1]] for x in o[1:]]     # v1.7.0 decision rows lack one cell (WS_REC_NOTES.md)
+        assert carried == want, name
+
+
+def test_REC171_decisions_of_the_handoff():
+    dec = {r["decision_id"]: r for r in _rows(D / "decision_register_v1.7.1.csv")}
+    assert all(dec[f"OWN-171-{i:02d}"]["status"] == "DECIDED" for i in range(1, 10))
+    for i, words in (("OWN-171-01", "approved"), ("OWN-171-02", "not ratified as a group"), ("OWN-171-03", "separate owner authorization"),
+                     ("OWN-171-04", "on hold"), ("OWN-171-05", "OWNER_DEFERRED"), ("OWN-171-06", "confirmed with the owner before any run")):
+        assert words in dec[i]["decision"], i
+    assert dec["PERF171-C1"]["status"] == dec["PERF171-C2"]["status"] == "OPEN_PENDING_OWNER"
+    assert all(r["status"] == "PROPOSED_PENDING_OWNER_RATIFICATION" for i, r in dec.items() if i.startswith("INT-171"))
+    # no blanket ratification: every open v1.7.0 row keeps its status
+    for r in _rows(D170 / "decision_register_v1.7.0.csv"):
+        assert dec[r["decision_id"]]["status"] == r["status"]
+        if "PENDING_OWNER" in r["status"]:
+            assert "still open, not ratified" in dec[r["decision_id"]]["v171_note"]
+    assert "v1.7.0 build only" in dec["OWN-170-09"]["v171_note"] and "continues" in dec["OWN-170-10"]["v171_note"]
+
+
+def test_REC171_defects_and_tracker_rows():
+    rows = _rows(D / "defect_register_v1.7.1.csv")
+    new = {r["id"]: r for r in rows if r["register"] == "v1.7.1"}
+    assert set(new) == {"AUD170-001", "AUD170-002", "R170E-P3-5", "R170G-7-LABELS", "R164-05", *(f"V171-{i:02d}" for i in range(6, 11))}
+    assert new["AUD170-001"]["severity"].startswith("P2") and new["AUD170-002"]["severity"].startswith("P3")
+    old = {r["id"]: r for r in rows if r["register"] == "v1.7.0"}
+    for i in ("R170E-P3-5", "R170G-7-LABELS", "R164-05"):                       # history kept as it was, marked as taken up again
+        assert old[i]["status"] == "DISCLOSED" and "SUPERSEDED_BY_V171_ROW" in old[i]["v171_note"]
+    tr = {r["route_id"]: r for r in _rows(D / "requirements_traceability_v1.7.1.csv") if r["v171_change"] == "NEW_V171"}
+    assert set(tr) == {f"V171-{i:02d}" for i in range(1, 13)} and all(r["qualification_pending"] == "PENDING" for r in tr.values())
+
+
+def test_REC171_closure_tracker_is_the_owners_file_plus_recorded_outcomes():
+    assert hashlib.sha256((D / "closure_tracker_owner_template.csv").read_bytes()).hexdigest() == OWNER_TEMPLATE_SHA256
+    own, now = _rows(D / "closure_tracker_owner_template.csv"), _rows(D / "closure_tracker_v1.7.1.csv")
+    assert [(r["ID"], r["Check"]) for r in own] == [(r["ID"], r["Check"]) for r in now] and len(now) == 17
+    done = json.loads((D / "outcomes_v171.json").read_text(encoding="utf-8"))["tracker"]
+    for r in now:
+        if r["ID"] == "V171-16":
+            assert r["Disposition"] == "OWNER_DEFERRED"
+        elif r["Disposition"] != "PENDING":
+            assert r["ID"] in done and all(r[k] for k in ("Build", "Test IDs", "After", "Evidence and digest", "Reviewer")), r
+    assert {r["ID"]: r["Disposition"] for r in now}["V171-17"] == "PENDING"            # owner acceptance is never set by the developer
+
+
+def test_REC171_red_controls_nothing_closes_without_evidence():
+    g = _gen()
+
+    def data(**kw):
+        return json.loads(json.dumps({**g.OUT, **kw}))
+    ok = {"build": "a" * 8, "test_ids": "t", "after": "x", "evidence": "f sha", "reviewer": "r", "disposition": "PASS"}
+    assert g.tracker(data(tracker={"V171-16": {"disposition": "OWNER_DEFERRED"}, "V171-01": ok}))
+    for bad in ({"V171-16": {"disposition": "PASS"}}, {"V171-16": {"disposition": "OWNER_DEFERRED"}, "V171-01": {**ok, "evidence": ""}},
+                {"V171-16": {"disposition": "OWNER_DEFERRED"}, "V171-01": {"disposition": "PASS"}},
+                {"V171-16": {"disposition": "OWNER_DEFERRED"}, "V171-15": {"disposition": "OWNER_DEFERRED"}},
+                {"V171-16": {"disposition": "OWNER_DEFERRED"}, "V171-99": ok}):
+        with pytest.raises(SystemExit):
+            g.tracker(data(tracker=bad))
+    base = {"fix_commit": "abc", "tests": ["tests/test_v171_rec_registers.py::test_REC171_*"], "evidence": "log", "reviewer": "r"}
+    for bad in ({**base, "status": "FIXED"}, {**base, "status": "CORRECTED", "fix_commit": "-"}, {**base, "status": "CORRECTED", "tests": ["-"]},
+                {**base, "status": "VERIFIED", "evidence": "-"}, {**base, "status": "CORRECTED", "tests": ["tests/test_v171_rec_registers.py::test_no"]},
+                {**base, "status": "RESTRICTION_PROPOSED", "evidence": "-"}):
+        d = data(); d["defects"]["AUD170-001"] = bad
+        with pytest.raises(SystemExit):
+            g.defects(d)
+    d = data(); d["defects"]["AUD170-001"] = {**base, "status": "CORRECTED"}
+    assert any(r[0] == "AUD170-001" and r[7] == "CORRECTED" for r in g.defects(d))
+
+
+def test_REC171_capability_register_is_generated_from_the_live_code():
+    r = subprocess.run([sys.executable, str(D / "make_capability_register.py"), "--check"], capture_output=True, text=True, cwd=ROOT)
+    assert r.returncode == 0, r.stdout + r.stderr
+    with pytest.raises(SystemExit, match="reviewed but absent"):
+        _gen("make_capability_register").build(reviewed=["sem.data.never_declared"])
+
+
+def test_REC171_documents_are_private_candidate_and_state_open_items():
+    notes = (D / "RELEASE_NOTES_v1.7.1.md").read_text(encoding="utf-8")
+    assert "private candidate" in notes.splitlines()[0] or "frozen candidate" in notes.splitlines()[0]
+    assert "separate owner authorization" in notes and "OWNER_DEFERRED" in notes and "to be confirmed by the owner" in notes
+    for i in ("AUD170-001", "AUD170-002", "R170E-P3-5", "R170G-7-LABELS", "R164-05", "SX-ACC-1.7.1-1"):
+        assert i in notes, i
+    steps = (D / "OWNER_ATTENDED_STEPS_v1.7.1.md").read_text(encoding="utf-8")
+    assert "SX171OB" in steps and "OWNER_DEFERRED (OWN-170-10" in steps and "To be confirmed by the owner before the first block" in steps
+    assert "never disable it" in steps and "restoration proof" in steps and "EXCEL_CHECKLIST_v1.7.1.md" in steps
+    if "DRAFT" in steps:
+        assert all(x in steps for x in ("@@BUILD_COMMIT@@", "@@PORTABLE_SHA256@@", "@@BUNDLE_SUMS_SHA256@@"))
+    else:
+        assert not re.search(r"@@[A-Z0-9_]+@@", steps)
+    for n in ("ee5e5e07", "005c96d1"):                                               # the protocol hashes of the committed files
+        assert n in steps
+    for p, h in (("perf_protocol_v171_rev1.json", "ee5e5e07"), ("perf_protocol_v171_rev1_opt_v163.json", "005c96d1")):
+        assert hashlib.sha256((ROOT / "tools" / p).read_bytes()).hexdigest().startswith(h)
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert readme.index("**New in 1.7.1**") < readme.index("**New in 1.7.0**") and "**Current version: 1.7.1**" in readme
+    if "**New in 1.7.1** (private candidate" in readme:
+        assert "**Download (1.7.1):** not available yet" in readme and "releases/tag/v1.7.1" not in readme
+    assert "releases/tag/v1.7.0" in readme and "StatExplore-1.7.0-portable.zip" in readme
+    assert not re.search(r"1\.7\.1 (?:stable )?(?:is|has been) published|not published yet", readme, re.I)
+    for text, base in ((notes, D), (readme, ROOT)):
+        for m in re.finditer(r"\]\(((?:docs/v1\.7\.1/|\.\./)?[\w./\-]+\.(?:md|csv))\)", text):
+            assert (base / m.group(1)).resolve().exists(), m.group(1)
+
+
+def test_REC171_public_records_have_no_host_paths_or_identifiers():
+    import os
+
+    pat = re.compile(r"(?<![A-Za-z])[A-Za-z]:[\\/]+(?:Users|sx)|/mnt/|\\Users\\|/home/|sx_v1\d\d_work|@(?:yahoo|gmail|outlook)", re.I)
+    who = [t for t in (os.environ.get("USERNAME"), os.environ.get("COMPUTERNAME")) if t and len(t) >= 5]
+    files = [p for p in D.rglob("*") if p.is_file() and p.suffix in (".md", ".csv", ".py", ".json")]
+    files += [p for d in ("tools/fq171", "tools/provenance171", "tests/fixtures/v171") for p in (ROOT / d).rglob("*") if p.is_file() and "__pycache__" not in p.parts]
+    for p in files:
+        t = p.read_text(encoding="utf-8", errors="replace")
+        assert not any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", t, re.I) for w in who), (p.name, "identifier")
+        if p.suffix in (".md", ".json") or p.name.startswith("closure_tracker"):
+            assert not pat.search(t), (p.name, pat.search(t))
