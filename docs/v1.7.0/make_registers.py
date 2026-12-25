@@ -417,6 +417,10 @@ FX2 = [   # final independent review of the integrated candidate d5a6570c (HOLD)
      "diagram (GUI and export) and kit S170 A03 / E01 failed in the frozen exe (independent acceptance run on the built "
      "portable of 94b87fd2); matplotlib bundled, the self-test renders a SEM diagram, a test refuses excluded imported "
      "modules", "f8844083", ["tests/test_v170_integ_fx2_spec.py"]),
+    ("ACC-2", "P2", "R worker leak", "AppState.r_session() could start two R workers when two threads asked at once and "
+     "leaked one (an orphan Rscript until exit; found by the real-display kit of da12531a: S170.E03 no-orphan check); "
+     "a lock makes one worker per session; the E03 check and the kit-end 'no R left' check are baseline-relative",
+     "c0ddc9ac", ["tests/test_v170_integ_fx2_rleak.py"]),
     ("H-1", "P3", "privacy", "host work paths in the v1.7.0 package lock, tests and notes; replaced by neutral labels "
      "(lock pin updated)", "136d7816; 47aa3658; 1c133d76",
      n("fs", "test_FX2_privacy_lock_notes_and_tests_have_no_host_work_paths")),

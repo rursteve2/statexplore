@@ -170,6 +170,21 @@ Records (independent evidence review, E-1 / E-2):
   `test_v170_meas_invariance.py::test_D02_mlr_scaled_difference_vs_oracle_predeclared_variant`; category SUPERSEDED,
   pytest reports an expected failure as skipped): 272 rows.
 
-## 9. Status
+## 9. Attempt 5 (build da12531a, superseded by the kit E03 fix)
+
+Build da12531a (merge of fix2 132ea7ee; portable `aad3c16a…`, src_digest `e7bf57f8…` = the tree digest: `build.bat`
+sets `PYTHONPATH=<tree>\src`, so the venv's installed statexplore is never packaged): self-test OK incl. the new SEM
+diagram check (svg / pdf / png); **S170 on the built exe right after the build: 23 / 23 PASS**; pilots 55 + 2 + 32
+GUI; skip probe 0 undeclared / 0 failed; native-R check: `sem_example_reference.R` on the bundled R reproduced
+`examples_expected_v170.json` byte for byte. Real-display kit (run in parallel with the chain): 530 / 532 PASS
+(-NativeDialogs 9 / 9): (1) `S170.E03.stress_cancel_no_orphans`: an Rscript descendant of the kit process from an
+earlier case was alive at the orphan check (S170 alone passes). Root cause found by fix2: a real race,
+`AppState.r_session()` started two R workers for two concurrent callers and leaked one; fixed with a lock (c0ddc9ac,
+`tests/test_v170_integ_fx2_rleak.py`), the E03 and kit-end checks are baseline-relative; defect row R170F-ACC-2; (2) `V16.power.cancel` stray R: V16 diffs the MACHINE-WIDE `tasklist` Rscript list, and the
+parallel chain started Rscripts at that moment (concurrency artifact). **Rule from here: the real-display kit runs
+alone (no job that starts R alongside: no suite of record, ATA, probe or pilots).** No suite of record or Q1 / Q2 was
+run on da12531a (every pass must be on the final bytes); the configured ATA dry run was stopped when the E03 fix arrived (no result kept).
+
+## 10. Status
 
 Results of the build and the qualification are added by the records commit(s) after the build (no application byte changes).
