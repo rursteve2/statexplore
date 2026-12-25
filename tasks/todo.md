@@ -1423,3 +1423,21 @@ matched timing) stay pending until the final build.
   orphaned stage tree), FA163-P4-2 / REV1-P4-05 (text-date encoding speed).
 - Owner delegated the release decision; published v1.6.3 (tag on build 45b4b87). Open: G4 (Excel, offline, timing),
   AUD162-002 disposition, PERF163-C1/C2, PF v0.19.2.
+
+# v1.7.0 — CFA / SEM + the v1.6.4 corrections — published (2026-12-25)
+
+## Review (v1.7.0, 2026-12-25)
+- Shipped: CFA / SEM page (builder, path diagram and validated lavaan-style syntax; CFA ML / MLR / WLSMV, path and latent
+  SEM with mediation, omega / AVE / HTMT, multigroup invariance, publication export) on the bundled lavaan 0.7-4 +
+  semTools 0.5-10 (with pbivnorm, quadprog), checked against an independent NumPy oracle; plus the v1.6.4 corrections
+  (AUD163-001 / -002, FREEZE163-02 / -03 in runner F170), never released separately.
+- Results on frozen build 3d2316f9: suite of record 10702 pass / 0 fail / 271 skips declared; kit SX-ACC-1.7.0-1
+  532/532 real display (S170 23/23); ATA 492 testcases / 0 fail; Q1 91 stages (70 + 21 REVIEW_REQUIRED), Q2 45 (36 + 9),
+  0 FAIL / BLOCKED at stage level (check-level `Q2-POWER-ENV` environment-string diagnostic, as in v1.6.3); FREEZE163
+  demonstration 14/14; stress and privacy gates (assets + history) PASS.
+- Reviews: Fable code review GO after four re-reviews (0 open P0-P2); final release sign-off GO on the frozen bytes.
+- Published v1.7.0 (tag on build 3d2316f9; records e085218e, README d597ea06).
+- [ ] Owner: G4 offline round OWNER_DEFERRED (OWN-170-10; not a pass); real-Excel checklist and matched timing
+      (PERF170-REV-1) PENDING
+- [ ] Owner ratification: DEV-170-01 / -02 / -03 / -B02, OWN-FX2-01, INT-170-01..12, OWN-164-01 / -02, OQ170-01 / -02,
+      PERF170-C1 / -C2, RP-16 (records path / reviewer-name rule)

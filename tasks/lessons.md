@@ -419,3 +419,15 @@
   (Chrome, emulators) first. A stage blocked by the runner's own observer can leave its child tree running: kill it
   before --retry-blocked, or the evidence hashes mismatch.
 - Runner root length limits must be derived from the deepest extracted path of the newest kit, not inherited.
+
+## v1.7.0
+- A frozen build must self-test every optional import its features use: matplotlib was excluded by the build spec and
+  only the built-bytes acceptance run found it.
+- Test skip guards must look for libraries where the app really loads them, not at a developer junction: 154 SEM tests
+  would have skipped silently on a clean extract.
+- Never drive the GUI with mouse / keyboard input injection; use only UI Automation / MSAA on a separate desktop that is
+  never switched to (an injected click once landed on the owner's desktop).
+- R-using runs (kit, suite of record, Q1 / Q2) must never overlap: the machine-wide R process checks see each other.
+- Privacy tools must share placeholder tokens; a bare first-name pattern hits third-party authors. Allow a residual only
+  by exact member + exact text, never by listing identity values.
+- Shared state accessors (AppState.r_session) need a lock: an unlocked lazy create raced and leaked an R worker.
