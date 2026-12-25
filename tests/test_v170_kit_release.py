@@ -262,7 +262,7 @@ def test_REL170_gate_descends_nested_zip_and_sxp_red_control_without_descent(tmp
         off = MK.descending_gate([(label, data)], _cats(), [], descend=False)
         assert off["verdict"] == "PASS", off["hits"]                     # red control: no descent -> missed
     assert MK.descending_gate([("ok", b"C:\\Users\\Public\\x and /home/<user>/y")], _cats(), [])["verdict"] == "PASS"
-    allow = [("USER_PATH_ANY", "kit.zip!a/lvl1.zip!lvl2.zip!notes/log.txt")]
+    allow = [("USER_PATH_ANY", "kit.zip!a/lvl1.zip!lvl2.zip!notes/log.txt", "plantedperson")]   # freeze: exact member + value
     assert MK.descending_gate([("kit.zip", zbytes({"a/lvl1.zip": deep}))], _cats(), allow)["verdict"] == "PASS"
     assert MK.descending_gate([("x", b"clean")], _cats(), allow)["verdict"] == "FAIL"     # unused allow line fails
     MK.self_test()
@@ -282,3 +282,63 @@ def test_REL170_base_packages_in_the_bundled_r_library_are_found(tmp_path, capsy
     rc, _o = run(tmp_path / "a", make(tmp_path / "a", port=portable(base_in_r_library=True)), check=True)
     assert rc == 0, capsys.readouterr().out
     refused(tmp_path / "b", make(tmp_path / "b", port=portable(base_in_r_library=True, drop="MASS")), capsys, "MASS")
+
+
+# ---- freeze (integrator 2026-12-25): value-level allow lines, sanitizer tokens, probes --------------------------------
+PROBE = "qzx.probe@mailhost-test.net"
+
+
+def _cats_probe(probes=(PROBE,)):
+    ident = {"emails": [EMAIL], "names": [NAME], "computers": ["SYNTH-PC42"], "probes": list(probes)}
+    orig = MK.HG.runtime_identity
+    MK.HG.runtime_identity = lambda: ("Synth-Host9", "Synthuser", "C:\\Users\\Synthuser")
+    try:
+        return MK.categories(ident)
+    finally:
+        MK.HG.runtime_identity = orig
+
+
+def test_FRZ170_sanitizer_tokens_are_neutral_but_real_values_still_fail():
+    ok = b'<testsuite hostname="REDACTED-COMPUTER"/> C:\\Users\\REDACTED-USER\\x'
+    assert MK.descending_gate([("e.zip", ok)], _cats(), [])["verdict"] == "PASS"
+    for bad in (b'<testsuite hostname="DESKTOP-AB12CD"/>', b"C:\\Users\\realperson\\x", b'hostname="REDACTED-COMPUTERX"',
+                b"C:\\Users\\REDACTED-USERX\\x"):
+        assert MK.descending_gate([("e.zip", bad)], _cats(), [])["verdict"] == "FAIL", bad
+
+
+def test_FRZ170_allow_lines_are_exact_member_and_value():
+    data = zbytes({"a/b.txt": b"C:\\Users\\thirdparty\\build and C:\\Users\\newperson\\x"})
+    one = [("USER_PATH_ANY", "k.zip!a/b.txt", "thirdparty")]
+    r = MK.descending_gate([("k.zip", data)], _cats(), one)
+    assert r["verdict"] == "FAIL" and [h["value"] for h in r["hits"]] == ["newperson"]    # a new value in the member fails
+    two = one + [("USER_PATH_ANY", "k.zip!a/b.txt", "newperson")]
+    assert MK.descending_gate([("k.zip", data)], _cats(), two)["verdict"] == "PASS"
+    assert MK.descending_gate([("k.zip", data)], _cats(), two + [("USER_PATH_ANY", "k.zip!a/b.txt", "other")])["verdict"] == "FAIL"
+
+
+def test_FRZ170_allow_file_refuses_identity_categories_and_globs(tmp_path):
+    for line in ("EMAIL|k.zip!a.txt|" + EMAIL, "HOST|k.zip!a.txt|x", "NAME|k.zip!a.txt|x", "USER_PATH|k.zip!a|x",
+                 "USER_PATH_ANY|k.zip!*"):
+        f = tmp_path / "allow.txt"; f.write_text(line + "\n", encoding="utf-8")
+        with pytest.raises(MK.Refusal):
+            MK.load_allow(f)
+
+
+def test_FRZ170_probe_exact_member_only_and_real_email_never():
+    c = _cats_probe()
+    probe_in = zbytes({"tests/t.py": PROBE.encode()})
+    allow = [("PROBE", "src.zip!tests/t.py", PROBE)]
+    assert MK.descending_gate([("src.zip", probe_in)], c, allow)["verdict"] == "PASS"              # the declared member
+    other = zbytes({"tests/t.py": PROBE.encode(), "tests/u.py": PROBE.encode()})
+    r = MK.descending_gate([("src.zip", other)], c, allow)
+    assert r["verdict"] == "FAIL" and {h["member"] for h in r["hits"]} == {"src.zip!tests/u.py"}  # same probe elsewhere
+    real = zbytes({"tests/t.py": EMAIL.encode()})
+    r = MK.descending_gate([("src.zip", real)], c, [("EMAIL", "src.zip!tests/t.py", EMAIL)])        # even with a line
+    assert r["verdict"] == "FAIL" and {h["category"] for h in r["hits"]} == {"EMAIL"}
+
+
+def test_FRZ170_probe_may_not_contain_or_equal_a_real_identity():
+    for bad in (EMAIL, "x" + EMAIL, NAME):
+        with pytest.raises(MK.Refusal, match="probe"):
+            _cats_probe((bad,))
+

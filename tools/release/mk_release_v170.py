@@ -115,7 +115,30 @@ EXEC_SUFFIX = (".exe", ".dll", ".pyd")
 ASSET_KEYS = ("portable", "source", "kit", "ata_kit", "runner", "owner_bundle")
 OWNER_BUNDLE_NAME = re.compile(r"SX170OB[A-Za-z0-9._-]*\.zip")
 PLACEHOLDER_USERS = ("public", "default", "default user", "all users", "<user>", "<name>", "%username%", "username",
-                     "user", "runneradmin", "<owner>")
+                     "user", "runneradmin", "<owner>",
+                     "redacted-user")   # freeze (integrator 2026-12-25): the evidence sanitizer's own user token
+NEUTRAL_HOSTS = (b"REDACTED-HOST", b"REDACTED-COMPUTER")   # gate neutral + the evidence sanitizer's own host token (exact)
+# freeze (integrator 2026-12-25): reviewed residuals are declared by EXACT member + EXACT value; identity categories
+# (the runtime host / user and the identity file's emails / computers / names) can never be declared
+ALLOWABLE = ("USER_PATH_ANY", "HOSTNAME_ATTR", "PROBE")
+
+
+def load_allow(path) -> list[tuple[str, str, str]]:
+    """`CATEGORY|<exact member>|<exact value>` lines (CATEGORY in ALLOWABLE); anything else refuses."""
+    if not path:
+        return []
+    out = []
+    for ln in Path(path).read_text(encoding="utf-8").splitlines():
+        ln = ln.strip()
+        if not ln or ln.startswith("#"):
+            continue
+        parts = ln.split("|", 2)
+        if len(parts) != 3 or not all(x.strip() for x in parts):
+            raise Refusal(f"allow line is not CATEGORY|member|value: {ln[:80]!r}")
+        if parts[0] not in ALLOWABLE:
+            raise Refusal(f"allow line category {parts[0]!r} cannot be declared (identity categories never)")
+        out.append((parts[0], parts[1], parts[2]))
+    return out
 
 
 def names(v: str) -> dict:
@@ -354,22 +377,46 @@ USER_ANY = re.compile(rb"(?i)(?:[a-z]:(?:\\{1,2}|/)users(?:\\{1,2}|/)|/home/)([^
 
 
 class V170Scanner(HG.GateScanner):
-    """host_gate scanner + any non-placeholder user path + SQLite projects opened cell by cell."""
+    """host_gate scanner + any non-placeholder user path + SQLite projects opened cell by cell; every non-identity hit
+    carries its exact matched value (USER_PATH_ANY user segment, HOSTNAME_ATTR value, PROBE value)."""
     descend = True
+    probe_values: dict = {}
 
     def _search(self, data: bytes, where: str, member_sha: str, layer: str) -> None:
-        super()._search(data, where, member_sha, layer)
-        n = 0
-        for m in USER_ANY.finditer(data):
-            if m.group(1).decode("latin-1").strip().lower() not in PLACEHOLDER_USERS:
-                n += 1
-        if b"\x00" in data:                         # UTF-16 forms, both byte alignments
-            for chunk in (data, data[1:]):
-                t = chunk.decode("utf-16-le", errors="ignore").encode("utf-8", errors="ignore")
-                n += sum(1 for m in USER_ANY.finditer(t) if m.group(1).decode("latin-1").strip().lower() not in PLACEHOLDER_USERS)
-        if n:
+        for cat, plist in self.cats.items():                  # identity + probe categories (never value-declared
+            for pats in plist:                                # except PROBE, by exact member + value)
+                for enc, pat in pats.items():
+                    found = pat.findall(data)
+                    if found:
+                        h = {"category": cat, "member": where, "member_sha256": member_sha, "layer": layer,
+                             "encoding": enc, "count": len(found)}
+                        if cat == "PROBE":
+                            h["value"] = self.probe_values[id(pats)]
+                        self.hits.append(h)
+        vals: dict[str, int] = {}
+        for m in HG.ATTR.finditer(data):                      # hostname= attributes: every non-neutral value
+            if m.group(1) not in NEUTRAL_HOSTS:
+                v = m.group(1).decode("latin-1")
+                vals[v] = vals.get(v, 0) + 1
+        for v, c in sorted(vals.items()):
+            self.hits.append({"category": "HOSTNAME_ATTR", "member": where, "member_sha256": member_sha, "layer": layer,
+                              "encoding": "utf8", "count": c, "value": v})
+        for pat in HG.ATTR16:
+            if pat.search(data):
+                self.hits.append({"category": "HOSTNAME_ATTR", "member": where, "member_sha256": member_sha,
+                                  "layer": layer, "encoding": "utf16", "count": len(pat.findall(data)), "value": "<utf16>"})
+        users: dict[str, int] = {}
+        texts = [data]
+        if b"\x00" in data:                                   # UTF-16 forms, both byte alignments
+            texts += [c.decode("utf-16-le", errors="ignore").encode("utf-8", errors="ignore") for c in (data, data[1:])]
+        for t in texts:
+            for m in USER_ANY.finditer(t):
+                u = m.group(1).decode("latin-1")
+                if u.strip().lower() not in PLACEHOLDER_USERS:
+                    users[u] = users.get(u, 0) + 1
+        for u, c in sorted(users.items()):
             self.hits.append({"category": "USER_PATH_ANY", "member": where, "member_sha256": member_sha, "layer": layer,
-                              "encoding": "utf8/utf16", "count": n})
+                              "encoding": "utf8/utf16", "count": c, "value": u})
 
     def dispatch(self, data: bytes, where: str) -> None:
         if not self.descend:
@@ -413,25 +460,36 @@ def categories(identity: dict) -> dict:
         raise Refusal("privacy gate: no host name in the runtime environment (fail closed)")
     cats = HG.categories(host, user, prof, identity)
     cats["NAME"] = [HG._forms(HG._ci(n)) for n in identity.get("names", []) if n and len(n) >= 3]
+    real = [x.lower() for x in [host, user, *identity.get("emails", []), *identity.get("computers", []),
+                                *identity.get("names", []), *identity.get("users", [])] if x]
+    probes = list(identity.get("probes", []))
+    for pr in probes:                                         # a probe must never equal or contain a real identity
+        if not pr or any(r in pr.lower() or pr.lower() in r for r in real):
+            raise Refusal("identity file: a probe equals or contains a real identity value")
+    cats["PROBE"] = [HG._forms(HG._ci(pr)) for pr in probes]
+    cats["_probe_values"] = probes
     return cats
 
 
 def descending_gate(items, cats, allow, descend: bool = True) -> dict:
     hits, per = [], []
+    probe_values = cats.get("_probe_values", [])
+    cats = {k: v for k, v in cats.items() if not k.startswith("_")}
     for label, data in items:
         sc = V170Scanner(cats)
+        sc.probe_values = {id(p): v for p, v in zip(cats.get("PROBE", []), probe_values)}
         sc.descend = descend
         sc.declared_values, sc.declared_used = frozenset(), {}
         sc.dispatch(data, label)
         per.append({"asset": label, "sha256": sha(data), "hits": len(sc.hits), "leaf_members": sc.counts["leaf_members"]})
         hits += sc.hits
     allowed, used = [], set()
-    for h in hits:
-        rule = next(((c, g) for c, g in allow if c == h["category"] and fnmatch.fnmatchcase(h["member"], g)), None)
-        if rule:
+    for h in hits:                                            # exact category + member + value; identity never
+        rule = (h["category"], h["member"], h.get("value"))
+        if h["category"] in ALLOWABLE and rule in set(allow):
             used.add(rule); allowed.append(h)
     unexpected = [h for h in hits if h not in allowed]
-    unused = [f"{c}|{g}" for c, g in allow if (c, g) not in used]
+    unused = ["|".join(r) for r in allow if r not in used]
     return {"gate": f"v170-descending-{BUILDER_VERSION}", "verdict": "FAIL" if unexpected or unused else "PASS",
             "per_asset": per, "categories_searched": sorted(cats) + ["HOSTNAME_ATTR", "USER_PATH_ANY"],
             "hits": unexpected, "allowed_hits": allowed, "allow_unused": unused}
@@ -524,7 +582,7 @@ def assemble(spec: dict, out: Path) -> dict:
     self_test()
     items = [(p.name, p.read_bytes()) for p in published] + \
             [("ledgers/" + p.name, p.read_bytes()) for p in sorted(ledgers.iterdir()) if p.is_file()]
-    rep = descending_gate(items, categories(identity), HG.load_allow(spec.get("allow")))
+    rep = descending_gate(items, categories(identity), load_allow(spec.get("allow")))
     (ledgers / "PRIVACY_GATE_V170_REPORT.json").write_bytes((json.dumps(rep, indent=1, sort_keys=True) + "\n").encode())
     if rep["verdict"] != "PASS":
         raise Refusal(f"privacy gate: {len(rep['hits'])} hit row(s) "
