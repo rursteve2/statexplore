@@ -248,6 +248,33 @@ Branch fast-forwarded to the v170/freeze head 94b87fd2 first (no merge commit; t
   (0 BAD) and `StatExplore.exe --acceptance --fixtures <kit>\fixtures --out <temp>\fx2acc --only S170`:
   **Overall PASS, 23 of 23** (A03 and E01 included; `evidence/fx2/Acceptance_Summary_*.md`).
 
+## Kit S170.E03 in the full kit run: orphan Rscript from earlier cases (real leak)
+
+Branch fast-forwarded to the v170/freeze head da12531a first.
+- Finding: reproduced on a throwaway build of the current code (full kit run, nothing else starting R), with a process
+  monitor logging every Rscript (pid, parent, creation time, command line). E03 saw two orphans, both `worker.R`
+  workers of the kit exe itself (no shared kit worker exists; every case stops its own). Their creation times fall in
+  B1 (`B1.replay...` step) and F1 (`F1.man04.panel_replay_16k`), and each was created in the SAME instant as a second
+  worker: two threads asked `AppState.r_session()` at once (the R thread and the GUI thread, which calls it directly
+  from the validation panel's Run), both saw no session, both started a worker; the one not kept was never stopped.
+  The same race explains the V16.power.cancel stray R of the real-display run. A real leak, also reachable in the app.
+- Fix (`gui/state.py`): `r_session()` creates the worker under a lock (one worker per session whichever thread asks
+  first); `shutdown_r()` takes the worker out under the same lock before stopping it.
+- E03 baseline-relative (`acceptance/cases_v170.py`): the R processes alive at E03 start (other than the case's own
+  worker) are recorded (`r_before`); only processes NOT in that set may not remain after the case stops its worker.
+- Kit end (`acceptance/__init__.py run`): R processes descending from the run at its start are recorded; after the last
+  case every R process started by the run must be gone (20 s grace), else the run is not a PASS (coverage error naming
+  the pids) and the live log says "R processes left at the end of the run: ...". The run keeps no shared worker, so the
+  expected set is empty.
+- Tests `tests/test_v170_integ_fx2_rleak.py` (concurrent `r_session` callers start one worker and `shutdown_r` leaves
+  none; kit-end and E03 checks baseline-relative): red on da12531a (3 failed, "3 workers started for one session"),
+  green after; test_v170_kit + test_v170_kit_cases 18 passed with them.
+- Proof on a throwaway build of c0ddc9ac (full kit, offscreen, nothing else starting R): 523 PASS, 0 FAIL, 9 BLOCKED
+  (only N1, the native-dialog case, which needs the real display); S170.E03 PASS with `r_before` empty (no orphan from
+  earlier cases at all, so the leak is gone, not masked), V16.power.cancel PASS, "R processes left at the end of the
+  run: none". Before the fix the same run gave E03 FAIL with two orphans (`evidence/fx2/rmon_fullkit_after.csv`,
+  summaries / live logs in `evidence/fx2/`).
+
 ## Open items / owner questions
 - OWN-FX2-01 (above): ratify the FIML row rule disclosure.
 - MLR + FIML mediation probe (`p2`): resolved as F-13 (re-review round).
