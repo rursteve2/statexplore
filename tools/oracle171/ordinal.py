@@ -16,6 +16,7 @@ import semcore as sc
 
 STEPS = {"configural": (), "thresholds": ("tau",), "loadings": ("tau", "l"), "intercepts": ("tau", "l", "nu"),
          "residuals": ("tau", "l", "nu", "th")}
+EXTRA = {"equal_loadings": ("l",)}          # protocol extension 1: thresholds free, response scales 1
 P = len(OV)
 
 
@@ -37,7 +38,7 @@ class Ordinal:
     standardized responses."""
 
     def __init__(self, step, par, ncat, G=2):
-        eq, self.par, self.G, self.nt = STEPS[step], par, G, ncat - 1
+        eq, self.par, self.G, self.nt = {**STEPS, **EXTRA}[step], par, G, ncat - 1
         specs, self.tau_lab, self.scale_lab = [], [], []
         for g in range(G):
             tag = lambda k, name: name if k in eq else f"{name}.g{g + 1}"  # noqa: E731

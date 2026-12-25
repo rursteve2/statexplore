@@ -8,7 +8,7 @@ from statexplore.analysis.sem import invariance as I
 from tests.v171_num_common import CONTINUOUS, EQUAL, Compare, app_session, must_miss, ref
 
 pytestmark = pytest.mark.r
-FIML = ("missing", "num_fiml")
+FIML = ("missing", "num_fiml", "num_fiml3")
 STEP_KEYS = ("npar", "df", "chisq", "pvalue", "baseline.chisq", "baseline.df", "cfi", "tli", "rmsea", "srmr", "logl", "aic",
              "bic")                      # what the invariance step record carries; CI ends: test_..._rmsea_interval_ends
 STEP_SCALED = ("chisq.scaled", "df.scaled", "pvalue.scaled", "chisq.scaling.factor", "cfi.scaled", "tli.scaled",
@@ -82,7 +82,8 @@ def test_V171_07_08_scaled_test_and_robust_indices_with_fiml(app, data, est):
 @pytest.mark.parametrize("data,tag,missing,est", [
     ("continuous", "continuous", "listwise", "MLR"), ("num_fiml", "num_fiml_listwise", "listwise", "MLR"),
     ("missing", "missing", "fiml", "ML"), ("missing", "missing", "fiml", "MLR"),
-    ("num_fiml", "num_fiml", "fiml", "ML"), ("num_fiml", "num_fiml", "fiml", "MLR")])
+    ("num_fiml", "num_fiml", "fiml", "ML"), ("num_fiml", "num_fiml", "fiml", "MLR"),
+    ("num_fiml3", "num_fiml3", "fiml", "ML"), ("num_fiml3", "num_fiml3", "fiml", "MLR")])
 def test_V171_06_07_08_rmsea_interval_ends(app, data, tag, missing, est):
     """90% CI ends of the standard, scaled and robust RMSEA. lavaan searches the noncentrality with uniroot's default
     tolerance (1.2e-4); where that is not enough for 1e-6 relative this test fails (WS_NUM_NOTES.md, finding NUM-3)."""

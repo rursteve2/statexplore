@@ -9,7 +9,7 @@ from statexplore.analysis.sem import SemOptions, SemRefused, parse
 from statexplore.analysis.sem import invariance as I
 from tests.v171_num_common import CFA, ITEMS, ORDERED, Compare, app_session, dataset, must_miss, ref
 
-FILES = ("ordinal", "ordinal_shift", "num_ordinal")
+FILES = ("ordinal", "ordinal_shift", "num_ordinal", "num_ordinal3")
 CHI = dict.fromkeys(("chisq", "chisq.scaled", "baseline.chisq", "baseline.chisq.scaled"), "E5")
 STEP_KEYS = ("npar", "df", "chisq", "chisq.scaled", "pvalue.scaled", "chisq.scaling.factor",
              "baseline.chisq", "baseline.df", "cfi", "tli", "rmsea", "rmsea.ci.lower", "rmsea.ci.upper", "srmr",
@@ -35,7 +35,7 @@ def _compare_steps(cmp, res, o, steps):
     for s in steps:
         f, r = st[s]["fit"], o["steps"][s]["fit"]
         cmp.measures(s, f, {k: r[k] for k in STEP_KEYS}, "E4", other=CHI)
-        cmp(f"{s}.shift", f["chisq.scaled"] - f["chisq"] / f["chisq.scaling.factor"], r["chisq.shift.parameters"], "E4")
+        cmp(f"{s}.shift", f.get("chisq.shift.parameters"), r["chisq.shift.parameters"], "E4")      # recorded (NUM-4)
         cmp(f"{s}.nobs", st[s]["nobs"], o["steps"][s]["n_per_group"], "exact")
         cmp(f"{s}.interpretable", st[s]["interpretable"], True, "exact")
 
@@ -66,7 +66,7 @@ def test_V171_09_threshold_loading_intercept_steps(app, data, par):
 @pytest.mark.parametrize("data", FILES)
 def test_V171_09_10_estimates_se_and_intervals(app, data, par):
     """Every free cell of every step. Under theta the app's WLSMV optimizer (lavaan's default nlminb, not pinned like ML /
-    MLR by DEV-170-01) stops up to 6e-5 before the minimum: those cases fail (WS_NUM_NOTES.md, finding NUM-2)."""
+    MLR by DEV-170-01) stopped up to 6e-5 before the minimum in v1.7.0 (WS_NUM_NOTES.md, finding NUM-2)."""
     cmp, o, res = Compare(f"V171-09-10.{data}.{par}.params"), ref(f"wls_{data}")[par], _seq(app, data, par)
     st = _steps(res)
     for s, r in o["steps"].items():
@@ -86,7 +86,7 @@ def test_V171_10_strict_ordinal_invariance_theta(app, data):
           p["lhs"] == p["rhs"] and p["lhs"] in ITEMS}
     for (i, g), p in th.items():
         cmp(f"residuals.theta.{i}.g{g}", (p["est"], p["free"]), (1, 0), "exact")
-    assert len(th) == 12 and c["spec"]["parameterization"] == "theta"
+    assert len(th) == 6 * len(c["groups"]) and c["spec"]["parameterization"] == "theta"
     assert {s["lavaan_options"]["parameterization"] for s in c["steps"]} == {"theta"}
     cmp.finish()
 
@@ -124,25 +124,53 @@ def test_V171_07_wlsmv_single_group_fit_and_robust_indices(app, data):
     cmp.finish()
 
 
+WITHHELD = ("cfi.robust", "tli.robust", "nnfi.robust", "rni.robust")
+
+
+def _withheld(cmp, res):
+    """NUM-1 / OWN-171-01: none of the four indices is reported; each is listed as unavailable with the reason."""
+    c = res.values["sem"]
+    fm = c["blocks"]["fit_full"]["measures"]
+    listed = {u["quantity"]: u["reason"] for u in c["fit_report"]["unavailable"]}
+    for k in WITHHELD:
+        cmp(f"withheld.{k}", fm.get(k), None, "exact")
+        cmp(f"listed.{k}", "null-model correction" in listed.get(k.replace(".robust", " (robust)"), ""), True, "exact")
+
+
 @pytest.mark.r
+@pytest.mark.parametrize("route", ["configural", "equal_loadings"])
 @pytest.mark.parametrize("data", FILES)
-def test_V171_07_wlsmv_multigroup_robust_rmsea(app, data):
-    o = ref(f"wls_{data}")["robust_configural"]["measures"]
-    cmp = Compare(f"V171-07.{data}.WLSMV.configural.rmsea")
-    fm = app.measures(data, group="group", **WLS)
-    cmp.measures("configural", fm, {k: v for k, v in o.items() if k.startswith("rmsea")}, "E4")
+def test_V171_07_wlsmv_multigroup_fit_robust_rmsea_and_withheld_indices(app, data, route):
+    """engine.fit with groups, free thresholds: standard, scaled and robust RMSEA against the reference (the equal-loadings
+    fit has no other independent check), robust CFI / TLI / NNFI / RNI withheld with the reason."""
+    j = ref(f"wls_{data}")
+    o = j["equal_loadings"] if route == "equal_loadings" else j["delta"]["steps"]["configural"]
+    rob = (o if route == "equal_loadings" else {"robust": j["robust_configural"]})["robust"]["measures"]
+    cmp = Compare(f"V171-07.{data}.WLSMV.{route}")
+    res = app.fit(data, group="group", scaling="unit_variance",
+                  group_equal=("loadings",) if route == "equal_loadings" else (), **WLS)
+    fm = res.values["sem"]["blocks"]["fit_full"]["measures"]
+    cmp.measures(route, fm, {k: v for k, v in o["fit"].items() if k != "chisq.shift.parameters"}, "E4", other=CHI)
+    cmp.measures(route, fm, {k: v for k, v in rob.items() if k.startswith("rmsea")}, "E4")
+    cmp.params(route, res.values["sem"]["parameters"], o["params"], "se", "E4")
+    _withheld(cmp, res)
     cmp.finish()
 
 
 @pytest.mark.r
-@pytest.mark.parametrize("data", FILES)
-def test_V171_07_wlsmv_multigroup_robust_cfi_tli(app, data):
-    """Protocol section 2 (i): a mismatch was expected from the source reading and is kept as a failure: lavaan's null-
-    model trace is too large by about the number of groups (WS_NUM_NOTES.md, finding NUM-1)."""
-    o = ref(f"wls_{data}")["robust_configural"]["measures"]
-    cmp = Compare(f"V171-07.{data}.WLSMV.configural.cfi_tli")
-    fm = app.measures(data, group="group", **WLS)
-    cmp.measures("configural", fm, {k: o[k] for k in ("cfi.robust", "tli.robust")}, "E4")
+@pytest.mark.parametrize("data", ["num_ordinal", "num_ordinal3"])
+def test_V171_07_no_robust_index_under_equal_thresholds(app, data):
+    """C8 is defined for unrestricted thresholds only: with equal thresholds no robust index is shown, scaled ones are."""
+    cmp = Compare(f"V171-07.{data}.WLSMV.equal_thresholds")
+    res = app.fit(data, group="group", group_equal=("loadings", "thresholds"), **WLS)
+    fm = res.values["sem"]["blocks"]["fit_full"]["measures"]
+    for k in ("rmsea.robust", "rmsea.ci.lower.robust", "rmsea.ci.upper.robust"):
+        cmp(k, fm.get(k), None, "exact")
+    listed = {u["quantity"] for u in res.values["sem"]["fit_report"]["unavailable"]}
+    cmp("listed.rmsea", "rmsea (robust)" in listed, True, "exact")
+    _withheld(cmp, res)
+    for k in ("cfi.scaled", "tli.scaled", "rmsea.scaled"):
+        cmp(f"{k}.present", isinstance(fm.get(k), float), True, "exact")
     cmp.finish()
 
 

@@ -17,10 +17,13 @@ TOOLS = ROOT / "tools" / "oracle171"
 EXPECTED = ROOT / "tests" / "fixtures" / "v171" / "num" / "expected"
 V170 = ROOT / "tests" / "fixtures" / "v170" / "oracle"
 NAMES = ("ml_missing", "ml_num_fiml", "ml_continuous", "ml_num_fiml_listwise", "wls_ordinal", "wls_ordinal_shift",
-         "wls_num_ordinal")
+         "wls_num_ordinal", "ml_num_fiml3", "wls_num_ordinal3")
+ML, WLS = [n for n in NAMES if n[0] == "m"], [n for n in NAMES if n[0] == "w"]
 STEPS = ("configural", "metric", "scalar", "strict")
 SHA = {"num_fiml": "5432081a7a300af1e3f3680b424a6137bd8343c2da83659cb73aa9a179734c21",
-       "num_ordinal": "a6659a996857aece799565aa6a4e50d534bb4e239e5160329d79127bba5207b7"}
+       "num_ordinal": "a6659a996857aece799565aa6a4e50d534bb4e239e5160329d79127bba5207b7",
+       "num_fiml3": "be4d820a36f9077ebd9574e6adeb79113f918cea42b9bbe951940dcaa79d63eb",
+       "num_ordinal3": "aeb47291623407ba0d257541b6e75bde4d6b10dffe4ddb215affc884afdad5b1"}
 
 
 def _j(p):
@@ -96,13 +99,13 @@ def test_reference_code_never_uses_the_engine():
 
 
 def test_every_optimum_is_stationary_and_a_minimum():
-    for n in NAMES[:4]:
+    for n in ML:
         d = _j(EXPECTED / f"{n}.json")
         for s in (*STEPS, "single"):
             c = d[s]["convergence"]
             assert c["grad_max_abs_per_N"] < 1e-9 and c["neg_hessian_min_eig"] > 1, (n, s, c)
         assert max(d["h1"]["grad_max_abs_per_N"]) < 1e-9
-    for n in NAMES[4:]:
+    for n in WLS:
         d = _j(EXPECTED / f"{n}.json")
         for r in [*d["delta"]["steps"].values(), *d["theta"]["steps"].values(), d["single"]]:
             assert r["convergence"]["grad_max_abs"] < 1e-12 and r["convergence"]["hessian_min_eig"] > 1e-4, n
@@ -139,7 +142,7 @@ def test_ordinal_derivatives_analytic_vs_numeric(orc, par):
 
 
 def test_unrestricted_fiml_newton_equals_em(orc):
-    for n in ("missing", "num_fiml"):
+    for n in ("missing", "num_fiml", "num_fiml3"):
         h = _j(EXPECTED / f"ml_{n}.json")["h1"]
         for g, X in enumerate(orc.base.load(n)):
             mu, S, _it, _d = orc.b03.em_saturated(X, tol=1e-12)
@@ -179,7 +182,7 @@ def test_single_group_wlsmv_is_the_v170_reference():
         assert abs(se[("=~", q["label"][-2:])] - q["se_robust"]) < 1e-9
 
 
-@pytest.mark.parametrize("name", NAMES[4:])
+@pytest.mark.parametrize("name", WLS)
 def test_delta_and_theta_are_the_same_model_for_the_common_steps(name):
     """Equivalent parameterizations: equal npar, statistics and difference tests (not the residual step)."""
     d = _j(EXPECTED / f"{name}.json")
@@ -188,7 +191,8 @@ def test_delta_and_theta_are_the_same_model_for_the_common_steps(name):
     for k, v in d["delta"]["differences"].items():
         _close(d["theta"]["differences"][k], v, k, 1e-8)
     npar = [r["fit"]["npar"] for r in d["theta"]["steps"].values()]
-    assert npar == ([50, 44, 40, 36, 30] if name == "wls_num_ordinal" else [62, 50, 46, 42, 36])
+    assert npar == {"wls_num_ordinal": [50, 44, 40, 36, 30], "wls_num_ordinal3": [75, 63, 55, 47, 35]}.get(
+        name, [62, 50, 46, 42, 36])
     strict = d["theta"]["steps"]["residuals"]["fit"]["chisq"]
     assert abs(strict - d["control_unit_scales_residual_step"]["fit"]["chisq"]) > 1e-3
 

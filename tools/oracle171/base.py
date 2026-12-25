@@ -22,10 +22,11 @@ from common import _clean, numeric_matrix, read_csv  # noqa: E402
 OUT = REPO / "tests" / "fixtures" / "v171" / "num" / "expected"
 INPUTS = {n: REPO / "tests" / "fixtures" / d / f"{n}.csv" for n, d in (
     ("continuous", "v170/inputs"), ("missing", "v170/inputs"), ("ordinal", "v170/inputs"),
-    ("ordinal_shift", "v170/inputs"), ("num_fiml", "v171/num/inputs"), ("num_ordinal", "v171/num/inputs"))}
+    ("ordinal_shift", "v170/inputs"), ("num_fiml", "v171/num/inputs"), ("num_ordinal", "v171/num/inputs"),
+    ("num_fiml3", "v171/num/inputs"), ("num_ordinal3", "v171/num/inputs"))}
 OV = ["a1", "a2", "a3", "b1", "b2", "b3"]
 FAC = {"A": OV[:3], "B": OV[3:]}
-GROUPS = ["A", "B"]
+GROUPS = ["A", "B", "C"]
 
 
 def sha(path) -> str:
@@ -38,11 +39,11 @@ def text_sha(path) -> str:
 
 
 def load(name, dtype=float):
-    """[group A matrix, group B matrix] (empty cell -> nan)."""
+    """One matrix per group present, in the order of GROUPS (empty cell -> nan)."""
     hdr, rows = read_csv(INPUTS[name])
     X = numeric_matrix(rows, [hdr.index(v) for v in OV])
     g = np.array([r[hdr.index("group")] for r in rows])
-    out = [X[g == k] for k in GROUPS]
+    out = [X[g == k] for k in GROUPS if (g == k).any()]
     return [x.astype(dtype) for x in out] if dtype is not float else out
 
 

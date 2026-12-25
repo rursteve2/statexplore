@@ -6,7 +6,7 @@ import numpy as np
 import base
 import ordinal as od
 
-NCAT = {"ordinal": 5, "ordinal_shift": 5, "num_ordinal": 4}
+NCAT = {"ordinal": 5, "ordinal_shift": 5, "num_ordinal": 4, "num_ordinal3": 4}
 
 
 def case(name):
@@ -25,6 +25,8 @@ def case(name):
             wrong, wp = od.report("residuals", "delta", smp)      # control: equal total response variances
             out["control_unit_scales_residual_step"] = {"fit": wrong["fit"], "difference":
                                                         od.difference(parts["intercepts"], wp)}
+    rl, pl = od.report("equal_loadings", "delta", smp)
+    out["equal_loadings"] = {**rl, "robust": od.robust(smp, pl)}
     hs = [od.sample(X, nc, "hessian") for X in Xs]
     out["control_hessian_nacov_configural"] = {k: v for k, v in od.report("configural", "delta", hs)[0]["fit"].items()
                                                if k in ("chisq", "chisq.scaled", "chisq.scaling.factor")}

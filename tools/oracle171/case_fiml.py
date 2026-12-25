@@ -32,7 +32,7 @@ def case(name, listwise=False):
 
 
 def main(out_dir=None):
-    for name, lw in (("missing", False), ("num_fiml", False), ("continuous", False), ("num_fiml", True)):
+    for name, lw in (("missing", False), ("num_fiml", False), ("continuous", False), ("num_fiml", True), ("num_fiml3", False)):
         tag = name + ("_listwise" if lw else "")
         base.write(f"ml_{tag}.json", {"case": tag, "provenance": base.provenance(__file__, [name]), **case(name, lw)},
                    out_dir)

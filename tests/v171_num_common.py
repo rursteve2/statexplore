@@ -64,7 +64,7 @@ class Compare:
         for k, v in values.items():
             self(f"{prefix}.{k}", app.get(k), v, "exact" if k in exact else (other or {}).get(k, cls))
 
-    def params(self, prefix, app: list, rows: list, se: str, cls: str, groups=("A", "B"), z=1.959963984540054):
+    def params(self, prefix, app: list, rows: list, se: str, cls: str, groups=("A", "B", "C"), z=1.959963984540054):
         ix = {}
         for p in app:
             g = p["group"] or 1
