@@ -1,0 +1,412 @@
+"""v1.7.1 workstream stop (V171-04, R170G-7-LABELS): the 6 factor x 6 item model is legible in the model diagram and in
+the results' Diagram tab, can be zoomed / fitted / reset / resized, and its SVG, PDF and PNG exports clip and overprint
+nothing at their nominal size. A small control model keeps its look.
+
+Everything is measured: label heights in rendered pixels (ink rows of a grabbed image), item boxes against the scene and
+the page, text extents against the figure and the SVG viewBox. Synthetic data and stand-in results: no R.
+"""
+from __future__ import annotations
+
+import re
+import struct
+
+import numpy as np
+import pandas as pd
+import pytest
+
+pytest.importorskip("pytestqt")
+
+from PySide6.QtCore import QPoint, QPointF, QRectF, Qt  # noqa: E402
+from PySide6.QtGui import QFont, QFontDatabase, QFontMetricsF, QImage, QPixmap, QWheelEvent  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
+
+from statexplore.analysis.sem import parse  # noqa: E402
+from statexplore.analysis.sem.binding import data_identity  # noqa: E402
+from statexplore.core.importers import import_file  # noqa: E402
+from statexplore.core.project import Project  # noqa: E402
+from statexplore.core.schema import AnalysisResult, EngineInfo, Status  # noqa: E402
+
+MIN_INK = 7                  # px: the smallest accepted rendered height (first to last ink row) of a node name
+LONG = "How satisfied are you with the way the service handled your request, aspect {f}.{i}"
+SMALL_MODEL = "F1 =~ x11 + x12 + x13\nF2 =~ x21 + x22 + x23\nF1 ~~ F2\n"
+
+
+def syntax(nf=6, ni=6, sem=False):
+    out = [f"F{f} =~ " + " + ".join(f"x{f}{i}" for i in range(1, ni + 1)) for f in range(1, nf + 1)]
+    if sem:
+        out += [f"F{f + 1} ~ F{f}" for f in range(1, nf)]
+    else:
+        out += [f"F{a} ~~ F{b}" for a in range(1, nf + 1) for b in range(a + 1, nf + 1)]
+    return "\n".join(out) + "\n"
+
+
+def contract(nf=6, ni=6, sem=False, long=False):
+    """A stored fitted contract of that model (made-up estimates: only the drawing is under test)."""
+    model, kind, disp, params = parse(syntax(nf, ni, sem)), {}, {}, []
+    for p in model.params:
+        fixed = p.op == "=~" and p.rhs.endswith("1")
+        params.append({"lhs": p.lhs, "op": p.op, "rhs": p.rhs, "est": 1.0 if fixed else -0.87, "group": 1,
+                       "se": 0.0 if fixed else 0.05, "std_all": 0.71, "free": 0 if fixed else 1})
+        if p.op == "=~":
+            kind[p.lhs], kind[p.rhs] = "latent", "observed"
+            disp[p.rhs] = LONG.format(f=p.rhs[1], i=p.rhs[2]) if long else p.rhs
+    for n in kind:
+        params.append({"lhs": n, "op": "~~", "rhs": n, "est": 0.51, "se": 0.04, "std_all": 0.5, "free": 1, "group": 1})
+    return {"schema": "sx-sem-result/1", "state": "fitted", "parameters": params, "model": model.to_dict(),
+            "model_hash": model.model_hash(), "binding": {"names": {"kind": kind, "display": disp}},
+            "sample": {"analysis_n": 200, "nobs": [200]}, "options": model.options.to_dict(), "blocks": {}}
+
+
+@pytest.fixture
+def page(qtbot, tmp_path, monkeypatch):
+    from statexplore.gui.sem.page import SemPage
+    from statexplore.gui.state import AppState
+
+    # the offscreen platform has no fonts (every glyph is a hollow box): measure with a real one, matplotlib's DejaVu
+    from matplotlib import get_data_path
+
+    from statexplore.gui.sem import diagram as DG
+
+    fid = QFontDatabase.addApplicationFont(get_data_path() + "/fonts/ttf/DejaVuSans.ttf")
+    family = QFontDatabase.applicationFontFamilies(fid)[0]
+    default, make = QApplication.font(), DG._font
+
+    def real(*a, **k):
+        f = make(*a, **k)
+        f.setFamily(family)
+        return f
+    monkeypatch.setattr(DG, "_font", real)
+    QApplication.setFont(QFont(family, default.pointSize() if default.pointSize() > 0 else 9))
+    rng = np.random.default_rng(171)
+    f = rng.normal(size=(200, 6))
+    pd.DataFrame({f"x{a}{b}": np.round(f[:, a - 1] + rng.normal(size=200), 4) for a in range(1, 7)
+                  for b in range(1, 7)}).to_csv(tmp_path / "six.csv", index=False)
+    st = AppState()
+    st.set_project(Project(import_file(tmp_path / "six.csv")))
+    p = SemPage(st)
+    p.resize(1500, 950)
+    p.show()
+    yield p
+    st.dirty = False
+    p.close()
+    st.cleanup()
+    QApplication.setFont(default)
+
+
+def scale(view):
+    return view.transform().m11()
+
+
+def ink_height(img: QImage, box) -> int:
+    """Rows of `box` between the first and the last (anti-aliased) ink pixel: the rendered height of the text in it."""
+    rows = [y for y in range(max(0, box.top()), min(img.height(), box.bottom() + 1))
+            if any(img.pixelColor(x, y).lightness() < 160
+                   for x in range(max(0, box.left()), min(img.width(), box.right() + 1)))]
+    return rows[-1] - rows[0] + 1 if rows else 0
+
+
+def node_ink(view, node) -> int:
+    img = view.viewport().grab().toImage()
+    k = img.width() / view.viewport().width()
+    r = node.mapRectToScene(QRectF(-node.w / 2 + 14, -node.h / 2 + 6, node.w - 28, node.h - 12)
+                            if node.kind == "latent" else
+                            QRectF(-node.w / 2 + 5, -node.h / 2 + 5, node.w - 10, node.h - 10))
+    r = view.mapFromScene(r).boundingRect()
+    return ink_height(img, QRectF(r.x() * k, r.y() * k, r.width() * k, r.height() * k).toRect())
+
+
+def boxes_overlap(nodes):
+    ns = list(nodes)
+    return [(a.name, b.name) for i, a in enumerate(ns) for b in ns[i + 1:]
+            if abs(a.x() - b.x()) < (a.w + b.w) / 2 and abs(a.y() - b.y()) < (a.h + b.h) / 2]
+
+
+# ---- the model diagram -------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("sem", [False, True])
+def test_VIEW_6x6_every_label_is_legible_and_reachable_in_the_default_view(page, qtbot, sem):
+    assert page.ctl.edit_syntax(syntax(sem=sem))
+    d = page.diagram
+    v = d.view
+    assert len(d.nodes) == 42 and not boxes_overlap(d.nodes.values())
+    assert v.sceneRect().contains(d.scene.itemsBoundingRect())
+    small = {}
+    for n in d.nodes.values():
+        v.ensureVisible(n, 5, 5)                                         # what scrolling does
+        vis = v.mapToScene(v.viewport().rect()).boundingRect()
+        assert vis.contains(n.sceneBoundingRect()), f"{n.name} cannot be scrolled into view"
+        h = node_ink(v, n)
+        if h < MIN_INK:
+            small[n.name] = h
+    assert small == {}, f"illegible names (ink height in px) at the default view, scale {scale(v):.2f}"
+    from statexplore.gui.sem import diagram as DG
+
+    assert QFontMetricsF(DG._font(8)).height() * scale(v) >= 9           # the residual text, the smallest of the diagram
+
+
+def test_VIEW_zoom_fit_reset_and_resize(page, qtbot):
+    assert page.ctl.edit_syntax(syntax())
+    d = page.diagram
+    v = d.view
+    s0 = scale(v)
+    d.buttons["zin"].click()
+    assert scale(v) == pytest.approx(1.2 * s0)
+    d.buttons["zout"].click()
+    d.buttons["zout"].click()
+    assert scale(v) == pytest.approx(s0 / 1.2)
+    page.resize(1300, 800)
+    qtbot.wait(20)
+    assert scale(v) == pytest.approx(s0 / 1.2), "a resize must not undo the user's zoom"
+    d.buttons["fit"].click()                                             # the overview: everything inside the viewport
+    seen = v.mapFromScene(d.scene.itemsBoundingRect()).boundingRect()
+    assert v.viewport().rect().adjusted(-1, -1, 1, 1).contains(seen) and scale(v) < s0
+    page.resize(1500, 950)
+    qtbot.wait(20)
+    assert v.viewport().rect().adjusted(-1, -1, 1, 1).contains(
+        v.mapFromScene(d.scene.itemsBoundingRect()).boundingRect()), "fit follows a resize"
+    d.buttons["reset"].click()
+    assert scale(v) == pytest.approx(s0)
+    top_left = v.mapToScene(QPoint(0, 0))
+    b = d.scene.itemsBoundingRect()
+    assert top_left.x() <= b.left() and top_left.y() <= b.top(), "the default view starts at the top left"
+    page.resize(1700, 1000)
+    qtbot.wait(20)
+    assert scale(v) >= s0 * 0.999                                        # still readable after a resize
+    for _ in range(60):
+        d.buttons["zin"].click()
+    top = scale(v)
+    for _ in range(120):
+        d.buttons["zout"].click()
+    assert 2 <= top <= 5 and 0 < scale(v) and v.transform().isInvertible()
+
+
+def test_VIEW_ctrl_wheel_zooms_and_the_plain_wheel_scrolls(page, qtbot):
+    assert page.ctl.edit_syntax(syntax())
+    v = page.diagram.view
+    s0, y0 = scale(v), v.verticalScrollBar().value()
+
+    def wheel(dy, mod):
+        p = QPointF(v.viewport().rect().center())
+        v.wheelEvent(QWheelEvent(p, v.viewport().mapToGlobal(p), QPoint(), QPoint(0, dy), Qt.NoButton, mod,
+                                 Qt.NoScrollPhase, False))
+    wheel(-120, Qt.NoModifier)
+    assert scale(v) == s0 and v.verticalScrollBar().value() > y0
+    wheel(120, Qt.ControlModifier)
+    assert scale(v) == pytest.approx(1.2 * s0)
+    wheel(-120, Qt.ControlModifier)
+    assert scale(v) == pytest.approx(s0)
+
+
+def test_VIEW_small_control_model_is_still_fitted_whole(page, qtbot):
+    """The control: 2 factors x 3 items. The default view is the v1.7.0 one: the whole diagram fitted to the view."""
+    assert page.ctl.edit_syntax(SMALL_MODEL)
+    d = page.diagram
+    v = d.view
+    now = v.transform()
+    assert v.viewport().rect().contains(v.mapFromScene(d.scene.itemsBoundingRect()).boundingRect())
+    v.fitInView(d.scene.itemsBoundingRect().adjusted(-30, -30, 30, 30), Qt.KeepAspectRatio)      # v1.7.0
+    assert v.transform() == now
+    assert all(node_ink(v, n) >= MIN_INK for n in d.nodes.values())
+
+
+@pytest.mark.parametrize("name", [LONG, "Extraordinarilylongunbrokenvariablename_with_suffix_{f}_{i}", "Short {i}"])
+def test_VIEW_long_display_names_stay_inside_their_box_and_distinct(page, qtbot, name):
+    from statexplore.gui.sem import diagram as DG
+
+    ds = page.ctl.dataset
+    for f in (1, 2):
+        for i in (1, 2, 3):
+            ds.set_variable_field(f"x{f}{i}", "display_name", name.format(f=f, i=i) if "{f}" in name
+                                  else name.format(i=i) + f"{f}")
+    page.state.notify_metadata_changed()
+    assert page.ctl.edit_syntax(SMALL_MODEL)
+    nodes = [n for n in page.diagram.nodes.values() if n.kind == "observed"]
+    shown = []
+    for n in nodes:
+        font, box = DG._font(10), n.label_rect()
+        t = DG.fit_label(n.text, font, box.width(), box.height())
+        r = QFontMetricsF(font).boundingRect(QRectF(0, 0, box.width(), 1e4), Qt.AlignCenter | Qt.TextWordWrap, t)
+        assert r.width() <= box.width() + 0.5 and r.height() <= box.height() + 0.5, (t, r)
+        assert n.text in n.toolTip()
+        shown.append(t)
+    assert len(set(shown)) == len(shown), shown
+    if name.startswith("Short"):
+        assert shown == [n.text for n in nodes]                          # a name that fits is not changed
+
+
+# ---- the results' Diagram tab ------------------------------------------------------------------------------------------
+
+def _tab(page, width, **kw):
+    from statexplore.gui.sem.report_panel import ReportTabs
+
+    c = contract(**kw)
+    c["data_identity"] = data_identity(page.ctl.dataset)
+    r = AnalysisResult(kind="sem", title="stand-in", engine=EngineInfo("R", "stand-in"), script="",
+                       inputs={"analysis": "sem"}, status=Status.OK)
+    r.values["sem"] = c
+    page.ctl.project.results.append(r)
+    t = ReportTabs(page.ctl)
+    t.resize(width, 600)
+    t.show()
+    t.show_result(r)
+    return t
+
+
+def test_TAB_6x6_labels_are_legible_and_scroll(page, qtbot):
+    from statexplore.viz import sem_diagram as D
+
+    t = _tab(page, 560)
+    try:
+        qtbot.wait(20)
+        v = t.diagram_view
+        s = scale(v)
+        c = t.result.values["sem"]
+        lay = D.layout(c)
+        W, H = (x / D.PNG_DPI for x in struct.unpack(">II", t.png[16:24]))
+        img_h, ox, oy = H * D.PNG_DPI, (W - lay.width) / 2, None
+        # the bottom of the drawing holds margin + legend + footer: find the vertical offset from the first box
+        pm = QImage.fromData(t.png)
+        assert (pm.width(), pm.height()) == (round(W * D.PNG_DPI), round(H * D.PNG_DPI))
+        base = 0.35 + 0.75 + 0.3 * (D._legend_rows(W, 0.35, False) - 1) + 0.14 * len(
+            D.footer_lines(c, False, W - 0.7)) + 0.12
+        oy = base
+        heights = {}
+        for name in ("x11", "x36", "x66"):
+            n = lay.nodes[name]
+            box = QRectF((n.x + ox - n.w / 2 + 0.05) * D.PNG_DPI, img_h - (n.y + oy + n.h / 2 - 0.05) * D.PNG_DPI,
+                         (n.w - 0.1) * D.PNG_DPI, (n.h - 0.1) * D.PNG_DPI)
+            v.ensureVisible(box, 5, 5)
+            grab = v.viewport().grab().toImage()
+            heights[name] = ink_height(grab, v.mapFromScene(box).boundingRect())
+        assert min(heights.values()) >= MIN_INK, f"{heights} px at scale {s:.2f}"
+        assert v.horizontalScrollBar().maximum() > 0
+        v.default_view()                                                 # opens on the factors, not on empty arcs
+        vis = v.mapToScene(v.viewport().rect()).boundingRect()
+        f1 = lay.nodes["F1"]
+        assert vis.contains(QPointF((f1.x + ox) * D.PNG_DPI, img_h - (f1.y + oy) * D.PNG_DPI))
+        seen = []
+        for k, action in ((k, a) for k, _t, a, _tip in v.actions_spec()):
+            action()
+            seen.append((k, round(scale(v) / s, 3)))
+        assert seen[0] == ("zin", 1.2) and seen[1] == ("zout", 1.0) and seen[2][1] < 1 and seen[3] == ("reset", 1.0)
+    finally:
+        t.close()
+
+
+def test_TAB_small_control_model_looks_unchanged(page, qtbot):
+    """The control at a tab width where v1.7.0 was readable: the same drawing at the same size (v1.7.0: the PNG scaled
+    to the tab width - 40 px)."""
+    t = _tab(page, 900, nf=2, ni=3)
+    try:
+        qtbot.wait(20)
+        v = t.diagram_view
+        old = QPixmap()
+        old.loadFromData(t.png, "PNG")
+        w_old = min(900 - 40, old.width())
+        assert scale(v) * old.width() == pytest.approx(w_old, rel=0.03)
+        a = v.viewport().grab().toImage()
+        b = old.scaledToWidth(round(scale(v) * old.width()), Qt.SmoothTransformation).toImage()
+        diff = [abs(a.pixelColor(x, y).lightness() - b.pixelColor(x, y).lightness())
+                for y in range(0, min(a.height(), b.height()), 3) for x in range(0, min(a.width(), b.width()) - 2, 3)]
+        assert float(np.mean(diff)) < 4, float(np.mean(diff))            # of 255: resampling differences only
+        assert v.horizontalScrollBar().maximum() == 0
+    finally:
+        t.close()
+
+
+# ---- publication exports -----------------------------------------------------------------------------------------------
+
+CASES = {"cfa_6x6": {}, "sem_6x6": {"sem": True}, "cfa_6x6_long": {"long": True}, "sem_6x6_long": {"sem": True,
+         "long": True}, "cfa_2x3": {"nf": 2, "ni": 3}, "sem_3x3": {"nf": 3, "ni": 3, "sem": True}}
+
+
+def _drawn(c, std=False):
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    from statexplore.viz import sem_diagram as D
+
+    fig = D.draw(c, standardized=std, title="Title")
+    fig.set_dpi(100)
+    canvas = FigureCanvasAgg(fig)
+    canvas.draw()
+    return fig, canvas.get_renderer()
+
+
+@pytest.mark.parametrize("std", [False, True])
+@pytest.mark.parametrize("case", CASES)
+def test_EXPORT_nothing_is_clipped_or_overprinted_at_the_nominal_size(case, std):
+    fig, rend = _drawn(contract(**CASES[case]), std)
+    W, H = fig.bbox.width, fig.bbox.height
+    ax = fig.axes[0]
+    texts = [(t.get_text(), t.get_window_extent(rend), t.get_fontsize()) for t in ax.texts if t.get_text()]
+    items = [(n, b) for n, b, _s in texts] + [(type(p).__name__, p.get_window_extent(rend)) for p in ax.patches]
+    out = [n for n, b in items if b.x0 < -0.5 or b.y0 < -0.5 or b.x1 > W + 0.5 or b.y1 > H + 0.5]
+    assert out == [], f"clipped by the page: {out[:5]}"
+    assert min(s for _n, _b, s in texts) >= 7.5                          # points, at the nominal size
+    over = [(a, b) for i, (a, p, _s) in enumerate(texts) for b, q, _r in texts[i + 1:]      # < 2 px apart on a line
+            if min(p.x1, q.x1) - max(p.x0, q.x0) > -2 and min(p.y1, q.y1) - max(p.y0, q.y0) > 1]
+    assert over == [], f"{len(over)} labels printed over each other: {over[:4]}"
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_EXPORT_names_fit_their_boxes_and_the_page_size_is_bounded(case):
+    from statexplore.viz import sem_diagram as D
+
+    c = contract(**CASES[case])
+    lay = D.layout(c, wrap=True) if "long" in case else D.layout(c)
+    fig, rend = _drawn(c)
+    ns = list(lay.nodes.values())
+    assert not [(a.name, b.name) for i, a in enumerate(ns) for b in ns[i + 1:]
+                if abs(a.x - b.x) < (a.w + b.w) / 2 and abs(a.y - b.y) < (a.h + b.h) / 2]
+    texts = [t for t in fig.axes[0].texts]
+    for n in ns:
+        name = c["binding"]["names"]["display"].get(n.name, n.name)
+        t = next(t for t in texts if t.get_text().replace("\n", " ") == name)
+        b = t.get_window_extent(rend)
+        assert b.width / 100 <= n.w and b.height / 100 <= n.h, (name, b.width / 100, n.w)
+    # the PNG can be opened by the application's own viewer (Qt refuses images above 256 MB)
+    assert fig.get_figwidth() * fig.get_figheight() * D.PNG_DPI ** 2 * 4 < 256 * 2 ** 20
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_EXPORT_svg_text_extents_are_inside_the_viewbox_and_pdf_png_have_the_same_page(case):
+    from matplotlib.font_manager import FontProperties
+    from matplotlib.textpath import TextPath
+
+    from statexplore.viz import sem_diagram as D
+
+    c = contract(**CASES[case])
+    svg = D.render(c, "svg", title="Title").decode("utf-8")
+    x0, y0, w, h = map(float, re.search(r'viewBox="([^"]+)"', svg).group(1).split())
+    n = 0
+    for attrs, body in re.findall(r"<text ([^>]*)>([^<]*)</text>", svg):
+        size = float(re.search(r"(?:font-size|font): (?:bold )?([\d.]+)px", attrs).group(1))
+        m = re.search(r'translate\(([-\d.]+) ([-\d.]+)\)', attrs)
+        x, y = (float(m.group(1)), float(m.group(2))) if m else (
+            float(re.search(r' x="([-\d.]+)"', " " + attrs).group(1)), float(re.search(r' y="([-\d.]+)"',
+                                                                                      " " + attrs).group(1)))
+        for a, b in (("&lt;", "<"), ("&gt;", ">"), ("&quot;", '"'), ("&amp;", "&")):
+            body = body.replace(a, b)
+        if not body.strip():
+            continue
+        ext = TextPath((0, 0), body, size=size, prop=FontProperties(weight="bold" if "bold" in attrs else "normal"),
+                       usetex=False).get_extents()
+        left = x - (ext.x1 / 2 if "middle" in attrs else ext.x1 if "text-anchor: end" in attrs else 0)
+        assert size >= 7.5, (body, size)
+        assert x0 - 0.5 <= left + ext.x0 and left + ext.x1 <= x0 + w + 0.5, body
+        assert y0 - 0.5 <= y - ext.y1 and y - ext.y0 <= y0 + h + 0.5, body
+        n += 1
+    assert n > len(c["parameters"])                                      # a label per parameter, names, legend
+    box = re.search(rb"/MediaBox\s*\[\s*([\d. ]+)\]", D.render(c, "pdf", title="Title")).group(1).split()
+    assert float(box[2]) == pytest.approx(w, abs=1) and float(box[3]) == pytest.approx(h, abs=1)
+    pw, ph = struct.unpack(">II", D.render(c, "png", title="Title")[16:24])
+    assert pw / D.PNG_DPI * 72 == pytest.approx(w, abs=1) and ph / D.PNG_DPI * 72 == pytest.approx(h, abs=1)
+
+
+def test_EXPORT_small_control_cfa_is_drawn_exactly_as_before():
+    """The control's layout (inches) as v1.7.0 drew it."""
+    from statexplore.viz import sem_diagram as D
+
+    lay = D.layout(contract(nf=2, ni=3))
+    assert (round(lay.width, 2), round(lay.height, 2)) == (7.28, 3.2)
+    assert D.layout(contract(nf=2, ni=3), wrap=True).to_dict() == lay.to_dict()

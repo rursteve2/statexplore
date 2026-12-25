@@ -35,6 +35,9 @@ LAT_W, LAT_H = 1.35, 0.72
 RES_R = 0.15
 GAP = 0.22
 NOT_CHECKED = "currentness not checked: no project"
+WRAP_OVER, WRAP_AT = 24, 22    # a name longer than 24 characters is drawn in lines of up to 22 (publication diagram)
+SLOT_BELOW = 1.0               # width kept per indicator of a middle-column SEM factor (its loading label converges)
+LINE_H = 0.16                  # inches per extra line of a wrapped name
 LABEL_W = 0.95                 # width of an "0.00 (0.00)" edge label at SMALL size
 
 
@@ -49,6 +52,7 @@ class Node:
     role: str = ""             # factor | indicator | structural
     residual: tuple[float, float] | None = None      # centre of the residual / disturbance circle
     residual_label: str = ""
+    text: str = ""             # the name as drawn (line breaks of a wrapped name)
 
 
 @dataclass
@@ -101,8 +105,15 @@ def _text_w(s: str, size: float = FONT) -> float:
     return 0.0074 * size * len(s) + 0.22
 
 
-def layout(contract: dict[str, Any], group: int = 1) -> Layout:
-    """Deterministic layout of one group's parameters (see module docstring)."""
+def _wrapped(name: str) -> str:
+    import textwrap
+
+    return name if len(name) <= WRAP_OVER else "\n".join(textwrap.wrap(name, WRAP_AT, break_on_hyphens=False))
+
+
+def layout(contract: dict[str, Any], group: int = 1, wrap: bool = False) -> Layout:
+    """Deterministic layout of one group's parameters (see module docstring). ``wrap``: long names in several lines
+    (`draw`); without it every name is one line (the base-R view draws them so)."""
     params = [p for p in contract.get("parameters") or [] if int(p.get("group") or 0) in (group, 0)]
     if not params:
         raise DiagramError("the result has no parameter table (not fitted, or its parameters block failed)")
@@ -126,10 +137,13 @@ def layout(contract: dict[str, Any], group: int = 1) -> Layout:
     lay = Layout("sem" if regs else "cfa")
 
     def node(n: str, role: str) -> Node:
+        text = _wrapped(disp.get(n, n)) if wrap else disp.get(n, n)
+        lines = text.split("\n")
+        longest, extra = max(lines, key=len), (len(lines) - 1) * LINE_H
         if kinds.get(n) == "latent":
-            w = max(LAT_W, _text_w(disp.get(n, n), FONT + 1) + 0.3)
-            return Node(n, "latent", w=w, h=LAT_H, role=role)
-        return Node(n, "observed", w=max(0.72, _text_w(disp.get(n, n))), h=OBS_H, role=role)
+            w = max(LAT_W, _text_w(longest, FONT + 1) + 0.3)
+            return Node(n, "latent", w=w, h=LAT_H + 1.4 * extra, role=role, text=text)
+        return Node(n, "observed", w=max(0.72, _text_w(longest)), h=OBS_H + extra, role=role, text=text)
 
     if not regs:
         _layout_cfa(lay, [f for f in order if f in ind] + [n for n in structural if n not in ind], ind, node)
@@ -188,7 +202,7 @@ def _layout_cfa(lay: Layout, top: list[str], ind: dict[str, list[str]], node) ->
         lay.nodes[f] = fn
         cx = x + (width - block) / 2
         for n, sw in zip(items, slot):
-            n.x, n.y = cx + sw / 2, y_i
+            n.x, n.y = cx + sw / 2, y_i + (OBS_H - n.h) / 2         # one line of box tops, below the loading labels
             cx += sw + GAP
             lay.nodes.setdefault(n.name, n)
         x += width + 0.55
@@ -243,10 +257,10 @@ def _layout_sem(lay: Layout, structural: list[str], ind: dict[str, list[str]], r
             if not items:
                 bw, bh = sn.w, sn.h + 0.5
             elif side == "below":
-                row = sum(i.w for i in items) + GAP * (len(items) - 1)
-                bw, bh = max(sn.w, row), sn.h + 0.75 + OBS_H + 2 * RES_R + 0.55
+                row = sum(max(i.w, SLOT_BELOW) for i in items) + GAP * (len(items) - 1)
+                bw, bh = max(sn.w, row), sn.h + 0.75 + max(i.h for i in items) + 2 * RES_R + 0.55
             else:
-                stack = len(items) * OBS_H + (len(items) - 1) * 0.16
+                stack = sum(i.h for i in items) + (len(items) - 1) * 0.16
                 bw = sn.w + 1.0 + max(i.w for i in items) + 2 * RES_R + 0.35
                 bh = max(sn.h, stack) + 0.35
             blocks.append((sn, items, bw, bh))
@@ -258,16 +272,17 @@ def _layout_sem(lay: Layout, structural: list[str], ind: dict[str, list[str]], r
                 sn.x, sn.y = x + colw / 2, top - 0.25 - sn.h / 2
                 lay.nodes[sn.name] = sn
                 if items:
-                    row = sum(i.w for i in items) + GAP * (len(items) - 1)
+                    row = sum(max(i.w, SLOT_BELOW) for i in items) + GAP * (len(items) - 1)
                     cx = x + (colw - row) / 2
                     for it in items:
-                        it.x, it.y = cx + it.w / 2, sn.y - sn.h / 2 - 0.75 - OBS_H / 2
-                        cx += it.w + GAP
+                        slot = max(it.w, SLOT_BELOW)            # room for the loading label above each indicator
+                        it.x, it.y = cx + slot / 2, sn.y - sn.h / 2 - 0.75 - it.h / 2
+                        cx += slot + GAP
                         lay.nodes.setdefault(it.name, it)
             else:
                 mid = top - bh / 2
                 iw = max(i.w for i in items)
-                stack = len(items) * OBS_H + (len(items) - 1) * 0.16
+                stack = sum(i.h for i in items) + (len(items) - 1) * 0.16
                 if side == "left":
                     ix = x + 2 * RES_R + 0.35 + iw / 2
                     sn.x = ix + iw / 2 + 1.0 + sn.w / 2
@@ -276,11 +291,11 @@ def _layout_sem(lay: Layout, structural: list[str], ind: dict[str, list[str]], r
                     ix = sn.x + sn.w / 2 + 1.0 + iw / 2
                 sn.y = mid
                 lay.nodes[sn.name] = sn
-                iy = mid + stack / 2 - OBS_H / 2
+                iy = mid + stack / 2
                 for it in items:
-                    it.x, it.y = ix, iy
+                    it.x, it.y = ix, iy - it.h / 2
                     it.w = iw
-                    iy -= OBS_H + 0.16
+                    iy -= it.h + 0.16
                     it.role = f"indicator_{side}"
                     lay.nodes.setdefault(it.name, it)
             y -= bh + 0.45
@@ -302,17 +317,33 @@ def _place_residuals(lay: Layout, endo: set[str]) -> None:
             side = -1 if par and min(par) > n.x + 1e-6 else 1      # away from the loading that comes from above
             n.residual = (n.x + side * (n.w / 2 + 0.12 + RES_R), n.y + n.h / 2 + 0.1)
         else:                                  # endogenous structural node: disturbance above
-            n.residual = (n.x + n.w / 2 - 0.1, n.y + n.h / 2 + 0.28 + RES_R)
+            dy = n.h / 2 + 0.28 + RES_R
+            fan = [0.62 * (lay.nodes[e.dst].y - n.y) for e in lay.edges if e.kind == "loading" and e.src == n.name
+                   and lay.nodes[e.dst].role == "indicator_right"]        # heights of the loading labels beside it
+            side = -1 if any(abs(f - dy) < 0.2 for f in fan) else 1
+            n.residual = (n.x + side * (n.w / 2 - 0.1), n.y + dy)
+
+
+def aim(lay: Layout, e: Edge) -> tuple[float, float]:
+    """Where a path points: the centre of its target; with wrapped (taller) indicator boxes the near side of the
+    indicator, so that a wide fan of loadings does not run through the neighbouring boxes."""
+    n = lay.nodes[e.dst]
+    if e.kind == "loading" and any(k.kind == "observed" and k.h > OBS_H + 1e-9 for k in lay.nodes.values()):
+        if n.role == "indicator":
+            return n.x, n.y + n.h / 2 - OBS_H / 2
+        if n.role in ("indicator_left", "indicator_right"):
+            return n.x + (n.w / 2 - 0.05) * (1 if n.role == "indicator_left" else -1), n.y
+    return n.x, n.y
 
 
 def _blocked(lay: Layout, e: Edge) -> bool:
     """Does the straight segment src -> dst pass through another node's box?"""
-    a, b = lay.nodes[e.src], lay.nodes[e.dst]
+    a, b = lay.nodes[e.src], aim(lay, e)
     for n in lay.nodes.values():
         if n.name in (e.src, e.dst):
             continue
         for t in (i / 20 for i in range(1, 20)):
-            x, y = a.x + t * (b.x - a.x), a.y + t * (b.y - a.y)
+            x, y = a.x + t * (b[0] - a.x), a.y + t * (b[1] - a.y)
             if abs(x - n.x) <= n.w / 2 and abs(y - n.y) <= n.h / 2:
                 return True
     return False
@@ -451,8 +482,7 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
     from matplotlib.figure import Figure
     from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch
 
-    lay = layout(contract, group)
-    disp = _display(contract)
+    lay = layout(contract, group, wrap=True)
     margin = 0.35
     W = max(lay.width + 2 * margin, 6.2)
     import textwrap
@@ -485,11 +515,11 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
         patches[name] = pt
         var = lay.variance_params.get(name)
         two = var is not None and n.kind == "latent"
-        ax.text(cx, cy + (0.09 if two else 0), disp.get(name, name), ha="center", va="center",
+        ax.text(cx, cy + (0.09 if two else 0), n.text, ha="center", va="center",
                 fontsize=FONT + (1 if n.kind == "latent" else 0), zorder=4, parse_math=False,
                 fontweight="bold" if n.kind == "latent" else "normal")
         if two:                                  # exogenous factor: its variance inside the ellipse
-            ax.text(cx, cy - 0.15, "var " + label(var, standardized), ha="center", va="center", fontsize=SMALL,
+            ax.text(cx, cy - 0.15 - n.text.count("\n") * LINE_H / 2, "var " + label(var, standardized), ha="center", va="center", fontsize=SMALL,
                     color=grey, zorder=4, parse_math=False)
         elif var is not None:                    # exogenous observed variable: its variance above the box
             ax.text(cx, cy + n.h / 2 + 0.06, "var " + label(var, standardized), ha="center", va="bottom",
@@ -499,15 +529,17 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
         a, b = patches[e.src], patches[e.dst]
         dashed = is_fixed(e.param)
         if e.kind in ("loading", "regression"):
-            arr = FancyArrowPatch(P[e.src], P[e.dst], patchA=a, patchB=b, arrowstyle="-|>", mutation_scale=11,
+            to = aim(lay, e)
+            to = (to[0] + ox, to[1] + oy)
+            arr = FancyArrowPatch(P[e.src], to, patchA=a, patchB=b, arrowstyle="-|>", mutation_scale=11,
                                   lw=1.0, color=ink, linestyle="--" if dashed else "-", zorder=2, shrinkA=1, shrinkB=1,
                                   connectionstyle=f"arc3,rad={e.rad}")
             ax.add_patch(arr)
             t = 0.62 if e.kind == "loading" else 0.5
-            mx = P[e.src][0] + t * (P[e.dst][0] - P[e.src][0])
-            my = P[e.src][1] + t * (P[e.dst][1] - P[e.src][1])
+            mx = P[e.src][0] + t * (to[0] - P[e.src][0])
+            my = P[e.src][1] + t * (to[1] - P[e.src][1])
             if e.rad:
-                mx, my = arc_mid(P[e.src], P[e.dst], e.rad)
+                mx, my = arc_mid(P[e.src], to, e.rad)
             ax.text(mx, my, label(e.param, standardized), ha="center", va="center", fontsize=SMALL, bbox=box,
                     zorder=5, parse_math=False)
         else:

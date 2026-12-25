@@ -193,7 +193,7 @@ class SemPage(QWidget):
         self.syntax.model_changed(source)
         self.diagram.rebuild()
         if source != "diagram":                # a diagram edit keeps the user's zoom
-            self.diagram.fit_view()
+            self.diagram.default_view()
         self.preflight.refresh()
         for w in (self.mediation, self.bootstrap, self.invariance):
             w.reload()
