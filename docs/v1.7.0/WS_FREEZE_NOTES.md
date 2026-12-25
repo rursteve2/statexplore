@@ -185,6 +185,93 @@ parallel chain started Rscripts at that moment (concurrency artifact). **Rule fr
 alone (no job that starts R alongside: no suite of record, ATA, probe or pilots).** No suite of record or Q1 / Q2 was
 run on da12531a (every pass must be on the final bytes); the configured ATA dry run was stopped when the E03 fix arrived (no result kept).
 
-## 10. Status
+## 10. Attempt 6: frozen candidate 3d2316f9 (results)
 
-Results of the build and the qualification are added by the records commit(s) after the build (no application byte changes).
+Build `3d2316f9c3df75801374d7aa395372003e86a318` (fix2 c2167776: R-worker race fix, R170F-ACC-2); `_build.json` 1.7.0,
+candidate null, clean, src_digest `dd5a0e33…` (= the tree digest; `build.bat` sets `PYTHONPATH=<tree>\src`).
+Hashes: portable `7850e9094d9d2570feeeef426c93d3c070045716ee20ac6e1eaf10e672213ecf`, exe
+`f76fc4a23d24d88f6faf480ef56cddc0f2f879a5c61ddde9a96e6bd8580fba19`, source (git archive) `fa49daa0…`, kit `20953966…`,
+ATA kit `ed8517c5…`, Setup.exe (not an asset) `24c61468…`. Recipe order (kept for the next version): build ->
+self-test -> **S170 on the built exe** -> full real-display kit **alone** -> acceptance slot (another agent, no R job of
+mine) -> pilots / skip probe / runner / configured ATA -> suite of record (`SOR_RUNNING`) -> Q1 / Q2 alone
+(`Q_RUNNING`) -> interrupt demonstration (alone) -> records.
+
+| Step | Result | Evidence (private freeze folder / release folder) |
+|---|---|---|
+| `--selftest --full` | OK (incl. SEM diagram SVG / PDF / PNG) | `logs\selftest.txt` |
+| Runtime inventory | CANDIDATE_INVENTORY_1.7.0, 8957 files, 163 packages, `cfffa717…` = pin | `Candidate_Runtime_Inventory_1.7.0.json` |
+| Tree diff vs v1.6.3 portable | 10803 -> 10881 files; 78 new; 9 changed (README, exe, THIRD-PARTY-NOTICES, base_library, `_build.*`, teaching manifest / SEM lessons, rlib lock) | `treediff_v163_v170.json` |
+| S170 on the built exe | 23 / 23 PASS | `kitx_s170\…\results` |
+| Kit SX-ACC-1.7.0-1, real display, alone | **532 / 532 PASS**, 0 FAIL / BLOCKED; `-NativeDialogs` 9 / 9 | `kitx\…\results` (`8c20624f…`) |
+| ATA 0.12.0 pilots | source / frozen 55 CONTRACT_PASS + 2 REFUSAL_PASS + 32 GUI_PASS; killed 35 + genuine time-limit failures | `ata\pilots` (frozen `7cd47618…`) |
+| Skip probe (clean extract, SoR env; general / kit / res processes) | 1292 + 56 + 44 testcases, 14 skips all declared, 0 failed | `skipprobe` |
+| Runner F170 | assembled from the frozen source, root `<drive>\q7` (5 characters); hashes / provenance / acceptance / recovery / offline (19 programs) / collect / groups / inventory / ata / seal; PREFLIGHT CLEAN (409 files) | `fq\*.log` |
+| Configured ATA (qualification mode) | ACCOUNTED 492 / 492 + 15 subtests, RECONCILED; 3.13 unittest green | `ata\out_q` (recon `47e7de29…`) |
+| Roster / suite of record (root `<drive>\s7`, both addition libraries) | 10973 nodes / 70 stages; **RECONCILED: 10702 PASS, 0 FAIL / ERROR / NOT_RUN, 271 declared skips, 0 undeclared** (1 declaration unused: `test_REL161_privacy_derivative_on_the_f161_runner`); the known `test_gui.py::test_analysis_builder_runs_regression` timeout did not occur (PASS, 3.7 s) | reconciliation `075fc9da…` |
+| Q1 | **91 stages: 70 PASS_WITHIN_SCOPE + 21 REVIEW_REQUIRED, 0 FAIL / BLOCKED**; every v170 SEM stage's skips are exactly the declared ones (skip_reconciliation reconciled) | `SX_F170_Q1_20261225_045328_1ef95870.zip` (`c19373fa…`) |
+| Q2 | **45 stages: 36 PASS_WITHIN_SCOPE + 9 REVIEW_REQUIRED, 0 FAIL / BLOCKED** | `SX_F170_Q2_20261225_063135_1ca51a64.zip` (`089de6b2…`) |
+| FREEZE163-02 root check (bound runner) | 5-character root accepted; 9 characters refused (v170_kit 262 > 259), 10 refused (v163_kit 260 > 259) | `logs\rootcheck.txt` |
+| FREEZE163-03 demonstration (frozen runner modules = bound runner's, frozen source) | 14 / 14 checks OK (interrupt by STOP_F170, tree dead, attempt sealed append-only, resume refused while the stop file exists, retry 16 / 16, both seals verify, no late writes, control alive) | `DEMO_F170.json` (`e6c785b3…`) |
+| Native R | worked-example reference on the bundled R byte-identical to `examples_expected_v170.json` | `logs\native_r.txt` |
+| Excel checklist `--check` | equal to its regeneration (worktree; no dialog wording change since) | `logs\excel_check_pre.txt` |
+| Owner bundle SX170OB | 37 files, `SHA256SUMS.txt` `f59af2298a85ea648362e7b64e0be7f4150ffa00b47dfb69f8d48a6e08519d5f`; relocated preflight READY; `G4_offline = OWNER_DEFERRED` | `bundle\out\SX170OB`, `bundle\preflight_relocated.txt` |
+
+Tool fixes after the build (application bytes unchanged; disclosed deviations):
+- Evidence sanitizer false positive on R S4 slot syntax: the generic e-mail check read `sx_fit@Model@ceq.JAC` (emitted
+  by `analysis/sem/fit_blocks.py` into every executed SEM script) as an address; exactly that token is exempt inside a
+  slot chain, identity checks first (f4805f96; `tests/test_v170_register_sanitizer.py`, red on the old tool).
+- Release assembler on its first real portable: base / recommended packages of the historical lock live in
+  `R/library`, not `rlib` (3c916918; `tests/test_v170_kit_release.py`, red on the old tool).
+- P4 (not changed, controller pinned): `review.py` line 213 prints only version strings when contract-file digests
+  differ (see section 6).
+
+Records: FREEZE163-02 / -03 and R164-04 CORRECTED with the frozen Q1 and the interrupt demonstration (`make_registers.FROZEN`
+= `make_register.FROZEN` = 3d2316f9); register rows F001 – F007 PASS (raw; Disposition PENDING_REVIEW), F008
+OWNER_DEFERRED (OWN-170-10), F009 / F010 PENDING (owner), F011 PASS (section 11); OWNER_ATTENDED_STEPS FINAL with the
+frozen values; release notes finalized for the frozen candidate (no placeholder, register statuses current);
+`test_REC170_documents` successor edit for the finalized heading (RP-1).
+
+## 11. Evidence, privacy and release assets (private; nothing pushed, tagged or published)
+
+- Raw private ZIPs (release work folder `private\`): runner `runner_bound_raw.zip` `5d0b9ce5…` (the bound F170 runner,
+  run outputs excluded), evidence `evidence_raw.zip` `9099b29e…` (suite of record, ATA pilots + configured suite,
+  real-display kit, S170 on the built exe, Q1 / Q2 sealed packages, binding, identity / tree diff / inventory,
+  FREEZE163-03 demonstration, skip probe, declared skips, freeze logs, rehearsal contract).
+- Sanitized derivatives: evidence `sanitize_evidence_v151` (after the slot-chain fix, section 10) -> `evidence_s1.zip`;
+  runner `sanitize_evidence_v151` + `privacy_derivative` -> VERIFIED (positive control 6 -> 0).
+- Release assembly `tools/release/mk_release_v170.py --check` then `--out` (release work folder `out\`):
+  **8 assets, both privacy gates PASS**, `assets\SHA256SUMS.txt` `1219fd29223978caa7a5c2de6f9eeba42843004287360c9ae7f68787b4a35052`
+  (copy: `qualification/ASSETS_SHA256SUMS_v1.7.0.txt`): portable `7850e909…`, source `fa49daa0…`, kit `20953966…`, ATA kit
+  `ed8517c5…`, runner (public derivative) `945049f0…`, evidence `d95bf6d6…`, PF v0.19.0 / v0.19.1 public `f706523e…` /
+  `c6ed26c9…` (preserved, pinned). Spec `allow_no_citations = true`: the records cite register rows and archive
+  hashes, not evidence member paths, so no member-path citation was checked.
+- Gate changes made at the freeze (integrator decisions, tools only, red / green tests in `tests/test_v170_kit_release.py`;
+  application bytes unchanged): (1) the gate accepts the evidence sanitizer's own tokens exactly (`REDACTED-USER` as a
+  user segment, the junit host attribute value `REDACTED-COMPUTER`); (2) reviewed residuals are declared by **exact member + exact value**
+  (`CATEGORY|member|value`), identity categories (runtime host / user, the identity file's e-mails / computers / names)
+  can never be declared, every line must be used; (3) the private identity file gained a `probes` key: the synthetic
+  test address moved there from `emails` (backup of the old file kept beside it); a probe may only be declared by exact
+  member + value and must never equal or contain a real identity value (refused otherwise). USER_PATH_ANY and
+  HOSTNAME_ATTR keep their full scope.
+- Reviewed residuals `qualification/release_allow_v170.txt` (287 lines; 0 identity values, checked against the
+  identity file): **third-party binaries / data in the portable** 71 (build paths of upstream builders inside Qt,
+  pyarrow, scipy, R package binaries and data, and the PYZ of StatExplore.exe that bundles them), **synthetic fixtures,
+  test values and regex / template fragments** 213 (source tree tests / docs / tools, ATA kit tests, runner components,
+  test ids inside the evidence), **synthetic probe** 1 (`tests/test_v151_evid_sanitizer.py`), **PF public archives** 2
+  (already published with v1.6.3). The sanitizer tokens need no line after change (1).
+
+## 12. Open items and owner decisions
+
+- G4 (owner): offline OWNER_DEFERRED (OWN-170-10; the F170 runner rule keeps it REQUIRED: the same open item, not a
+  pass); matched timing PERF170-REV-1 and real Excel §2.23 PENDING_OWNER; owner bundle SX170OB ready.
+- Owner questions: INT-170-01 … -12 ratification (incl. INT-170-09 FREEZE163-02 / -03 re-record as corrected in F170 —
+  now verified on the frozen build), OWN-164-01, OWN-164-02, OWN-FX2-01 (FIML row rule), OQ170-01, OQ170-02,
+  PERF170-C1 / -C2, carried OWN-TIME-01 … -04 and PERF163-C1 / -C2.
+- Disclosed P3 / P4 (not changed): R164-05, R164-10, R170E-P3-5, R170E-P4-3, R170G-7-LABELS; R164-11 owner decision;
+  `review.py:213` message (P4); runner POSIX branch untested; the declared-skip list grew by 6 justified rows during the
+  attempts (section 8).
+- Independent final review (Fable) sign-off of attempt 6 and of the post-build tool commits pending.
+
+## 13. Status
+
+Frozen candidate 3d2316f9 qualified on its frozen bytes (raw results above; verdicts are the independent final review's). This records commit and the tool commits after the build change no application byte (`src/statexplore/**`, `packaging/**`).

@@ -1,0 +1,8 @@
+ed8517c57b839348d1648ff0d41f7e1a356986fbcf2f10368c846e72b9976dfd  StatExplore-1.7.0-ATA-Pilot-Kit.zip
+20953966ac37d1e3d76a02621f8afd35214bd497648bbf6e751b4f4d37f2500a  StatExplore-1.7.0-Acceptance-Kit.zip
+d95bf6d661d8bceb3a616ed4cb290be81b044fa07ae9cb9c66769fb7b9a70821  StatExplore-1.7.0-Evidence.zip
+945049f0fadd8df9629e9c23fc895f7b2c65c77b18e804167960dcc4ae83848e  StatExplore-1.7.0-Qualification-Runner.zip
+7850e9094d9d2570feeeef426c93d3c070045716ee20ac6e1eaf10e672213ecf  StatExplore-1.7.0-portable.zip
+f706523e5717144e6ca08f3d5c2bb4e67ae6550d5b762e6fb3c2a60f4c6f6d7a  StatExplore_Permanent_Fixtures_v0.19.0.public-1.zip
+c6ed26c9463d0c5fba04a60c89aa094f99286e58e2fb34dd90134d9bce41f168  StatExplore_Permanent_Fixtures_v0.19.1.public-1.zip
+fa49daa0f5af319736dddd5aba20aadbe36ae11e05d1983356f29986ab59dd30  statexplore-1.7.0-source.zip

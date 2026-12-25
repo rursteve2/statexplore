@@ -178,7 +178,10 @@ def test_REC170_documents():
     man = (D / "manual_acceptance_v1.7.0.md").read_text(encoding="utf-8")
     assert "SX-ACC-1.7.0-1" in man and "532" in man and "OWNER_DEFERRED" in man and "OWN-170-10" in man
     notes = (D / "RELEASE_NOTES_v1.7.0.md").read_text(encoding="utf-8")
-    assert notes.startswith("# StatExplore 1.7.0: release notes (DRAFT")
+    # freeze successor (records commit): the draft became the notes of the frozen candidate (no placeholder left)
+    assert notes.startswith(("# StatExplore 1.7.0: release notes (DRAFT", "# StatExplore 1.7.0: release notes (frozen candidate"))
+    if not notes.startswith("# StatExplore 1.7.0: release notes (DRAFT"):
+        assert "@@" not in notes and "private candidate" not in notes and "PENDING the freeze" not in notes
     for s in ("R170G-7-LABELS", "session only", "No BCa", "without SE", "multigroup and ordered bootstrap are refused",
               "FIML multigroup invariance", "theta parameterization is untested", "POSIX", "OWNER_DEFERRED",
               "PENDING_OWNER"):

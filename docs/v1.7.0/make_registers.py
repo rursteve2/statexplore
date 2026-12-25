@@ -37,7 +37,7 @@ VERSION = "1.7.0"
 PENDING = "PENDING"
 DATE = "2026-12-24"
 STATUSES = {"CORRECTED", "OPEN", "DISCLOSED", "OWNER_DECISION"}
-FROZEN = None      # build commit of the frozen v1.7.0 candidate (set by the freeze records commit after the build)
+FROZEN = "3d2316f9"      # build commit of the frozen v1.7.0 candidate (set by the freeze records commit after the build)
 REC7 = "workstream rec7 commit on v170/rec (docs/v1.7.0/WS_REC7_NOTES.md)"
 RV164 = "review164/REVIEW_v164.md (private review folder)"
 RV = "review170/{}/REVIEW_{}.md (private review folder)"
@@ -88,10 +88,13 @@ defect("FREEZE163-02", "FREEZE_FINDING", "P3 (runner tooling; no product impact)
        "runner root length vs nested-runner stages (tools/fq170/f170_root.py; f170_rules.STAGE_DEPTH)",
        "v1.6.3 runner F163 accepted a 10-character root although v163_kit reached 260 characters; v1.7.0 derives the root "
        "limit per planned stage from measured assembly depths (Q1 limit 6 characters, set by v170_kit; owner rounds 20) "
-       "and refuses before any stage. OPEN until the frozen v1.7.0 build's Q1 runs from a root of at most 6 characters "
-       "(register F003); the v1.6.3 'accepted P3' disposition was the integrator's, not an owner authorization",
-       "docs/v1.7.0/v1.6.4/RUNNER_v1.6.4.md; docs/v1.7.0/WS_KIT_NOTES.md (FREEZE163-02 wired); register F003",
-       "INT-170-09", "OPEN", "v1.6.3 freeze (carried)", "7d034208 (v164/run); eb0a2603; wired 8a996023 (v170/kit)",
+       "and refuses before any stage. CORRECTED in the successor runner F170: the frozen build 3d2316f9's Q1 ran all 91 stages "
+       "(v163_kit / v164_runner / v170_kit nested runners included) from a 5-character runner root without a path failure, "
+       "and the bound runner refuses 9- and 10-character roots before any stage (register F003); the v1.6.3 'accepted P3' "
+       "disposition was the integrator's, not an owner authorization (re-record: owner question INT-170-09)",
+       "docs/v1.7.0/v1.6.4/RUNNER_v1.6.4.md; docs/v1.7.0/WS_KIT_NOTES.md (FREEZE163-02 wired); register F003; "
+       "Q1 SX_F170_Q1_20261225_045328_1ef95870.zip (c19373fa3d10fc80); docs/v1.7.0/WS_FREEZE_NOTES.md (attempt 6)",
+       "INT-170-09", "CORRECTED", "v1.6.3 freeze (carried)", "7d034208 (v164/run); eb0a2603; wired 8a996023 (v170/kit); verified on the frozen build 3d2316f9 (Q1)",
        n("run", "test_FREEZE163_02_*") + n("fq", "test_F170_root_rule_per_stage_measured_depths_and_boundaries",
                                            "test_F170_measured_assembly_depth_is_the_declared_depth"))
 defect("FREEZE163-03", "FREEZE_FINDING", "P3 (runner tooling; no product impact)",
@@ -99,9 +102,14 @@ defect("FREEZE163-03", "FREEZE_FINDING", "P3 (runner tooling; no product impact)
        "a stage blocked in observe() could leave its child process tree running and writing after the stage was hashed; "
        "v1.7.0 contains every stage tree (Job Object), records interrupted attempts append-only and seals evidence with "
        "late-write detection; demonstrated on a real stage of the source tree (dev evidence, not a frozen-build result). "
-       "OPEN until a real stage of the frozen build is interrupted, cleaned, resumed and sealed (register F004)",
-       "docs/v1.7.0/v1.6.4/RUNNER_v1.6.4.md; docs/v1.7.0/WS_KIT_NOTES.md (FREEZE163-03 wired); register F004",
-       "INT-170-09", "OPEN", "v1.6.3 freeze (carried)", "7d034208 (v164/run); eb0a2603; wired 8a996023 (v170/kit)",
+       "CORRECTED: on the frozen build 3d2316f9 (runner modules of its bound F170 runner, its source tree) a real stage "
+       "(v164_runner) was interrupted by the operator stop file, its tree killed and verified dead, the attempt sealed and "
+       "kept append-only, the resume refused while the stop file existed, attempt 2 passed in a fresh folder, both seals "
+       "verify, no late writes, unrelated control process alive (14 / 14 checks; register F004); the clean Q1 / Q2 rounds "
+       "sealed with late-write detection",
+       "docs/v1.7.0/v1.6.4/RUNNER_v1.6.4.md; docs/v1.7.0/WS_KIT_NOTES.md (FREEZE163-03 wired); register F004; "
+       "frozen-runner demonstration DEMO_F170.json (e6c785b3b3a242c9); Q1 SX_F170_Q1_20261225_045328_1ef95870.zip sealed (c19373fa3d10fc80)",
+       "INT-170-09", "CORRECTED", "v1.6.3 freeze (carried)", "7d034208 (v164/run); eb0a2603; wired 8a996023 (v170/kit); verified on the frozen build 3d2316f9 (Q1 + interrupt demonstration)",
        n("run", "test_FREEZE163_03_*") + n("fq", "test_F170_runner_stage_loop_interrupt_resume_and_seal_in_the_assembled_runner"))
 
 R164 = [   # id, severity, area, summary, status, fix, tests, decision
@@ -117,8 +125,9 @@ R164 = [   # id, severity, area, summary, status, fix, tests, decision
      "(45b4b87 encoded it); the zone round trip is gone, encodes [0, 3600] as on 45b4b87", "CORRECTED", "eb0a2603",
      n("a163", "test_AUD163_002_tzinfo_dst_none_encodes_as_v163_R164_03"), "none"),
     ("R164-04", "P3", "FREEZE163-02 / -03 status", "the runner fixes existed only as successor modules with unit tests; "
-     "no runner called them. Wired into runner F170 (8a996023); acceptance on a runner of the frozen build pending: "
-     "stays OPEN with FREEZE163-02 / -03", "OPEN", "8a996023 (wiring); closes with register F003 / F004",
+     "no runner called them. Wired into runner F170 (8a996023); accepted on the frozen build 3d2316f9: Q1 from a 5-character "
+     "root and the interrupt / resume / seal demonstration on its runner (Q1 SX_F170_Q1_20261225_045328_1ef95870.zip)", "CORRECTED",
+     "8a996023 (wiring); verified on the frozen build 3d2316f9 (Q1 + interrupt demonstration, registers F003 / F004)",
      n("fq", "test_F170_runner_modules_wiring_stage_lists_and_refusals"), "INT-170-09"),
     ("R164-05", "P3", "red evidence, runner", "12 of the 14 runner tests are red on 45b4b87 only because the successor "
      "module is absent; only the two boundary tests reproduce the defect. Stated in RUNNER_v1.6.4.md; the register does "
@@ -149,7 +158,9 @@ R164 = [   # id, severity, area, summary, status, fix, tests, decision
      "CORRECTED", "eb0a2603", n("a163", "test_AUD163_002_aware_range_ends_keep_v163_values"), "none"),
 ]
 for did, sev, area, s, st, fix, tests, dec in R164:
-    defect(did, "REVIEW_FINDING", sev, area, s, RV164 + "; docs/v1.7.0/WS_FIX_NOTES.md (Review round 1)", dec, st,
+    defect(did, "REVIEW_FINDING", sev, area, s, RV164 + "; docs/v1.7.0/WS_FIX_NOTES.md (Review round 1)"
+           + ("; frozen-build Q1 + interrupt demonstration (registers F003 / F004, WS_FREEZE_NOTES.md attempt 6)"
+              if did == "R164-04" and FROZEN else ""), dec, st,
            "v1.6.4 milestone review (Fable) of 42682db4", fix, tests)
 
 GROUP = {   # group -> (reviewed commit, fix round commit, notes file)
@@ -537,7 +548,7 @@ TR = [
      n("cfr", "test_MI_exploratory_only_and_apply_requires_confirmation"), "G1", S + "modindex.py", "B02"),
     ("SEM.B.03", "SEM-B", "report scaling, means, intercepts, constraints; check df, information matrix, convergence, "
      "factor correlations, residual variances and admissibility; explain negative residual variances and unidentified "
-     "models before interpretation (verdict on every surface: R170B-P1-1 OPEN)", "IMPLEMENT", "sem.nested.not_interpretable",
+     "models before interpretation (verdict on every surface: R170B-P1-1 CORRECTED)", "IMPLEMENT", "sem.nested.not_interpretable",
      "cfa", n("cfo", "test_B06_*") + n("cfr", "test_B06_factor_correlation_out_of_range_flagged",
                                        "test_B02_reporting_variants_likelihood_and_specification"), "G1",
      S + "cfa.py; " + S + "fit_blocks.py", "B06"),
@@ -574,7 +585,7 @@ TR = [
      "sem.nested.incompatible; sem.nested.not_nested; sem.nested.negative_scaling; sem.nested.not_interpretable", "cfa",
      n("cfr", "test_B07_*") + n("orc", "test_b07_nested_lr_and_sb2001"), "G1", S + "nested.py", "B07"),
     ("SEM.C.01", "SEM-C", "observed and latent predictors, endogenous constructs, covariates, covariances and multiple "
-     "outcomes in identified recursive models (disturbance_on_path wording: R170C-P3-2 OPEN)", "IMPLEMENT",
+     "outcomes in identified recursive models (disturbance_on_path wording: R170C-P3-2 CORRECTED)", "IMPLEMENT",
      "sem.model.nonrecursive; sem.paths.disturbance_on_path", "path",
      n("pm", "test_PATH_*"), "G1", S + "paths.py", "C05; C06"),
     ("SEM.C.02", "SEM-C", "observed and latent mediation, parallel and serial paths, named indirect, direct and total "
@@ -586,7 +597,7 @@ TR = [
      + n("kc", "test_KIT170_red_indirect_effect_as_sum"), "G1", S + "mediation.py", "C05; C06"),
     ("SEM.C.03", "SEM-C", "delta-method uncertainty by default; seeded bootstrap intervals (percentile, DEV-170-02) for "
      "validated continuous ML routes with attempted / failed / retained counts; incompatible combinations refused "
-     "(seed range: R170C-P3-1 OPEN; multigroup bootstrap refused)", "IMPLEMENT",
+     "(seed range: R170C-P3-1 CORRECTED; multigroup bootstrap refused)", "IMPLEMENT",
      "sem.bootstrap.bad_count; sem.bootstrap.bad_interval; sem.bootstrap.seed_required; sem.bootstrap.unsupported_route",
      "path", n("pb", "test_C07_*"), "G1", S + "bootstrap.py", "C07"),
     ("SEM.C.04", "SEM-C", "an observational path is never described as proof of causation", "IMPLEMENT", "", "path; res",
@@ -594,7 +605,7 @@ TR = [
      + n("rr", "test_RES_E01_narrative_reports_estimates_uncertainty_assumptions_limitations_cases"), "G1",
      S + "report.py; " + S + "mediation.py", "C05"),
     ("SEM.C.05", "SEM-C", "latent moderation deferred (OWN-170-01): requested through syntax or an imported model it is "
-     "explained, the source model preserved, never a silently reduced fit (generic ids for some forms: R170C-P4-1 OPEN)",
+     "explained, the source model preserved, never a silently reduced fit (generic ids for some forms: R170C-P4-1 CORRECTED)",
      "REFUSE_WITH_REASON", "sem.model.latent_interaction; sem.model.observed_interaction", "infra; path; kit",
      n("pm", "test_C08_*") + n("inf", "test_SYN_latent_interaction_is_deferred_and_source_preserved")
      + n("kc", "test_KIT170_red_latent_interaction_silently_reduced"), "G1", S + "syntax.py; " + S + "model.py", "C08"),
@@ -697,7 +708,7 @@ TR = [
      "IMPLEMENT", "", "v164 fix", n("a163", "test_AUD163_002_*"), "G1",
      "src/statexplore/core/structure.py (_instant_key, _fixed_timestamp)", "C02"),
     ("V164.C03", "V164", "runner: boundary root lengths, interruption, process cleanup and evidence sealing "
-     "(FREEZE163-02 / -03 OPEN until the frozen Q1)", "IMPLEMENT", "", "v164 run; kit",
+     "(FREEZE163-02 / -03 CORRECTED on the frozen build 3d2316f9)", "IMPLEMENT", "", "v164 run; kit",
      n("run", "test_FREEZE163_*") + n("fq", "test_F170_root_rule_per_stage_measured_depths_and_boundaries",
                                       "test_F170_runner_stage_loop_interrupt_resume_and_seal_in_the_assembled_runner"),
      "G3", "tools/fq170/f170_root.py; tools/fq170/f170_proc.py; tools/fq170/f170_rules.py", "C03"),
