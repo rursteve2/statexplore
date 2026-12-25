@@ -15,9 +15,48 @@ from ..analysis.session import RSession
 from ..core.project import Project
 from ..core.schema import AnalysisResult
 from ..rbridge.locate import find_rscript
-from ..rbridge.worker import RWorker
+from ..rbridge.worker import REngineError
+from ..rbridge.worker import RWorker as _BaseWorker
 
 log = logging.getLogger(__name__)
+_on_thread = threading.local()          # .task: the background task the current thread runs (see RWorker below)
+
+CANCELLED = "Cancelled by the user: "   # every message of a cancelled run starts with this (pages test for it)
+
+
+class RStoppedError(REngineError):
+    """The task that asked for this R work was cancelled, or its worker was replaced: no R work is started for it."""
+
+
+class RWorker(_BaseWorker):
+    """The application's worker. A cancelled task gets nothing more out of R (R170E-P3-5): killing the process stops
+    only the request in flight, and the next request of the same task would restart R and run on. A worker that was
+    shut down (``retired``) never starts again: nobody would own, or stop, the new process."""
+    retired = False
+    on_started: Callable[[str], None] | None = None
+
+    def _check(self) -> None:
+        task = getattr(_on_thread, "task", None)
+        if self.retired or (task is not None and task.cancelled):
+            raise RStoppedError("the R work was stopped")
+
+    def start(self) -> None:
+        self._check()
+        super().start()
+        try:
+            self._check()               # a Stop while the process was being created had nothing to kill yet
+        except RStoppedError:
+            self.kill()
+            raise
+        if self.on_started is not None:
+            self.on_started(self.ready_info.get("r_version", ""))
+
+    def request(self, *args: Any, **kw: Any) -> Any:
+        self._check()
+        try:
+            return super().request(*args, **kw)
+        finally:
+            self._check()               # whatever the killed process raised (or still answered), the task was stopped
 
 
 class _TaskSignals(QObject):
@@ -26,23 +65,64 @@ class _TaskSignals(QObject):
 
 
 class _Task(QRunnable):
-    def __init__(self, fn: Callable[[], Any]):
+    """One background job and its own cancellation token (R170E-P3-5). ``cancel_event`` belongs to this task alone, so
+    a Stop never reaches a task submitted later. ``phase`` (queued, running, finished) changes only under ``lock``,
+    which `AppState.cancel_r` holds while it kills R: the kill cannot hit the task that runs next."""
+
+    def __init__(self, fn: Callable[[], Any], *, cancel: threading.Event | None = None, partial: bool = False,
+                 lock: Any = None):
         super().__init__()
         self.fn = fn
         self.signals = _TaskSignals()
+        self.cancel_event = cancel or threading.Event()
+        self.partial = partial          # the job reads the token itself and returns the work it completed
+        self.phase = "queued"
+        self.cancelled_in = ""          # the phase the cancellation found
+        self._lock = lock or threading.RLock()
+
+    @property
+    def cancelled(self) -> bool:
+        return self.cancel_event.is_set()
+
+    def request_cancel(self) -> None:
+        with self._lock:
+            self.cancelled_in = self.cancelled_in or self.phase
+            self.cancel_event.set()
+
+    def _enter(self, phase: str) -> None:
+        with self._lock:
+            self.phase = phase
 
     def run(self) -> None:
         from ..rbridge.worker import RTimeoutError
 
+        self._enter("running")
+        _on_thread.task = self
         try:
+            if self.cancelled and not self.partial:
+                raise RStoppedError("cancelled before it started")
             out = self.fn()
         except RTimeoutError as e:  # a timeout is never a completed analysis (P1-MODEL)
-            self.signals.failed.emit(f"Timed out: the analysis did not complete and no result was recorded. {e}")
+            signal, value = self.signals.failed, \
+                f"Timed out: the analysis did not complete and no result was recorded. {e}"
         except Exception as e:  # surfaced to the user via `failed`
             log.debug("Background task failed:\n%s", traceback.format_exc())
-            self.signals.failed.emit(str(e) or e.__class__.__name__)
+            signal, value = self.signals.failed, str(e) or e.__class__.__name__
         else:
-            self.signals.done.emit(out)
+            signal, value = self.signals.done, out
+        finally:
+            _on_thread.task = None
+            self._enter("finished")
+        signal.emit(value)
+
+    def cancel_message(self, error: str = "") -> str:
+        """What the cancellation did; ``error`` is the message of a job that failed."""
+        if self.cancelled_in == "queued":
+            return CANCELLED + "the analysis had not started and no result was recorded."
+        if self.cancelled_in == "finished":
+            return CANCELLED + (f"the R computation had already failed and no result was recorded. {error}" if error
+                                else "the R computation had just finished; its result was discarded and not recorded.")
+        return CANCELLED + "the R computation was stopped and no result was recorded. R restarts on next use."
 
 
 @dataclass(frozen=True)
@@ -67,6 +147,7 @@ class AppState(QObject):
     result_added = Signal(object)        # AnalysisResult
     busy_changed = Signal(bool)
     r_busy_changed = Signal(bool)       # an R computation (not file I/O) is running: the Stop R button
+    r_cancellable_changed = Signal(bool)   # an R task can still be cancelled (False once Stop took effect on all)
     r_status_changed = Signal(str)
     models_changed = Signal()
     show_in_teaching = Signal(object)    # ModelSpec
@@ -104,7 +185,10 @@ class AppState(QObject):
         self._tasks: set[_Task] = set()
         self._busy = 0
         self._r_busy = 0
-        self._cancel_requested = False
+        self._r_tasks: list[_Task] = []     # submitted R tasks whose completion was not handled yet (GUI thread only)
+        self._r_cancellable = False
+        self._phase_lock = threading.RLock()
+        self._starting: RWorker | None = None      # a worker whose start-up is not finished (Stop can end it)
         # cleanup() closes the session: a background task that completes afterwards (still running, or finished but
         # its queued completion not yet delivered) must not call back into the closed owner's widgets or start R again
         self._closed = False
@@ -209,13 +293,18 @@ class AppState(QObject):
         with self._r_lock:                  # exactly one worker per session, whichever thread asks first
             if self._session is None:
                 worker = RWorker(find_rscript(self.rscript_setting() or None))
-                worker.start()
+                self._starting = worker
+                try:
+                    worker.start()
+                finally:
+                    self._starting = None
                 if self._closed:            # closed while R was starting: never leave an unowned R process behind
                     worker.stop()
                     raise RuntimeError("the session was closed: R is not started again")
                 self._worker = worker
                 self._session = RSession(worker, self._workdir)
                 self.r_status_changed.emit("R ready: " + worker.ready_info.get("r_version", ""))
+                worker.on_started = lambda v: self.r_status_changed.emit("R ready: " + v)      # restarts after a Stop
             return self._session
 
     def cleanup(self) -> None:
@@ -224,35 +313,73 @@ class AppState(QObject):
         import shutil
 
         self._closed = True
+        for t in self._r_tasks:         # a job still running (e.g. preparing data) does not restart R afterwards
+            t.request_cancel()
         self.shutdown_r()
         shutil.rmtree(self._workdir, ignore_errors=True)
 
-    def cancel_r(self) -> None:
-        """Stop the running R computation (Stop button). The worker is killed; the waiting task fails and reports a
-        cancellation, and the session reloads its data in the restarted worker (generation check)."""
-        if self._r_busy and self._worker is not None:
-            self._cancel_requested = True
-            self._worker.kill()
+    @property
+    def _cancel_requested(self) -> bool:
+        """A cancelled R task is still winding down."""
+        return any(t.cancelled for t in self._r_tasks)
+
+    def cancel_r(self, task: _Task | None = None) -> None:
+        """Cancel ``task``, or every R task submitted so far (the Stop button). A cancelled task never delivers a
+        result, whichever phase the Stop finds it in: queued, starting R, preparing data, waiting for R, or finished
+        with its completion not handled yet; it reports a cancellation instead. (A ``partial`` task, see `run_r`,
+        delivers the work it had completed.) R is killed only when a cancelled task is the one running; the session
+        reloads its data in the restarted worker (generation check)."""
+        if task is not None and task not in self._r_tasks:
+            return                      # already accepted or reported: nothing is left to cancel
+        targets = [t for t in (self._r_tasks if task is None else [task]) if not t.cancelled]
+        with self._phase_lock:
+            for t in targets:
+                t.request_cancel()
+            worker = self._worker or self._starting
+            kill = worker is not None and (any(t.phase == "running" for t in targets) or
+                                           bool(self._r_busy and not self._r_tasks))
+            if kill:
+                worker.kill()
+        if kill:
             self.r_status_changed.emit("R stopped by the user (restarts automatically when needed)")
+        self._update_cancellable()
+
+    def can_cancel(self, task: _Task) -> bool:
+        """``task`` was not accepted or reported yet, and not cancelled."""
+        return task in self._r_tasks and not task.cancelled
+
+    def _update_cancellable(self) -> None:
+        now = any(not t.cancelled for t in self._r_tasks)
+        if now != self._r_cancellable:
+            self._r_cancellable = now
+            self.r_cancellable_changed.emit(now)
 
     def shutdown_r(self) -> None:
         with self._r_lock:
             worker, self._worker, self._session = self._worker, None, None
         if worker:
+            worker.retired = True       # a task still holding it cannot restart it (an R process nobody owns)
             worker.stop()
         self.r_status_changed.emit("R stopped (restarts automatically when needed)")
 
     # ---- background work --------------------------------------------
     def _submit(self, pool: QThreadPool, fn: Callable[[], Any],
-                on_done: Callable[[Any], None], on_error: Callable[[str], None], r: bool = False) -> None:
-        task = _Task(fn)
+                on_done: Callable[[Any], None], on_error: Callable[[str], None], r: bool = False,
+                cancel: threading.Event | None = None, partial: bool = False) -> _Task:
+        task = _Task(fn, cancel=cancel, partial=partial, lock=self._phase_lock)
         self._tasks.add(task)
+        if r:
+            self._r_tasks.append(task)
         self._set_busy(+1)
         if r:
             self._set_r_busy(+1)
+            self._update_cancellable()
 
         def finish() -> None:
             self._tasks.discard(task)
+            if r:
+                self._r_tasks.remove(task)      # accepted or reported: from here on a Stop no longer applies to it
+                self._update_cancellable()
             self._set_busy(-1)
             if r:
                 self._set_r_busy(-1)
@@ -261,28 +388,35 @@ class AppState(QObject):
             if self._closed:            # late completion after cleanup(): the owner and its widgets are gone
                 self._tasks.discard(task)
                 return
-            cancelled = r and self._cancel_requested
-            finish()        # the last R task to finish clears the cancel request
-            if cancelled:
-                msg = ("Cancelled by the user: the R computation was stopped and no result was recorded. "
-                       "R restarts on next use.")
-            on_error(msg)
+            cancelled = r and task.cancelled
+            finish()
+            on_error(task.cancel_message(msg) if cancelled else msg)
 
         def done(out: Any) -> None:
             if self._closed:            # late completion after cleanup(): the owner and its widgets are gone
                 self._tasks.discard(task)
                 return
+            cancelled = r and task.cancelled and not partial
             finish()
-            on_done(out)
+            if cancelled:               # cancelled before the result was accepted: never recorded or shown
+                on_error(task.cancel_message())
+            else:
+                on_done(out)
 
         task.signals.done.connect(done)
         task.signals.failed.connect(failed)
         task.setAutoDelete(False)
         pool.start(task)
+        return task
 
     def run_r(self, fn: Callable[[RSession], Any], on_done: Callable[[Any], None],
-              on_error: Callable[[str], None]) -> None:
-        self._submit(self._r_pool, lambda: fn(self.r_session()), on_done, on_error, r=True)
+              on_error: Callable[[str], None], *, cancel: threading.Event | None = None,
+              partial: bool = False) -> _Task:
+        """Run ``fn(session)`` on the R thread. Returns the task (for `cancel_r`). ``cancel``: an event to use as the
+        task's cancellation token, for a job that watches it itself. ``partial``: a cancelled job still delivers what
+        it returns (validation keeps its completed folds / draws); by default a cancelled task delivers nothing."""
+        return self._submit(self._r_pool, lambda: fn(self.r_session()), on_done, on_error, r=True, cancel=cancel,
+                            partial=partial)
 
     def run_io(self, fn: Callable[[], Any], on_done: Callable[[Any], None],
                on_error: Callable[[str], None]) -> None:
@@ -293,8 +427,6 @@ class AppState(QObject):
         self._r_busy += delta
         if (self._r_busy > 0) != was:
             self.r_busy_changed.emit(self._r_busy > 0)
-            if not self._r_busy:
-                self._cancel_requested = False
 
     def _set_busy(self, delta: int) -> None:
         was = self._busy > 0

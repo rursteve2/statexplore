@@ -4,6 +4,7 @@ immutable record stored with its search (saved in the project)."""
 from __future__ import annotations
 
 import html
+import threading
 from typing import Any, Callable
 
 from PySide6.QtCore import Qt
@@ -429,9 +430,10 @@ class ValidationPanel(QWidget):
         from ..isolation import bound, capture
 
         ctx = capture(self.state)       # EXT-A7-03: a validation of a closed project is never shown or recorded here
-        self.state.run_r(lambda _s: runner.execute(should_stop=lambda: self._stop),
+        token = threading.Event()       # v1.7.1: set by any Stop; a cancelled validation keeps its completed parts
+        self.state.run_r(lambda _s: runner.execute(should_stop=lambda: self._stop or token.is_set()),
                          bound(self.state, ctx, lambda v: self._done(run, v), self._stale),
-                         bound(self.state, ctx, self._error, self._stale))
+                         bound(self.state, ctx, self._error, self._stale), cancel=token, partial=True)
 
     def _stale(self) -> None:
         from ..isolation import STALE_NOTE
