@@ -199,16 +199,22 @@ def portable_manifests(p: Path, build: dict, locks: list[Path], ledgers: Path) -
     with zipfile.ZipFile(p) as z:
         infos = [i for i in z.infolist() if not i.is_dir()]
         exe = sorted((i.filename, i.file_size, sha(z.read(i))) for i in infos if i.filename.lower().endswith(EXEC_SUFFIX))
-        descs, bundle_lock, notices = {}, None, None
+        descs, base_descs, bundle_lock, notices = {}, {}, None, None
         for i in infos:
             parts = i.filename.split("/")
             if len(parts) == 4 and parts[1] == "rlib" and parts[3] == "DESCRIPTION":
                 d = _desc(z.read(i).decode("utf-8", "replace"))
                 descs[d.get("Package", parts[2])] = d
+            elif len(parts) == 5 and parts[1] == "R" and parts[2] == "library" and parts[4] == "DESCRIPTION":
+                # freeze fix (first real portable): base and recommended packages of the historical lock live in the
+                # bundled R's own library (R/library), not in rlib; rlib wins when a package is in both
+                d = _desc(z.read(i).decode("utf-8", "replace"))
+                base_descs[d.get("Package", parts[3])] = d
             elif len(parts) == 3 and parts[1] == "rlib" and parts[2] == "packages.lock.json":
                 bundle_lock = json.loads(z.read(i))
             elif len(parts) == 2 and parts[1] == "THIRD-PARTY-NOTICES.md":
                 notices = z.read(i)
+    descs = {**base_descs, **descs}
     if not exe:
         raise Refusal("portable ZIP: no executable member")
     if bundle_lock is None:

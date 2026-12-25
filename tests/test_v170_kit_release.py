@@ -63,7 +63,7 @@ def sqlite_bytes(tmp: Path, blob: bytes) -> bytes:
     return data
 
 
-def portable(build=None, drop=None, lic=None) -> bytes:
+def portable(build=None, drop=None, lic=None, base_in_r_library=False) -> bytes:
     pk = {"MASS": ("7.3-65", "GPL-2 | GPL-3"), "GLMMadaptive": ("0.9-9", "GPL (>= 3)")}
     for p, ver in V170_LOCK["packages"].items():
         pk[p] = (ver, V170_LOCK["license"][p])
@@ -79,7 +79,8 @@ def portable(build=None, drop=None, lic=None) -> bytes:
          "StatExplore/THIRD-PARTY-NOTICES.md": (ROOT / "THIRD-PARTY-NOTICES.md").read_bytes(),
          "StatExplore/rlib/packages.lock.json": json.dumps({"R": "R version 4.6.2", "packages": {k: v[0] for k, v in pk.items()}}).encode()}
     for p, (ver, li) in pk.items():
-        m[f"StatExplore/rlib/{p}/DESCRIPTION"] = f"Package: {p}\nVersion: {ver}\nLicense: {li}\n".encode()
+        lib = "R/library" if base_in_r_library and p == "MASS" else "rlib"      # freeze successor: R's own library
+        m[f"StatExplore/{lib}/{p}/DESCRIPTION"] = f"Package: {p}\nVersion: {ver}\nLicense: {li}\n".encode()
     return zbytes(m)
 
 
@@ -273,3 +274,11 @@ def test_REL170_assembly_refused_on_planted_identifier_in_nested_kit_zip(tmp_pat
     assert "EMAIL" in msg and EMAIL not in msg and "Acceptance-Kit" in msg
     plant = zbytes({"w.txt": b"x C:\\Users\\someowner\\Documents"})
     msg = refused(tmp_path, make(tmp_path / "in2", plant_kit=plant), capsys, "USER_PATH_ANY")
+
+
+def test_REL170_base_packages_in_the_bundled_r_library_are_found(tmp_path, capsys):
+    """Freeze fix (first real portable, build 3d2316f9): base / recommended packages of the historical lock (MASS here)
+    live in R/library, not rlib; the assembler reads both. Red on the pre-fix tool ('MASS ... is not in the portable rlib')."""
+    rc, _o = run(tmp_path / "a", make(tmp_path / "a", port=portable(base_in_r_library=True)), check=True)
+    assert rc == 0, capsys.readouterr().out
+    refused(tmp_path / "b", make(tmp_path / "b", port=portable(base_in_r_library=True, drop="MASS")), capsys, "MASS")
