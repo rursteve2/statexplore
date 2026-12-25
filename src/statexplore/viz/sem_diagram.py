@@ -519,8 +519,8 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
                 fontsize=FONT + (1 if n.kind == "latent" else 0), zorder=4, parse_math=False,
                 fontweight="bold" if n.kind == "latent" else "normal")
         if two:                                  # exogenous factor: its variance inside the ellipse
-            ax.text(cx, cy - 0.15 - n.text.count("\n") * LINE_H / 2, "var " + label(var, standardized), ha="center", va="center", fontsize=SMALL,
-                    color=grey, zorder=4, parse_math=False)
+            ax.text(cx, cy - 0.15 - n.text.count("\n") * LINE_H / 2, "var " + label(var, standardized), ha="center",
+                    va="center", fontsize=SMALL, color=grey, zorder=4, parse_math=False)
         elif var is not None:                    # exogenous observed variable: its variance above the box
             ax.text(cx, cy + n.h / 2 + 0.06, "var " + label(var, standardized), ha="center", va="bottom",
                     fontsize=SMALL, color=grey, zorder=4, parse_math=False)

@@ -435,7 +435,7 @@ def test_SEM_stopped_invariance_keeps_the_previous_table_visible(qtbot, page, fa
     assert "Cancelled by the user" in inv.out.text() and "previous sequence" in inv.out.text()
 
 
-# ---- the one caller that keeps partial work ----------------------------------------------------------------------------
+# ---- the two callers whose returned work survives a cancel (keep_on_cancel) --------------------------------------------
 
 @pytest.mark.parametrize("route", ["panel", "stop_r"])
 def test_VALIDATION_cancel_keeps_the_completed_parts_as_a_cancelled_record(qtbot, state, fake, monkeypatch, route):
@@ -470,6 +470,55 @@ def test_VALIDATION_cancel_keeps_the_completed_parts_as_a_cancelled_record(qtbot
     v = run.validation_runs[-1]
     assert v["status"] == "cancelled" and v["execution"]["committed_parts"] == 1 < v["execution"]["planned_parts"]
     assert not panel._running and not panel.cancel_btn.isEnabled()
+
+
+@pytest.mark.parametrize("phase", ["queued", "in_flight", "undelivered"])
+def test_EXPORT_stop_reports_what_is_on_the_disk(qtbot, state, fake, monkeypatch, tmp_path, phase):
+    """Studio plot export: completed before Stop took effect = reported as exported (the folder is there);
+    interrupted = reported as not completed, and the destination is empty."""
+    from PySide6.QtWidgets import QMessageBox
+    from types import SimpleNamespace
+
+    from statexplore.gui.pages.studio import StudioPage
+    from statexplore.viz import payload as P
+    from statexplore.viz import render as R
+    from statexplore.viz import style as S
+    from statexplore.viz import export as X
+
+    ds = import_file(INPUTS / "continuous.csv")
+    state.set_project(Project(ds))
+    page = StudioPage(state)
+    qtbot.addWidget(page)
+    settle(qtbot, state, fake)
+    page.last = {"payload": P.raw_payload(ds, P.RawSpec("means", x="group", y="a1")), "style": S.effective(),
+                 "choices": [SimpleNamespace(engine="ggplot2", reason="")], "snapshot": {}}
+    monkeypatch.setattr(page, "snapshot_problem", lambda: "")
+    monkeypatch.setattr(QMessageBox, "information", lambda *_a, **_k: None)
+    monkeypatch.setattr(QMessageBox, "warning", lambda *_a, **_k: pytest.fail("a modal error for a user cancel"))
+
+    def render(worker, p, s, engine, folder, *, fmt, dpi, name):       # R draws a file; the export code is the real one
+        folder.mkdir(parents=True)
+        worker.request("run", {"script": "draw"})
+        (folder / f"{name}.{fmt}").write_bytes(b"figure")
+        return {"file": folder / f"{name}.{fmt}", "drawn": {}, "versions": {}, "warnings": []}
+    monkeypatch.setattr(R, "render", render)
+    monkeypatch.setattr(R, "verify_layers", lambda *_a: [])
+    monkeypatch.setattr(X, "check_file", lambda *_a: [])
+    dest = tmp_path / "dest"
+    dest.mkdir()
+    state.r_session()
+    stop_in(phase, state, fake, lambda _job: page.start_export(dest, "png"))
+    settle(qtbot, state, fake)
+    left = list(dest.iterdir())
+    if phase == "undelivered":
+        assert len(left) == 1 and (left[0] / "manifest.json").is_file()
+        assert page.status.text() == f"Exported to {left[0]}" and page.last_export["folder"] == left[0]
+    else:
+        assert left == [] and "Cancelled by the user" in page.status.text()
+        assert "Exported to" not in page.status.text()
+    assert page.start_export(dest, "png")
+    settle(qtbot, state, fake)
+    assert len(list(dest.iterdir())) == len(left) + 1 and page.status.text().startswith("Exported to")
 
 
 def test_MAIN_WINDOW_stop_button_follows_what_can_be_cancelled(qtbot, fake):

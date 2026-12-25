@@ -69,13 +69,13 @@ class _Task(QRunnable):
     a Stop never reaches a task submitted later. ``phase`` (queued, running, finished) changes only under ``lock``,
     which `AppState.cancel_r` holds while it kills R: the kill cannot hit the task that runs next."""
 
-    def __init__(self, fn: Callable[[], Any], *, cancel: threading.Event | None = None, partial: bool = False,
-                 lock: Any = None):
+    def __init__(self, fn: Callable[[], Any], *, cancel: threading.Event | None = None,
+                 keep_on_cancel: bool = False, lock: Any = None):
         super().__init__()
         self.fn = fn
         self.signals = _TaskSignals()
         self.cancel_event = cancel or threading.Event()
-        self.partial = partial          # the job reads the token itself and returns the work it completed
+        self.keep_on_cancel = keep_on_cancel      # what the job returns is delivered even after a cancel (see run_r)
         self.phase = "queued"
         self.cancelled_in = ""          # the phase the cancellation found
         self._lock = lock or threading.RLock()
@@ -99,7 +99,7 @@ class _Task(QRunnable):
         self._enter("running")
         _on_thread.task = self
         try:
-            if self.cancelled and not self.partial:
+            if self.cancelled and not self.keep_on_cancel:
                 raise RStoppedError("cancelled before it started")
             out = self.fn()
         except RTimeoutError as e:  # a timeout is never a completed analysis (P1-MODEL)
@@ -326,8 +326,8 @@ class AppState(QObject):
     def cancel_r(self, task: _Task | None = None) -> None:
         """Cancel ``task``, or every R task submitted so far (the Stop button). A cancelled task never delivers a
         result, whichever phase the Stop finds it in: queued, starting R, preparing data, waiting for R, or finished
-        with its completion not handled yet; it reports a cancellation instead. (A ``partial`` task, see `run_r`,
-        delivers the work it had completed.) R is killed only when a cancelled task is the one running; the session
+        with its completion not handled yet; it reports a cancellation instead. (A ``keep_on_cancel`` task, see
+        `run_r`, delivers what it returned.) R is killed only when a cancelled task is the one running; the session
         reloads its data in the restarted worker (generation check)."""
         if task is not None and task not in self._r_tasks:
             return                      # already accepted or reported: nothing is left to cancel
@@ -365,8 +365,8 @@ class AppState(QObject):
     # ---- background work --------------------------------------------
     def _submit(self, pool: QThreadPool, fn: Callable[[], Any],
                 on_done: Callable[[Any], None], on_error: Callable[[str], None], r: bool = False,
-                cancel: threading.Event | None = None, partial: bool = False) -> _Task:
-        task = _Task(fn, cancel=cancel, partial=partial, lock=self._phase_lock)
+                cancel: threading.Event | None = None, keep_on_cancel: bool = False) -> _Task:
+        task = _Task(fn, cancel=cancel, keep_on_cancel=keep_on_cancel, lock=self._phase_lock)
         self._tasks.add(task)
         if r:
             self._r_tasks.append(task)
@@ -396,7 +396,7 @@ class AppState(QObject):
             if self._closed:            # late completion after cleanup(): the owner and its widgets are gone
                 self._tasks.discard(task)
                 return
-            cancelled = r and task.cancelled and not partial
+            cancelled = r and task.cancelled and not keep_on_cancel
             finish()
             if cancelled:               # cancelled before the result was accepted: never recorded or shown
                 on_error(task.cancel_message())
@@ -411,12 +411,15 @@ class AppState(QObject):
 
     def run_r(self, fn: Callable[[RSession], Any], on_done: Callable[[Any], None],
               on_error: Callable[[str], None], *, cancel: threading.Event | None = None,
-              partial: bool = False) -> _Task:
+              keep_on_cancel: bool = False) -> _Task:
         """Run ``fn(session)`` on the R thread. Returns the task (for `cancel_r`). ``cancel``: an event to use as the
-        task's cancellation token, for a job that watches it itself. ``partial``: a cancelled job still delivers what
-        it returns (validation keeps its completed folds / draws); by default a cancelled task delivers nothing."""
+        task's cancellation token, for a job that watches it itself. By default a cancelled task delivers
+        nothing. ``keep_on_cancel``: what the job returns is delivered even then. For two kinds of job only: one that
+        returns the part it completed, marked as cancelled (validation folds / draws), and one whose finished work
+        already exists outside the project (an export folder on disk) - discarding it would misreport the disk. An
+        interrupted job of either kind still fails."""
         return self._submit(self._r_pool, lambda: fn(self.r_session()), on_done, on_error, r=True, cancel=cancel,
-                            partial=partial)
+                            keep_on_cancel=keep_on_cancel)
 
     def run_io(self, fn: Callable[[], Any], on_done: Callable[[Any], None],
                on_error: Callable[[str], None]) -> None:

@@ -30,7 +30,7 @@ from ...analysis.sem.syntax import fmt_number
 
 NODE_W, NODE_H, LAT_W, LAT_H = 92.0, 40.0, 120.0, 58.0
 GAP_X, ROW_Y, RES_R = 26.0, 170.0, 11.0
-MIN_SCALE = 0.85        # the default view never draws smaller: node names >= 8.5 pt, path labels and residuals >= 6.8 pt
+MIN_SCALE = 0.85        # smallest scale of the default view: names 8.5 pt, path labels 7.6 pt, residuals 6.8 pt
 INK, LATENT_FILL, OBS_FILL, PENDING = QColor("#12263f"), QColor("#e3eefb"), QColor("#ffffff"), QColor("#8a97a8")
 
 

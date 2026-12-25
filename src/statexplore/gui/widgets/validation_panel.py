@@ -433,7 +433,7 @@ class ValidationPanel(QWidget):
         token = threading.Event()       # v1.7.1: set by any Stop; a cancelled validation keeps its completed parts
         self.state.run_r(lambda _s: runner.execute(should_stop=lambda: self._stop or token.is_set()),
                          bound(self.state, ctx, lambda v: self._done(run, v), self._stale),
-                         bound(self.state, ctx, self._error, self._stale), cancel=token, partial=True)
+                         bound(self.state, ctx, self._error, self._stale), cancel=token, keep_on_cancel=True)
 
     def _stale(self) -> None:
         from ..isolation import STALE_NOTE
