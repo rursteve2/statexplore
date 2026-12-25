@@ -25,6 +25,7 @@ ACC_162_1_DIGEST = "441eed6be9c7bfb5efc09210d3ce66d73b3ea3a112fa1c55c831f3413c20
 OLD = V170_FIX / "contract_SX-ACC-1.6.3-1.py"   # = git show 45b4b87:src/statexplore/acceptance/contract.py
 OLD_SHA256 = "154f3747bdfc71da9939b2548b83fd0c8abbb6ddb1c57fb04696be0f0afdcdf3"
 V170 = ("S170",)
+V171 = ("X171",)   # v1.7.1 successor rule: SX-ACC-1.7.1-1 = SX-ACC-1.7.0-1 unchanged + X171 (tests/test_v171_kit.py); left out here
 ITEMS = ("a1", "a2", "a3", "b1", "b2", "b3")
 ROWS = ["A01", "A02", "A03", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "C05", "C06", "C07", "C08",
         "D01", "D02", "D03", "D04", "E01", "E02", "E03"]
@@ -146,13 +147,14 @@ def test_KIT170_contract_identity_inherited_509_unchanged():
 
     old = _old_contract()
     n = len(contract.INVENTORY["S170"])
-    assert contract.CONTRACT_VERSION == "SX-ACC-1.7.0-1"
-    assert _digest(contract, V170, contract.PINNED_FIXTURES, contract.CASE_FIXTURES) == ACC_163_1_DIGEST
-    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V170) == 509
-    assert n == 23 and sum(len(v) for v in contract.INVENTORY.values()) == 509 + 23 == 532
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.7.0-1", "SX-ACC-1.7.1-1")   # v1.7.0, or its successor (+ X171)
+    assert _digest(contract, V170 + V171, contract.PINNED_FIXTURES, contract.CASE_FIXTURES) == ACC_163_1_DIGEST
+    assert sum(len(v) for k, v in contract.INVENTORY.items() if k not in V170 + V171) == 509
+    assert n == 23 and sum(len(v) for k, v in contract.INVENTORY.items() if k not in V171) == 509 + 23 == 532
     assert sum(len(v) for v in contract.MEASUREMENTS.values()) == 12 and "S170" not in contract.MEASUREMENTS
     assert contract.MEASUREMENTS == old.MEASUREMENTS
-    assert contract.CASE_ORDER[-1] == "S170" and contract.CASE_ORDER[:-1] == old.CASE_ORDER
+    order = [c for c in contract.CASE_ORDER if c not in V171]
+    assert order[-1] == "S170" and order[:-1] == old.CASE_ORDER
     # S170 consumes exactly one fixture, the already pinned v1.6.0 persistence project (E02 older project)
     assert contract.CASE_FIXTURES["S170"] == ["StatExplore_Test52S_Persistence.sxp"]
     assert "StatExplore_Test52S_Persistence.sxp" in old.PINNED_FIXTURES
@@ -169,10 +171,10 @@ def test_KIT170_contract_identity_inherited_509_unchanged():
     assert contract.SIM_REPLAY_SHA256 == old.SIM_REPLAY_SHA256
     assert contract.PINNED_FIXTURES == old.PINNED_FIXTURES and contract.GENERATED_FIXTURES == old.GENERATED_FIXTURES
     assert contract.inherited_pins() == old.inherited_pins()
-    assert {c: v for c, v in contract.inherited_case_fixtures().items() if c not in V170} == old.inherited_case_fixtures()
-    inherited = {k for c, v in contract.INVENTORY.items() if c not in V170 for k in v}
+    assert {c: v for c, v in contract.inherited_case_fixtures().items() if c not in V170 + V171} == old.inherited_case_fixtures()
+    inherited = {k for c, v in contract.INVENTORY.items() if c not in V170 + V171 for k in v}
     assert not inherited & set(contract.INVENTORY["S170"]) and all(k.startswith("S170.") for k in contract.INVENTORY["S170"])
-    assert {c: v for c, v in contract.INVENTORY.items() if c not in V170} == old.INVENTORY
+    assert {c: v for c, v in contract.INVENTORY.items() if c not in V170 + V171} == old.INVENTORY
     assert contract.verify(["S170"], [], [], ["S170"], ["S170"])            # an empty run never satisfies the contract
     assert "(532 checks, 12 measurements)" in contract.__doc__ and "(509 checks, 12 measurements)" in contract.__doc__
     assert old.__doc__.split("(509 checks, 12 measurements).")[0] in contract.__doc__        # lineage text kept
@@ -251,9 +253,10 @@ def test_KIT170_kit_texts_name_the_v170_contract():
     readme = (kit / "README.md").read_text(encoding="utf-8")
     assert "SX-ACC-1.7.0-1" in readme and "532 mandatory checks" in readme and "| S170 |" in readme
     assert "SX-ACC-1.6.3-1" in readme and "509 mandatory checks" in readme and "| X163 |" in readme   # lineage kept
-    assert "StatExplore-1.7.0-portable.zip" in readme and "StatExplore_v1.7.0_Acceptance_Results" in readme
+    assert "StatExplore-1.7.0-portable.zip" in readme and any(f"StatExplore_v{v}_Acceptance_Results" in readme
+                                                              for v in ("1.7.0", "1.7.1"))   # v1.7.1 successor kit
     assert "StatExplore-1.6.3-portable.zip" in readme                                                  # v1.6.3 kits named
-    assert readme.splitlines()[0].startswith("# StatExplore 1.7.0 ")
+    assert readme.splitlines()[0].startswith(("# StatExplore 1.7.0 ", "# StatExplore 1.7.1 "))
     for f in ("Run_Acceptance.cmd", "Run_Acceptance.ps1"):
         t = (kit / f).read_text(encoding="utf-8")
         assert "SX-ACC-1.7.0-1 = SX-ACC-1.6.3-1 + " in t and "S170" in t and "SX-ACC-1.6.3-1 = SX-ACC-1.6.2-1 + " in t, f
@@ -263,10 +266,11 @@ def test_KIT170_kit_texts_name_the_v170_contract():
 def test_KIT170_version_metadata_1_7_0_without_candidate_label():
     import statexplore
 
-    assert statexplore.__version__ == "1.7.0" and statexplore.__candidate__ is None
-    assert 'version = "1.7.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    v = statexplore.__version__        # v1.7.1 successor rule: 1.7.1 (pinned exactly by tests/test_v171_kit.py)
+    assert v in ("1.7.0", "1.7.1") and statexplore.__candidate__ is None
+    assert f'version = "{v}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     iss = (ROOT / "packaging" / "statexplore.iss").read_text(encoding="utf-8")
-    assert "AppVersion=1.7.0\n" in iss and "OutputBaseFilename=StatExplore-1.7.0-Setup" in iss
+    assert f"AppVersion={v}\n" in iss and f"OutputBaseFilename=StatExplore-{v}-Setup" in iss
     mk = (ROOT / "docs/v1.4.0-beta.3/make_registers.py").read_text(encoding="utf-8")
     assert '"**Current version: 1.7.0**"' in mk
 

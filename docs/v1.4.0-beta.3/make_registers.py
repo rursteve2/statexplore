@@ -546,7 +546,8 @@ SUCCESSOR_READMES = (SUCCESSOR_README, "**Current version: 1.5.0**", "**Current 
                      "**Current version: 1.6.0**", "**Current version: 1.6.1**",
                      "**Current version: 1.6.2**",
                      "**Current version: 1.6.3**",
-                     "**Current version: 1.7.0**")   # v1.5.1: INT-151-12; v1.6.0 / v1.6.1 / v1.6.2 / v1.6.3 / v1.7.0 successors
+                     "**Current version: 1.7.0**",
+                     "**Current version: 1.7.1**")   # v1.5.1: INT-151-12; v1.6.0 / v1.6.1 / v1.6.2 / v1.6.3 / v1.7.0 / v1.7.1 successors
 SCAN_COMMIT = "c87f3f9"     # STALE_PLACEHOLDER_REVIEW.csv line numbers refer to this tree (beta.3 base)
 
 

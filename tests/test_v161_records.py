@@ -30,7 +30,7 @@ def test_REL161_version_and_stable_label():
     import statexplore
 
     v = statexplore.__version__        # v1.6.2 successor rule: 1.6.2 (pinned exactly by the v1.6.2 records tests)
-    assert v in ("1.6.1", "1.6.2", "1.6.3", "1.7.0") and statexplore.__candidate__ is None
+    assert v in ("1.6.1", "1.6.2", "1.6.3", "1.7.0", "1.7.1") and statexplore.__candidate__ is None
     assert f'version = "{v}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     iss = (ROOT / "packaging" / "statexplore.iss").read_text(encoding="utf-8")
     assert f"AppVersion={v}\n" in iss and f"OutputBaseFilename=StatExplore-{v}-Setup" in iss
@@ -38,11 +38,13 @@ def test_REL161_version_and_stable_label():
 
 def test_REL161_readme_private_candidate_section():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert any(f"**Current version: {v}**" in readme for v in ("1.6.1", "1.6.2", "1.6.3", "1.7.0")) and "**New in 1.6.1**" in readme   # v1.6.2 / v1.6.3 / v1.7.0 successors
+    assert any(f"**Current version: {v}**" in readme for v in ("1.6.1", "1.6.2", "1.6.3", "1.7.0", "1.7.1")) and "**New in 1.6.1**" in readme   # v1.6.2 / v1.6.3 / v1.7.0 successors
     assert readme.index("**New in 1.6.1**") < readme.index("**New in 1.6.0.**") < readme.index("**New in 1.5.1.**")
     assert "releases/tag/v1.6.0" in readme
     # private candidate (nothing published) until the owner authorizes; afterwards the README names the v1.6.1 release
-    if "**New in 1.7.0** (private candidate" in readme:   # v1.7.0 successor: the private candidate is 1.7.0, 1.6.1 published
+    if "**New in 1.7.1** (private candidate" in readme:   # v1.7.1 successor: the private candidate is 1.7.1, 1.6.1 published
+        assert "releases/tag/v1.6.1" in readme and "**Download (1.7.1):** not available yet" in readme
+    elif "**New in 1.7.0** (private candidate" in readme:   # v1.7.0 successor: the private candidate is 1.7.0, 1.6.1 published
         assert "releases/tag/v1.6.1" in readme and "**Download (1.7.0):** not available yet" in readme
     elif "**New in 1.6.2** (private candidate" in readme:   # v1.6.2 successor: the private candidate is 1.6.2, 1.6.1 published
         assert "releases/tag/v1.6.1" in readme and "**Download (1.6.2):** not available yet" in readme

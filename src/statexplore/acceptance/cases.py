@@ -1426,3 +1426,7 @@ CASES.extend(_V163)
 from .cases_v170 import CASES as _V170  # noqa: E402  (v1.7.0: S170 CFA / SEM tracker rows A01-E03, SX-ACC-1.7.0-1)
 
 CASES.extend(_V170)
+
+from .cases_v171 import CASES as _V171  # noqa: E402  (v1.7.1: X171 AUD170-001 / AUD170-002, SX-ACC-1.7.1-1)
+
+CASES.extend(_V171)
