@@ -90,6 +90,12 @@ FOLDER = re.compile(rb"(?i)(?:Users|" + _SEP_BEFORE + rb"home)(?:\\+|/|%5C|%2F)(
 SID = re.compile(rb"S-1-5-21(?:-[0-9]{1,10}){3,4}(?![0-9])")
 ONEDRIVE_ORG = re.compile(rb"(?i)(?<=OneDrive - )([^\\/%\"'<>\r\n]{1,80}?)(?=[\\/%\"'<>\r\n]|$)")
 EMAIL = re.compile(rb"(?i)[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}")
+# v1.7.0 freeze (reviewed exception, integrator decision 2026-12-25): R S4 slot chains that StatExplore itself emits into
+# its executed R scripts (src/statexplore/analysis/sem/fit_blocks.py: `sx_fit@Model@ceq.JAC`) are shaped like an address
+# (`Model@ceq.JAC`). Exempt ONLY an exact token of this list, and only when it is directly preceded by `<identifier>@`
+# (a slot chain); identity values are checked before and independently of this rule.
+R_SLOT_TOKENS = (b"Model@ceq.JAC",)
+_R_SLOT_PREFIX = re.compile(rb"[A-Za-z_.][A-Za-z0-9_.]*@\Z")
 ALLOWED_EMAIL_DOMAINS = (b"example.com", b"example.org", b"example.net", b"noreply.github.com", b"users.noreply.github.com")
 sha256 = lambda b: hashlib.sha256(b).hexdigest()
 
@@ -597,6 +603,8 @@ class Scanner:
             dom = m.group(0).lower().rsplit(b"@", 1)[1]
             if py and data[m.end():m.end() + 1] == b"(":
                 continue        # Python source: `a@np.linalg.inv(b)` is the matrix-multiplication operator, not an address
+            if m.group(0) in R_SLOT_TOKENS and _R_SLOT_PREFIX.search(data[max(0, m.start() - 64):m.start()]):
+                continue        # an R S4 slot chain emitted by the application (`sx_fit@Model@ceq.JAC`), not an address
             if not any(dom == d or dom.endswith(b"." + d) for d in ALLOWED_EMAIL_DOMAINS):
                 out.append(f"{where}: e-mail address")
                 break
