@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import tempfile
+import threading
 import traceback
 from pathlib import Path
 from dataclasses import dataclass
@@ -91,6 +92,9 @@ class AppState(QObject):
         self._revision = 0              # beta.2 AUD-04: bumped on EVERY change of the open project's state (see revision)
         self._worker: RWorker | None = None
         self._session: RSession | None = None
+        # v1.7.0 (kit S170.E03): the R thread and the GUI thread (e.g. the validation panel) can both ask for the
+        # session; without a lock both started a worker and the one not kept was never stopped (an orphan Rscript)
+        self._r_lock = threading.RLock()
         self._workdir = Path(tempfile.mkdtemp(prefix="statexplore_"))
         # R is single-threaded per worker: serialise all R work on one thread.
         self._r_pool = QThreadPool()
@@ -202,16 +206,17 @@ class AppState(QObject):
         """Create the worker lazily (called on the R thread)."""
         if self._closed:
             raise RuntimeError("the session was closed: R is not started again")
-        if self._session is None:
-            worker = RWorker(find_rscript(self.rscript_setting() or None))
-            worker.start()
-            if self._closed:            # closed while R was starting: never leave an unowned R process behind
-                worker.stop()
-                raise RuntimeError("the session was closed: R is not started again")
-            self._worker = worker
-            self._session = RSession(worker, self._workdir)
-            self.r_status_changed.emit("R ready: " + worker.ready_info.get("r_version", ""))
-        return self._session
+        with self._r_lock:                  # exactly one worker per session, whichever thread asks first
+            if self._session is None:
+                worker = RWorker(find_rscript(self.rscript_setting() or None))
+                worker.start()
+                if self._closed:            # closed while R was starting: never leave an unowned R process behind
+                    worker.stop()
+                    raise RuntimeError("the session was closed: R is not started again")
+                self._worker = worker
+                self._session = RSession(worker, self._workdir)
+                self.r_status_changed.emit("R ready: " + worker.ready_info.get("r_version", ""))
+            return self._session
 
     def cleanup(self) -> None:
         """Close the session: stop R and delete this session's temporary work folder (exported data, plot files).
@@ -231,9 +236,10 @@ class AppState(QObject):
             self.r_status_changed.emit("R stopped by the user (restarts automatically when needed)")
 
     def shutdown_r(self) -> None:
-        if self._worker:
-            self._worker.stop()
-        self._worker = self._session = None
+        with self._r_lock:
+            worker, self._worker, self._session = self._worker, None, None
+        if worker:
+            worker.stop()
         self.r_status_changed.emit("R stopped (restarts automatically when needed)")
 
     # ---- background work --------------------------------------------

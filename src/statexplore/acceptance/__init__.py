@@ -256,6 +256,23 @@ def runtime_problems(env: dict[str, Any], expect_build: str | None, expect_sha: 
 
 # ---- driver -----------------------------------------------------------------------------------------------------------
 
+def r_processes() -> set:
+    from .cases_v170 import _r_descendants
+
+    return set(_r_descendants())
+
+
+def kit_end_orphans(before: set, wait_s: float = 20.0) -> list:
+    """(pid, image) of every R process descending from this process, started during the run (not in `before`), that is
+    still alive after the cases (waits up to `wait_s` for workers that are shutting down). The run keeps no shared R
+    worker: every case and the environment probe stop their own, so the expected answer is []."""
+    left, t0 = sorted(r_processes() - before), time.time()
+    while left and time.time() - t0 < wait_s:
+        time.sleep(0.5)
+        left = sorted(r_processes() - before)
+    return left
+
+
 def run(fixtures: Path, out: Path, only: set[str] | None = None, quick: bool = False, *,
         expect_build: str | None = None, expect_sha: str | None = None,
         pins: dict[str, str] | None = None, cases_list: list | None = None) -> tuple[Path, dict[str, Any]]:
@@ -277,6 +294,7 @@ def run(fixtures: Path, out: Path, only: set[str] | None = None, quick: bool = F
     ctx = Ctx(Path(fixtures), work, quick, pins=pins)
     out.mkdir(parents=True, exist_ok=True)
     ctx.live = out / f"acceptance_live_{stamp}.log"
+    r_before = r_processes()                  # R processes that are not this run's (e.g. a test session's workers)
     ctx.case = "env"
     errors: list[str] = []
     if unknown:
@@ -328,9 +346,14 @@ def run(fixtures: Path, out: Path, only: set[str] | None = None, quick: bool = F
             ctx.log("NOT RUN: " + e)
     (work / "dialog_routes.json").write_text(json.dumps(ND.ROUTES, indent=1, default=str), encoding="utf-8")
     ctx.case = "env"
+    orphans = kit_end_orphans(r_before) if attempted else []      # v1.7.0: no case may leave an R process behind
+    ctx.log("R processes left at the end of the run: " + (", ".join(f"{p} {n}" for p, n in orphans) or "none"))
     ctx.log(ND.routes_summary())
     coverage = contract.verify(requested, ctx.rows, ctx.measures, attempted, completed) if not errors else \
         ["no case was run: " + "; ".join(errors)]
+    if orphans:
+        coverage.append(f"{len(orphans)} R process(es) started by the run are still alive after every case finished "
+                        f"(a case did not stop its R worker): {orphans}")
     # SX-ACC-1.5.0-1 (F140-QUAL-04): a full release acceptance runs on the real display - no file dialog of any case may
     # have been answered in-process as a Qt widget dialog (that is an offscreen run, never a native-dialog test)
     widget = sum(r.get("route") == ND.ROUTE_WIDGET for r in ND.ROUTES)

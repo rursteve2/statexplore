@@ -1111,6 +1111,9 @@ def _e03(S, check) -> None:
         and cb["convergence"]["converged"] and cb["convergence"]["post_check"]
     big.unlink()
     # repeated fits: identical estimates, one worker
+    before = set(_r_descendants()) - {(S.worker._proc.pid, "Rscript.exe")} if S.worker._proc is not None else \
+        set(_r_descendants())     # kit run: R processes of earlier cases are not this case's (judged at the kit end)
+    num["r_before"] = sorted(before)
     ds = S.ds("continuous.csv")
     pid = S.worker._proc.pid
     first, same = None, True
@@ -1144,10 +1147,11 @@ def _e03(S, check) -> None:
     cancel_ok &= again.status.value == "ok" and again.values["sem"]["blocks"]["bootstrap"]["retained"] == 20
     # no orphan R process once the case's worker is stopped
     S.stop()
-    left, t2 = _r_descendants(), time.time()
+    new = lambda: [x for x in _r_descendants() if x not in before]  # noqa: E731 - baseline-relative (as V16)
+    left, t2 = new(), time.time()
     while left and time.time() - t2 < 20:
         time.sleep(0.5)
-        left = _r_descendants()
+        left = new()
     num["r_left"] = left
     conds = {"large_200k_fit": large_ok, "five_repeated_fits_identical": same, "cancel_kills_r_records_nothing": cancel_ok,
              "no_orphan_r_processes": left == [] and os.name == "nt"}
