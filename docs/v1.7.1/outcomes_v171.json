@@ -7,7 +7,7 @@
   "AUD170-002": {"status": "OPEN", "fix_commit": "-", "tests": ["-"], "evidence": "-", "reviewer": "-"},
   "R170E-P3-5": {"status": "OPEN", "fix_commit": "-", "tests": ["-"], "evidence": "-", "reviewer": "-"},
   "R170G-7-LABELS": {"status": "OPEN", "fix_commit": "-", "tests": ["-"], "evidence": "-", "reviewer": "-"},
-  "R164-05": {"status": "CORRECTED", "fix_commit": "tools/fq171/r164_05_matrix.py (workstream rec commit on v171/rec)",
+  "R164-05": {"status": "CORRECTED", "fix_commit": "8cf09e3c (tools/fq171/r164_05_matrix.py), cf1c09c3 (record)",
    "tests": ["tests/test_v171_rec_runner_history.py::test_R164_05_*"],
    "evidence": "docs/v1.7.1/R164_05.md; private logs ev/rec/r164_05_old.log, r164_05_new.log", "reviewer": "PENDING (review of group rec)"},
   "V171-06": {"status": "OPEN", "fix_commit": "-", "tests": ["-"], "evidence": "-", "reviewer": "-"},

@@ -5,6 +5,7 @@ docs/v1.7.1/WS_REC_NOTES.md.)"""
 from __future__ import annotations
 
 import os
+import re
 
 import pytest
 from tests.v170_rlib import need_sem_r
@@ -53,21 +54,22 @@ def _drop_issues(monkeypatch, gone) -> None:
 
 
 def _absent_item(i, p) -> bool:
-    """the issue concerns an item without any value in a group: what v1.7.0 did not report"""
-    return "a1" in f"{i.detail} {i.facts}" and i.rid != "sem.data.zero_variance"
+    """the problem names a1 AND group B and is neither of the two that v1.7.0 already reported"""
+    text = f"{i.detail} {i.facts}"
+    return bool(re.search(r"\ba1\b", text) and re.search(r"\bB\b", text)) and \
+        i.rid not in ("sem.data.zero_variance", "sem.data.not_positive_definite")
 
 
 def test_KIT171_red_absent_item_not_reported(tmp_path, monkeypatch):
     """AUD170-001 put back: the problem of the absent item is dropped from the preflight."""
     _drop_issues(monkeypatch, _absent_item)
-    failed = _failed(tmp_path)
-    assert "X171.coverage.item_absent_in_group" in failed and failed <= ABSENT | {"X171.magnitude.large_small"}, failed
+    assert _failed(tmp_path) == ABSENT
 
 
 def test_KIT171_red_genuine_singularity_silenced(tmp_path, monkeypatch):
     """An over-correction of AUD170-002: every singularity problem dropped."""
     _drop_issues(monkeypatch, lambda i, p: i.rid == "sem.data.not_positive_definite")
-    assert "X171.magnitude.genuine_singularity" in _failed(tmp_path)
+    assert _failed(tmp_path) == {"X171.magnitude.genuine_singularity"}
 
 
 def test_KIT171_red_units_called_singular(tmp_path, monkeypatch):
