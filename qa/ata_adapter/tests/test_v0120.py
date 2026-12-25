@@ -49,9 +49,11 @@ def _lf(p):
 
 class Pure0120(unittest.TestCase):
     def test_versions(self):
-        self.assertEqual((A.ADAPTER_VERSION, x21.VERSION, review.CONTRACT_VERSION), ('0.12.0', 'ATA-CONTRACT-1.11.0', 'ATA-CONTRACT-1.11.0'))
-        self.assertEqual((x20.VERSION, A.CANDIDATE_APP_VERSION), ('ATA-CONTRACT-1.10.0', '1.7.0'))
-        self.assertEqual(A.CANDIDATE_RULE, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
+        # adapter 0.12.1 (v1.7.1, test_v0121) moved 0.12.0 to --legacy: its candidate rule (1.7.0), contract (1.11.0, still
+        # current), plan (57) and run-manifest fields are kept; the current versions are pinned in test_v0121
+        self.assertEqual((x21.VERSION, review.CONTRACT_VERSION, review.LEGACY['0.12.0']['contract']), ('ATA-CONTRACT-1.11.0',) * 3)
+        self.assertEqual(x20.VERSION, 'ATA-CONTRACT-1.10.0')
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION}, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                                             '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0',
                                             '0.10.0': '1.5.0', '0.10.1': '1.5.1', '0.11.0': '1.6.0', '0.11.1': '1.6.1', '0.11.2': '1.6.2',
                                             '0.11.3': '1.6.3', '0.12.0': '1.7.0'})
@@ -84,9 +86,9 @@ class Pure0120(unittest.TestCase):
             self.assertIn(name[:-4], review.LEGACY_ARCHIVES[h])
         self.assertNotIn(A.controller_digest(), (DIGEST_0113, DIGEST_0112))
         self.assertNotIn(A.ADAPTER_VERSION, review.LEGACY)
-        # a 0.11.x archive is checked against the 51 cases it planned, a current one against the 57
+        # a 0.11.x archive is checked against the 51 cases it planned, a current or 0.12.0 one against the 57
         src = (ROOT / 'controller/review.py').read_text(encoding='utf-8')
-        self.assertIn("ids=PLANNED if run.get('adapter')==ADAPTER_VERSION else IDS_110 if run.get('adapter') in ('0.11.0','0.11.1','0.11.2','0.11.3')", src)
+        self.assertIn("ids=PLANNED if run.get('adapter') in (ADAPTER_VERSION,'0.12.0') else IDS_110 if run.get('adapter') in ('0.11.0','0.11.1','0.11.2','0.11.3')", src)
 
     def test_expected_version_table(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -130,20 +132,19 @@ class Pure0120(unittest.TestCase):
 
     def test_kit_texts(self):
         bk = (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8')
-        self.assertIn("KIT = 'StatExplore-1.7.0-ATA-Pilot-Kit'", bk); self.assertIn('if not runtime.INVENTORY_BOUND_170:', bk)
+        self.assertIn('if not runtime.INVENTORY_BOUND_170:', bk)            # adapter 0.12.1: kit name of v1.7.1 (test_v0121)
         ps1 = (ROOT / 'launcher/Run_ATA_Pilot.ps1').read_text(encoding='utf-8')
-        self.assertIn("'--candidate-runtime'", ps1); self.assertIn("$qaZip = 'StatExplore-1.7.0-portable'", ps1)
+        self.assertIn("'--candidate-runtime'", ps1)                       # adapter 0.12.1: v1.7.1 portable name (test_v0121)
         spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')
         for n in ('ATA_Contract_v1_11_0.csv', 'X21_Case_Map.csv', 'X21_Checks.csv', 'X21_References.csv',
                   'Candidate_Runtime_Inventory_1.7.0.json', 'Approved_R_Package_Additions_1.7.0.csv', '"controller.x21"',
                   'ATA_Contract_v1_10_0.csv', 'Candidate_Runtime_Inventory_1.6.0.json'):
             self.assertIn(n, spec, n)
         kit = (ROOT / 'launcher/README_KIT.txt').read_text(encoding='utf-8')
-        self.assertIn('Application Testing Adapter v0.12.0, ATA-CONTRACT-1.11.0', kit); self.assertIn('57 cases', kit)
-        self.assertIn('StatExplore-1.7.0-portable.zip', kit); self.assertIn('StatExplore-1.7.0-ATA-Pilot-Kit.zip', kit)
+        self.assertIn('ATA-CONTRACT-1.11.0', kit); self.assertIn('57 cases', kit)       # adapter 0.12.1: v0.12.1 / v1.7.1 texts (test_v0121)
         self.assertIn('163 R packages', kit); self.assertIn('--ata-pilot-x21', kit)
         readme = (ROOT / 'README.md').read_text(encoding='utf-8')
-        self.assertIn('v0.12.0', readme.splitlines()[0])
+        self.assertIn('# StatExplore Application Testing Adapter v0.12.0', readme)          # its section is kept (0.12.1 on top)
         self.assertIn('# StatExplore Application Testing Adapter v0.11.3', readme)          # the 0.11.3 section is kept
 
 

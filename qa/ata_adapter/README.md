@@ -1,3 +1,25 @@
+# StatExplore Application Testing Adapter v0.12.1 (ATA-CONTRACT-1.11.0)
+
+**v0.12.1 (2026-12-25, v1.7.1 corrective private candidate).** Candidate: v1.7.1, which reports `1.7.1`
+(`adapter.CANDIDATE_APP_VERSION`; `__version__ = "1.7.1"`). The contract is unchanged: ATA-CONTRACT-1.11.0 byte-identical
+(every 1.3 ... 1.11.0 contract file, row, tolerance, reference, case map, check table and fixture; the 57 planned cases,
+2 refusal cases, 32 A3 routes and 55 anchors keep their expectations and scorers; `controller/x14.py ... x21.py`,
+`contract.py`, `display.py` unchanged; the x19 / x20 / x21 workers stay the application's seam modules byte for byte). The
+runtime rule is unchanged: `CANDIDATE_INVENTORY_1.7.0` stays `runtime.RULE_CURRENT` with its inventory and pins (v1.7.1
+changes no R package; `worker.R` and every `r/packages*.lock.json` are byte-identical to v1.7.0 3d2316f9). Run-manifest
+fields unchanged (`review._M0121 = _M0120`). The only reason for the new adapter version is the expected application
+version (a v1.7.1 build reports 1.7.1, which adapter 0.12.0 refuses as `application version mismatch`).
+
+Adapter **0.12.0** archives keep `1.7.0` (`adapter.CANDIDATE_RULE['0.12.0']`) and replay with `--legacy` (controller digest
+`2d9f1d7c…`, the v1.7.0 kit = its source tree 3d2316f9): the v1.7.0 release candidate-source pilot `4e4c955a` (SHA-256
+`d4126754…`), frozen pilot `51e10563` (`7cd47618…`) and frozen killed-worker pilot `7ff55936` (`ce55d44e…`; frozen archives
+need `--worker-sha` / `--worker-tree-sha`). A4-L01: a tree that still reports 1.7.0 is refused as the 1.7.1 candidate, case
+by case (`application version mismatch`). Tests: `tests/test_v0121.py` (pure: versions, contract files and scorers
+unchanged, legacy declaration, version table; evidence: `ATA_LEGACY120_ZIPS`); inherited tests got the successor edits
+(0.12.0 -> 0.12.1, CANDIDATE_RULE filters; `test_v0120.py` keeps 0.12.0 as history like `test_v0113.py` keeps 0.11.3, and its
+scorer, runtime and live-source parts stay the tests of the unchanged contract).
+Kit build: `StatExplore-1.7.1-ATA-Pilot-Kit`; the QA program is `StatExplore-1.7.1-portable.zip`.
+
 # StatExplore Application Testing Adapter v0.12.0 (ATA-CONTRACT-1.11.0)
 
 **v0.12.0 (2026-12-24, v1.7.0 CFA / SEM private candidate).** Candidate: v1.7.0, which reports `1.7.0`
