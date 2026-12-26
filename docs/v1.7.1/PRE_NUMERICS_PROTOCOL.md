@@ -133,3 +133,10 @@ tests compare the baseline chi-square of a path model with that calculation.
 
 Correction of the grid's reference: shifting a predictor changes the intercept of its outcome (and that intercept's SE) by
 definition, so `mean_all` in path models compares every parameter except intercepts.
+
+## Extension 5 (additional cells; no change of method or limits)
+
+The grid's means of 1e6 SD are not accepted in path models: there an observed predictor that far from 0 is numerically
+collinear with the intercept (SE up to 6e-3 off, or no convergence). Added cells: means of 1e3, 1e4, 1e5 and 1e6 SD for a2, a3 and
+all variables in the path, latent path, configural and strict models. The qualified mean is stated separately for observed
+predictors of a regression and for all other variables.
