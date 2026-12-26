@@ -282,3 +282,17 @@ Every non-convergence of the grid within the limits: simulated data, FIML, confi
   Tested on the worker (what the Stop button calls), not by clicking. **Certification adapter:** the session's data binding and
   script read through the counting wrapper equal the session's, before and after a fit, a refusal and a repeated fit.
 - OWN-171-19 is not needed for second-order models (see the grid below).
+
+Final results of protocol extension 6 (three full runs were stopped or repeated because the grid found faults in the new code; the
+reasons are in the protocol). Every cell is verified and inside the limits:
+
+| Grid | Cells | Accepted and right | Worst estimate / SE / chi-square, CFI, TLI, RMSEA | v1.7.0 on the same cells |
+|---|---|---|---|---|
+| A: predictor means 0 to 1,900 SD and a year | 1,792 | 1,792 | 2.1e-6 SE / 2.6e-7 / 2.9e-8 | 1,493 inside the limits; 114 converged with an estimate more than 0.01 SE off |
+| B: second-order models, SD 1e-4 to 1e6 | 1,536 | 1,536 | 3.3e-6 SE / 3.1e-6 / 6.4e-8 | 358 inside the limits; 340 without a solution (some stopped after 4 s); 161 converged with more than 0.01 SE |
+| earlier grid, SD 1e-4 to 1e7 | 6,552 | 6,552 | 6.8e-6 SE / 7.5e-7 / 8.5e-8 | - |
+
+No cell is worse than v1.7.0. The four non-convergences reported above for an SD of 1e7 are gone. Cells of models without equality
+constraints partly come from the run before the last change, which only models with such constraints execute. Not covered:
+equality constraints on intercepts together with different slopes and fixed factor means, where the centred start is skipped; the
+solution check then decides. Not measured: means between 1,900 and 2,000 SD.
