@@ -168,12 +168,15 @@ sx_num_centre <- function(p, ss) {
 # Affine coordinates for lavaan's optimizer at x0: x = x0 + K z, K = T D Z. T: derivative of the map above (exact, since each
 # parameter enters it linearly). D: the parameters' units. Z: orthonormal basis of the linear equality constraints.
 sx_num_coordinates <- function(m, f, m0, unit) {
+  K <- sx_num_tangent(f, m0, unit)
+  if (nrow(m@ceq.JAC)) K <- K %*% sx_num_null(m@ceq.JAC %*% K)
+  K
+}
+sx_num_tangent <- function(f, m0, unit) {
   n <- length(unit)
   K <- vapply(seq_len(n), function(j) { d <- replace(numeric(n), j, 2^round(log2(unit[j])))
     (f(m0 + d) - f(m0 - d)) / (2 * d[j]) * unit[j] }, numeric(n))
-  K <- matrix(K, n)
-  if (nrow(m@ceq.JAC)) K <- K %*% sx_num_null(m@ceq.JAC %*% K)
-  K
+  matrix(K, n)
 }
 sx_num_null <- function(J) {
   r <- sqrt(rowSums(J^2)); r[r == 0] <- 1
@@ -232,11 +235,16 @@ sx_num_est <- function(lavmodel = NULL, lavpartable = NULL, lavh1 = NULL, lavsam
     if (!identical(start, "model"))                          # lavaan's second attempt: its simple start, in units
       x0 <- ifelse(lavpartable$op[fr] == "=~", 0.7, ifelse(var, 1, 0)) * unit
     x0 <- ifelse(var & abs(x0 / unit) < 0.01, 0.05 * unit, x0)                             # as lavaan does
-    if (lavmodel@eq.constraints) {                           # nearest start that satisfies the constraints
+    f <- sx_num_centre(lavpartable, lavsamplestats)
+    if (lavmodel@eq.constraints) {                           # nearest start that satisfies the constraints: first in the
+      m0 <- x0 + (x0 - f(x0))                                # centred coordinates (a slope takes its intercept along), then
+      A <- lavmodel@ceq.JAC %*% sx_num_tangent(f, m0, unit)  # exactly
+      w <- sqrt(rowSums(A^2)); w[w == 0] <- 1; q <- svd(A / w); ok <- q$d > 1e-8 * max(q$d)
+      gap <- (lavmodel@ceq.JAC %*% (x0 - lavmodel@eq.constraints.k0)) / w
+      x0 <- f(m0 - unit * as.numeric(q$v[, ok, drop = FALSE] %*% (crossprod(q$u[, ok, drop = FALSE], gap) / q$d[ok])))
       Z <- sx_num_null(sweep(lavmodel@ceq.JAC, 2, unit, "*")); k0 <- lavmodel@eq.constraints.k0
       x0 <- unit * as.numeric(Z %*% crossprod(Z, (x0 - k0) / unit)) + k0
     }
-    f <- sx_num_centre(lavpartable, lavsamplestats)
     m0 <- x0 + (x0 - f(x0))                                  # f shifts intercepts by an amount that does not depend on them
     if (curved <- sx_num_curved(lavpartable, lavsamplestats)) {
       args <- list(...); state <- function(x) lavaan:::lav_model_set_parameters(lavmodel, x = x)

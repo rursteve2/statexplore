@@ -183,3 +183,8 @@ times larger, and the solution check did not look at equalities. Changes: the st
 the check counts a linear equality that does not hold, in standard errors; its curvature test uses the centred coordinates. All cells
 are run again on the changed text. Because v1.7.0's call needs up to minutes for second-order models it never solves, the comparison
 call is stopped after 4 seconds in grid B and counted as "no solution"; our own fits have no time limit.
+
+Second full run: grid A's path model with equal slopes across groups did not converge for all variables at 1,900 SD in one data set
+(v1.7.0 did; other cells needed up to 6,600 iterations). The start averaged the groups' slopes without their intercepts. It now
+satisfies the constraints in the centred coordinates first. This code runs only for models with equality constraints; those cells
+(`path_equal`, `groups_equal`, `loadings`, `scalar`, `strict`) count only as run on the final text.

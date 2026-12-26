@@ -742,3 +742,19 @@ out <- list(before = one, after = sx_solution(f)$distance)
 """
     o = _rscript(tmp_path, body)
     assert o["before"][0] <= 1e-3 < 0.05 < o["after"][0]
+
+
+def test_PRE_equal_slopes_with_every_variable_far_from_zero(sess, tmp_path):
+    """Found by the round-2 grid: the start averaged the groups' slopes but not their intercepts (10,000 iterations)."""
+    opt, text = {"group_equal": ("regressions",)}, "b1 ~ a1 + a2\nb2 ~ b1 + a1\nb3 ~ b2\n"
+    df = frame("missing.csv").dropna(subset=["a1", "a2"]).reset_index(drop=True)
+    d, ref, shift = df.copy(), df.copy(), {}
+    for v in ("a1", "a2", "b1", "b2", "b3"):
+        shift[v] = 1700 * df[v].std()
+        d[v] = df[v] + shift[v]
+        ref[v] = d[v] - shift[v]
+    base, c = fit(sess, tmp_path, ref, text, **opt)[1], fit(sess, tmp_path, d, text, **opt)[1]
+    for x in (c, base):                                          # intercepts move by definition
+        x["parameters"] = [p for p in x["parameters"] if p["op"] != "~1"]
+    assert len({round(p["est"], 9) for p in base["parameters"] if p["op"] == "~"}) == 5              # equal in both groups
+    _same_solution(c, base, {}, {})
