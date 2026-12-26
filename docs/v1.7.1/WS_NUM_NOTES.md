@@ -203,3 +203,41 @@ completed step was lost.
 - "Valid" means a usable solution, not that invariance holds: the application still never declares invariance.
 **Tests** `tests/test_v171_num_stop.py` (12): ML, MLR-FIML and WLSMV theta, failing at the first, a middle and the last step (a real
 optimizer limit on that step only), an R error in a step, GUI, inadmissible step. Red: 12 failed; green: 12 passed.
+
+# Round 2 of the independent review (HOLD on ae8f29b1): corrections
+| Finding | Cause | Change |
+|---|---|---|
+| R2-1, R2-2 (P2) | Gauss-Newton refuses nonlinear equalities and inequalities, and gives an SE for a parameter on an active bound | models with constraint lines keep nlminb, as with `iter_max` (`estimators.optimizer_note`, `_wlsmv_args`) |
+| R2-3 (P3) | `summary(fit, fit.measures = TRUE)` in the educational script prints lavaan's robust CFI / TLI | multigroup WLSMV: `summary()` without fit measures, the reason as a comment, and an explicit call for the scaled indices and robust RMSEA |
+| R2-4 (P4) | the other optimizer was not stated | `optimizer_note` in the result, messages and narrative (single fits and invariance): "Optimizer: lavaan's nlminb instead of the default Gauss-Newton for WLSMV, because the model has explicit constraints. Estimates can differ from a fit with the default optimizer in the third or fourth decimal." |
+| R2-5 (P4) | a runaway theta solution was reported as "not identified" | "No finite solution was found: the loadings of a1 grow without limit ..." when a standardized loading exceeds 0.99995 under theta; still NOT INTERPRETABLE |
+
+**Ways a restriction can enter a WLSMV model** (all checked): constraint lines `==`, `<`, `>` (also on defined parameters) -> nlminb.
+Labels / equal labels, fixed values, `:=`, group equality and partial releases, and every invariance step -> Gauss-Newton (linear
+equalities, handled exactly). Bounds have no other input: `lower()` / `upper()` are refused by the syntax parser. The invariance
+sequence refuses a base model with constraints; nested tests refit both models from the same arguments (tested with a constrained
+model); applying a modification index creates a new model with the same constraints; bootstrap refuses WLSMV.
+**nlminb settings with constraints:** `rel.tol = 1e-10, control.outer = list(tol = 1e-8)`. For linear equalities and bounds this is
+lavaan's own setting (v1.7.0 unchanged). For general constraints lavaan uses 1e-9, which left loadings 1.3e-5 from the reference
+(tolerance 1e-5); now 2.1e-6. Tighter values (1e-11, 1e-12) make lavaan report non-convergence for the linear and bound models.
+This choice was made with the reference visible.
+**Reference:** `NUMERICAL_PROTOCOL_CONSTRAINTS.md`, `case_constraints.py`, `wls_constraints.json`: the five models of the reviewer's probe,
+committed with the tests before the comparison. Estimates and chi-square within tolerance; with an active inequality there is no SE
+and the result is not interpretable.
+**Scripts searched** for `fit.measures = TRUE`, `fitMeasures(` and `summary(`: the engine's basic block (selected names, no robust
+index), the full block (drops the four), path summary (df, npar), admissibility (df), the invariance step (selected names) and
+the educational script (corrected). The portable copies of a stored v1.7.0 script now start with the notice.
+**NUM-5 and Gauss-Newton:** a step reported as converged at estimates above 1000 is not interpretable in its record and stops the
+sequence (tested with a two-group file whose second group has no finite solution).
+
+Tests: `tests/test_v171_num_constraints.py` (11; red 10 failed, 1 passed) and `tests/test_v171_num_stop.py` (12; red 12 failed).
+**Runs on the final application code** (no failure; no inherited test, fixture or tolerance changed):
+- v1.7.1 (100 passed, the 2 strict expected failures of OWN-171-11): test_v171_num_ml, _ordinal, _withhold, _oracle, _stop, _constraints.
+- Estimation, constraints, invariance (282 passed, 5 history expected failures of DEV-170-03): test_v170_cfa_oracle, _cfa_routes,
+  _meas_invariance, _meas_quality, _sem_infra, _oracle, _path_models, _path_bootstrap.
+- GUI, results, projects, R views (97 passed): test_v170_gui_model, _gui_review1, _gui_fit, _res_results, _res_review1, _res_project,
+  _res_rviews, _res_teach.
+- Notices, exports, reports (180 passed): test_v160_infra_x01, test_v151_fix2, test_v160_infra2_x01_export, test_w1_08_reporting,
+  test_v170_integ_gui, _integ_fx2_stats, _integ_admissibility, test_teaching.
+- Kit and integration (73 passed): test_v170_integ_fx2_gui, _integ_fx2_spec, _integ_routes, _integ_engine, _kit_cases, _integ_teach,
+  test_v160_ifix_report, test_v170_integ_paths.
