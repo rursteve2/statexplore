@@ -45,6 +45,7 @@ from . import fit_blocks as FB
 from . import numerics as N
 from . import preflight as PF
 from .binding import data_identity
+from .estimators import optimizer_note
 from .model import SemModel
 from .refusals import SemRefused, declare
 from .syntax import emit
@@ -381,6 +382,9 @@ def build_body(ctx: E.Ctx, pl: Plan) -> str:
          f"# Invariance specification (SHA-256): {pl.spec.spec_hash()}",
          "sx_model <- " + r_str(emit(b.model, name=t.r, label=t.r)),
          f"sx_conf <- {r_num(b.model.options.conf)}",
+         # v1.7.1 NUM-5: the sequence stops at the first step that failed or did not converge; later steps are not run
+         "sx_ok <- function(f) inherits(f, \"lavaan\") && isTRUE(lavaan::lavInspect(f, \"converged\"))",
+         "sx_stop <- NULL",
          "sx_inv_extract <- function(fit, txt) {",
          "  if (inherits(fit, \"error\")) return(list(error = conditionMessage(fit), syntax = txt))",
          "  pe <- lavaan::parameterEstimates(fit, ci = TRUE, level = sx_conf, standardized = TRUE,",
@@ -393,12 +397,17 @@ def build_body(ctx: E.Ctx, pl: Plan) -> str:
          "  for (cc in setdiff(c(\"se\", \"z\", \"pvalue\", \"ci.lower\", \"ci.upper\", \"std.all\"), names(pe)))",
          "    pe[[cc]] <- NA_real_",
          "  eq <- pt[pt$op == \"==\", , drop = FALSE]",
-         "  fm <- lavaan::fitMeasures(fit)",
+         # v1.7.1 NUM-5: a step that did not converge has no fit measures (fitMeasures stops); it is recorded as such
+         "  cv <- isTRUE(lavaan::lavInspect(fit, \"converged\"))",
+         "  fm <- if (cv) lavaan::fitMeasures(fit) else stats::setNames(numeric(0), character(0))",
          f"  fm <- fm[intersect({r_vec(list(FIT_KEYS))}, names(fm))]",
+         # v1.7.1 NUM-4: fitMeasures has no shift; it is taken from the scaled-shifted test itself
+         "  if (cv) for (t in lavaan::lavInspect(fit, \"test\")) if (identical(t$test, \"scaled.shifted\"))",
+         "    fm[\"chisq.shift.parameters\"] <- as.numeric(t$shift.parameter)[1]",
          "  idx <- lavaan::lavInspect(fit, \"case.idx\")",
          "  if (!is.list(idx)) idx <- list(idx)",
          "  rows <- sort(unlist(lapply(idx, function(i) as.integer(rownames(sx_d))[i])))",
-         "  list(syntax = txt, converged = isTRUE(lavaan::lavInspect(fit, \"converged\")),",
+         "  list(syntax = txt, converged = cv,",
          "    iterations = tryCatch(as.integer(lavaan::lavInspect(fit, \"iterations\")), error = function(e) NA_integer_),",
          "    post_check = isTRUE(suppressWarnings(lavaan::lavInspect(fit, \"post.check\"))),",
          "    nobs = I(as.integer(lavaan::lavInspect(fit, \"nobs\"))), rows = I(rows),",
@@ -432,22 +441,25 @@ def build_body(ctx: E.Ctx, pl: Plan) -> str:
                   f"group.partial = {r_vec(rel) if rel else r_str('')})), error = function(e) e)"]
         else:
             L.append("sx_txt <- sx_model")
-        L += ["if (inherits(sx_txt, \"error\")) {",
+        L += ["if (!is.null(sx_stop)) {",
+              f"  sx_steps[[{nm}]] <- list(not_run = TRUE, stopped_by = sx_stop)",
+              "} else if (inherits(sx_txt, \"error\")) {",
               f"  sx_fits[[{nm}]] <- sx_txt; sx_steps[[{nm}]] <- list(error = conditionMessage(sx_txt))",
               "} else {",
               f"  sx_fits[[{nm}]] <- tryCatch(lavaan::sem(\n    {_args_text(_step_args(b, s, pl))}),"
               " error = function(e) e)",
-              f"  sx_steps[[{nm}]] <- sx_inv_extract(sx_fits[[{nm}]], sx_txt)",
+              f"  sx_steps[[{nm}]] <- tryCatch(sx_inv_extract(sx_fits[[{nm}]], sx_txt),",
+              "    error = function(e) list(error = conditionMessage(e), syntax = sx_txt))",
               # v170/fix2 (review F-2): the same admissibility block as an ordinary fit, per step
               f"  if (!inherits(sx_fits[[{nm}]], \"error\")) sx_steps[[{nm}]]$admissibility <- tryCatch(local({{",
               f"    sx_fit <- sx_fits[[{nm}]]; sx_blocks <- list()",
               *("    " + x for x in FB.admissibility_r(ctx)),
               "    sx_blocks[[\"admissibility\"]]",
               "  }), error = function(e) list(error = conditionMessage(e)))",
-              "}"]
+              "}",
+              f"if (is.null(sx_stop) && (!sx_ok(sx_fits[[{nm}]]) || !is.null(sx_steps[[{nm}]]$error))) sx_stop <- {nm}"]
     method = LRT_METHOD[b.model.options.estimator]
-    L += ["sx_ok <- function(f) !inherits(f, \"error\") && isTRUE(lavaan::lavInspect(f, \"converged\"))",
-          "sx_cmp <- list()"]
+    L += ["sx_cmp <- list()"]
     for u, r in zip(pl.steps[:-1], pl.steps[1:]):
         key = r_str(f"{r['name']}|{u['name']}")
         L += [f"sx_cmp[[{key}]] <- if (sx_ok(sx_fits[[{r_str(r['name'])}]]) && "
@@ -548,9 +560,11 @@ def run(session: Any, ds: Any, base: SemModel, spec: InvarianceSpec, *, title: s
         "identification": pl.notes, "categories": pl.categories,
         "releases": [asdict(r) for r in pl.releases], "lrt_method": LRT_METHOD[b.model.options.estimator],
         "engine": {"R": result.engine.version, "packages": dict(result.engine.packages)},
+        **({"optimizer_note": optimizer_note(b.model)} if optimizer_note(b.model) else {}),
         "warnings": [E._rename_msg(x[len("R warning: "):] if x.startswith("R warning: ") else x, b)
                      for x in result.messages]}
     result.values[KIND] = c
+    result.messages += [c["optimizer_note"]] if "optimizer_note" in c else []          # v1.7.1 R2-4
     if raw is None:
         c["state"] = "failed"
         result.status = Status.FAILED
@@ -579,12 +593,18 @@ def run(session: Any, ds: Any, base: SemModel, spec: InvarianceSpec, *, title: s
                 w.update(stat=None, df=None, pvalue=None, withheld=True,
                          error=f"withheld: the {s0['name']} step {why0}")
     c["latent_means"] = latent_means(c, pl)
-    bad = [s for s in c["steps"] if s.get("error") or not s.get("converged")]
-    if any(s.get("error") for s in c["steps"]):
-        result.status = Status.FAILED if all(s.get("error") for s in c["steps"]) else Status.WARNING
+    # v1.7.1 R3-3: only steps up to the stop are reported; what happened behind it stays in the step records and warnings
+    done = [s for i, s in enumerate(c["steps"]) if not s.get("not_run") and (stop is None or i <= stop)]
+    if stop is not None and c["steps"][stop].get("converged") and any(
+            not s.get("converged") and not s.get("not_run") for s in c["steps"][stop + 1:]):
+        result.messages = [x for x in result.messages if "solution has NOT been found" not in x]
+    bad = [s for s in done if s.get("error") or not s.get("converged")]
+    if any(s.get("error") for s in done):
+        result.status = Status.FAILED if all(s.get("error") for s in done) else Status.WARNING
     if bad:
         result.status = Status.WARNING if result.status is not Status.FAILED else result.status
-        result.messages.insert(0, "Step(s) without a usable fit: " + ", ".join(s["name"] for s in bad))
+        result.messages.insert(0, "Step(s) without a usable fit: " + "; ".join(
+            f"the {s['name']} step {_step_unusable(s)}" for s in bad) + ". " + _stop_text(c["sequence"]))
     ni = [s for s in c["steps"] if not s.get("error") and s.get("converged") and not s.get("sample_mismatch")
           and s.get("interpretable") is False]
     if ni:                                    # v170/fix2 (review F-2): group B's verdict per step
@@ -593,7 +613,8 @@ def run(session: Any, ds: Any, base: SemModel, spec: InvarianceSpec, *, title: s
         result.messages.insert(0, "NOT INTERPRETABLE: " + "; ".join(
             f"the {s['name']} step: " + " ".join(s["admissibility"].get("reasons") or ["admissibility failed"])
             for s in ni) + f". Its statistics are shown for diagnosis only, no difference test uses it, and the "
-                           f"sequence stops at the {c['sequence']['step']} step.")
+                           f"sequence stops at the {c['sequence']['step']} step. "
+            + _stop_text(c["sequence"]))
     if any(s.get("sample_mismatch") for s in c["steps"]):
         result.status = Status.FAILED
         result.messages.insert(0, "A step analysed other rows than the preflight sample; its results are withheld.")
@@ -612,6 +633,9 @@ def _parse_step(s: dict[str, Any], raw: Any, b: Any, pre: Any, pl: Plan) -> dict
         rec["model_hash"] = s["model"].model_hash()
     if s.get("inseparable"):
         rec["inseparable"] = s["inseparable"]
+    if isinstance(raw, dict) and raw.get("not_run"):         # v1.7.1 NUM-5
+        rec.update(not_run=True, stopped_by=str(raw.get("stopped_by") or ""), converged=False)
+        return rec
     if not isinstance(raw, dict) or raw.get("error"):
         rec["error"] = E._rename_msg(str((raw or {}).get("error", "no result")), b)
         rec["converged"] = False
@@ -621,6 +645,7 @@ def _parse_step(s: dict[str, Any], raw: Any, b: Any, pre: Any, pl: Plan) -> dict
     rec["lavaan_syntax_r"] = raw.get("syntax")
     rec["syntax"] = E._rename_msg(str(raw.get("syntax") or ""), b)
     rec["converged"] = bool(raw.get("converged"))
+    rec["iterations"] = raw.get("iterations") if isinstance(raw.get("iterations"), int) else None
     rec["post_check"] = bool(raw.get("post_check"))
     rec["nobs"] = E._l(raw.get("nobs"))
     rows = [int(x) for x in E._l(raw.get("rows"))]
@@ -671,10 +696,13 @@ def _step_admissibility(rec: dict[str, Any], raw: dict[str, Any], b: Any) -> Non
 def _step_unusable(s: dict[str, Any]) -> str:
     """Why a step's statistics cannot be used ('' when they can): failed, not converged, other rows than the preflight
     sample (withheld), or NOT INTERPRETABLE by group B's admissibility verdict."""
+    if s.get("not_run"):
+        return f"was not run: the sequence stopped at the {s.get('stopped_by')} step"
     if s.get("error"):
         return "failed (" + str(s["error"])[:200] + ")"
     if not s.get("converged"):
-        return "did not converge"
+        n = s.get("iterations")
+        return "did not converge" + (f" (the optimizer stopped after {n} iterations without a solution)" if n else "")
     if s.get("sample_mismatch"):
         return "analysed other rows than the preflight sample (its results are withheld)"
     if s.get("interpretable") is False:
@@ -688,8 +716,21 @@ def _sequence_stop(steps: list[dict[str, Any]]) -> dict[str, Any]:
     for i, s in enumerate(steps):
         why = _step_unusable(s)
         if why:
-            return {"index": i, "step": s["name"], "reason": f"the {s['name']} step {why}"}
-    return {"index": None, "step": None, "reason": ""}
+            return {"index": i, "step": s["name"], "reason": f"the {s['name']} step {why}",
+                    "last_valid": steps[i - 1]["name"] if i else None, "not_evaluated": [x["name"] for x in steps[i + 1:]]}
+    return {"index": None, "step": None, "reason": "", "last_valid": steps[-1]["name"] if steps else None,
+            "not_evaluated": []}
+
+
+def _stop_text(seq: dict[str, Any]) -> str:
+    """v1.7.1 NUM-5: where the sequence stopped, what is still valid and what was not evaluated ('' = it did not stop)."""
+    if not seq.get("step") or "last_valid" not in seq:                  # (a stored v1.7.0 sequence has no such field)
+        return ""
+    last, rest = seq.get("last_valid"), seq.get("not_evaluated") or []
+    return (f"The sequence stops at the {seq['step']} step. " + (
+        f"The last valid step is {last}; nothing is concluded beyond it." if last else
+        "It is the first step: there is no valid step and no comparison, and nothing is concluded about invariance.") +
+        (f" Not evaluated: {', '.join(rest)}." if rest else ""))
 
 
 def _equal_params(params: list[dict[str, Any]], labels: list[str]) -> list[str]:
@@ -719,7 +760,8 @@ def _compare(u: dict[str, Any], r: dict[str, Any], raw: Any, b: Any, pl: Plan) -
                                                                                 set(u["group_equal"]))}
     checks = []
     if r.get("error") or u.get("error") or not (r.get("converged") and u.get("converged")):
-        rec.update(available=False, reason="a step did not converge or failed; no test")
+        rec.update(available=False, reason="no test: " + "; ".join(f"the {x['name']} step {_step_unusable(x)}"
+                                                                   for x in (u, r) if _step_unusable(x)))
         return rec
     bad = [(x["name"], _step_unusable(x)) for x in (u, r) if _step_unusable(x)]
     if bad:                                   # review F-2 / F-3: no difference test from an unusable step
@@ -903,19 +945,27 @@ def stale_reasons(result: AnalysisResult, store: Any, ds: Any) -> list[str]:
 def tables(c: dict[str, Any]) -> list[Table]:
     out = []
     rows = []
-    for s in c.get("steps", []):
-        f = {} if s.get("sample_mismatch") else (s.get("fit") or {})      # review F-3: withheld means not shown
+    seq = c.get("sequence") or {}
+    stop = seq.get("index")
+    for i, s in enumerate(c.get("steps", [])):
+        after = stop is not None and i > stop                             # v1.7.1 NUM-5: beyond the last valid step
+        f = {} if s.get("sample_mismatch") or after else (s.get("fit") or {})   # review F-3: withheld means not shown
         why = _step_unusable(s)
         mark = ("withheld: the step " + why if s.get("sample_mismatch") else
                 "NOT INTERPRETABLE (statistics for diagnosis only): " + why[len("is NOT INTERPRETABLE: "):]
-                if s.get("interpretable") is False and not s.get("error") and s.get("converged") else "")
+                if s.get("interpretable") is False and not s.get("error") and s.get("converged") else
+                "" if not why or s.get("error") else "NOT CONVERGED: no statistic of this step is available"
+                if not s.get("not_run") else "")
+        if after and not s.get("sample_mismatch"):
+            mark = f"not run: the sequence stopped at the {seq['step']} step" if s.get("not_run") else \
+                f"not evaluated: the sequence stops at the {seq['step']} step" + (
+                    f"; {mark}" if mark and s.get("converged") else "")
         rows.append([s["name"], ", ".join(s["group_equal"]) or "none", ", ".join(s["releases"]) or "none",
                      f.get("npar"), f.get("chisq"), f.get("df"), f.get("chisq.scaled"), f.get("cfi"),
-                     f.get("rmsea"), f.get("srmr"), "yes" if s.get("converged") else "no",
+                     f.get("rmsea"), f.get("srmr"), "not run" if s.get("not_run") else "yes" if s.get("converged") else "no",
                      "; ".join(x for x in [mark, *s.get("inseparable", [])] if x) or s.get("error", "")])
-    seq = c.get("sequence") or {}
     stop_note = (f" The sequence stops at the {seq['step']} step ({seq['reason']}): no comparison from that step on "
-                 f"is evaluated." if seq.get("step") else "")
+                 f"is evaluated. {_stop_text(seq)}" if seq.get("step") else "")
     out.append(Table("Invariance sequence" if c.get("family") == "measurement" else "Structural equality: models",
                      ["step", "equal across groups", "released", "npar", "chisq", "df", "chisq (scaled)", "CFI",
                       "RMSEA", "SRMR", "converged", "note"], rows,

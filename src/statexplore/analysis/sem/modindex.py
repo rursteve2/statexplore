@@ -87,6 +87,10 @@ def not_usable(result: Any) -> str:
     c = (getattr(result, "values", None) or {}).get("sem") or {}
     if not (c.get("convergence") or {}).get("converged"):
         return "the estimation did not converge"
+    from .stored_notices import reasons
+
+    if reasons(c):                                           # v1.7.1: a stored result an earlier version computed wrongly
+        return " ".join(reasons(c))
     ad = c.get("admissibility")
     if not isinstance(ad, dict) or ad.get("interpretable") is not True:
         why = (ad or {}).get("reasons") if isinstance(ad, dict) else None

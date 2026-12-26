@@ -119,11 +119,18 @@ def build(rv: RecordView):
                                                                      or [])))
             if k not in ("model", "data")]
     s.add("Fit", "fit <- lavaan::sem(model, data = your_data" + "".join(f",\n  {k} = {v}" for k, v in args) + ")")
+    from ..analysis.sem import robust_wls as RW
+
+    held = RW.applies(o.to_dict())                       # v1.7.1 R2-3: lavaan would print the withheld indices
     s.add("Results",
-          "summary(fit, fit.measures = TRUE, standardized = TRUE, ci = TRUE)",
+          *([f"# Fit measures are listed below, not in summary(): the robust CFI, TLI, NNFI and RNI are {RW.REASON}.",
+             "summary(fit, standardized = TRUE, ci = TRUE)"] if held else
+            ["summary(fit, fit.measures = TRUE, standardized = TRUE, ci = TRUE)"]),
           f"pe <- lavaan::parameterEstimates(fit, ci = TRUE, level = {num(o.conf)}, standardized = TRUE)",
           "pe[, c(\"lhs\", \"op\", \"rhs\", \"est\", \"se\", \"ci.lower\", \"ci.upper\", \"std.all\")]",
-          "lavaan::fitMeasures(fit, c(\"chisq\", \"df\", \"pvalue\", \"cfi\", \"tli\", \"rmsea\", \"srmr\"))")
+          "lavaan::fitMeasures(fit, c(\"chisq\", \"df\", \"pvalue\", \"cfi\", \"tli\", \"rmsea\", \"srmr\"))",
+          *(["lavaan::fitMeasures(fit, c(\"chisq.scaled\", \"pvalue.scaled\", \"cfi.scaled\", \"tli.scaled\", "
+             "\"rmsea.scaled\", \"rmsea.robust\"))"] if held else []))
     s.add("Checks", "lavaan::lavInspect(fit, \"converged\")   # TRUE: the estimation converged",
           "lavaan::lavInspect(fit, \"post.check\")  # TRUE: no negative variances / non-PD latent covariance matrix")
     s.explain("lavaan::sem(...)", "Fits the model with the same estimator, missing-data rule and scaling as the "

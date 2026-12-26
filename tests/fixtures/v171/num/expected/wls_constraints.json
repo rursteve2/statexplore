@@ -1,0 +1,112 @@
+{
+ "case": "constraints",
+ "provenance": {
+  "generator": "tools/oracle171/case_constraints.py",
+  "script_sha256_lf": {
+   "oracle171/base.py": "e8f025b2e1b2a50c1f92c8a29282ce887898f56a49714e4243f28fdb299ca4b0",
+   "oracle171/case_constraints.py": "640c9900fb65a70a548a02815c8eca370f7f1f1e6f1b4c8d79ed0d0f8148b6eb",
+   "oracle171/contcore.py": "a464523459cadbe85374f9fbc38758330c3c39ebf8bfa28bfe5baf3bf107561f",
+   "oracle171/ordinal.py": "d3408b536f4f21bd86fd60e9fa55e745c303b0c554d5dc7269cbbdd6922bce34",
+   "oracle170/common.py": "01b8cd43cea6a357171251bcf2ee28100be0da90caf672c3a63f3df2df8c6e0a",
+   "oracle170/semcore.py": "8b240320e798ffbb4a92475edc22498fc3abe9dec272868648ea833a8f2f0110",
+   "oracle170/ordcore.py": "5d03984616403cfd36da40b1d4bba73ba90f044842aaee465c6e6bb5539f34da",
+   "oracle170/case_b03.py": "81bb5181c774e66469fec292af1862b8207ab515f8c2bbc4400eeb3ed29b7b46"
+  },
+  "inputs": {
+   "num_ordinal": "a6659a996857aece799565aa6a4e50d534bb4e239e5160329d79127bba5207b7"
+  },
+  "python": "3.11.1",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "platform": "Windows",
+  "independence": "NumPy / SciPy only; lavaan, semTools and statexplore are not imported"
+ },
+ "N": 1050,
+ "models": {
+  "nonlinear_equality": {
+   "constraint": "l2 == l3*m2",
+   "holds_at_the_unconstrained_solution": null,
+   "loadings": {
+    "a2": 0.8484207468316498,
+    "a3": 0.8964400716851145,
+    "b2": 0.9464333128669731,
+    "b3": 0.6132171260705401
+   },
+   "psi": {
+    "A~~A": 0.6213540674379481,
+    "B~~B": 0.6027403263720026,
+    "A~~B": 0.2985930097029657
+   },
+   "chisq": 44.77733675378699,
+   "grad_max_abs_per_N": 5.982766927373074e-13
+  },
+  "linear_equality": {
+   "constraint": "l2 == l3 + m2 - 1",
+   "holds_at_the_unconstrained_solution": null,
+   "loadings": {
+    "a2": 0.8555625974336549,
+    "a3": 0.8994936756157349,
+    "b2": 0.9560689218179199,
+    "b3": 0.6164464180204229
+   },
+   "psi": {
+    "A~~A": 0.6169032483737711,
+    "B~~B": 0.5966449576229091,
+    "A~~B": 0.296018698558372
+   },
+   "chisq": 45.18157068343868,
+   "grad_max_abs_per_N": 1.340958323217546e-12
+  },
+  "active_bound": {
+   "constraint": "l2 > 1.2",
+   "holds_at_the_unconstrained_solution": false,
+   "loadings": {
+    "a2": 1.2,
+    "a3": 0.9673107835491017,
+    "b2": 0.7634268408128385,
+    "b3": 0.5472355301806942
+   },
+   "psi": {
+    "A~~A": 0.46654172007383243,
+    "B~~B": 0.7433583873471437,
+    "A~~B": 0.2803947715134037
+   },
+   "chisq": 52.663249234877526,
+   "grad_max_abs_per_N": 1.0049752134974743e-12
+  },
+  "active_inequality": {
+   "constraint": "l2 > l3 + 0.3",
+   "holds_at_the_unconstrained_solution": false,
+   "loadings": {
+    "a2": 1.0955137582714063,
+    "a3": 0.7955137582714064,
+    "b2": 0.7514263299568699,
+    "b3": 0.540592364272949
+   },
+   "psi": {
+    "A~~A": 0.5517286928031505,
+    "B~~B": 0.7556750956009725,
+    "A~~B": 0.3068088423581226
+   },
+   "chisq": 50.25120220506705,
+   "grad_max_abs_per_N": 8.989554074679247e-13
+  },
+  "inactive_inequality": {
+   "constraint": "l3 > l2 - 5",
+   "holds_at_the_unconstrained_solution": true,
+   "loadings": {
+    "a2": 0.8958251405511628,
+    "a3": 0.8329565382396225,
+    "b2": 0.7527856705767082,
+    "b3": 0.5404430783584419
+   },
+   "psi": {
+    "A~~A": 0.6264654918257941,
+    "B~~B": 0.7547485069404688,
+    "A~~B": 0.33101592730244067
+   },
+   "chisq": 32.050400578058586,
+   "grad_max_abs_per_N": 3.4540697022155174e-13
+  }
+ }
+}

@@ -93,6 +93,10 @@ def not_interpretable(c: dict[str, Any]) -> tuple[str, ...]:
     results) falls back to convergence, lavaan's post-check and a negative df (fail closed on what is known)."""
     if c.get("state") != "fitted":
         return ()
+    from .stored_notices import reasons
+
+    if reasons(c):                           # v1.7.1: whatever verdict the earlier version stored
+        return reasons(c)
     ad = c.get("admissibility")
     if isinstance(ad, dict) and ad.get("interpretable") is not None:
         if ad.get("interpretable") is True:
@@ -121,6 +125,13 @@ def interpretability_banner(c: dict[str, Any], prefix: str = "") -> list[str]:
         return []
     return [f"{prefix}**{NOT_INTERPRETABLE}:** " + " ".join(why) + " The estimates, fit statistics and diagrams are "
             "shown for diagnosis only: do not interpret or report them.", ""]
+
+
+def read_time_banner(c: dict[str, Any]) -> list[str]:
+    """v1.7.1: notice (Markdown) for a stored result an earlier version computed wrongly (stored_notices)."""
+    from .stored_notices import text
+
+    return [f"> **{text(c)}**", ""] if text(c) else []
 
 
 def kinds(c: dict[str, Any]) -> dict[str, str]:
@@ -264,6 +275,14 @@ def fit_sentence(c: dict[str, Any]) -> str:
             (c.get("blocks") or {}).get("fit_basic"), dict) else None
         return "Fit measures are not available" + (f" (the fit block failed: {err})" if err else "") + "."
     m = _measures(c)
+    from . import robust_wls as RW            # v1.7.1 NUM-1: withheld (new) or never quoted (stored v1.7.0 value)
+
+    from .stored_notices import text as stored_text
+
+    held = stored_text(c) or ("Robust CFI, TLI, NNFI and RNI are " + RW.REASON + "." if RW.applies(
+        c.get("options") or {}) and ((c.get("blocks") or {}).get("fit_full") or {}).get("withheld") else "")
+    if RW.applies(c.get("options") or {}):
+        m = {k: v for k, v in m.items() if k not in RW.KEYS}
     df = m.get("df")
     scaled = _ok(m.get("chisq.scaled"))
     if _ok(df) and float(df) < 0:            # v170/integ (review B P1-1): no index of an unidentified model
@@ -307,7 +326,7 @@ def fit_sentence(c: dict[str, Any]) -> str:
                 "versions (this result holds no robust version of them)")
     else:
         note = "robust estimator: scaled test; each index names its lavaan variant"
-    return "; ".join(parts) + f" ({note}; all values computed by lavaan from the same fit)."
+    return "; ".join(parts) + f" ({note}; all values computed by lavaan from the same fit)." + (" " + held if held else "")
 
 
 # ---- generic blocks ---------------------------------------------------------------------------------------------------
@@ -492,6 +511,7 @@ def reproducibility(c: dict[str, Any], result: Any = None) -> list[str]:
            "lavaan options: " + ", ".join(f"{k} = {v}" for k, v in (c.get("lavaan_options") or {}).items()) + "."]
     if c.get("numerical_method"):                     # v171/pre (OWN-171-14)
         out.append(f"Numerical method: {c['numerical_method']}.")
+    out += [c["optimizer_note"]] if c.get("optimizer_note") else []           # v1.7.1 R2-4
     w = c.get("warnings") or []
     out.append("Warnings: " + ("; ".join(w) if w else "none") + ".")
     if result is not None and getattr(result, "script", ""):
@@ -572,6 +592,7 @@ def narrative(result: Any, project: Any = None, *, title: str = "") -> str:
                               ""])
     L += stale_banner(result, project, "> ")
     L += interpretability_banner(c, "> ")
+    L += read_time_banner(c)
     ni = not_interpretable(c)
     o = c.get("options") or {}
     fam = {"cfa": "confirmatory factor analysis", "latent": "structural equation model with latent variables",
@@ -661,6 +682,7 @@ def explanation(result: Any, level: str = DEFAULT_LEVEL, project: Any = None) ->
     L = [f"# Explanation ({level.capitalize()}{' - default' if level == DEFAULT_LEVEL else ''})", ""]
     L += stale_banner(result, project, "> ")
     L += interpretability_banner(c, "> ")
+    L += read_time_banner(c)
     for lid in lids[:2]:
         rl = render_lesson(lid, level, lib)
         L += [f"## {rl.title}", ""] + [f"> {n}" for n in rl.notices] + ([""] if rl.notices else [])

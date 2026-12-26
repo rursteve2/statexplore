@@ -123,6 +123,10 @@ def portable_scripts(result: Any, project: Any, scratch: Path) -> tuple[dict[str
     if ni:                                    # v170/fix2 (review F-11): the verdict travels with the published code
         head = f"# {RP.NOT_INTERPRETABLE}: {' '.join(ni)}\n# Values for diagnosis only.\n#\n"
         complete, vis = head + complete, head + vis
+    from ..analysis.sem.stored_notices import result_text
+
+    if result_text(result):                   # v1.7.1 R2-3: the recorded v1.7.0 script repeats the wrong computation
+        complete, vis = f"# {result_text(result)}\n#\n" + complete, f"# {result_text(result)}\n#\n" + vis
     return {"complete": complete, "visualization": vis, "sha256": sha}, ""
 
 
@@ -144,6 +148,8 @@ def export_publication(project: Any, result_id: str, parent: str | Path, *, form
         RP.require_current(project, result)
     except SemRefused as e:
         raise ExportError("Not exported: " + e.text()) from None
+    from ..analysis.sem.stored_notices import notices as stored_notices
+
     c = RP.contract_of(result)
     fmts = [f for f in formats if f in D.FORMATS]
     title = title or result.title
@@ -163,13 +169,19 @@ def export_publication(project: Any, result_id: str, parent: str | Path, *, form
         rows = RP.compact_rows(c)
         notice = _synthetic(c)
         ni = RP.not_interpretable(c)
-        put("results_table.csv", (f"# {notice}\n" if notice else "")
+        from ..analysis.sem.stored_notices import text as stored_text
+
+        put("results_table.csv", (f"# {notice}\n" if notice else "") + (f"# {stored_text(c)}\n" if any(
+            n.concerns(RP.compact_table(c)) for n in stored_notices(c)) else "")
             + (f"# {RP.NOT_INTERPRETABLE}: {' '.join(ni)} Values for diagnosis only.\n" if ni else "")
             + _csv(RP.COMPACT_COLUMNS, ([r[k] for k in RP.COMPACT_COLUMNS] for r in rows)), "results")
         put("results_table.html", _html_table(c, title), "report")
+        from ..analysis.sem.stored_notices import table_text        # v1.7.1
+
         for i, t in enumerate(RP.block_tables(c)):
             put(f"block_{i:02d}.csv", f"# {t.name}\n" + (f"# {RP.NOT_INTERPRETABLE} solution: values for diagnosis "
-                                                         "only.\n" if ni else "") + _csv(list(t.columns), t.rows),
+                                                         "only.\n" if ni else "")
+                + (f"# {table_text(result, t)}\n" if table_text(result, t) else "") + _csv(list(t.columns), t.rows),
                 "results")
         put("narrative.md", RP.narrative(result, project, title=title), "report")
         for lv in RP.LEVELS:
