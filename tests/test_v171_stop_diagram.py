@@ -447,6 +447,44 @@ def test_TAB_opens_whole_when_legible_at_any_width(page, qtbot, model):
         t.close()
 
 
+@SEGOE
+@pytest.mark.parametrize("size", [(1366, 768), (1536, 864)], ids=lambda s: f"{s[0]}x{s[1]}")
+def test_TAB_view_buttons_are_visible_without_scrolling_in_the_main_window(page, qtbot, size):
+    """Review R3-1: the results panel can be wider than its pane; the zoom / fit / reset buttons stay inside it."""
+    from statexplore.gui.main_window import SECTIONS, MainWindow
+    from statexplore.gui.sem.report_panel import ReportTabs
+
+    w = MainWindow()
+    try:
+        w.state.set_project(page.ctl.project)
+        w.sidebar.setCurrentRow(SECTIONS.index("CFA / SEM"))
+        w.resize(*size)
+        w.show()
+        qtbot.waitExposed(w)
+        p = w.pages["CFA / SEM"]
+        c = contract(2, 3)
+        c["data_identity"] = data_identity(p.ctl.dataset)
+        r = AnalysisResult(kind="sem", title="stand-in", engine=EngineInfo("R", "stand-in"), script="",
+                           inputs={"analysis": "sem"}, status=Status.OK)
+        r.values["sem"] = c
+        p.ctl.project.results.append(r)
+        p._show(r)
+        p.right.setCurrentWidget(p.results)
+        qtbot.wait(50)
+        t = p.results.findChild(ReportTabs)
+        assert t is not None and t.isVisible() and list(t.view_buttons) == ["zin", "zout", "fit", "reset"]
+        pane = p.right.mapToGlobal(QPoint(0, 0)).x()
+        for key, b in t.view_buttons.items():
+            left = b.mapToGlobal(QPoint(0, 0)).x() - pane
+            assert b.isVisible() and 0 <= left and left + b.width() <= p.right.width(), (key, left, b.width(),
+                                                                                         p.right.width())
+            assert b.visibleRegion().boundingRect().width() == b.width(), f"{key} is cut off"
+    finally:
+        qtbot.waitUntil(lambda: w.state._busy == 0, timeout=60000)
+        w.state.dirty = False
+        w.close()
+
+
 def test_TAB_smallest_scale_keeps_names_and_numbers_legible(page):
     """Ink of a name and of a residual value of the 2 x 3 drawing at the smallest scale of the tab."""
     from statexplore.gui.sem.report_panel import MIN_PNG_SCALE as S
@@ -580,9 +618,8 @@ STRUCTURES = {                    # (factors, items per factor, structural part)
 
 
 # numbers another path still runs through in the most crowded models (owner decision OWN-171-17, WS_STOP_NOTES.md)
-CROSSED_NUMBERS = {("mediation, 3 items", False): 1, ("mediation, 3 items", True): 1, ("all earlier factors", True): 1,
-                   ("two exogenous", True): 1, ("two outcomes", True): 1, ("residual covariances", False): 1,
-                   ("residual covariances across factors", False): 2, ("residual covariances across factors", True): 2}
+CROSSED_NUMBERS = {("mediation, 3 items", True): 1, ("all earlier factors", True): 1, ("residual covariances", False): 1,
+                   ("residual covariances across factors", False): 2, ("residual covariances across factors", True): 1}
 
 
 @pytest.mark.parametrize("long", [False, True])
@@ -652,4 +689,5 @@ def test_EXPORT_small_control_cfa_is_drawn_exactly_as_before():
 
     lay = D.layout(contract(nf=2, ni=3))
     assert (round(lay.width, 2), round(lay.height, 2)) == (7.28, 3.2)
-    assert D.layout(contract(nf=2, ni=3), wrap=True).to_dict() == lay.to_dict()
+    wrapped = D.layout(contract(nf=2, ni=3), wrap=True)
+    assert wrapped.to_dict() == lay.to_dict() and all(e.at == 0.5 for e in wrapped.edges)

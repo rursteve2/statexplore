@@ -377,12 +377,13 @@ def _arc_curvature(lay: Layout, wrap: bool) -> None:
                 e.rad = min(tries, key=cost)
                 if cost(e.rad) >= before:
                     e.on_boxes, e.rad = False, circles
-    for e in lay.edges:                          # a number among those of other paths moves along its own path
-        if e.kind != "loading" and _crowded(lay, e):
+    lines = _lines(lay)
+    for e in lay.edges:                          # a number among or on other paths moves along its own path
+        if e.kind != "loading" and _crowded(lay, e, lines):
             def spot(at: float) -> tuple[int, float, float]:
                 e.at = at
                 over, numbers = collisions(lay, e)
-                return len(over), numbers + _crowded(lay, e), abs(at - 0.5)
+                return len(over), numbers + _crowded(lay, e, lines), abs(at - 0.5)
             e.at = min((0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8), key=spot)
 
 
@@ -416,11 +417,20 @@ def track(lay: Layout, e: Edge, rad: float | None = None) -> list[tuple[float, f
     return [_along(a, b, r, i / 80) for i in range(81)]
 
 
-def _crowded(lay: Layout, e: Edge) -> int:
-    """How many numbers of other paths stand within a line's height of this path's number."""
+def _lines(lay: Layout) -> list[tuple[Edge | None, list[tuple[float, float]]]]:
+    """Every drawn line: the paths (with their edge) and the arrows from the residual circles."""
+    return [(k, track(lay, k)) for k in lay.edges] + [
+        (None, [_along(n.residual, (n.x, n.y), 0.0, i / 80) for i in range(81)]) for n in lay.nodes.values() if n.residual]
+
+
+def _crowded(lay: Layout, e: Edge, lines: list[tuple[Edge | None, list[tuple[float, float]]]]) -> int:
+    """How many numbers of other paths stand within a line's height of this path's number, plus how many other lines
+    run under it."""
     lx, ly = label_at(lay, e)
-    return sum(1 for k in lay.edges if k is not e and abs(lx - label_at(lay, k)[0]) < 2 * LABEL_HALF[0]
-               and abs(ly - label_at(lay, k)[1]) < 4 * LABEL_HALF[1])
+    hw, hh = LABEL_HALF
+    return sum(1 for k in lay.edges if k is not e and abs(lx - label_at(lay, k)[0]) < 2 * hw
+               and abs(ly - label_at(lay, k)[1]) < 4 * hh) + sum(
+        1 for k, pts in lines if k is not e and any(abs(x - lx) < hw and abs(y - ly) < hh for x, y in pts))
 
 
 def collisions(lay: Layout, e: Edge, rad: float | None = None) -> tuple[list[str], float]:
