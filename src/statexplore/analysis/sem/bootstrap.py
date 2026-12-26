@@ -30,6 +30,7 @@ from typing import Any
 
 from . import engine as E
 from . import model as M
+from . import numerics as N
 from .model import SemModel
 from .refusals import SemRefused, declare
 from ...core.schema import AnalysisResult, EngineInfo, Status, Table
@@ -107,6 +108,10 @@ def _boot_r(ctx: E.Ctx) -> list[str]:
         'sx_bs_msg <- rep("", sx_bs_B)',
         "sx_bs_adm <- rep(NA, sx_bs_B)",
         "sx_bs_warn <- rep(FALSE, sx_bs_B)",
+        "# v171/pre: a draw counts only at the maximum of its likelihood (distance in standard errors, with the Hessian",
+        "# of the full-sample fit)",
+        "sx_bs_H <- sx_num_hessian(sx_fit@Model, sx_fit@SampleStats, sx_fit@Data, sx_fit@Options, sx_fit@Cache,",
+        "  group_weight = sx_num_group_weight(sx_fit@SampleStats))",
         "for (sx_b in seq_len(sx_bs_B)) {",
         "  sx_bs_db <- sx_d[sx_bs_idx[, sx_b], , drop = FALSE]",
         "  sx_bs_fb <- tryCatch(withCallingHandlers({",
@@ -121,6 +126,9 @@ def _boot_r(ctx: E.Ctx) -> list[str]:
         "    sx_bs_msg[sx_b] <- substr(gsub(\"[\\r\\n]+\", \" \", conditionMessage(sx_bs_fb)), 1, 200)",
         '  } else if (!isTRUE(lavaan::lavInspect(sx_bs_fb, "converged"))) {',
         '    sx_bs_status[sx_b] <- "not_converged"',
+        f'  }} else if (!isTRUE(sx_solution(sx_bs_fb, sx_bs_H)$distance <= {N.MAX_DISTANCE:g})) {{',
+        '    sx_bs_status[sx_b] <- "not_converged"',
+        '    sx_bs_msg[sx_b] <- "the optimizer stopped away from the maximum of the likelihood"',
         "  } else {",
         "    sx_bs_ptb <- lavaan::parTable(sx_bs_fb)",
         "    if (!identical(sx_bs_ptb$lhs, sx_bs_pt$lhs) || !identical(sx_bs_ptb$op, sx_bs_pt$op) ||",

@@ -289,7 +289,7 @@ class Recorder:
         self.jobs: list = []
         st.run_r = self.run_r
 
-    def run_r(self, fn, done, err) -> None:
+    def run_r(self, fn, done, err, **_kw) -> None:      # v1.7.1 successor: run_r has keyword options
         self.jobs.append((fn, done, err))
 
 

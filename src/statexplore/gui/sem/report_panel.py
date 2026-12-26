@@ -14,14 +14,43 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
-    QComboBox, QFileDialog, QHBoxLayout, QLabel, QPushButton, QScrollArea, QTabWidget, QTextBrowser, QVBoxLayout,
-    QWidget,
+    QComboBox, QFileDialog, QGraphicsItem, QGraphicsScene, QGraphicsView, QHBoxLayout, QLabel, QPushButton, QTabWidget,
+    QTextBrowser, QVBoxLayout, QWidget,
 )
 
+from .diagram import ZoomView, tool_button
+
+MIN_PNG_SCALE = 0.38       # of the 200 dpi drawing: names and numbers are then still 7 px high (measured)
 LEVEL_TEXT = {"beginner": "Beginner", "intermediate": "Intermediate (default)", "advanced": "Advanced"}
+
+
+class PixmapItem(QGraphicsItem):
+    """The drawing with half-size copies: painted from the copy nearest above the view's scale, so thin lines and small
+    text stay smooth when the view is zoomed out."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.levels: list[QPixmap] = [QPixmap()]
+
+    def set_pixmap(self, pm: QPixmap) -> None:
+        self.prepareGeometryChange()
+        self.levels = [pm]
+        while self.levels[-1].width() > 600:
+            last = self.levels[-1]
+            self.levels.append(last.scaledToWidth(last.width() // 2, Qt.SmoothTransformation))
+        self.update()
+
+    def boundingRect(self) -> QRectF:  # noqa: N802
+        return QRectF(self.levels[0].rect())
+
+    def paint(self, p: Any, _opt: Any, _w: Any = None) -> None:
+        full, s = self.levels[0], p.worldTransform().m11() * p.device().devicePixelRatioF()
+        pm = next((x for x in reversed(self.levels) if x.width() >= s * full.width() * 0.999), full)
+        if not full.isNull():
+            p.drawPixmap(self.boundingRect(), pm, QRectF(pm.rect()))
 
 
 class ReportTabs(QTabWidget):
@@ -46,13 +75,23 @@ class ReportTabs(QTabWidget):
             row.addWidget(c)
         row.addStretch()
         dl.addLayout(row)
-        self.diagram = QLabel("")
-        self.diagram.setAlignment(Qt.AlignLeft | Qt.AlignTop)
-        self.diagram.setAccessibleName("Path diagram")
-        sc = QScrollArea()
-        sc.setWidgetResizable(True)
-        sc.setWidget(self.diagram)
-        dl.addWidget(sc, 1)
+        self.diagram = QLabel("")                    # why there is no diagram ("" when there is one)
+        self.diagram.setWordWrap(True)
+        dl.addWidget(self.diagram)
+        self.pixmap = PixmapItem()
+        scene = QGraphicsScene(self)
+        scene.addItem(self.pixmap)
+        self.diagram_view = ZoomView(scene, MIN_PNG_SCALE, page=True)      # as on the model diagram
+        self.diagram_view.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        self.diagram_view.setDragMode(QGraphicsView.ScrollHandDrag)
+        self.diagram_view.setAccessibleName("Path diagram")
+        self.view_buttons = {k: tool_button(text, fn, tip) for k, text, fn, tip in self.diagram_view.actions_spec()}
+        row = QHBoxLayout()                          # an own row at the left: the panel can be wider than its pane
+        for b in self.view_buttons.values():
+            row.addWidget(b)
+        row.addStretch()
+        dl.addLayout(row)
+        dl.addWidget(self.diagram_view, 1)
         self.addTab(dw, "Diagram")
         # explanation
         ew = QWidget()
@@ -117,7 +156,7 @@ class ReportTabs(QTabWidget):
         self.png = b""
         c = ((getattr(self.result, "values", None) or {}).get("sem") or {}) if self.result is not None else {}
         if c.get("state") != "fitted":
-            self.diagram.setPixmap(QPixmap())
+            self._show_pixmap(QPixmap())
             self.diagram.setText("No fitted result: there is no diagram to draw.")
             return
         from ...viz.sem_diagram import render_result
@@ -127,25 +166,21 @@ class ReportTabs(QTabWidget):
                                      standardized=bool(self.diagram_kind.currentData()),
                                      group=int(self.diagram_group.currentData() or 1))
         except Exception as e:  # noqa: BLE001 - shown
-            self.diagram.setPixmap(QPixmap())
+            self._show_pixmap(QPixmap())
             self.diagram.setText(f"The path diagram cannot be drawn for this result: {e}")
             return
-        self._pm = QPixmap()
-        self._pm.loadFromData(self.png, "PNG")
-        self.diagram.setText("")
-        self._fit_pixmap()
+        pm = QPixmap()
+        pm.loadFromData(self.png, "PNG")
+        self.diagram.setText("The diagram is too large to be shown here: use Export publication." if pm.isNull() else "")
+        self._show_pixmap(pm)
 
-    def _fit_pixmap(self) -> None:
-        """The diagram scaled to the tab width (the exported files keep the full resolution)."""
-        pm = getattr(self, "_pm", None)
-        if pm is None or pm.isNull():
-            return
-        w = max(320, self.width() - 40)
-        self.diagram.setPixmap(pm.scaledToWidth(w, Qt.SmoothTransformation) if pm.width() > w else pm)
-
-    def resizeEvent(self, ev) -> None:  # noqa: N802 - Qt override
-        super().resizeEvent(ev)
-        self._fit_pixmap()
+    def _show_pixmap(self, pm: QPixmap) -> None:
+        self.pixmap.set_pixmap(pm)
+        self.diagram.setVisible(pm.isNull())
+        self.diagram_view.setVisible(not pm.isNull())
+        self.diagram_view.setSceneRect(self.pixmap.boundingRect())
+        if not pm.isNull():
+            self.diagram_view.default_view()
 
     def explanation_text(self, level: str | None = None) -> str:
         from ...analysis.sem import report as RP

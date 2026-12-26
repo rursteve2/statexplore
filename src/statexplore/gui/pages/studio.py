@@ -1551,7 +1551,7 @@ class StudioPage(QWidget):
         snap_ok = lambda: not self._export_cancel and gen == self.generation  # noqa: E731
         self.state.run_r(lambda ses: X.export(ses.worker, p, s, c.engine, Path(parent), fmt, reason=c.reason,
                                               cancel=lambda: not snap_ok(), snapshot=snap, **args),
-                         self._exported, self._export_failed)
+                         self._exported, self._export_failed, keep_on_cancel=True)   # a finished export is on disk
         return True
 
     def cancel_export(self) -> None:

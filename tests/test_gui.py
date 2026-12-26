@@ -92,6 +92,8 @@ def test_analysis_builder_runs_regression(window, qtbot, sav_labelled, r_worker)
     for i in range(preds.count()):
         if preds.item(i).data(Qt.UserRole) in ("sex", "income"):
             preds.item(i).setCheckState(Qt.Checked)
+    # v1.7.1: Run is disabled (and _run returns) while the window's R start-up check, begun by a 300 ms timer, is busy
+    qtbot.waitUntil(lambda: window.r_label.text().startswith("R ready") and window.state._busy == 0, timeout=60000)
     page._run()
     qtbot.waitUntil(lambda: page.current is not None, timeout=60000)
     result, artifacts = page.current

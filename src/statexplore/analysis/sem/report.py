@@ -17,6 +17,7 @@ from typing import Any, Callable
 
 from ...core import numfmt
 from ...core.schema import Table
+from .preflight import coverage_lines
 from .refusals import SemRefused
 
 # Block names of the groups (v170/integ reconciliation: the names group E expected vs the blocks B / C / D register).
@@ -92,6 +93,10 @@ def not_interpretable(c: dict[str, Any]) -> tuple[str, ...]:
     results) falls back to convergence, lavaan's post-check and a negative df (fail closed on what is known)."""
     if c.get("state") != "fitted":
         return ()
+    from .stored_notices import reasons
+
+    if reasons(c):                           # v1.7.1: whatever verdict the earlier version stored
+        return reasons(c)
     ad = c.get("admissibility")
     if isinstance(ad, dict) and ad.get("interpretable") is not None:
         if ad.get("interpretable") is True:
@@ -120,6 +125,13 @@ def interpretability_banner(c: dict[str, Any], prefix: str = "") -> list[str]:
         return []
     return [f"{prefix}**{NOT_INTERPRETABLE}:** " + " ".join(why) + " The estimates, fit statistics and diagrams are "
             "shown for diagnosis only: do not interpret or report them.", ""]
+
+
+def read_time_banner(c: dict[str, Any]) -> list[str]:
+    """v1.7.1: notice (Markdown) for a stored result an earlier version computed wrongly (stored_notices)."""
+    from .stored_notices import text
+
+    return [f"> **{text(c)}**", ""] if text(c) else []
 
 
 def kinds(c: dict[str, Any]) -> dict[str, str]:
@@ -256,11 +268,21 @@ def fit_sentence(c: dict[str, Any]) -> str:
     estimator (MLR, WLSMV) the scaled test is reported and each index uses lavaan's robust version when the result
     holds it (fit_full), else its scaled version, else the standard index labelled 'standard, not robust'."""
     fb = c.get("fit") or {}
+    if c.get("fit_unavailable"):                      # v171/pre (AUD170-001)
+        return c["fit_unavailable"] + "."
     if not fb:
         err = ((c.get("blocks") or {}).get("fit_basic") or {}).get("error") if isinstance(
             (c.get("blocks") or {}).get("fit_basic"), dict) else None
         return "Fit measures are not available" + (f" (the fit block failed: {err})" if err else "") + "."
     m = _measures(c)
+    from . import robust_wls as RW            # v1.7.1 NUM-1: withheld (new) or never quoted (stored v1.7.0 value)
+
+    from .stored_notices import text as stored_text
+
+    held = stored_text(c) or ("Robust CFI, TLI, NNFI and RNI are " + RW.REASON + "." if RW.applies(
+        c.get("options") or {}) and ((c.get("blocks") or {}).get("fit_full") or {}).get("withheld") else "")
+    if RW.applies(c.get("options") or {}):
+        m = {k: v for k, v in m.items() if k not in RW.KEYS}
     df = m.get("df")
     scaled = _ok(m.get("chisq.scaled"))
     if _ok(df) and float(df) < 0:            # v170/integ (review B P1-1): no index of an unidentified model
@@ -304,7 +326,7 @@ def fit_sentence(c: dict[str, Any]) -> str:
                 "versions (this result holds no robust version of them)")
     else:
         note = "robust estimator: scaled test; each index names its lavaan variant"
-    return "; ".join(parts) + f" ({note}; all values computed by lavaan from the same fit)."
+    return "; ".join(parts) + f" ({note}; all values computed by lavaan from the same fit)." + (" " + held if held else "")
 
 
 # ---- generic blocks ---------------------------------------------------------------------------------------------------
@@ -451,6 +473,16 @@ def limitations(c: dict[str, Any], *, example: bool = False) -> list[str]:
     return out
 
 
+COVERAGE_TEXT = {
+    "sem.data.item_not_observed_constrained": "Identified by constraints only (assumed, not observed, in this group)",
+    "sem.data.pair_not_observed_identified": "Implied by the model only (never observed together)",
+    "sem.data.low_item_coverage": "Few observed values",
+    "sem.data.low_pair_coverage": "Rarely observed together",
+    "sem.data.few_rows_for_items": "Few rows",
+    "sem.data.possible_linear_dependence": "Possible linear combination",
+}
+
+
 def cases_text(c: dict[str, Any]) -> list[str]:
     s, pre = c.get("sample") or {}, c.get("preflight") or {}
     out = [f"Analysis N = {s.get('analysis_n')} ({pre.get('rule', '')})."]
@@ -459,6 +491,8 @@ def cases_text(c: dict[str, Any]) -> list[str]:
     for g in pre.get("per_group") or []:
         if g.get("group"):
             out.append(f"Group {g['group']}: {g.get('analysis_n')} of {g.get('rows')} rows analysed.")
+    out += coverage_lines(pre)                        # v171/pre (AUD170-001): items, not only rows
+    out += [f"{COVERAGE_TEXT[i['rid']]}: {i['detail']}." for i in pre.get("issues") or [] if i["rid"] in COVERAGE_TEXT]
     out.append(f"Cases are identified by {s.get('case_id_kind', 'row number')}; digest of the analysed rows (SHA-256): "
                f"{s.get('case_rows_sha256', '')}" + (" (equals lavaan's analysed rows)" if s.get("engine_rows_sha256")
                                                      == s.get("case_rows_sha256") else " (engine rows differ!)") + ".")
@@ -475,6 +509,9 @@ def reproducibility(c: dict[str, Any], result: Any = None) -> list[str]:
            f"Data identity: content {di.get('content_id', '')}, view {di.get('view_id', '')}.",
            f"Seed: {c.get('seed') if c.get('seed') is not None else 'none (the fit uses no random numbers)'}.",
            "lavaan options: " + ", ".join(f"{k} = {v}" for k, v in (c.get("lavaan_options") or {}).items()) + "."]
+    if c.get("numerical_method"):                     # v171/pre (OWN-171-14)
+        out.append(f"Numerical method: {c['numerical_method']}.")
+    out += [c["optimizer_note"]] if c.get("optimizer_note") else []           # v1.7.1 R2-4
     w = c.get("warnings") or []
     out.append("Warnings: " + ("; ".join(w) if w else "none") + ".")
     if result is not None and getattr(result, "script", ""):
@@ -555,6 +592,7 @@ def narrative(result: Any, project: Any = None, *, title: str = "") -> str:
                               ""])
     L += stale_banner(result, project, "> ")
     L += interpretability_banner(c, "> ")
+    L += read_time_banner(c)
     ni = not_interpretable(c)
     o = c.get("options") or {}
     fam = {"cfa": "confirmatory factor analysis", "latent": "structural equation model with latent variables",
@@ -608,7 +646,8 @@ def _your_result(c: dict[str, Any], level: str) -> list[str]:
     fb = c.get("fit") or {}
     n = (c.get("sample") or {}).get("analysis_n")
     if level == "beginner":
-        out = [f"Your model was fitted to {n} cases. " + ("Its fit cannot be judged (it has no degrees of freedom)."
+        out = [f"Your model was fitted to {n} cases. " + (c["fit_unavailable"] + "." if c.get("fit_unavailable") else
+                                                         "Its fit cannot be judged (it has no degrees of freedom)."
                                                          if _ok(fb.get("df")) and float(fb["df"]) == 0 else
                                                          "Read the fit numbers as a description of how closely the "
                                                          "model reproduces the data, not as proof that it is right.")]
@@ -643,6 +682,7 @@ def explanation(result: Any, level: str = DEFAULT_LEVEL, project: Any = None) ->
     L = [f"# Explanation ({level.capitalize()}{' - default' if level == DEFAULT_LEVEL else ''})", ""]
     L += stale_banner(result, project, "> ")
     L += interpretability_banner(c, "> ")
+    L += read_time_banner(c)
     for lid in lids[:2]:
         rl = render_lesson(lid, level, lib)
         L += [f"## {rl.title}", ""] + [f"> {n}" for n in rl.notices] + ([""] if rl.notices else [])

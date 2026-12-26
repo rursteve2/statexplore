@@ -4,6 +4,10 @@ Nothing is dropped, merged or recoded here or later without being listed: the en
 sample differs from the preflight sample (engine._check_sample). Blocking issues (zero variance, duplicate columns, a
 non-positive-definite covariance matrix, an empty declared category of an ordered indicator, an empty group, too few
 rows) stop the fit with a typed refusal; the report itself is always available for preview.
+
+v171/pre: item coverage (observed values per item, group and pair; AUD170-001) is reported and judged separately from
+complete-row counts, and every matrix diagnostic runs on internally rescaled COPIES of the columns, so the units of a
+variable can neither break it nor look like a singularity (AUD170-002). The analysed data are never rescaled.
 """
 from __future__ import annotations
 
@@ -14,10 +18,23 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from . import coverage as COV
 from .binding import Binding
+from .refusals import lookup
 
 PREFLIGHT_SCHEMA = "sx-sem-preflight/1"
 MAX_PATTERNS = 25
+MAX_NAMED = 8               # names listed in one message
+LOW_COVERAGE = 0.10         # lavaan's own coverage warning level
+# v171/pre: units for which the numerical method (numerics.py) was qualified (PRE_NUMERICS_PROTOCOL.md, WS_PRE_NOTES.md):
+# standard deviation, and distance of the mean from 0 in standard deviations. Outside, the fit is refused.
+SD_RANGE = (1e-4, 1e7)
+MEAN_LIMIT = 1e6
+PREDICTOR_MEAN_LIMIT = 2e3  # observed predictors: farther away intercept and slopes are nearly collinear (accurate to
+#                             1e4, but from about 5e3 the admissibility check calls the information nearly singular)
+NEAR_DEPENDENT = 0.05       # smallest eigenvalue of pairwise correlations (their sampling error is about 1 / sqrt(rows))
+NEAR_MIN_ROWS = 30
+SINGULAR_TOL = 1e-10        # smallest / largest eigenvalue of a correlation matrix
 
 
 @dataclass
@@ -48,10 +65,21 @@ class Preflight:
     issues: list[Issue]
     case_rows: list[int]                # 1-based row numbers of the imported data that enter the analysis
     case_groups: list[str]              # group label of each case row ("" without groups)
+    # ---- v171/pre ----
+    item_coverage: list[dict[str, Any]] = field(default_factory=list)    # observed values per group and item
+    pair_coverage: list[dict[str, Any]] = field(default_factory=list)    # least covered pair, unobserved pairs per group
+    identification: dict[str, Any] | None = None    # only with an unobserved item / pair (coverage.identification)
+    scales: list[dict[str, Any]] = field(default_factory=list)           # standard deviation per variable
 
     @property
     def blocked(self) -> bool:
         return any(i.severity == "block" for i in self.issues)
+
+    @property
+    def saturated_unavailable(self) -> bool:
+        """The unrestricted (saturated) model has moments without data: the model may be estimable, but no test or fit
+        index against the saturated model exists (engine.build_body fits without it)."""
+        return self.identification is not None
 
     def blockers(self) -> list[Issue]:
         return [i for i in self.issues if i.severity == "block"]
@@ -81,6 +109,76 @@ def fiml_disclosure(pre: "Preflight") -> str:
         return ""
     return f"FIML sample (lavaan's row rule for missing = \"ml\", fixed.x): analysis N {pre.analysis_n:,}; " + \
         "; ".join(lines) + "."
+
+
+COVERAGE_RIDS = ("sem.data.item_not_observed_constrained", "sem.data.pair_not_observed_identified",
+                 "sem.data.low_item_coverage", "sem.data.low_pair_coverage", "sem.data.few_rows_for_items",
+                 "sem.data.possible_linear_dependence")
+
+
+def coverage_notes(pre: "Preflight") -> list[str]:
+    """The coverage warnings for the result messages (a warning of the preflight is never only a preview)."""
+    return [f"{lookup(i.rid).reason[0].upper()}{lookup(i.rid).reason[1:]}: {i.detail}. {lookup(i.rid).alternative[0].upper()}"
+            f"{lookup(i.rid).alternative[1:]}. [{i.rid}]"
+            for i in pre.issues if i.severity == "warn" and i.rid in COVERAGE_RIDS]
+
+
+def uncovered(pre: "Preflight") -> list[str]:
+    """The absent items / pairs of a model that is identified without them (details of their warnings)."""
+    return [i.detail for i in pre.issues if i.rid in COVERAGE_RIDS[:2]]
+
+
+def coverage_lines(pre: dict[str, Any]) -> list[str]:
+    """Item coverage of a stored preflight as text lines (narrative, exports): every item that is not complete, per
+    group. [] for results made before v1.7.1 (no coverage recorded)."""
+    cov = pre.get("item_coverage") or []
+    if not cov:
+        return []
+    out = []
+    for g in dict.fromkeys(c["group"] for c in cov):
+        part = [c for c in cov if c["group"] == g]
+        head = f"Item coverage{f' in group {g}' if g else ''}: "
+        gaps = [f"{c['display']} {c['observed']:,} of {c['rows']:,}" for c in part if c["observed"] < c["rows"]]
+        out.append(head + (("observed values " + ", ".join(gaps) + ("; the other items complete" if len(gaps) < len(part)
+                                                                   else "")) if gaps else
+                           f"every item observed in all {part[0]['rows']:,} rows") + ".")
+    for p in pre.get("pair_coverage") or []:
+        if p.get("unobserved_pairs"):
+            out.append("Never observed together" + (f" in group {p['group']}" if p["group"] else "") + ": "
+                       + _names([" and ".join(x) for x in p["unobserved_pairs"]]) + ".")
+    return out
+
+
+def _names(xs: list[str]) -> str:
+    return ", ".join(xs[:MAX_NAMED]) + (f" and {len(xs) - MAX_NAMED} more" if len(xs) > MAX_NAMED else "")
+
+
+def scaled(x: np.ndarray) -> np.ndarray:
+    """Columns divided by their largest absolute value and centred: diagnostics only, finite for every finite input."""
+    top = np.abs(x).max(axis=0) if len(x) else np.ones(x.shape[1])
+    z = x / np.where(top > 0, top, 1.0)
+    return z - z.mean(axis=0) if len(z) else z
+
+
+def correlation(x: np.ndarray) -> np.ndarray | None:
+    """Correlation matrix, independent of the columns' units; None when a column is constant."""
+    z = scaled(x)
+    n = np.sqrt((z ** 2).sum(axis=0))
+    if not (n > 0).all():
+        return None
+    z = z / n
+    return z.T @ z
+
+
+def std_dev(v: np.ndarray) -> float:
+    """Sample SD computed on the rescaled column (0 / inf only when the SD itself is outside the number range)."""
+    if len(v) < 2:
+        return 0.0
+    top = float(np.abs(v).max())
+    if top == 0:
+        return 0.0
+    with np.errstate(over="ignore", under="ignore"):
+        return float(np.float64(np.std(v / top, ddof=1)) * np.float64(top))
 
 
 def rows_sha256(rows: list[int]) -> str:
@@ -175,6 +273,13 @@ def run(b: Binding, ds: Any) -> Preflight:
         n_rows, n_use = int(sel.sum()), int((sel & use_np).sum())
         per_group.append({"group": lab, "rows": n_rows, "analysis_n": n_use,
                           "complete": int((sel & ~miss.any(axis=1).to_numpy()).sum())})
+        if n_rows:                   # v171/pre: name the item, not only the empty sample its absence causes
+            for n in obs if o.missing == "listwise" else m.exogenous_observed():
+                if miss[n].to_numpy()[sel].all():
+                    issues.append(Issue("sem.data.item_not_observed", "block", f"{disp(n)}" + (f" in group {lab}" if lab
+                                        else "") + f" (0 of {n_rows:,} values observed; every row is excluded: "
+                                        + ("listwise deletion)" if o.missing == "listwise" else "missing predictor)"),
+                                        {"variable": n, "group": lab, "observed": 0, "rows": n_rows}))
         if n_use < 2:
             issues.append(Issue("sem.data.empty_group" if o.group and n_use == 0 else "sem.data.too_few_rows",
                                 "block", f"{lab or 'all rows'}: {n_use} usable rows", {"group": lab, "n": n_use}))
@@ -191,19 +296,30 @@ def run(b: Binding, ds: Any) -> Preflight:
             if len(vals) and vals.nunique() <= 1:
                 issues.append(Issue("sem.data.zero_variance", "block", f"{disp(n)}" + (f" in group {lab}" if lab else "")
                                     + f" (every value {vals.iloc[0]!r})", {"variable": n, "group": lab}))
+    # v171/pre (AUD170-001): observed values per item and pair; what a gap means for the model
+    item_cov, pair_cov, ident = _coverage(b, obs, disp, glabels, gl, miss, use_np, issues)
+    scales = _scales(b, obs, disp, glabels, gl[use_np], an, issues)
     # missing patterns (over the rows after filters / groups, before deletion)
     pat = miss.apply(lambda r: "".join("1" if x else "0" for x in r), axis=1) if len(miss) else pd.Series(dtype=str)
     counts = pat.value_counts()
     patterns = [{"pattern": p, "missing": [obs[i] for i, ch in enumerate(p) if ch == "1"], "rows": int(c)}
                 for p, c in counts.head(MAX_PATTERNS).items()]
-    # duplicate columns
+    # duplicate columns (whole sample, else v171/pre: within a group, also when the two items are missing on different
+    # rows: identical on every row where both are observed)
     dups = []
     for i, a in enumerate(obs):
         for c in obs[i + 1:]:
-            if _same(an[a], an[c]):
+            if _same(an[a], an[c]) and an[a].notna().any():
                 dups.append([a, c])
                 issues.append(Issue("sem.data.duplicate_columns", "block", f"{disp(a)} and {disp(c)}",
                                     {"variables": [a, c]}))
+                continue
+            for lab in glabels:
+                sel = (gl[use_np] == lab).to_numpy() if o.group else np.ones(analysis_n, bool)
+                if _duplicate(an[a][sel], an[c][sel]):
+                    dups.append([a, c])
+                    issues.append(Issue("sem.data.duplicate_columns", "block", f"{disp(a)} and {disp(c)}"
+                                        + (f" in group {lab}" if lab else ""), {"variables": [a, c], "group": lab}))
     # empty categories of ordered indicators
     empty_cats = []
     for n in obs:
@@ -225,30 +341,47 @@ def run(b: Binding, ds: Any) -> Preflight:
         for lab in glabels:
             sel = (gl[use_np] == lab).to_numpy() if o.group else np.ones(analysis_n, bool)
             x = an[cont][sel].dropna().to_numpy(dtype=float)
+            where = f" in group {lab}" if lab else ""
+            if not np.isfinite(x).all():             # infinite values: refused by the unit check (_scales)
+                cov_rep.append({"group": lab, "rows": int(len(x)), "status": "not computed (infinite values)"})
+                continue
             if len(x) <= len(cont):
                 cov_rep.append({"group": lab, "rows": int(len(x)), "status": "too few complete rows"})
                 if o.missing == "listwise":
                     issues.append(Issue("sem.data.not_positive_definite", "block",
-                                        f"{len(x)} complete rows for {len(cont)} variables"
-                                        + (f" in group {lab}" if lab else ""), {"group": lab}))
+                                        f"{len(x)} complete rows for {len(cont)} variables{where}", {"group": lab}))
+                else:                       # FIML needs no complete rows: collinear pairs on their common rows
+                    for i, j in _collinear_pairs(an[cont][sel]):
+                        issues.append(Issue("sem.data.not_positive_definite", "warn",
+                                            f"{disp(cont[i])} and {disp(cont[j])} are perfectly correlated on the rows "
+                                            f"where both are observed{where}",
+                                            {"group": lab, "variables": [cont[i], cont[j]]}))
+                    low = _pairwise_dependence(an[cont][sel])
+                    if low is not None:      # review F6: three or more items cannot be judged exactly without rows
+                        names = [cont[i] for i in low[1]]
+                        issues.append(Issue("sem.data.possible_linear_dependence", "warn",
+                                            f"{_names([disp(n) for n in names])}{where} (smallest eigenvalue of the "
+                                            f"pairwise correlations {low[0]:.3g})", {"group": lab, "variables": names}))
                 continue
-            cv = np.cov(x, rowvar=False)
-            ev = np.linalg.eigvalsh(cv)
-            # v170/fix2 (re-review F-14): judged on the CORRELATION matrix (free of the variables' units); a zero
-            # variance is not positive definite (and is reported as such by the zero-variance check too)
-            sd = np.sqrt(np.clip(np.diag(cv), 0.0, None))
-            if (sd > 0).all():
-                evr = np.linalg.eigvalsh(cv / np.outer(sd, sd))
-                ok = bool(evr.min() > 1e-10 * max(evr.max(), 1e-300))
+            # v170/fix2 (re-review F-14) judged the CORRELATION matrix (free of units); v171/pre (AUD170-002): it is
+            # computed from rescaled columns, so 1e200 cannot overflow and 1e-200 cannot vanish. A constant column is
+            # the zero-variance check's finding (blocking), and its matrix is not positive definite.
+            R = correlation(x)
+            if R is not None:
+                evr, vec = np.linalg.eigh(R)
+                ok = bool(evr.min() > SINGULAR_TOL * evr.max())
+                involved = [cont[i] for i in range(len(cont)) if abs(vec[i, 0]) > 1e-3]
             else:
                 evr, ok = np.array([0.0]), False
-            cov_rep.append({"group": lab, "rows": int(len(x)), "min_eigenvalue": float(ev.min()),
-                            "max_eigenvalue": float(ev.max()), "min_correlation_eigenvalue": float(evr.min()),
+                involved = [cont[i] for i in range(len(cont)) if len(np.unique(x[:, i])) == 1]
+            cov_rep.append({"group": lab, "rows": int(len(x)), "min_correlation_eigenvalue": float(evr.min()),
+                            "max_correlation_eigenvalue": float(evr.max()),
                             "status": "positive definite" if ok else "not positive definite"})
             if not ok:
                 issues.append(Issue("sem.data.not_positive_definite", "block" if o.missing == "listwise" else "warn",
-                                    f"smallest eigenvalue of the correlation matrix {evr.min():.3g}"
-                                    + (f" in group {lab}" if lab else ""), {"group": lab}))
+                                    f"smallest eigenvalue of the correlation matrix {evr.min():.3g}{where}; variables "
+                                    f"involved: {_names([disp(n) for n in involved])}",
+                                    {"group": lab, "variables": involved}))
     # reverse-scored mapping (derived variables) and declared coding directions
     rev = []
     for n in obs:
@@ -262,4 +395,176 @@ def run(b: Binding, ds: Any) -> Preflight:
         if cd:
             rev.append({"variable": n, "coding_direction": cd})
     return Preflight(imported, after_filters, view_n, missing_group, analysis_n, rule, reasons, per_group, variables,
-                     patterns, int(len(counts)), dups, empty_cats, rev, cov_rep, issues, case_rows, case_groups)
+                     patterns, int(len(counts)), dups, empty_cats, rev, cov_rep, issues, case_rows, case_groups,
+                     item_cov, pair_cov, ident, scales)
+
+
+# ---- v171/pre helpers ------------------------------------------------------------------------------------------------
+
+def _duplicate(a: pd.Series, b: pd.Series) -> bool:
+    """Identical (non-constant) values on every row where both are observed: the same missing rows, or at least ten
+    common rows when the two items are missing on different rows."""
+    both = (a.notna() & b.notna()).to_numpy()
+    n = int(both.sum())
+    if n < 2 or (n < 10 and not np.array_equal(a.isna().to_numpy(), b.isna().to_numpy())):
+        return False
+    x = a.to_numpy()[both]
+    return bool(np.array_equal(x, b.to_numpy()[both])) and len(pd.unique(x)) > 1
+
+
+def _collinear_pairs(d: pd.DataFrame) -> list[tuple[int, int]]:
+    x = d.to_numpy(dtype=float)
+    out = []
+    for i in range(x.shape[1]):
+        for j in range(i + 1, x.shape[1]):
+            y = x[:, [i, j]][np.isfinite(x[:, [i, j]]).all(axis=1)]
+            R = correlation(y) if len(y) >= 3 else None
+            if R is not None and 1.0 - abs(R[0, 1]) <= SINGULAR_TOL:
+                out.append((i, j))
+    return out
+
+
+def _pairwise_dependence(d: pd.DataFrame) -> tuple[float, list[int]] | None:
+    """(smallest eigenvalue, items involved) of the correlations computed pair by pair, when it is below
+    NEAR_DEPENDENT. Such a matrix is only an estimate: a warning, never a refusal."""
+    x = d.to_numpy(dtype=float)
+    p = x.shape[1]
+    R = np.eye(p)
+    for i in range(p):
+        for j in range(i):
+            y = x[:, [i, j]][np.isfinite(x[:, [i, j]]).all(axis=1)]
+            r = correlation(y) if len(y) >= 3 else None
+            if r is None or len(y) < NEAR_MIN_ROWS:
+                return None
+            R[i, j] = R[j, i] = r[0, 1]
+    ev, vec = np.linalg.eigh(R)
+    return (float(ev[0]), [i for i in range(p) if abs(vec[i, 0]) > 0.2]) if ev[0] < NEAR_DEPENDENT else None
+
+
+def _coverage(b: Binding, obs: list[str], disp: Any, glabels: list[str], gl: pd.Series, miss: pd.DataFrame,
+              use: np.ndarray, issues: list[Issue]) -> tuple[list[dict[str, Any]], list[dict[str, Any]],
+                                                            dict[str, Any] | None]:
+    """Observed values per item (FIML: of the analysed rows; listwise: of the rows before deletion) and pair. FIML
+    gaps are judged by identification: a free parameter that no observed moment informs is refused with its name; a
+    model that stays identified through its constraints is allowed with a warning."""
+    fiml = b.model.options.missing == "fiml"
+    grouped = bool(b.model.options.group)
+    seen = ~miss.to_numpy()
+    items, pairs = [], []
+    item_ok, pair_ok = np.ones((len(glabels), len(obs)), bool), np.ones((len(glabels), len(obs), len(obs)), bool)
+    judged = fiml
+    for g, lab in enumerate(glabels):
+        sel = (gl == lab).to_numpy() if grouped else np.ones(len(miss), bool)
+        if fiml:
+            sel = sel & use
+        x = seen[sel].astype(np.int64)
+        rows, n = len(x), x.sum(axis=0) if len(x) else np.zeros(len(obs), int)
+        for i, v in enumerate(obs):
+            items.append({"group": lab, "variable": v, "display": disp(v), "rows": rows, "observed": int(n[i])})
+        if rows < 2:
+            judged = False                   # the empty / too small group is refused as such
+            continue
+        both = x.T @ x
+        item_ok[g], pair_ok[g] = n > 0, both > 0
+        low = [(int(both[i, j]), obs[i], obs[j]) for i in range(len(obs)) for j in range(i)]
+        rec: dict[str, Any] = {"group": lab, "rows": rows, "complete_rows": int(x.all(axis=1).sum()),
+                               "unobserved_pairs": [[disp(obs[i]), disp(obs[j])] for i in range(len(obs))
+                                                    for j in range(i + 1, len(obs))
+                                                    if both[i, j] == 0 and n[i] and n[j]]}
+        if low:
+            m = min(low, key=lambda t: t[0])
+            rec.update(least_pair=[disp(m[2]), disp(m[1])], least_pair_rows=m[0])
+        pairs.append(rec)
+        if fiml:
+            where = f" in group {lab}" if lab else ""
+            if rows <= len(obs):                 # review F7: nothing in this group can support its own parameters
+                issues.append(Issue("sem.data.few_rows_for_items", "warn", f"{rows:,} rows for {len(obs)} variables"
+                                    + where, {"group": lab, "rows": rows, "variables": len(obs)}))
+            few = [(i, j) for i in range(len(obs)) for j in range(i + 1, len(obs))
+                   if 0 < both[i, j] < LOW_COVERAGE * rows and min(n[i], n[j]) >= LOW_COVERAGE * rows]
+            if few:                              # review F5 (a pair of a rarely observed item is that item's warning)
+                issues.append(Issue("sem.data.low_pair_coverage", "warn", _names(
+                    [f"{disp(obs[i])} and {disp(obs[j])} ({both[i, j]:,} of {rows:,} rows)" for i, j in few]) + where,
+                    {"group": lab, "rows": rows, "pairs": [[obs[i], obs[j], int(both[i, j])] for i, j in few]}))
+            for i, v in enumerate(obs):
+                if 0 < n[i] < LOW_COVERAGE * rows:
+                    issues.append(Issue("sem.data.low_item_coverage", "warn", f"{disp(v)}: {n[i]:,} of {rows:,} values "
+                                        f"observed" + (f" in group {lab}" if lab else ""),
+                                        {"variable": v, "group": lab, "observed": int(n[i]), "rows": rows}))
+    if not judged or (item_ok.all() and pair_ok.all()):
+        return items, pairs, None
+    ident = COV.identification(b.model, glabels, item_ok, pair_ok)
+    size = {p["group"]: p["rows"] for p in pairs}
+    bad_items = bool(ident["other"])
+    for it in ident["items"]:
+        lab, v = it["group"], it["variable"]
+        lost = it["parameters"]
+        bad_items |= bool(lost)
+        what = f"{disp(v)}" + (f" in group {lab}" if lab else "") + f" (0 of {size[lab]:,} values observed)"
+        facts = {"variable": v, "group": lab, "observed": 0, "rows": size[lab], "parameters": lost}
+        if lost:
+            issues.append(Issue("sem.data.item_not_observed", "block", f"{what}; not identified: {_names(lost)}", facts))
+        else:
+            issues.append(Issue("sem.data.item_not_observed_constrained", "warn", what, facts))
+    if ident["other"]:
+        issues.append(Issue("sem.data.item_not_observed", "block", "the absent items together leave these parameters "
+                            f"not identified: {_names(ident['other'])}",
+                            {"variable": "", "group": "", "parameters": ident["other"]}))
+    for p in pairs:
+        if p["unobserved_pairs"]:
+            what = _names([" and ".join(x) for x in p["unobserved_pairs"]]) + (f" in group {p['group']}" if p["group"]
+                                                                              else "")
+            facts = {"group": p["group"], "pairs": p["unobserved_pairs"], "parameters": ident["pairs"]}
+            if ident["pairs"]:
+                issues.append(Issue("sem.data.pair_not_observed", "block",
+                                    f"{what}; not identified: {_names(ident['pairs'])}", facts))
+            elif not bad_items:
+                issues.append(Issue("sem.data.pair_not_observed_identified", "warn", what, facts))
+    opts = b.model.options
+    needs = "bootstrap intervals" if opts.bootstrap else ("the robust standard errors and scaled test of MLR (choose ML)"
+                                                          if opts.estimator != "ML" else "")
+    if needs and not any(i.severity == "block" for i in issues):
+        issues.append(Issue("sem.data.no_saturated_model", "block", needs, {}))
+    return items, pairs, ident
+
+
+def _scales(b: Binding, obs: list[str], disp: Any, glabels: list[str], groups: pd.Series, an: pd.DataFrame,
+            issues: list[Issue]) -> list[dict[str, Any]]:
+    """Standard deviation of every continuous variable per group, and the range the engine was verified for."""
+    lo, hi = SD_RANGE
+    predictors = {p.rhs for p in b.model.params if p.op == "~"}
+    far = lambda n: PREDICTOR_MEAN_LIMIT if n in predictors else MEAN_LIMIT  # noqa: E731
+    out = []
+    for n in obs:
+        if b.kinds[n] != "continuous":
+            continue
+        for lab in glabels:
+            v = an[n][(groups == lab).to_numpy()] if lab else an[n]
+            v = v.dropna().to_numpy(dtype=float)
+            if np.isinf(v).any():
+                out.append({"group": lab, "variable": n, "display": disp(n), "largest": float("inf"), "sd": None,
+                            "mean_in_sd": None, "supported": False})
+                continue
+            if len(v) < 2 or len(np.unique(v)) < 2:
+                continue                     # no observations / zero variance: reported by their own checks
+            sd, top = std_dev(v), float(np.abs(v).max())
+            m = abs(float(np.mean(v / top)))              # |mean| / SD on the rescaled column (finite)
+            rel = m / float(np.std(v / top, ddof=1))
+            out.append({"group": lab, "variable": n, "display": disp(n), "largest": top,
+                        "sd": sd if np.isfinite(sd) else None, "mean_in_sd": rel,
+                        "supported": bool(lo <= sd <= hi and rel <= far(n))})
+    for n in obs:
+        bad = [s for s in out if s["variable"] == n and not s["supported"]]
+        if bad:
+            s = bad[0]
+            sd = "above the number range" if s["sd"] is None else f"{s['sd']:.3g}"
+            if s["sd"] is not None and lo <= s["sd"] <= hi:
+                why = (f"the mean is {s['mean_in_sd']:.3g} standard deviations away from 0; supported: "
+                       f"{far(n):,.0f}{' for a predictor' if n in predictors else ''}; subtract a constant")
+            else:
+                why = (f"standard deviation {sd}, largest absolute value {s['largest']:.3g}; supported standard "
+                       f"deviations {lo:g} to {hi:,.0f}")
+            issues.append(Issue("sem.data.scale_unsupported", "block", f"{disp(n)}"
+                                + (f" in group {s['group']}" if s["group"] else "") + f" ({why})",
+                                {"variable": n, "group": s["group"], "sd": s["sd"], "largest": s["largest"]}))
+    return out

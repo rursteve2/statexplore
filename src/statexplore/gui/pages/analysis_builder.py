@@ -97,6 +97,7 @@ class AnalysisBuilderPage(QWidget):
         self.option_widgets: dict[str, QWidget] = {}
         self.current: tuple[AnalysisResult, dict[str, bytes]] | None = None
         self.prefs = BuilderPreferences(state.settings, set(BY_KEY))
+        self._task: Any = None                    # its R task (for this page's own Cancel)
         self._pending: object | None = None      # token of the run this page is waiting for (B-09: no stale updates)
 
         self.tree = QTreeWidget()
@@ -544,8 +545,8 @@ class AnalysisBuilderPage(QWidget):
         self.cancel_btn.setEnabled(True)
         self.prefs.add_recent(spec.key)
         self._refresh_quick()
-        self.state.run_r(lambda s: run_analysis(s, ds, spec, vars_, opts, treatments=treatments),
-                         lambda out: self._done(out, token, project), lambda msg: self._error(msg, token))
+        self._task = self.state.run_r(lambda s: run_analysis(s, ds, spec, vars_, opts, treatments=treatments),
+                                      lambda out: self._done(out, token, project), lambda msg: self._error(msg, token))
 
     def _finish(self, token: object) -> bool:
         """True when `token` is the run this page is waiting for (then it is no longer pending). A late answer of a
@@ -570,7 +571,7 @@ class AnalysisBuilderPage(QWidget):
     def _cancel(self) -> None:
         if self._pending is not None:
             self.status_note.setText("Cancelling…")
-            self.state.cancel_r()
+            self.state.cancel_r(self._task)         # this page's run only
 
     def _show(self, result: AnalysisResult, artifacts: dict[str, bytes]) -> None:
         self.current = (result, artifacts)
@@ -669,8 +670,9 @@ class AnalysisBuilderPage(QWidget):
         project = self.state.project
         run_ctx = self.state.context()
         self.cancel_btn.setEnabled(True)
-        self.state.run_r(lambda s: ca.run(s, plan), lambda out: self._compared(out, token, project, run_ctx),
-                         lambda msg: self._error(msg, token))
+        self._task = self.state.run_r(lambda s: ca.run(s, plan),
+                                      lambda out: self._compared(out, token, project, run_ctx),
+                                      lambda msg: self._error(msg, token))
         return True
 
     def _compared(self, out, token: object, project, ctx=None) -> None:

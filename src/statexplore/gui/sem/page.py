@@ -95,12 +95,14 @@ class SemPage(QWidget):
         for key, text, fn in (("new", "New model", self.ctl.new_model), ("copy", "Compare copy", self.ctl.compare_copy),
                               ("rename", "Rename…", self._rename), ("undo", "Undo", self.ctl.undo),
                               ("redo", "Redo", self.ctl.redo), ("fit", "Fit model", self.fit),
-                              ("cancel", "Cancel fit", self.ctl.cancel)):
+                              ("cancel", "Cancel fit", self._cancel)):
             b = QPushButton(text)
             b.clicked.connect(lambda _c=False, f=fn: f())
             bar.addWidget(b)
             self.btn[key] = b
         self.btn["cancel"].setEnabled(False)
+        self.btn["cancel"].setToolTip("Stop this page's running fit, invariance sequence or nested test; nothing is "
+                                      "recorded for it and the previous result stays")
         lay.addWidget(barw)
         self.status = QLabel("")
         self.status.setWordWrap(True)
@@ -170,12 +172,16 @@ class SemPage(QWidget):
                                                           "for a cancelled fit)"))
         c.fit_finished.connect(self._fit_finished)
         c.fit_failed.connect(self._fit_failed)
+        c.analysis_started.connect(lambda _k: self._update_buttons())
+        c.analysis_finished.connect(lambda _k, _r: self._status_changed())
+        c.analysis_failed.connect(self._analysis_failed)      # after the panels' own handlers (connected above)
         self.builder.apply_requested.connect(lambda m: self.ctl.apply(m, "builder"))
         self.diagram.message.connect(self.refusal.setText)
         state.project_changed.connect(self.builder.reload_dataset)
         state.metadata_changed.connect(self.builder.reload_dataset)
         state.metadata_changed.connect(self.preflight.refresh)
-        state.r_busy_changed.connect(self._busy)
+        state.r_busy_changed.connect(lambda _b: self._update_buttons())
+        state.r_cancellable_changed.connect(lambda _c: self._stopping())      # "Stop R" in the main window
         self._slots_changed()
         self._model_changed("project")
 
@@ -187,7 +193,7 @@ class SemPage(QWidget):
         self.syntax.model_changed(source)
         self.diagram.rebuild()
         if source != "diagram":                # a diagram edit keeps the user's zoom
-            self.diagram.fit_view()
+            self.diagram.default_view()
         self.preflight.refresh()
         for w in (self.mediation, self.bootstrap, self.invariance):
             w.reload()
@@ -249,9 +255,15 @@ class SemPage(QWidget):
         self.btn["new"].setEnabled(not busy)
         self.slot_combo.setEnabled(not busy)
         self.btn["fit"].setEnabled(has and self.ctl.dataset is not None and not busy)
+        self.btn["cancel"].setEnabled(self.ctl.can_cancel())
 
-    def _busy(self, busy: bool) -> None:
-        self.btn["cancel"].setEnabled(bool(busy and self.ctl.fitting))
+    def _cancel(self) -> None:
+        self.ctl.cancel()
+        self._stopping()
+
+    def _stopping(self) -> None:
+        if self.ctl.stopping():
+            self.status.setText("Stopping… nothing is recorded for the cancelled run.")
         self._update_buttons()
 
     # ---- actions ---------------------------------------------------------------------------------------------------
@@ -264,14 +276,12 @@ class SemPage(QWidget):
 
     def fit(self) -> bool:
         ok = self.ctl.fit()
-        self.btn["cancel"].setEnabled(ok)
         self._update_buttons()
         return ok
 
     def _fit_finished(self, result: Any, recorded: bool, slot: Any = None) -> None:
         """A fit is shown only under the model version it was fitted for; another selected version keeps its own
         result (review G-1)."""
-        self.btn["cancel"].setEnabled(False)
         if slot is None or slot is self.ctl.slot:
             self._show(result)
             self.right.setCurrentWidget(self.results)
@@ -281,9 +291,16 @@ class SemPage(QWidget):
         self._status_changed()
 
     def _fit_failed(self, msg: str) -> None:
-        self.btn["cancel"].setEnabled(False)
-        self.status.setText(f"Fit not completed: {msg}")
+        kept = " The previous result is unchanged and still current." if self.ctl.status().current else ""
+        self.status.setText(f"Fit not completed: {msg}{kept}")
         self._update_buttons()
+
+    def _analysis_failed(self, kind: str, msg: str) -> None:
+        """The panel shows why its run did not complete; its previous result (labelled with its status) stays below."""
+        self._status_changed()
+        box = {"invariance": self.invariance, "nested": self.nested}.get(kind)
+        if box is not None and box.result is not None and box._html:
+            box.out.setText(f"<p><b>{html.escape(msg)}</b></p>" + box.out.text())
 
     def _show(self, result: Any) -> None:
         from ..isolation import capture

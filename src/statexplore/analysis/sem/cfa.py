@@ -18,9 +18,12 @@ from typing import Any
 
 from ...core.schema import Status, Table
 from . import binding as B
+from . import numerics as N
 from . import engine as E
 from . import fit_blocks as FB
 from . import model as M
+from . import robust_wls as RW
+from .estimators import optimizer_note
 from .refusals import SemRefused, declare
 
 for _rid, _reason, _alt in (
@@ -243,9 +246,11 @@ def fit_report(c: dict[str, Any], est: str) -> dict[str, Any]:
     if est == "WLSMV":
         rep["unavailable"].append({"quantity": "SRMR (Bentler, covariance)", "reason": "ordered indicators: SRMR "
                                    "is computed on the polychoric correlation residuals"})
+    withheld = ff.get("withheld") or {}                      # v1.7.1 NUM-1: listed with their own reason
+    rep["unavailable"] += [{"quantity": k.replace(".robust", " (robust)"), "reason": why} for k, why in withheld.items()]
     for v, d in idx.items():
         for k, val in d.items():
-            if val is None:
+            if val is None and f"{k}.{v}" not in withheld:
                 rep["unavailable"].append({"quantity": f"{k} ({v})", "reason": _why_missing(k, df, est)})
     rep["zero_df"] = df == 0
     if df is not None and df < 0:
@@ -286,6 +291,73 @@ UNIDENT_TEXT = ("The model is not identified: {why}. Its parameters have no uniq
 NONCONV_TEXT = ("The estimation did not converge: the estimates are not a solution of the model and are not "
                  "interpretable. Check the specification, scaling and starting values; nothing was changed "
                  "automatically.")
+
+
+INFINITE_TEXT = ("No finite solution was found: the loadings of {items} grow without limit (largest estimate {est:.3g}), because "
+                 "the data fit best with no residual variance for them (a Heywood case, seen under the theta "
+                 "parameterization). Where the optimizer stopped is arbitrary; the estimates and their standard errors "
+                 "are not interpretable. Check the item(s), the number of indicators and the sample size; the delta "
+                 "parameterization shows the negative residual variance.")
+
+
+ACTIVE_TOL = 1e-4            # NUMERICAL_PROTOCOL_CONSTRAINTS.md: slack in units of the parameters' own scale
+
+
+def active_inequalities(c: dict[str, Any], b: B.Binding) -> list[dict[str, Any]]:
+    """v1.7.1 R3-1: the model's inequalities that hold with (scale-free) zero slack, or are violated, at the solution. Judged
+    from the estimates, not from the engine's SE output. An inequality that cannot be evaluated counts as active."""
+    from .mediation import evaluate
+
+    ineq = [x for x in b.model.constraints if x.op != "=="]
+    if not ineq:
+        return []
+    params, blocks = c.get("parameters") or [], c.get("blocks") or {}
+    sd: dict[tuple[str, int], float] = {}
+    lv = (blocks.get("admissibility") or {}).get("cov_lv") or []
+    for mats in ([x.get("cov") for x in blocks.get("implied") or [] if isinstance(x, dict)]
+                 if isinstance(blocks.get("implied"), list) else [], lv):
+        for g, mx in enumerate(mats, 1):
+            for i, n in enumerate((mx or {}).get("rnames") or []):
+                v = mx["rows"][i][i]
+                if isinstance(v, (int, float)) and v > 0:
+                    sd[(n, g)] = math.sqrt(v)
+    val: dict[str, float] = {}
+    unit: dict[str, float] = {}
+    for p in params:
+        if p.get("label") and p["op"] in ("=~", "~", "~~", "~1") and isinstance(p.get("est"), (int, float)):
+            g, one = int(p.get("group") or 1) or 1, 1.0
+            sl, sr = sd.get((p["lhs"], g), one), sd.get((p.get("rhs") or "", g), one)
+            u = {"=~": sr / sl, "~": sl / sr, "~~": sl * sr, "~1": sl}[p["op"]]
+            val[p["label"]], unit[p["label"]] = float(p["est"]), max(u, unit.get(p["label"], 0.0))
+    defs = [(d.name, d.expr) for d in b.model.defined]
+
+    def slack(x: Any, v: dict[str, float]) -> float:
+        env = dict(v)
+        for n, e in defs:
+            env[n] = evaluate(e, env)
+        d = evaluate(x.lhs, env) - evaluate(x.rhs, env)
+        return d if x.op == ">" else -d
+
+    out = []
+    for x in ineq:
+        text = f"{x.lhs} {x.op} {x.rhs}"
+        try:
+            s0 = slack(x, val)
+            scale = sum(abs(slack(x, {**val, n: val[n] + 1e-6 * u}) - slack(x, {**val, n: val[n] - 1e-6 * u})) / 2e-6
+                        for n, u in unit.items())
+            if not (s0 > ACTIVE_TOL * scale):
+                out.append({"constraint": text, "slack": s0, "unit": scale})
+        except (ArithmeticError, KeyError, SemRefused):
+            out.append({"constraint": text, "slack": None, "unit": None})
+    return out
+
+
+def _no_finite_solution(params: list[dict[str, Any]], b: B.Binding, parameterization: Any) -> list[str]:
+    """v1.7.1 R2-5: ordered items whose standardized loading is 1 to 4 decimals under theta (residual share < 1e-4)."""
+    if parameterization != "theta":
+        return []
+    return sorted({p["rhs"] for p in params if p["op"] == "=~" and p["rhs"] in b.model.options.ordered and isinstance(
+        p.get("std_all"), (int, float)) and abs(p["std_all"]) > 0.99995})
 
 
 def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
@@ -355,9 +427,31 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
                                                              "could not be computed (singular information)"))
     identified = df_ok and info_ok
     se = se_check(blk, vc_ok, c) if separate_se else {"ok": True, "reason": ""}
-    if separate_se:
+    sol = N.verdict(blk.get("solution"))        # v171/pre: verified for this fit, without reference to units
+    if sol is not None:
+        add("solution at the maximum", sol["stationary"], f"distance {sol['distance_se']:.2g} standard errors (limit "
+            f"{sol['limit_se']:g})" if sol["distance_se"] is not None else sol["reason"])
+        if se["ok"] and sol["stationary"] and not sol["accurate_hessian"]:
+            why = (f"the numerical differentiation of the likelihood is not accurate (relative asymmetry of the Hessian "
+                   f"{sol['asymmetry']:.2g})" if sol["asymmetry"] is not None else "the Hessian could not be computed")
+            se = {"ok": False, "ratio": se.get("ratio"), "detail": "FAILED: " + why, "reason": SE_TEXT.format(
+                why=why, robust="", alt="Re-examine the model and data.")}
+    if converged and sol is not None and not sol["stationary"]:
+        # nothing about identification, numerics or standard errors can be concluded away from the maximum
+        identified = None
+        explain.append(NOT_AT_MAXIMUM.format(why=sol["reason"]))
+        numeric_bad = False
+    active = active_inequalities(c, b) if converged else []
+    if active:                                  # v1.7.1 R3-1: whatever the engine printed for this solution
+        why = ("the inequality constraint " if len(active) == 1 else "the inequality constraints ") + ", ".join(
+            x["constraint"] for x in active) + (" is" if len(active) == 1 else " are") + (
+            " active: the solution lies on the boundary that the constraint sets, where the usual standard errors, "
+            "intervals and tests are not valid")
+        se = {"ok": False, "ratio": se.get("ratio"), "detail": "FAILED: " + why, "reason": SE_TEXT.format(
+            why=why, robust=" and the model test", alt="Compare with the model without the constraint.")}
+    if separate_se or active:
         add("standard errors", se["ok"], se["detail"])
-    if not identified:
+    if identified is False:
         why = []
         if not df_ok:
             why.append(f"df = {df} is negative (more free parameters than observed moments)")
@@ -368,7 +462,9 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
                        " under-identification)")
         elif info["near_singular"]:
             why.append(info["near_reason"])
-        explain.append(UNIDENT_TEXT.format(why="; ".join(why)))
+        far = _no_finite_solution(params, b, (c.get("lavaan_options") or {}).get("parameterization")) if df_ok else []
+        explain.append(INFINITE_TEXT.format(items=", ".join(far), est=max(abs(p["est"]) for p in params if isinstance(
+            p.get("est"), (int, float)))) if far else UNIDENT_TEXT.format(why="; ".join(why)))
     # variances
     neg_res, neg_lv = [], []
     for p in params:
@@ -422,9 +518,9 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
         explain.append(NUMERIC_TEXT.format(why=info["near_reason"].split(":")[0]))
     if identified and not se["ok"]:
         explain.append(se["reason"])
-    interpretable = converged and identified and admissible and se["ok"] and not numeric_bad
+    interpretable = bool(converged and identified and admissible and se["ok"] and not numeric_bad)
     return {"standard_errors_usable": se["ok"], "standard_errors_reason": se["reason"] if not se["ok"] else "","converged": converged, "identified": identified, "admissible": admissible,
-            "interpretable": interpretable, "checks": checks, "explanations": explain, "reasons": list(explain),
+            "active_inequalities": active, "interpretable": interpretable, "checks": checks, "explanations": explain, "reasons": list(explain),
             "negative_residual_variances": neg_res, "negative_latent_variances": neg_lv,
             "factor_correlations_out_of_range": bad_r, "information_rank": rank,
             "information_dim": info["dim"] if info["basis"] != "raw" else dim,
@@ -508,6 +604,12 @@ NUMERIC_TEXT = ("Numerical problem: {why}, although the model is identified (the
                 "was changed automatically.")
 
 
+NOT_AT_MAXIMUM = ("The optimizer stopped at a point that is not the solution of the model: {why}. The estimates, the "
+                  "chi-square and everything derived from them are wrong for this model and must not be used; this says "
+                  "nothing about whether the model is right or identified. Check starting values and the units of the "
+                  "variables, or simplify the model, and fit again.")
+
+BASELINE_MEASURES = ("baseline.", "cfi", "tli", "nnfi", "rfi", "nfi", "pnfi", "ifi", "rni")
 SE_KEYS = ("se", "z", "pvalue", "ci_lower", "ci_upper")
 
 
@@ -566,6 +668,9 @@ def _eig_min(mx: dict[str, Any] | None) -> float | None:
     a = np.array([[x if isinstance(x, (int, float)) else np.nan for x in r] for r in mx["rows"]], dtype=float)
     if a.size == 0 or not np.isfinite(a).all():
         return None
+    d = np.sqrt(np.abs(np.diag(a)))                 # v171/pre: free of the variables' units (rounding of a large
+    d[d == 0] = 1.0                                 # variance is not a negative eigenvalue of a small one)
+    a = a / np.outer(d, d)
     return float(np.linalg.eigvalsh((a + a.T) / 2).min())
 
 
@@ -625,7 +730,17 @@ def enrich(result: Any, c: dict[str, Any], ctx: Any) -> None:
     est = b.model.options.estimator
     c["specification"] = specification(b)
     c["assumptions"] = assumptions(c, b)
+    sol = N.verdict(((c.get("blocks") or {}).get("admissibility") or {}).get("solution"))
+    if sol is not None and not sol["baseline_ok"]:       # v171/pre: indices that compare with the independence model
+        for d in (c.get("fit"), (c["blocks"].get("fit_full") or {}).get("measures")):
+            for k in [k for k in d or {} if k.startswith(BASELINE_MEASURES)]:
+                d[k] = None
+        result.messages.append("CFI, TLI and the baseline chi-square are withheld: the independence model they compare "
+                               "with could not be verified at its maximum.")
     c["fit_report"] = fit_report(c, est)
+    if optimizer_note(b.model):                         # v1.7.1 R2-4
+        c["optimizer_note"] = optimizer_note(b.model)
+        result.messages.append(c["optimizer_note"])
     ad = admissibility(c, b)
     c["admissibility"] = ad
     if ad.get("standard_errors_usable") is False:      # v170/fix2 (re-review F-13): never shown as usable
@@ -646,6 +761,12 @@ def enrich(result: Any, c: dict[str, Any], ctx: Any) -> None:
         c["exploration"] = exp
         if exp.get("warning"):
             result.messages.append(exp["warning"])
+    if c.get("fit_unavailable"):                       # v171/pre: nothing to judge the fit with
+        c["fit_report"]["judgment"] = None
+        c["fit_report"]["judgment_note"] = c["fit_unavailable"] + "."
+        c["fit_report"]["tests"], c["fit_report"]["baseline"] = [], {}
+        c["fit_report"]["indices"], c["fit_report"]["unavailable"] = {}, [
+            {"quantity": "chi-square, CFI, TLI, RMSEA, SRMR", "reason": "no saturated model"}]
     if not ad["interpretable"]:
         # review B P3-1: no fit judgment for a solution that is not interpretable
         c["fit_report"]["judgment"] = None
@@ -670,6 +791,11 @@ def _adm_table(c: dict[str, Any]) -> list[Table]:
     if not ad:
         return []
     rows = [[x["check"], "ok" if x["ok"] else "FAILED", x["detail"]] for x in ad["checks"]]
+    from .stored_notices import reasons
+
+    if reasons(c):                                           # v1.7.1: the stored verdict is known to be wrong
+        return [Table("Admissibility", ["check", "result", "detail"], rows, notes="Solution: NOT interpretable. " + " ".join(
+            reasons(c)))]
     verdict = "interpretable" if ad["interpretable"] else "NOT interpretable"
     return [Table("Admissibility", ["check", "result", "detail"], rows,
                   notes=f"Solution: {verdict}. " + " ".join(ad["explanations"]))]
@@ -691,9 +817,15 @@ def _fit_report_table(c: dict[str, Any]) -> list[Table]:
     if lk["valid"]:
         for k in ("loglik", "loglik_unrestricted", "aic", "bic", "sabic"):
             rows.append([k, lk[k], None, None, lk["note"]])
-    notes = fr["judgment_note"] + " Unavailable: " + "; ".join(f"{u['quantity']}: {u['reason']}"
-                                                               for u in fr["unavailable"]) if fr["unavailable"] else \
-        fr["judgment_note"]
+    by: dict[str, list[str]] = {}                            # one text per reason (NUM-1: four indices share one)
+    for u in fr["unavailable"]:
+        by.setdefault(u["reason"], []).append(u["quantity"])
+    notes = fr["judgment_note"] + (" Unavailable: " + "; ".join(f"{', '.join(q)}: {why}" for why, q in by.items())
+                                   if by else "")
+    from .stored_notices import text as stored_text
+
+    if stored_text(c):                                       # a stored v1.7.0 result, unchanged
+        notes = stored_text(c) + " " + notes
     return [Table("Fit statistics (standard / scaled / robust)", ["statistic", "value", "df", "p", "variant"], rows,
                   notes=notes)]
 

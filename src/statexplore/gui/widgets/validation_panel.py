@@ -4,6 +4,7 @@ immutable record stored with its search (saved in the project)."""
 from __future__ import annotations
 
 import html
+import threading
 from typing import Any, Callable
 
 from PySide6.QtCore import Qt
@@ -24,6 +25,7 @@ class ValidationPanel(QWidget):
         self.state, self.get_run, self.get_dataset = state, get_run, get_dataset
         self._stop = False
         self._running = False
+        self._task: Any = None
         lay = QVBoxLayout(self)
         lay.setContentsMargins(4, 4, 4, 4)
         intro = QLabel("Validation checks how well the selected model — or the whole selection procedure — predicts data "
@@ -429,9 +431,11 @@ class ValidationPanel(QWidget):
         from ..isolation import bound, capture
 
         ctx = capture(self.state)       # EXT-A7-03: a validation of a closed project is never shown or recorded here
-        self.state.run_r(lambda _s: runner.execute(should_stop=lambda: self._stop),
-                         bound(self.state, ctx, lambda v: self._done(run, v), self._stale),
-                         bound(self.state, ctx, self._error, self._stale))
+        token = threading.Event()       # v1.7.1: set by any Stop; a cancelled validation keeps its completed parts
+        self._task = self.state.run_r(lambda _s: runner.execute(should_stop=lambda: self._stop or token.is_set()),
+                                      bound(self.state, ctx, lambda v: self._done(run, v), self._stale),
+                                      bound(self.state, ctx, self._error, self._stale), cancel=token,
+                                      keep_on_cancel=True)
 
     def _stale(self) -> None:
         from ..isolation import STALE_NOTE
@@ -442,9 +446,12 @@ class ValidationPanel(QWidget):
         self.refresh()
 
     def cancel(self) -> None:
+        if not self._running:               # no validation of this panel is waiting or running
+            return
         self._stop = True
         self.status.setText("Validation status: cancelling (completed folds / draws are kept)…")
-        self.state.cancel_r()
+        if self._task is not None:
+            self.state.cancel_r(self._task)         # this validation only
 
     def _done(self, run: Any, v: dict[str, Any]) -> None:
         self._running = False
@@ -461,7 +468,10 @@ class ValidationPanel(QWidget):
     def _error(self, msg: str) -> None:
         self._running = False
         self.cancel_btn.setEnabled(False)
-        self.status.setText(f"Validation status: FAILED — {html.escape(msg)}")
+        if msg.startswith("Cancelled by the user"):     # stopped before it began: there is no part to keep
+            self.status.setText(f"Validation status: CANCELLED — {html.escape(msg)}")
+        else:
+            self.status.setText(f"Validation status: FAILED — {html.escape(msg)}")
         self.refresh()
 
     def _show(self, v: dict[str, Any]) -> None:
