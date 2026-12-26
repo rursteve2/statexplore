@@ -179,7 +179,7 @@ the second factor's items off. The group's own test uses a wider page.
 ## 7. Open items
 
 - Owner: OWN-171-10 to -15, -17 and -18, PERF171-C1, PERF171-C2, INT-171-01 to -05 and every open v1.7.0 question.
-- The numerics of group `pre` are under a second review. 16 defect rows carry the status CORRECTED_PENDING_REVIEW; section 8 says how to close them.
+- The numerics of group `pre` are under a second review. Its six findings are OPEN rows (section 9).
 - Tracker rows V171-05, -11 and -12 stay PENDING until the review and, for V171-12, the rerun on the merged tree.
 - Not run: any build, the real-display kit, the configured ATA suite, the suite of record, Q1 / Q2, `post.sh` as a whole.
 
@@ -219,3 +219,13 @@ Merged: dev/v171 7837570c (stop 03adb5e1, pre 668c93fe, num 22860d7e). `PENDING_
 3. `make_registers.py`, `make_capability_register.py`, `make_routes.py`, then every `--check` script.
 4. A new or removed open deviation: the declared list, `review_expected_f171.json` and a decision row. `guard.sh` and the roster freeze refuse a difference.
 5. Rerun `tests/test_v171_kit_cases.py`, `test_v171_kit*.py` and `test_v171_rec*.py`, and the suites of the changed group.
+
+## 9. Third review: record findings
+
+- **R3-1, R3-3.** The six findings of the second review of group `pre` are OPEN rows (PRE-R2-1 to -R2-6). The four faults of v1.7.0 that this review graded are PRE-V1 to
+  PRE-V4. Every listed P4 finding has a row. OWN-171-19 (second-order models) is reserved and gets a row only if `pre` reports that cells remain.
+- **R3-2.** The numbers of the unit range stand in one place: release notes, "Qualified range of units". When `pre` reports: fill that table, delete
+  "provisional" and the closed points, close the rows, and add OWN-171-19 if needed.
+- **R3-4.** The notice for a record that cannot be checked no longer names the cause; the log does. `tests/fixtures/v171/stored_v170` holds a project that the
+  unmodified v1.7.0 wrote: a WLSMV solution on its limit, stored as interpretable with a standard error.
+- **Review of group `stop`, round 4: GO.** STOP-R3-1 is closed. STOP-R4-1 is added to OWN-171-17 and, append-only, to `WS_STOP_NOTES.md`.

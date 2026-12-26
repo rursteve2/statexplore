@@ -30,7 +30,7 @@ The owner approved a known-issue notice for the published v1.7.0 (OWN-171-16). I
 
 | Item | 1.7.0 | Workaround in 1.7.0 | 1.7.1 |
 |---|---|---|---|
-| PRE-F1 (P1, proposed), PRE-F2 (P2) | ML and MLR: with an outcome or indicator whose standard deviation is in the hundreds or more, or below about 0.01, estimates, chi-square, fit indices and standard errors could be wrong and still be shown as interpretable. | Rescale the variables so that their standard deviations are near 1, then refit. | The numerical method does not depend on the units. Every fit reports how far it is from the maximum; beyond 0.001 standard errors the whole result is not interpretable. Standard deviations outside 0.0001 to 10,000,000 are refused by name. The data are never rescaled (OWN-171-14). |
+| PRE-F1 (P1, proposed), PRE-F2 (P2) | ML and MLR: with an outcome or indicator whose standard deviation is in the hundreds or more, or below about 0.01, estimates, chi-square, fit indices and standard errors could be wrong and still be shown as interpretable. | Rescale the variables so that their standard deviations are near 1, then refit. | The numerical method scales with the units, inside the range stated below. Every fit reports how far it is from the maximum; beyond 0.001 standard errors the whole result is not interpretable. The data are never rescaled (OWN-171-14). |
 | NUM-6 (P2) | ML and MLR: a limit such as `l2 > 1.2` could be ignored without a message. | Check that the estimate respects the limit. | Such models use an optimizer that respects the limit, and the result says so. |
 | NUM-1 (P2) | WLSMV with several groups: robust CFI, TLI, NNFI and RNI were miscalculated. | Report the scaled CFI / TLI. | The four values are withheld with the reason (OWN-171-10). |
 | NUM-R3-1 (P3) | A WLSMV solution on its limit could be shown with a standard error as interpretable. | - | Never interpretable. |
@@ -38,12 +38,29 @@ The owner approved a known-issue notice for the published v1.7.0 (OWN-171-16). I
 **Saved results.** A result of 1.7.0 that may be affected shows a notice in the result view, tables, reports and exports. The saved record
 is not changed. The notice on units often says "could": the record cannot always show whether the result is wrong. Refit the model.
 
+### Qualified range of units (ML and MLR)
+
+This is the only place that states the numbers. They are **provisional**: the review found cases inside the range that are not good enough (PRE-R2-1,
+PRE-R2-2), and they are being corrected.
+
+| Quantity | Provisional limit | Outside the limit |
+|---|---|---|
+| Standard deviation of an outcome or indicator | 0.0001 to 10,000,000 | refused by name |
+| Distance of its mean from zero | 1,000,000 standard deviations | refused by name |
+| Distance of the mean of an observed predictor from zero | 2,000 standard deviations | refused by name |
+
+- Open, PRE-R2-1: a path model with full-information ML and a predictor mean of about 400 standard deviations or more can be slightly inaccurate (z values by
+  6e-4) or is reported as not interpretable. *Workaround:* subtract a constant from the predictor, for example use years since 2000.
+- Open, PRE-R2-2: a second-order factor model whose variables have very different units may not converge, and then says so. *Workaround:* bring the standard
+  deviations near 1.
+- The check of a fit cannot see that another, better solution exists (a second local maximum).
+
 ### Other corrections
 
 | Item | 1.7.0 | 1.7.1 |
 |---|---|---|
 | AUD170-001 (P2, provisional) | An item without any answer in one group gave a clean data check; the fit then stopped with an unclear message. | The data check names the item and the group, and refuses the model when a free parameter depends on the missing values. A model that is still identified is fitted without a fit test and says so (OWN-171-15). Every valid row is kept. |
-| AUD170-002 (P3, provisional) | Finite numbers of extreme size stopped the data check, or were called singular. | No error and no false singularity. A real dependence is still reported, in any units. |
+| AUD170-002 (P3, provisional) | Finite numbers of extreme size stopped the data check, or were called singular. | No error and no false singularity. A real dependence is still reported; tested at several scales. |
 | PRE-F5, -F6 (P3), -F7 (P4) | Rarely observed pairs, a hidden linear dependence and very small groups gave a clean page. | Each has a warning. |
 | R170E-P3-5 (P3) | Stop had no effect while no R request was running. | Stop works in every phase. A cancelled run does not become the current result. The Cancel button of a page stops only its own runs. |
 | R170G-7-LABELS (P3) | Labels of a model with six factors and six items each could not be read. | A readable default view with zoom, fit and reset; exports with wrapped names that are not cut off. |
@@ -102,6 +119,6 @@ is offered only for variables whose units plain lavaan can handle; otherwise the
 
 The limitations of v1.7.0 continue ([release notes of 1.7.0](../v1.7.0/RELEASE_NOTES_v1.7.0.md)) unless an item above removes one: no
 BCa bootstrap; no bootstrap for multigroup or ordered models; standardized indirect and total effects without standard errors; diagram
-positions are kept for the session only; latent interactions are refused. New in 1.7.1: variables whose mean is more than
-1,000,000 standard deviations from zero (2,000 for an observed predictor) are refused; a model with a limit on a parameter and variables far from
+positions are kept for the session only; latent interactions are refused. New in 1.7.1: variables outside the
+qualified range of units (section 2) are refused; a model with a limit on a parameter and variables far from
 zero may not converge and is then reported so.

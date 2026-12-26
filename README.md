@@ -18,7 +18,9 @@ the source changes; it is not a result of the qualification. The state of each i
 
 - **Units of the variables (ML and MLR).** In 1.7.0, estimates, chi-square and standard errors of a CFA / SEM model could be
   wrong without a warning when a variable was on a large, very small or very different scale. 1.7.1 uses a method that
-  does not depend on the units, and checks every fit. A solution that fails the check is shown as not interpretable.
+  scales with the units, inside a stated range, and checks every fit. A solution that fails the check is shown as not
+  interpretable. The range and its limits are in the
+  [release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md#qualified-range-of-units-ml-and-mlr).
 - **Limits on parameters (ML and MLR).** In 1.7.0 a rule such as `l2 > 1.2` could be ignored. 1.7.1 estimates such models
   with an optimizer that respects the rule. A solution that lies on its limit is not interpretable.
 - **Robust CFI / TLI of ordinal (WLSMV) models with several groups** were miscalculated in 1.7.0. 1.7.1 withholds them and

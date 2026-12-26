@@ -318,3 +318,6 @@ the owner decides: accept "constrained ML / MLR estimates agree with the referen
 **Runs on the final application code (8a198a9e):** test_v171_num_bound, _withhold, _constraints, _stop, _oracle: 125 passed, 2 failed (= NUM-7).
 test_v160_infra_x01, test_v170_res_results, _res_review1, _res_project, _integ_fx2_stats, _integ_admissibility, _cfa_routes, _integ_gui:
 134 passed, 3 history expected failures. Red before R4-1 / R4-2: 3 failed.
+
+**Later wording (after round 3 of the review of group `rec`).** The notice of R4-2 now reads "a check for known errors of earlier versions could not be evaluated for this
+stored record. Refit the model in this version before using the result." The cause is written to the log only.

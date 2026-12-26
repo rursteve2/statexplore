@@ -3,6 +3,8 @@ surface; when their estimates violate the constraint they are NOT INTERPRETABLE.
 are produced here with the v1.7.0 optimizer arguments (BFGS), which is what that version ran."""
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from statexplore.analysis.sem import SemOptions, SemRefused, parse
@@ -135,6 +137,30 @@ def test_R4_1_stored_wlsmv_result_on_a_bound_is_not_interpretable(app, tmp_path)
     assert new.values["sem"]["admissibility"]["interpretable"] is False and SN.result_text(new) == ""
 
 
+def test_R4_1_R4_2_project_written_by_v170(tmp_path):
+    """The same two rules on a project file that the unmodified v1.7.0 wrote (fixtures/v171/stored_v170/make.py)."""
+    import shutil
+
+    from statexplore.core.project import Project
+    from statexplore.gui.sem.results import header_html
+
+    p = tmp_path / "stored.sxp"
+    shutil.copyfile(Path(__file__).parent / "fixtures/v171/stored_v170/stored_v170_wlsmv_bound.sxp", p)
+    proj = Project.open(p)
+    old, = proj.results
+    c, before = old.values["sem"], _text(old)
+    l3 = next(x for x in c["parameters"] if x["rhs"] == "a3" and x["op"] == "=~")
+    assert abs(l3["est"] - 0.95) < 1e-7 and l3["se"] > 0.05 and c["admissibility"]["interpretable"] is True      # what v1.7.0 stored
+    assert "numerical_method" not in c
+    n = SN.text(c)
+    assert "l3 > 0.95 is active" in n and SN.reasons(c) == (n,) == RP.not_interpretable(c) and n in SN.result_text(old)
+    surfaces, _files, _sheets = surfaces_of(proj, old, tmp_path)
+    assert not [k for k, v in surfaces.items() if n not in v] and _text(old) == before
+    c["model"]["constraints"][-1].pop("rhs")                                        # the same record, damaged
+    n = SN.text(c)
+    assert "could not be evaluated for this stored record" in n and "Error" not in n and SN.reasons(c) == () and n in header_html(c)
+
+
 def test_R4_2_a_damaged_record_gets_a_neutral_notice_and_never_blocks_a_view(app):
     import copy
 
@@ -161,22 +187,23 @@ def test_R4_2_a_damaged_record_gets_a_neutral_notice_and_never_blocks_a_view(app
             f(old.values["sem"])
             c = old.values["sem"]
             n = SN.text(c)
-            assert "could not be c" in n, (est, what, n)                           # checked / carried out: said, not hidden
+            assert "could not be " in n and "Error" not in n, (est, what, n)       # checked / evaluated: said, not hidden
             assert SN.reasons(c) == (), (est, what)
             assert n in header_html(c).replace("&#x27;", "'").replace("&gt;", ">") and n in " ".join(notices(old))
-            assert "could not be c" in build_html(QTextDocument(), old, {}) and n in tables_tsv(old)
-            assert "could not be c" in RP.fit_sentence(c), (est, what)
+            assert "could not be " in build_html(QTextDocument(), old, {}) and n in tables_tsv(old)
+            assert "could not be " in RP.fit_sentence(c), (est, what)
     for odd in (None, 5, [], {"state": "fitted", "options": 3}, {"options": {"estimator": "WLSMV", "group": "g"}, "blocks": 7}):
         SN.text(odd), SN.reasons(odd)                                              # never raises
 
 
-def test_R4_2_a_rule_that_fails_is_reported_once(monkeypatch):
+def test_R4_2_a_rule_that_fails_is_reported_once(monkeypatch, caplog):
     def broken(c, result):
         raise ValueError("x")
 
     monkeypatch.setattr(SN, "RULES", [broken, broken, lambda c, r: SN.Notice("Other.")])
     t = SN.text({"state": "fitted"})
-    assert t.count("could not be carried out") == 1 and "ValueError" in t and "Other." in t
+    assert t.count("could not be evaluated") == 1 and "ValueError" not in t and "damaged" not in t and "Other." in t
+    assert "ValueError: x" in caplog.text                                           # the cause is in the log
     assert SN.reasons({"state": "fitted"}) == ()
 
 
