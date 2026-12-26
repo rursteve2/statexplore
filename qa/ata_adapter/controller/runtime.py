@@ -106,6 +106,9 @@ under CANDIDATE_INVENTORY_1.6.0.
         python reference/runtime/build_inventory.py <dist>/StatExplore
     If the printed SHA-256 equals INVENTORY_PIN_170: set INVENTORY_BOUND_170 = True. Otherwise review the difference, commit
     the regenerated file, set INVENTORY_PIN_170 and INVENTORY_BOUND_170 = True; rerun qa/ata_adapter/tests/test_v0120.py.
+Adapter 0.12.1 (v1.7.1, candidate 1.7.1): no R package changed (every r/packages*.lock.json and worker.R byte-identical since
+v1.7.0 3d2316f9), so the v1.7.1 portable bundles the same runtime: CANDIDATE_INVENTORY_1.7.0 stays RULE_CURRENT with its
+inventory and pins unchanged (the integrator re-checks the real v1.7.1 build with build_inventory.py).
 Standard library only.
 """
 import csv
@@ -153,7 +156,7 @@ RULE_CANDIDATE_A6 = 'CANDIDATE_INVENTORY_' + CANDIDATE_A6
 RULE_CANDIDATE_150 = 'CANDIDATE_INVENTORY_' + CANDIDATE_150
 RULE_CANDIDATE_160 = 'CANDIDATE_INVENTORY_' + CANDIDATE_160
 RULE_CANDIDATE_170 = 'CANDIDATE_INVENTORY_' + CANDIDATE_170
-RULE_CURRENT = RULE_CANDIDATE_170        # the candidate rule current (0.12.0) runs write and the reviewer accepts (0.11.0 - 0.11.3: RULE_CANDIDATE_160)
+RULE_CURRENT = RULE_CANDIDATE_170        # the candidate rule current (0.12.0 / 0.12.1) runs write and the reviewer accepts (0.11.0 - 0.11.3: RULE_CANDIDATE_160)
 RULES = (RULE_ACCEPTED, RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150, RULE_CANDIDATE_160, RULE_CANDIDATE_170)
 CANDIDATE_RULES = (RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150, RULE_CANDIDATE_160, RULE_CANDIDATE_170)
 
@@ -392,7 +395,7 @@ def verify_candidate(portable, rscript, rlib, rule=None):
 
 
 def main(argv=None):
-    """Preflight (adapter 0.12.0: the current rule RULE_CURRENT = CANDIDATE_INVENTORY_1.7.0) for the integrator / reviewer: python controller/runtime.py <Alpha.2 portable ZIP> <candidate folder holding
+    """Preflight (adapter 0.12.0 / 0.12.1: the current rule RULE_CURRENT = CANDIDATE_INVENTORY_1.7.0) for the integrator / reviewer: python controller/runtime.py <Alpha.2 portable ZIP> <candidate folder holding
     R/ and rlib/>. Exit 0 = the runtime is exactly the pinned candidate inventory; 1 = refused (reason printed)."""
     import sys
     a = list(sys.argv[1:] if argv is None else argv)

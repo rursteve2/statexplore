@@ -807,7 +807,7 @@ def run_x18(case, path, out, rscript, rlib, offscreen):
     rec['switch'] = {'shown': after, 'note': note[:400], 'code_windows': len(codes) - n_codes, 'stale_file': stale.exists(),
                      'reinjected_cleared': page.current is None, 'draws': len(draws) - n_draws, 'b_results': [r.id for r in B.results]}
     held = []
-    st.run_r = lambda fn, done, err: held.append((fn, done, err))
+    st.run_r = lambda fn, done, err, **_kw: held.append((fn, done, err))     # _kw: run_r's options (cancel, keep_on_cancel)
     st.set_project(A)
     app.processEvents()
     QTest.mouseClick(page.draw_btn, Qt.LeftButton)

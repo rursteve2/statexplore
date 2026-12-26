@@ -1,0 +1,18 @@
+ID,Check,Build,Test IDs,Before,After,Evidence and digest,Reviewer,Disposition
+V171-01,AUD170-001 group coverage and supported FIML controls,,,,,,,PENDING
+V171-02,AUD170-002 extremes and genuine singularity,,,,,,,PENDING
+V171-03,R170E-P3-5 Stop lifecycle,,,,,,,PENDING
+V171-04,R170G-7-LABELS readability and exports,,,,,,,PENDING
+V171-05,R164-05 runner history and review,,,,,,,PENDING
+V171-06,Multigroup FIML invariance,,,,,,,PENDING
+V171-07,Robust fit indices,,,,,,,PENDING
+V171-08,MLR scaled test with FIML,,,,,,,PENDING
+V171-09,Ordinal threshold tests,,,,,,,PENDING
+V171-10,Strict ordinal theta,,,,,,,PENDING
+V171-11,Q1 and Q2 derivative ledger and tooling,,,,,,,PENDING
+V171-12,AUD163-001 and AUD163-002 regression,,,,,,,PENDING
+V171-13,Full qualification and Fable reviews,,,,,,,PENDING
+V171-14,Candidate identity and owner kit,,,,,,,PENDING
+V171-15,Owner Excel and matched timing,,,,,,,PENDING
+V171-16,Owner offline G4,,,,,,,OWNER_DEFERRED
+V171-17,Owner acceptance and separate release authorization,,,,,,,PENDING

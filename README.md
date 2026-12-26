@@ -9,6 +9,24 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
+**New in 1.7.1** (private candidate, not published). Version 1.7.1 is a corrective successor of 1.7.0 after an
+independent review; it has no new features. A build of it reports version **1.7.1** (window title `StatExplore 1.7.1`).
+The published version is [v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0). The list below is the
+scope of the corrections, not a result. The state of each item is in the
+[defect register](docs/v1.7.1/defect_register_v1.7.1.csv), and the state of the tests is in the
+[release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md).
+
+- **Data preflight, item coverage per group** (AUD170-001): report an item without any observed value in one group by
+  item and group.
+- **Data preflight, very large or very small numbers** (AUD170-002): no error and no false "singular" message for finite
+  values of extreme size.
+- **Stop** (R170E-P3-5): a cancelled run never becomes the current result, in whichever phase Stop is pressed.
+- **Path diagrams of large models** (R170G-7-LABELS): labels that can be read, and complete exports.
+- **Numerical references** (V171-06 to V171-10): independent comparisons for more CFA / SEM routes. A route that cannot be
+  confirmed gets a proposed restriction or is listed as an open deviation.
+- **Testing:** acceptance kit `SX-ACC-1.7.1-1` (551 checks = the 532 of 1.7.0 + 19 of case X171), testing adapter 0.12.1
+  (contract unchanged), qualification runner F171.
+
 **New in 1.7.0** (published December 2026; owner-run Excel and timing checks pending, the offline check deferred by
 the owner). Confirmatory factor analysis and structural equation modelling on a new **CFA / SEM** page, plus internal
 date / time corrections. The application reports version **1.7.0** (window title `StatExplore 1.7.0`). Download it
@@ -184,7 +202,7 @@ application reports version **1.5.1** (window title `StatExplore 1.5.1`). Downlo
   in `docs/v1.5.1/`. Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
 
 **Current version: 1.7.0** (December 2026), for Windows x64, distributed as a
-portable ZIP (no installer). 1.7.0 adds CFA / SEM to 1.6.3 as listed under **New in 1.7.0** above
+portable ZIP (no installer). The source in this branch is the private candidate 1.7.1 (**New in 1.7.1** above). 1.7.0 added CFA / SEM to 1.6.3 as listed under **New in 1.7.0**
 ([release notes](docs/v1.7.0/RELEASE_NOTES_v1.7.0.md)); the 1.6.3 corrections
 ([release notes](docs/v1.6.3/RELEASE_NOTES_v1.6.3.md)) and every earlier release below are included.
 
@@ -193,9 +211,9 @@ portable ZIP (no installer). 1.7.0 adds CFA / SEM to 1.6.3 as listed under **New
 - [Registers, workstream notes and the manual acceptance plan](docs/v1.5.0/)
   ([manual_acceptance_v1.5.0.md](docs/v1.5.0/manual_acceptance_v1.5.0.md)).
 
-The program reports version **1.7.0** (window title `StatExplore 1.7.0`); its build metadata carries no candidate label
-(`_build.json`: `"candidate": null`). Like 1.5 and 1.6.0 to 1.6.3, 1.7.0 is distributed **portable-only**; the installer is
-not published.
+The published program reports version **1.7.0** (window title `StatExplore 1.7.0`). A program built from this branch
+reports version **1.7.1**. Neither carries a candidate label in its build metadata (`_build.json`: `"candidate": null`).
+Since 1.5, StatExplore is distributed **portable-only**; the installer is not published.
 Display scaling, accessibility, installer, upgrade, rollback / uninstall and clean-machine qualification are deferred
 to v1.8 (owner-approved).
 
@@ -318,6 +336,8 @@ features.
   registry metadata is corrected.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
   deterministically inside the program, and testing adapter 0.9.0.
+
+**Download (1.7.1):** not available yet (private candidate); the published download is 1.7.0.
 
 **Download (1.7.0):** the [release v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0):
 `StatExplore-1.7.0-portable.zip`

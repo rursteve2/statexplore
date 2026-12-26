@@ -34,7 +34,7 @@ class Pure090(unittest.TestCase):
         # adapter 0.10.0 (v1.5.0, test_v0100) moved 0.9.0 to --legacy: its candidate rule (1.4.0), contract (1.8.0) and its 39
         # cases are kept; the current versions are pinned in test_v0100
         self.assertEqual(x18.VERSION, 'ATA-CONTRACT-1.8.0'); self.assertEqual(review.LEGACY['0.9.0']['contract'], x18.VERSION)
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.10.0', '0.10.1', '0.11.0', '0.11.1', '0.11.2', '0.11.3')},   # 0.10.0 / 0.10.1 / 0.11.0 / 0.11.1 / 0.11.2: test_v0100 / test_v0101 / test_v0110 / test_v0111 / test_v0112
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.10.0', '0.10.1', '0.11.0', '0.11.1', '0.11.2', '0.11.3', '0.12.0')},   # 0.10.0 / 0.10.1 / 0.11.0 / 0.11.1 / 0.11.2: test_v0100 / test_v0101 / test_v0110 / test_v0111 / test_v0112
                          {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                           '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0'})
         self.assertEqual(A.IDS, A.IDS_18); self.assertEqual(len(A.IDS), 39)              # the 39 contract / refusal cases preserved
@@ -338,7 +338,7 @@ class Legacy080(unittest.TestCase):
             mm.update({'contract': review.CONTRACT_VERSION,
                        **{k: A.sha(f) for k, f in {**x14.FILES, **x15.FILES, **x16.FILES, **x17.FILES, **x18.FILES, **x19.FILES,
                                                    **x20.FILES, **x21.FILES}.items()}})   # adapter 0.11.0: + the 1.10.0 digests; 0.12.0: + the 1.11.0 digests
-            self.assertEqual(tuple(sorted(mm)), review._M0120)   # adapter 0.12.0: the current manifest fields
+            self.assertEqual(tuple(sorted(mm)), review._M0121)   # adapter 0.12.1: the current manifest fields (= 0.12.0's)
             self.assertEqual(mm['runtime_rule'], runtime.RULE_CANDIDATE)
             (src / 'run_manifest.json').write_text(json.dumps(mm), encoding='utf-8')
             with self.assertRaisesRegex(ValueError, 'unknown runtime rule'):

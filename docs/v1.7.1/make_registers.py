@@ -1,0 +1,237 @@
+"""Builds the v1.7.1 decision, defect, traceability and closure registers from the repository records (never hand-edited),
+following docs/v1.7.0/make_registers.py one version further (quoted CSV, LF).
+
+    python docs/v1.7.1/make_registers.py [--check]
+
+Outcomes are edited in ONE place: docs/v1.7.1/outcomes_v171.json (defect status, fix commit, tests, evidence, reviewer; the
+closure tracker cells; `frozen` = the build commit after the freeze). Texts that do not change with an outcome are below.
+
+Outputs (docs/v1.7.1/):
+- decision_register_v1.7.1.csv          the tables of DECISIONS_v1.7.1.md + every v1.7.0 row unchanged (v171_note appended)
+- defect_register_v1.7.1.csv            every v1.7.0 row unchanged (v171_note appended; the three P3 items taken up again are
+                                        marked SUPERSEDED_BY_V171_ROW) + the v1.7.1 rows
+- requirements_traceability_v1.7.1.csv  every v1.7.0 row unchanged (v171_change / v171_implementation / v171_tracker_row
+                                        appended) + one row per tracker row V171-01 .. V171-12
+- closure_tracker_v1.7.1.csv            the owner's tracker (columns, ids and check texts unchanged) with the recorded outcomes
+
+A row is never closed without evidence. The build refuses: an unknown status; CORRECTED / VERIFIED without a fix commit (or, for a
+verification row, "no code change"), an existing test, evidence and a reviewer entry; a tracker disposition other than PENDING
+without Build, Test IDs, After, Evidence and Reviewer; any other value than OWNER_DEFERRED for V171-16; a test node that does
+not exist. `--check` exits 1 when a written file differs from what the records give now.
+"""
+from __future__ import annotations
+
+import csv
+import importlib.util
+import json
+import pathlib
+import re
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+V170 = ROOT / "docs" / "v1.7.0"
+VERSION, DATE, PENDING = "1.7.1", "2026-12-25", "PENDING"
+STATUSES = {"OPEN", "CORRECTED", "VERIFIED", "DISCLOSED", "RESTRICTION_PROPOSED", "OWNER_DECISION"}
+DISPOSITIONS = {"PENDING", "PASS", "FAIL", "BLOCKED", "OWNER_DEFERRED", "RESTRICTION_PROPOSED"}
+TRACKER_FIELDS = ["ID", "Check", "Build", "Test IDs", "Before", "After", "Evidence and digest", "Reviewer", "Disposition"]
+
+
+def _v170():
+    spec = importlib.util.spec_from_file_location("make_registers_v170_for_v171", V170 / "make_registers.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+G = _v170()                                  # q (CSV writer), _raw, node_problem: the v1.7.0 helpers unchanged
+OUT = json.loads((HERE / "outcomes_v171.json").read_text(encoding="utf-8"))
+H, RV = "v1.7.1 corrective handoff of 25 December 2026", "independent review of v1.7.0"
+
+# id, kind, severity, area, summary, evidence of the finding, decision ids, origin, tracker row
+DEFECTS = [
+    ("AUD170-001", "AUDIT_FINDING", "P2 (provisional, handoff)", "SEM data preflight (analysis/sem/preflight.py)",
+     "with full-information ML in two groups, an item without any observed value in one group gave no issue and the page showed the "
+     "clean summary; a single observed value blocked. No incorrect fitted result was established. Required: coverage by group and "
+     "item, unsupported free parameters refused with group and item, valid FIML rows and the pairwise-overlap control kept",
+     f"{RV}; v170/test_preflight_171.py case missing_B (red before any change)", "OWN-171-01", RV, "V171-01"),
+    ("AUD170-002", "AUDIT_FINDING", "P3 (provisional, handoff)", "SEM data preflight (analysis/sem/preflight.py)",
+     "finite values of extreme size: a scale of 1e200 raised LinAlgError in the preflight text, 1e-200 was called not positive "
+     "definite. Required: no exception, no singularity claim from units alone, a specific refusal where needed, data unchanged, genuine "
+     "singularity still reported", f"{RV}; v170/test_preflight_171.py cases large and small (red before any change)", "OWN-171-01", RV, "V171-02"),
+    ("R170E-P3-5", "REVIEW_FINDING", "P3", "Stop life cycle (GUI task handling)",
+     "taken up again from v1.7.0 (DISCLOSED there): a Stop pressed while no R request runs is not honoured and that run's result is "
+     "delivered. Required: Stop during preparation, active fit and delivery; cancelled work never becomes current",
+     "docs/v1.7.0/defect_register_v1.7.0.csv row R170E-P3-5", "OWN-171-01; OWN-171-02", "independent review E of v1.7.0", "V171-03"),
+    ("R170G-7-LABELS", "REVIEW_FINDING", "P3", "SEM path diagram, large models",
+     "taken up again from v1.7.0 (DISCLOSED there): labels of a six-factor model with six items per factor cannot be read at the fitted "
+     "view. Required: legible navigation, unclipped exports, resize, zoom, reset and a small control",
+     "docs/v1.7.0/defect_register_v1.7.0.csv row R170G-7-LABELS", "OWN-171-01; OWN-171-02", "independent review G of v1.7.0", "V171-04"),
+    ("R164-05", "REVIEW_FINDING", "P3", "red evidence, runner tests",
+     "taken up again from v1.7.0 (DISCLOSED there): 12 of the 14 recorded red runner tests are red on 45b4b87 only because the successor "
+     "module is absent. Proposed resolution: each of the 14 is classified by what the OLD code does: 6 reproduce a defect, 4 are controls that "
+     "already hold on the old code, 4 are new capabilities without an old counterpart. The recorded run and the v1.7.0 rows are unchanged",
+     "docs/v1.7.1/R164_05.md", "OWN-171-01; INT-171-05", "v1.6.4 milestone review of 42682db4", "V171-05"),
+    ("NUM-1", "COMPARISON_FINDING", "P2 (proposed)", "WLSMV with several groups: robust CFI, TLI, NNFI and RNI",
+     "the engine's null-model correction is not correct for more than one group, so v1.7.0 can report wrong robust CFI, TLI, NNFI and RNI "
+     "for multigroup WLSMV fits. Scaled indices, robust RMSEA and single-group fits are not affected. Proposed restriction: withhold the "
+     "four values with a stated reason", "independent references of v1.7.1; WS_NUM_NOTES.md", "OWN-171-10; OWN-171-08", "v1.7.1 comparison", "V171-07"),
+    ("NUM-2", "COMPARISON_FINDING", "P3 (proposed)", "WLSMV with the theta parameterization: optimizer end point",
+     "estimates, standard errors and intervals miss the predeclared tolerance because the engine's optimizer stops early; test statistics and "
+     "indices are within tolerance", "independent references of v1.7.1; WS_NUM_NOTES.md", "OWN-171-08", "v1.7.1 comparison", "V171-09"),
+    ("NUM-3", "COMPARISON_FINDING", "P4 (proposed)", "RMSEA confidence limits, ML and MLR",
+     "some limits miss the predeclared relative tolerance of 1e-6 (largest difference 3.4e-6) because of the engine's root search. Category "
+     "OPEN_DEVIATION: not a pass, not a skip, not approved", "independent references of v1.7.1; WS_NUM_NOTES.md", "OWN-171-11", "v1.7.1 comparison",
+     "V171-08"),
+    ("NUM-5", "COMPARISON_FINDING", "P3 (proposed)", "invariance sequence with a step that does not converge",
+     "one step that does not converge ends the whole analysis as failed instead of being recorded as not converged. No wrong value is shown",
+     "WS_NUM_NOTES.md", "OWN-171-08", "v1.7.1 comparison", "V171-06"),
+    ("V171-06", "VERIFICATION_GAP", "coverage", "multigroup FIML invariance", "independent comparison missing in v1.7.0 (same-engine replay only)",
+     f"{RV}, item 3", "OWN-171-01; OWN-171-08", RV, "V171-06"),
+    ("V171-07", "VERIFICATION_GAP", "coverage", "robust fit indices", "independent comparison missing in v1.7.0", f"{RV}, item 3",
+     "OWN-171-01; OWN-171-08", RV, "V171-07"),
+    ("V171-08", "VERIFICATION_GAP", "coverage", "MLR scaled test with FIML", "independent comparison missing in v1.7.0", f"{RV}, item 3",
+     "OWN-171-01; OWN-171-08", RV, "V171-08"),
+    ("V171-09", "VERIFICATION_GAP", "coverage", "ordinal threshold comparisons", "independent comparison missing in v1.7.0", f"{RV}, item 3",
+     "OWN-171-01; OWN-171-08", RV, "V171-09"),
+    ("V171-10", "VERIFICATION_GAP", "coverage", "strict ordinal invariance, theta parameterization", "untested in v1.7.0", f"{RV}, item 3",
+     "OWN-171-01; OWN-171-08", RV, "V171-10"),
+]
+SUPERSEDED = {"R170E-P3-5", "R170G-7-LABELS", "R164-05"}
+
+# tracker row -> (family, scope, gate, implementation paths, fixed test nodes beyond the outcomes file)
+TR = {
+    "V171-01": ("V171-AUD", "AUD170-001: coverage per group and item; unconstrained and constrained models; fit, diagnostics, narrative, exports and "
+                            "replay; one, many and no observed values; overlap control", "G1", "src/statexplore/analysis/sem/preflight.py",
+                ["tests/test_v171_kit_cases.py::test_KIT171_X171_case_passes_on_this_tree"]),
+    "V171-02": ("V171-AUD", "AUD170-002: extreme finite magnitudes and genuine singularity, recovery", "G1", "src/statexplore/analysis/sem/preflight.py",
+                ["tests/test_v171_kit_cases.py::test_KIT171_X171_case_passes_on_this_tree"]),
+    "V171-03": ("V171-GUI", "R170E-P3-5: Stop in preparation, active fit and delivery; previous result kept; later fits", "G2", "src/statexplore/gui",
+                ["tests/test_v171_kit_cases.py::test_KIT171_X171_case_passes_on_this_tree"]),
+    "V171-04": ("V171-GUI", "R170G-7-LABELS: 6 x 6 navigation and unclipped exports, resize, zoom, reset, small control", "G2",
+                "src/statexplore/viz/sem_diagram.py", ["tests/test_v171_kit_cases.py::test_KIT171_X171_case_passes_on_this_tree"]),
+    "V171-05": ("V171-REC", "R164-05: runner history, classification of the 14 checks and behaviour of the old code", "G3", "tools/fq171/r164_05_matrix.py", []),
+    "V171-06": ("V171-NUM", "multigroup FIML invariance vs an independent reference", "G1", "src/statexplore/analysis/sem/invariance.py", []),
+    "V171-07": ("V171-NUM", "robust fit indices vs an independent reference", "G1", "src/statexplore/analysis/sem/fit_blocks.py", []),
+    "V171-08": ("V171-NUM", "MLR scaled test with FIML vs an independent reference", "G1", "src/statexplore/analysis/sem/estimators.py", []),
+    "V171-09": ("V171-NUM", "ordinal threshold comparisons vs an independent reference", "G1", "src/statexplore/analysis/sem/invariance.py", []),
+    "V171-10": ("V171-NUM", "strict ordinal invariance under theta", "G1", "src/statexplore/analysis/sem/invariance.py", []),
+    "V171-11": ("V171-REC", "Q1 and Q2 original-to-public ledger and post-build tooling of v1.7.0 (private ledger; tool committed)", "G3",
+                "tools/provenance171/q_ledger.py", ["tests/test_v171_rec_ledger.py::test_V171_11_*"]),
+    "V171-12": ("V171-REC", "AUD163-001 and AUD163-002 regressions rerun", "G1", "src/statexplore/core/structure.py",
+                ["tests/test_v164_aud163.py::test_AUD163_001_*", "tests/test_v164_aud163.py::test_AUD163_002_*"]),
+}
+
+
+def _nodes(nodes, where) -> list[str]:
+    bad = [p for p in (G.node_problem(x) for x in nodes) if p]
+    if bad:
+        raise SystemExit(f"{where}: {bad}")
+    return nodes
+
+
+def decisions() -> list[list[str]]:
+    rows = G._raw(V170 / "decision_register_v1.7.0.csv")
+    carried = {r[0] for r in rows[1:]}
+    out = [rows[0] + ["v171_note"]]
+    text = (HERE / "DECISIONS_v1.7.1.md").read_text(encoding="utf-8")
+    kinds = {"OWN": ("OWNER_DECISION", "DECIDED"), "INT": ("INTEGRATOR_DECISION", "PROPOSED_PENDING_OWNER_RATIFICATION"),
+             "PER": ("OWNER_QUESTION", "OPEN_PENDING_OWNER")}
+    asked = text.split("\n## Proposed to the owner", 1)[1].split("\n## ", 1)[0]     # only a row outside this section is an owner decision
+    for did, body in re.findall(r"^\| (OWN-171-\d{2}|INT-171-\d{2}|PERF171-C\d) \| (.*) \|$", text, re.M):
+        if did in carried or did in {r[0] for r in out}:
+            raise SystemExit(f"{did}: a v1.7.1 row may not reuse a decision id")
+        kind, status = ("OWNER_DECISION_REQUESTED", "PROPOSED / PENDING_OWNER") if f"| {did} |" in asked else kinds[did[:3]]
+        out.append([did, DATE, kind, body.strip(), status, "docs/v1.7.1/DECISIONS_v1.7.1.md", VERSION, PENDING, "-", "-", "NEW_V171"])
+    notes = {"OWN-170-09": "; applied to the v1.7.0 build only (OWN-171-03)", "OWN-170-10": "; continues (OWN-171-05)"}
+    for r in rows[1:]:
+        # the v1.7.0 generator wrote its own 29 rows without the v163_note cell (9 of 10 cells); the published file is not
+        # rewritten: here the missing cell is filled with "-" so that every row has the header's length
+        fill = "" if len(r) == len(rows[0]) else "; empty v163_note cell filled"
+        r = r if not fill else r[:-1] + ["-", r[-1]]
+        still = "; still open, not ratified (OWN-171-02)" if "PENDING_OWNER" in r[4] else ""
+        out.append(r + ["carried from v1.7.0 unchanged" + notes.get(r[0], "") + still + fill])
+    return out
+
+
+def defects(out_data=None) -> list[list[str]]:
+    o = (out_data or OUT)["defects"]
+    if set(o) != {d[0] for d in DEFECTS}:
+        raise SystemExit(f"outcomes_v171.json defects differ from the register rows: {sorted(set(o) ^ {d[0] for d in DEFECTS})}")
+    rows = G._raw(V170 / "defect_register_v1.7.0.csv")
+    out = [rows[0] + ["v171_note"]]
+    for r in rows[1:]:
+        out.append(r + ["carried from v1.7.0 unchanged" + ("; SUPERSEDED_BY_V171_ROW" if r[0] in SUPERSEDED else "")])
+    for did, kind, sev, area, summary, ev, dec, origin, _t in DEFECTS:
+        x = o[did]
+        if x["status"] not in STATUSES:
+            raise SystemExit(f"{did}: status {x['status']!r}")
+        if x["status"] in ("CORRECTED", "VERIFIED") and ("-" in (x["fix_commit"], x["evidence"], x["reviewer"]) or x["tests"] == ["-"]):
+            raise SystemExit(f"{did}: {x['status']} needs a fix commit, tests, evidence and a reviewer entry")
+        if x["status"] == "RESTRICTION_PROPOSED" and x["evidence"] == "-":
+            raise SystemExit(f"{did}: a proposed restriction names its written proposal as evidence")
+        _nodes(x["tests"], did)
+        out.append([did, kind, sev, area, summary, ev + ("" if x["evidence"] == "-" else "; outcome: " + x["evidence"]), dec, x["status"], origin,
+                    PENDING, "v1.7.1", x["fix_commit"], "; ".join(x["tests"]), "-", "NEW_V171; reviewer: " + x["reviewer"]])
+    return out
+
+
+def traceability() -> list[list[str]]:
+    rows = G._raw(V170 / "requirements_traceability_v1.7.0.csv")
+    head = rows[0]
+    out = [head + ["v171_change", "v171_implementation", "v171_tracker_row"]]
+    out += [r + ["UNCHANGED (v1.7.0 row)", "-", "-"] for r in rows[1:]]
+    ids = {r[0] for r in rows[1:]}
+    for tid, (fam, scope, gate, impl, fixed) in TR.items():
+        if tid in ids or not (ROOT / impl).exists():
+            raise SystemExit(f"{tid}: duplicate route id or missing implementation path {impl}")
+        d = [x[0] for x in DEFECTS if x[8] == tid]
+        nodes = _nodes(fixed + [t for k in d for t in OUT["defects"][k]["tests"] if t != "-"], tid) or ["-"]
+        row = dict.fromkeys(head, "-") | {"route_id": tid, "family_id": fam, "scope": scope, "planned_disposition": "IMPLEMENT",
+                                         "refusal_or_flag_id": "; ".join(OUT["new_refusal_ids"]) if tid in ("V171-01", "V171-02") else "",
+                                         "workstream": "v1.7.1 " + fam, "test_node_ids": "; ".join(nodes), "gate": gate, "qualification_pending": PENDING}
+        out.append([row[c] for c in head] + ["NEW_V171", impl, tid])
+    return out
+
+
+def tracker(out_data=None) -> list[list[str]]:
+    rows = G._raw(HERE / "closure_tracker_owner_template.csv")
+    if rows[0] != TRACKER_FIELDS:
+        raise SystemExit("the owner's tracker template changed")
+    t = (out_data or OUT)["tracker"]
+    unknown = set(t) - {r[0] for r in rows[1:]}
+    if unknown:
+        raise SystemExit(f"unknown tracker rows {sorted(unknown)}")
+    out = [rows[0]]
+    keys = {"build": 2, "test_ids": 3, "before": 4, "after": 5, "evidence": 6, "reviewer": 7, "disposition": 8}
+    for r in rows[1:]:
+        r = list(r)
+        for k, v in t.get(r[0], {}).items():
+            r[keys[k]] = v
+        d = r[8]
+        if d not in DISPOSITIONS or (r[0] == "V171-16") != (d == "OWNER_DEFERRED"):
+            raise SystemExit(f"{r[0]}: disposition {d!r}")
+        if d not in ("PENDING", "OWNER_DEFERRED") and not all(r[i] for i in (2, 3, 5, 6, 7)):
+            raise SystemExit(f"{r[0]}: {d} needs Build, Test IDs, After, Evidence and digest, Reviewer")
+        out.append(r)
+    return out
+
+
+FILES = {f"decision_register_v{VERSION}.csv": lambda: G.q(decisions()), f"defect_register_v{VERSION}.csv": lambda: G.q(defects()),
+         f"requirements_traceability_v{VERSION}.csv": lambda: G.q(traceability()), f"closure_tracker_v{VERSION}.csv": lambda: G.q(tracker())}
+
+
+def main(argv: list[str]) -> int:
+    built = {name: fn() for name, fn in FILES.items()}
+    if "--check" in argv:
+        bad = [k for k, t in built.items() if not (HERE / k).is_file() or (HERE / k).read_bytes() != t.encode("utf-8")]
+        print("registers up to date" if not bad else "differ: " + ", ".join(bad))
+        return 1 if bad else 0
+    for k, t in built.items():
+        (HERE / k).write_bytes(t.encode("utf-8"))
+        print(f"wrote {k}: {t.count(chr(10)) - 1} rows")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
