@@ -128,14 +128,21 @@ def _compare(c, ref, equal):
     assert worst <= EST_TOL, worst
 
 
-def test_PRE_overlap_control_matches_the_independent_fiml(sess, tmp_path):
+@pytest.mark.parametrize("unit", [1.0, 700.0, 1e-3, 1e6])
+def test_PRE_overlap_control_matches_the_independent_fiml(unit, sess, tmp_path):
+    """Not one complete row; also with the marker a1 in other units (the reference stays in the original units)."""
     df = overlap(frame())
-    res, c, _ = fit(sess, tmp_path, df)
-    assert res.status.value == "ok" and res.n_used == 1200 and c["sample"]["nobs"] == [600, 600], res.messages
+    res, c, _ = fit(sess, tmp_path, df.assign(a1=df["a1"] * unit))
+    assert res.n_used == 1200 and c["sample"]["nobs"] == [600, 600], res.messages
+    assert unit != 1 or res.status.value == "ok"
     ref, ll, k = _oracle(df)
+    for p in c["parameters"]:
+        u = _unit(p, {"a1": unit}, {"A": "a1", "B": "b1"})
+        p.update(est=p["est"] / u, se=p["se"] / u if p["se"] is not None else None)
     _compare(c, ref, False)
+    ll -= 1000 * np.log(unit)                             # 1,000 observed values of a1: density in the new units
     assert abs(c["fit"]["logl"] / ll - 1) <= FIT_REL and c["fit"]["npar"] == k and c["fit"]["df"] == 16
-    assert c["admissibility"]["interpretable"] and "fit_unavailable" not in c
+    assert c["fit"]["cfi"] is not None and c["admissibility"]["interpretable"] and "fit_unavailable" not in c
 
 
 @pytest.mark.parametrize("case", ["absent", "pair", "pair_strict"])
@@ -228,70 +235,304 @@ def test_PRE_sequence_and_nested_comparison_refuse_without_a_saturated_model(ses
     assert inv.values["refusal"]["id"] == "sem.data.item_not_observed"
 
 
-# ---- units --------------------------------------------------------------------------------------------------------------
+# ---- numerical method (PRE_NUMERICS_PROTOCOL.md): the same solution in any units -----------------------------------------
+# A committed subset of the qualification grid; limits of the protocol: estimates 1e-3 SE, standard errors 1e-4 relative,
+# chi-squares 1e-6 relative. The reference is the fit in the original units, transformed exactly.
 
 _BASE: dict = {}
+MEASURES = ("chisq", "chisq.scaled", "baseline.chisq", "baseline.chisq.scaled", "cfi", "tli", "rmsea", "srmr")
 
 
-@pytest.mark.parametrize("factor", [6e-3, 1e-2, 1e3, 9e3])
-@pytest.mark.parametrize("estimator,missing", [("ML", "fiml"), ("MLR", "listwise")])
-def test_PRE_units_inside_the_range_keep_estimates_and_standard_errors(factor, estimator, missing, sess, tmp_path):
-    """The whole supported range against the fit in ordinary units: chi-square to 1e-6, z statistics to 0.5 %."""
-    opt = dict(estimator=estimator, missing=missing)
-    if (estimator, missing) not in _BASE:
-        _BASE[estimator, missing] = fit(sess, tmp_path, frame("missing.csv"), **opt)[1]
-    base = _BASE[estimator, missing]
-    df = frame("missing.csv")
-    df["a2"] *= factor
-    res, c, ds = fit(sess, tmp_path, df, **opt)
-    assert c["state"] == "fitted" and c["admissibility"]["interpretable"], res.messages
-    assert abs(c["fit"]["chisq"] / base["fit"]["chisq"] - 1) <= FIT_REL
+def _base(sess, tmp_path, name, syntax, opt):
+    key = (name, syntax, tuple(sorted(opt.items())))
+    if key not in _BASE:
+        _BASE[key] = fit(sess, tmp_path, frame(name), syntax, **opt)[1]
+    return _BASE[key]
+
+
+def _unit(p, k, marker):
+    u = lambda n: k.get(marker.get(n, n), 1.0)  # noqa: E731
+    return {"=~": lambda: u(p["rhs"]) / u(p["lhs"]), "~": lambda: u(p["lhs"]) / u(p["rhs"]),
+            "~~": lambda: u(p["lhs"]) * u(p["rhs"]), "~1": lambda: u(p["lhs"])}[p["op"]]()
+
+
+def _same_solution(c, base, k, marker=None, shift=None):
+    marker = {"A": "a1", "B": "b1"} if marker is None else marker
+    assert c["state"] == "fitted" and c["admissibility"]["interpretable"], c["admissibility"]["explanations"]
     for p, q in zip(c["parameters"], base["parameters"]):
-        if p["free"] and abs(q["z"]) > 0.2:
-            assert abs(p["z"] / q["z"] - 1) <= 5e-3, (p["lhs"], p["op"], p["rhs"], p["z"], q["z"])
-        k = {"=~": 1, "~1": 1, "~~": 2}[p["op"]] if "a2" in (p["lhs"], p["rhs"]) else 0
-        assert p["est"] == pytest.approx(q["est"] * factor ** k, abs=2e-5 * factor ** k)      # units of the data
+        if p["op"] == ":=" or not q["free"]:
+            continue
+        u, name = _unit(p, k, marker), (p["lhs"], p["op"], p["rhs"], p["group"])
+        est = p["est"] - ((shift or {}).get(p["lhs"], 0.0) if p["op"] == "~1" else 0.0)
+        assert abs(est / u - q["est"]) <= 1e-3 * q["se"], name
+        assert abs(p["se"] / u / q["se"] - 1) <= 1e-4, (name, p["se"] / u, q["se"])
+    m, n = c["blocks"]["fit_full"]["measures"], base["blocks"]["fit_full"]["measures"]
+    assert m["df"] == n["df"] and m["npar"] == n["npar"]
+    for key in MEASURES:
+        assert (m.get(key) is None) == (n.get(key) is None), key
+        if n.get(key) is not None:
+            assert abs(m[key] - n[key]) <= 1e-6 * max(1.0, abs(n[key])), (key, m[key], n[key])
 
 
-@pytest.mark.parametrize("factor", [1e-3, 3e4])
+ROUTES = {"ML": ("continuous.csv", {"missing": "listwise"}), "FIML": ("missing.csv", {}),
+          "MLR FIML": ("missing.csv", {"estimator": "MLR"}),
+          "MLR strict": ("missing.csv", {"estimator": "MLR", "group_equal": STRICT}),
+          "std.lv": ("continuous.csv", {"missing": "listwise", "scaling": "unit_variance"})}
+
+
+@pytest.mark.parametrize("route", ROUTES)
+@pytest.mark.parametrize("units", [{"a1": 300.0}, {"a1": 700.0}, {"b1": 4000.0}, {"b1": 8000.0}, {"a1": 1e-3},
+                                   {"a2": 5e4}, {"a1": 1e5, "a2": 1e-3}, dict.fromkeys(ITEMS, 1e6)],
+                         ids=lambda u: "+".join(f"{k}x{v:g}" for k, v in u.items()) if len(u) < 3 else "all")
+def test_PRE_solution_does_not_depend_on_units(route, units, sess, tmp_path):
+    """Review F1 / F2: v1.7.0 returned chi-square 458.52 instead of 21.45 for a1 x 700 and called it interpretable."""
+    name, opt = ROUTES[route]
+    base = _base(sess, tmp_path, name, CFA, opt)
+    df = frame(name)
+    for k, v in units.items():
+        df[k] *= v
+    res, c, _ds = fit(sess, tmp_path, df, **opt)
+    _same_solution(c, base, units, {} if route == "std.lv" else None)
+    assert not [m for m in res.messages if "identified" in m or "positive definite" in m]
+
+
+@pytest.mark.parametrize("route", ["ML", "MLR FIML"])
+def test_PRE_solution_does_not_depend_on_the_mean(route, sess, tmp_path):
+    name, opt = ROUTES[route]
+    df = frame(name)
+    df["a2"] += 5e5
+    ref = df.assign(a2=df["a2"] - 5e5)                    # the shifted column as stored
+    path = tmp_path / "ref.csv"
+    ref.to_csv(path, index=False)
+    base = E.fit(sess, import_file(path), parse(CFA, SemOptions(**{**FIML, **opt})))[0].values["sem"]
+    _same_solution(fit(sess, tmp_path, df, **opt)[1], base, {}, shift={"a2": 5e5})
+
+
 @pytest.mark.parametrize("estimator", ["ML", "MLR"])
-def test_PRE_inaccurate_standard_errors_are_withheld_not_shown(factor, estimator, sess, tmp_path):
-    """v1.7.0 showed these as interpretable: chi-square and estimates are right, standard errors are 2 to 100 % off."""
-    base = fit(sess, tmp_path, frame(), missing="listwise", estimator=estimator)[1]
+def test_PRE_path_model_with_predictors_far_from_zero(estimator, sess, tmp_path):
+    med, opt = "a3 ~ a1 + a2\nb3 ~ a3 + a1\n", {"missing": "listwise", "group": None, "estimator": estimator}
     df = frame()
-    df["a2"] *= factor
-    res, c, _ = fit(sess, tmp_path, df, missing="listwise", estimator=estimator)
-    ad = c["admissibility"]
-    assert c["state"] == "fitted" and ad["identified"] is True and ad["standard_errors_usable"] is False
-    assert not ad["interpretable"] and res.messages[0].startswith("NOT INTERPRETABLE") and "a2" in res.messages[0]
-    assert abs(c["fit"]["chisq"] / base["fit"]["chisq"] - 1) <= FIT_REL
-    assert all(p["se"] is None and p["pvalue"] is None for p in c["parameters"] if p["free"])
-    for p, q in zip(c["parameters"], base["parameters"]):
-        if p["op"] == "=~":
-            assert abs(p["std_all"] - q["std_all"]) <= EST_TOL
+    shift = {v: 1.9e3 for v in ("a1", "a2", "a3")}
+    for v in shift:
+        df[v] += 1.9e3
+    ref = df.assign(**{v: df[v] - 1.9e3 for v in shift})             # the shifted columns as stored
+    path = tmp_path / "ref.csv"
+    ref.to_csv(path, index=False)
+    base = E.fit(sess, import_file(path), parse(med, SemOptions(**opt)))[0].values["sem"]
+    c = fit(sess, tmp_path, df, med, **opt)[1]
+    for x in (c, base):                    # intercepts move with the predictors' means by definition
+        x["parameters"] = [p for p in x["parameters"] if p["op"] != "~1"]
+    _same_solution(c, base, {}, {})
 
 
-@pytest.mark.parametrize("factor", [6e-5, 1.8e5])
-@pytest.mark.parametrize("items", [["a1"], ["b3"], ITEMS])
-def test_PRE_no_exception_at_the_edge_of_the_supported_range(factor, items, sess, tmp_path):
+@pytest.mark.parametrize("units", [{"a1": 700.0}, {"b3": 1e-3, "a1": 1e4}])
+def test_PRE_every_block_of_the_result_is_free_of_units(units, sess, tmp_path):
+    base = _base(sess, tmp_path, "missing.csv", CFA, {"estimator": "MLR"})["blocks"]
+    df = frame("missing.csv")
+    for k, v in units.items():
+        df[k] *= v
+    c = fit(sess, tmp_path, df, estimator="MLR")[1]["blocks"]
+    mi = lambda b: {(r["lhs"], r["op"], r["rhs"], r["group"]): (r["mi"], r["sepc_all"]) for r in b["modindices"]["rows"]}  # noqa: E731
+    assert set(mi(c)) == set(mi(base)) and len(mi(c)) >= 40            # no row is dropped because of its units
+    for k, v in mi(base).items():
+        assert mi(c)[k] == pytest.approx(v, rel=1e-4, abs=1e-4), k
+    for part in ("cor", "z"):
+        for g, m in enumerate(base["residuals"][part]):
+            assert np.allclose(c["residuals"][part][g]["rows"], m["rows"], atol=1e-4), (part, g)
+    pick = lambda b: [(r["est"], r["se"]) for r in next(v for k, v in b["std_solution"].items() if "all" in k)]  # noqa: E731
+    assert np.allclose(np.array(pick(c), float), np.array(pick(base), float), atol=1e-5)
+
+
+def test_PRE_paths_defined_effects_and_latent_paths_in_any_units(sess, tmp_path):
+    med = "a3 ~ p*a1\nb3 ~ q*a3 + r*a1\nind := p*q\n"
+    opt = {"missing": "listwise", "group": None}
+    base = _base(sess, tmp_path, "continuous.csv", med, opt)
+    k = {"a1": 1e-3, "b3": 3e4}
     df = frame()
-    df[items] *= factor
-    res, c, _ = fit(sess, tmp_path, df)
-    assert c["state"] in ("fitted", "failed") and res.status.value in ("warning", "failed")
-    if c["state"] == "fitted":
-        assert not c["admissibility"]["interpretable"] and "extreme units" in res.messages[0]
+    for n, v in k.items():
+        df[n] *= v
+    c = fit(sess, tmp_path, df, med, **opt)[1]
+    _same_solution(c, base, k, {})
+    a, b = (next(p for p in x["parameters"] if p["op"] == ":=") for x in (c, base))
+    assert a["z"] == pytest.approx(b["z"], rel=1e-5) and a["est"] / (3e4 / 1e-3) == pytest.approx(b["est"], rel=1e-6)
+    lat = CFA + "B ~ A\n"
+    base = _base(sess, tmp_path, "missing.csv", lat, {"estimator": "MLR"})
+    df = frame("missing.csv")
+    df["a1"] *= 700
+    df["b1"] /= 200
+    _same_solution(fit(sess, tmp_path, df, lat, estimator="MLR")[1], base, {"a1": 700.0, "b1": 1 / 200})
 
 
-def test_PRE_unit_failure_is_not_presented_as_a_property_of_the_model(sess, tmp_path):
+@pytest.mark.parametrize("unit", [1.0, 1e-3, 8000.0])
+def test_PRE_chi_square_and_cfi_of_a_path_model_equal_the_direct_calculation(unit, sess, tmp_path):
+    """Predictors fixed: both chi-squares are ratios of residual variances from ordinary least squares."""
+    d = frame()
+    c = fit(sess, tmp_path, d.assign(a1=d["a1"] * unit), "a3 ~ a1 + a2\nb3 ~ a3 + a1\n", missing="listwise", group=None)[1]
+    n = len(d)
+
+    def resid(y, xs):
+        X = np.column_stack([np.ones(n), d[xs]]) if xs else np.ones((n, 1))
+        return d[y].to_numpy() - X @ np.linalg.lstsq(X, d[y], rcond=None)[0]
+
+    var = lambda e: float(e @ e / n)  # noqa: E731
+    E1 = np.column_stack([resid("a3", ["a1", "a2"]), resid("b3", ["a1", "a2"])])
+    full = np.log(np.linalg.det(E1.T @ E1 / n))
+    chi = n * (np.log(var(resid("a3", ["a1", "a2"])) * var(resid("b3", ["a3", "a1"]))) - full)
+    base = n * (np.log(var(resid("a3", [])) * var(resid("b3", []))) - full)
+    m = c["blocks"]["fit_full"]["measures"]
+    assert m["df"] == 1 and m["baseline.df"] == 5
+    assert m["chisq"] == pytest.approx(chi, rel=1e-6) and m["baseline.chisq"] == pytest.approx(base, rel=1e-6)
+    assert m["cfi"] == pytest.approx(1 - max(chi - 1, 0) / (base - 5), abs=1e-6)
+
+
+def test_PRE_invariance_and_nested_tests_in_any_units(sess, tmp_path):
+    from statexplore.analysis.sem import invariance as I
+    from statexplore.analysis.sem import nested as N
+
+    out = []
+    for k in (1.0, 700.0):
+        df = frame("missing.csv")
+        df["a1"] *= k
+        r1, _c, ds = fit(sess, tmp_path, df, estimator="MLR")
+        r0, _ = E.fit(sess, ds, parse(CFA, SemOptions(**FIML, estimator="MLR", group_equal=("loadings",))))
+        nest = N.compare(sess, ds, r0, r1)[0].values[N.KIND]["lavaan"]
+        inv = I.run(sess, ds, parse(CFA, SemOptions(**FIML, estimator="MLR")), I.InvarianceSpec()).values[I.KIND]
+        assert all(s["interpretable"] for s in inv["steps"]) and "own scale" in inv["numerical_method"]
+        out.append([nest["diff"], nest["pvalue"]] + [v for x in inv["comparisons"] for v in (x["chisq_diff"], x["pvalue"])])
+    assert out[1] == pytest.approx(out[0], rel=1e-5)
+
+
+def _rscript(tmp_path, body):
+    from statexplore.analysis.sem import numerics
+    from statexplore.rbridge.locate import find_rscript, r_libs_env, r_library
+
+    need_sem_r()
+    script, out = tmp_path / "x.R", tmp_path / "x.json"
+    script.write_text(numerics.helpers_r() + body + f"\nwriteLines(jsonlite::toJSON(out, digits = I(17)), "
+                      f"{json.dumps(out.as_posix())})\n", encoding="utf-8")
+    done = subprocess.run([str(find_rscript()), "--vanilla", str(script)], capture_output=True, text=True, timeout=600,
+                          env=dict(os.environ, R_LIBS=r_libs_env(str(r_library()))))
+    assert done.returncode == 0, done.stderr[-2000:]
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
+def test_PRE_verification_detects_the_wrong_solutions_of_the_plain_call(tmp_path):
+    """The v1.7.0 call (optimizer on raw parameters): `converged` is TRUE for each, only the distance tells."""
+    body = f"""
+d <- read.csv({json.dumps((INPUTS / 'continuous.csv').as_posix())})
+one <- function(k, scaled) {{ d$a1 <- d$a1 * k
+  a <- list("A =~ a1 + a2 + a3\nB =~ b1 + b2 + b3", d, group = "group", meanstructure = TRUE, information = "observed",
+    observed.information = "hessian", optim.method = "BFGS", control = list(reltol = 1e-14))
+  if (scaled) a$optim.parscale <- "standardized"
+  f <- suppressWarnings(suppressMessages(do.call(lavaan::sem, a)))
+  list(converged = lavaan::lavInspect(f, "converged"), chisq = f@test[[1]]$stat, distance = sx_solution(f)$distance) }}
+out <- list(base = one(1, FALSE), wrong300 = one(300, FALSE), wrong700 = one(700, FALSE), right = one(700, TRUE))
+"""
+    o = {k: {a: b[0] for a, b in v.items()} for k, v in _rscript(tmp_path, body).items()}
+    assert all(v["converged"] for v in o.values())
+    assert o["base"]["distance"] <= 1e-3 and o["right"]["distance"] <= 1e-3
+    assert o["right"]["chisq"] == pytest.approx(o["base"]["chisq"], rel=1e-8)
+    assert o["wrong700"]["chisq"] > 400 and o["wrong700"]["distance"] > 1 and o["wrong300"]["distance"] > 1e-2
+
+
+def test_PRE_lavaan_is_unchanged_outside_the_scope(tmp_path):
+    body = """
+ns <- asNamespace("lavaan"); nm <- names(sx_num_old); before <- mget(nm, ns)
+same <- function() identical(before, mget(nm, ns)) && all(vapply(nm, bindingIsLocked, NA, env = ns))
+sx_numerics(inside <- !same()); after <- same()
+try(sx_numerics(stop("x")), silent = TRUE)
+out <- list(inside = inside, after = after, after_error = same(), replaced = length(nm) == length(sx_num_new))
+"""
+    assert all(v == [True] for v in _rscript(tmp_path, body).values())
+
+
+def test_PRE_unverified_solution_is_not_interpretable_and_claims_nothing_about_identification():
+    import copy
+    from types import SimpleNamespace
+
+    from statexplore.analysis.sem import cfa, numerics
+
+    info = {"eigen": [1.5, 1.0, 1e-13], "nonpositive_diagonal": 0, "dim": 3, "projected": False}
+    ok = {"eigen": [1.5, 1.0, 0.5], "nonpositive_diagonal": 0, "dim": 3, "projected": False}
+    c = {"convergence": {"converged": True, "iterations": 9, "post_check": True}, "parameters": [], "fit": {"df": 2},
+         "lavaan_options": {}, "blocks": {"admissibility": {
+             "solution": {"distance": 5.4, "min_eigen": 1e-13, "asymmetry": 1e-9}, "df": 2, "info_dim": 3, "vcov_ok": True,
+             "vcov_finite": True, "info_eigen": [1.0], "info_expected_eq": info, "info_observed_eq": info, "vcov_eq": ok}}}
+    b = SimpleNamespace(model=SimpleNamespace(latents=lambda: []))
+    ad = cfa.admissibility(c, b)
+    text = " ".join(ad["explanations"])
+    assert ad["interpretable"] is False and ad["identified"] is None and "5.4 standard errors away" in text
+    assert "is not identified" not in text and "must not be used" in text
+    good = copy.deepcopy(c)
+    good["blocks"]["admissibility"].update(solution={"distance": 1e-6, "min_eigen": 0.3, "asymmetry": 1e-9},
+                                           info_expected_eq=ok, info_observed_eq=ok)
+    assert cfa.admissibility(good, b)["interpretable"] is True
+    good["blocks"]["admissibility"]["solution"]["asymmetry"] = 1e-3          # inaccurate derivative: SEs only
+    ad = cfa.admissibility(good, b)
+    assert ad["standard_errors_usable"] is False and ad["identified"] is True and "symmetry" in ad["explanations"][0]
+    assert numerics.verdict(None) is None                                    # results before v1.7.1
+
+
+def test_PRE_path_model_with_an_absent_outcome_keeps_fixed_predictors(sess, tmp_path):
+    """Review F4. With equal regressions, intercepts and residual variances the ML solution is ordinary least squares on the
+    rows that observe each outcome, and the log-likelihood is conditional on the predictors, as for complete data."""
+    df = absent(frame(), "b2")
+    res, c, _ = fit(sess, tmp_path, df, "b1 ~ a1 + a2\nb2 ~ b1 + a1\n",
+                    group_equal=("regressions", "intercepts", "residuals"))
+    assert c["state"] == "fitted" and c["admissibility"]["interpretable"], res.messages
+    ll, want = 0.0, {}
+    for y, xs in (("b1", ["a1", "a2"]), ("b2", ["b1", "a1"])):
+        d = df.dropna(subset=[y])
+        X = np.column_stack([np.ones(len(d)), d[xs]])
+        beta, *_ = np.linalg.lstsq(X, d[y], rcond=None)
+        e = d[y] - X @ beta
+        v = float(e @ e / len(d))
+        ll += -len(d) / 2 * (np.log(2 * np.pi * v) + 1)
+        want.update({(y, "~1", ""): beta[0], (y, "~~", y): v, **{(y, "~", x): b for x, b in zip(xs, beta[1:])}})
+    got = {(p["lhs"], p["op"], p["rhs"]): p for p in c["parameters"] if p["group"] == 1}
+    for k, v in want.items():
+        assert got[k]["free"] and abs(got[k]["est"] - v) <= EST_TOL, k
+    assert c["fit"]["npar"] == len(want) == 8 == c["preflight"]["identification"]["npar"]
+    assert abs(c["fit"]["logl"] / ll - 1) <= FIT_REL and c["lavaan_options"]["fixed.x"] is True
+    assert not any(p["free"] for p in c["parameters"] if {p["lhs"], p["rhs"]} <= {"a1", "a2", ""})
+
+
+def test_PRE_method_is_stated_and_the_plain_code_view_is_limited_to_its_units(sess, tmp_path):
+    from statexplore.analysis.sem import report as RP
+    from statexplore.analysis.sem.rviews import views
+
+    res, c, ds = fit(sess, tmp_path, frame())
+    assert "Numerical method: observed information as the Hessian" in RP.narrative(res)
+    assert "sx_num_hessian <- function(" in res.script and 'optim.parscale = "standardized"' in res.script
+    assert "sx_num_hessian" not in views(res, ds)["educational"].text
     df = frame()
-    df["a1"] *= 100
-    df["a2"] *= 0.01
-    res, c, _ = fit(sess, tmp_path, df)
-    assert c["preflight"]["issues"][0]["rid"] == "sem.data.scale_caution"
-    if not c["admissibility"]["interpretable"]:
-        first = c["admissibility"]["explanations"][0]
-        assert first.startswith("The variables have very different or extreme units") and "a2" in first and "a1" in first
-        assert first in res.messages[0]
+    df["a1"] *= 5e4
+    res, c, ds = fit(sess, tmp_path, df)
+    assert c["admissibility"]["interpretable"] and "units of a variable" in views(res, ds)["educational"].text
+
+
+def test_PRE_ordered_fit_is_verified_too(sess, tmp_path):
+    """WLSMV models hold ordered items only (no units); the distance to the minimum is checked like any other fit."""
+    from statexplore.core.variables import Measure
+
+    ds = import_file(INPUTS / "ordinal.csv")
+    for n in ITEMS:
+        ds.set_variable_field(n, "measure", Measure.ORDINAL)
+    res, _ = E.fit(sess, ds, parse(CFA, SemOptions(estimator="WLSMV", group="group", ordered=tuple(ITEMS))))
+    c = res.values["sem"]
+    check = next(x for x in c["admissibility"]["checks"] if x["check"] == "solution at the maximum")
+    assert check["ok"] is True and c["admissibility"]["interpretable"], c["admissibility"]["explanations"]
+    assert c["blocks"]["admissibility"]["solution"]["distance"] <= 1e-3
+
+
+def test_PRE_unverified_baseline_withholds_the_indices_that_use_it():
+    from statexplore.analysis.sem import numerics as N
+
+    s = {"distance": 1e-7, "min_eigen": 0.2, "asymmetry": 1e-9, "baseline": True, "baseline_chisq": 2000.0}
+    assert N.verdict({**s, "baseline_distance": 1e-2})["baseline_ok"] is True
+    assert N.verdict({**s, "baseline_distance": 24.5})["baseline_ok"] is False
+    assert N.verdict({**s, "baseline_distance": None})["baseline_ok"] is False
+    assert N.verdict({**s, "baseline": False, "baseline_distance": None})["baseline_ok"] is True
 
 
 def test_PRE_linear_combination_under_fiml_is_named_and_not_interpretable(sess, tmp_path):

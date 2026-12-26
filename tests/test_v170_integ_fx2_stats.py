@@ -393,8 +393,19 @@ def test_FX2_F16_numerical_conditioning_is_not_called_non_identification(sess, t
     d["b3"] = d["b3"] / 1e4
     p = tmp_path / "rescaled_1e8.csv"
     d.to_csv(p, index=False)
+    # v1.7.1 successor (workstream pre, AUD170-002): these units are now fitted correctly, so the numerical failure
+    # itself no longer occurs; the rule for its text is checked on the same result with a failed spectrum
+    from types import SimpleNamespace
+
+    from statexplore.analysis.sem.cfa import admissibility
+
     res = _fit(sess, p, "A =~ a1 + a2 + a3\nB =~ b1 + b2 + b3\n")
-    ad = res.values["sem"]["admissibility"]
+    c = res.values["sem"]
+    ref = _fit(sess, FIX / "inputs" / "continuous.csv", "A =~ a1 + a2 + a3\nB =~ b1 + b2 + b3\n").values["sem"]
+    assert c["admissibility"]["interpretable"] is True
+    assert c["fit"]["chisq"] == pytest.approx(ref["fit"]["chisq"], rel=1e-8)
+    c["blocks"]["admissibility"]["info_observed_eq"]["eigen"][-1] = -0.2
+    ad = admissibility(c, SimpleNamespace(model=parse("A =~ a1 + a2 + a3\nB =~ b1 + b2 + b3\n")))
     assert ad["interpretable"] is False and ad["identified"] is True and ad["information"]["full_rank"] is True
     text = " ".join(ad["reasons"])
     assert "Numerical problem" in text and "Rescale the variables" in text and "not identified" not in text

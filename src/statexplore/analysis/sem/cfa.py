@@ -18,10 +18,10 @@ from typing import Any
 
 from ...core.schema import Status, Table
 from . import binding as B
+from . import numerics as N
 from . import engine as E
 from . import fit_blocks as FB
 from . import model as M
-from .preflight import SCALE_RIDS
 from .refusals import SemRefused, declare
 
 for _rid, _reason, _alt in (
@@ -356,15 +356,23 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
                                                              "could not be computed (singular information)"))
     identified = df_ok and info_ok
     se = se_check(blk, vc_ok, c) if separate_se else {"ok": True, "reason": ""}
-    units = [i["detail"] for i in (c.get("preflight") or {}).get("issues") or []
-             if i.get("rid") == SCALE_RIDS[0]]
-    if units and se["ok"]:                      # v171/pre (AUD170-002): wrong without any sign in the matrices themselves
-        why = "the units of " + "; ".join(units) + " are outside the range in which the engine computes them accurately"
-        se = {"ok": False, "ratio": se.get("ratio"), "detail": "FAILED: " + why, "reason": SE_TEXT.format(
-            why=why, robust="", alt="Rescale the variables (derived variables in other units) and fit again.")}
+    sol = N.verdict(blk.get("solution"))        # v171/pre: verified for this fit, without reference to units
+    if sol is not None:
+        add("solution at the maximum", sol["stationary"], f"distance {sol['distance_se']:.2g} standard errors (limit "
+            f"{sol['limit_se']:g})" if sol["distance_se"] is not None else sol["reason"])
+        if se["ok"] and sol["stationary"] and not sol["accurate_hessian"]:
+            why = (f"the numerical differentiation of the likelihood is not accurate (relative asymmetry of the Hessian "
+                   f"{sol['asymmetry']:.2g})" if sol["asymmetry"] is not None else "the Hessian could not be computed")
+            se = {"ok": False, "ratio": se.get("ratio"), "detail": "FAILED: " + why, "reason": SE_TEXT.format(
+                why=why, robust="", alt="Re-examine the model and data.")}
+    if converged and sol is not None and not sol["stationary"]:
+        # nothing about identification, numerics or standard errors can be concluded away from the maximum
+        identified = None
+        explain.append(NOT_AT_MAXIMUM.format(why=sol["reason"]))
+        numeric_bad = False
     if separate_se:
         add("standard errors", se["ok"], se["detail"])
-    if not identified:
+    if identified is False:
         why = []
         if not df_ok:
             why.append(f"df = {df} is negative (more free parameters than observed moments)")
@@ -429,7 +437,7 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
         explain.append(NUMERIC_TEXT.format(why=info["near_reason"].split(":")[0]))
     if identified and not se["ok"]:
         explain.append(se["reason"])
-    interpretable = converged and identified and admissible and se["ok"] and not numeric_bad
+    interpretable = bool(converged and identified and admissible and se["ok"] and not numeric_bad)
     return {"standard_errors_usable": se["ok"], "standard_errors_reason": se["reason"] if not se["ok"] else "","converged": converged, "identified": identified, "admissible": admissible,
             "interpretable": interpretable, "checks": checks, "explanations": explain, "reasons": list(explain),
             "negative_residual_variances": neg_res, "negative_latent_variances": neg_lv,
@@ -515,6 +523,12 @@ NUMERIC_TEXT = ("Numerical problem: {why}, although the model is identified (the
                 "was changed automatically.")
 
 
+NOT_AT_MAXIMUM = ("The optimizer stopped at a point that is not the solution of the model: {why}. The estimates, the "
+                  "chi-square and everything derived from them are wrong for this model and must not be used; this says "
+                  "nothing about whether the model is right or identified. Check starting values and the units of the "
+                  "variables, or simplify the model, and fit again.")
+
+BASELINE_MEASURES = ("baseline.", "cfi", "tli", "nnfi", "rfi", "nfi", "pnfi", "ifi", "rni")
 SE_KEYS = ("se", "z", "pvalue", "ci_lower", "ci_upper")
 
 
@@ -573,6 +587,9 @@ def _eig_min(mx: dict[str, Any] | None) -> float | None:
     a = np.array([[x if isinstance(x, (int, float)) else np.nan for x in r] for r in mx["rows"]], dtype=float)
     if a.size == 0 or not np.isfinite(a).all():
         return None
+    d = np.sqrt(np.abs(np.diag(a)))                 # v171/pre: free of the variables' units (rounding of a large
+    d[d == 0] = 1.0                                 # variance is not a negative eigenvalue of a small one)
+    a = a / np.outer(d, d)
     return float(np.linalg.eigvalsh((a + a.T) / 2).min())
 
 
@@ -632,6 +649,13 @@ def enrich(result: Any, c: dict[str, Any], ctx: Any) -> None:
     est = b.model.options.estimator
     c["specification"] = specification(b)
     c["assumptions"] = assumptions(c, b)
+    sol = N.verdict(((c.get("blocks") or {}).get("admissibility") or {}).get("solution"))
+    if sol is not None and not sol["baseline_ok"]:       # v171/pre: indices that compare with the independence model
+        for d in (c.get("fit"), (c["blocks"].get("fit_full") or {}).get("measures")):
+            for k in [k for k in d or {} if k.startswith(BASELINE_MEASURES)]:
+                d[k] = None
+        result.messages.append("CFI, TLI and the baseline chi-square are withheld: the independence model they compare "
+                               "with could not be verified at its maximum.")
     c["fit_report"] = fit_report(c, est)
     ad = admissibility(c, b)
     c["admissibility"] = ad
@@ -659,11 +683,6 @@ def enrich(result: Any, c: dict[str, Any], ctx: Any) -> None:
         c["fit_report"]["tests"], c["fit_report"]["baseline"] = [], {}
         c["fit_report"]["indices"], c["fit_report"]["unavailable"] = {}, [
             {"quantity": "chi-square, CFI, TLI, RMSEA, SRMR", "reason": "no saturated model"}]
-    scale = next((i for i in (c.get("preflight") or {}).get("issues") or [] if i.get("rid") in SCALE_RIDS), None)
-    if scale and not ad["interpretable"]:              # v171/pre (AUD170-002): units alone can cause this outcome
-        ad["explanations"] = [f"The variables have very different or extreme units ({scale['detail']}): the numerical "
-                              "outcome below can come from the units alone and does not establish that the model or the "
-                              "data are at fault. Put the variables on similar units and fit again."] + ad["explanations"]
     if not ad["interpretable"]:
         # review B P3-1: no fit judgment for a solution that is not interpretable
         c["fit_report"]["judgment"] = None

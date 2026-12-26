@@ -458,6 +458,9 @@ COVERAGE_TEXT = {
     "sem.data.item_not_observed_constrained": "Identified by constraints only (assumed, not observed, in this group)",
     "sem.data.pair_not_observed_identified": "Implied by the model only (never observed together)",
     "sem.data.low_item_coverage": "Few observed values",
+    "sem.data.low_pair_coverage": "Rarely observed together",
+    "sem.data.few_rows_for_items": "Few rows",
+    "sem.data.possible_linear_dependence": "Possible linear combination",
 }
 
 
@@ -487,6 +490,8 @@ def reproducibility(c: dict[str, Any], result: Any = None) -> list[str]:
            f"Data identity: content {di.get('content_id', '')}, view {di.get('view_id', '')}.",
            f"Seed: {c.get('seed') if c.get('seed') is not None else 'none (the fit uses no random numbers)'}.",
            "lavaan options: " + ", ".join(f"{k} = {v}" for k, v in (c.get("lavaan_options") or {}).items()) + "."]
+    if c.get("numerical_method"):                     # v171/pre (OWN-171-14)
+        out.append(f"Numerical method: {c['numerical_method']}.")
     w = c.get("warnings") or []
     out.append("Warnings: " + ("; ".join(w) if w else "none") + ".")
     if result is not None and getattr(result, "script", ""):

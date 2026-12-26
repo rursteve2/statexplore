@@ -1,0 +1,334 @@
+"""v171/pre (AUD170-002, review F1 to F3): scale-free numerics of the SEM fits (docs/v1.7.1/PRE_NUMERICS_PROTOCOL.md).
+
+lavaan 0.7-4 uses absolute constants that assume variables of about unit scale: the optimizer's parameters, the step of
+the numerically differentiated Hessian and the tolerances of the EM algorithm for the saturated model. The first has a
+public option (estimators.py: optim.parscale). For the others, and for the reporting cutoffs in the variables' units
+(small standard errors, residuals, modification indices), the recorded script defines its own functions and puts them
+in place of lavaan's ONLY while `sx_numerics({ ... })` runs, so that every consumer inside lavaan (standard errors,
+sandwich, scaled tests, information, modification indices) uses the same Hessian. The data are never rescaled.
+
+`sx_solution(fit)` verifies one fit without reference to units: its distance to the maximum in standard errors.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+LAVAAN_VERSION = "0.7.4"
+MAX_DISTANCE = 1e-3         # standard errors (protocol: Verification of every fit)
+MAX_ASYMMETRY = 1e-5
+BASELINE_TOL = 1e-6         # relative error of the independence model's chi-square (behind CFI / TLI)
+
+METHOD_TEXT = ("observed information as the Hessian of the log-likelihood, differentiated numerically from lavaan's "
+               "analytic gradient with a step proportional to each parameter's own scale (StatExplore function in the "
+               "recorded script, in place of lavaan's fixed step); optimizer on standardized parameters; saturated "
+               "model of FIML by EM on standardized columns; the data keep their units and no model is fitted on "
+               "rescaled data")
+
+OPEN, CLOSE = "sx_numerics({", "})   # end of sx_numerics: lavaan's own functions are back in place"
+HEAD = "# ---- StatExplore: scale-free numerics for lavaan (see the comments; nothing here changes the data) ----"
+
+_R = r'''
+sx_num_group_weight <- function(ss) !isTRUE(ss@missing.flag)
+sx_num_grad <- function(lavmodel, lavsamplestats, lavdata, lavcache, group_weight, x)
+  tryCatch(as.numeric(lavaan:::lav_model_grad(lavmodel = lavmodel,
+    glist = lavaan:::lav_model_x2glist(lavmodel = lavmodel, type = "free", x = x), lavsamplestats = lavsamplestats,
+    lavdata = lavdata, lavcache = lavcache, type = "free", group_weight = group_weight, ceq_simple = FALSE)),
+    error = function(e) rep(NA_real_, length(x)))
+# Each parameter's rough unit from the model-implied standard deviations (start of the two passes below)
+sx_num_unit <- function(lavmodel, lavsamplestats) {
+  s <- rep(1, lavmodel@nx.free)
+  sdv <- function(v) { v <- sqrt(abs(as.numeric(v))); v[!is.finite(v) | v == 0] <- 1; v }
+  for (b in seq_len(lavmodel@nblocks)) {
+    mm <- seq_len(lavmodel@nmat[b]) + cumsum(c(0, lavmodel@nmat))[b]
+    M <- lavmodel@GLIST[mm]
+    psi <- as.matrix(M$psi); I <- diag(nrow(psi))
+    A <- if (is.null(M$beta)) I else tryCatch(solve(I - M$beta), error = function(e) I)
+    lv <- A %*% psi %*% t(A)
+    sx <- if (is.null(M$gamma)) 1 else sdv(diag(as.matrix(lavsamplestats@cov.x[[b]])))
+    ov <- if (is.null(M$lambda)) lv else M$lambda %*% lv %*% t(M$lambda) + (if (is.null(M$theta)) 0 else M$theta)
+    sl <- sdv(diag(lv)); so <- sdv(diag(ov))
+    unit <- list(lambda = outer(so, 1 / sl), theta = outer(so, so), psi = outer(sl, sl), beta = outer(sl, 1 / sl),
+                 nu = matrix(so), alpha = matrix(sl), gamma = outer(sl, 1 / sx))
+    for (k in seq_along(mm)) {
+      u <- unit[[names(M)[k]]]
+      i <- lavmodel@m.free.idx[[mm[k]]]
+      if (!is.null(u) && length(i) && max(i) <= length(u)) s[lavmodel@x.free.idx[[mm[k]]]] <- u[i]
+    }
+  }
+  s
+}
+# Hessian of the discrepancy function: lavaan's five-point formula on its analytic gradient. Step = 1e-3 x the
+# parameter's own unit 1 / sqrt(|H_jj|), rounded to a power of two (x + h is then exact in floating point).
+sx_num_hessian <- function(lavmodel = NULL, lavsamplestats = NULL, lavdata = NULL, lavoptions = NULL, lavcache = NULL,
+                           group_weight = TRUE, ceq_simple = FALSE, h = 1e-06, method = "richardson",
+                           asym_action = "warn") {
+  if (lavdata@nlevels > 1L || isTRUE(lavmodel@ceq.simple.only)) stop("not a model of this application")
+  x <- as.numeric(lavaan:::lav_model_get_parameters(lavmodel = lavmodel))
+  p <- length(x)
+  g <- function(j, d) { y <- x; y[j] <- y[j] + d
+    sx_num_grad(lavmodel, lavsamplestats, lavdata, lavcache, group_weight, y) }
+  pow2 <- function(z) 2^round(log2(z))
+  u <- sx_num_unit(lavmodel, lavsamplestats)
+  u <- vapply(seq_len(p), function(j) { d <- max(pow2(1e-4 * u[j]), 8 * pow2(.Machine$double.eps * abs(x[j]) + 1e-300))
+    v <- 1 / sqrt(abs((g(j, d)[j] - g(j, -d)[j]) / (2 * d))); if (is.finite(v) && v > 0) v else u[j] }, 0)
+  H <- matrix(0, p, p)
+  for (j in seq_len(p)) {
+    d <- max(pow2(1e-3 * u[j]), 8 * pow2(.Machine$double.eps * abs(x[j]) + 1e-300))
+    H[, j] <- (g(j, -2 * d) - 8 * g(j, -d) + 8 * g(j, d) - g(j, 2 * d)) / (12 * d)
+  }
+  if (!all(is.finite(H))) return(matrix(NA_real_, p, p))
+  s <- 1 / sqrt(abs(diag(H))); s[!is.finite(s)] <- 1
+  asym <- max(abs(H - t(H)) * outer(s, s))
+  H <- (H + t(H)) / 2
+  attr(H, "sx_asymmetry") <- asym
+  H
+}
+# ML moments of the saturated model with missing values: lavaan's EM on standardized columns, mapped back exactly
+sx_num_em <- function(y = NULL, mp = NULL, yp = NULL, wt = NULL, ...) {
+  y <- as.matrix(y)
+  if (!is.null(wt)) return(sx_num_old$lav_mvn_mi_h1_est_moments(y = y, mp = mp, yp = yp, wt = wt, ...))
+  m <- colMeans(y, na.rm = TRUE)
+  s <- sqrt(colMeans(sweep(y, 2, m)^2, na.rm = TRUE))
+  m[!is.finite(m)] <- 0; s[!is.finite(s) | s == 0] <- 1
+  z <- sweep(sweep(y, 2, m), 2, s, "/")
+  if (is.null(mp)) mp <- lavaan:::lav_data_mi_patterns(y)
+  out <- sx_num_old$lav_mvn_mi_h1_est_moments(y = z, mp = mp, yp = NULL, wt = NULL, ...)
+  n <- nrow(y) - length(mp$empty.idx)
+  list(Sigma = out$Sigma * outer(s, s), Mu = m + s * as.numeric(out$Mu),
+       fx = out$fx + 2 * sum(colSums(!is.na(y)) * log(s)) / n)
+}
+# Variances per group; an item without observed values in a group takes its unit from the groups that observed it
+sx_num_var <- function(ss) {
+  v <- ss@var
+  if (length(unique(lengths(v))) != 1L) return(v)
+  m <- do.call(rbind, v); m[!is.finite(m) | m <= 0] <- NA
+  fill <- colMeans(m, na.rm = TRUE); fill[!is.finite(fill)] <- 1
+  lapply(v, function(x) ifelse(is.finite(x) & x > 0, x, fill))
+}
+sx_num_parscale <- function(lavmodel = NULL, lavpartable = NULL, lavsamplestats = NULL, ...) {
+  if (!is.null(lavsamplestats) && length(unlist(lavsamplestats@var))) lavsamplestats@var <- sx_num_var(lavsamplestats)
+  sx_num_old$lav_model_est_parscale(lavmodel = lavmodel, lavpartable = lavpartable, lavsamplestats = lavsamplestats, ...)
+}
+# Optimizer under equality constraints: lavaan's basis of the constrained space mixes parameters of different units.
+# For equalities between two parameters (group.equal, repeated labels) the same space has a basis with one column per
+# parameter that is really estimated. Other constraints keep lavaan's basis.
+sx_num_basis <- function(m) {
+  J <- m@ceq.JAC; p <- ncol(J)
+  if (!nrow(J) || length(m@ceq.nonlinear.idx)) return(NULL)
+  id <- seq_len(p); gone <- integer(0)
+  for (i in seq_len(nrow(J))) { k <- which(J[i, ] != 0)
+    if (length(k) == 1L) gone <- c(gone, k) else if (length(k) == 2L && sum(J[i, k]) == 0) id[id == id[k[2]]] <- id[k[1]] else
+      return(NULL) }
+  cls <- setdiff(unique(id), id[gone])
+  vapply(cls, function(k) (id == k) / sqrt(sum(id == k)), numeric(p))
+}
+# The independence model behind CFI / TLI is always fitted with nlminb scaled by its starting values, which can stop at a
+# wrong point (large means, FIML): with likelihood estimation it uses the optimizer of the model itself. Its only
+# constraints are lower bounds of variances, which a likelihood never reaches.
+sx_num_est <- function(lavmodel = NULL, lavoptions = NULL, lavpartable = NULL, ...) {
+  if (lavmodel@estimator == "ML" && !lavmodel@categorical && identical(tolower(lavoptions$optim.method), "nlminb") &&
+      !any(lavpartable$op %in% c("=~", "~")) && !length(lavmodel@ceq.nonlinear.idx) &&
+      (lavmodel@cin.simple.only || !length(c(lavmodel@cin.linear.idx, lavmodel@cin.nonlinear.idx)))) {
+    lavoptions$optim.method <- "BFGS"
+    lavoptions$control <- list(reltol = 1e-14, abstol = -Inf, maxit = 10000L)
+  }
+  if (lavmodel@eq.constraints) {
+    K <- sx_num_basis(lavmodel)
+    if (!is.null(K) && identical(dim(K), dim(lavmodel@eq.constraints.K))) lavmodel@eq.constraints.K <- K
+  }
+  # lavaan scales BFGS a second time by the size of the starting values, so a mean far from 0 would dominate
+  if (identical(tolower(lavoptions$optim.method), "bfgs") && identical(lavoptions$optim.parscale, "standardized"))
+    lavoptions$control$parscale <- rep(1, if (lavmodel@eq.constraints) ncol(lavmodel@eq.constraints.K) else lavmodel@nx.free)
+  sx_num_old$lav_model_est(lavmodel = lavmodel, lavoptions = lavoptions, lavpartable = lavpartable, ...)
+}
+# Unit of each factor from its marker (fixed first loading), also through higher-order factors; 1 without a marker
+sx_num_lv <- function(p, g, sdg) {
+  lv <- setdiff(unlist(lavaan:::lav_pt_vnames(p, "lv", group = g)), names(sdg))
+  u <- setNames(rep(1, length(lv)), lv)
+  for (k in seq_along(lv)) for (f in lv) {
+    i <- which(p$op == "=~" & p$lhs == f & p$group == g & p$free == 0L & !is.na(p$ustart) & p$ustart != 0)[1]
+    if (!is.na(i)) { m <- p$rhs[i]; u[[f]] <- (if (m %in% names(sdg)) sdg[[m]] else if (m %in% lv) u[[m]] else 1) /
+      abs(p$ustart[i]) } }
+  u
+}
+# Starting values. lavaan's own, except that its constant for a latent variance (0.05) is taken in the factor's unit.
+# When an item has no observed value in a group (its variance does not exist, and lavaan's code stops): lavaan's "simple"
+# ones in the units of the observed items. Predictors keep their sample moments (fixed.x).
+sx_num_start <- function(start_method = "default", lavpartable = NULL, lavsamplestats = NULL, ...) {
+  v <- if (is.null(lavsamplestats)) NULL else lavsamplestats@var          # NULL: lavaan's own model tables
+  if (!length(unlist(v)) || all(is.finite(unlist(v)) & unlist(v) > 0)) {
+    s <- sx_num_old$lav_start(start_method = start_method, lavpartable = lavpartable, lavsamplestats = lavsamplestats, ...)
+    p <- lavpartable
+    if (length(v) && identical(start_method, "default") && !any(p$op == "|") && !is.null(p$group)) for (g in seq_along(v)) {
+      nm <- unlist(lavaan:::lav_pt_vnames(p, "ov", group = g))
+      if (length(nm) != length(v[[g]])) next
+      u <- sx_num_lv(p, g, setNames(sqrt(v[[g]]), nm))
+      i <- which(p$group == g & p$op == "~~" & p$lhs == p$rhs & p$lhs %in% names(u) & is.na(p$ustart) & s == 0.05)
+      s[i] <- 0.05 * u[p$lhs[i]]^2
+    }
+    return(s)
+  }
+  v <- sx_num_var(lavsamplestats)
+  p <- lavpartable
+  s <- sx_num_old$lav_start(start_method = "simple", lavpartable = p, lavsamplestats = lavsamplestats, ...)
+  for (g in seq_along(v)) {
+    nm <- unlist(lavaan:::lav_pt_vnames(p, "ov", group = g)); x <- unlist(lavaan:::lav_pt_vnames(p, "ov.x", group = g))
+    sdg <- sqrt(v[[g]]); sdg[!is.finite(sdg) | sdg == 0] <- 1; names(sdg) <- nm
+    mean_g <- lavsamplestats@mean[[g]]; mean_g[!is.finite(mean_g)] <- 0; names(mean_g) <- nm
+    unit <- c(sdg, sx_num_lv(p, g, sdg))
+    r <- which(p$group == g & is.na(p$ustart) & p$op %in% c("=~", "~~", "~1"))
+    for (i in r) { a <- unit[[p$lhs[i]]]; b <- if (nzchar(p$rhs[i])) unit[[p$rhs[i]]] else 1
+      s[i] <- switch(p$op[i], "=~" = s[i] * b / a, "~~" = s[i] * a * b / 2, if (p$lhs[i] %in% nm) mean_g[[p$lhs[i]]] else 0) }
+    for (i in which(p$group == g & p$exo == 1L & p$op %in% c("~~", "~1")))
+      s[i] <- if (p$op[i] == "~1") lavsamplestats@mean.x[[g]][match(p$lhs[i], x)] else
+        as.matrix(lavsamplestats@cov.x[[g]])[match(p$lhs[i], x), match(p$rhs[i], x)]
+  }
+  s
+}
+# lavaan's reporting functions blank or distort small and large values with cutoffs in the variables' units. The same
+# comparisons, relative to each value's own scale; everything else in these functions is lavaan's. Every expression must
+# occur exactly as often as stated, otherwise the script stops.
+sx_num_replace <- function(f, ...) {
+  for (e in list(...)) {
+    n <- 0L
+    walk <- function(x) {
+      if (identical(x, e[[1]])) { n <<- n + 1L; return(e[[2]]) }
+      if (is.call(x)) for (i in seq_along(x)) if (is.call(x[[i]])) x[[i]] <- walk(x[[i]])
+      x }
+    body(f) <- walk(body(f))
+    if (n != e[[3]]) stop("lavaan's source differs from the version this script was written for", call. = FALSE)
+  }
+  f
+}
+sx_num_scale <- function(object, type, b, a) {       # unit of a raw residual (covariance or mean) of block b
+  if (!type %in% c("raw", "normalized", "standardized", "standardized.mplus")) return(1 + 0 * a)
+  s <- sqrt(as.numeric(object@SampleStats@var[[b]]))
+  if (is.matrix(a) && all(dim(a) == length(s))) outer(s, s) else if (length(a) == length(s)) s else 1 + 0 * a
+}
+# lavaan makes a covariance matrix positive definite by a ridge that it judges and sizes in raw units: with different units
+# it changed the predictors' variances in the independence model (wrong CFI / TLI). Same rule on the correlation matrix.
+sx_num_force_pd <- function(s, ...) {
+  d <- sqrt(abs(diag(as.matrix(s)))); d[!is.finite(d) | d == 0] <- 1
+  sx_num_old$lav_mat_sym_force_pd(s / outer(d, d), ...) * outer(d, d)
+}
+# Lower limit of a standard error that is not numerical noise: lavaan's 1.5e-8, in the parameter's own unit
+sx_num_floor <- function(object, tab) {
+  u <- sx_num_unit(object@Model, object@SampleStats)
+  out <- rep(1e-300, length(tab$se)); i <- which(tab$free > 0L)
+  out[i] <- sqrt(.Machine$double.eps) * u[tab$free[i]]
+  out
+}
+# Derivatives of the standardized solution (delta method): five-point differences in each parameter's own unit
+sx_num_jacobian <- function(func, x, h = .Machine$double.eps, ..., fallback_simple = TRUE) {
+  o <- list(...)$lavobject
+  if (is.null(o)) return(sx_num_old$lav_func_jacobian_complex(func = func, x = x, h = h, ...,
+                                                              fallback_simple = fallback_simple))
+  u <- sx_num_unit(o@Model, o@SampleStats)
+  vapply(seq_along(x), function(j) {
+    d <- 2^round(log2(1e-3 * u[j])); g <- function(k) { y <- x; y[j] <- y[j] + k * d; as.numeric(func(y, ...)) }
+    (g(-2) - 8 * g(-1) + 8 * g(1) - g(2)) / (12 * d) }, numeric(length(func(x, ...))))
+}
+sx_num_old <- mget(c("lav_model_hessian", "lav_mvn_mi_h1_est_moments", "lav_func_jacobian_complex", "lav_mat_sym_force_pd",
+  "lav_mat_sym_inverse", "lav_start", "lav_model_est",
+  "lav_model_est_parscale",
+  "lavParameterEstimates",
+  "lav_model_info_augment_invert", "lav_model_h1_acov", "lav_residuals", "lav_residuals_rescale", "modindices"), envir = asNamespace("lavaan"))
+sx_num_new <- local({
+  u <- bquote(.(sx_num_scale)(object, type, b, a_1))
+  se <- list(quote(tmp_list$se < sqrt(.Machine$double.eps)), bquote(tmp_list$se < .(sx_num_floor)(object, tmp_list)), 2L)
+  zero <- function(k) eval(substitute(list(quote(abs(x[[K]]) < 1e-05), quote(x[[K]] == 0), 1L), list(K = k)))
+  list(lav_model_hessian = sx_num_hessian, lav_mvn_mi_h1_est_moments = sx_num_em, lav_start = sx_num_start,
+    lav_mat_sym_force_pd = sx_num_force_pd,
+    lav_mat_sym_inverse = sx_num_replace(sx_num_old$lav_mat_sym_inverse,       # inverse of a covariance matrix: always
+      list(quote((max(d_pre)/min(d_pre)) > 1e+06), quote(TRUE), 1L),           # in standard-deviation units, not only
+      list(quote(d_pre < .Machine$double.eps), quote(d_pre == 0), 1L)),        # when they differ by 1e6
+    lav_model_est = sx_num_est,
+    lav_model_est_parscale = sx_num_parscale, lav_func_jacobian_complex = sx_num_jacobian,
+    lavParameterEstimates = sx_num_replace(sx_num_old$lavParameterEstimates, se),
+    lav_model_info_augment_invert = sx_num_replace(sx_num_old$lav_model_info_augment_invert,     # always in units u_j
+      list(quote(precondition <- (max(d_pre)/min(d_pre)) > 1e+06), quote(precondition <- TRUE), 1L),
+      list(quote(d_pre < .Machine$double.eps), quote(d_pre == 0), 1L)),
+    lav_model_h1_acov = sx_num_replace(sx_num_old$lav_model_h1_acov,
+      list(quote(abs(diag_i1) > sqrt(.Machine$double.eps) * max(abs(diag_i1))), quote(abs(diag_i1) > 0), 1L)),
+    lav_residuals = sx_num_replace(sx_num_old$lav_residuals,
+      list(quote(abs(a_1) < 1e-05), bquote(abs(a_1) < 1e-05 * .(u)), 1L),
+      list(quote(abs(a_1) < 1e-04), bquote(abs(a_1) < 1e-04 * .(u)), 1L),
+      list(quote(b_1[near_zero_idx] <- 1), bquote(b_1[near_zero_idx] <- .(u)[near_zero_idx]), 2L)),
+    lav_residuals_rescale = sx_num_replace(sx_num_old$lav_residuals_rescale, zero("cov"), zero("res.cov"),
+      zero("res.int"), zero("mean")),
+    modindices = sx_num_replace(sx_num_old$modindices,
+      list(quote(v_diag < .Machine$double.eps^(1/3)), quote(v_diag < .Machine$double.eps^(1/3) * diag(i11)), 1L),
+      list(quote(denom < .Machine$double.eps^(1/3)),
+           quote(denom < .Machine$double.eps^(1/3) * diag(b_meat)[extra_idx]), 1L),
+      list(quote(abs(d) < 1e-15), quote(d == 0), 1L),
+      list(quote(abs(epc) < sqrt(.Machine$double.eps)), quote(epc == 0), 1L)))
+})
+# Evaluates `expr` with these functions in place of lavaan's and restores lavaan's functions on exit
+sx_numerics <- function(expr) {
+  if (utils::packageVersion("lavaan") != "@VERSION@")
+    stop("this script was recorded with lavaan @VERSION@ and uses functions of that version", call. = FALSE)
+  ns <- asNamespace("lavaan")
+  put <- function(f) for (n in names(f)) {
+    unlockBinding(n, ns); assign(n, f[[n]], envir = ns); lockBinding(n, ns) }
+  before <- mget(names(sx_num_old), envir = ns)
+  on.exit(put(before))
+  put(sx_num_new)
+  force(expr)
+}
+# Distance of a fit from the maximum of its likelihood, in standard errors: sqrt(n g' H^-1 g) on the tangent space of
+# the constraints, in each parameter's own unit. `H`: another fit's Hessian (bootstrap draws).
+sx_solution <- function(fit, H = NULL) {
+  m <- fit@Model; ss <- fit@SampleStats
+  gw <- sx_num_group_weight(ss)
+  x <- as.numeric(lavaan:::lav_model_get_parameters(lavmodel = m))
+  if (length(x) == 0L) return(list(distance = 0, min_eigen = 1, asymmetry = 0, n = ss@ntotal,
+                                  unit = numeric(0)))
+  g <- sx_num_grad(m, ss, fit@Data, fit@Cache, gw, x)
+  if (is.null(H)) H <- sx_num_hessian(m, ss, fit@Data, fit@Options, fit@Cache, group_weight = gw)
+  n <- if (m@estimator == "ML") ss@ntotal else ss@ntotal - ss@ngroups
+  bad <- list(distance = NA_real_, min_eigen = NA_real_, asymmetry = NA_real_, n = n, unit = rep(1, length(x)))
+  if (!all(is.finite(g)) || !all(is.finite(H))) return(bad)
+  u <- 1 / sqrt(abs(diag(H))); u[!is.finite(u)] <- 1
+  A <- H * outer(u, u); r <- g * u
+  J <- m@con.jac
+  if (length(J) && nrow(J) > 0L) {
+    out <- attr(J, "inactive.idx")
+    if (length(out)) J <- J[-out, , drop = FALSE]
+  }
+  if (length(J) && nrow(J) > 0L) {
+    J <- sweep(J, 2, u, "*")
+    q <- qr(t(J / sqrt(rowSums(J^2))))
+    Z <- qr.Q(q, complete = TRUE)[, setdiff(seq_along(x), seq_len(q$rank)), drop = FALSE]
+    A <- crossprod(Z, A %*% Z); r <- crossprod(Z, r)
+  }
+  ev <- eigen((A + t(A)) / 2, symmetric = TRUE)
+  top <- max(abs(ev$values)); k <- min(ev$values) / top
+  w <- as.numeric(crossprod(ev$vectors, r)); flat <- ev$values <= 1e-8 * top
+  # directions without curvature (a parameter combination the data do not determine) enter with their gradient only
+  list(distance = sqrt(n * sum(w^2 / ifelse(flat, top, ev$values))), min_eigen = k,
+       asymmetry = if (is.null(attr(H, "sx_asymmetry"))) NA_real_ else attr(H, "sx_asymmetry"), n = n,
+       unit = u / sqrt(n))
+}
+'''
+
+
+def helpers_r() -> str:
+    """The R functions (one text; defining it twice in a script changes nothing)."""
+    return HEAD + _R.replace("@VERSION@", LAVAAN_VERSION).rstrip("\n") + "\n# ---- end of numerics ----\n"
+
+
+def verdict(s: Any) -> dict[str, Any] | None:
+    """Judgment of one sx_solution() payload; None when the payload is absent (results before v1.7.1)."""
+    if not isinstance(s, dict):
+        return None
+    num = lambda k: float(s[k]) if isinstance(s.get(k), (int, float)) else None  # noqa: E731
+    d, k, a = num("distance"), num("min_eigen"), num("asymmetry")
+    ok = d is not None and d <= MAX_DISTANCE
+    why = "" if ok else ("the gradient or the Hessian could not be computed at the reported point" if d is None else
+                         f"the reported point is {d:.3g} standard errors away from a maximum (limit {MAX_DISTANCE:g})")
+    base = num("baseline_distance")
+    chi = num("baseline_chisq")            # the chi-square of a point `base` standard errors away is base^2 too large
+    return {"baseline_ok": s.get("baseline") is not True or (base is not None and chi is not None and
+                                                             base ** 2 <= BASELINE_TOL * max(1.0, chi)),
+            "stationary": ok, "distance_se": d, "min_eigenvalue_ratio": k, "asymmetry": a,
+            "accurate_hessian": a is not None and a <= MAX_ASYMMETRY, "reason": why, "limit_se": MAX_DISTANCE}

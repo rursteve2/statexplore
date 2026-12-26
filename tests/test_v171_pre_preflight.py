@@ -381,13 +381,39 @@ def test_PRE_rescaled_copy_and_constant_are_found(tmp_path):
 
 # ---- units -------------------------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("factor", [1e6, 1e-6, 1e30, 1e-30, 1e100, 1e-100, 1e300, 1e-300])
+@pytest.mark.parametrize("factor", [2e7, 5e-5, 1e30, 1e-30, 1e100, 1e-100, 1e300, 1e-300])
 @pytest.mark.parametrize("missing", ["fiml", "listwise"])
-def test_PRE_units_outside_the_supported_range_name_the_column(factor, missing, tmp_path):
+def test_PRE_units_outside_the_qualified_range_name_the_column(factor, missing, tmp_path):
     df = frame()
     df["b2"] *= factor
     pre, _ = run(tmp_path, df, missing=missing)
     assert rids(pre) == ["sem.data.scale_unsupported"] and pre.issues[0].facts["variable"] == "b2"
+
+
+@pytest.mark.parametrize("change", [{"a1": 700}, {"a1": 2e-4}, {"a1": 9e6}, {"a1": 100, "a2": 0.01},
+                                    {"b1": 8000, "a2": 1e-3}])
+def test_PRE_units_inside_the_qualified_range_raise_nothing(change, tmp_path):
+    df = frame()
+    for k, v in change.items():
+        df[k] *= v
+    pre, page = run(tmp_path, df)
+    assert pre.issues == [] and CLEAN in page
+
+
+def test_PRE_mean_far_from_zero(tmp_path):
+    df = frame()
+    df["a2"] += 9e5
+    assert run(tmp_path, df)[0].issues == []
+    df["a2"] += 1e8
+    i = issue(run(tmp_path, df)[0], "sem.data.scale_unsupported")
+    assert i.severity == "block" and i.facts["variable"] == "a2" and "subtract a constant" in i.detail
+    df = frame()                                      # an observed predictor: intercept and slope become collinear
+    df["a1"] += 1.9e3
+    text = "a3 ~ a1\nb3 ~ a3\n"
+    assert run(tmp_path, df, text, group=None)[0].issues == []
+    df["a1"] += 9e4
+    i = issue(run(tmp_path, df, text, group=None)[0], "sem.data.scale_unsupported")
+    assert i.facts["variable"] == "a1" and "2,000 for a predictor" in i.detail
 
 
 def test_PRE_mixed_extremes_near_limit_values_and_all_columns(tmp_path):
@@ -403,34 +429,36 @@ def test_PRE_mixed_extremes_near_limit_values_and_all_columns(tmp_path):
     assert [i.facts["variable"] for i in pre.issues] == ITEMS and set(rids(pre)) == {"sem.data.scale_unsupported"}
 
 
-@pytest.mark.parametrize("factors,caution", [({"a1": 100.0}, False), ({"a1": 0.05}, False), ({"a1": 5e3}, True),
-                                             ({"a1": 6e-3}, True), ({"a1": 100.0, "a2": 0.01}, True)])
-def test_PRE_unusual_units_inside_the_range_are_a_caution(factors, caution, tmp_path):
+def test_PRE_pair_observed_together_in_one_row(tmp_path):
+    """Review F5: a covariance that rests on one row is named, above all when it is a parameter."""
+    df = disjoint(frame())
+    df.loc[df.index[df.group == "B"][0], ["a1", "b1"]] = [0.3, -0.2]
+    pre, page = run(tmp_path, df, CFA + "a1 ~~ b1\n")
+    i = issue(pre, "sem.data.low_pair_coverage")
+    assert i.severity == "warn" and i.facts["group"] == "B" and i.facts["pairs"] == [["a1", "b1", 1]]
+    assert rids(pre) == [i.rid] and "a1 and b1 (1 of 600 rows) in group B" in page and CLEAN not in page
+
+
+def test_PRE_linear_combination_without_a_complete_row(tmp_path):
+    """Review F6: a3 = a1 + a2, every row lacks one of a1, a2, b1."""
     df = frame()
-    for k, v in factors.items():
-        df[k] *= v
+    df["a3"] = df["a1"] + df["a2"]
+    for i, item in enumerate(["a1", "a2", "b1"]):
+        df.loc[df.index % 3 == i, item] = np.nan
     pre, page = run(tmp_path, df)
-    assert not pre.blocked and rids(pre) == (["sem.data.scale_caution"] if caution else [])
-    assert (CLEAN in page) is not caution
+    hits = [i for i in pre.issues if i.rid == "sem.data.possible_linear_dependence"]
+    assert [i.facts["group"] for i in hits] == ["A", "B"] and all(i.severity == "warn" for i in hits)
+    assert all(set(i.facts["variables"]) == {"a1", "a2", "a3"} for i in hits) and CLEAN not in page
 
 
-def test_PRE_exogenous_predictors_have_no_standard_error_limit(tmp_path):
-    df = frame().rename(columns={"b1": "x", "b2": "y"})
-    df["x"] *= 5e4
-    pre, _ = run(tmp_path, df, "y ~ x\n", missing="listwise", group=None)
-    assert pre.issues == []
-    df["y"] *= 5e4
-    pre, _ = run(tmp_path, df, "y ~ x\n", missing="listwise", group=None)
-    assert [(i.rid, i.facts["variable"]) for i in pre.issues] == [("sem.data.scale_se_unreliable", "y")]
-
-
-@pytest.mark.parametrize("factor", [6e-5, 1e-3, 4e-3, 1.2e4, 5e4, 1.8e5])
-def test_PRE_units_with_inaccurate_standard_errors_are_a_named_warning(factor, tmp_path):
+def test_PRE_group_with_fewer_rows_than_items(tmp_path):
+    """Review F7."""
     df = frame()
-    df["b2"] *= factor
+    df = pd.concat([df[df.group == "A"], df[df.group == "B"].head(3)])
     pre, page = run(tmp_path, df)
-    i = issue(pre, "sem.data.scale_se_unreliable")
-    assert i.severity == "warn" and i.facts["variable"] == "b2" and rids(pre) == [i.rid] and CLEAN not in page
+    i = issue(pre, "sem.data.few_rows_for_items")
+    assert (i.severity, i.facts["group"], i.facts["rows"], i.facts["variables"]) == ("warn", "B", 3, 6)
+    assert CLEAN not in page
 
 
 def test_PRE_new_ids_are_declared_and_old_contracts_read(tmp_path):
@@ -438,6 +466,7 @@ def test_PRE_new_ids_are_declared_and_old_contracts_read(tmp_path):
 
     new = {"sem.data.item_not_observed", "sem.data.item_not_observed_constrained", "sem.data.pair_not_observed",
            "sem.data.pair_not_observed_identified", "sem.data.low_item_coverage", "sem.data.no_saturated_model",
-           "sem.data.scale_unsupported", "sem.data.scale_se_unreliable", "sem.data.scale_caution"}
+           "sem.data.scale_unsupported", "sem.data.low_pair_coverage", "sem.data.few_rows_for_items",
+           "sem.data.possible_linear_dependence"}
     assert new <= set(R.definitions())
     assert PF.coverage_lines({"per_group": []}) == []                  # a v1.7.0 result has no coverage record

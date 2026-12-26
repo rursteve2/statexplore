@@ -26,14 +26,14 @@ PREFLIGHT_SCHEMA = "sx-sem-preflight/1"
 MAX_PATTERNS = 25
 MAX_NAMED = 8               # names listed in one message
 LOW_COVERAGE = 0.10         # lavaan's own coverage warning level
-# v171/pre: standard deviations against the exactly rescaled fit (WS_PRE_NOTES.md). SD_RANGE: outside it the pinned lavaan
-# stops, does not converge or converges to a wrong solution (refused). SD_SE_RANGE: inside it z statistics agree within
-# 0.3 %; outside, the numerically differentiated information is wrong by up to 100 % without any message (the standard
-# errors are withheld). Exogenous predictors (fixed.x) have no estimated variance: only SD_RANGE applies.
-SD_RANGE = (5e-5, 2e5)
-SD_SE_RANGE = (5e-3, 1e4)
-SD_CAUTION = (1e-2, 1e3)
-SD_RATIO_CAUTION = 1e3
+# v171/pre: units for which the numerical method (numerics.py) was qualified (PRE_NUMERICS_PROTOCOL.md, WS_PRE_NOTES.md):
+# standard deviation, and distance of the mean from 0 in standard deviations. Outside, the fit is refused.
+SD_RANGE = (1e-4, 1e7)
+MEAN_LIMIT = 1e6
+PREDICTOR_MEAN_LIMIT = 2e3  # observed predictors: farther away intercept and slopes are nearly collinear (accurate to
+#                             1e4, but from about 5e3 the admissibility check calls the information nearly singular)
+NEAR_DEPENDENT = 0.05       # smallest eigenvalue of pairwise correlations (their sampling error is about 1 / sqrt(rows))
+NEAR_MIN_ROWS = 30
 SINGULAR_TOL = 1e-10        # smallest / largest eigenvalue of a correlation matrix
 
 
@@ -112,15 +112,15 @@ def fiml_disclosure(pre: "Preflight") -> str:
 
 
 COVERAGE_RIDS = ("sem.data.item_not_observed_constrained", "sem.data.pair_not_observed_identified",
-                 "sem.data.low_item_coverage")
-SCALE_RIDS = ("sem.data.scale_se_unreliable", "sem.data.scale_caution")
+                 "sem.data.low_item_coverage", "sem.data.low_pair_coverage", "sem.data.few_rows_for_items",
+                 "sem.data.possible_linear_dependence")
 
 
 def coverage_notes(pre: "Preflight") -> list[str]:
-    """The coverage and unit warnings for the result messages (a warning of the preflight is never only a preview)."""
+    """The coverage warnings for the result messages (a warning of the preflight is never only a preview)."""
     return [f"{lookup(i.rid).reason[0].upper()}{lookup(i.rid).reason[1:]}: {i.detail}. {lookup(i.rid).alternative[0].upper()}"
             f"{lookup(i.rid).alternative[1:]}. [{i.rid}]"
-            for i in pre.issues if i.severity == "warn" and i.rid in COVERAGE_RIDS + SCALE_RIDS]
+            for i in pre.issues if i.severity == "warn" and i.rid in COVERAGE_RIDS]
 
 
 def uncovered(pre: "Preflight") -> list[str]:
@@ -356,6 +356,12 @@ def run(b: Binding, ds: Any) -> Preflight:
                                             f"{disp(cont[i])} and {disp(cont[j])} are perfectly correlated on the rows "
                                             f"where both are observed{where}",
                                             {"group": lab, "variables": [cont[i], cont[j]]}))
+                    low = _pairwise_dependence(an[cont][sel])
+                    if low is not None:      # review F6: three or more items cannot be judged exactly without rows
+                        names = [cont[i] for i in low[1]]
+                        issues.append(Issue("sem.data.possible_linear_dependence", "warn",
+                                            f"{_names([disp(n) for n in names])}{where} (smallest eigenvalue of the "
+                                            f"pairwise correlations {low[0]:.3g})", {"group": lab, "variables": names}))
                 continue
             # v170/fix2 (re-review F-14) judged the CORRELATION matrix (free of units); v171/pre (AUD170-002): it is
             # computed from rescaled columns, so 1e200 cannot overflow and 1e-200 cannot vanish. A constant column is
@@ -418,6 +424,23 @@ def _collinear_pairs(d: pd.DataFrame) -> list[tuple[int, int]]:
     return out
 
 
+def _pairwise_dependence(d: pd.DataFrame) -> tuple[float, list[int]] | None:
+    """(smallest eigenvalue, items involved) of the correlations computed pair by pair, when it is below
+    NEAR_DEPENDENT. Such a matrix is only an estimate: a warning, never a refusal."""
+    x = d.to_numpy(dtype=float)
+    p = x.shape[1]
+    R = np.eye(p)
+    for i in range(p):
+        for j in range(i):
+            y = x[:, [i, j]][np.isfinite(x[:, [i, j]]).all(axis=1)]
+            r = correlation(y) if len(y) >= 3 else None
+            if r is None or len(y) < NEAR_MIN_ROWS:
+                return None
+            R[i, j] = R[j, i] = r[0, 1]
+    ev, vec = np.linalg.eigh(R)
+    return (float(ev[0]), [i for i in range(p) if abs(vec[i, 0]) > 0.2]) if ev[0] < NEAR_DEPENDENT else None
+
+
 def _coverage(b: Binding, obs: list[str], disp: Any, glabels: list[str], gl: pd.Series, miss: pd.DataFrame,
               use: np.ndarray, issues: list[Issue]) -> tuple[list[dict[str, Any]], list[dict[str, Any]],
                                                             dict[str, Any] | None]:
@@ -453,6 +476,16 @@ def _coverage(b: Binding, obs: list[str], disp: Any, glabels: list[str], gl: pd.
             rec.update(least_pair=[disp(m[2]), disp(m[1])], least_pair_rows=m[0])
         pairs.append(rec)
         if fiml:
+            where = f" in group {lab}" if lab else ""
+            if rows <= len(obs):                 # review F7: nothing in this group can support its own parameters
+                issues.append(Issue("sem.data.few_rows_for_items", "warn", f"{rows:,} rows for {len(obs)} variables"
+                                    + where, {"group": lab, "rows": rows, "variables": len(obs)}))
+            few = [(i, j) for i in range(len(obs)) for j in range(i + 1, len(obs))
+                   if 0 < both[i, j] < LOW_COVERAGE * rows and min(n[i], n[j]) >= LOW_COVERAGE * rows]
+            if few:                              # review F5 (a pair of a rarely observed item is that item's warning)
+                issues.append(Issue("sem.data.low_pair_coverage", "warn", _names(
+                    [f"{disp(obs[i])} and {disp(obs[j])} ({both[i, j]:,} of {rows:,} rows)" for i, j in few]) + where,
+                    {"group": lab, "rows": rows, "pairs": [[obs[i], obs[j], int(both[i, j])] for i, j in few]}))
             for i, v in enumerate(obs):
                 if 0 < n[i] < LOW_COVERAGE * rows:
                     issues.append(Issue("sem.data.low_item_coverage", "warn", f"{disp(v)}: {n[i]:,} of {rows:,} values "
@@ -498,7 +531,9 @@ def _coverage(b: Binding, obs: list[str], disp: Any, glabels: list[str], gl: pd.
 def _scales(b: Binding, obs: list[str], disp: Any, glabels: list[str], groups: pd.Series, an: pd.DataFrame,
             issues: list[Issue]) -> list[dict[str, Any]]:
     """Standard deviation of every continuous variable per group, and the range the engine was verified for."""
-    exo = set(b.model.exogenous_observed())
+    lo, hi = SD_RANGE
+    predictors = {p.rhs for p in b.model.params if p.op == "~"}
+    far = lambda n: PREDICTOR_MEAN_LIMIT if n in predictors else MEAN_LIMIT  # noqa: E731
     out = []
     for n in obs:
         if b.kinds[n] != "continuous":
@@ -508,35 +543,28 @@ def _scales(b: Binding, obs: list[str], disp: Any, glabels: list[str], groups: p
             v = v.dropna().to_numpy(dtype=float)
             if np.isinf(v).any():
                 out.append({"group": lab, "variable": n, "display": disp(n), "largest": float("inf"), "sd": None,
-                            "supported": False})
+                            "mean_in_sd": None, "supported": False})
                 continue
             if len(v) < 2 or len(np.unique(v)) < 2:
                 continue                     # no observations / zero variance: reported by their own checks
-            sd = std_dev(v)
-            lo, hi = SD_RANGE
-            out.append({"group": lab, "variable": n, "display": disp(n), "largest": float(np.abs(v).max()),
-                        "sd": sd if np.isfinite(sd) else None, "supported": bool(lo <= sd <= hi)})
+            sd, top = std_dev(v), float(np.abs(v).max())
+            m = abs(float(np.mean(v / top)))              # |mean| / SD on the rescaled column (finite)
+            rel = m / float(np.std(v / top, ddof=1))
+            out.append({"group": lab, "variable": n, "display": disp(n), "largest": top,
+                        "sd": sd if np.isfinite(sd) else None, "mean_in_sd": rel,
+                        "supported": bool(lo <= sd <= hi and rel <= far(n))})
     for n in obs:
         bad = [s for s in out if s["variable"] == n and not s["supported"]]
         if bad:
             s = bad[0]
-            lo, hi = SD_RANGE
             sd = "above the number range" if s["sd"] is None else f"{s['sd']:.3g}"
+            if s["sd"] is not None and lo <= s["sd"] <= hi:
+                why = (f"the mean is {s['mean_in_sd']:.3g} standard deviations away from 0; supported: "
+                       f"{far(n):,.0f}{' for a predictor' if n in predictors else ''}; subtract a constant")
+            else:
+                why = (f"standard deviation {sd}, largest absolute value {s['largest']:.3g}; supported standard "
+                       f"deviations {lo:g} to {hi:,.0f}")
             issues.append(Issue("sem.data.scale_unsupported", "block", f"{disp(n)}"
-                                + (f" in group {s['group']}" if s["group"] else "")
-                                + f" (standard deviation {sd}, largest absolute value {s['largest']:.3g}; supported "
-                                  f"standard deviations {lo:g} to {hi:,.0f})",
+                                + (f" in group {s['group']}" if s["group"] else "") + f" ({why})",
                                 {"variable": n, "group": s["group"], "sd": s["sd"], "largest": s["largest"]}))
-    est = [s for s in out if s["variable"] not in exo and s["supported"]]
-    off = [s for s in est if not SD_SE_RANGE[0] <= s["sd"] <= SD_SE_RANGE[1]]
-    for n in dict.fromkeys(s["variable"] for s in off):
-        s = next(x for x in off if x["variable"] == n)
-        issues.append(Issue(SCALE_RIDS[0], "warn", f"{s['display']}" + (f" in group {s['group']}" if s["group"] else "")
-                            + f" (standard deviation {s['sd']:.3g}; verified range {SD_SE_RANGE[0]:g} to "
-                              f"{SD_SE_RANGE[1]:,.0f})", {"variable": n, "group": s["group"], "sd": s["sd"]}))
-    if est and not off and all(s["supported"] for s in out):
-        a, z = min(est, key=lambda s: s["sd"]), max(est, key=lambda s: s["sd"])
-        if a["sd"] < SD_CAUTION[0] or z["sd"] > SD_CAUTION[1] or z["sd"] / a["sd"] >= SD_RATIO_CAUTION:
-            issues.append(Issue(SCALE_RIDS[1], "warn", f"standard deviations from {a['sd']:.3g} ({a['display']}) to "
-                                f"{z['sd']:.3g} ({z['display']})", {"variables": [a["variable"], z["variable"]]}))
     return out

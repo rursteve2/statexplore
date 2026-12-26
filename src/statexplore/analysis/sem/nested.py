@@ -25,6 +25,7 @@ from typing import Any
 
 from ...core.schema import AnalysisResult, EngineInfo, Status, Table
 from . import engine as E
+from . import numerics as N
 from .model import SemModel
 from .refusals import SemRefused, declare
 
@@ -204,6 +205,9 @@ def compare(session: Any, ds: Any, res0: Any, res1: Any, *, title: str = "Nested
     l1, b1 = _fit_lines(ds, m1, "u")
     extra = ", scaled_shifted = TRUE, a_method = \"delta\"" if est == "WLSMV" else ""
     body = "\n".join(l0 + l1 + [
+        N.OPEN,
+        "for (sx_f in list(sx_fit_r, sx_fit_u)) { sx_s <- sx_solution(sx_f)     # v171/pre: both refits at their maximum",
+        f"  if (!isTRUE(sx_s$distance <= {N.MAX_DISTANCE:g})) stop(\"a refit is not at the maximum of its likelihood\") }}",
         "sx_r_rows <- sort(unlist(lavaan::lavInspect(sx_fit_r, \"case.idx\")))",
         "sx_u_rows <- sort(unlist(lavaan::lavInspect(sx_fit_u, \"case.idx\")))",
         "if (!identical(sx_r_rows, sx_u_rows)) stop(\"the two fits analysed different rows\")",
@@ -218,7 +222,7 @@ def compare(session: Any, ds: Any, res0: Any, res1: Any, *, title: str = "Nested
         "  converged = I(c(lavaan::lavInspect(sx_fit_r, \"converged\"), lavaan::lavInspect(sx_fit_u, \"converged\"))),",
         "  net = list(nested = sx_net$nested, fx = sx_n1(sx_net$fx), method = as.character(sx_net$method),",
         "    reason = as.character(sx_net$reason)),",
-        "  lavaan_version = as.character(utils::packageVersion(\"lavaan\")))",
+        "  lavaan_version = as.character(utils::packageVersion(\"lavaan\")))", N.CLOSE,
     ]) + "\n"
     body = "sx_n1 <- function(x) if (is.null(x) || length(x) == 0L) NA_real_ else as.numeric(x)[1]\n" + body
     view = E.analysis_view(ds, m1)

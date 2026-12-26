@@ -18,6 +18,8 @@ from .edu_code_routes.rsafe import comment_text, r_str, rvec_str
 EX = "EXACT_EQUIVALENT"
 ROUTE_KEY = "sem"
 METHOD_IDS = ("SEM01",)
+# v171/pre: a plain lavaan call differentiates with a fixed step; standard errors agree within 1e-4 in these units
+PLAIN_SD, PLAIN_MEAN = (1e-2, 1e3), 1e4
 _SYM = re.compile(r"^[A-Za-z][A-Za-z0-9_.]*$")
 
 
@@ -45,6 +47,12 @@ def build(rv: RecordView):
     c = (getattr(rv.result, "values", None) or {}).get("sem")
     if not isinstance(c, dict) or c.get("state") != "fitted":
         raise RecordError("no fitted SEM contract in this result")
+    if c.get("fit_unavailable"):             # v171/pre: the plain call stops for these data
+        raise RecordError("an item or item pair has no observed values; lavaan's plain call cannot fit this model")
+    scales = [x for x in (c.get("preflight") or {}).get("scales") or [] if x.get("sd")]
+    if any(not PLAIN_SD[0] <= x["sd"] <= PLAIN_SD[1] or (x.get("mean_in_sd") or 0) > PLAIN_MEAN for x in scales):
+        raise RecordError("the units of a variable are outside the range in which lavaan's plain call gives the same "
+                          "standard errors")
     m = SemModel.from_dict(c["model"])
     o = m.options
     obs = list(m.observed())

@@ -161,17 +161,17 @@ for _rid, _reason, _alt in (
     ("sem.data.no_saturated_model", "an item or a pair of items has no observed values (in a group), so the saturated "
      "model does not exist and this analysis, which needs it, is not available",
      "fit the model itself (estimates and standard errors are available when it is identified), or remove the item"),
-    ("sem.data.scale_unsupported", "the units of a variable are outside the range the engine can estimate with (this "
-     "says nothing about the variable's information; the data are never rescaled silently)",
-     "create a derived variable in other units (for example divide by 1,000 or multiply by 100) and use it in the "
+    ("sem.data.low_pair_coverage", "two items are observed together in very few rows (in a group)",
+     "read every parameter that rests on their association with caution, above all a residual covariance between them"),
+    ("sem.data.few_rows_for_items", "a group has no more analysed rows than the model has variables",
+     "add rows, merge or remove that group explicitly; estimates specific to it are not reliable"),
+    ("sem.data.possible_linear_dependence", "variables may be linear combinations of each other (in a group); no row "
+     "holds all of them, so this cannot be settled from the data", "check how these variables were computed (for "
+     "example a total and its parts) and remove the redundant one"),
+    ("sem.data.scale_unsupported", "the units of a variable are outside the range for which the numerical method is "
+     "qualified (this says nothing about the variable's information; the data are never rescaled silently)",
+     "create a derived variable in other units (for example divide by 1,000, or subtract a constant) and use it in the "
      "model; the standardized results and the fit do not depend on the units"),
-    ("sem.data.scale_se_unreliable", "the units of a variable make the engine's standard errors inaccurate (its "
-     "information matrix is differentiated numerically); standard errors, intervals and p values are withheld",
-     "create a derived variable in other units (for example divide by 1,000 or multiply by 100) and fit again: the "
-     "standardized results and the fit do not depend on the units"),
-    ("sem.data.scale_caution", "the variables are measured in very different or extreme units, which can disturb the "
-     "numerical estimation", "if the solution is reported as not converged, not identified or not interpretable, "
-     "put the variables on similar units (derived variables) and fit again before blaming the model or the data"),
     # ---- engine / state ----
     ("sem.engine.failed", "lavaan did not return a usable fit", "read the engine message; simplify or correct the "
      "model, check identification and starting values"),

@@ -16,6 +16,7 @@ from typing import Any, Callable
 
 from ...core.schema import AnalysisResult, EngineInfo, Status, Table
 from ...rbridge.codegen import r_num, r_str, r_vec
+from . import numerics as N
 from . import preflight as PF
 from .binding import Binding, bind
 from .model import SemModel
@@ -182,9 +183,9 @@ def lavaan_args(b: Binding) -> list[tuple[str, str]]:
 
 # v171/pre (AUD170-001): the pinned lavaan stops with "subscript out of bounds" while estimating the SATURATED model
 # when an item or a pair has no observed values, whether or not the user's model is identified. A model the preflight
-# found identified is estimated without it: same likelihood, estimator and information, no test, no baseline. The
-# starting values must not use the missing moments (start = "simple"). SATURATED_BLOCKS need that model.
-NO_SATURATED_ARGS = (("h1", "FALSE"), ("baseline", "FALSE"), ("test", '"none"'), ("start", '"simple"'))
+# found identified is estimated without it: same likelihood, estimator and information, no test, no baseline (starting
+# values: numerics.py, sx_num_start). SATURATED_BLOCKS need that model.
+NO_SATURATED_ARGS = (("h1", "FALSE"), ("baseline", "FALSE"), ("test", '"none"'))
 SATURATED_BLOCKS = ("residuals", "modindices")
 FIT_UNAVAILABLE = ("No chi-square test and no fit index exist for this result: an item or a pair of items has no "
                    "observed values (in a group), so the saturated model they compare with does not exist. The estimates, "
@@ -222,6 +223,7 @@ def build_body(ctx: Ctx, blocks: tuple[str, ...] | None = None) -> str:
             L.append(f"sx_d${a} <- as.numeric(sx_d${a})")
     if o.missing == "listwise":
         L.append("sx_d <- sx_d[stats::complete.cases(sx_d[, sx_vars, drop = FALSE]), , drop = FALSE]  # listwise")
+    L.append(N.helpers_r().rstrip("\n"))             # v171/pre: before sx_model (invariance reuses everything above it)
     L.append("sx_model <- " + r_str(emit(m, name=t.r, label=t.r)))
     pairs = lavaan_args(b)
     if ctx.preflight.saturated_unavailable:                  # v171/pre: see NO_SATURATED_ARGS
@@ -229,7 +231,8 @@ def build_body(ctx: Ctx, blocks: tuple[str, ...] | None = None) -> str:
                  "a test is computed")
         pairs = [(k, v) for k, v in pairs if k not in dict(NO_SATURATED_ARGS)] + list(NO_SATURATED_ARGS)
     args = ",\n  ".join(f"{k} = {v}" for k, v in pairs)
-    L += [f"sx_fit <- tryCatch(lavaan::sem(\n  {args}), error = function(e) e)",
+    L += [N.OPEN,
+          f"sx_fit <- tryCatch(lavaan::sem(\n  {args}), error = function(e) e)",
           "sx_blocks <- list()",
           "sx_block_errors <- list()",
           "if (inherits(sx_fit, \"error\")) {",
@@ -262,6 +265,7 @@ def build_body(ctx: Ctx, blocks: tuple[str, ...] | None = None) -> str:
         "    r_version = R.version.string,",
         "    blocks = sx_blocks, block_errors = sx_block_errors)",
         "}",
+        N.CLOSE,
     ]
     return "\n".join(L) + "\n"
 
@@ -391,6 +395,7 @@ def fit(session: Any, ds: Any, model: SemModel, *, title: str | None = None) -> 
     contract["convergence"] = {"converged": bool(raw.get("converged")), "iterations": raw.get("iterations"),
                                "post_check": bool(raw.get("post_check"))}
     contract["lavaan_options"] = raw.get("options")
+    contract["numerical_method"] = N.METHOD_TEXT
     contract["engine"].update(lavaan=raw.get("lavaan_version"), r_version=raw.get("r_version"))
     blocks, errors = raw.get("blocks") or {}, raw.get("block_errors") or {}
     contract["blocks"] = {}

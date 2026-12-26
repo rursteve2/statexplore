@@ -60,12 +60,21 @@ def register_estimator(e: Estimator) -> None:
 # Merge note: this block supersedes the v170/path ML extra_args lambda (same options plus likelihood, meanstructure,
 # se, test and the optional iteration limit).
 _ML_PINNED = {"likelihood": '"normal"', "information": '"observed"', "h1.information": '"structured"',
-              "observed.information": '"hessian"', "meanstructure": "TRUE", "optim.method": '"BFGS"'}
+              "observed.information": '"hessian"', "meanstructure": "TRUE", "optim.method": '"BFGS"',
+              # v171/pre (OWN-171-14): the optimizer works on standardized parameters; the units stay the user's
+              "optim.parscale": '"standardized"',
+              # lavaan's test of the covariance matrix is in raw units and wrong for small ones; the application tests it
+              # free of units (admissibility block)
+              "check.vcov": "FALSE",
+              # lavaan would refit the independence model behind CFI / TLI on internally rescaled data when units differ:
+              # not needed with the optimizer above, and no model is to be fitted on rescaled data
+              "rescale.data": "FALSE"}
 
 
 def _ml_control(m: "SemModel") -> dict[str, str]:
     it = getattr(m.options, "iter_max", None)            # BFGS (stats::optim): maxit
-    return {"control": "list(reltol = 1e-14" + (f", maxit = {int(it)}L" if it is not None else "") + ")"}
+    # abstol (v171/pre): lavaan stops BFGS below 2e-15, which a likelihood without the saturated constant can be
+    return {"control": "list(reltol = 1e-14, abstol = -Inf" + (f", maxit = {int(it)}L" if it is not None else "") + ")"}
 
 
 def _ml_args(m: "SemModel") -> dict[str, str]:

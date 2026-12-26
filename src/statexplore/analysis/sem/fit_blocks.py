@@ -80,34 +80,47 @@ def admissibility_r(ctx: Any) -> list[str]:
         # of the parameters' units) before their eigenvalues are taken.
         "sx_iexp <- tryCatch(lavaan::lavInspect(sx_fit, \"information.expected\"), error = function(e) NULL)",
         "sx_ceq <- tryCatch(sx_fit@Model@ceq.JAC, error = function(e) NULL)",
-        "sx_eqev <- function(M) {",
+        # v171/pre: the units are removed BEFORE the projection (a constraint basis mixes parameters of different units);
+        # a covariance matrix is put in units of the model-based standard errors, so a robust variance that is zero
+        # up to rounding shows as zero
+        "sx_eqev <- function(M, unit = NULL) {",
         "  if (is.null(M) || length(M) == 0L || any(!is.finite(M))) return(NULL)",
-        "  M <- as.matrix(M); proj <- FALSE",
-        "  if (!is.null(sx_ceq) && NROW(sx_ceq) > 0L && NCOL(sx_ceq) == ncol(M)) {",
-        "    q <- qr(t(sx_ceq)); Z <- qr.Q(q, complete = TRUE)",
+        "  M <- as.matrix(M); proj <- FALSE; J <- sx_ceq",
+        "  if (is.null(unit)) { u <- 1 / sqrt(abs(diag(M))); u[!is.finite(u)] <- 1; M <- M * outer(u, u) } else {",
+        "    u <- if (length(unit) == ncol(M)) unit else rep(1, ncol(M)); M <- M / outer(u, u) }",
+        "  if (!is.null(J) && NROW(J) > 0L && NCOL(J) == ncol(M)) {",
+        "    J <- sweep(J, 2, u, \"*\"); J <- J / sqrt(rowSums(J^2))",
+        "    q <- qr(t(J)); Z <- qr.Q(q, complete = TRUE)",
         "    Z <- Z[, setdiff(seq_len(ncol(M)), seq_len(q$rank)), drop = FALSE]",
         "    M <- crossprod(Z, M %*% Z); proj <- TRUE",
         "  }",
         "  d <- diag(M)",
         "  if (length(d) == 0L || any(d <= 0)) return(list(ev = I(numeric(0)), nonpos = sum(d <= 0), dim = nrow(M),",
         "    projected = proj))",
-        "  s <- 1 / sqrt(d)",
+        "  s <- if (is.null(unit)) 1 / sqrt(d) else rep(1, length(d))",
         "  list(ev = I(eigen(M * outer(s, s), symmetric = TRUE, only.values = TRUE)$values), nonpos = 0L,",
         "    dim = nrow(M), projected = proj)",
         "}",
+        "sx_sol <- tryCatch(sx_solution(sx_fit), error = function(e) list(distance = NA_real_, min_eigen = NA_real_,",
+        "  asymmetry = NA_real_, n = NA_real_))",       # v171/pre: is the reported point the maximum?
         "sx_vc <- tryCatch(suppressWarnings(lavaan::lavInspect(sx_fit, \"vcov\")), error = function(e) NULL)",
         "sx_vc_ok <- !is.null(sx_vc) && length(sx_vc) > 0L && all(is.finite(diag(sx_vc))) && all(diag(sx_vc) > 0)",
         "sx_th <- sx_g(lavaan::lavInspect(sx_fit, \"theta\"))",
         "sx_cl <- tryCatch(sx_g(lavaan::lavInspect(sx_fit, \"cov.lv\")), error = function(e) NULL)",
         "sx_rl <- tryCatch(sx_g(lavaan::lavInspect(sx_fit, \"cor.lv\")), error = function(e) NULL)",
-        "sx_blocks[[\"admissibility\"]] <- list(",
+        "sx_blocks[[\"admissibility\"]] <- list(solution = sx_sol[c(\"distance\", \"min_eigen\", \"asymmetry\", \"n\")],",
+        # v171/pre: the independence model behind CFI / TLI is verified too (when the fit has one)
+        "  baseline_solution = if (!length(sx_fit@baseline$test)) NULL else tryCatch(suppressWarnings(suppressMessages(",
+        "    sx_solution(lavaan:::lav_object_independence(object = sx_fit))$distance)), error = function(e) NA_real_),",
+        "  baseline = length(sx_fit@baseline$test) > 0L, baseline_chisq = if (length(sx_fit@baseline$test))",
+        "    sx_n1(sx_fit@baseline$test[[1]]$stat) else NULL,",
         "  npar = lavaan::lavInspect(sx_fit, \"npar\"), df = " + df + ",",
         "  n_eq_constraints = tryCatch(NROW(sx_fit@Model@ceq.JAC), error = function(e) NA_integer_),",
         "  info_dim = if (is.null(sx_info)) NA_integer_ else nrow(sx_info),",
         "  info_eigen = I(if (is.null(sx_ev)) numeric(0) else sx_ev), vcov_ok = sx_vc_ok,",
         "  info_expected_eq = sx_eqev(sx_iexp), info_observed_eq = sx_eqev(sx_info),",
         # v170/fix2 (re-review F-13): the estimates' (robust) covariance matrix itself, same scale-free spectrum
-        "  vcov_eq = if (is.null(sx_vc) || length(sx_vc) == 0L) NULL else sx_eqev(sx_vc),",
+        "  vcov_eq = if (is.null(sx_vc) || length(sx_vc) == 0L) NULL else sx_eqev(sx_vc, sx_sol$unit),",
         "  vcov_finite = !is.null(sx_vc) && length(sx_vc) > 0L && all(is.finite(sx_vc)),",
         "  theta = lapply(sx_th, sx_mat), cov_lv = if (is.null(sx_cl)) list() else lapply(sx_cl, sx_mat),",
         "  cor_lv = if (is.null(sx_rl)) list() else lapply(sx_rl, sx_mat))",
@@ -118,7 +131,11 @@ def admissibility_parse(raw: Any, ctx: Any) -> dict[str, Any]:
     if not isinstance(raw, dict):
         return {}
     back = ctx.binding.names.from_r
-    return {"npar": raw.get("npar"), "df": raw.get("df"),
+    sol = raw.get("solution")
+    if isinstance(sol, dict):
+        sol = {**sol, "baseline": bool(raw.get("baseline")), "baseline_distance": raw.get("baseline_solution"),
+               "baseline_chisq": raw.get("baseline_chisq")}
+    return {"solution": sol, "npar": raw.get("npar"), "df": raw.get("df"),
             "n_eq_constraints": raw.get("n_eq_constraints") or 0, "info_dim": raw.get("info_dim"),
             "info_eigen": _list(raw.get("info_eigen")), "vcov_ok": bool(raw.get("vcov_ok")),
             "info_expected_eq": _eqev(raw.get("info_expected_eq")),

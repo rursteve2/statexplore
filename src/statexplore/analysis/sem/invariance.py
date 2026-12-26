@@ -42,6 +42,7 @@ from ...core.schema import AnalysisResult, EngineInfo, Status, Table
 from ...rbridge.codegen import r_num, r_str, r_vec
 from . import engine as E
 from . import fit_blocks as FB
+from . import numerics as N
 from . import preflight as PF
 from .binding import data_identity
 from .model import SemModel
@@ -414,7 +415,8 @@ def build_body(ctx: E.Ctx, pl: Plan) -> str:
          "    equalities = list(lhs = I(as.character(eq$lhs)), rhs = I(as.character(eq$rhs))))",
          "}",
          "sx_fits <- list()",
-         "sx_steps <- list()"]
+         "sx_steps <- list()",
+         N.OPEN]                                     # v171/pre: the helpers come with the engine's lines above
     for s in pl.steps:
         nm = r_str(s["name"])
         L.append(f"# ---- step {s['name']}: group.equal = {', '.join(s['group_equal']) or 'none'}; releases = "
@@ -468,7 +470,7 @@ def build_body(ctx: E.Ctx, pl: Plan) -> str:
           "  lavaan_version = as.character(utils::packageVersion(\"lavaan\")),",
           "  semtools_version = if (requireNamespace(\"semTools\", quietly = TRUE))",
           "    as.character(utils::packageVersion(\"semTools\")) else NULL,",
-          "  r_version = R.version.string)"]
+          "  r_version = R.version.string)", N.CLOSE]
     return "\n".join(L) + "\n"
 
 
@@ -555,6 +557,7 @@ def run(session: Any, ds: Any, base: SemModel, spec: InvarianceSpec, *, title: s
         return result
     c["engine"].update(lavaan=raw.get("lavaan_version"), semTools=raw.get("semtools_version"),
                        r_version=raw.get("r_version"))
+    c["numerical_method"] = N.METHOD_TEXT
     c["steps"] = [_parse_step(s, (raw.get("steps") or {}).get(s["name"]), b, pre, pl) for s in pl.steps]
     c["sequence"] = _sequence_stop(c["steps"])
     stop = c["sequence"].get("index")
@@ -639,11 +642,11 @@ def _parse_step(s: dict[str, Any], raw: Any, b: Any, pre: Any, pl: Plan) -> dict
     rec["equalities"] = [{"lhs": a, "rhs": c} for a, c in zip(E._l((raw.get("equalities") or {}).get("lhs")),
                                                                E._l((raw.get("equalities") or {}).get("rhs")))]
     rec["equal_across_groups"] = _equal_params(params, labels)
-    _step_admissibility(rec, raw, b, pre)
+    _step_admissibility(rec, raw, b)
     return rec
 
 
-def _step_admissibility(rec: dict[str, Any], raw: dict[str, Any], b: Any, pre: Any = None) -> None:
+def _step_admissibility(rec: dict[str, Any], raw: dict[str, Any], b: Any) -> None:
     """v170/fix2 (review F-2): group B's verdict (convergence, identification, admissibility) for one step, from the
     same R block as an ordinary fit. A step without the block (an extraction error) is not interpretable."""
     from types import SimpleNamespace
@@ -656,9 +659,7 @@ def _step_admissibility(rec: dict[str, Any], raw: dict[str, Any], b: Any, pre: A
     elif not isinstance(blk, dict):
         blk = {"error": "no admissibility output"}
     it = raw.get("iterations")
-    issues = [{"rid": i.rid, "detail": i.detail} for i in getattr(pre, "issues", ())]     # v171/pre: units
-    pseudo = {"preflight": {"issues": issues}, "blocks": {"admissibility": blk},
-              "parameters": rec["parameters"], "fit": rec.get("fit") or {},
+    pseudo = {"blocks": {"admissibility": blk}, "parameters": rec["parameters"], "fit": rec.get("fit") or {},
               "lavaan_options": rec.get("lavaan_options") or {},
               "convergence": {"converged": rec["converged"], "post_check": rec["post_check"],
                               "iterations": it if isinstance(it, int) else None}}
