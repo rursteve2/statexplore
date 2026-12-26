@@ -176,3 +176,10 @@ Additions after trial cells and before the full grid (limits and cells unchanged
   a starting point; lavaan's optimizer starts there; up to three Newton steps then shorten the distance.
 - The Hessian is differentiated along directions that keep the implied means, and transformed back exactly.
 - Trial runs: the first version failed for latent paths (43 of 67 trial cells accepted at most); kept in the private evidence.
+
+First full run stopped (its files are kept): the repeated unit grid showed verified but wrong solutions for the `strict` model
+with one SD of 1e6 or 1e7 (0.03 SE). The start had broken an equality between small parameters by the rounding of a parameter 1e12
+times larger, and the solution check did not look at equalities. Changes: the start satisfies the constraints in the parameters' units;
+the check counts a linear equality that does not hold, in standard errors; its curvature test uses the centred coordinates. All cells
+are run again on the changed text. Because v1.7.0's call needs up to minutes for second-order models it never solves, the comparison
+call is stopped after 4 seconds in grid B and counted as "no solution"; our own fits have no time limit.

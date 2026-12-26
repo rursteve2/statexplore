@@ -177,7 +177,9 @@ sx_num_coordinates <- function(m, f, m0, unit) {
 }
 sx_num_null <- function(J) {
   r <- sqrt(rowSums(J^2)); r[r == 0] <- 1
-  q <- qr(t(J / r)); qr.Q(q, complete = TRUE)[, setdiff(seq_len(ncol(J)), seq_len(q$rank)), drop = FALSE]
+  q <- qr(t(J / r)); Z <- qr.Q(q, complete = TRUE)[, setdiff(seq_len(ncol(J)), seq_len(q$rank)), drop = FALSE]
+  Z[abs(Z) < 1e-12] <- 0                                     # rounding noise would tie parameters of very different units
+  Z
 }
 # Start for a factor regressed on a predictor far from 0, where that map is not linear: the likelihood of the same data and
 # model is maximized in the centred coordinates; lavaan's own optimizer then starts there. NULL when it is not needed or when
@@ -231,8 +233,8 @@ sx_num_est <- function(lavmodel = NULL, lavpartable = NULL, lavh1 = NULL, lavsam
       x0 <- ifelse(lavpartable$op[fr] == "=~", 0.7, ifelse(var, 1, 0)) * unit
     x0 <- ifelse(var & abs(x0 / unit) < 0.01, 0.05 * unit, x0)                             # as lavaan does
     if (lavmodel@eq.constraints) {                           # nearest start that satisfies the constraints
-      K <- lavmodel@eq.constraints.K; k0 <- lavmodel@eq.constraints.k0
-      x0 <- as.numeric(K %*% crossprod(K, x0 - k0)) + k0
+      Z <- sx_num_null(sweep(lavmodel@ceq.JAC, 2, unit, "*")); k0 <- lavmodel@eq.constraints.k0
+      x0 <- unit * as.numeric(Z %*% crossprod(Z, (x0 - k0) / unit)) + k0
     }
     f <- sx_num_centre(lavpartable, lavsamplestats)
     m0 <- x0 + (x0 - f(x0))                                  # f shifts intercepts by an amount that does not depend on them
@@ -454,8 +456,16 @@ sx_solution <- function(fit, H = NULL) {
     on <- on[-which.min(push)]
   }
   off <- max(0, abs(s[on]), -s)                              # not on, or beyond, a bound
+  if (nrow(m@ceq.JAC) && !length(m@ceq.nonlinear.idx) && length(m@ceq.rhs) == nrow(m@ceq.JAC)) {        # linear equalities that do not hold
+    v <- abs(as.numeric(m@ceq.JAC %*% x) - m@ceq.rhs) / pmax(sqrt(rowSums(sweep(m@ceq.JAC, 2, u, "*")^2)), 1e-300)
+    off <- max(off, v * sqrt(n))
+  }
+  # the rest in coordinates that keep the implied means: a predictor far from 0 would look like missing curvature
+  P <- diag(length(x)) + sx_num_directions(m, sx_num_unit(m, ss))
+  um <- 1 / sqrt(abs(colSums(P * (H %*% P)))); um[!is.finite(um)] <- 1
+  W <- sweep(P / u, 2, um, "*"); A <- crossprod(W, A %*% W); r <- as.numeric(crossprod(W, r)); J <- J %*% W
   if (nrow(J) > 0L) {
-    q <- qr(t(J))
+    q <- qr(t(J / sqrt(rowSums(J^2))))
     Z <- qr.Q(q, complete = TRUE)[, setdiff(seq_along(x), seq_len(q$rank)), drop = FALSE]
     A <- crossprod(Z, A %*% Z); r <- crossprod(Z, r)
   }

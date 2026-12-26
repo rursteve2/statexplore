@@ -716,3 +716,29 @@ def test_PRE_adapter_session_after_requests(sess, tmp_path):
     assert wrong["record"]["parameters"] is None
     assert again["record"]["parameters"] == ok["record"]["parameters"] and again["script_sha256"] == ok["script_sha256"]
     assert sess.bound == bound and _lavaan_is_original(sess)
+
+
+@pytest.mark.parametrize("units", [{"a1": 1e6}, {"b1": 5e6}], ids=lambda u: "+".join(f"{k}x{v:g}" for k, v in u.items()))
+def test_PRE_equality_constraints_hold_in_extreme_units(units, sess, tmp_path):
+    """Found by the round-2 grid: a start that broke an equality by the rounding of a parameter 1e12 times larger."""
+    opt = {"missing": "listwise", "group_equal": STRICT}
+    base = _base(sess, tmp_path, "continuous.csv", CFA, opt)
+    df = frame()
+    for k, v in units.items():
+        df[k] *= v
+    _same_solution(fit(sess, tmp_path, df, **opt)[1], base, units)
+
+
+def test_PRE_verification_detects_a_broken_equality_constraint(tmp_path):
+    """The gradient alone cannot see it: the solution is the maximum of a neighbouring model."""
+    body = f"""
+d <- read.csv({json.dumps((INPUTS / 'continuous.csv').as_posix())})
+f <- suppressWarnings(lavaan::sem("A =~ a1 + a2 + a3\nB =~ b1 + b2 + b3", d, group = "group", meanstructure = TRUE,
+  information = "observed", group.equal = "loadings", control = list(rel.tol = 1e-14)))
+one <- sx_solution(f)$distance
+m <- f@Model; y <- lavaan:::lav_model_get_parameters(m); i <- which(m@ceq.JAC[1, ] != 0)[1]; y[i] <- y[i] + 0.01
+f@Model <- lavaan:::lav_model_set_parameters(m, x = y)
+out <- list(before = one, after = sx_solution(f)$distance)
+"""
+    o = _rscript(tmp_path, body)
+    assert o["before"][0] <= 1e-3 < 0.05 < o["after"][0]

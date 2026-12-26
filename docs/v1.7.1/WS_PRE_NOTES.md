@@ -259,3 +259,26 @@ The fixture `tests/fixtures/v171/pre/stored_v170_units.json` was written by the 
 
 Every non-convergence of the grid within the limits: simulated data, FIML, configural model, a2 or b1 at an SD of 1e7, ML and MLR
 (4 of 6,552). Each is reported as not converged.
+
+# Round 2 of the review
+
+- **Corrections of statements above.** "Accepted to 1e4" for a predictor's mean held only for listwise path models of the
+  fixtures; under FIML results lost accuracy from 400 SD on or were called not interpretable. The FIML fault of v1.7.0 at a mean of
+  500,000 SD was measured with all variables shifted.
+- **R2-1 (P2), cause fixed.** Two causes: the optimizer moved a slope without its intercept (a valley as long as the predictor's mean in
+  SD), and lavaan scaled BFGS a second time by the starting values. The optimizer now works in the coordinates of a centred
+  predictor, an exact map of the same parameters; the data, the model and the likelihood are not changed. For a factor regressed
+  on such a predictor the map is not linear: a first maximization of the same likelihood in those coordinates gives the start, and
+  up to three Newton steps end the fit. The limit for predictors stays 2,000 SD. v1.7.0 was itself wrong for such factors: up to
+  0.04 SE at 200 to 1,000 SD and 0.67 SE at 1,900 SD, called converged.
+- **R2-2 (P3), cause fixed.** Same second scaling, plus the start of a higher-order loading in raw units.
+- **R2-3.** The notice for residual z values appears for an SD below 0.5 only; that for modification indices only when the SDs of
+  two items multiply to 100 or more (the rows then missing were residual covariances, up to MI 10.6). One SD of 10: no notice.
+- **R2-4.** The numerical-method text of the result and the script say that a second, higher maximum is not detected.
+- **R2-5.** `possible_linear_dependence` needs at least three items, and either no pair at .95 or more, or an eigenvalue below 0.005.
+- **R2-6.** lavaan's advice about variances of different size stays in the record's `warnings`; it is no longer shown and does not
+  turn the status into a warning. WLSMV is unchanged.
+- **Stop during a fit:** the R process ends, the next fit starts a new one, has the same estimates, and lavaan's functions are its own.
+  Tested on the worker (what the Stop button calls), not by clicking. **Certification adapter:** the session's data binding and
+  script read through the counting wrapper equal the session's, before and after a fit, a refusal and a repeated fit.
+- OWN-171-19 is not needed for second-order models (see the grid below).

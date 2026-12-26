@@ -5,7 +5,8 @@ What a record tells about units: the fitted variances and means, computed here f
 largest eigenvalue of the sample covariance matrix from its preflight (from the data, so it also exposes a wrong
 solution). The limits come from 1,438 fits of the v1.7.0 call: with every standard deviation between 0.02 and 30, none 300
 times another and no mean beyond 1,000 standard deviations, estimates, standard errors, chi-square, CFI and TLI were right
-(estimates within 0.01 standard errors). Residual z values were wrong for units below 0.5, and rows of the modification-index
+(estimates within 0.01 standard errors; within 0.04 for a factor regressed on a predictor whose mean is 200 to 1,000
+standard deviations from 0). Residual z values were wrong for units below 0.5, and rows of the modification-index
 list were missing for the residual covariance of two items whose standard deviations multiply to about 100 or more.
 """
 from __future__ import annotations
