@@ -124,3 +124,12 @@ The independence model is now verified in every fit: its distance d makes its ch
 that chi-square (the accepted relative error above). Otherwise CFI, TLI and the baseline chi-square are withheld. This does not see an error in fixed moments (the first row
 of the table; I first blamed the rescaling, and a direct calculation of the baseline chi-square showed the real cause), so the
 tests compare the baseline chi-square of a path model with that calculation.
+
+## Extension 4 (after the sixth grid attempt; limits unchanged)
+
+| Place | Unit dependence | Replacement |
+|---|---|---|
+| `lav_mat_sym_inverse` (FIML likelihood, sandwich, scaled tests) | inverts by eigenvalues in raw units and preconditions only when standard deviations differ by 1e6: up to that point digits are lost in proportion to the squared ratio (MLR: scaled chi-square 1.3e-3, SE 2.7e-4 off at an SD of 1e6) | always preconditions |
+
+Correction of the grid's reference: shifting a predictor changes the intercept of its outcome (and that intercept's SE) by
+definition, so `mean_all` in path models compares every parameter except intercepts.
