@@ -472,7 +472,9 @@ def command(args, log, cwd, env, timeout):
 rn.command = s.r.command = command
 c = {'source': work, 'env': {'STATEXPLORE_HRS': str(work / 'none')}, 'rscript': 'r', 'rlib': 'l', 'exe': work / 'x.exe', 'work': work}
 for label, kind in (('xfail', f'<skipped type="pytest.xfail" message="{why}"/>'), ('passed', ''), ('skip', f'<skipped type="pytest.skip" message="{why}"/>'),
-                    ('other', '<skipped type="pytest.xfail" message="z"/>')):
+                    ('other', '<skipped type="pytest.xfail" message="z"/>'), ('ordinary', '<skipped type="pytest.xfail" message="z"/>')):
+    if label == 'ordinary':              # the same xfail declared as an ordinary skip (pytest.xfail() in the body)
+        spec['declared_skips'][OPEN] = '[RUNTIME_CONDITION] text'
     d = work / label; d.mkdir(parents=True)
     r = s.v150_suite('v171_num', c, d)
     out[label] = [r['status'], r['counts'], r['declared_skips'], r['actual_skips'], r['skips_reconciled'], sorted(r['open_deviations'])]
@@ -483,7 +485,13 @@ print(json.dumps(out))
     o = json.loads(p.stdout.strip().splitlines()[-1])
     name = "tests.test_v171_num_x::test_a[p1]"
     assert o["xfail"] == ["REVIEW_REQUIRED", {"PASS": 1, "NOT_RUN": 1, "OPEN_DEVIATION": 1}, 1, 1, True, [name]]
-    assert o["passed"][0] == "REVIEW_REQUIRED" and "OPEN_DEVIATION" not in o["passed"][1] and [o[k][4] for k in ("passed", "skip", "other")] == [False] * 3
+    assert o["passed"][0] == "REVIEW_REQUIRED" and "OPEN_DEVIATION" not in o["passed"][1] and [o[k][4] for k in ("passed", "skip", "other", "ordinary")] == [False] * 4
+    code = ("import sys, json; sys.path.insert(0, '.'); import f171_stages as s; from pathlib import Path; from f171_rules import HISTORY_XFAILS as H, junit_id\n"
+            "f = Path(sys.argv[1]); c, n = junit_id(H[1]).split('::', 1)\n"
+            "f.write_text(f'<testsuite><testcase classname=\"{c}\" name=\"{n}\"><skipped type=\"pytest.xfail\" message=\"h\"/></testcase></testsuite>')\n"
+            "print(json.dumps([s.skip_reconcile(f, {H[1]: t})['reconciled'] for t in ('[SUPERSEDED] x', '[RUNTIME_CONDITION] x')]))")
+    p = subprocess.run([sys.executable, "-B", "-c", code, str(tmp_path / "h.xml")], cwd=runner, capture_output=True, text=True, timeout=300)
+    assert p.returncode == 0 and json.loads(p.stdout) == [True, False], p.stdout + p.stderr[-1500:]
 
 
 def test_F171_runner_stage_loop_interrupt_resume_and_seal_in_the_assembled_runner(runner, tmp_path):

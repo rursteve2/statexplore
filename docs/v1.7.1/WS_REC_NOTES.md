@@ -167,6 +167,11 @@ notes. (d) `trace.sh`. (e) `histgate.bat`. (f) Repeat step 21. The tracker keeps
 **X171 before and after.** On the v1.7.0 code: the three AUD170 checks, Stop while R starts, the six-factor view and its controls fail; exports and the small
 control pass. On a patched copy with `pre` b3f86edc and the uncommitted state of `stop`: 18 of 19 pass.
 
+**Second review (R2-1 to R2-4).** Every expected failure (xfail) that is not an OPEN_DEVIATION row is a problem in the skip probe, `check_junit` and the source
+stages, whatever its category and wherever it is raised. The only exception is the list `HISTORY_XFAILS`: the five strict history xfails of v1.7.0 (DEV-170-03 /
+DEV-170-D01). A search of the sealed v1.7.0 suite of record, Q1 and Q2 found no other xfail. The review gate compares the skipped test ids of
+`suite_g` stages, and the Stop red control names the six phases that must fail. Red on the code before: `r2_gates_red.log`.
+
 **Finding for group stop (REC-S1, not changed here).** `X171.diagram.small_control` fails there: in a real 1536 x 864 window the diagram pane is about 500 px wide. A
 model with two factors and three items needs scale 0.69 to be shown whole, as v1.7.0 did (names 7 px high). The new minimum scale of 0.85 cuts
 the second factor's items off. The group's own test uses a wider page.

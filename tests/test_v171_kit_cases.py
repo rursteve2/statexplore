@@ -122,6 +122,9 @@ def _windows(tmp_path) -> dict:
     return {r["check_id"]: r["status"] for r in ctx.rows}
 
 
+STOP_RED = {f"X171.stop.{p}" for p in ("starting_r", "queued", "preparing_data", "active_fit", "finished_not_shown", "invariance")}      # each phase
+
+
 def test_KIT171_red_stop_ignored_outside_an_active_request_and_clipped_export(tmp_path, monkeypatch):
     """R170E-P3-5 put back: Stop only kills a request that is running in R and no longer marks the task; and an export whose
     page is cut on the right."""
@@ -140,4 +143,4 @@ def test_KIT171_red_stop_ignored_outside_an_active_request_and_clipped_export(tm
     monkeypatch.setattr(D, "render_result", cut)
     st = _windows(tmp_path)
     assert st["X171.diagram.exports"] == "FAIL" and st["X171.diagram.six_factor_view"] == "PASS"
-    assert any(v == "FAIL" for k, v in st.items() if k.startswith("X171.stop."))
+    assert {k for k, v in st.items() if k.startswith("X171.stop.") and v == "FAIL"} == STOP_RED, st

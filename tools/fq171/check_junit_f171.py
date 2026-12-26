@@ -10,7 +10,8 @@ Asserts, per stage and in total (never a hard-coded count: the roster is the exp
     is a failure of the reconciliation, as are FAIL / ERROR / NOT_RUN;
   * F171: a declared OPEN_DEVIATION is counted under its own total (never PASS or SKIP) and must be recorded as the
     expected failure whose reason names its finding and owner decision; an unexpected pass, a plain skip or a missing
-    test is a problem;
+    test is a problem. Every other expected failure (xfail) is a problem whatever its category, except the five
+    history xfails (f171_rules.HISTORY_XFAILS);
   * JUnit header totals (tests / failures / errors / skipped) equal the testcases counted (a truncated file is refused).
 Exit 0 only when every node PASSED, was a declared SKIP or a declared open deviation; the JSON is written in every case.
 """
@@ -67,7 +68,7 @@ def reconcile(roster: dict, declared: dict, folder: Path) -> dict:
     res = {'runner': R.VERSION, 'stages': {}, 'totals': {}, 'problems': []}
     tot = {'PASS': 0, 'FAIL': 0, 'ERROR': 0, 'SKIP': 0, 'NOT_RUN': 0, R.OPEN_DEVIATION: 0}
     open_rows = R.open_rows(declared); open_seen = {}
-    skipped = []
+    skipped, xfailed = [], []
     collected = {n for v in roster['stages'].values() for n in v['nodes']}
     for st, v in roster['stages'].items():
         want = v['nodes']; f = folder / f'{st}.xml'
@@ -90,6 +91,8 @@ def reconcile(roster: dict, declared: dict, folder: Path) -> dict:
                 counts[row['outcome']] += 1
                 if row['outcome'] == 'SKIP':
                     skipped.append(n)
+                    if row['xfail']:
+                        xfailed.append(n)
         n_cases = sum(len(r) for r in got.values())
         # pytest-subtests counts every passed subtest in the header 'tests' without a <testcase> element; the number is
         # taken from the stage's own console log ("N subtests passed"), never assumed (found at the v1.6.0 freeze)
@@ -109,6 +112,10 @@ def reconcile(roster: dict, declared: dict, folder: Path) -> dict:
             res['problems'].append(f'{st}: {counts["FAIL"]} FAIL, {counts["ERROR"]} ERROR')
         res['stages'][st] = {'expected': len(want), **counts, 'missing': len(missing), 'extra': len(extra)}
     m = R.match_skips(skipped, declared, collected)
+    for n in xfailed:
+        p = R.xfail_problem(n, m['declared'].get(n, {}).get('category'))
+        if p:
+            res['problems'].append(f'{n}: {p}')
     if m['undeclared']:
         res['problems'].append(f'{len(m["undeclared"])} undeclared skip(s): {m["undeclared"][:8]}')
     if m['over_max']:

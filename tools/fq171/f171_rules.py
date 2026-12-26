@@ -134,6 +134,29 @@ _FINDING, _DECISION = re.compile(r'^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$'), re.compile(r
 OPEN_REASON = re.compile(r'OPEN DEVIATION (\S+), owner decision (OWN-171-\d{2})\b')     # the text every such xfail reason carries
 
 
+# the only other xfails that may exist: the five strict history xfails of v1.7.0 (DEV-170-03 / DEV-170-D01), declared SUPERSEDED.
+# They are the complete list of `pytest.xfail` outcomes in the sealed v1.7.0 suite of record, Q1 and Q2.
+_B07 = 'tests/test_v170_cfa_routes.py::test_B07_mlr_sb2001_vs_predeclared_oracle_variant'
+HISTORY_XFAILS = (
+    'tests/test_v170_cfa_oracle.py::test_B02_mlr_scaled_test_vs_predeclared_variant',
+    f'{_B07}[metric_vs_configural-metric-configural]', f'{_B07}[scalar_vs_metric-scalar-metric]', f'{_B07}[strict_vs_scalar-strict-scalar]',
+    'tests/test_v170_meas_invariance.py::test_D02_mlr_scaled_difference_vs_oracle_predeclared_variant')
+
+
+def junit_id(node: str) -> str:
+    """tests/test_x.py::name -> tests.test_x::name (class name and name of the JUnit testcase, as the source stages write it)."""
+    f, _s, rest = node.partition('::')
+    return f.removesuffix('.py').replace('/', '.') + '::' + rest
+
+
+def xfail_problem(node: str, category: str | None) -> str | None:
+    """`node` ended as an expected failure (mark, pytest.xfail() in the body, or added at run time). Only an OPEN_DEVIATION row
+    or one of the five history xfails with its SUPERSEDED row explains that; no other skip declaration does."""
+    if category == OPEN_DEVIATION or (category == 'SUPERSEDED' and node in HISTORY_XFAILS):
+        return None
+    return f'expected failure (xfail) that is neither an open deviation nor a history xfail (declared: {category})'
+
+
 def load_declared(path) -> dict:
     """The F160-SKIPS/1 roster with the F160 row rules + OPEN_DEVIATION rows {node, category, justification, max: 1, finding,
     decision}: exact node id of a v171_* stage only. (A reader older than F171 refuses such a row.)"""
@@ -189,6 +212,11 @@ def open_text(row: dict) -> str:
     return f'[{OPEN_DEVIATION}] {row["finding"]} {row["decision"]}: {row["justification"]}'
 
 
+def category_in_text(text: str | None) -> str | None:
+    m = re.match(r'\[(\w+)\] ', text or '')
+    return m.group(1) if m else None
+
+
 def open_from_text(text: str) -> dict | None:
     m = re.match(rf'\[{OPEN_DEVIATION}\] (\S+) (\S+): ', text or '')
     return {'finding': m.group(1), 'decision': m.group(2)} if m else None
@@ -196,7 +224,7 @@ def open_from_text(text: str) -> dict | None:
 
 def xfail_marker_problems(declared: dict, markers: dict) -> list[str]:
     """`markers`: {node: [{strict, run, conditional, reason}]} of the collected xfail marks (xfail_roster_f171.py). Every
-    declared open deviation must be one strict, unconditional, really executed xfail; no other v171 test may be an xfail."""
+    declared open deviation must be one strict, unconditional, really executed xfail; no other test may carry the mark, except the five history xfails."""
     out, rows = [], open_rows(declared)
     for n, r in rows.items():
         ms = markers.get(n, [])
@@ -205,7 +233,7 @@ def xfail_marker_problems(declared: dict, markers: dict) -> list[str]:
         elif (r['finding'], r['decision']) not in OPEN_REASON.findall(ms[0]['reason']):
             out.append(f'{n}: the xfail reason does not name {r["finding"]} and {r["decision"]}')
     return out + [f'{n}: xfail mark without an OPEN_DEVIATION declaration' for n in sorted(markers)
-                  if n.startswith('tests/test_v171_') and n not in rows]
+                  if n not in rows and n not in HISTORY_XFAILS]
 
 
 DECISION_REGISTER = 'docs/v1.7.1/decision_register_v1.7.1.csv'

@@ -141,7 +141,8 @@ PATCHES = {   # F171 file -> [(old, new, count)], applied after the tokens
          "is a failure of the reconciliation, as are FAIL / ERROR / NOT_RUN;\n"
          "  * F171: a declared OPEN_DEVIATION is counted under its own total (never PASS or SKIP) and must be recorded as the\n"
          "    expected failure whose reason names its finding and owner decision; an unexpected pass, a plain skip or a missing\n"
-         "    test is a problem;\n", 1),
+         "    test is a problem. Every other expected failure (xfail) is a problem whatever its category, except the five\n"
+         "    history xfails (f171_rules.HISTORY_XFAILS);\n", 1),
         ("Exit 0 only when every node PASSED or was a declared SKIP;", "Exit 0 only when every node PASSED, was a declared SKIP or a declared "
          "open deviation;", 1),
         ("out.setdefault(n, []).append({'outcome': kind, 'message': msg[:400]})",
@@ -161,13 +162,21 @@ PATCHES = {   # F171 file -> [(old, new, count)], applied after the tokens
          "                    if row['outcome'] == 'SKIP' and row['xfail']:\n"
          "                        counts[R.OPEN_DEVIATION] += 1; skipped.append(n); continue\n"
          "                counts[row['outcome']] += 1\n"
-         "                if row['outcome'] == 'SKIP':\n                    skipped.append(n)\n", 1),
+         "                if row['outcome'] == 'SKIP':\n                    skipped.append(n)\n"
+         "                    if row['xfail']:\n                        xfailed.append(n)\n", 1),
         ("head['skipped'] != counts['SKIP'] or", "head['skipped'] != counts['SKIP'] + counts[R.OPEN_DEVIATION] or", 1),
         ("    res['skips'] = {'declared_hit': len(m['declared']), 'undeclared'",
          "    res['problems'] += [f'open deviation {n}: not recorded in this run' for n in open_rows if n not in open_seen]\n"
          "    res['open_deviations'] = {n: {'finding': r['finding'], 'decision': r['decision'], 'observed': open_seen.get(n, 'NOT_RUN'),\n"
          "                                  'meaning': 'not a pass, not a skip, not approved; owner decision pending'} for n, r in open_rows.items()}\n"
          "    res['skips'] = {'declared_hit': sum(r['category'] != R.OPEN_DEVIATION for r in m['declared'].values()), 'undeclared'", 1),
+        ("    m = R.match_skips(skipped, declared, collected)\n",
+         "    m = R.match_skips(skipped, declared, collected)\n"
+         "    for n in xfailed:\n"
+         "        p = R.xfail_problem(n, m['declared'].get(n, {}).get('category'))\n"
+         "        if p:\n"
+         "            res['problems'].append(f'{n}: {p}')\n", 1),
+        ("    skipped = []\n", "    skipped, xfailed = [], []\n", 1),
         ("for c in R.SKIP_CATEGORIES}}\n", "for c in R.SKIP_CATEGORIES if c != R.OPEN_DEVIATION}}\n", 1),
         ("'declared_unused': m['unused'],", "'declared_unused': [n for n in m['unused'] if n not in open_rows],", 1),
         ("    print(res['verdict'], res['totals'], *res['problems'][:10], sep='\\n')\n",
@@ -183,7 +192,9 @@ PATCHES = {   # F171 file -> [(old, new, count)], applied after the tokens
          "        if dev and n in xfails and n.startswith('tests/test_v171_'):\n"
          "            rows.append({'node': n, 'category': R.OPEN_DEVIATION, 'justification': reason, 'max': 1, 'finding': dev.group(1),\n"
          "                         'decision': dev.group(2)}); continue\n"
-         "        cat = None if n in xfails and n.startswith('tests/test_v171_') else R.category_of(reason)\n", 1),
+         "        cat = R.category_of(reason)\n"
+         "        if n in xfails and R.xfail_problem(n, cat):\n"
+         "            cat = None\n", 1),
     ],
     'mk_suite_of_record_f171.py': [
         ("'rem StatExplore v1.7.0 suite of record", "'rem StatExplore v1.7.1 suite of record", 1),
@@ -220,6 +231,11 @@ PATCHES = {   # F171 file -> [(old, new, count)], applied after the tokens
          "    open_dev = {k: d for k, d in ((k, f171._R.open_from_text(v)) for k, v in want.items()) if d}      # F171: strict xfails, owner decision pending\n"
          "    bad = {k: p for k, d in open_dev.items() for p in [f171._R.open_problem(\n"
          "        'SKIP' if k in skipped else 'PASS or FAIL', kinds.get(k) == 'pytest.xfail', skipped.get(k) or '', d)] if p}\n"
+         "    history = {f171._R.junit_id(n): n for n in f171._R.HISTORY_XFAILS}\n"
+         "    for k in [k for k, t in kinds.items() if t == 'pytest.xfail' and k not in open_dev]:      # any other expected failure\n"
+         "        p = f171._R.xfail_problem(history.get(k, k), f171._R.category_in_text(want.get(k)))\n"
+         "        if p:\n"
+         "            bad[k] = p\n"
          "    return {'open_deviations': open_dev, 'open_deviation_problems': bad, 'raw_skips': skipped, 'declared': want,", 1),
         ("            'reconciled': set(skipped) == set(want)}\n", "            'reconciled': set(skipped) == set(want) and not bad}\n", 1),
         ("process=p, declared_skips=len(spec['declared_skips']),\n"

@@ -40,7 +40,9 @@ def main(argv=None) -> int:
         if dev and n in xfails and n.startswith('tests/test_v171_'):
             rows.append({'node': n, 'category': R.OPEN_DEVIATION, 'justification': reason, 'max': 1, 'finding': dev.group(1),
                          'decision': dev.group(2)}); continue
-        cat = None if n in xfails and n.startswith('tests/test_v171_') else R.category_of(reason)
+        cat = R.category_of(reason)
+        if n in xfails and R.xfail_problem(n, cat):
+            cat = None
         if cat is None:
             unclassified.append({'node': n, 'reason': reason}); continue
         rows.append({'node': n, 'category': cat, 'justification': reason, 'max': 1})

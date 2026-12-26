@@ -211,9 +211,9 @@ portable ZIP (no installer). The source in this branch is the private candidate 
 - [Registers, workstream notes and the manual acceptance plan](docs/v1.5.0/)
   ([manual_acceptance_v1.5.0.md](docs/v1.5.0/manual_acceptance_v1.5.0.md)).
 
-The published program reports version **1.7.0** (window title `StatExplore 1.7.0`), a build of the candidate **1.7.1**;
-the build metadata carries no candidate label (`_build.json`: `"candidate": null`). Like 1.5 to 1.7.0, 1.7.1 is
-**portable-only**; the installer is not published.
+The published program reports version **1.7.0** (window title `StatExplore 1.7.0`). A program built from this branch
+reports version **1.7.1**. Neither carries a candidate label in its build metadata (`_build.json`: `"candidate": null`).
+Since 1.5, StatExplore is distributed **portable-only**; the installer is not published.
 Display scaling, accessibility, installer, upgrade, rollback / uninstall and clean-machine qualification are deferred
 to v1.8 (owner-approved).
 

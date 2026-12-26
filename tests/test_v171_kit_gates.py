@@ -86,13 +86,13 @@ def test_GATE171_open_deviation_matches_its_exact_node_only(tmp_path):
 
 
 # ---- suite of record --------------------------------------------------------------------------------------------------------
-def _junit(folder: Path, cases: dict) -> None:
+def _junit(folder: Path, cases: dict, file: str = F) -> None:
     body, n = "", {"failures": 0, "skipped": 0}
     for name, (kind, msg) in cases.items():
         inner = {"PASS": "", "XFAIL": f'<skipped type="pytest.xfail" message="{msg}"/>', "SKIP": f'<skipped type="pytest.skip" message="{msg}"/>',
                  "FAIL": f'<failure message="{msg}"/>'}[kind]
         n["failures"] += kind == "FAIL"; n["skipped"] += kind in ("XFAIL", "SKIP")
-        body += f'<testcase classname="tests.test_v171_num_x" name="{name}">{inner}</testcase>'
+        body += f'<testcase classname="{file[:-3].replace("/", ".")}" name="{name}">{inner}</testcase>'
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "v171_num.xml").write_text(f'<testsuites><testsuite tests="{len(cases)}" failures="{n["failures"]}" errors="0" skipped="{n["skipped"]}">'
                                          f"{body}</testsuite></testsuites>", encoding="utf-8")
@@ -127,7 +127,61 @@ def test_GATE171_reconciliation_red(tmp_path, a, word):
 
 def test_GATE171_an_undeclared_xfail_is_a_problem(tmp_path):
     r = _reconcile(tmp_path, ("XFAIL", REASON), rows=(SKIP,))
-    assert r["verdict"] == "NOT_RECONCILED" and "undeclared" in r["problems"][0] and r["totals"]["OPEN_DEVIATION"] == 0
+    assert r["verdict"] == "NOT_RECONCILED" and any("undeclared" in p for p in r["problems"]) and r["totals"]["OPEN_DEVIATION"] == 0
+
+
+H = R.HISTORY_XFAILS
+
+
+def _other(tmp_path, node, category, kind="XFAIL"):
+    """One more xfail / skip beside a passing test, declared under `category` (None = not declared)."""
+    f, name = node.split("::")
+    _junit(tmp_path / "junit", {"test_ok": ("PASS", ""), name: (kind, "history")}, f)
+    rows = [{"node": node, "category": category, "justification": "x (OWN-171-11)", "max": 1}] if category else []
+    return CJ.reconcile({"stages": {"v171_num": {"nodes": [f"{f}::test_ok", node]}}, "total": 2}, R.load_declared(_decl(tmp_path, *rows)), tmp_path / "junit")
+
+
+@pytest.mark.parametrize("node, category", [(f"{F}::test_body", c) for c in ("RUNTIME_CONDITION", "SUPERSEDED", "OWNER_APPROVED")] + [
+    ("tests/test_gui.py::test_x", "RUNTIME_CONDITION"), ("tests/test_v170_cfa_oracle.py::test_other", "SUPERSEDED"), (H[1].replace("metric_vs", "any_vs"), "SUPERSEDED"),
+    (H[0], "RUNTIME_CONDITION"), ("qa/ata_adapter/tests/test_x.py::test_y", "ENV_ATA_EVIDENCE")])
+def test_GATE171_xfail_under_an_ordinary_category_is_a_problem(tmp_path, node, category):
+    """R2-1: whatever the category and wherever the test is; the same declaration still covers a plain skip."""
+    r = _other(tmp_path, node, category)
+    assert r["verdict"] == "NOT_RECONCILED" and any("neither an open deviation" in p for p in r["problems"]), r["problems"]
+    assert _other(tmp_path, node, category, "SKIP")["verdict"] == "RECONCILED"
+
+
+def test_GATE171_only_the_five_history_xfails_are_excepted(tmp_path):
+    assert len(H) == len(set(H)) == 5
+    for i, n in enumerate(H):
+        r = _other(tmp_path / str(i), n, "SUPERSEDED")
+        assert r["verdict"] == "RECONCILED" and r["totals"]["SKIP"] == 1, (n, r["problems"])
+        assert _other(tmp_path / str(i), n, None)["verdict"] == "NOT_RECONCILED"
+    src = "".join((ROOT / f).read_text(encoding="utf-8") for f in sorted({n.split("::")[0] for n in H}))
+    assert src.count("@pytest.mark.xfail(strict=True, reason=\"DEV-170-") == 3             # one of the three has three parameter sets
+
+
+def test_GATE171_xfail_raised_in_the_body_or_added_at_run_time(tmp_path):
+    """Real pytest runs: neither has a mark at collection, both are found in the JUnit file."""
+    t = tmp_path / "tests"; t.mkdir()
+    (t / "test_v171_num_x.py").write_text(
+        "import pytest\n\n\ndef test_body():\n    pytest.xfail('known')\n\n\ndef test_late(request):\n"
+        "    request.node.add_marker(pytest.mark.xfail(reason='known'))\n    assert False\n", encoding="utf-8")
+    (tmp_path / "junit").mkdir()
+    subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--junitxml", str(tmp_path / "junit/v171_num.xml"), "tests"],
+                   cwd=tmp_path, capture_output=True, timeout=120)
+    nodes = [f"{F}::test_body", f"{F}::test_late"]
+    rows = [{"node": n, "category": "RUNTIME_CONDITION", "justification": "x", "max": 1} for n in nodes]
+    r = CJ.reconcile({"stages": {"v171_num": {"nodes": nodes}}, "total": 2}, R.load_declared(_decl(tmp_path, *rows)), tmp_path / "junit")
+    assert r["totals"]["SKIP"] == 2 and r["verdict"] == "NOT_RECONCILED"
+    assert [p.split(":")[2] for p in r["problems"]] == ["test_body", "test_late"], r["problems"]
+
+
+def test_GATE171_mark_outside_the_v171_tests_is_refused_at_the_freeze():
+    m = [{"strict": True, "run": True, "conditional": False, "reason": "known"}]
+    none = {"skips": []}
+    assert "without an OPEN_DEVIATION" in R.xfail_marker_problems(none, {"tests/test_gui.py::test_x": m})[0]
+    assert R.xfail_marker_problems(none, {n: m for n in H}) == []
 
 
 def test_GATE171_proposal_tool_never_calls_a_v171_xfail_a_skip(tmp_path):
@@ -239,6 +293,11 @@ def _session(tmp_path, rnd="Q1") -> dict:
             st[n] = {"status": "REVIEW_REQUIRED", "counts": {"PASS": 9, **e["not_pass"]}, "scope": " ".join(e.get("contains", [])), **e.get("fields", {})}
     (tmp_path / "matched_power").mkdir(exist_ok=True)
     (tmp_path / "matched_power" / "checks.json").write_text(json.dumps([{"id": "Q2-POWER-ENV", "status": "FAIL"}, {"id": "x", "status": "PASS"}]))
+    for n, e in EXPECTED[rnd].items():
+        if "skip_ids" in e:
+            (tmp_path / n).mkdir(exist_ok=True)
+            rows = [dict(zip(("class", "name"), i.split("::", 1))) | {"type": "pytest.skip"} for i in EXPECTED["skip_ids"][e["skip_ids"]]]
+            (tmp_path / n / "raw_skips.json").write_text(json.dumps(rows), encoding="utf-8")
     return {"round": rnd, "planned": list(st), "stages": st}
 
 
@@ -247,7 +306,8 @@ def test_GATE171_review_gate_accepts_the_expected_round_and_counts_apart(tmp_pat
     r = G.gate(rnd, _session(tmp_path, rnd), EXPECTED, tmp_path)
     assert r["verdict"] == "GATE OK", r["problems"]
     assert r["passed"] == 2 and len(r["review_required_expected"]) == len(EXPECTED[rnd]) and sum(map(len, r["open_deviations"].values())) == 2
-    assert all(e["reason"] for e in EXPECTED[rnd].values()) and set(EXPECTED) == {"version", "note", "Q1", "Q2"}
+    assert all(e["reason"] for e in EXPECTED[rnd].values()) and set(EXPECTED) == {"version", "note", "Q1", "Q2", "skip_ids"}
+    assert all(e.get("skip_ids") == n and len(EXPECTED["skip_ids"][n]) == e["not_pass"]["NOT_RUN"] for n, e in EXPECTED[rnd].items() if n.startswith("suite_g"))
 
 
 def test_GATE171_review_gate_red(tmp_path):
@@ -272,6 +332,23 @@ def test_GATE171_review_gate_red(tmp_path):
     (tmp_path / "matched_power" / "checks.json").write_text(json.dumps([{"id": "another", "status": "FAIL"}]))
     r = G.gate("Q1", {**_session(tmp_path), "round": "Q2"}, EXPECTED, tmp_path)
     assert any("not a complete Q1 session" in p for p in r["problems"])
+
+
+def test_GATE171_review_gate_compares_the_skipped_ids(tmp_path):
+    """R2-4: the right number of other tests is not the expected round; the ids come from the attempt that counts."""
+    s = _session(tmp_path); p = tmp_path / "suite_g1" / "raw_skips.json"; good = json.loads(p.read_text(encoding="utf-8"))
+
+    def problems():
+        return G.gate("Q1", s, EXPECTED, tmp_path)["problems"]
+    p.write_text(json.dumps([{**good[0], "name": "test_another"}, *good[1:]]), encoding="utf-8")
+    assert len(problems()) == 1 and "skipped tests differ" in problems()[0] and "test_another" in problems()[0]
+    p.write_text(json.dumps([{**good[0], "type": "pytest.xfail"}, *good[1:]]), encoding="utf-8")
+    assert len(problems()) == 1 and "expected failure (xfail)" in problems()[0]
+    p.unlink()
+    assert "skipped tests differ" in problems()[0]
+    s["stages"]["suite_g1"]["evidence"] = "suite_g1/retry_1"
+    (tmp_path / "suite_g1/retry_1").mkdir(); (tmp_path / "suite_g1/retry_1/raw_skips.json").write_text(json.dumps(good), encoding="utf-8")
+    assert problems() == []
 
 
 def test_GATE171_review_gate_command_line(tmp_path):

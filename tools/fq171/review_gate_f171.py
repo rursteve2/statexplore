@@ -7,7 +7,8 @@ Rules of a listed stage (status must be REVIEW_REQUIRED):
   SKIPS_RECONCILED  every skip of the run is a declared skip and the other way round; no other outcome than PASS and those; the
                     open deviations are exactly the listed ones ({finding: number}, default none).
   EXACT             the outcomes that are not PASS are exactly `not_pass`; `fields` equal, `contains` texts present, `fail_ids` =
-                    the ids of the failed checks in the stage's checks.json.
+                    the ids of the failed checks in the stage's checks.json; `skip_ids` names a list of the file: the
+                    skipped test ids of the stage's raw_skips.json are exactly these, and none of them is an xfail.
 A listed stage that passed is reported (the list is then stale) and stops too when it holds an open deviation: an unexpected pass
 needs a decision. Planned stages that did not run stop the round. Exit 0 = GATE OK; the counts of REVIEW_REQUIRED stages and
 open deviations are printed apart from the passes. Nothing is promoted.
@@ -23,7 +24,8 @@ HERE = Path(__file__).resolve().parent
 PASS, REVIEW, OPEN = 'PASS_WITHIN_SCOPE', 'REVIEW_REQUIRED', 'OPEN_DEVIATION'
 
 
-def stage_problems(name: str, got: dict, exp: dict, folder: Path) -> list[str]:
+def stage_problems(name: str, got: dict, exp: dict, folder: Path, skip_ids: dict | None = None) -> list[str]:
+    folder = folder / (got.get('evidence') or name)          # the attempt that counts (a retry has its own folder)
     counts = {k: v for k, v in (got.get('counts') or {}).items() if v}
     not_pass = {k: v for k, v in counts.items() if k != 'PASS'}
     out = []
@@ -44,10 +46,17 @@ def stage_problems(name: str, got: dict, exp: dict, folder: Path) -> list[str]:
         text = '\n'.join(map(str, [got.get('scope', ''), *(got.get('failure_lines') or [])]))
         out += [f'text missing: {c[:60]}' for c in exp.get('contains', []) if c not in text]
         if 'fail_ids' in exp:
-            p = folder / name / 'checks.json'
+            p = folder / 'checks.json'
             ids = [c['id'] for c in json.loads(p.read_text(encoding='utf-8')) if c['status'] == 'FAIL'] if p.is_file() else None
             if ids != exp['fail_ids']:
                 out.append(f'failed checks {ids}, expected {exp["fail_ids"]}')
+        if 'skip_ids' in exp:
+            p, want = folder / 'raw_skips.json', sorted((skip_ids or {}).get(exp['skip_ids'], []))
+            raw = json.loads(p.read_text(encoding='utf-8')) if p.is_file() else []
+            ids = sorted(f'{x["class"]}::{x["name"]}' for x in raw)
+            if not want or ids != want:
+                out.append(f'skipped tests differ: not listed {sorted(set(ids) - set(want))[:3]}, listed but not skipped {sorted(set(want) - set(ids))[:3]}')
+            out += [f'{x["class"]}::{x["name"]} is an expected failure (xfail), not a skip' for x in raw if x.get('type') != 'pytest.skip']
     else:
         out.append(f'unknown rule {exp["rule"]}')
     return out
@@ -71,7 +80,7 @@ def gate(rnd: str, session: dict, expected: dict, folder: Path) -> dict:
         elif n not in exp:
             problems.append(f'{n}: {st} and not on the expected list; {g.get("counts")}')
         else:
-            problems += [f'{n}: {p}' for p in stage_problems(n, g, exp[n], folder)]
+            problems += [f'{n}: {p}' for p in stage_problems(n, g, exp[n], folder, expected.get('skip_ids'))]
     problems += [f'{n}: on the expected list but not run' for n in exp if n not in stages]
     status = [g.get('status') for g in stages.values()]
     return {'round': rnd, 'verdict': 'STOP' if problems else 'GATE OK', 'problems': problems, 'stages': len(stages),
