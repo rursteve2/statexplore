@@ -117,6 +117,7 @@ CFI and TLI were wrong. They come from the independence model, which lavaan fits
 | `lav_mat_sym_force_pd` | adds a ridge, judged and sized in raw units, to the sample covariance: with different units the fixed variances of the predictors are wrong in the independence model of a path model | the same rule on the correlation matrix |
 | `rescale.data = "auto"` | with widely different units lavaan refits the independence model on rescaled data (its NOTE) | switched off (public option): not needed any more, and no model is fitted on rescaled data |
 | optimizer of the independence model | always `nlminb` scaled by the starting values: stops early for large means (FIML) | the model's own optimizer |
+| BFGS `parscale` | second scaling by the size of the starting values: a mean far from 0 dominates | 1 for every (already standardized) parameter |
 
 The independence model is now verified in every fit: its distance d makes its chi-square d^2 too large; allowed is 1e-6 of
 that chi-square (the accepted relative error above). Otherwise CFI, TLI and the baseline chi-square are withheld. This does not see an error in fixed moments (the first row
