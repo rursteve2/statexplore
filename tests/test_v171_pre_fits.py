@@ -568,3 +568,151 @@ def test_PRE_linear_combination_under_fiml_is_named_and_not_interpretable(sess, 
     _res, c, _ = fit(sess, tmp_path, df)
     hits = [i for i in c["preflight"]["issues"] if i["rid"] == "sem.data.not_positive_definite"]
     assert [i["facts"]["group"] for i in hits] == ["A", "B"] and not c["admissibility"]["interpretable"]
+
+
+# ---- round 2 of the review -------------------------------------------------------------------------------------------
+
+PATH = "y1 ~ x1 + x2\ny2 ~ y1 + x1\ny3 ~ y2\n"
+SECOND = "A =~ a1 + a2 + a3\nB =~ b1 + b2 + b3\nC =~ c1 + c2 + c3\nG =~ A + B + C\n"
+
+
+def _path_data(seed):
+    r = np.random.default_rng(seed)
+    n = 300
+    x1 = r.normal(size=n)
+    x2 = 0.4 * x1 + r.normal(size=n)
+    y1 = 0.5 * x1 + 0.3 * x2 + r.normal(size=n)
+    y2 = 0.6 * y1 - 0.2 * x1 + r.normal(size=n)
+    df = pd.DataFrame({"x1": x1, "x2": x2, "y1": y1, "y2": y2, "y3": 0.3 * y2 + r.normal(size=n)})
+    for v in ("y1", "y3"):
+        df.loc[r.choice(n, 45, replace=False), v] = np.nan
+    return df
+
+
+def _second_order_data(seed):
+    r = np.random.default_rng(seed)
+    f = 0.6 * r.normal(size=(400, 1)) + 0.8 * r.normal(size=(400, 3))
+    return pd.DataFrame({f"{'abc'[j]}{i + 1}": [1.0, 0.7, 1.3][i] * f[:, j] + [0.7, 0.9, 0.6][i] * r.normal(size=400)
+                         for j in range(3) for i in range(3)})
+
+
+@pytest.mark.parametrize("estimator", ["ML", "MLR"])
+@pytest.mark.parametrize("seed", [1761, 1762])
+def test_PRE_path_model_under_fiml_with_a_year_as_predictor(seed, estimator, sess, tmp_path):
+    """R2-1: an intercept and the slope of a predictor far from 0 are almost collinear."""
+    opt = {"group": None, "estimator": estimator}
+    df = _path_data(seed)
+    for spec in ({"x1": (5.0, 2000.0)}, {"x1": (1.0, 1000.0)}, {"x1": (1.0, 1700.0), "x2": (1.0, 700.0)}):
+        d, ref = df.copy(), df.copy()
+        for v, (k, m) in spec.items():
+            d[v] = d[v] * k + m
+            ref[v] = (d[v] - m) / k                              # the shifted column as stored
+        base = fit(sess, tmp_path, ref, PATH, **opt)[1]
+        c = fit(sess, tmp_path, d, PATH, **opt)[1]
+        for x in (c, base):                                      # intercepts move by definition: compared below
+            x["slopes"], x["parameters"] = x["parameters"], [p for p in x["parameters"] if p["op"] != "~1"]
+        _same_solution(c, base, {v: k for v, (k, _m) in spec.items()}, {})
+        for y in ("y1", "y2", "y3"):                             # intercept = the base intercept minus the shift's part
+            get = lambda x, op: {p["rhs"]: p["est"] for p in x["slopes"] if p["op"] == op and p["lhs"] == y}  # noqa: B023, E731
+            (a,), (b,) = (list(get(x, "~1").values()) for x in (c, base))
+            moved = sum(get(c, "~").get(v, 0.0) * m for v, (_k, m) in spec.items())
+            assert a + moved == pytest.approx(b, abs=1e-4), y
+
+
+@pytest.mark.parametrize("units", [{"a1": 1e4}, {"c1": 1e-3}, {"a1": 100.0, "c1": 0.01}, {"a1": 1e-4, "c2": 1e6}],
+                         ids=lambda u: "+".join(f"{k}x{v:g}" for k, v in u.items()))
+def test_PRE_second_order_model_in_any_units(units, sess, tmp_path):
+    """R2-2"""
+    opt = {"group": None, "missing": "listwise"}
+    df = _second_order_data(1771)
+    marker = {"A": "a1", "B": "b1", "C": "c1", "G": "a1"}
+    base = fit(sess, tmp_path, df, SECOND, **opt)[1]
+    c = fit(sess, tmp_path, df.assign(**{k: df[k] * v for k, v in units.items()}), SECOND, **opt)[1]
+    _same_solution(c, base, units, marker)
+
+
+def test_PRE_unit_advice_of_lavaan_is_recorded_but_not_shown(sess, tmp_path):
+    """R2-6"""
+    df = frame()
+    df["a1"] *= 1e4
+    res, c, _ = fit(sess, tmp_path, df, missing="listwise")
+    assert any("factor" in w and "variances" in w for w in c["warnings"]), c["warnings"]
+    assert not [m for m in res.messages if "variances" in m] and res.status.value == "ok"
+
+
+def test_PRE_a_second_maximum_is_said_to_be_undetected(sess, tmp_path):
+    """R2-4"""
+    res, c, _ = fit(sess, tmp_path, frame(), missing="listwise")
+    assert "higher maximum" in c["numerical_method"] and "higher maximum" in res.script
+
+
+def _lavaan_is_original(session):
+    """After a request the worker's lavaan holds its own functions again, locked."""
+    out = session.worker.run("""
+fn <- c("lav_model_est", "lav_model_hessian", "lav_start", "lav_model_est_parscale", "modindices", "lav_residuals")
+sx_result <- list(ok = all(vapply(fn, function(f) !grepl("sx_num", paste(deparse(get(f, asNamespace("lavaan"))), collapse = " ")) &&
+  bindingIsLocked(f, asNamespace("lavaan")), NA)))
+""", packages=["lavaan"]).result
+    return out["ok"] in (True, [True])
+
+
+def test_PRE_stop_during_a_fit_and_the_next_fit(tmp_path):
+    """Stop ends the R process, so no half-restored lavaan survives; the next request starts a new one."""
+    import threading
+    import time
+
+    from statexplore.analysis.session import RSession
+    from statexplore.rbridge.worker import RWorker
+
+    need_sem_r()
+    with RWorker() as w:
+        s = RSession(w, tmp_path / "s")
+        first = fit(s, tmp_path, frame(), missing="listwise")[1]
+        pid = w._proc.pid
+        big = tmp_path / "big"
+        big.mkdir()
+        box: dict = {}
+
+        def slow():
+            try:
+                box["res"] = fit(s, big, pd.concat([frame("missing.csv")] * 40, ignore_index=True), estimator="MLR")[0]
+            except Exception as e:  # noqa: BLE001 - the outcome of a stopped request
+                box["error"] = e
+
+        t = threading.Thread(target=slow, daemon=True)
+        t.start()
+        time.sleep(4.0)
+        assert t.is_alive(), "the fit ended before Stop"
+        w.kill()
+        t.join(30)
+        assert not t.is_alive() and ("error" in box or box["res"].status.value in ("failed", "invalid")), box
+        again = fit(s, tmp_path, frame(), missing="listwise")[1]
+        assert w._proc.pid != pid and _lavaan_is_original(s)
+        assert [p["est"] for p in again["parameters"]] == [p["est"] for p in first["parameters"]]
+        assert again["fit"]["chisq"] == first["fit"]["chisq"]
+
+
+def test_PRE_adapter_session_after_requests(sess, tmp_path):
+    """The certification adapter runs each model through a counting wrapper of the production session."""
+    from statexplore import ata_pilot_x21 as X
+    from statexplore.core.importers import import_file as imp
+
+    path = tmp_path / "d.csv"
+    df = frame()
+    df["a1"] *= 1e4
+    df.to_csv(path, index=False)
+    ds = imp(path)
+    out = tmp_path / "out"
+    out.mkdir()
+    sub = lambda name, syntax: {"entry": "sem_fit", "sub": name, "syntax": syntax, "options": {"missing": "listwise"}}  # noqa: E731
+    ok = X.run_sub(sess, ds, sub("ok", CFA), out)
+    bound = sess.bound
+    wrap = X._Counting(sess)
+    assert (wrap.bound, wrap.load_script) == (bound, sess.load_script) and wrap.requests == 0
+    assert bound["input_sha256"] and _lavaan_is_original(sess)
+    wrong = X.run_sub(sess, ds, sub("bad", CFA + "A =~ nothere\n"), out)
+    again = X.run_sub(sess, ds, sub("again", CFA), out)
+    assert ok["record"]["converged"] is True and ok["record"]["r_requests"] >= 1
+    assert wrong["record"]["parameters"] is None
+    assert again["record"]["parameters"] == ok["record"]["parameters"] and again["script_sha256"] == ok["script_sha256"]
+    assert sess.bound == bound and _lavaan_is_original(sess)

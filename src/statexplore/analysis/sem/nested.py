@@ -234,13 +234,15 @@ def compare(session: Any, ds: Any, res0: Any, res1: Any, *, title: str = "Nested
     result, raw = session.run(view, kind=KIND, title=title, body=body, packages=["lavaan"], inputs=inputs)
     rec = recompute(c0, c1) if est in ("ML", "MLR") else None
     payload: dict[str, Any] = {"schema": SCHEMA, "state": "computed" if raw else "failed", "estimator": est,
-                               "method": method, "numerical_method": N.METHOD_TEXT,
+                               "method": method, "numerical_method": N.METHOD_TEXT, "warnings": list(result.messages),
                                "compatibility": facts, "recomputed": rec,
                                "restricted": {"result_id": res0.id, "model_hash": m0.model_hash(),
                                               "df": facts["df_restricted"]},
                                "unrestricted": {"result_id": res1.id, "model_hash": m1.model_hash(),
                                                 "df": facts["df_unrestricted"]},
                                "never": "robust (scaled) chi-squares are never subtracted directly"}
+    if est in ("ML", "MLR"):
+        N.drop_unit_warnings(result)                  # v171/pre: payload["warnings"] keeps them
     net = (raw or {}).get("net") or {}
     if raw:
         nested_ok = net.get("nested") is True or (net.get("nested") is None and facts["structural_nested"])

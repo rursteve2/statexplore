@@ -1,4 +1,4 @@
-"""v1.7.1 workstream pre (OWN-171-16): ML / MLR results stored by v1.7.0, whose numerics depended on the variables' units.
+"""v1.7.1 workstream pre (OWN-171-14): ML / MLR results stored by v1.7.0, whose numerics depended on the variables' units.
 
 `fixtures/v171/pre/stored_v170_units.json` holds contracts written by the v1.7.0 SEM code (its files are byte-identical to the
 published build) on copies of continuous.csv: a1 x 700 (wrong solution, stored as interpretable), unchanged data, a2 x 10
@@ -49,8 +49,20 @@ def test_PRE_wrong_v170_solution_carries_the_notice_on_every_text_surface(stored
 
 def test_PRE_right_v170_solution_is_not_accused(stored):
     assert SN.result_text(_result(stored["x1"])) == "" and notices(_result(stored["x1"])) == []
-    r = _result(stored["x10"])                                  # solution right; z values and index list affected
+    assert SN.result_text(_result(stored["x10"])) == ""          # round 2 (R2-3): one SD of 10 changed nothing
+
+
+@pytest.mark.parametrize("k, said, not_said", [
+    ({"a1": 12.0, "a2": 12.0}, "list of modification indices", "residual z values"),
+    ({"b2": 0.2}, "residual z values", "list of modification indices")])
+def test_PRE_only_the_affected_part_of_a_right_v170_solution_is_named(stored, k, said, not_said):
+    r = _result(stored["x1"])
+    for p in r.values["sem"]["parameters"]:                      # the same solution in other units (markers a1, b1)
+        u = lambda n: k.get({"A": "a1", "B": "b1"}.get(n, n), 1.0)  # noqa: E731
+        p["est"] *= {"=~": lambda: u(p["rhs"]) / u(p["lhs"]), "~~": lambda: u(p["lhs"]) * u(p["rhs"]),
+                     "~1": lambda: u(p["lhs"])}[p["op"]]()
     text = SN.result_text(r)
+    assert said in text and not_said not in text
     assert "estimates, standard errors and fit statistics are not affected" in text and "Do not report" not in text
     assert SN.table_text(r, Table("Modification indices (exploratory)", [], [])) == text
     assert SN.table_text(r, Table("Parameter estimates", [], [])) == ""

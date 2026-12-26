@@ -166,3 +166,13 @@ ML and MLR, listwise and FIML; three simulated data sets (seeds 1771 to 1773; n 
 on a1, a2, c1, all, a1 and c1 in opposite directions, and random factors between 1e-3 and 1e3 for every item (two draws).
 
 Because the optimizer's coordinates change for every ML / MLR fit, the whole earlier grid is repeated on the final text.
+
+Additions after trial cells and before the full grid (limits and cells unchanged):
+
+- The second-order failure was not caused by the starting values alone: lavaan divides the optimizer's coordinates a second time by
+  the size of the starting values. It is switched off for these coordinates, which already carry the units.
+- A factor that is regressed on an observed predictor with a mean beyond 10 SD: the map to centred coordinates contains products
+  of loading and slope, so it is not linear. The likelihood of the same data is first maximized in the centred coordinates to get
+  a starting point; lavaan's optimizer starts there; up to three Newton steps then shorten the distance.
+- The Hessian is differentiated along directions that keep the implied means, and transformed back exactly.
+- Trial runs: the first version failed for latent paths (43 of 67 trial cells accepted at most); kept in the private evidence.

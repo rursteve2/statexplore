@@ -451,6 +451,18 @@ def test_PRE_linear_combination_without_a_complete_row(tmp_path):
     assert all(set(i.facts["variables"]) == {"a1", "a2", "a3"} for i in hits) and CLEAN not in page
 
 
+def test_PRE_two_highly_correlated_items_are_no_linear_combination(tmp_path):
+    """Round 2 (R2-5): r = .97 between two items gives a small eigenvalue too."""
+    df = frame()
+    z = lambda s: (s - s.mean()) / s.std()  # noqa: E731
+    noise = np.random.default_rng(1719).normal(size=len(df))
+    df["a2"] = 0.97 * z(df["a1"]) + np.sqrt(1 - 0.97 ** 2) * noise
+    for i, item in enumerate(["a3", "b2", "b1"]):
+        df.loc[df.index % 3 == i, item] = np.nan
+    pre, _page = run(tmp_path, df)
+    assert "sem.data.possible_linear_dependence" not in rids(pre)
+
+
 def test_PRE_group_with_fewer_rows_than_items(tmp_path):
     """Review F7."""
     df = frame()

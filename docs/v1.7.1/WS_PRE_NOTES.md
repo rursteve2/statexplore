@@ -231,7 +231,7 @@ Time per fit on a 36-item, two-group model: 5 to 12 % more.
 - Known limit: nlminb still scales by the starting values, so a constrained model with means far from 0 may not converge or may
   fail the check. It is then reported, not shown as a result.
 
-## Read-time notice for stored results (OWN-171-16, PROPOSED)
+## Read-time notice for stored results (OWN-171-14, PROPOSED)
 
 `analysis/sem/stored_units.py`, in `num`'s mechanism (`stored_notices.py`); records are never edited. A v1.7.0 ML / MLR record
 tells its units through its own parameter table (fitted SDs and means) and through the largest eigenvalue of the sample
