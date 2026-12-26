@@ -84,3 +84,41 @@ scoped way; limits and grid are unchanged.
 
 The last four affect residual z values, SRMR and modification indices. The grid therefore also compares, through the
 application, every block of the result.
+
+## Extension 2 (after a comparison of every result block through the application; limits unchanged)
+
+The first grid attempt was stopped and is kept in the private evidence: every FIML baseline model failed (an error in the
+new starting-value function), and the comparison skipped measures that were missing in the reference. It now counts them.
+
+| Place | Unit dependence | Replacement |
+|---|---|---|
+| standardized solution, delta method | forward differences with an absolute step: SEs up to 1.3 % off | five-point differences in each parameter's own unit |
+| `check.vcov` | lavaan tests the raw covariance matrix: false "may not be identified" for small units | switched off; the application's own check is free of units |
+| the application's information check | projected on the constraints before the units were removed: false "not identified" for strict models | units removed first |
+| the application's covariance check | each variance scaled by itself, so a robust variance that is zero up to rounding looked regular | scaled by the model-based standard errors |
+| the application's positive-definiteness check | eigenvalues of raw matrices | eigenvalues after removing the units |
+
+Verification rule, stated more precisely: directions of the tangent space without curvature (eigenvalue below 1e-8 of the
+largest) enter `distance` with their gradient. A point with zero gradient and a singular Hessian is a maximum of a model
+that is not identified; the existing identification check reports it. A point that fails `distance` gets no statement about
+identification.
+
+The two functions named in "Method" have become twelve. They are replaced for the duration of the model code, not
+re-implemented as separate calculations, because standard errors, sandwich, scaled tests, modification indices, residual
+z values and the standardized solution call them inside lavaan: separate calculations would leave these on the old Hessian.
+
+## Extension 3 (after the second and third stopped grid attempts; limits unchanged)
+
+The second attempt (1,609 rows) had 104 results whose model solution was right and verified, but whose baseline chi-square,
+CFI and TLI were wrong. They come from the independence model, which lavaan fits separately:
+
+| Place | Fault | Replacement |
+|---|---|---|
+| `lav_mat_sym_force_pd` | adds a ridge, judged and sized in raw units, to the sample covariance: with different units the fixed variances of the predictors are wrong in the independence model of a path model | the same rule on the correlation matrix |
+| `rescale.data = "auto"` | with widely different units lavaan refits the independence model on rescaled data (its NOTE) | switched off (public option): not needed any more, and no model is fitted on rescaled data |
+| optimizer of the independence model | always `nlminb` scaled by the starting values: stops early for large means (FIML) | the model's own optimizer |
+
+The independence model is now verified in every fit: its distance d makes its chi-square d^2 too large; allowed is 1e-6 of
+that chi-square (the accepted relative error above). Otherwise CFI, TLI and the baseline chi-square are withheld. This does not see an error in fixed moments (the first row
+of the table; I first blamed the rescaling, and a direct calculation of the baseline chi-square showed the real cause), so the
+tests compare the baseline chi-square of a path model with that calculation.
