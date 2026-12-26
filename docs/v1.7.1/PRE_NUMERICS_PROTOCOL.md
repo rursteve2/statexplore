@@ -140,3 +140,29 @@ The grid's means of 1e6 SD are not accepted in path models: there an observed pr
 collinear with the intercept (SE up to 6e-3 off, or no convergence). Added cells: means of 1e3, 1e4, 1e5 and 1e6 SD for a2, a3 and
 all variables in the path, latent path, configural and strict models. The qualified mean is stated separately for observed
 predictors of a regression and for all other variables.
+
+## Extension 6 (round 2 of the review; written before its grid)
+
+Findings: R2-1, FIML path models lose accuracy when a predictor's mean is 400 SD or more away from 0; R2-2, second-order
+models are not free of units.
+
+| Place | Cause | Change |
+|---|---|---|
+| optimizer, regressions with an intercept | intercept and slope are correlated by 1 - 1/(2 M^2) for a predictor mean of M SD, so BFGS works in a valley that is M times longer than wide | the slope is optimized while the outcome's mean at the predictor's mean is held (the coordinates of a centred predictor): x = x0 + T D Z z, T exact and linear, D the parameters' units, Z an orthonormal basis of all linear equality constraints in these coordinates. Data, model, likelihood and reported parameters are the same |
+| equality basis (extension 1) | special case for simple equalities | the general basis above, for every linear equality |
+| starting values, higher-order factors | lavaan starts a loading without data at 1 in raw units | 1 in the units of the two variables |
+
+Limits: those of this protocol, plus: no accepted cell may be worse than v1.7.0's call on the same data (estimates, SEs, chi-square,
+CFI, TLI, RMSEA, SRMR), unless both are inside the limits.
+
+Grid A (means): 0, 10, 100, 200, 400, 700, 1000, 1500, 1900 SD, on one predictor, on two, and on predictors and outcomes together;
+additionally a year (mean 2000, SD 5). Models: path (three outcomes), path with two groups, path with equal regressions, latent
+path with observed predictors. ML and MLR, listwise and FIML. Four data sets: `continuous.csv` and `missing.csv` (renamed), and two
+simulated ones (seeds 1761, 1762; n 300 and 600). Reference: the shifted column as stored, minus the constant, fitted; intercepts and
+their SEs transformed exactly with the covariance matrix of the estimates.
+
+Grid B (second-order models): G =~ A + B + C (marker, and unit variances), one and two groups, equal first-order loadings;
+ML and MLR, listwise and FIML; three simulated data sets (seeds 1771 to 1773; n 400, 400, 800). SD factors 1e-4, 1e-3, 1e-2, 100, 1e4, 1e6
+on a1, a2, c1, all, a1 and c1 in opposite directions, and random factors between 1e-3 and 1e3 for every item (two draws).
+
+Because the optimizer's coordinates change for every ML / MLR fit, the whole earlier grid is repeated on the final text.
