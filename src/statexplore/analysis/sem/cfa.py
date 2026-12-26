@@ -21,6 +21,7 @@ from . import binding as B
 from . import engine as E
 from . import fit_blocks as FB
 from . import model as M
+from . import robust_wls as RW
 from .refusals import SemRefused, declare
 
 for _rid, _reason, _alt in (
@@ -243,9 +244,11 @@ def fit_report(c: dict[str, Any], est: str) -> dict[str, Any]:
     if est == "WLSMV":
         rep["unavailable"].append({"quantity": "SRMR (Bentler, covariance)", "reason": "ordered indicators: SRMR "
                                    "is computed on the polychoric correlation residuals"})
+    withheld = ff.get("withheld") or {}                      # v1.7.1 NUM-1: listed with their own reason
+    rep["unavailable"] += [{"quantity": k.replace(".robust", " (robust)"), "reason": why} for k, why in withheld.items()]
     for v, d in idx.items():
         for k, val in d.items():
-            if val is None:
+            if val is None and f"{k}.{v}" not in withheld:
                 rep["unavailable"].append({"quantity": f"{k} ({v})", "reason": _why_missing(k, df, est)})
     rep["zero_df"] = df == 0
     if df is not None and df < 0:
@@ -691,9 +694,13 @@ def _fit_report_table(c: dict[str, Any]) -> list[Table]:
     if lk["valid"]:
         for k in ("loglik", "loglik_unrestricted", "aic", "bic", "sabic"):
             rows.append([k, lk[k], None, None, lk["note"]])
-    notes = fr["judgment_note"] + " Unavailable: " + "; ".join(f"{u['quantity']}: {u['reason']}"
-                                                               for u in fr["unavailable"]) if fr["unavailable"] else \
-        fr["judgment_note"]
+    by: dict[str, list[str]] = {}                            # one text per reason (NUM-1: four indices share one)
+    for u in fr["unavailable"]:
+        by.setdefault(u["reason"], []).append(u["quantity"])
+    notes = fr["judgment_note"] + (" Unavailable: " + "; ".join(f"{', '.join(q)}: {why}" for why, q in by.items())
+                                   if by else "")
+    if RW.stored_notice(c):                                  # a stored v1.7.0 result, unchanged
+        notes = RW.stored_notice(c) + " " + notes
     return [Table("Fit statistics (standard / scaled / robust)", ["statistic", "value", "df", "p", "variant"], rows,
                   notes=notes)]
 

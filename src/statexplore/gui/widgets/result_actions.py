@@ -89,6 +89,14 @@ def table_csv(t: Table) -> str:
         for i, row in enumerate(t.rows)])
 
 
+def table_csv_noticed(result: AnalysisResult, t: Table) -> str:
+    """`table_csv`, preceded by the read-time notice when the stored table shows withheld values (v1.7.1 NUM-1)."""
+    from ...analysis.sem.robust_wls import table_notice
+
+    n = table_notice(result, t)
+    return (f"# {n}\n" if n else "") + table_csv(t)
+
+
 class ResultTablesDialog(QDialog):
     """Sortable view of one result's tables. Sorting uses the stored value (numbers numerically, missing last); Copy
     (Ctrl+C) copies the selected cells - or the whole table when nothing is selected - as tab-separated stored
@@ -143,7 +151,10 @@ class ResultTablesDialog(QDialog):
         t = self.table()
         self.view.sortByColumn(-1, Qt.AscendingOrder)       # a new table starts in its stored order
         self.model.set_frame(table_frame(t) if t else pd.DataFrame())
-        self.notes.setText(t.notes if t else "This result has no tables.")
+        from ...analysis.sem.robust_wls import table_notice
+
+        self.notes.setText(" ".join(x for x in (table_notice(self.result, t), t.notes) if x) if t else
+                           "This result has no tables.")
 
     def selected_text(self) -> str:
         """The selection (or the whole table) as tab-separated STORED values, in the current sort order."""
@@ -195,7 +206,7 @@ class ResultTablesDialog(QDialog):
                                     "save dialog was open.")
                 return
         try:
-            Path(path).write_text(table_csv(t), encoding="utf-8", newline="")
+            Path(path).write_text(table_csv_noticed(self.result, t), encoding="utf-8", newline="")
         except OSError as e:
             self.status.setText(f"Not exported: {e}")
             return

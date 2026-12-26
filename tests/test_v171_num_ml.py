@@ -79,10 +79,15 @@ def test_V171_07_08_scaled_test_and_robust_indices_with_fiml(app, data, est):
     _robust_case(app, Compare(f"V171-07-08.{data}.{est}.fiml"), data, data, est, "fiml")
 
 
+NUM3 = pytest.mark.xfail(strict=True, reason="OPEN DEVIATION NUM-3, owner decision OWN-171-11 (not a pass): lavaan's root "
+                         "search leaves 9 RMSEA confidence limits up to 3.4e-6 relative from the reference (1e-6 required)")
+
+
 @pytest.mark.parametrize("data,tag,missing,est", [
-    ("continuous", "continuous", "listwise", "MLR"), ("num_fiml", "num_fiml_listwise", "listwise", "MLR"),
+    ("continuous", "continuous", "listwise", "MLR"),
+    pytest.param("num_fiml", "num_fiml_listwise", "listwise", "MLR", marks=NUM3),
     ("missing", "missing", "fiml", "ML"), ("missing", "missing", "fiml", "MLR"),
-    ("num_fiml", "num_fiml", "fiml", "ML"), ("num_fiml", "num_fiml", "fiml", "MLR"),
+    ("num_fiml", "num_fiml", "fiml", "ML"), pytest.param("num_fiml", "num_fiml", "fiml", "MLR", marks=NUM3),
     ("num_fiml3", "num_fiml3", "fiml", "ML"), ("num_fiml3", "num_fiml3", "fiml", "MLR")])
 def test_V171_06_07_08_rmsea_interval_ends(app, data, tag, missing, est):
     """90% CI ends of the standard, scaled and robust RMSEA. lavaan searches the noncentrality with uniroot's default

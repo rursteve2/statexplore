@@ -4,7 +4,8 @@ Every block runs after a successful lavaan fit inside the engine's tryCatch (a f
 `{"error": ...}`, never hidden). Matrices travel as {names, rows}; R identifiers are mapped back to model names by the
 parsers. Nothing here judges the numbers: cfa.py does that from the parsed payloads.
 
-    fit_full      every lavaan fitMeasures() value + the lavaan test list (standard / scaled / shifted variants)
+    fit_full      every lavaan fitMeasures() value + the lavaan test list (standard / scaled / shifted variants);
+                  multigroup WLSMV: without the robust CFI / TLI / NNFI / RNI (robust_wls.py, NUM-1)
     admissibility df, npar, information-matrix eigenvalues, vcov check, theta / psi / latent correlations per group
     rsquare       R^2 of the endogenous variables per group (lavInspect "r2")
     residuals     residual correlations (Bentler; "cor" for ordered data) and standardized (z) residuals per group
@@ -15,7 +16,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ...rbridge.codegen import r_num
+from ...rbridge.codegen import r_num, r_vec
+from . import robust_wls as RW
 
 # R helpers shared by the blocks (defined once per script by the first block, idempotent)
 _HELPERS = [
@@ -36,6 +38,8 @@ def _with_helpers(lines: list[str]) -> list[str]:
 def fit_full_r(ctx: Any) -> list[str]:
     return _with_helpers([
         "sx_fm <- lavaan::fitMeasures(sx_fit)",
+        *([f"sx_fm <- sx_fm[!names(sx_fm) %in% {r_vec(list(RW.KEYS))}]  # not correct for several groups"]
+          if RW.applies(ctx.model.options.to_dict()) else []),
         "sx_ts <- lavaan::lavInspect(sx_fit, \"test\")",
         "sx_blocks[[\"fit_full\"]] <- list(names = I(names(sx_fm)), values = I(unname(as.numeric(sx_fm))),",
         "  tests = lapply(unname(sx_ts), function(t) list(test = t$test, stat = sx_n1(t$stat), df = sx_n1(t$df),",
@@ -53,7 +57,8 @@ def fit_full_parse(raw: Any, ctx: Any) -> dict[str, Any]:
     return {"measures": {k: v for k, v in zip(names, vals)},
             "tests": [{k: t.get(k) for k in ("test", "stat", "df", "pvalue", "scaling_factor", "shift",
                                              "trace_UGamma", "label")} for t in _list(raw.get("tests"))],
-            "ntotal": raw.get("ntotal"), "ngroups": raw.get("ngroups"), "npar": raw.get("npar")}
+            "ntotal": raw.get("ntotal"), "ngroups": raw.get("ngroups"), "npar": raw.get("npar"),
+            **({"withheld": dict.fromkeys(RW.KEYS, RW.REASON)} if RW.applies(ctx.model.options.to_dict()) else {})}
 
 
 # ---- admissibility --------------------------------------------------------------------------------------------------

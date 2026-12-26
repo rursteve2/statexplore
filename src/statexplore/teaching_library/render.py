@@ -398,6 +398,9 @@ def result_report(result: Any, style: str, typed: dict[str, Any] | None = None, 
         from ..analysis.read_time_notices import notices as read_time_notices   # v1.6.0 X01
 
         lines += read_time_notices(result)    # SX151-MI-D7: read-time notice; the stored record is unchanged
+    from ..analysis.sem.robust_wls import result_notice
+
+    lines += [n for n in [result_notice(result)] if n and n not in lines]            # v1.7.1 NUM-1
     shown = 0
     for f in fx.rows + fx.effects:
         if not f.has_inference() and f.estimate is None and f.ratio is None:

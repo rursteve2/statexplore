@@ -592,6 +592,8 @@ def _xlsx_verdict(r: AnalysisResult) -> str:
 
 
 def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str, pd.DataFrame] | None = None) -> None:
+    from ..analysis.sem.robust_wls import table_notice
+
     used: set[str] = set()
 
     def sheet(name: str) -> str:
@@ -614,9 +616,10 @@ def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str
                 xw, sheet_name=sheet(f"{r.id} summary"), index=False)
             for t in r.tables:
                 name = sheet(f"{r.id} {t.name}")
-                if verdicts[r.id]:          # v170/fix2 (review F-10): the verdict on every sheet carrying results
+                line = " ".join(x for x in (verdicts[r.id], table_notice(r, t)) if x)       # v1.7.1 NUM-1: the notice too
+                if line:                    # v170/fix2 (review F-10): the verdict on every sheet carrying results
                     table_frame(t).to_excel(xw, sheet_name=name, index=False, startrow=2)
-                    xw.sheets[name].cell(row=1, column=1, value=verdicts[r.id])
+                    xw.sheets[name].cell(row=1, column=1, value=line)
                 else:
                     table_frame(t).to_excel(xw, sheet_name=name, index=False)
             for _t, gf, _n in _group_frames(r):  # EXT-A5-04: observed group descriptives, a sheet per block

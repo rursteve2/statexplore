@@ -175,6 +175,10 @@ def header_html(contract: dict[str, Any]) -> str:
         out.insert(0, f"<p style='color:#b71c1c; font-weight:700; border:2px solid #b71c1c; padding:4px'>"
                       f"{NOT_INTERPRETABLE}: {html.escape(' '.join(ni))} The estimates and fit statistics below are "
                       "shown for diagnosis only: do not interpret or report them.</p>")
+    from ...analysis.sem.robust_wls import stored_notice
+
+    if stored_notice(contract):            # v1.7.1 NUM-1: a stored v1.7.0 result, unchanged
+        out.insert(0, f"<p style='color:#8d6e00; font-weight:700'>{html.escape(stored_notice(contract))}</p>")
     conv = contract.get("convergence")
     if conv:
         out.append(f"<p><b>Converged</b> {conv.get('converged')} · iterations {conv.get('iterations')} · lavaan "

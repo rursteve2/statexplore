@@ -66,7 +66,7 @@ def test_V171_09_threshold_loading_intercept_steps(app, data, par):
 @pytest.mark.parametrize("data", FILES)
 def test_V171_09_10_estimates_se_and_intervals(app, data, par):
     """Every free cell of every step. Under theta the app's WLSMV optimizer (lavaan's default nlminb, not pinned like ML /
-    MLR by DEV-170-01) stopped up to 6e-5 before the minimum in v1.7.0 (WS_NUM_NOTES.md, finding NUM-2)."""
+    MLR by DEV-170-01) stops before the minimum: those cases fail (WS_NUM_NOTES.md, finding NUM-2, open)."""
     cmp, o, res = Compare(f"V171-09-10.{data}.{par}.params"), ref(f"wls_{data}")[par], _seq(app, data, par)
     st = _steps(res)
     for s, r in o["steps"].items():
@@ -128,7 +128,7 @@ WITHHELD = ("cfi.robust", "tli.robust", "nnfi.robust", "rni.robust")
 
 
 def _withheld(cmp, res):
-    """NUM-1 / OWN-171-01: none of the four indices is reported; each is listed as unavailable with the reason."""
+    """NUM-1 / OWN-171-10: none of the four indices is reported; each is listed as unavailable with the reason."""
     c = res.values["sem"]
     fm = c["blocks"]["fit_full"]["measures"]
     listed = {u["quantity"]: u["reason"] for u in c["fit_report"]["unavailable"]}

@@ -394,6 +394,9 @@ def build_body(ctx: E.Ctx, pl: Plan) -> str:
          "  eq <- pt[pt$op == \"==\", , drop = FALSE]",
          "  fm <- lavaan::fitMeasures(fit)",
          f"  fm <- fm[intersect({r_vec(list(FIT_KEYS))}, names(fm))]",
+         # v1.7.1 NUM-4: fitMeasures has no shift; it is taken from the scaled-shifted test itself
+         "  for (t in lavaan::lavInspect(fit, \"test\")) if (identical(t$test, \"scaled.shifted\"))",
+         "    fm[\"chisq.shift.parameters\"] <- as.numeric(t$shift.parameter)[1]",
          "  idx <- lavaan::lavInspect(fit, \"case.idx\")",
          "  if (!is.list(idx)) idx <- list(idx)",
          "  rows <- sort(unlist(lapply(idx, function(i) as.integer(rownames(sx_d))[i])))",

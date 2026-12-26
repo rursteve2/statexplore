@@ -122,6 +122,13 @@ def interpretability_banner(c: dict[str, Any], prefix: str = "") -> list[str]:
             "shown for diagnosis only: do not interpret or report them.", ""]
 
 
+def read_time_banner(c: dict[str, Any]) -> list[str]:
+    """v1.7.1 NUM-1: notice (Markdown) for a stored result that holds withheld values; [] otherwise."""
+    from .robust_wls import stored_notice
+
+    return [f"> **{stored_notice(c)}**", ""] if stored_notice(c) else []
+
+
 def kinds(c: dict[str, Any]) -> dict[str, str]:
     return dict(((c.get("binding") or {}).get("names") or {}).get("kind") or {})
 
@@ -261,6 +268,12 @@ def fit_sentence(c: dict[str, Any]) -> str:
             (c.get("blocks") or {}).get("fit_basic"), dict) else None
         return "Fit measures are not available" + (f" (the fit block failed: {err})" if err else "") + "."
     m = _measures(c)
+    from . import robust_wls as RW            # v1.7.1 NUM-1: withheld (new) or never quoted (stored v1.7.0 value)
+
+    held = RW.stored_notice(c) or ("Robust CFI, TLI, NNFI and RNI are " + RW.REASON + "." if RW.applies(
+        c.get("options") or {}) and ((c.get("blocks") or {}).get("fit_full") or {}).get("withheld") else "")
+    if held:
+        m = {k: v for k, v in m.items() if k not in RW.KEYS}
     df = m.get("df")
     scaled = _ok(m.get("chisq.scaled"))
     if _ok(df) and float(df) < 0:            # v170/integ (review B P1-1): no index of an unidentified model
@@ -304,7 +317,7 @@ def fit_sentence(c: dict[str, Any]) -> str:
                 "versions (this result holds no robust version of them)")
     else:
         note = "robust estimator: scaled test; each index names its lavaan variant"
-    return "; ".join(parts) + f" ({note}; all values computed by lavaan from the same fit)."
+    return "; ".join(parts) + f" ({note}; all values computed by lavaan from the same fit)." + (" " + held if held else "")
 
 
 # ---- generic blocks ---------------------------------------------------------------------------------------------------
@@ -555,6 +568,7 @@ def narrative(result: Any, project: Any = None, *, title: str = "") -> str:
                               ""])
     L += stale_banner(result, project, "> ")
     L += interpretability_banner(c, "> ")
+    L += read_time_banner(c)
     ni = not_interpretable(c)
     o = c.get("options") or {}
     fam = {"cfa": "confirmatory factor analysis", "latent": "structural equation model with latent variables",
@@ -643,6 +657,7 @@ def explanation(result: Any, level: str = DEFAULT_LEVEL, project: Any = None) ->
     L = [f"# Explanation ({level.capitalize()}{' - default' if level == DEFAULT_LEVEL else ''})", ""]
     L += stale_banner(result, project, "> ")
     L += interpretability_banner(c, "> ")
+    L += read_time_banner(c)
     for lid in lids[:2]:
         rl = render_lesson(lid, level, lib)
         L += [f"## {rl.title}", ""] + [f"> {n}" for n in rl.notices] + ([""] if rl.notices else [])

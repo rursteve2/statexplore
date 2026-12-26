@@ -256,7 +256,9 @@ def tables_tsv(result: AnalysisResult) -> str:
 
     from .effect_table import group_tables
 
-    out = []
+    from .sem.robust_wls import result_notice
+
+    out = [tsv_text([[result_notice(result)]]), ""] if result_notice(result) else []    # v1.7.1 NUM-1
     for t in list(result.tables) + group_tables(result):   # EXT-A5-04: the observed group descriptives too
         rows = [[t.name], ([""] if t.row_names else []) + [str(c) for c in t.columns]]
         for i, r in enumerate(t.rows):

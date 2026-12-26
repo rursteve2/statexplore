@@ -167,9 +167,12 @@ def export_publication(project: Any, result_id: str, parent: str | Path, *, form
             + (f"# {RP.NOT_INTERPRETABLE}: {' '.join(ni)} Values for diagnosis only.\n" if ni else "")
             + _csv(RP.COMPACT_COLUMNS, ([r[k] for k in RP.COMPACT_COLUMNS] for r in rows)), "results")
         put("results_table.html", _html_table(c, title), "report")
+        from ..analysis.sem.robust_wls import table_notice          # v1.7.1 NUM-1
+
         for i, t in enumerate(RP.block_tables(c)):
             put(f"block_{i:02d}.csv", f"# {t.name}\n" + (f"# {RP.NOT_INTERPRETABLE} solution: values for diagnosis "
-                                                         "only.\n" if ni else "") + _csv(list(t.columns), t.rows),
+                                                         "only.\n" if ni else "")
+                + (f"# {table_notice(result, t)}\n" if table_notice(result, t) else "") + _csv(list(t.columns), t.rows),
                 "results")
         put("narrative.md", RP.narrative(result, project, title=title), "report")
         for lv in RP.LEVELS:
