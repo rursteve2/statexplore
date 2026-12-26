@@ -81,7 +81,7 @@ EVIDENCE_V170_MANIFEST = 'tests/fixtures/v171/bound_v1.7.0-3d2316f9/RUNNER_SHA25
 
 # ---------------------------------------------------------------------------------------------- source-suite stages
 WS171 = ('kit', 'num', 'pre', 'rec', 'stop')       # tests/test_v171_<ws>_*.py
-PENDING_WS171 = ('num', 'pre', 'stop')             # written in parallel: may be empty until merged; () before the build commit
+PENDING_WS171 = ()                               # every v1.7.1 workstream is merged
 V171_STAGES = [f'v171_{w}' for w in WS171] + ['v171_other']
 SOURCE_STAGES = list(F170.SOURCE_STAGES) + V171_STAGES
 

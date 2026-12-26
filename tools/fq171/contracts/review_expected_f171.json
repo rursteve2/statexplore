@@ -1,6 +1,6 @@
 {
  "version": "F171-REVIEW-EXPECTED/1",
- "note": "Stages that end REVIEW_REQUIRED for a known reason. Basis: the sealed Q1 and Q2 sessions of v1.7.0 (21 and 9 stages) without v161_records (its unused skip declaration is removed) and with the open deviation NUM-3. Any other stage that is not PASS_WITHIN_SCOPE, or a listed stage with other numbers, stops the round for review. A listed stage is not a pass.",
+ "note": "Stages that end REVIEW_REQUIRED for a known reason. Basis: the sealed Q1 and Q2 sessions of v1.7.0 (21 and 9 stages) without v161_records (its unused skip declaration is removed) and with the open deviations NUM-3 and NUM-7. Any other stage that is not PASS_WITHIN_SCOPE, or a listed stage with other numbers, stops the round for review. A listed stage is not a pass.",
  "Q1": {
   "matched_power": {
    "rule": "EXACT",
@@ -155,9 +155,10 @@
   },
   "v171_num": {
    "rule": "SKIPS_RECONCILED",
-   "reason": "open deviation NUM-3 (2 strict expected failures), owner decision OWN-171-11 pending: not a pass and not approved",
+   "reason": "open deviations NUM-3 and NUM-7 (2 strict expected failures each), owner decisions OWN-171-11 and OWN-171-18 pending: not a pass and not approved",
    "open_deviations": {
-    "NUM-3": 2
+    "NUM-3": 2,
+    "NUM-7": 2
    }
   }
  },
@@ -265,9 +266,10 @@
   },
   "q2_v171_num": {
    "rule": "SKIPS_RECONCILED",
-   "reason": "open deviation NUM-3 (2 strict expected failures), owner decision OWN-171-11 pending: not a pass and not approved",
+   "reason": "open deviations NUM-3 and NUM-7 (2 strict expected failures each), owner decisions OWN-171-11 and OWN-171-18 pending: not a pass and not approved",
    "open_deviations": {
-    "NUM-3": 2
+    "NUM-3": 2,
+    "NUM-7": 2
    }
   }
  },

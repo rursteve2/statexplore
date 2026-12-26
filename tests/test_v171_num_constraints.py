@@ -58,7 +58,8 @@ def test_R2_1_and_2_constrained_models_vs_reference(app, name, est):
 
 
 # NUM-7 (P4): an estimate is up to 2.6e-6 from the reference (limit 1e-6). An open deviation, never counted as a pass.
-NUM7 = pytest.mark.xfail(strict=True, reason="open deviation NUM-7, OWN-171-18, not a pass")
+NUM7 = pytest.mark.xfail(strict=True, reason="OPEN DEVIATION NUM-7, owner decision OWN-171-18 (not a pass): estimates up to 2.6e-6 "
+                                      "from the reference (1e-6 required)")
 R4_3 = [pytest.param(route, name, id=f"{route}-{name}",
                      marks=[NUM7] if name == "active_bound" and route in ("ML-fiml-2", "MLR-fiml-2") else [])
         for route in ("MLR-listwise-1", "ML-fiml-1", "MLR-fiml-1", "ML-fiml-2", "MLR-fiml-2") for name in LINES]

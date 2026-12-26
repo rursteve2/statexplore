@@ -146,8 +146,8 @@ notes. (d) `trace.sh`. (e) `histgate.bat`. (f) Repeat step 21. The tracker keeps
 
 **Rules**
 - A new build restarts at step 4. Nothing is carried from an earlier build or from v1.7.0.
-- `skips/declared_f171.json` is the reviewed v1.7.0 list (272 rows) without the unused row of `v161_records`, plus the two OPEN_DEVIATION rows of NUM-3 = 271 skips
-  and 2 open deviations. Every added skip needs a justification before step 8. An open deviation needs a strict xfail whose reason says
+- `skips/declared_f171.json` is the reviewed v1.7.0 list (272 rows) without the unused row of `v161_records`, plus the four OPEN_DEVIATION rows (two of NUM-3, two of NUM-7) = 271 skips
+  and 4 open deviations. Every added skip needs a justification before step 8. An open deviation needs a strict xfail whose reason says
   "OPEN DEVIATION <finding>, owner decision <OWN-171-nn>", its exact node id, and a decision row that is PROPOSED / PENDING_OWNER.
 - The allow list of step 19 starts from the v1.7.0 list with the new file names. An unused line and a new hit both fail the gate.
 - No tag, push, release or draft. Step 19 writes to a private folder only.
@@ -172,13 +172,35 @@ stages, whatever its category and wherever it is raised. The only exception is t
 DEV-170-D01). A search of the sealed v1.7.0 suite of record, Q1 and Q2 found no other xfail. The review gate compares the skipped test ids of
 `suite_g` stages, and the Stop red control names the six phases that must fail. Red on the code before: `r2_gates_red.log`.
 
-**Finding for group stop (REC-S1, not changed here).** `X171.diagram.small_control` fails there: in a real 1536 x 864 window the diagram pane is about 500 px wide. A
+**Finding for group stop (REC-S1; corrected by that group in 7a14cd1c).** `X171.diagram.small_control` failed there: in a real 1536 x 864 window the diagram pane is about 500 px wide. A
 model with two factors and three items needs scale 0.69 to be shown whole, as v1.7.0 did (names 7 px high). The new minimum scale of 0.85 cuts
 the second factor's items off. The group's own test uses a wider page.
 
 ## 7. Open items
 
-- Owner: OWN-171-10 to -13, PERF171-C1, PERF171-C2, INT-171-01 to -05 and every open v1.7.0 question.
-- NUM-2 has three failing tests in group `num` and no category: a fix, a restriction or a decision row is needed before the build. The probe of step 8 stops on them.
+- Owner: OWN-171-10 to -15, -17 and -18, PERF171-C1, PERF171-C2, INT-171-01 to -05 and every open v1.7.0 question.
+- The numerics of group `pre` are under a second review. 16 defect rows carry the status CORRECTED_PENDING_REVIEW; section 8 says how to close them.
 - Tracker rows V171-05, -11 and -12 stay PENDING until the review and, for V171-12, the rerun on the merged tree.
 - Not run: any build, the real-display kit, the configured ATA suite, the suite of record, Q1 / Q2, `post.sh` as a whole.
+
+## 8. Integration on the merged tree
+
+Merged: dev/v171 7837570c (stop 03adb5e1, pre 668c93fe, num 22860d7e). `PENDING_WS171` is `()`.
+
+- **Records.** Ten new refusal ids; OWN-171-14, -15, -17 and -18 PROPOSED; OWN-171-16 DECIDED (known-issue notice of v1.7.0 only). The register has 38 rows of
+  this round. Status CORRECTED means that a review closed the item. CORRECTED_PENDING_REVIEW means that the correction and its tests exist, but no
+  review covers it yet.
+- **Open deviations.** Two tests of NUM-3 and two of NUM-7. The reason text of NUM-7 was brought to the common form; no assertion changed.
+- **No byte copy had to change.** The X21 reference data, the kit data files and the generated runner tools equal their regeneration.
+- **`docs/v1.7.0/make_capability_register.py --check` reports a difference.** That is expected: it compares the v1.7.0 list with the code of 1.7.1. The
+  v1.7.1 register replaces it.
+
+Results: see the next record commit.
+
+**After a later small merge**
+1. `git merge dev/v171`. New refusal ids: field `new_refusal_ids` in `outcomes_v171.json`.
+2. A review result: set `status` and `reviewer` of the rows in `outcomes_v171.json`; for `pre` these are PRE-F1 to PRE-F7, AUD170-001, AUD170-002, NUM-6 and
+   V171-06 to V171-08.
+3. `make_registers.py`, `make_capability_register.py`, then every `--check` script.
+4. A new or removed open deviation: the declared list, `review_expected_f171.json` and a decision row. `guard.sh` and the roster freeze refuse a difference.
+5. Rerun `tests/test_v171_kit_cases.py`, `test_v171_kit*.py` and `test_v171_rec*.py`, and the suites of the changed group.

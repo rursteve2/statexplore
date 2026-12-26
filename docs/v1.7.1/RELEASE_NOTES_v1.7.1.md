@@ -3,7 +3,7 @@
 > Links are relative to `docs/v1.7.1/`. Nothing here is a result: values marked `@@BUILD` and the gate table are filled after the
 > freeze. No pass of v1.7.0 (build `3d2316f9`) is transferred.
 
-**Status: private candidate for independent review.** v1.7.1 corrects v1.7.0. It adds no feature. The published version stays
+**Status: private candidate for independent review.** v1.7.1 corrects v1.7.0. It adds no analysis. The published version stays
 v1.7.0. A release of v1.7.1 needs a separate owner authorization (OWN-171-03).
 
 ## 1. Candidate identity
@@ -20,31 +20,55 @@ v1.7.0. A release of v1.7.1 needs a separate owner authorization (OWN-171-03).
 
 ## 2. Corrections
 
-The status of every item is in [defect_register_v1.7.1.csv](defect_register_v1.7.1.csv). An item is described here as corrected only
-when its row says CORRECTED.
+This section says what the source changes. The state of every item is in
+[defect_register_v1.7.1.csv](defect_register_v1.7.1.csv); an item whose review is not finished has the status
+CORRECTED_PENDING_REVIEW there.
 
-| Item | What was wrong in 1.7.0 | What 1.7.1 is required to do |
+### Wrong results of 1.7.0 on the CFA / SEM page
+
+The owner approved a known-issue notice for the published v1.7.0 (OWN-171-16). It covers the first three rows.
+
+| Item | 1.7.0 | Workaround in 1.7.0 | 1.7.1 |
+|---|---|---|---|
+| PRE-F1 (P1, proposed), PRE-F2 (P2) | ML and MLR: with an outcome or indicator whose standard deviation is in the hundreds or more, or below about 0.01, estimates, chi-square, fit indices and standard errors could be wrong and still be shown as interpretable. | Rescale the variables so that their standard deviations are near 1, then refit. | The numerical method does not depend on the units. Every fit reports how far it is from the maximum; beyond 0.001 standard errors the whole result is not interpretable. Standard deviations outside 0.0001 to 10,000,000 are refused by name. The data are never rescaled (OWN-171-14). |
+| NUM-6 (P2) | ML and MLR: a limit such as `l2 > 1.2` could be ignored without a message. | Check that the estimate respects the limit. | Such models use an optimizer that respects the limit, and the result says so. |
+| NUM-1 (P2) | WLSMV with several groups: robust CFI, TLI, NNFI and RNI were miscalculated. | Report the scaled CFI / TLI. | The four values are withheld with the reason (OWN-171-10). |
+| NUM-R3-1 (P3) | A WLSMV solution on its limit could be shown with a standard error as interpretable. | - | Never interpretable. |
+
+**Saved results.** A result of 1.7.0 that may be affected shows a notice in the result view, tables, reports and exports. The saved record
+is not changed. The notice on units often says "could": the record cannot always show whether the result is wrong. Refit the model.
+
+### Other corrections
+
+| Item | 1.7.0 | 1.7.1 |
 |---|---|---|
-| AUD170-001 (P2, provisional) | With full-information ML in several groups, an item without any answer in one group gave a clean data check. No wrong fitted result was established. | Report the item and the group. Refuse a model whose free parameters are not supported by the data. Keep every valid row. |
-| AUD170-002 (P3, provisional) | Finite numbers of extreme size stopped the data check with an error, or were called singular. | No error and no false singularity. A real singularity is still reported. The data stay unchanged. |
-| R170E-P3-5 (P3) | Stop had no effect while no R request was running. | Stop works during preparation, fitting and delivery. A cancelled run never becomes the current result. |
-| R170G-7-LABELS (P3) | Labels of a six-factor, six-item model could not be read at the fitted view. | Readable navigation and complete exports. |
-| R164-05 (P3) | 12 of 14 red runner tests were red only because a module was missing. | Classify each test and ask the old code the same question ([R164_05.md](R164_05.md)). |
+| AUD170-001 (P2, provisional) | An item without any answer in one group gave a clean data check; the fit then stopped with an unclear message. | The data check names the item and the group, and refuses the model when a free parameter depends on the missing values. A model that is still identified is fitted without a fit test and says so (OWN-171-15). Every valid row is kept. |
+| AUD170-002 (P3, provisional) | Finite numbers of extreme size stopped the data check, or were called singular. | No error and no false singularity. A real dependence is still reported, in any units. |
+| PRE-F5, -F6 (P3), -F7 (P4) | Rarely observed pairs, a hidden linear dependence and very small groups gave a clean page. | Each has a warning. |
+| R170E-P3-5 (P3) | Stop had no effect while no R request was running. | Stop works in every phase. A cancelled run does not become the current result. The Cancel button of a page stops only its own runs. |
+| R170G-7-LABELS (P3) | Labels of a model with six factors and six items each could not be read. | A readable default view with zoom, fit and reset; exports with wrapped names that are not cut off. |
+| NUM-2 (P3) | WLSMV under theta: estimates were accurate to about 4 decimals. | Another optimizer (damped Gauss-Newton) that ends closer to the optimum. |
+| NUM-5 (P3) | One invariance step that did not converge discarded the whole analysis. | The sequence stops at that step and keeps the earlier ones. |
+| STOP-F2 (P3) | A cancelled check in the Teaching Studio was taken as "flexplot is not installed". | The check is repeated when flexplot is chosen again. |
+| R164-05 (P3) | 12 of 14 red runner tests were red only because a module was missing. | Each test is classified and the old code is asked the same question ([R164_05.md](R164_05.md)). |
 
 ## 3. Numerical coverage
 
 Scope: independent references for full-information invariance across groups, robust fit indices, the scaled MLR test with full-information ML,
-ordinal threshold comparisons and strict ordinal invariance with theta (tracker rows V171-06 to V171-10). Conventions, inputs,
-expected values and tolerances are committed before the comparison. An exact replay in the same engine is reported separately and is
-not an independent check. A route that cannot be verified is listed with a restriction proposed to the owner.
+ordinal threshold comparisons, strict ordinal invariance with theta, and models with constraints (tracker rows V171-06 to V171-10; two and three
+groups). Conventions, inputs, expected values and tolerances are committed before the comparison. An exact replay in the same engine is reported
+separately and is not an independent check.
 
-**Open deviations and proposed restrictions (not approved, owner decision pending):**
+**Open deviations and proposals (not approved, owner decision pending):**
 
-- OWN-171-10 (NUM-1): robust CFI, TLI, NNFI and RNI of WLSMV models with several groups are withheld.
-- OWN-171-11 (NUM-3): some RMSEA confidence limits of ML and MLR fits differ from the reference by up to 3.4e-6 relative; the
-  predeclared tolerance is 1e-6. The affected tests are listed in the category OPEN_DEVIATION. They are not a pass and not a skip.
-- OWN-171-12: the deviations DEV-171-N1 to DEV-171-N4 of the references.
-- OWN-171-13: the page size of very large diagrams.
+- OWN-171-11 (NUM-3, OPEN_DEVIATION): some RMSEA confidence limits of ML and MLR fits differ from the reference by up to 3.4e-6 relative; the
+  predeclared tolerance is 1e-6.
+- OWN-171-18 (NUM-7, OPEN_DEVIATION): with a limit on a loading, two groups and full-information ML, 5 of 42 estimates differ by up to 2.6e-6; the
+  tolerance is 1e-6. These solutions are not interpretable anyway.
+- The four tests of these two items are listed in the category OPEN_DEVIATION. They are not a pass and not a skip.
+- OWN-171-10: withhold the four robust indices. OWN-171-12: the deviations DEV-171-N1 to DEV-171-N4 of the references.
+- OWN-171-13: the page size of very large diagrams. OWN-171-17: a line runs through another path's number in 5 of 34 tested drawings.
+- OWN-171-14: the numerical method. OWN-171-15: fitting models with an identified gap.
 
 ## 4. Traceability
 
@@ -53,8 +77,10 @@ only by the removal of the user name and the computer name. The AUD163-001 and A
 
 ## 5. Compatibility
 
-No R package, project format or stored result changed. A model that 1.7.0 accepted without a warning can now get a warning or a refusal
-when an item has no answers in one group.
+No R package and no project format changed. Stored results are not changed, but some of them show a notice. New ML and MLR fits of ordinary
+data differ from 1.7.0 by less than 1e-6; fits of data in extreme units can differ a lot, because the 1.7.0 values were wrong. WLSMV estimates can
+differ by up to 0.001. A model that 1.7.0 accepted can now get a warning or a refusal in the data check. The educational code view
+is offered only for variables whose units plain lavaan can handle; otherwise the exact script is shown with the reason.
 
 ## 6. Qualification
 
@@ -76,4 +102,6 @@ when an item has no answers in one group.
 
 The limitations of v1.7.0 continue ([release notes of 1.7.0](../v1.7.0/RELEASE_NOTES_v1.7.0.md)) unless an item above removes one: no
 BCa bootstrap; no bootstrap for multigroup or ordered models; standardized indirect and total effects without standard errors; diagram
-positions are kept for the session only; latent interactions are refused.
+positions are kept for the session only; latent interactions are refused. New in 1.7.1: variables whose mean is more than
+1,000,000 standard deviations from zero (2,000 for an observed predictor) are refused; a model with a limit on a parameter and variables far from
+zero may not converge and is then reported so.

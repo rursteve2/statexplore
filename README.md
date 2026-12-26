@@ -10,20 +10,29 @@ draws graphs with a short plain-English interpretation underneath. It also shows
 statistical code behind every result.
 
 **New in 1.7.1** (private candidate, not published). Version 1.7.1 is a corrective successor of 1.7.0 after an
-independent review; it has no new features. A build of it reports version **1.7.1** (window title `StatExplore 1.7.1`).
-The published version is [v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0). The list below is the
-scope of the corrections, not a result. The state of each item is in the
+independent review; it adds no analysis. A build of it reports version **1.7.1** (window title `StatExplore 1.7.1`).
+The published version is [v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0). The list below says what
+the source changes; it is not a result of the qualification. The state of each item is in the
 [defect register](docs/v1.7.1/defect_register_v1.7.1.csv), and the state of the tests is in the
 [release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md).
 
-- **Data preflight, item coverage per group** (AUD170-001): report an item without any observed value in one group by
-  item and group.
-- **Data preflight, very large or very small numbers** (AUD170-002): no error and no false "singular" message for finite
-  values of extreme size.
-- **Stop** (R170E-P3-5): a cancelled run never becomes the current result, in whichever phase Stop is pressed.
-- **Path diagrams of large models** (R170G-7-LABELS): labels that can be read, and complete exports.
-- **Numerical references** (V171-06 to V171-10): independent comparisons for more CFA / SEM routes. A route that cannot be
-  confirmed gets a proposed restriction or is listed as an open deviation.
+- **Units of the variables (ML and MLR).** In 1.7.0, estimates, chi-square and standard errors of a CFA / SEM model could be
+  wrong without a warning when a variable was on a large, very small or very different scale. 1.7.1 uses a method that
+  does not depend on the units, and checks every fit. A solution that fails the check is shown as not interpretable.
+- **Limits on parameters (ML and MLR).** In 1.7.0 a rule such as `l2 > 1.2` could be ignored. 1.7.1 estimates such models
+  with an optimizer that respects the rule. A solution that lies on its limit is not interpretable.
+- **Robust CFI / TLI of ordinal (WLSMV) models with several groups** were miscalculated in 1.7.0. 1.7.1 withholds them and
+  says why; the scaled CFI / TLI stay.
+- **Saved 1.7.0 results** that may be affected by one of these three points show a notice when they are opened. The saved
+  record itself is not changed.
+- **Data check.** An item without any answer in one group is named with its group. Numbers of extreme size no longer stop
+  the data check or count as "singular".
+- **Stop** works in every phase of a run: a cancelled run does not become the current result. An invariance analysis with a
+  step that does not converge keeps its earlier steps.
+- **Path diagrams.** Large models open at a readable size with zoom, fit and reset. Exports are not cut off, but very
+  large diagrams need a poster-size page.
+- **Numerical references.** More CFA / SEM routes are compared with independent calculations. Known differences that are
+  still open are listed in the release notes as open deviations.
 - **Testing:** acceptance kit `SX-ACC-1.7.1-1` (551 checks = the 532 of 1.7.0 + 19 of case X171), testing adapter 0.12.1
   (contract unchanged), qualification runner F171.
 
@@ -32,6 +41,19 @@ the owner). Confirmatory factor analysis and structural equation modelling on a 
 date / time corrections. The application reports version **1.7.0** (window title `StatExplore 1.7.0`). Download it
 from the [release v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0); the previous release is
 [v1.6.3](https://github.com/rursteve2/statexplore/releases/tag/v1.6.3).
+
+**Known issues in 1.7.0 (CFA / SEM page).** Some results can be wrong without a warning in the program:
+
+1. **Variables on large, very small or very different scales (ML and MLR):** estimates, chi-square and standard errors can
+   be wrong when an outcome or indicator has a standard deviation in the hundreds or more, or below about 0.01.
+   *Workaround:* rescale those variables so that their standard deviations are near 1 (for example income in units of
+   10,000), then refit.
+2. **Limits on parameters (ML and MLR):** a rule such as `l2 > 1.2` can be ignored. *Workaround:* check that the estimate
+   respects your limit; if it does not, do not use that result.
+3. **Robust CFI / TLI for ordinal (WLSMV) models with two or more groups** are miscalculated. *Workaround:* report the
+   scaled CFI / TLI instead.
+
+Recheck every saved 1.7.0 CFA / SEM result that matches one of these cases.
 
 - **One model in three views:** a guided builder, an editable path diagram and validated model syntax (a documented
   allowlist; free-form R is never run) always show the same model. A refused edit keeps the previous model and says
