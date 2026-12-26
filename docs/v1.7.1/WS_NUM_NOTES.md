@@ -251,7 +251,7 @@ Tests: `tests/test_v171_num_constraints.py` (11; red 10 failed, 1 passed) and `t
   ignored a simple bound**: `l2 > 1.2` returned the unconstrained solution (l2 = 0.895, chi-square 14.31 instead of 41.09) with status
   ok, interpretable. With a nonlinear equality or a general inequality it did not start ("did not converge"). Fixed: ML / MLR models with
   an inequality or a nonlinear equality use nlminb, stated in the result; all other ML / MLR models, linear equalities included, keep
-  BFGS and their v1.7.0 numbers. A v1.7.0 result with a bound under ML / MLR should be refitted; the unchanged stored record is not marked.
+  BFGS and their v1.7.0 numbers. A v1.7.0 result with a bound under ML / MLR should be refitted; stored records carry a notice (section "NUM-6").
   Settings: bounds rel.tol 1e-10; general constraints rel.tol 1e-12, x.tol 1e-5, outer tol 1e-10 (chosen with the reference visible:
   1e-10 left one model 2.1e-6 off against 1e-6; without x.tol the independence model reported no convergence on num_fiml).
   Reference: five ML models in `ml_constraints.json`, within 1e-6 absolute / 1e-6 relative.
@@ -265,3 +265,30 @@ Tests: `tests/test_v171_num_constraints.py` (11; red 10 failed, 1 passed) and `t
   2 strict expected failures (OWN-171-11); test_v170_cfa_routes, _cfa_oracle, _sem_infra, _meas_invariance, _path_models,
   _path_bootstrap, _integ_fx2_stats, _integ_admissibility: 286 passed, 5 history expected failures; test_v170_gui_model, _gui_review1,
   _res_results, _res_rviews, _integ_fx2_spec, _integ_paths, _integ_routes: 90 passed. Red before: 42 failed (`r3_red`).
+
+# NUM-6: registration and stored results
+**NUM-6, severity P2** (accepted by the coordinator, who reproduced it on the unmodified v1.7.0 engine). Inherited from v1.7.0
+(DEV-170-01); fixed in 9b2100cc.
+**v1.7.0 impact:** every ML / MLR model (listwise or FIML, one or more groups) with a constraint line `<` or `>`:
+- a bound on one parameter (`l2 > 1.2`): silently ignored. If the unconstrained estimate violates it, the stored result is the solution of
+  another model (estimates, SE, chi-square, indices), shown as ok and interpretable. If it satisfies the bound, the result is right.
+- any other inequality, and nonlinear equalities: not estimated, "did not converge". Fail closed.
+- nested comparisons of such models refitted them the same way.
+WLSMV in v1.7.0, models without constraint lines, and linear equalities are not affected.
+**Stored results** get a read-time notice on every surface of the NUM-1 test; the record is unchanged:
+- estimates violate the constraint (slack below -1e-4 units, the predeclared rule): "... the version that fitted it ignored l2 > 1.2: the stored
+  estimates violate it. The result is NOT INTERPRETABLE: it is not a solution of this model; do not use its estimates, fit statistics or
+  tests. Refit the model in this version." Treated as not interpretable everywhere: narrative without numbers, every table and sheet marked,
+  Admissibility verdict replaced, not accepted for nested tests or modifications.
+- constraint satisfied: "... may have ignored such a constraint. The stored estimates satisfy it. Refit the model in this version before using
+  the result." On the boundary: not interpretable (R3-1). Not converged: "could not estimate such a model. Refit it in this version."
+- nested comparison: "... the chi-square difference and its p value may be wrong. Do not use them; refit both models and repeat ...".
+Affected records are recognised by the recorded optimizer (BFGS together with an inequality); results of this version use nlminb there.
+**Adding another reason:** `analysis/sem/stored_notices.py`: write `rule(c, result) -> Notice(text, invalid, concerns) | None` and append it to
+`RULES`. All surfaces, the verdict and the tables follow (tested by `test_a_new_reason_needs_only_a_rule`). NUM-1 uses the same registry.
+Tests: `tests/test_v171_num_bound.py` (8).
+**Runs on the final application code:** test_v171_num_withhold, _constraints, _stop, _bound: 80 passed (_bound again after one more test: 8 passed).
+Kit (missing in round 3): test_v170_kit, _kit_cases, _kit_fq170, _kit_owner_bundle, _kit_release, with _integ_fx2_gui, _integ_engine,
+_integ_teach: 90 passed. test_v170_cfa_routes, _meas_invariance, _integ_fx2_stats, _integ_admissibility, _gui_review1, _res_results,
+_res_rviews, _res_review1: 178 passed, 4 history expected failures. test_v160_infra_x01, test_v151_fix2, test_v160_infra2_x01_export,
+test_w1_08_reporting, test_v170_res_project, _integ_gui, test_teaching, test_v170_res_teach: 146 passed.
