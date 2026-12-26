@@ -69,7 +69,9 @@ def test_REC171_defects_and_tracker_rows():
     new = {r["id"]: r for r in rows if r["register"] == "v1.7.1"}
     assert set(new) == {"AUD170-001", "AUD170-002", "R170E-P3-5", "R170G-7-LABELS", "R164-05", *(f"PRE-F{i}" for i in range(1, 8)), *(f"NUM-{i}" for i in range(1, 8)),
                         "NUM-R2-1", "NUM-R2-3", "NUM-R3-1", *(f"STOP-F{i}" for i in range(1, 6)), "STOP-R2-1", "STOP-R3-1", "STOP-ORPHAN",
-                        "REC-S1", "REC-F1", "REC-F2", *(f"V171-{i:02d}" for i in range(6, 11))}
+                        "REC-S1", "REC-F1", "REC-F2", *(f"PRE-V{i}" for i in range(1, 5)), *(f"PRE-R2-{i}" for i in range(1, 7)),
+                        *(f"NUM-{x}" for x in ("R2-4", "R2-5", "R3-2", "R3-3", "R4-1", "R4-2", "R4-3", "R4-4")), "STOP-F6", "STOP-R2-2", "STOP-R4-1",
+                        "REC-R2-1", "REC-R2-4", "REC-R3", *(f"V171-{i:02d}" for i in range(6, 11))}
     assert new["AUD170-001"]["severity"].startswith("P2") and new["AUD170-002"]["severity"].startswith("P3")
     old = {r["id"]: r for r in rows if r["register"] == "v1.7.0"}
     for i in ("R170E-P3-5", "R170G-7-LABELS", "R164-05"):                       # history kept as it was, marked as taken up again

@@ -11,6 +11,7 @@ A rule may raise on a damaged record: the view then shows CHECK_FAILED instead (
 """
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -19,6 +20,7 @@ from typing import Any, Callable
 from . import robust_wls as RW
 from . import stored_units as SU
 
+log = logging.getLogger(__name__)
 HEAD = "Read-time notice (StatExplore 1.7.1): "
 
 
@@ -29,9 +31,8 @@ class Notice:
     concerns: Callable[[Any], bool] = lambda table: True    # which stored tables carry the text (default: all)
 
 
-CHECK_FAILED = (HEAD + "a check for known errors of earlier versions could not be carried out, because the stored record is "
-                "incomplete or damaged ({why}). Refit the model in this version before using the result. The stored record "
-                "is unchanged.")
+CHECK_FAILED = (HEAD + "a check for known errors of earlier versions could not be evaluated for this stored record. Refit the model in this version before using the result. "
+                "The stored record is unchanged.")
 
 
 def robust_indices(c: dict[str, Any], result: Any) -> Notice | None:
@@ -124,16 +125,17 @@ RULES: list[Callable[[dict[str, Any], Any], Notice | None]] = [robust_indices, i
 
 
 def notices(c: Any, result: Any = None) -> list[Notice]:
-    c, out, failed = c if isinstance(c, dict) else {}, [], ""
+    c, out, failed = c if isinstance(c, dict) else {}, [], False
     for rule in RULES:
         try:
             n = rule(c, result)
         except Exception as e:  # noqa: BLE001 - R4-2: a damaged record must not block a view, and is not passed over in silence
-            failed = failed or type(e).__name__
+            failed = True                      # the cause is for the log, not for the reader of the result
+            log.warning("stored-result check %s failed: %s: %s", getattr(rule, "__name__", "?"), type(e).__name__, e)
             continue
         if n is not None:
             out.append(n)
-    return out + ([Notice(CHECK_FAILED.format(why=failed))] if failed else [])
+    return out + ([Notice(CHECK_FAILED)] if failed else [])
 
 
 def text(c: Any) -> str:

@@ -171,3 +171,21 @@ No report embeds the diagram (publication export writes SVG, PDF and PNG files),
 - After the merge with `rec`: remove the exception for `ata_gui.py` in
   `test_STAND_INS_in_the_source_accept_the_run_r_signature` (no longer needed).
 - Full accessibility and DPI qualification stays on the v1.8 schedule.
+
+## Added after round 4 of the review (nothing above is changed)
+
+**The five drawings of OWN-171-17, as the reviewer describes them.** No number overprints another and no path is hidden.
+
+| Drawing | What a reader sees |
+|---|---|
+| mediation, 3 items, long names | the number of F1 - F3 sits on the loading line F2 - x22, directly above that loading's own number |
+| all earlier factors, long names | the arc F2 - F4 runs through the end of the disturbance value of F4 |
+| residual covariances, short names | the number of x11 - x13 covers the residual arrow of x12 |
+| residual covariances across factors, short names | the number of x21 - x23 covers the residual arrow of x22; the arrowhead of x13 - x22 overlaps the first digits of the residual value of x22 |
+| residual covariances across factors, long names | the arc x13 - x22 runs through the residual value of x21 |
+
+**R4-1 (P4, description).** An arc between two residuals also crosses the residual values of its own two ends. Example: residual covariances, short names,
+x12 - x24 runs through "(0.04)" of x12 and "0.51" of x24. The count of 5 of 34 leaves the own ends of an arc out by design, so it understates what a
+reader sees. The values stay readable.
+
+The reviewer recommends accepting OWN-171-17. The decision stays PROPOSED.
