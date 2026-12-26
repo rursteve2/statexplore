@@ -159,7 +159,20 @@ def test_R2_optimizer_choice_and_its_disclosure_without_r():
         with pytest.raises(SemRefused):              # a bound has no other way in
             parse(text, SemOptions(**WLS))
     assert args(CFA, iter_max=50)[0]["control"] == "list(iter.max = 50L)"
-    assert optimizer_note(parse(CFA, SemOptions(estimator="ML", iter_max=50))) == ""
+    for est in ("ML", "MLR"):                              # ML / MLR: BFGS stays unless it would ignore a constraint
+        def ml(line, **o):
+            m = parse(MODEL + line, SemOptions(estimator=est, **o))
+            return ESTIMATORS[est].lavaan_args(m), optimizer_note(m)
+
+        for line, o in (("", {}), ("", {"iter_max": 50}), ("l2 == l3\n", {}), (LINES["linear_equality"] + "\n", {}),
+                        ("l2 == 2*(l3 + m2)/3 - 0.1\n", {}), ("d := l2 - l3\nd == 0.1\n", {})):
+            a, note = ml(line, **o)
+            assert a["optim.method"] == '"BFGS"' and note == "", line
+        for line in ("l2 == l3*m2\n", "l2 > 1.2\n", "l2 > l3\n", "d := l2*m2\nd == 0.5\n", "l2 == l3^2\n", "l2 == 1/l3\n"):
+            a, note = ml(line)
+            assert a["optim.method"] == '"nlminb"' and "nlminb" in note, line
+        assert ml("l2 > 1.2\n")[0]["control"] == "list(rel.tol = 1e-10)"
+        assert "1e-12" in ml("l2 > l3\n")[0]["control"] and "iter.max = 9L" in ml("l2 > l3\n", iter_max=9)[0]["control"]
 
 
 @pytest.mark.r

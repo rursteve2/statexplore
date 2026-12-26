@@ -587,7 +587,11 @@ def run(session: Any, ds: Any, base: SemModel, spec: InvarianceSpec, *, title: s
                 w.update(stat=None, df=None, pvalue=None, withheld=True,
                          error=f"withheld: the {s0['name']} step {why0}")
     c["latent_means"] = latent_means(c, pl)
-    done = [s for s in c["steps"] if not s.get("not_run")]
+    # v1.7.1 R3-3: only steps up to the stop are reported; what happened behind it stays in the step records and warnings
+    done = [s for i, s in enumerate(c["steps"]) if not s.get("not_run") and (stop is None or i <= stop)]
+    if stop is not None and c["steps"][stop].get("converged") and any(
+            not s.get("converged") and not s.get("not_run") for s in c["steps"][stop + 1:]):
+        result.messages = [x for x in result.messages if "solution has NOT been found" not in x]
     bad = [s for s in done if s.get("error") or not s.get("converged")]
     if any(s.get("error") for s in done):
         result.status = Status.FAILED if all(s.get("error") for s in done) else Status.WARNING
@@ -948,7 +952,8 @@ def tables(c: dict[str, Any]) -> list[Table]:
                 if not s.get("not_run") else "")
         if after and not s.get("sample_mismatch"):
             mark = f"not run: the sequence stopped at the {seq['step']} step" if s.get("not_run") else \
-                f"not evaluated: the sequence stops at the {seq['step']} step" + (f"; {mark}" if mark else "")
+                f"not evaluated: the sequence stops at the {seq['step']} step" + (
+                    f"; {mark}" if mark and s.get("converged") else "")
         rows.append([s["name"], ", ".join(s["group_equal"]) or "none", ", ".join(s["releases"]) or "none",
                      f.get("npar"), f.get("chisq"), f.get("df"), f.get("chisq.scaled"), f.get("cfi"),
                      f.get("rmsea"), f.get("srmr"), "not run" if s.get("not_run") else "yes" if s.get("converged") else "no",

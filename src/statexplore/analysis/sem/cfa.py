@@ -299,6 +299,58 @@ INFINITE_TEXT = ("No finite solution was found: the loadings of {items} grow wit
                  "parameterization shows the negative residual variance.")
 
 
+ACTIVE_TOL = 1e-4            # NUMERICAL_PROTOCOL_CONSTRAINTS.md: slack in units of the parameters' own scale
+
+
+def active_inequalities(c: dict[str, Any], b: B.Binding) -> list[dict[str, Any]]:
+    """v1.7.1 R3-1: the model's inequalities that hold with (scale-free) zero slack, or are violated, at the solution. Judged
+    from the estimates, not from the engine's SE output. An inequality that cannot be evaluated counts as active."""
+    from .mediation import evaluate
+
+    ineq = [x for x in b.model.constraints if x.op != "=="]
+    if not ineq:
+        return []
+    params, blocks = c.get("parameters") or [], c.get("blocks") or {}
+    sd: dict[tuple[str, int], float] = {}
+    lv = (blocks.get("admissibility") or {}).get("cov_lv") or []
+    for mats in ([x.get("cov") for x in blocks.get("implied") or [] if isinstance(x, dict)]
+                 if isinstance(blocks.get("implied"), list) else [], lv):
+        for g, mx in enumerate(mats, 1):
+            for i, n in enumerate((mx or {}).get("rnames") or []):
+                v = mx["rows"][i][i]
+                if isinstance(v, (int, float)) and v > 0:
+                    sd[(n, g)] = math.sqrt(v)
+    val: dict[str, float] = {}
+    unit: dict[str, float] = {}
+    for p in params:
+        if p.get("label") and p["op"] in ("=~", "~", "~~", "~1") and isinstance(p.get("est"), (int, float)):
+            g, one = int(p.get("group") or 1) or 1, 1.0
+            sl, sr = sd.get((p["lhs"], g), one), sd.get((p.get("rhs") or "", g), one)
+            u = {"=~": sr / sl, "~": sl / sr, "~~": sl * sr, "~1": sl}[p["op"]]
+            val[p["label"]], unit[p["label"]] = float(p["est"]), max(u, unit.get(p["label"], 0.0))
+    defs = [(d.name, d.expr) for d in b.model.defined]
+
+    def slack(x: Any, v: dict[str, float]) -> float:
+        env = dict(v)
+        for n, e in defs:
+            env[n] = evaluate(e, env)
+        d = evaluate(x.lhs, env) - evaluate(x.rhs, env)
+        return d if x.op == ">" else -d
+
+    out = []
+    for x in ineq:
+        text = f"{x.lhs} {x.op} {x.rhs}"
+        try:
+            s0 = slack(x, val)
+            scale = sum(abs(slack(x, {**val, n: val[n] + 1e-6 * u}) - slack(x, {**val, n: val[n] - 1e-6 * u})) / 2e-6
+                        for n, u in unit.items())
+            if not (s0 > ACTIVE_TOL * scale):
+                out.append({"constraint": text, "slack": s0, "unit": scale})
+        except (ArithmeticError, KeyError, SemRefused):
+            out.append({"constraint": text, "slack": None, "unit": None})
+    return out
+
+
 def _no_finite_solution(params: list[dict[str, Any]], b: B.Binding, parameterization: Any) -> list[str]:
     """v1.7.1 R2-5: ordered items whose standardized loading is 1 to 4 decimals under theta (residual share < 1e-4)."""
     if parameterization != "theta":
@@ -374,7 +426,15 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
                                                              "could not be computed (singular information)"))
     identified = df_ok and info_ok
     se = se_check(blk, vc_ok, c) if separate_se else {"ok": True, "reason": ""}
-    if separate_se:
+    active = active_inequalities(c, b) if converged else []
+    if active:                                  # v1.7.1 R3-1: whatever the engine printed for this solution
+        why = ("the inequality constraint " if len(active) == 1 else "the inequality constraints ") + ", ".join(
+            x["constraint"] for x in active) + (" is" if len(active) == 1 else " are") + (
+            " active: the solution lies on the boundary that the constraint sets, where the usual standard errors, "
+            "intervals and tests are not valid")
+        se = {"ok": False, "ratio": se.get("ratio"), "detail": "FAILED: " + why, "reason": SE_TEXT.format(
+            why=why, robust=" and the model test", alt="Compare with the model without the constraint.")}
+    if separate_se or active:
         add("standard errors", se["ok"], se["detail"])
     if not identified:
         why = []
@@ -445,7 +505,7 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
         explain.append(se["reason"])
     interpretable = converged and identified and admissible and se["ok"] and not numeric_bad
     return {"standard_errors_usable": se["ok"], "standard_errors_reason": se["reason"] if not se["ok"] else "","converged": converged, "identified": identified, "admissible": admissible,
-            "interpretable": interpretable, "checks": checks, "explanations": explain, "reasons": list(explain),
+            "active_inequalities": active, "interpretable": interpretable, "checks": checks, "explanations": explain, "reasons": list(explain),
             "negative_residual_variances": neg_res, "negative_latent_variances": neg_lv,
             "factor_correlations_out_of_range": bad_r, "information_rank": rank,
             "information_dim": info["dim"] if info["basis"] != "raw" else dim,

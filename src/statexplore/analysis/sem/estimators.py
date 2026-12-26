@@ -7,7 +7,7 @@ dropped or substituted to obtain a fit.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from .refusals import SemRefused
 
@@ -68,12 +68,51 @@ def _ml_control(m: "SemModel") -> dict[str, str]:
     return {"control": "list(reltol = 1e-14" + (f", maxit = {int(it)}L" if it is not None else "") + ")"}
 
 
+def _nonlinear(m: "SemModel", x: Any) -> bool:
+    """Is lhs - rhs of a constraint not linear in the labels? (midpoint test at fixed points; defined names expanded)"""
+    from .mediation import evaluate
+
+    defs = {d.name: d.expr for d in m.defined}
+
+    def f(v: dict[str, float]) -> float:
+        env = dict(v)
+        for n in defs:                                   # definitions may use earlier definitions
+            env[n] = evaluate(defs[n], env)
+        return evaluate(x.lhs, env) - evaluate(x.rhs, env)
+
+    labs = sorted({n for p in m.params for n in (p.label if isinstance(p.label, tuple) else (p.label,)) if n})
+    a = {n: 0.7 + 0.13 * i for i, n in enumerate(labs)}
+    b = {n: 1.9 - 0.21 * (i % 5) + 0.017 * i for i, n in enumerate(labs)}
+    try:
+        mid = f({n: (a[n] + b[n]) / 2 for n in labs})
+        return abs(mid - (f(a) + f(b)) / 2) > 1e-9 * max(1.0, abs(mid))
+    except (ArithmeticError, KeyError, SemRefused):
+        return True
+
+
+def _ml_nlminb(m: "SemModel") -> dict[str, str]:
+    """v1.7.1 R3-1: BFGS (stats::optim) silently ignores a bound and does not start with a general constraint, so ML / MLR
+    models with an inequality or a nonlinear equality use lavaan's nlminb ({} = keep the BFGS pin)."""
+    ineq = [x for x in m.constraints if x.op != "=="]
+    curved = [x for x in m.constraints if x.op == "==" and _nonlinear(m, x)]
+    if not (ineq or curved):
+        return {}
+    defined = {d.name for d in m.defined}
+    general = curved or [x for x in ineq if len(set(x.names())) != 1 or x.names()[0] in defined or
+                         x.names()[0] not in (x.lhs, x.rhs)]
+    it = getattr(m.options, "iter_max", None)
+    # x.tol only reaches the independence model (same control), which would otherwise report no convergence at 1e-12
+    ctl = ([f"iter.max = {int(it)}L"] if it is not None else []) + (
+        ["rel.tol = 1e-12", "x.tol = 1e-5", "control.outer = list(tol = 1e-10)"] if general else ["rel.tol = 1e-10"])
+    return {"optim.method": '"nlminb"', "control": f"list({', '.join(ctl)})"}
+
+
 def _ml_args(m: "SemModel") -> dict[str, str]:
-    return {**_ML_PINNED, **_ml_control(m)}          # se / test: lavaan's ML defaults ("standard"), recorded
+    return {**_ML_PINNED, **_ml_control(m), **_ml_nlminb(m)}          # se / test: lavaan's ML defaults ("standard"), recorded
 
 
 def _mlr_args(m: "SemModel") -> dict[str, str]:
-    return {**_ML_PINNED, **_ml_control(m)}          # se / test: lavaan's MLR defaults (robust.huber.white,
+    return {**_ML_PINNED, **_ml_control(m), **_ml_nlminb(m)}          # se / test: lavaan's MLR defaults (robust.huber.white,
     # yuan.bentler.mplus), recorded in the contract's lavaan_options; not repeated so that refits that pass their own
     # se / test (v170/path bootstrap: se = "none", test = "none") stay valid
 
@@ -82,7 +121,8 @@ def optimizer_note(m: "SemModel") -> str:
     """v1.7.1 R2-4: why a WLSMV model is not fitted with the default optimizer ('' = it is). Labels, fixed values, defined
     parameters and group equality are handled by the default; only constraint lines and an iteration limit are not."""
     if m.options.estimator != "WLSMV":
-        return ""
+        return ("Optimizer: lavaan's nlminb instead of the default BFGS for ML and MLR, because the model has an inequality or "
+                "a nonlinear equality constraint, which BFGS does not honour.") if _ml_nlminb(m) else ""
     why = [x for x, on in (("the model has explicit constraints", bool(m.constraints)),
                            ("an iteration limit was set (iter_max)", getattr(m.options, "iter_max", None) is not None)) if on]
     return (f"Optimizer: lavaan's nlminb instead of the default Gauss-Newton for WLSMV, because {' and '.join(why)}. "
