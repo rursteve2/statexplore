@@ -378,8 +378,9 @@ def test_SX150_AUD_020_positive_control_older_projects_open_unchanged_without_dr
     result, variable and data row (the source file is never touched)."""
     from statexplore.core import persistence
 
-    fixtures = sorted(p for p in (Path(__file__).parent / "fixtures").rglob("*.sxp") if "v151" not in p.parts)
-    assert len(fixtures) >= 10
+    fixtures = sorted(p for p in (Path(__file__).parent / "fixtures").rglob("*.sxp")
+                      if not {"v151", "v171"} & set(p.parts))      # those are written by v1.5.0 and v1.7.0: newer formats
+    assert len(fixtures) >= 13
     for f in fixtures:
         src = tmp_path / f.name
         shutil.copyfile(f, src)

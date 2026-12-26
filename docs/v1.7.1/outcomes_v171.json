@@ -394,40 +394,40 @@
    "reviewer": "review of group pre: fixed, round 3"
   },
   "PRE-R2-3": {
-   "status": "CORRECTED_PENDING_REVIEW",
+   "status": "CORRECTED",
    "fix_commit": "3a52d7ac",
    "tests": [
     "tests/test_v171_pre_stored.py::test_PRE_only_the_affected_part_of_a_right_v170_solution_is_named"
    ],
    "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
-   "reviewer": "review of group pre: found in round 2; the correction is not named in rounds 3 and 4"
+   "reviewer": "review of group pre: found in round 2; closed in round 5"
   },
   "PRE-R2-4": {
-   "status": "CORRECTED_PENDING_REVIEW",
+   "status": "CORRECTED",
    "fix_commit": "3a52d7ac",
    "tests": [
     "tests/test_v171_pre_fits.py::test_PRE_a_second_maximum_is_said_to_be_undetected"
    ],
    "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
-   "reviewer": "review of group pre: found in round 2; the correction is not named in rounds 3 and 4"
+   "reviewer": "review of group pre: found in round 2; closed in round 5"
   },
   "PRE-R2-5": {
-   "status": "CORRECTED_PENDING_REVIEW",
+   "status": "CORRECTED",
    "fix_commit": "3a52d7ac",
    "tests": [
     "tests/test_v171_pre_preflight.py::test_PRE_two_highly_correlated_items_are_no_linear_combination"
    ],
    "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
-   "reviewer": "review of group pre: found in round 2; the correction is not named in rounds 3 and 4"
+   "reviewer": "review of group pre: found in round 2; closed in round 5"
   },
   "PRE-R2-6": {
-   "status": "CORRECTED_PENDING_REVIEW",
+   "status": "CORRECTED",
    "fix_commit": "3a52d7ac",
    "tests": [
     "tests/test_v171_pre_fits.py::test_PRE_unit_advice_of_lavaan_is_recorded_but_not_shown"
    ],
    "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
-   "reviewer": "review of group pre: found in round 2; the correction is not named in rounds 3 and 4"
+   "reviewer": "review of group pre: found in round 2; closed in round 5"
   },
   "NUM-R2-4": {
    "status": "CORRECTED",
@@ -622,7 +622,7 @@
     "tests/test_v171_pre_fits.py::test_PRE_nested_comparison_that_cannot_be_verified_does_not_say_not_nested"
    ],
    "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
-   "reviewer": "review of group pre: found in round 4; the text of 2231a561 is later than the review"
+   "reviewer": "review of group pre: found in round 4; text and refusal id of 2231a561 reviewed in round 5"
   },
   "PRE-R4-3": {
    "status": "OPEN",

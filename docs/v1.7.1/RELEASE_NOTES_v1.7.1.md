@@ -26,7 +26,8 @@ CORRECTED_PENDING_REVIEW there.
 
 ### Wrong results of 1.7.0 on the CFA / SEM page
 
-The owner approved a known-issue notice for the published v1.7.0 (OWN-171-16). It covers the first three rows.
+The owner approved a known-issue notice for the published v1.7.0 (OWN-171-16). It covers the first three rows, model comparisons
+in different units (PRE-R4-2, below) and a factor that depends on a predictor far from zero (PRE-R2-1; up to 0.67 standard errors wrong at 1,900 standard deviations).
 
 | Item | 1.7.0 | Workaround in 1.7.0 | 1.7.1 |
 |---|---|---|---|
@@ -36,7 +37,11 @@ The owner approved a known-issue notice for the published v1.7.0 (OWN-171-16). I
 | NUM-R3-1 (P3) | A WLSMV solution on its limit could be shown with a standard error as interpretable. | - | Never interpretable. |
 
 **Saved results.** A result of 1.7.0 that may be affected shows a notice in the result view, tables, reports and exports. The saved record
-is not changed. The notice on units often says "could": the record cannot always show whether the result is wrong. Refit the model.
+is not changed. The notice on units often says "could": the record cannot always show whether the result is wrong. Refit the model. For a factor that depends on a predictor, the notice
+appears when the predictor's mean is more than 1,000 standard deviations from zero; between 200 and 1,000 the measured error of 1.7.0 was at most 0.04 standard errors.
+
+**Time.** Every ML and MLR fit is now also checked, and ordinal fits use another optimizer. In the two unattended test runs, CFA / SEM cases took about 1.5 to 2 times as long as in 1.7.0
+(for example 4.5 instead of 3.0 seconds; single runs on a computer in use, not a timing study).
 
 ### Qualified range of units (ML and MLR)
 
@@ -56,10 +61,10 @@ data can behave differently; the check of every fit then decides.
   standard deviations or more from zero, a correct result is withheld as "nearly singular". *What to do:* center the predictor (for example years since
   2000). The message says so.
 - **Comparing two models whose variables have very different units** (PRE-R4-2): the comparison is refused when the standard deviations differ by a factor of
-  roughly 100,000 to 1,000,000, because it cannot be verified that the models are nested. *What to do:* bring the variables to similar units, fit both
+  roughly 100,000 to 1,000,000, because it cannot be verified that the models are nested. This concerns comparisons that need an extra fit, such as scalar against metric. *What to do:* bring the variables to similar units, fit both
   models again and compare them.
 - **A limit such as `l2 > 0.2` together with an equality between parameters in very different units** (PRE-R4-3): when the coefficients of the equality differ by a
-  factor of 1,000,000, the estimates can be 0.0003 standard errors off. At much larger factors the fit is reported as not at the maximum or not
+  factor of 1,000,000, the estimates can be 0.0003 standard errors off and the chi-square 0.001 % too low. At much larger factors the fit is reported as not at the maximum or not
   converged. *What to do:* bring the variables to similar units.
 - **A constraint that fixes one parameter, such as `l2 == 0.8`** (PRE-R3-5): the result is reported as not interpretable, as in 1.7.0. *What to do:* write the
   value in the model as `0.8*a2`.

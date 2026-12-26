@@ -47,13 +47,16 @@ from the [release v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/
 **Known issues in 1.7.0 (CFA / SEM page).** Some results can be wrong without a warning in the program:
 
 1. **Variables on large, very small or very different scales (ML and MLR):** estimates, chi-square and standard errors can
-   be wrong when an outcome or indicator has a standard deviation in the hundreds or more, or below about 0.01.
+   be wrong when an outcome or indicator has a standard deviation in the hundreds or more, or below about 0.01. Model
+   comparisons can show a wrong difference and p value when the units differ clearly, even if each is moderate.
    *Workaround:* rescale those variables so that their standard deviations are near 1 (for example income in units of
    10,000), then refit.
 2. **Limits on parameters (ML and MLR):** a rule such as `l2 > 1.2` can be ignored. *Workaround:* check that the estimate
    respects your limit; if it does not, do not use that result.
 3. **Robust CFI / TLI for ordinal (WLSMV) models with two or more groups** are miscalculated. *Workaround:* report the
    scaled CFI / TLI instead.
+4. **A factor predicted by a variable whose mean is about 200 standard deviations or more from 0** (for example a calendar
+   year): estimates can be wrong although the fit is reported as converged. *Workaround:* center the predictor, then refit.
 
 Recheck every saved 1.7.0 CFA / SEM result that matches one of these cases.
 

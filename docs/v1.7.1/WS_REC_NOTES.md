@@ -232,7 +232,7 @@ Merged: dev/v171 7837570c (stop 03adb5e1, pre 668c93fe, num 22860d7e). `PENDING_
 ## 10. Records before the freeze (group pre: GO, round 4)
 
 - **Closed:** PRE-R2-1, -R2-2, PRE-V3, -V4, PRE-R3-1, -R3-3, -R3-4, NUM-R4-2 to -R4-4 and REC-R3. NUM-R4-3 was found present by the reviewer but not rerun.
-- **CORRECTED_PENDING_REVIEW:** PRE-R2-3 to -R2-6. The corrections and their tests exist, but the reviews of rounds 3 and 4 do not name them.
+- **CORRECTED_PENDING_REVIEW:** PRE-R2-3 to -R2-6. The corrections and their tests exist, but the reviews of rounds 3 and 4 do not name them. (Closed in round 5, see section 11.)
 - **PARTLY_CORRECTED** (new status): PRE-R3-2. The rest is PRE-R4-1.
 - **OPEN, for the owner (OWN-171-19):** PRE-R4-1, -R4-2, -R4-3 and PRE-R3-5. A test of the registers keeps them OPEN; only the owner's decision may change that.
 - **New refusal id** `sem.nested.nesting_unverified`: 11 new ids, `ROUTES_v1.7.1.csv` 97 rows (11 new).
@@ -242,3 +242,15 @@ Merged: dev/v171 7837570c (stop 03adb5e1, pre 668c93fe, num 22860d7e). `PENDING_
   roster counts the tests itself), the review gate list and the declared skips (no new skip or xfail), ATA adapter (no refusal id of its cases changed). S170.B07
   still expects `sem.nested.not_nested` for the wrong direction, which this version still gives.
 - **Freeze recipe (section 5): no step changed.** `test_v171_pre_fits.py` has grown, so steps 8, 12 and 13 take longer.
+
+## 11. Freeze attempt 1 (build commit 3648eafe) and the second build commit
+
+- **Result of attempt 1:** early kit 42 of 42, real-display kit 551 of 551, configured ATA 500 of 500, suite of record 11,417 PASS, 271 declared skips, 4 open
+  deviations and **1 FAIL**: `test_v151_store.py::test_SX150_AUD_020_positive_control_older_projects_open_unchanged_without_dropped_data`. Verdict NOT_RECONCILED; Q1 and Q2 were not started.
+- **Cause:** a fault of the test's file selection, not of the program. It opens every `.sxp` below `tests/fixtures` and expects file format 2 or older. The new fixture
+  `v171/stored_v170/stored_v170_wlsmv_bound.sxp` was written by v1.7.0 (format 5). The test now leaves out `v171` as it already did `v151`, and asks for
+  all 13 older projects instead of at least 10. The group and merge runs had not included this file.
+- **Killed-worker pilot:** 26 cases without a pass instead of 22 in v1.7.0. ATA-228 to -231 (CFA / SEM) now need more than the 3 seconds after which this pilot kills
+  the worker, because every fit is checked; in the pilots without a kill they pass (4.5 to 5.2 s instead of 2.7 to 3.0 s for -230 and -231). Stated in the release notes.
+- **Nothing is carried over:** the second build commit repeats every step from step 4. The outputs of attempt 1 are kept in their own folder.
+- **Also in the second build commit:** README copy of the extended v1.7.0 notice, two sharper sentences and the time note in the release notes, PRE-R2-3 to -R2-6 closed (review round 5).
