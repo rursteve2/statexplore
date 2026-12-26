@@ -25,8 +25,9 @@ def app(tmp_path_factory):
 
 
 def _old_fit(app, line, est="ML", model=MODEL):
-    """The result as v1.7.0 computed and stored it: BFGS whatever the constraints, no active-inequality check."""
-    from statexplore.analysis.sem import cfa
+    """The result as v1.7.0 computed and stored it: BFGS whatever the constraints, no active-inequality check, no check of
+    the solution and none of the fields that v1.7.1 adds for it."""
+    from statexplore.analysis.sem import cfa, numerics
 
     m = parse(model + line, SemOptions(estimator=est))
     mp = pytest.MonkeyPatch()
@@ -34,7 +35,12 @@ def _old_fit(app, line, est="ML", model=MODEL):
         mp.setattr(ES, "_ml_nlminb", lambda model: {})
         mp.setattr(cfa, "active_inequalities", lambda c, b: [])
         mp.setattr(SN, "RULES", [])
-        return m, E.fit(app.sess, dataset("continuous"), m)[0]
+        mp.setattr(numerics, "verdict", lambda s: None)
+        old = E.fit(app.sess, dataset("continuous"), m)[0]
+        c = old.values["sem"]
+        c.pop("numerical_method", None)
+        c["blocks"]["admissibility"].pop("solution", None)
+        return m, old
     finally:
         mp.undo()
 
