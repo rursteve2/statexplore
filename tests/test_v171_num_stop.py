@@ -147,3 +147,27 @@ def test_NUM5_an_inadmissible_step_uses_the_same_path():
     assert t.rows[0][4] == 1.5 and t.rows[1][4] == 1.5 and "NOT INTERPRETABLE" in t.rows[1][-1]
     assert t.rows[2][4] is None and "not evaluated: the sequence stops at the metric step" in t.rows[2][-1]
     assert "The last valid step is configural" in t.notes and "Not evaluated: scalar." in t.notes
+
+
+@pytest.mark.r
+def test_R3_3_no_second_message_for_a_step_behind_the_stop(app, monkeypatch):
+    """The configural step is found inadmissible after the run; the metric step, already fitted, did not converge: only the
+    first is reported, the second stays in the record."""
+    orig = I._step_admissibility
+
+    def verdict(rec, raw, b, *a):
+        orig(rec, raw, b, *a)
+        if rec["name"] == "configural":
+            rec["admissibility"].update(interpretable=False, reasons=["solution check failed"])
+            rec["interpretable"] = False
+
+    monkeypatch.setattr(I, "_step_admissibility", verdict)
+    res, _ = _run(app, monkeypatch, "ML", "metric")
+    c = res.values[I.KIND]
+    assert c["steps"][1]["converged"] is False and c["steps"][2]["not_run"] and c["sequence"]["step"] == "configural"
+    text = " ".join(res.messages)
+    assert res.messages[0].startswith("NOT INTERPRETABLE: the configural step") and res.status.value == "warning"
+    assert "Step(s) without a usable fit" not in text and "metric step" not in text and "NOT been found" not in text
+    note = next(t for t in res.tables if t.name == "Invariance sequence").rows[1][-1]
+    assert "not evaluated: the sequence stops at the configural step" in note and "NOT CONVERGED" not in note
+    assert any("NOT been found" in w for w in c["warnings"])                                      # in the record

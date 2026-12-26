@@ -30,18 +30,21 @@ def _fit(app, text, **o):
 
 
 @pytest.mark.r
+@pytest.mark.parametrize("est", ["WLSMV", "ML"])
 @pytest.mark.parametrize("name", list(LINES))
-def test_R2_1_and_2_constrained_models_vs_reference(app, name):
-    o, res = ref("wls_constraints")["models"][name], _fit(app, MODEL + LINES[name] + "\n")
+def test_R2_1_and_2_constrained_models_vs_reference(app, name, est):
+    text, ml = MODEL + LINES[name] + "\n", est == "ML"
+    o = ref("ml_constraints" if ml else "wls_constraints")["models"][name]
+    res = E.fit(app.sess, dataset("continuous"), parse(text))[0] if ml else _fit(app, text)
     assert o["constraint"] == LINES[name]
-    c, cmp = res.values["sem"], Compare(f"R2.{name}")
+    c, cmp = res.values["sem"], Compare(f"R2.{name}.{est}")
     par = {(p["lhs"], p["op"], p["rhs"]): p for p in c["parameters"]}
     for item, v in o["loadings"].items():
-        cmp(item, par[("A" if item[0] == "a" else "B", "=~", item)]["est"], v, "E4")
+        cmp(item, par[("A" if item[0] == "a" else "B", "=~", item)]["est"], v, "E1" if ml else "E4")
     for k, v in o["psi"].items():
         a, b = k.split("~~")
-        cmp(k, (par.get((a, "~~", b)) or par.get((b, "~~", a)))["est"], v, "E4")
-    cmp("chisq", c["fit"].get("chisq"), o["chisq"], "E5")
+        cmp(k, (par.get((a, "~~", b)) or par.get((b, "~~", a)))["est"], v, "E1" if ml else "E4")
+    cmp("chisq", c["fit"].get("chisq"), o["chisq"], "E2" if ml else "E5")
     cmp("converged", c["convergence"]["converged"], True, "exact")
     ses = [p["se"] for p in c["parameters"] if p["op"] == "=~" and p["free"]]
     if name in ACTIVE:                       # no SE for a solution on a bound, and never presented as interpretable
@@ -52,6 +55,73 @@ def test_R2_1_and_2_constrained_models_vs_reference(app, name):
         cmp("SE", all(isinstance(x, float) and x > 0 for x in ses), True, "exact")
         cmp("interpretable", c["admissibility"]["interpretable"], True, "exact")
     cmp.finish()
+
+
+# R3-1: (constraint lines, active inequality or None). Active = scale-free slack <= 1e-4 (predeclared).
+SHAPES = {"bound": ("l2 > 1.2", "l2 > 1.2"), "between": ("l2 > l3 + 0.3", "l2 > l3 + 0.3"),
+          "less": ("l2 < 0.5", "l2 < 0.5"), "defined": ("d := l2 - l3\nd > 0.4", "d > 0.4"),
+          "mixed": ("l2 == l3*m2\nl3 > 0.95", "l3 > 0.95"), "inactive": ("l3 > l2 - 5", None),
+          "inactive_near": ("l2 > {near}", None), "inactive_mixed": ("l2 == l3*m2\nl3 > 0.2", None)}
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("route", ["ML", "MLR", "MLR-FIML", "WLSMV", "WLSMV-theta"])
+@pytest.mark.parametrize("shape", list(SHAPES))
+def test_R3_1_active_inequality_is_never_interpretable(app, route, shape):
+    opts, data = {"ML": (dict(estimator="ML"), "continuous"), "MLR": (dict(estimator="MLR"), "continuous"),
+                  "MLR-FIML": (dict(estimator="MLR", missing="fiml"), "num_fiml"), "WLSMV": (WLS, "num_ordinal"),
+                  "WLSMV-theta": ({**WLS, "parameterization": "theta"}, "num_ordinal")}[route]
+    lines, active = SHAPES[shape]
+    free = app.fit(data, **opts).values["sem"]
+    if shape == "inactive_near":                          # 0.02 below the free estimate: close, but well inside
+        l2 = next(p["est"] for p in free["parameters"] if p["op"] == "=~" and p["rhs"] == "a2")
+        lines = lines.format(near=round(l2 - 0.02, 6))
+    if route == "WLSMV-theta":                            # loadings have another metric there: same shapes, other numbers
+        lines = lines.replace("l2 > 1.2", "l2 > 1.6").replace("+ 0.3", "+ 0.9").replace("> 0.4", "> 0.9")
+        active = active and active.replace("l2 > 1.2", "l2 > 1.6").replace("+ 0.3", "+ 0.9").replace("> 0.4", "> 0.9")
+    res = E.fit(app.sess, dataset(data, "ordered" in opts), parse(MODEL + lines + "\n", SemOptions(**opts)))[0]
+    c = res.values["sem"]
+    ad, ses = c["admissibility"], [p["se"] for p in c["parameters"] if p["op"] in ("=~", "~~", ":=")]
+    assert c["convergence"]["converged"], res.messages
+    if active:
+        assert ad["interpretable"] is False and all(x is None for x in ses) and res.status.value == "warning"
+        assert [x["constraint"] for x in ad["active_inequalities"]] == [active]
+        assert active in " ".join(ad["reasons"]) and "boundary" in " ".join(ad["reasons"])
+        assert "se_unreliable" in c["standard_errors_withheld"]
+    else:
+        assert ad["interpretable"] is True and ad["active_inequalities"] == [], ad["reasons"]
+        assert any(isinstance(x, float) and x > 0 for x in ses) and res.status.value == "ok"
+
+
+def test_R3_1_slack_is_scale_free_and_reads_every_expression():
+    """No R: the rule on hand-made solutions, in two unit systems; a value exactly on zero and a defined parameter."""
+    from types import SimpleNamespace
+
+    from statexplore.analysis.sem.cfa import active_inequalities
+
+    def run(line, l2, k=1.0, extra=""):
+        m = parse(MODEL + extra + line + "\n", SemOptions())
+        sd = {"a1": 1.0, "a2": k, "a3": 1.0, "b1": 1.0, "b2": 1.0, "b3": 1.0}
+        names = list(sd)
+        cov = {"rnames": names, "cnames": names, "rows": [[sd[a] * sd[b] * (1 if a == b else .3) for b in names]
+                                                          for a in names]}
+        lv = {"rnames": ["A", "B"], "cnames": ["A", "B"], "rows": [[1.0, .3], [.3, 1.0]]}
+        ps = [{"lhs": "A", "op": "=~", "rhs": "a2", "group": 1, "label": "l2", "est": l2 * k},
+              {"lhs": "A", "op": "=~", "rhs": "a3", "group": 1, "label": "l3", "est": 0.8},
+              {"lhs": "B", "op": "=~", "rhs": "b2", "group": 1, "label": "m2", "est": 0.9},
+              {"lhs": "d", "op": ":=", "rhs": "", "group": 0, "label": "d", "est": 0.0}]
+        c = {"parameters": ps, "blocks": {"implied": [{"cov": cov}], "admissibility": {"cov_lv": [lv]}}}
+        return [x["constraint"] for x in active_inequalities(c, SimpleNamespace(model=m))]
+
+    for k in (1.0, 1e4, 1e-4):
+        bound = repr(0.9 * k)
+        assert run(f"l2 > {bound}", 0.9 + 1e-7, k) and run(f"l2 > {bound}", 0.9, k)
+        assert not run(f"l2 > {bound}", 0.9 + 1e-3, k), k
+        assert run(f"l2 < {bound}", 0.9 - 1e-7, k) and not run(f"l2 < {bound}", 0.9 - 1e-3, k)
+    assert run("l2 > 0", 0.0) and run("l2 > 0", 1e-9) and not run("l2 > 0", 0.01)
+    assert run("d > 0", 0.8 + 1e-8, extra="d := l2 - l3\n") and not run("d > 0", 0.85, extra="d := l2 - l3\n")
+    assert run("l2*l3 > 0.72", 0.9) and not run("l2*l3 > 0.7", 0.9) and run("l2 == l3\nl3 > 0.8", 0.8)
+    assert not run("l2 == l3", 0.8)
 
 
 @pytest.mark.r
@@ -179,6 +249,15 @@ def test_R2_3_educational_script_prints_no_withheld_index(app, tmp_path):
     assert "fit.measures = TRUE" in texts["one"] and "not reported for" not in texts["one"]
     assert "Robust Comparative Fit Index" in outs["one"]
     fm = res.values["sem"]["blocks"]["fit_full"]["measures"]
-    assert f"{fm['cfi.scaled']:.3f}" in outs["two"] and "Robust Comparative Fit Index" not in outs["two"]
-    fit_lines = [x for x in outs["two"].splitlines() if any(w in x.lower() for w in ("cfi", "tli", "index"))]
-    assert fit_lines and "cfi.robust" not in outs["two"] and "tli.robust" not in outs["two"]
+    assert f"{fm['cfi.scaled']:.3f}" in outs["two"] and not _shows_withheld(outs["two"])
+    # the check itself fails as soon as fit.measures comes back in summary() (and passes nothing by accident)
+    bad = texts["two"].replace("summary(fit, standardized", "summary(fit, fit.measures = TRUE, standardized")
+    assert bad != texts["two"]
+    again = C.run_fresh(bad, tmp_path / "two" / next(p.name for p in (tmp_path / "two").iterdir()), name="run_bad.R")
+    assert again.returncode == 0 and _shows_withheld(again.stdout) == ["Robust Comparative Fit Index",
+                                                                       "Robust Tucker-Lewis"]
+
+
+def _shows_withheld(text):
+    return [x for x in ("Robust Comparative Fit Index", "Robust Tucker-Lewis", "cfi.robust", "tli.robust", "nnfi.robust",
+                        "rni.robust") if x in text]

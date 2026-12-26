@@ -17,8 +17,9 @@ TOOLS = ROOT / "tools" / "oracle171"
 EXPECTED = ROOT / "tests" / "fixtures" / "v171" / "num" / "expected"
 V170 = ROOT / "tests" / "fixtures" / "v170" / "oracle"
 NAMES = ("ml_missing", "ml_num_fiml", "ml_continuous", "ml_num_fiml_listwise", "wls_ordinal", "wls_ordinal_shift",
-         "wls_num_ordinal", "ml_num_fiml3", "wls_num_ordinal3", "wls_constraints")
-ML, WLS = [n for n in NAMES if n[0] == "m"], [n for n in NAMES if n[0] == "w" and n != "wls_constraints"]
+         "wls_num_ordinal", "ml_num_fiml3", "wls_num_ordinal3", "wls_constraints",
+         "ml_constraints")
+ML, WLS = ([n for n in NAMES if n.startswith(k) and not n.endswith("constraints")] for k in ("ml", "wls"))
 STEPS = ("configural", "metric", "scalar", "strict")
 SHA = {"num_fiml": "5432081a7a300af1e3f3680b424a6137bd8343c2da83659cb73aa9a179734c21",
        "num_ordinal": "a6659a996857aece799565aa6a4e50d534bb4e239e5160329d79127bba5207b7",
@@ -113,8 +114,12 @@ def test_every_optimum_is_stationary_and_a_minimum():
             assert r["convergence"]["grad_max_abs"] < 1e-12 and r["convergence"]["hessian_min_eig"] > 1e-4, n
 
 
-def test_constrained_references_are_stationary_and_consistent():
-    m = _j(EXPECTED / "wls_constraints.json")["models"]
+@pytest.mark.parametrize("name", ["wls_constraints", "ml_constraints"])
+def test_constrained_references_are_stationary_and_consistent(name):
+    m = _j(EXPECTED / f"{name}.json")["models"]
+    if name == "ml_constraints":                      # the inactive constraint gives the v1.7.0 ML reference
+        o = _j(V170 / "b02_continuous.json")["single_marker"]
+        assert abs(m["inactive_inequality"]["chisq"] - o["chisq"]) < 1e-8
     assert all(v["grad_max_abs_per_N"] < 1e-9 for v in m.values())
     assert [m[k]["holds_at_the_unconstrained_solution"] for k in ("active_bound", "active_inequality",
                                                                  "inactive_inequality")] == [False, False, True]

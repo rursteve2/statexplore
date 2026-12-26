@@ -19,3 +19,11 @@ parameter| times the parameter's own unit (the factor that turns a standardized 
 regressions, SD x SD for (co)variances, SD for intercepts). **Active: slack <= 1e-4 units.** 1e-4 is far above the optimizer's
 constraint error (1e-7 to 1e-11 seen) and far below any standard error, so a slack inside it cannot be told from zero; at such a
 boundary the usual SE, intervals and tests are not valid. Inequalities with a larger slack are inactive and change nothing.
+
+## Addition 2 (round 3): ML with explicit constraints
+Finding while testing the rule above: the application's ML / MLR optimizer setting (BFGS, DEV-170-01, v1.7.0) IGNORES a simple bound
+(`l2 > 1.2` returned the unconstrained solution, l2 = 0.895, as interpretable) and does not start with a nonlinear equality or a
+general inequality. Predeclared reference for the corrected route: the same five models, `continuous.csv`, one group (N = 1200), ML,
+marker scaling; the normal-theory discrepancy N [log|Sigma| + tr(S Sigma^-1) - log|S| - p] minimized with the equality or active
+constraint substituted. Tolerances of the ML classes: loadings and factor (co)variances 1e-6 absolute (E1), chi-square 1e-6
+relative (E2). Not blind: lavaan's values to six digits under nlminb had been seen in a diagnostic run before this was written.
