@@ -300,7 +300,8 @@ def _layout_sem(lay: Layout, structural: list[str], ind: dict[str, list[str]], r
                     iy -= it.h + 0.16
                     it.role = f"indicator_{side}"
                     lay.nodes.setdefault(it.name, it)
-            y -= bh + 0.45
+            # below a row of indicators: also room for their residual values and the next factor's disturbance
+            y -= bh + (0.7 if items and side == "below" else 0.45)
         x += colw + 1.1
 
 

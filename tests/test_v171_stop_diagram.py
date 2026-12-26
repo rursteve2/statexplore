@@ -581,7 +581,7 @@ STRUCTURES = {                    # (factors, items per factor, structural part)
 
 # numbers another path still runs through in the most crowded models (owner decision OWN-171-17, WS_STOP_NOTES.md)
 CROSSED_NUMBERS = {("mediation, 3 items", False): 1, ("mediation, 3 items", True): 1, ("all earlier factors", True): 1,
-                   ("two exogenous", True): 1, ("two outcomes", False): 1, ("residual covariances", False): 1,
+                   ("two exogenous", True): 1, ("two outcomes", True): 1, ("residual covariances", False): 1,
                    ("residual covariances across factors", False): 2, ("residual covariances across factors", True): 2}
 
 
@@ -633,8 +633,8 @@ def test_EXPORT_no_path_or_label_runs_through_a_node_or_residual(name, long):
     assert struck == CROSSED_NUMBERS.get((name, long), 0), struck
     assert seen >= nf * ni * 2                                           # loadings and residual arrows at least
     for t in ax.texts:
-        if t.get_zorder() != 5:                                          # the numbers printed on paths
-            continue
+        if t.get_text()[-1:] != ")" or t.get_text().startswith("var") or len(t.get_text()) > 14:
+            continue                                                     # (the numbers of paths and of residuals)
         b = t.get_window_extent(rend).transformed(ax.transData.inverted())
         for kind, cx, cy, w, h in shapes:
             if min(b.x1, cx + w) - max(b.x0, cx - w) > 0.02 and min(b.y1, cy + h) - max(b.y0, cy - h) > 0.02:

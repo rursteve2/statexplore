@@ -64,7 +64,7 @@ options broke the kit's B1 replay step (A7-P01):
 |---|---|
 | acceptance/cases_b1.py (counting wrapper, 3 restore lambdas, 3 recorders) | accept and forward / ignore the options |
 | acceptance/cases_b2.py, acceptance/cases_v150.py (recorders) | accept the options |
-| ata_gui.py line 810 and its byte-identical twin qa/ata_adapter/worker/gui_worker.py | NOT changed (owned by `rec`; a test requires the two to be equal). Works today: it is active only around a Teaching drawing, which passes no options |
+| ata_gui.py line 810 and its byte-identical twin qa/ata_adapter/worker/gui_worker.py | not changed here (owned by `rec`, corrected there in 919440cb) |
 
 Not affected (they do not use `run_r`): discovery search, imputation runs, power simulation, R console.
 
@@ -76,37 +76,67 @@ names were never wrapped (6 x 6 with long names: 162 x 42 inches, an image Qt re
 
 Change.
 - `ZoomView` (`gui/sem/diagram.py`), used by the model diagram and the results' Diagram tab: zoom in / out, Ctrl + wheel,
-  Fit view, Reset view, scroll bars. Default view: the whole diagram when its labels stay readable at that size, else a
-  readable minimum scale (0.85 model diagram; 0.44 of the 200 dpi drawing in the tab) with scrolling. Default and fit
-  follow a resize until the user zooms. Fit view remains an overview: its labels are small for a large model.
+  Fit view, Reset view, scroll bars. One rule for the default view: the whole diagram whenever its text is then still at
+  least 7 px high, else the smallest scale at which it is, with scrolling. Because the second scale is the limit of the
+  first, the scale never jumps on a resize. Limits, measured with Segoe UI: 0.75 in the model diagram, 0.38 of the
+  200 dpi drawing in the tab. Default and fit follow a resize until the user zooms; the user's own zoom is kept. Fit view
+  remains an overview: its labels are small for a large model.
+- Model diagram: factors below each other stand closer together (250 instead of 380 units; 130 instead of 170 from a
+  factor to its indicators). REC-S1 needed this: at 1536 x 864 the pane is about 400 to 500 px wide and 500 px high, where
+  v1.7.0 showed a 2 x 3 model whole at 0.68 to 0.69 with 6 px names in Segoe UI. It is now whole at 0.94 with 8 px.
 - Model diagram: a name that does not fit its box is broken into lines with the end of the name kept; the tooltip has the
   full name.
 - Path routing: a structural path or covariance that would run over another node, a residual circle or a printed number
-  takes the flattest clear arc, on either side. Paths that were clear keep their course.
+  takes the flattest clear arc, on either side; clear paths keep their course. A number that would stand among those of
+  other paths moves along its own path. A residual covariance that cannot leave its residual circle without running
+  behind a box (long names, different factors) is drawn between the two indicators, and the footer says what it means.
 - Exports (`viz/sem_diagram.py`): names over 24 characters are wrapped; indicators of middle-column SEM factors get room
-  for their loading labels; the disturbance of a last-column factor moves to its left when a loading label would hit it.
+  for their loading labels; factors below each other in a middle column stand further apart (the lower one's disturbance
+  circle covered a residual value of the upper one); the disturbance of a last-column factor moves to its left when a loading label would hit it.
 
-Measured (tests, with DejaVu Sans and with Segoe UI, the Windows interface font, both loaded from their files because the
-offscreen platform has no fonts): every one of the 42 node names has >= 7 px of ink at the default view and can be
-scrolled into view; no node boxes overlap; in 6 export cases x 2 solutions no text or shape leaves the page, no labels overprint, smallest
-text 7.5 pt; SVG text extents lie inside the viewBox; the PDF and PNG page equals the SVG page. In 11 structures
-x short / long names no path or number lies on a box, factor or residual circle and no numbers overprint, read from the
-drawn figure. PNGs were also inspected.
+Measured by the tests:
+- Model diagram, with DejaVu Sans and with Segoe UI (loaded from their files, because the offscreen platform has no
+  fonts): each of the 42 node names of a 6 x 6 model has >= 7 px of ink at the default view and can be scrolled into view;
+  no node boxes overlap.
+- Default view for models 1x3, 2x3, 2x6, 3x3, 4x4 and 6x6 at pane widths 400 to 1200 px: whole whenever legible, never below
+  the limit, no jump; three heights in the model diagram, one in the tab. In the real main window 1x3 and 2x3 open whole
+  with >= 7 px names at 1366 x 768, 1440 x 900, 1536 x 864, 1600 x 900 and 1920 x 1080.
+- Exports: in 6 cases x 2 solutions no text or shape leaves the page and no labels overprint; smallest text 7.5 pt; SVG
+  text extents lie inside the viewBox; the PDF and PNG page equals the SVG page.
+- Paths, read from the drawn figure, for the 17 structures of the test (the reviewer's included) with short and long
+  names: no path, path number or residual value lies on an indicator box, factor or residual circle, and no numbers overprint.
+  This covers these structures, not every possible model. Paths crossing each other are not counted.
+PNGs were also inspected.
 
-Control models: 2 x 3 in the model diagram has the v1.7.0 transform; the 2 x 3 CFA layout is identical; in the tab at
-900 px it is the same drawing at the same size. In a tab too narrow for readable labels (about 740 px for this model) it
-now scrolls instead of shrinking. SEM diagrams with a middle-column factor are a little wider than in v1.7.0.
+**OWN-171-17 (PROPOSED, for the owner).** In crowded models a line can still run through a number that is not its own. The
+test pins the count per structure; 26 of the 34 drawings have none. What remains (name length in brackets):
+
+| Structure | Line through number |
+|---|---|
+| mediation, 3 items (short, long) | loading F2 - x22 through the number of F1 - F3 |
+| all earlier factors (long) | path F2 - F4 through the residual value of F4 |
+| two exogenous (long) | path F2 - F3 through the number of F1 - F4 |
+| two outcomes (long) | path F2 - F5 past the loading numbers of F4, or F3 - F5 through the number of F4 - F5 (one counted) |
+| residual covariances (short), across factors (short, long) | the residual arrow of the indicator in between runs under the covariance's number; across factors also one residual value under the arc |
+
+Render: `OWN-171-17_crowded_paths.png` (two outcomes, long names). Proposal: accept; a full routing engine would be new
+scope.
+
+Control models: the 2 x 3 CFA export is identical to v1.7.0. In the model diagram the 2 x 3 model opens whole and larger than
+in v1.7.0; its factors stand closer together. In the results tab it is the same drawing at the same size from about 620 px
+tab width. At ordinary window sizes that tab is only about 380 to 590 px wide: v1.7.0 showed the page whole there with
+names of about 4 to 6 px, now it opens at 7 px and scrolls sideways; Fit view shows it whole. SEM exports with a
+middle-column factor are a little wider than in v1.7.0.
 
 Limits. The nominal page of a 6 x 6 diagram is large (CFA 44 x 15 inches): its 9 / 7.5 pt labels are legible at that
-size, not after shrinking it to a letter page. In crowded models a path may still cross a residual's printed value or
-another path. The base-R view (`analysis/sem/rviews.py`, not changed) uses the same spacing but draws long names on one line.
+size, not after shrinking it to a letter page. At 1280 x 720 a 2 x 3 model needs scrolling in the model diagram. The base-R view (`analysis/sem/rviews.py`, not changed) uses the same spacing but draws long names on one line.
 No report embeds the diagram (publication export writes SVG, PDF and PNG files), so there is no HTML / DOCX route.
 
 ## Tests
 
-- `tests/test_v171_stop_lifecycle.py` (47; no R, every phase reached with events), `tests/test_v171_stop_r.py` (5, real R:
+- `tests/test_v171_stop_lifecycle.py` (48; no R, every phase reached with events), `tests/test_v171_stop_r.py` (5, real R:
   Stop in an active bootstrap fit, an ordinary fit, the data export, R start-up and an invariance run; the rerun equals
-  the uncancelled reference exactly; no R process left), `tests/test_v171_stop_diagram.py` (63).
+  the uncancelled reference exactly; no R process left), `tests/test_v171_stop_diagram.py` (93).
 - Red on the v1.7.0 code: lifecycle 34 of the first 37, real R 5 of 5, diagram 16 of the first 35 (the others are controls
   or were already met). Some red cases fail on the missing control or argument itself (Reset view, `label_rect`, `wrap`).
 - Red on the first version of this workstream (review round): 7 lifecycle tests (own Cancel, queued validation, flexplot
@@ -120,15 +150,21 @@ No report embeds the diagram (publication export writes SVG, PDF and PNG files),
     test's row selection selected nothing (`test_ext_a4_04_copying_individual_rows_asks_first`). It is released now.
   - `test_gui.py::test_analysis_builder_runs_regression` called Run while the window's R start-up check had disabled it.
     It waits for the end of that check now.
-- Green on the final code: the 47 + 63 above, and 503 passed, 0 failed in six related runs (the real-R Stop tests; the
-  whole B1 kit test file with A7-P01 and its GUI steps; the B2 and v1.5.0 kit case tests; v1.7.0 GUI, results, stress, R
-  leak, bootstrap and engine tests; the isolation, late-result, Studio and Teaching tests; `test_gui.py`). The full suite
-  and a packaged build were not run.
+- REC-S1: the kit's window case X171 was run on a patched copy of the `rec` branch (919440cb) with this branch's sources:
+  the 8 Stop and 4 diagram checks pass, small_control included (scale 0.95, 9 px names in a 516 x 504 px view). The
+  3 checks that fail there (AUD170-001 / -002) need the corrections of group `pre`, which that copy does not have.
+- Third round, red before the change: the crowded-path structures of the reviewer, and 4 of 34 drawings in which a
+  disturbance circle covered a residual value.
+- Green on the final code: 93 diagram and 48 life cycle tests, the v1.7.0 results, R view, admissibility and SEM GUI tests.
+  Run before the last spacing change of the exports, which does not touch them: the real-R Stop tests, the v1.7.0 GUI
+  model and fit tests, the isolation tests and the B1 kit test file with A7-P01 (all passed). In the round before:
+  503 related tests, 0 failed. The full suite and a packaged build were not run.
 
 ## Open
 
 - Owner question (review F4): the nominal page of a 6 x 6 export is about 44 x 15 inches (CFA) or 43 x 6 (SEM), 68 x 21 with
   long names. Is that acceptable, or is a page-size layout wanted later? The page layout was not changed.
-- `rec`: make the stand-in in qa/ata_adapter/worker/gui_worker.py line 810 (and src/statexplore/ata_gui.py, same bytes)
-  accept `**kw`, then remove the exception in `test_STAND_INS_in_the_source_accept_the_run_r_signature`.
+- OWN-171-17 (PROPOSED): numbers crossed by a line in crowded models, see above.
+- After the merge with `rec`: remove the exception for `ata_gui.py` in
+  `test_STAND_INS_in_the_source_accept_the_run_r_signature` (no longer needed).
 - Full accessibility and DPI qualification stays on the v1.8 schedule.
