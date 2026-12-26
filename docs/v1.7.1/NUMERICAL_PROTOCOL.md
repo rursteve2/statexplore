@@ -153,6 +153,23 @@ Reason: the independent review found no case with more than two groups and no eq
   V171-07 / -09 / -10. The comparison code (mapping of app fields to reference fields) is committed together with the
   references, before the first comparison.
 - Availability, exact: with thresholds equal (WLSMV) no robust index is available. Robust CFI / TLI / NNFI / RNI of WLSMV fits
-  with more than one group are withheld by the application (proposed restriction OWN-171-01), so their references are kept as
+  with more than one group are withheld by the application (proposed restriction OWN-171-10), so their references are kept as
   evidence and the application is tested for their absence with the reason.
 - The scaled-shifted shift is compared directly once the application records it (replaces N3 for the invariance steps).
+
+## 9. Entries of the correction round (append-only)
+- **Comparison mapping.** The code that maps application fields to reference fields was NOT frozen before the first comparison of
+  the original round: it was committed with the final tests (31 tests at the first comparison, 57 at the end; the additions are
+  the splits of DEV-171-N4 and controls). For extension 1 it was committed with the references (0b23e0f4) before the comparison.
+- **"Before any reference value was computed"** (line 3) rests on the commit order; the repository cannot show more than that.
+- **Controls.** Of the 115 negative controls, 36 move the reference by 20 tolerances and are true by construction: they show only
+  that the comparison is live. The other 79 are wrong conventions and carry the evidence.
+- **Extension 1, first comparison** (application unchanged since v1.7.0): num_fiml3 and all equal-loadings fits within tolerance;
+  num_ordinal3 theta estimates outside (NUM-2); four indices not yet withheld and the shift not yet recorded, as expected.
+- DEV-171-N1 to N4 are open for ratification by the owner (OWN-171-12). N3 is superseded for the invariance steps: the shift is recorded and
+  compared directly.
+- Section 7 / DEV-171-N4: the two RMSEA-limit cases of NUM-3 are strict expected failures that name the owner decision
+  OWN-171-11. The tolerance is unchanged. They are an open deviation, not a pass.
+- Decision ids: section 8 was first committed with the id OWN-171-01 for NUM-1; it collided with the decision register and is now
+  OWN-171-10 (NUM-3: OWN-171-11; ratification of N1 to N4: OWN-171-12). Nothing else in the committed text changed.
+- NUM-2 is closed by an application change (WLSMV optimizer); references, tolerances and comparison code are unchanged.

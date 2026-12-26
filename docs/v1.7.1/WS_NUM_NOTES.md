@@ -1,5 +1,7 @@
 # WS num (v171/num): independent numerical comparisons, tracker V171-06 to V171-10
 
+**Read the section "Correction round" at the end first: it supersedes the status, severities and scope given above it.**
+
 Protocol and deviations: `NUMERICAL_PROTOCOL.md`. Order of commits: protocol and inputs (5e8642c4), oracle and expected
 values (cc4e0b1e), then the first comparison. No application code was changed on this branch.
 
@@ -81,3 +83,106 @@ failed: the convention N - G, the shift key, p near 1e-16, NUM-1 to NUM-3) -> `f
 1. NUM-1: restriction or in-app recomputation. 2. NUM-2: apply the pin. 3. NUM-3: recompute the limits or accept the statement.
 4. Ratify DEV-171-N1 to N4. The 8 failing tests need no edit after the fixes, except NUM-1 if the restriction is chosen (the
 test then has to assert the absence of both values).
+
+# Correction round (after the independent review: GO for the workstream)
+
+## Corrections to the text above
+- **NUM-1 scope** is wider than stated: also `nnfi.robust` and `rni.robust`, and every multigroup WLSMV fit with free thresholds
+  (equal loadings too, not only the configural fit). With equal thresholds lavaan returns no robust index.
+- **Negative controls:** 36 of the 115 move the reference by 20 tolerances and are true by construction; 79 are convention
+  controls (smallest 5.9 tolerances).
+- **Order:** the protocol and references preceded the first comparison, but the comparison mapping (test code) was not frozen
+  before it. For the three-group extension it was (commit 0b23e0f4).
+- **NUM-2** was larger than stated: up to 1.0e-3 (0.0007 SE) in a three-group theta fit of the hard cases, and 30 tolerances on
+  num_ordinal3.
+- **NUM-3** is P4, not P3. The v1.7.0 RMSEA statement is corrected in `CORRECTIONS_TO_v1.7.0_NUM.md`.
+
+## Status of the findings
+| Finding | Status |
+|---|---|
+| NUM-1 (P2) | restricted: withheld with a reason; proposed as OWN-171-10, not ratified |
+| NUM-2 (P3) | fixed with another optimizer than the one asked for: the BFGS pin was rejected with evidence, damped Gauss-Newton adopted |
+| NUM-3 (P4) | open deviation, NOT a pass; owner decision OWN-171-11 |
+| NUM-4 (P4) | fixed: the step record holds `chisq.shift.parameters`; compared directly |
+| NUM-5 (P3 proposed, new) | reported, not changed |
+| DEV-171-N1 to N4 | owner ratification OWN-171-12 |
+
+### NUM-1: what the application does now (proposed restriction OWN-171-10)
+WLSMV with a grouping variable: `cfi.robust`, `tli.robust`, `nnfi.robust`, `rni.robust` are removed from the measures (in the
+recorded script too, so a replay agrees), and each is listed in `fit_report.unavailable`. The narrative uses the scaled CFI / TLI,
+named "(scaled)". Robust RMSEA, single-group fits, ML and MLR are unchanged. Exact wording:
+- Reason (table note, narrative, exports): "not reported for WLSMV models with more than one group: the engine's null-model
+  correction for the robust CFI, TLI, NNFI and RNI is not correct for several groups; the scaled indices and the robust RMSEA are
+  reported"
+- Notice on a stored result that holds the values: "Read-time notice (StatExplore 1.7.1): the robust CFI, TLI, NNFI and RNI stored
+  with this multigroup WLSMV result are not correct (the engine's null-model correction is wrong for more than one group). Do not
+  report them. Use the scaled indices and the robust RMSEA, or refit the model. The stored record is unchanged."
+The notice appears in the result view / PDF, Word, Excel (summary and the affected sheet), copied tables, single-table CSV, SEM
+page, narrative, explanations, publication export, teaching and report texts. The narrative of a stored result quotes the scaled
+values; its stored tables keep the old values under the notice. Module: `analysis/sem/robust_wls.py`.
+**Alternative for the owner:** compute the four indices in the app with the correct null trace (about 8 lines of R on lavaan's own
+parts; the reviewer's check agrees with the reference to 3e-8). It depends on an internal lavaan function, doubles one refit, and
+would need its own qualification for three or more groups.
+
+### NUM-2: BFGS rejected, damped Gauss-Newton adopted
+**The requested pin (BFGS, reltol 1e-14) is not safe for WLSMV.** With it, cases that converged before failed: `sparse`, theta
+(N = 250, extreme categories: 130 iterations before, 10,000 and not converged after) and the inherited
+`test_D03_binary_and_three_category_items_are_not_tested_like_continuous` (binary items, delta: the sequence no longer completes).
+**Comparison of optimizers.** 249 hard analyses (plain, small, sparse, skewed, ceiling, near-Heywood, high loadings, binary; one to three
+groups; delta / theta; marker / unit variance; configural, equal loadings and every Wu & Estabrook step). 208 have reference moments
+and were judged by the reference code at the reported solution: excess of T over the best known minimum, and gradient where the
+reference has the model (191).
+
+| Setting | Converged (of 208) | Largest excess T | Largest reference gradient | Lost cases with a proper optimum |
+|---|---|---|---|---|
+| lavaan default (nlminb), as v1.7.0 | 204 | 8.6e-7 | 1.6e-6 | none |
+| BFGS, reltol 1e-14 | 202 | 1.1e-4 | 9.5e-8 | sparse theta (2), binary delta step (1) |
+| `optim.parscale = "standardized"` with either | identical to the last digit (50 cases) | | | no effect: ordinal responses already have unit scale |
+| Gauss-Newton, tol_x = tol_g = 1e-10 | 206 | 2.4e-13 | 2.5e-8 | none |
+
+(The one case listed as lost for all three settings, `heywood0` theta marker, has no finite optimum.) No setting reported convergence away
+from the minimum value (excess T > 1e-3): the ML failure mode (stop far from the optimum) was not found for WLSMV.
+**Adopted** in `_wlsmv_args` only: `optim.method = "GN"`, `gn.args = list(tol_x = 1e-10, tol_g = 1e-10, max_iter = 1000L)`: closest to the
+minimum in all cases, and the fastest. An explicit `iter_max` keeps nlminb, because Gauss-Newton accepts no limit below 100.
+**Risk checked:** without a finite optimum (Heywood under theta) Gauss-Newton reports convergence at very large estimates more often
+than nlminb (nlminb does so too, twice). The application's verdict does not change: 44 app fits (11 data sets, delta / theta, marker /
+unit variance) had the same interpretable / NOT INTERPRETABLE verdict under both optimizers; such solutions are refused as not
+identified (singular information). Tested. The 41 analyses without reference moments (a polychoric correlation at its boundary) are covered by this
+verdict check only for 6 of their 7 data sets.
+The choice is not blind: the comparison used the reference.
+**In the application, before / after** (39 hard analyses incl. 6 x 6 items, 3 groups, invariance sequences): no change of convergence or
+verdict in any of them; iterations 12 to 206 before, 8 to 22 after (solutions with a finite optimum); total time 438 s before, 432 s
+after; chi-squares equal to 1e-6; estimates move by at most 1.0e-3 (a three-group theta fit, 0.0007 SE).
+
+### NUM-3: open deviation
+9 of 210 RMSEA confidence limits (7 in num_fiml listwise MLR, 2 in num_fiml FIML MLR) miss 1e-6 relative; measured agreement 4e-6
+relative. The tolerance is unchanged. The 2 affected tests are strict expected failures naming OWN-171-11: they still run, and fail
+if the limits start to agree. This is not a pass. Proposed statement for the owner: "RMSEA confidence limits agree with the
+independent reference to 4e-6 relative."
+
+### NUM-5 (new, v1.7.0 behaviour): one non-converged invariance step discards the whole analysis
+`fitMeasures` stops for a step that did not converge, outside a guard, so the run ends FAILED without a step list instead of
+recording that step as not converged and stopping the sequence there. Fail closed: no wrong value is shown. Reproduced with
+ML and WLSMV (`iter_max = 2`). Fix: guard the extraction of the step (invariance.py `sx_inv_extract`).
+
+## Coverage added (first comparison on the unchanged v1.7.0 application code)
+Three groups with unequal sizes: num_fiml3 (V171-06 / -07 / -08: within tolerance, worst 0.53) and num_ordinal3 (V171-07 / -09 / -10:
+statistics, indices, difference tests within tolerance; theta estimates before NUM-2 outside, now within). Equal-loadings WLSMV fits, 4 files: chi-squares,
+indices, estimates, robust RMSEA within tolerance. No robust index under equal thresholds: tested.
+Observation: for binary items the "loadings" step differs between delta and theta (16.90 against 16.77 in a hard case) because the
+unit response scale is fixed in different metrics; both optimizers agree. It is a property of the identification, not an error.
+
+## Tests and runs of the correction round
+- New: `tests/test_v171_num_withhold.py` (NUM-1, all surfaces, stored v1.7.0 result unchanged),
+  `test_NUM2_optimizer_converges_on_sparse_items_and_never_presents_an_improper_solution`, equal-loadings, equal-thresholds and
+  three-group cases.
+- Red on the unfixed application: `r2_red` (29 failed, 31 passed, 2 errors). Green: `r2_dnum`: 76 passed, 2 strict expected failures.
+- Inherited SEM / WLSMV, GUI, report, export, kit and teaching suites on the final code: 233 + 97 + 180 + 73 passed; the 5 expected
+  failures are the v1.7.0 history cases of DEV-170-03. No inherited test was edited; no stored reference value had to change.
+- Open deviation (2 tests): `tests/test_v171_num_ml.py::test_V171_06_07_08_rmsea_interval_ends[num_fiml-num_fiml_listwise-listwise-MLR]`
+  and `...[num_fiml-num_fiml-fiml-MLR]`.
+
+## Open for the owner / integrator
+OWN-171-10 (NUM-1 restriction or in-app correction), OWN-171-11 (NUM-3 statement), OWN-171-12 (ratify DEV-171-N1 to N4), and
+disposition of NUM-5. P4: the reason shown for a theta solution without a finite optimum is "not identified (singular information)";
+this wording is inherited.
