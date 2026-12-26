@@ -178,8 +178,8 @@ the second factor's items off. The group's own test uses a wider page.
 
 ## 7. Open items
 
-- Owner: OWN-171-10 to -15, -17 and -18, PERF171-C1, PERF171-C2, INT-171-01 to -05 and every open v1.7.0 question.
-- The numerics of group `pre` are under a second review. Its six findings are OPEN rows (section 9).
+- Owner: OWN-171-10 to -15 and -17 to -19, PERF171-C1, PERF171-C2, INT-171-01 to -05 and every open v1.7.0 question.
+- Group `pre`: GO in round 4. Four known limits are OPEN and wait for OWN-171-19 (section 10).
 - Tracker rows V171-05, -11 and -12 stay PENDING until the review and, for V171-12, the rerun on the merged tree.
 - Not run: any build, the real-display kit, the configured ATA suite, the suite of record, Q1 / Q2, `post.sh` as a whole.
 
@@ -223,9 +223,22 @@ Merged: dev/v171 7837570c (stop 03adb5e1, pre 668c93fe, num 22860d7e). `PENDING_
 ## 9. Third review: record findings
 
 - **R3-1, R3-3.** The six findings of the second review of group `pre` are OPEN rows (PRE-R2-1 to -R2-6). The four faults of v1.7.0 that this review graded are PRE-V1 to
-  PRE-V4. Every listed P4 finding has a row. OWN-171-19 (second-order models) is reserved and gets a row only if `pre` reports that cells remain.
-- **R3-2.** The numbers of the unit range stand in one place: release notes, "Qualified range of units". When `pre` reports: fill that table, delete
-  "provisional" and the closed points, close the rows, and add OWN-171-19 if needed.
+  PRE-V4. Every listed P4 finding has a row. OWN-171-19 was reserved for second-order models; it was not needed for them (section 10 uses the id for the four open limits).
+- **R3-2.** The numbers of the unit range stand in one place: release notes, "Qualified range of units" (filled in section 10).
 - **R3-4.** The notice for a record that cannot be checked no longer names the cause; the log does. `tests/fixtures/v171/stored_v170` holds a project that the
   unmodified v1.7.0 wrote: a WLSMV solution on its limit, stored as interpretable with a standard error.
 - **Review of group `stop`, round 4: GO.** STOP-R3-1 is closed. STOP-R4-1 is added to OWN-171-17 and, append-only, to `WS_STOP_NOTES.md`.
+
+## 10. Records before the freeze (group pre: GO, round 4)
+
+- **Closed:** PRE-R2-1, -R2-2, PRE-V3, -V4, PRE-R3-1, -R3-3, -R3-4, NUM-R4-2 to -R4-4 and REC-R3. NUM-R4-3 was found present by the reviewer but not rerun.
+- **CORRECTED_PENDING_REVIEW:** PRE-R2-3 to -R2-6. The corrections and their tests exist, but the reviews of rounds 3 and 4 do not name them.
+- **PARTLY_CORRECTED** (new status): PRE-R3-2. The rest is PRE-R4-1.
+- **OPEN, for the owner (OWN-171-19):** PRE-R4-1, -R4-2, -R4-3 and PRE-R3-5. A test of the registers keeps them OPEN; only the owner's decision may change that.
+- **New refusal id** `sem.nested.nesting_unverified`: 11 new ids, `ROUTES_v1.7.1.csv` 97 rows (11 new).
+- **Release notes:** the range table separates what the data check accepts from what was tested. The value for the mean of an outcome or indicator comes from the raw
+  grid files (factor models at 1,000,000 SD: 120 cells, all converged, estimates within 3.1e-5 SE); `WS_PRE_NOTES.md` does not repeat it for the final text.
+- **Pins that did not change, with the reason:** kit contract (551 checks; no case or id touched), runner stage list (no new test file, so the same stages; the
+  roster counts the tests itself), the review gate list and the declared skips (no new skip or xfail), ATA adapter (no refusal id of its cases changed). S170.B07
+  still expects `sem.nested.not_nested` for the wrong direction, which this version still gives.
+- **Freeze recipe (section 5): no step changed.** `test_v171_pre_fits.py` has grown, so steps 8, 12 and 13 take longer.

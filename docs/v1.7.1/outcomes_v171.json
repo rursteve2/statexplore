@@ -11,7 +11,8 @@
   "sem.data.few_rows_for_items",
   "sem.data.possible_linear_dependence",
   "sem.data.no_saturated_model",
-  "sem.data.scale_unsupported"
+  "sem.data.scale_unsupported",
+  "sem.nested.nesting_unverified"
  ],
  "defects": {
   "AUD170-001": {
@@ -355,76 +356,78 @@
    "reviewer": "review of group pre: fault confirmed, CFI and TLI within 1e-6 in round 2"
   },
   "PRE-V3": {
-   "status": "CORRECTED_PENDING_REVIEW",
+   "status": "CORRECTED",
    "fix_commit": "493f8b37",
    "tests": [
     "tests/test_v171_pre_fits.py::test_PRE_every_block_of_the_result_is_free_of_units"
    ],
    "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
-   "reviewer": "review of group pre: fault confirmed in round 2; the corrected values are not named there"
+   "reviewer": "review of group pre: corrected, checked in round 3 (residual z within 8e-7; 42 of 42 rows, values within 2.9e-5)"
   },
   "PRE-V4": {
-   "status": "CORRECTED_PENDING_REVIEW",
+   "status": "CORRECTED",
    "fix_commit": "493f8b37",
    "tests": [
     "tests/test_v171_pre_fits.py::test_PRE_every_block_of_the_result_is_free_of_units"
    ],
    "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
-   "reviewer": "review of group pre: fault confirmed in round 2; the corrected list is not named there"
+   "reviewer": "review of group pre: corrected, checked in round 3 (residual z within 8e-7; 42 of 42 rows, values within 2.9e-5)"
   },
   "PRE-R2-1": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "CORRECTED",
+   "fix_commit": "3a52d7ac; 4056296d",
    "tests": [
-    "-"
+    "tests/test_v171_pre_fits.py::test_PRE_path_model_under_fiml_with_a_year_as_predictor",
+    "tests/test_v171_pre_fits.py::test_PRE_equal_slopes_with_every_variable_far_from_zero",
+    "tests/test_v171_pre_fits.py::test_PRE_factor_with_a_predictor_near_the_limit"
    ],
-   "evidence": "-",
-   "reviewer": "review of group pre: open since round 2 (HOLD)"
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md; PRE_NUMERICS_PROTOCOL.md, extension 6, grid A",
+   "reviewer": "review of group pre: fixed, round 3"
   },
   "PRE-R2-2": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "CORRECTED",
+   "fix_commit": "3a52d7ac",
    "tests": [
-    "-"
+    "tests/test_v171_pre_fits.py::test_PRE_second_order_model_in_any_units"
    ],
-   "evidence": "-",
-   "reviewer": "review of group pre: open since round 2 (HOLD)"
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md; PRE_NUMERICS_PROTOCOL.md, extension 6, grid B",
+   "reviewer": "review of group pre: fixed, round 3"
   },
   "PRE-R2-3": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "3a52d7ac",
    "tests": [
-    "-"
+    "tests/test_v171_pre_stored.py::test_PRE_only_the_affected_part_of_a_right_v170_solution_is_named"
    ],
-   "evidence": "-",
-   "reviewer": "review of group pre: open since round 2 (HOLD)"
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: found in round 2; the correction is not named in rounds 3 and 4"
   },
   "PRE-R2-4": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "3a52d7ac",
    "tests": [
-    "-"
+    "tests/test_v171_pre_fits.py::test_PRE_a_second_maximum_is_said_to_be_undetected"
    ],
-   "evidence": "-",
-   "reviewer": "review of group pre: open since round 2 (HOLD)"
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: found in round 2; the correction is not named in rounds 3 and 4"
   },
   "PRE-R2-5": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "3a52d7ac",
    "tests": [
-    "-"
+    "tests/test_v171_pre_preflight.py::test_PRE_two_highly_correlated_items_are_no_linear_combination"
    ],
-   "evidence": "-",
-   "reviewer": "review of group pre: open since round 2 (HOLD)"
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: found in round 2; the correction is not named in rounds 3 and 4"
   },
   "PRE-R2-6": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "3a52d7ac",
    "tests": [
-    "-"
+    "tests/test_v171_pre_fits.py::test_PRE_unit_advice_of_lavaan_is_recorded_but_not_shown"
    ],
-   "evidence": "-",
-   "reviewer": "review of group pre: open since round 2 (HOLD)"
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: found in round 2; the correction is not named in rounds 3 and 4"
   },
   "NUM-R2-4": {
    "status": "CORRECTED",
@@ -473,32 +476,32 @@
    "reviewer": "review of group rec: rule sound, round 3; the test on a v1.7.0 project was added after it"
   },
   "NUM-R4-2": {
-   "status": "CORRECTED_PENDING_REVIEW",
+   "status": "CORRECTED",
    "fix_commit": "8a198a9e; f1c460c1",
    "tests": [
     "tests/test_v171_num_bound.py::test_R4_2_*",
     "tests/test_v171_num_bound.py::test_R4_1_R4_2_project_written_by_v170"
    ],
    "evidence": "docs/v1.7.1/WS_NUM_NOTES.md",
-   "reviewer": "review of group rec: rule sound, round 3; the new wording (R3-4) is not reviewed"
+   "reviewer": "review of group rec: rule sound, round 3; the new wording checked in round 3 of group pre"
   },
   "NUM-R4-3": {
-   "status": "CORRECTED_PENDING_REVIEW",
+   "status": "CORRECTED",
    "fix_commit": "87f9e4a5; 8a198a9e",
    "tests": [
     "tests/test_v171_num_constraints.py::test_R4_3_constrained_mlr_fiml_and_groups_vs_reference"
    ],
    "evidence": "docs/v1.7.1/WS_NUM_NOTES.md",
-   "reviewer": "added after round 4 of the review of group num; not reviewed"
+   "reviewer": "review of group pre, round 3: 25 cases present, two of them NUM-7; not rerun by the reviewer"
   },
   "NUM-R4-4": {
-   "status": "CORRECTED_PENDING_REVIEW",
+   "status": "CORRECTED",
    "fix_commit": "22860d7e",
    "tests": [
     "tests/test_v171_num_bound.py::test_violated_bound_is_not_interpretable_on_every_surface"
    ],
    "evidence": "docs/v1.7.1/WS_NUM_NOTES.md",
-   "reviewer": "text corrected after round 4 of the review of group num; not reviewed"
+   "reviewer": "review of group pre, round 3: the notes match"
   },
   "STOP-F6": {
    "status": "CORRECTED",
@@ -547,13 +550,88 @@
    "reviewer": "review of group rec: GO, round 3"
   },
   "REC-R3": {
-   "status": "CORRECTED_PENDING_REVIEW",
+   "status": "CORRECTED",
    "fix_commit": "f1c460c1",
    "tests": [
     "tests/test_v171_rec_registers.py::test_REC171_defects_and_tracker_rows"
    ],
    "evidence": "docs/v1.7.1/WS_REC_NOTES.md, section 9",
-   "reviewer": "review of group rec: found in round 3; the correction is not reviewed"
+   "reviewer": "review of group pre, round 3: the rows are present"
+  },
+  "PRE-R3-1": {
+   "status": "CORRECTED",
+   "fix_commit": "820c24c7",
+   "tests": [
+    "tests/test_v171_pre_fits.py::test_PRE_robust_indices_with_an_equality_between_different_units"
+   ],
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: fixed, round 4"
+  },
+  "PRE-R3-2": {
+   "status": "PARTLY_CORRECTED",
+   "fix_commit": "820c24c7",
+   "tests": [
+    "tests/test_v171_pre_fits.py::test_PRE_factor_with_a_predictor_near_the_limit",
+    "tests/test_v171_pre_fits.py::test_PRE_far_predictor_does_not_hide_a_singularity"
+   ],
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre, round 4: one group fixed; two groups with equal loadings and intercepts not (PRE-R4-1)"
+  },
+  "PRE-R3-3": {
+   "status": "CORRECTED",
+   "fix_commit": "820c24c7",
+   "tests": [
+    "tests/test_v171_pre_fits.py::test_PRE_verification_detects_a_broken_equality_constraint",
+    "tests/test_v171_pre_fits.py::test_PRE_equal_slopes_with_every_variable_far_from_zero"
+   ],
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: confirmed in a scratch copy, round 4"
+  },
+  "PRE-R3-4": {
+   "status": "CORRECTED",
+   "fix_commit": "c908c2e8; a07e2f3a",
+   "tests": [
+    "-"
+   ],
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: wording corrected, round 4",
+   "text_only": true
+  },
+  "PRE-R3-5": {
+   "status": "OPEN",
+   "fix_commit": "-",
+   "tests": [
+    "-"
+   ],
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: confirmed on v1.7.0, round 4; no change now"
+  },
+  "PRE-R4-1": {
+   "status": "OPEN",
+   "fix_commit": "- (2231a561: the message names the way out)",
+   "tests": [
+    "tests/test_v171_pre_fits.py::test_PRE_far_predictor_of_a_factor_under_equal_intercepts_names_the_way_out"
+   ],
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: found in round 4; the message of 2231a561 is later than the review"
+  },
+  "PRE-R4-2": {
+   "status": "OPEN",
+   "fix_commit": "- (2231a561: text and refusal id only)",
+   "tests": [
+    "tests/test_v171_pre_fits.py::test_PRE_nested_comparison_that_cannot_be_verified_does_not_say_not_nested"
+   ],
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: found in round 4; the text of 2231a561 is later than the review"
+  },
+  "PRE-R4-3": {
+   "status": "OPEN",
+   "fix_commit": "-",
+   "tests": [
+    "-"
+   ],
+   "evidence": "REVIEW of group pre, round 4 (private); docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: found in round 4"
   },
   "V171-06": {
    "status": "VERIFIED",

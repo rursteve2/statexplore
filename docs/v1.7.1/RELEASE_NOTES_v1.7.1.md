@@ -40,20 +40,30 @@ is not changed. The notice on units often says "could": the record cannot always
 
 ### Qualified range of units (ML and MLR)
 
-This is the only place that states the numbers. They are **provisional**: the review found cases inside the range that are not good enough (PRE-R2-1,
-PRE-R2-2), and they are being corrected.
+This is the only place that states the numbers. "Tested" says for which models the numbers were measured: the results agreed with the same data in
+ordinary units within the predeclared limits (estimates 0.001 standard errors, standard errors 0.01 %, chi-square and fit indices 1e-6). Other models and
+data can behave differently; the check of every fit then decides.
 
-| Quantity | Provisional limit | Outside the limit |
+| Quantity | Accepted by the data check | Tested |
 |---|---|---|
-| Standard deviation of an outcome or indicator | 0.0001 to 10,000,000 | refused by name |
-| Distance of its mean from zero | 1,000,000 standard deviations | refused by name |
-| Distance of the mean of an observed predictor from zero | 2,000 standard deviations | refused by name |
+| Standard deviation of an outcome or indicator | 0.0001 to 10,000,000; refused by name outside | the whole range for one- and two-group factor models, invariance steps and path models; 0.0001 to 1,000,000 for second-order models |
+| Distance of its mean from zero | up to 1,000,000 standard deviations; refused by name beyond | at that limit for factor models |
+| Distance of the mean of an observed predictor from zero | below 2,000 standard deviations; refused by name from there | 0 to 1,900 for path models and for factors that depend on a predictor; single cases up to 1,999 |
 
-- Open, PRE-R2-1: a path model with full-information ML and a predictor mean of about 400 standard deviations or more can be slightly inaccurate (z values by
-  6e-4) or is reported as not interpretable. *Workaround:* subtract a constant from the predictor, for example use years since 2000.
-- Open, PRE-R2-2: a second-order factor model whose variables have very different units may not converge, and then says so. *Workaround:* bring the standard
-  deviations near 1.
-- The check of a fit cannot see that another, better solution exists (a second local maximum).
+**Known limits (open, OWN-171-19; not accepted by the owner yet):**
+
+- **Predictor far from zero, equal loadings and intercepts across groups** (PRE-R4-1): when a factor depends on a predictor whose mean is about 1,300
+  standard deviations or more from zero, a correct result is withheld as "nearly singular". *What to do:* center the predictor (for example years since
+  2000). The message says so.
+- **Comparing two models whose variables have very different units** (PRE-R4-2): the comparison is refused when the standard deviations differ by a factor of
+  roughly 100,000 to 1,000,000, because it cannot be verified that the models are nested. *What to do:* bring the variables to similar units, fit both
+  models again and compare them.
+- **A limit such as `l2 > 0.2` together with an equality between parameters in very different units** (PRE-R4-3): when the coefficients of the equality differ by a
+  factor of 1,000,000, the estimates can be 0.0003 standard errors off. At much larger factors the fit is reported as not at the maximum or not
+  converged. *What to do:* bring the variables to similar units.
+- **A constraint that fixes one parameter, such as `l2 == 0.8`** (PRE-R3-5): the result is reported as not interpretable, as in 1.7.0. *What to do:* write the
+  value in the model as `0.8*a2`.
+- The check of a fit cannot see that another, better solution exists (a second local maximum). The result and the R script say so.
 
 ### Other corrections
 
@@ -65,6 +75,7 @@ PRE-R2-2), and they are being corrected.
 | R170E-P3-5 (P3) | Stop had no effect while no R request was running. | Stop works in every phase. A cancelled run does not become the current result. The Cancel button of a page stops only its own runs. |
 | R170G-7-LABELS (P3) | Labels of a model with six factors and six items each could not be read. | A readable default view with zoom, fit and reset; exports with wrapped names that are not cut off. |
 | NUM-2 (P3) | WLSMV under theta: estimates were accurate to about 4 decimals. | Another optimizer (damped Gauss-Newton) that ends closer to the optimum. |
+| PRE-R4-2 (P3) | A comparison of nested models that could not be checked was refused with the text "not nested". With variables in different units the comparison could be wrong. | The text says that nesting could not be verified and what to do (`sem.nested.nesting_unverified`). Very different units are still refused, see "Known limits". |
 | NUM-5 (P3) | One invariance step that did not converge discarded the whole analysis. | The sequence stops at that step and keeps the earlier ones. |
 | STOP-F2 (P3) | A cancelled check in the Teaching Studio was taken as "flexplot is not installed". | The check is repeated when flexplot is chosen again. |
 | R164-05 (P3) | 12 of 14 red runner tests were red only because a module was missing. | Each test is classified and the old code is asked the same question ([R164_05.md](R164_05.md)). |
@@ -85,7 +96,7 @@ separately and is not an independent check.
 - The four tests of these two items are listed in the category OPEN_DEVIATION. They are not a pass and not a skip.
 - OWN-171-10: withhold the four robust indices. OWN-171-12: the deviations DEV-171-N1 to DEV-171-N4 of the references.
 - OWN-171-13: the page size of very large diagrams. OWN-171-17: a line runs through another path's number in 5 of 34 tested drawings.
-- OWN-171-14: the numerical method. OWN-171-15: fitting models with an identified gap.
+- OWN-171-14: the numerical method. OWN-171-15: fitting models with an identified gap. OWN-171-19: the four known limits in section 2.
 
 ## 4. Traceability
 
@@ -121,4 +132,4 @@ The limitations of v1.7.0 continue ([release notes of 1.7.0](../v1.7.0/RELEASE_N
 BCa bootstrap; no bootstrap for multigroup or ordered models; standardized indirect and total effects without standard errors; diagram
 positions are kept for the session only; latent interactions are refused. New in 1.7.1: variables outside the
 qualified range of units (section 2) are refused; a model with a limit on a parameter and variables far from
-zero may not converge and is then reported so.
+zero may not converge and is then reported so. The four open limits of CFA / SEM fits are in section 2.
