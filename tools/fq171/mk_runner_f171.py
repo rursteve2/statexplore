@@ -38,9 +38,11 @@ import port_f171  # noqa: E402
 
 RUNNER_DIR = 'StatExplore-1.7.1-Qualification-Runner'
 F170_RUNNER_DIR = 'StatExplore-1.7.0-Qualification-Runner'
-OVERLAY = ['f171_rules.py', 'port_f171.py', 'mk_runner_f171.py', 'mk_offline_rehearsal_f171.py', 'mk_offline_f171.py'] + \
+OVERLAY = ['f171_rules.py', 'port_f171.py', 'mk_runner_f171.py', 'mk_offline_rehearsal_f171.py', 'mk_offline_f171.py', 'review_gate_f171.py',
+           'plugins/xfail_roster_f171.py'] + \
     list(port_f171.TOOL_FILES.values())
 OVERLAY_CONTRACTS = {'contracts/offline_f171.json': 'contracts/offline_f171.json',
+                     'contracts/review_expected_f171.json': 'contracts/review_expected_f171.json',
                      'inherited/acceptance_f170.json': R.INHERITED_ACCEPTANCE_FILE}
 
 REBOUND_F171 = {
@@ -56,6 +58,7 @@ NEW_STAGES_F171 = {
     'q2_v171_pre': {'rounds': ['Q2'], 'what': 'the AUD170-001 / AUD170-002 correction regressions (tests/test_v171_pre*.py) re-run under Q2 '
                                               'conditions (contracts/source_suites_f171.json selection)'},
     'q2_v171_num': {'rounds': ['Q2'], 'what': 'the independent numerical references of v1.7.1 (tests/test_v171_num*.py) re-run under Q2 conditions'},
+    'q2_v171_stop': {'rounds': ['Q2'], 'what': 'the Stop life cycle (with real R) and large-diagram suites (tests/test_v171_stop*.py) re-run under Q2 conditions'},
     **{s: {'rounds': ['Q1'], 'what': f'source suite of record, stage {s} (f171_rules.suite_stage)'
                                      + ('; may be empty until merged' if s[5:] in R.PENDING_WS171 else '')
                                      + (f'; nested runner assembly, measured depth {R.STAGE_DEPTH[s]}' if s in R.STAGE_DEPTH else '')}
@@ -84,7 +87,7 @@ def stage_inventory(fq170: Path | None = None) -> dict:
     lim, which = R.root_limit(q1 + q2)
     return {'runner': R.VERSION, 'predecessor': R.PREDECESSOR, 'Q1': q1, 'Q2': q2, 'stages': stages, 'separate_rounds': rounds,
             'dispositions': R.DISPOSITIONS, 'f170_inventory': {'Q1': len(inv['Q1']), 'Q2': len(inv['Q2'])},
-            'q2_subset_rule': 'Q2 = the F170 Q2 list + q2_v171_pre + q2_v171_num; Q2 refuses unless the newest SX_F171_Q1_*.zip is the '
+            'q2_subset_rule': 'Q2 = the F170 Q2 list + q2_v171_pre + q2_v171_num + q2_v171_stop; Q2 refuses unless the newest SX_F171_Q1_*.zip is the '
                               'pinned, reviewed archive (bind_f171.py evidence --after-review)',
             'host_path': {**inv['host_path'], 'stage_depth': dict(R.STAGE_DEPTH), 'root_limit': lim, 'set_by': which},
             'summary': {'Q1': len(q1), 'Q2': len(q2), 'Q1_new_over_F170': len(q1) - len(inv['Q1']), 'Q2_new_over_F170': len(q2) - len(inv['Q2'])}}

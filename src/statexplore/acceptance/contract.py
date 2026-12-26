@@ -146,12 +146,13 @@ the case (s170_inputs, pins s170_data.INPUT_SHA256), against the frozen independ
 already pinned StatExplore_Test52S_Persistence.sxp (an older project for E02) (532 checks, 12 measurements). v1.7.1
 (SX-ACC-1.7.1-1) is the contract of the v1.7.1 corrective candidate: every case, check id, measurement, threshold and pin
 of SX-ACC-1.7.0-1 unchanged (532 checks, 12 measurements; fixture set, case fixture lists, manual fixtures and
-shipped-content pins identical) + one corrective case X171 (module cases_v171, 7 checks, no measurement, no fixture): the
+shipped-content pins identical) + one corrective case X171 (modules cases_v171 and cases_v171_gui, 19 checks, no measurement, no fixture): the
 data-preflight corrections of the independent review of v1.7.0 on the owner's synthetic input regenerated in the case:
 AUD170-001 (an item without any value in one group is reported by item and group and never summarized as clean; one
 value blocks, many values and the pairwise-overlap control are accepted with every FIML row) and AUD170-002 (finite
 1e200 / 1e-200 scaling: no exception and no false singularity; a genuine singularity is still reported), and the
-identical fit after a refusal (539 checks, 12 measurements).
+identical fit after a refusal; Stop in every phase of a run (R170E-P3-5) and the six-factor path diagram with its exports
+(R170G-7-LABELS) in a real main window (551 checks, 12 measurements).
 
 - `PINNED_FIXTURES`: the release pin of the official fixture set (names and SHA-256). It is part of this package, so
   the digests cannot be replaced together with the fixtures they protect.
@@ -171,7 +172,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-CONTRACT_VERSION = "SX-ACC-1.7.1-1"     # v1.7.1: SX-ACC-1.7.0-1 unchanged (532) + X171 (7); v1.7.0: SX-ACC-1.6.3-1 unchanged (509) + S170 (23); v1.6.3: SX-ACC-1.6.2-1 unchanged (502) + X163 (7); v1.6.2: SX-ACC-1.6.1-1 unchanged (495) + X162 (7); v1.6.1: SX-ACC-1.6.0-1 unchanged (483) + X161 (12); v1.6.0: SX-ACC-1.5.1-1 unchanged (408, fixture set 50 / 52D -> 50S / 52S, OWN-160-14) + V16 (31); v1.5.1: SX-ACC-1.5.0-1 unchanged (396) + X151 (12); v1.5.0: SX-ACC-1.4.0-1 (345) + C15 / P15 / R15 / T15 / M15 / G15 / N1 (51)
+CONTRACT_VERSION = "SX-ACC-1.7.1-1"     # v1.7.1: SX-ACC-1.7.0-1 unchanged (532) + X171 (19); v1.7.0: SX-ACC-1.6.3-1 unchanged (509) + S170 (23); v1.6.3: SX-ACC-1.6.2-1 unchanged (502) + X163 (7); v1.6.2: SX-ACC-1.6.1-1 unchanged (495) + X162 (7); v1.6.1: SX-ACC-1.6.0-1 unchanged (483) + X161 (12); v1.6.0: SX-ACC-1.5.1-1 unchanged (408, fixture set 50 / 52D -> 50S / 52S, OWN-160-14) + V16 (31); v1.5.1: SX-ACC-1.5.0-1 unchanged (396) + X151 (12); v1.5.0: SX-ACC-1.4.0-1 (345) + C15 / P15 / R15 / T15 / M15 / G15 / N1 (51)
 FIXTURE_SET = "StatExplore acceptance fixtures 2026-12-15 (10 files; the v1.3.6 set with 50 / 52D replaced by the sanitized 50S / 52S, OWN-160-14)"
 
 PINNED_FIXTURES: dict[str, str] = {
@@ -423,7 +424,10 @@ INVENTORY: dict[str, list[str]] = {
     # ---- SX-ACC-1.7.1-1 (cases_v171): AUD170-001 / AUD170-002 on the frozen build ----
     "X171": ["X171.inputs.regenerated", "X171.coverage.item_absent_in_group", "X171.coverage.one_value_blocks",
              "X171.coverage.overlap_control", "X171.magnitude.large_small", "X171.magnitude.genuine_singularity",
-             "X171.recovery.fit_after_refusal"],
+             "X171.recovery.fit_after_refusal",
+             "X171.stop.queued", "X171.stop.starting_r", "X171.stop.preparing_data", "X171.stop.active_fit",
+             "X171.stop.finished_not_shown", "X171.stop.invariance", "X171.stop.refit_identical", "X171.stop.saved_project",
+             "X171.diagram.six_factor_view", "X171.diagram.controls", "X171.diagram.exports", "X171.diagram.small_control"],
 }
 # SX-ACC-1.6.0-1: cases reserved for workstreams not merged when the contract was written. NOT part of INVENTORY / CASE_ORDER
 # (a reserved case can never be required or pass); a later contract revision adds the case module, its data and its ids.

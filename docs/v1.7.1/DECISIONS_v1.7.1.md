@@ -18,13 +18,20 @@ the owner ratifies them. `make_registers.py` reads the tables of this file (one 
 | OWN-171-08 | **Unverifiable routes:** a route that cannot be verified gets a specific restriction proposed to the owner. No silent removal, unsupported claim or relaxed tolerance. |
 | OWN-171-09 | **Reviews and exit:** a Fable review after each group, after corrections and at completion. Acceptance needs zero open P0 to P2 and no unapproved P3. |
 
+## Proposed to the owner (PROPOSED / PENDING_OWNER: nothing in this table is approved)
+
+| OWN-171-10 | **NUM-1, robust indices of WLSMV models with several groups:** withhold the robust CFI, TLI, NNFI and RNI, with a stated reason, because the engine's null-model correction is not correct for more than one group. The scaled indices and the robust RMSEA stay. Alternative: compute the four values in the application, with a separate qualification. |
+| OWN-171-11 | **NUM-3, RMSEA confidence limits (open deviation):** some limits of ML and MLR fits miss the predeclared relative tolerance of 1e-6 (largest difference 3.4e-6) because of the engine's root search. The two tests stay strict expected failures in the category OPEN_DEVIATION: not a pass, not a skip and not approved. Choice: accept the limits with the statement "agree with the independent reference to 4e-6 relative", or have them computed with a tighter search. |
+| OWN-171-12 | **Deviations DEV-171-N1 to DEV-171-N4:** ratify, change or refuse the four recorded deviations of the numerical references (`WS_NUM_NOTES.md`). |
+| OWN-171-13 | **Page size of very large diagrams:** a diagram with six factors and six items per factor is exported complete and unclipped, but on a poster-size page that cannot be read when it is reduced to a letter page. Choice: accept this, or ask for a split or reduced export in a later version. |
+
 ## Integrator dispositions (pending owner ratification)
 
-| INT-171-01 | **Kit case X171:** SX-ACC-1.7.1-1 is the unchanged SX-ACC-1.7.0-1 contract (532 checks, 12 measurements) and one corrective case X171 with 7 checks for AUD170-001 and AUD170-002. The Stop, diagram and numerical items are covered by the source suite and the operator steps, not by X171. |
+| INT-171-01 | **Kit case X171:** SX-ACC-1.7.1-1 is the unchanged SX-ACC-1.7.0-1 contract (532 checks, 12 measurements) and one corrective case X171 with 19 checks: AUD170-001 and AUD170-002 (7), Stop in every phase (8) and the six-factor diagram with its exports (4), the last two in a real main window. The numerical items are covered by the source suite and Q2. |
 | INT-171-02 | **ATA adapter 0.12.1:** a patch version of the testing adapter is needed because adapter 0.12.0 refuses a build that reports 1.7.1. The contract ATA-CONTRACT-1.11.0, every scorer, the workers and the runtime rule are unchanged. |
 | INT-171-03 | **Runner F171:** the F170 runner one version further. The assembly adds no folder level, so the Q1 runner root limit stays 6 characters. |
 | INT-171-04 | **Optional timing block not run by default:** the independent review recommends skipping the historical v1.6.3 block unless it is needed. The inputs can still be put in the owner bundle if the owner asks for them (PERF171-C2). |
-| INT-171-05 | **R164-05 resolved by classification and new evidence:** the recorded red run stays as it is; the 14 checks are classified and their behaviour is measured on the old code (`R164_05.md`). |
+| INT-171-05 | **Approach to R164-05:** the finding is answered with a classification and new evidence, and closes only after the group review. The recorded red run stays as it is; the 14 checks are classified and their behaviour is measured on the old code (`R164_05.md`). |
 
 ## Open owner questions (not decisions)
 

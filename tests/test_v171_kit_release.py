@@ -169,9 +169,9 @@ def test_REL171_assemble_manifests_dependencies_pf_and_determinism(tmp_path):
     assert {n: r["sha256"] for n, r in pf.items()} == MK.B.PF_PRESERVED
     pend = json.loads((led / "PF_v0.19.2_PENDING.json").read_text())
     assert pend["status"] == "PENDING" and pend["archive"] is None and all(i["status"] == "PENDING" for i in pend["items"])
-    fx = [r["id"] for r in csv.DictReader((led / "NEW_FIXTURES_v1.7.0.csv").open(encoding="utf-8"))]
+    fx = [r["id"] for r in csv.DictReader((led / "NEW_FIXTURES_v1.7.1.csv").open(encoding="utf-8"))]
     assert fx and "FX170-continuous" in fx and not set(fx) & {i["id"] for i in pend["items"]}
-    assert json.loads((led / "PRIVACY_GATE_V170_REPORT.json").read_text())["verdict"] == "PASS"
+    assert json.loads((led / "PRIVACY_GATE_V171_REPORT.json").read_text())["verdict"] == "PASS"
     assert {i["id"] for i in pend["items"]} == {"PF192-P01", "PF192-P02", "PF192-P03", "PF192-P04"}
     assert all(re.fullmatch(r"FX17[01]-[a-z0-9_]+", i) for i in fx)
     for ln in (o / "LEDGERS_SHA256SUMS.txt").read_text().splitlines():

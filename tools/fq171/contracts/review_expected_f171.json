@@ -1,0 +1,266 @@
+{
+ "version": "F171-REVIEW-EXPECTED/1",
+ "note": "Stages that end REVIEW_REQUIRED for a known reason. Basis: the sealed Q1 and Q2 sessions of v1.7.0 (21 and 9 stages) without v161_records (its unused skip declaration is removed) and with the open deviation NUM-3. Any other stage that is not PASS_WITHIN_SCOPE, or a listed stage with other numbers, stops the round for review. A listed stage is not a pass.",
+ "Q1": {
+  "matched_power": {
+   "rule": "EXACT",
+   "not_pass": {
+    "FAIL": 1
+   },
+   "fail_ids": [
+    "Q2-POWER-ENV"
+   ],
+   "reason": "diagnostic stage: the platform text differs from the historical reference computer (Q2-POWER-ENV only); the 12 numerical checks must pass"
+  },
+  "suite_g1": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 6
+   },
+   "fields": {
+    "actual_skips": 6
+   },
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "suite_g3": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 1
+   },
+   "fields": {
+    "actual_skips": 1
+   },
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "suite_g4": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 12
+   },
+   "fields": {
+    "actual_skips": 12
+   },
+   "reason": "1 predeclared skip and 11 tests that need the private ATA evidence variables; they run in the stage ata_configured"
+  },
+  "suite_g6": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 234
+   },
+   "fields": {
+    "actual_skips": 234
+   },
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "suite_g7": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 4
+   },
+   "fields": {
+    "actual_skips": 4
+   },
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "pf017": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 6,
+    "REVIEW": 2
+   },
+   "fields": {
+    "not_run": {
+     "declared_not_run": [
+      "PF094",
+      "PF100",
+      "PF101",
+      "PF102",
+      "PF103",
+      "PF104"
+     ],
+     "actual_not_run": [
+      "PF094",
+      "PF100",
+      "PF101",
+      "PF102",
+      "PF103",
+      "PF104"
+     ],
+     "reconciled": true
+    }
+   },
+   "reason": "PF v0.17.0: six families have no reference script to run again, two need the reviewer's comparison (unchanged since v1.6.0)"
+  },
+  "pf019": {
+   "rule": "EXACT",
+   "not_pass": {},
+   "contains": [
+    "{'REFERENCE_PASS': 31, 'NO_REFERENCE_SCRIPT': 6, 'REFERENCE_PASS_WITH_DEFERRALS': 1}",
+    "PF130 PENDING_CANDIDATE"
+   ],
+   "reason": "PF v0.19.0 is reference evidence only: PF130 has no candidate and reference re-runs are not an application pass"
+  },
+  "v150_rcode": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v150_carry": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v150_migui": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v150_other": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v151_other": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v160_infra": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v160_infra2": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v160_prefreeze": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v161_pf019": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v170_cfa": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v170_meas": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v170_sem": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v171_num": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "open deviation NUM-3 (2 strict expected failures), owner decision OWN-171-11 pending: not a pass and not approved",
+   "open_deviations": {
+    "NUM-3": 2
+   }
+  }
+ },
+ "Q2": {
+  "path_long": {
+   "rule": "EXACT",
+   "not_pass": {},
+   "fields": {
+    "temp_length": 147
+   },
+   "contains": [
+    "Not exported: the destination folder path is too long for Windows",
+    "FAIL: []"
+   ],
+   "reason": "the export of the self-test is refused with the documented message below a 147-character TEMP folder; no other failure"
+  },
+  "matched_power": {
+   "rule": "EXACT",
+   "not_pass": {
+    "FAIL": 1
+   },
+   "fail_ids": [
+    "Q2-POWER-ENV"
+   ],
+   "reason": "diagnostic stage: the platform text differs from the historical reference computer (Q2-POWER-ENV only); the 12 numerical checks must pass"
+  },
+  "suite_g1": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 6
+   },
+   "fields": {
+    "actual_skips": 6
+   },
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "suite_g4": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 12
+   },
+   "fields": {
+    "actual_skips": 12
+   },
+   "reason": "1 predeclared skip and 11 tests that need the private ATA evidence variables; they run in the stage ata_configured"
+  },
+  "suite_g6": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 234
+   },
+   "fields": {
+    "actual_skips": 234
+   },
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "pf017": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 6,
+    "REVIEW": 2
+   },
+   "fields": {
+    "not_run": {
+     "declared_not_run": [
+      "PF094",
+      "PF100",
+      "PF101",
+      "PF102",
+      "PF103",
+      "PF104"
+     ],
+     "actual_not_run": [
+      "PF094",
+      "PF100",
+      "PF101",
+      "PF102",
+      "PF103",
+      "PF104"
+     ],
+     "reconciled": true
+    }
+   },
+   "reason": "PF v0.17.0: six families have no reference script to run again, two need the reviewer's comparison (unchanged since v1.6.0)"
+  },
+  "pf019": {
+   "rule": "EXACT",
+   "not_pass": {},
+   "contains": [
+    "{'REFERENCE_PASS': 31, 'NO_REFERENCE_SCRIPT': 6, 'REFERENCE_PASS_WITH_DEFERRALS': 1}",
+    "PF130 PENDING_CANDIDATE"
+   ],
+   "reason": "PF v0.19.0 is reference evidence only: PF130 has no candidate and reference re-runs are not an application pass"
+  },
+  "q2_v160_adversarial": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "q2_v170_oracle": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "q2_v171_num": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "open deviation NUM-3 (2 strict expected failures), owner decision OWN-171-11 pending: not a pass and not approved",
+   "open_deviations": {
+    "NUM-3": 2
+   }
+  }
+ }
+}

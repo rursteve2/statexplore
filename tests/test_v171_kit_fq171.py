@@ -118,7 +118,7 @@ def test_F171_identity_ancestry_pins_and_dispositions():
     assert p.stdout.split() == [A["controller_source_digest"], "0.12.1"], p.stdout + p.stderr[-500:]
     assert (R.PF0191_SHA256, R.PF130_V162_SHA256, R.PF0192_PENDING) == (R170.PF0191_SHA256, None, R170.PF0192_PENDING)
     assert R.ARCHIVES["portable"] == "StatExplore-1.7.1-portable.zip" and R.ARCHIVES["source"] == "statexplore-1.7.1-source.zip"
-    assert R.Q2_SUITES == {**R170.Q2_SUITES, "q2_v171_pre": ("pre",), "q2_v171_num": ("num",)}
+    assert R.Q2_SUITES == {**R170.Q2_SUITES, "q2_v171_pre": ("pre",), "q2_v171_num": ("num",), "q2_v171_stop": ("stop",)}
     assert R.S170_IDS == R170.S170_IDS and R.r_lib_extra is R170.r_lib_extra              # inherited names resolve through __getattr__
 
 
@@ -151,7 +151,7 @@ def test_F171_inherited_contract_is_the_sealed_v170_contract():
 
 def test_F171_acceptance_rule_positive_and_red(monkeypatch):
     inh = _inherited()
-    assert R.check_acceptance_contract(_new(inh), inh) == {"checks": 539, "measurements": 12, "inherited_checks": 532, "new": {"X171": 7}}
+    assert R.check_acceptance_contract(_new(inh), inh) == {"checks": 551, "measurements": 12, "inherited_checks": 532, "new": {"X171": 19}}
     X, reds = list(R.X171_IDS), []
 
     def red(mut):
@@ -180,7 +180,7 @@ def test_F171_acceptance_rule_against_the_kit_case_and_contract():
     from statexplore.acceptance import cases_v171, contract as C
     assert list(cases_v171.CHECK_IDS["X171"]) == R.X171_IDS and C.CONTRACT_VERSION == "SX-ACC-1.7.1-1"
     res = R.check_acceptance_contract(R.contract_from_module(C), _inherited())
-    assert (res["checks"], res["measurements"]) == (539, 12)
+    assert (res["checks"], res["measurements"]) == (551, 12)
 
 
 # ---- generated tools = port of tools/fq170 ---------------------------------------------------------------------------------
@@ -256,8 +256,8 @@ def test_F171_stage_inventory_q1_q2():
     import mk_runner_f170 as MR170
     import mk_runner_f171 as MR
     inv, old = MR.stage_inventory(), MR170.stage_inventory()
-    assert inv["Q1"] == old["Q1"] + R.V171_STAGES and inv["Q2"] == old["Q2"] + ["q2_v171_pre", "q2_v171_num"]
-    assert (len(inv["Q1"]), len(set(inv["Q1"])), len(inv["Q2"]), len(set(inv["Q2"]))) == (97, 97, 47, 47)
+    assert inv["Q1"] == old["Q1"] + R.V171_STAGES and inv["Q2"] == old["Q2"] + ["q2_v171_pre", "q2_v171_num", "q2_v171_stop"]
+    assert (len(inv["Q1"]), len(set(inv["Q1"])), len(inv["Q2"]), len(set(inv["Q2"]))) == (97, 97, 48, 48)
     keep = {k: v for k, v in old["stages"].items() if k not in MR.REBOUND_F171}
     assert {k: v for k, v in inv["stages"].items() if k in keep} == keep
     assert all(v["status"] == "REQUIRED" for v in inv["separate_rounds"].values()) and "PERF171-REV-1" in inv["separate_rounds"]["PERF"]["protocol"]
@@ -347,6 +347,15 @@ def runner(tmp_path_factory):
 
 def _py(runner, code, timeout=300):
     return subprocess.run([sys.executable, "-B", "-c", code], cwd=runner, capture_output=True, text=True, timeout=timeout)
+
+
+def _merged(runner):
+    """The runner as assembled after the integration: PENDING_WS171 is () (a no-op once that is true in the tree)."""
+    p = runner / "f171_rules.py"
+    old = _sha(p); t = re.sub(r"(?m)^PENDING_WS171 = \(.*?\)", "PENDING_WS171 = ()", p.read_text(encoding="utf-8"))
+    p.write_text(t, encoding="utf-8", newline="\n")
+    m = runner / R.MANIFEST_ASSEMBLY
+    m.write_text(m.read_text(encoding="utf-8").replace(f"{old}  f171_rules.py", f"{_sha(p)}  f171_rules.py"), encoding="utf-8", newline="\n")
 
 
 def _bind(runner, *args):
@@ -439,6 +448,44 @@ print(json.dumps(out))
 '''
 
 
+def test_F171_runner_source_stage_counts_open_deviations_apart(runner, tmp_path):
+    """The assembled runner's own skip reconciliation and source-suite stage (pytest replaced by a prepared JUnit file)."""
+    code = r'''
+import sys, json
+sys.path.insert(0, '.')
+import f171_stages as s, runner as rn
+from pathlib import Path
+work = Path(sys.argv[1]); out = {}
+OPEN, SKIP = 'tests/test_v171_num_x.py::test_a[p1]', 'tests/test_v171_num_x.py::test_s'
+spec = {'files': {}, 'synthetic_canonical': [OPEN, SKIP, 'tests/test_v171_num_x.py::test_ok'], 'excluded_real_data': [],
+        'declared_skips': {OPEN: '[OPEN_DEVIATION] NUM-3 OWN-171-11: text', SKIP: '[RUNTIME_CONDITION] text'}}
+s.suite_spec = lambda name: spec
+why = 'OPEN DEVIATION NUM-3, owner decision OWN-171-11 (not a pass): x'
+def command(args, log, cwd, env, timeout):
+    d = Path(log).parent
+    (d / 'collection.json').write_text(json.dumps({'canonical': spec['synthetic_canonical'], 'excluded_real_data': [],
+                                                    'selected': spec['synthetic_canonical']}))
+    (d / 'junit.xml').write_text('<testsuites><testsuite>' + ''.join(
+        f'<testcase classname="tests.test_v171_num_x" name="{n}">{x}</testcase>' for n, x in
+        (('test_a[p1]', kind), ('test_s', '<skipped type="pytest.skip" message="m"/>'), ('test_ok', ''))) + '</testsuite></testsuites>')
+    return {'exit': 0, 'timeout': False, 'owned_descendants_remaining_before_cleanup': []}
+rn.command = s.r.command = command
+c = {'source': work, 'env': {'STATEXPLORE_HRS': str(work / 'none')}, 'rscript': 'r', 'rlib': 'l', 'exe': work / 'x.exe', 'work': work}
+for label, kind in (('xfail', f'<skipped type="pytest.xfail" message="{why}"/>'), ('passed', ''), ('skip', f'<skipped type="pytest.skip" message="{why}"/>'),
+                    ('other', '<skipped type="pytest.xfail" message="z"/>')):
+    d = work / label; d.mkdir(parents=True)
+    r = s.v150_suite('v171_num', c, d)
+    out[label] = [r['status'], r['counts'], r['declared_skips'], r['actual_skips'], r['skips_reconciled'], sorted(r['open_deviations'])]
+print(json.dumps(out))
+'''
+    p = subprocess.run([sys.executable, "-B", "-c", code, str(tmp_path / "w")], cwd=runner, capture_output=True, text=True, timeout=300)
+    assert p.returncode == 0, p.stderr[-2500:]
+    o = json.loads(p.stdout.strip().splitlines()[-1])
+    name = "tests.test_v171_num_x::test_a[p1]"
+    assert o["xfail"] == ["REVIEW_REQUIRED", {"PASS": 1, "NOT_RUN": 1, "OPEN_DEVIATION": 1}, 1, 1, True, [name]]
+    assert o["passed"][0] == "REVIEW_REQUIRED" and "OPEN_DEVIATION" not in o["passed"][1] and [o[k][4] for k in ("passed", "skip", "other")] == [False] * 3
+
+
 def test_F171_runner_stage_loop_interrupt_resume_and_seal_in_the_assembled_runner(runner, tmp_path):
     """FREEZE163-03 wired: the assembled runner's own stage loop and runner.command (Job Object): an operator stop kills the
     whole stage tree (grandchildren included), seals the attempt, starts no further stage and refuses a resume while the stop
@@ -462,7 +509,7 @@ def test_F171_runner_binding_layout_coverage_and_acceptance(runner):
     assert [x[:7] for x in c["additional_ancestors"]] == ["45b4b87", "dc386fb", "e23cff2", "3b4309b", "2d8f5fd", "241076d", "fa919a9"]
     assert b["v170_reference"] == R.V170_REFERENCE and "v163_reference" in b and b["pf0192_pending"] == R.PF0192_PENDING
     K = b["acceptance_kit"]
-    assert (K["contract"], K["inherited_contract"], K["new_cases"], K["expected_checks"]) == ("SX-ACC-1.7.1-1", "SX-ACC-1.7.0-1", ["X171"], 539)
+    assert (K["contract"], K["inherited_contract"], K["new_cases"], K["expected_checks"]) == ("SX-ACC-1.7.1-1", "SX-ACC-1.7.0-1", ["X171"], 551)
     assert b["contract_files"]["contracts/acceptance_f170.json"] == R.INHERITED_ACCEPTANCE_SHA256
     sealed = json.loads(EVIDENCE_BINDING.read_text(encoding="utf-8"))
     assert (b["ata"]["adapter"], b["ata"]["contract"], b["ata"]["cases"]) == ("0.12.1", "ATA-CONTRACT-1.11.0", sealed["ata"]["cases"])
@@ -472,12 +519,16 @@ def test_F171_runner_binding_layout_coverage_and_acceptance(runner):
     assert not left, left                                                             # nothing still points at the F170 files
     p = _bind(runner, "coverage")
     assert p.returncode == 0 and "0 without an owning subcommand" in p.stdout, p.stdout[-800:]
+    if R.PENDING_WS171:                                                                # nothing is bound before the integration
+        p = _bind(runner, "acceptance", "--contract", str(ROOT / "src/statexplore/acceptance/contract.py"))
+        assert p.returncode == 1 and "not merged" in p.stdout
+        _merged(runner)
     p = _bind(runner, "acceptance", "--contract", str(V170_CONTRACT_COPY))              # the v1.7.0 contract is refused
     assert p.returncode == 1 and "CONTRACT_MISMATCH" in p.stdout
     p = _bind(runner, "acceptance", "--contract", str(ROOT / "src/statexplore/acceptance/contract.py"))
     assert p.returncode == 0, p.stdout + p.stderr
     b2 = json.loads((runner / "BINDING_F171.json").read_text(encoding="utf-8"))
-    assert (b2["acceptance_kit"]["checks"], b2["acceptance_kit"]["measurements"]) == (539, 12)
+    assert (b2["acceptance_kit"]["checks"], b2["acceptance_kit"]["measurements"]) == (551, 12)
     acc = json.loads((runner / "contracts/acceptance_f171.json").read_text(encoding="utf-8"))
     assert acc["status"] == "BOUND" and acc["contract"] == "SX-ACC-1.7.1-1" and acc["inventory"]["X171"] == R.X171_IDS
 
@@ -495,6 +546,7 @@ def _fill(o, path=""):
 def test_F171_final_manifest_written_after_binding_and_clean_preflight(runner, tmp_path):
     r = tmp_path / "q7"
     shutil.copytree(runner, r, ignore=shutil.ignore_patterns("__pycache__"))
+    _merged(r)
     p = _bind(r, "preflight")
     assert p.returncode == 1 and "RUNNER_SHA256SUMS_F171.txt missing" in p.stdout
     off = _fill(json.loads((r / "contracts/offline_f171.json").read_text(encoding="utf-8"))); off["programs"] = ["StatExplore.exe"]; off["status"] = "BOUND"

@@ -103,7 +103,7 @@ def main(argv=None) -> int:
     a = a.parse_args(argv)
     try:
         roster = json.loads(a.roster.read_text(encoding='utf-8'))
-        if roster.get('runner') != R.VERSION or roster.get('collect_errors') or roster.get('declarations_matching_nothing'):
+        if roster.get('runner') != R.VERSION or roster.get('collect_errors') or roster.get('declarations_matching_nothing') or roster.get('open_deviation_problems') or roster.get('mandatory_stages_empty'):
             R.refuse('ROSTER_INVALID', 'the roster is not a clean frozen F171 roster')
         a.work.mkdir(parents=True, exist_ok=True)
         src, commit = extract(a.source_zip, a.work / 'src_extract', a.expect_commit)

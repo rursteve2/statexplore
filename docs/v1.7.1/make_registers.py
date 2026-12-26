@@ -69,9 +69,23 @@ DEFECTS = [
      "docs/v1.7.0/defect_register_v1.7.0.csv row R170G-7-LABELS", "OWN-171-01; OWN-171-02", "independent review G of v1.7.0", "V171-04"),
     ("R164-05", "REVIEW_FINDING", "P3", "red evidence, runner tests",
      "taken up again from v1.7.0 (DISCLOSED there): 12 of the 14 recorded red runner tests are red on 45b4b87 only because the successor "
-     "module is absent. Resolution: each of the 14 is classified by what the OLD code does: 6 reproduce a defect, 4 are controls that "
+     "module is absent. Proposed resolution: each of the 14 is classified by what the OLD code does: 6 reproduce a defect, 4 are controls that "
      "already hold on the old code, 4 are new capabilities without an old counterpart. The recorded run and the v1.7.0 rows are unchanged",
      "docs/v1.7.1/R164_05.md", "OWN-171-01; INT-171-05", "v1.6.4 milestone review of 42682db4", "V171-05"),
+    ("NUM-1", "COMPARISON_FINDING", "P2 (proposed)", "WLSMV with several groups: robust CFI, TLI, NNFI and RNI",
+     "the engine's null-model correction is not correct for more than one group, so v1.7.0 can report wrong robust CFI, TLI, NNFI and RNI "
+     "for multigroup WLSMV fits. Scaled indices, robust RMSEA and single-group fits are not affected. Proposed restriction: withhold the "
+     "four values with a stated reason", "independent references of v1.7.1; WS_NUM_NOTES.md", "OWN-171-10; OWN-171-08", "v1.7.1 comparison", "V171-07"),
+    ("NUM-2", "COMPARISON_FINDING", "P3 (proposed)", "WLSMV with the theta parameterization: optimizer end point",
+     "estimates, standard errors and intervals miss the predeclared tolerance because the engine's optimizer stops early; test statistics and "
+     "indices are within tolerance", "independent references of v1.7.1; WS_NUM_NOTES.md", "OWN-171-08", "v1.7.1 comparison", "V171-09"),
+    ("NUM-3", "COMPARISON_FINDING", "P4 (proposed)", "RMSEA confidence limits, ML and MLR",
+     "some limits miss the predeclared relative tolerance of 1e-6 (largest difference 3.4e-6) because of the engine's root search. Category "
+     "OPEN_DEVIATION: not a pass, not a skip, not approved", "independent references of v1.7.1; WS_NUM_NOTES.md", "OWN-171-11", "v1.7.1 comparison",
+     "V171-08"),
+    ("NUM-5", "COMPARISON_FINDING", "P3 (proposed)", "invariance sequence with a step that does not converge",
+     "one step that does not converge ends the whole analysis as failed instead of being recorded as not converged. No wrong value is shown",
+     "WS_NUM_NOTES.md", "OWN-171-08", "v1.7.1 comparison", "V171-06"),
     ("V171-06", "VERIFICATION_GAP", "coverage", "multigroup FIML invariance", "independent comparison missing in v1.7.0 (same-engine replay only)",
      f"{RV}, item 3", "OWN-171-01; OWN-171-08", RV, "V171-06"),
     ("V171-07", "VERIFICATION_GAP", "coverage", "robust fit indices", "independent comparison missing in v1.7.0", f"{RV}, item 3",
@@ -92,9 +106,10 @@ TR = {
                 ["tests/test_v171_kit_cases.py::test_KIT171_X171_case_passes_on_this_tree"]),
     "V171-02": ("V171-AUD", "AUD170-002: extreme finite magnitudes and genuine singularity, recovery", "G1", "src/statexplore/analysis/sem/preflight.py",
                 ["tests/test_v171_kit_cases.py::test_KIT171_X171_case_passes_on_this_tree"]),
-    "V171-03": ("V171-GUI", "R170E-P3-5: Stop in preparation, active fit and delivery; previous result kept; later fits", "G2", "src/statexplore/gui", []),
+    "V171-03": ("V171-GUI", "R170E-P3-5: Stop in preparation, active fit and delivery; previous result kept; later fits", "G2", "src/statexplore/gui",
+                ["tests/test_v171_kit_cases.py::test_KIT171_X171_case_passes_on_this_tree"]),
     "V171-04": ("V171-GUI", "R170G-7-LABELS: 6 x 6 navigation and unclipped exports, resize, zoom, reset, small control", "G2",
-                "src/statexplore/viz/sem_diagram.py", []),
+                "src/statexplore/viz/sem_diagram.py", ["tests/test_v171_kit_cases.py::test_KIT171_X171_case_passes_on_this_tree"]),
     "V171-05": ("V171-REC", "R164-05: runner history, classification of the 14 checks and behaviour of the old code", "G3", "tools/fq171/r164_05_matrix.py", []),
     "V171-06": ("V171-NUM", "multigroup FIML invariance vs an independent reference", "G1", "src/statexplore/analysis/sem/invariance.py", []),
     "V171-07": ("V171-NUM", "robust fit indices vs an independent reference", "G1", "src/statexplore/analysis/sem/fit_blocks.py", []),
@@ -122,10 +137,11 @@ def decisions() -> list[list[str]]:
     text = (HERE / "DECISIONS_v1.7.1.md").read_text(encoding="utf-8")
     kinds = {"OWN": ("OWNER_DECISION", "DECIDED"), "INT": ("INTEGRATOR_DECISION", "PROPOSED_PENDING_OWNER_RATIFICATION"),
              "PER": ("OWNER_QUESTION", "OPEN_PENDING_OWNER")}
+    asked = text.split("\n## Proposed to the owner", 1)[1].split("\n## ", 1)[0]     # only a row outside this section is an owner decision
     for did, body in re.findall(r"^\| (OWN-171-\d{2}|INT-171-\d{2}|PERF171-C\d) \| (.*) \|$", text, re.M):
-        if did in carried:
-            raise SystemExit(f"{did}: a v1.7.1 row may not reuse a carried decision id")
-        kind, status = kinds[did[:3]]
+        if did in carried or did in {r[0] for r in out}:
+            raise SystemExit(f"{did}: a v1.7.1 row may not reuse a decision id")
+        kind, status = ("OWNER_DECISION_REQUESTED", "PROPOSED / PENDING_OWNER") if f"| {did} |" in asked else kinds[did[:3]]
         out.append([did, DATE, kind, body.strip(), status, "docs/v1.7.1/DECISIONS_v1.7.1.md", VERSION, PENDING, "-", "-", "NEW_V171"])
     notes = {"OWN-170-09": "; applied to the v1.7.0 build only (OWN-171-03)", "OWN-170-10": "; continues (OWN-171-05)"}
     for r in rows[1:]:

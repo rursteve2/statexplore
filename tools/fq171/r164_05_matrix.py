@@ -325,7 +325,8 @@ def short_workspace(impl, w):
 
 
 def measured_depth(impl, w, f151_zip=None):
-    """a fact of the OLD assembly (tools/fq163 on both sides), measured by an audit hook: 224 characters."""
+    """a measurement, no comparison: both sides measure the OLD assembly (tools/fq163) with the same audit hook of f170_root.py:
+    224 characters."""
     R = _load(TOOLS / 'fq170' / 'f170_root.py', '_r16405_measure')
     w.mkdir(parents=True)
     m = R.measure_assembly(TOOLS / 'fq163', 'mk_runner_f163', str(f151_zip), w)

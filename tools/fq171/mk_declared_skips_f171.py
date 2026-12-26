@@ -23,20 +23,24 @@ def main(argv=None) -> int:
     a.add_argument('out', type=Path); a.add_argument('junit', type=Path, nargs='+'); a.add_argument('--inherited', type=Path)
     a = a.parse_args(argv)
     files = [f for p in a.junit for f in (sorted(p.glob('*.xml')) if p.is_dir() else [p])]
-    skips = {}
+    skips, xfails = {}, set()
     for f in files:
         got, _h = read(f)
         for n, rows in got.items():
             for r in rows:
                 if r['outcome'] == 'SKIP':
-                    skips[n] = r['message']
+                    skips[n] = r['message']; xfails.add(n) if r['xfail'] else None
     inherited = json.loads(a.inherited.read_text(encoding='utf-8'))['runtime_skips'] if a.inherited else {}
     rows, unclassified = [], []
     for n in sorted(skips):
         reason = (skips[n] or inherited.get(n, '')).strip()
         for pre in ('Skipped: ', 'skipped: '):
             reason = reason[len(pre):] if reason.startswith(pre) else reason
-        cat = R.category_of(reason)
+        dev = R.OPEN_REASON.search(reason)      # F171: a v171 xfail naming finding and decision is an open deviation, never a skip
+        if dev and n in xfails and n.startswith('tests/test_v171_'):
+            rows.append({'node': n, 'category': R.OPEN_DEVIATION, 'justification': reason, 'max': 1, 'finding': dev.group(1),
+                         'decision': dev.group(2)}); continue
+        cat = None if n in xfails and n.startswith('tests/test_v171_') else R.category_of(reason)
         if cat is None:
             unclassified.append({'node': n, 'reason': reason}); continue
         rows.append({'node': n, 'category': cat, 'justification': reason, 'max': 1})

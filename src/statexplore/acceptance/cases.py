@@ -1427,6 +1427,6 @@ from .cases_v170 import CASES as _V170  # noqa: E402  (v1.7.0: S170 CFA / SEM tr
 
 CASES.extend(_V170)
 
-from .cases_v171 import CASES as _V171  # noqa: E402  (v1.7.1: X171 AUD170-001 / AUD170-002, SX-ACC-1.7.1-1)
+from .cases_v171 import CASES as _V171  # noqa: E402  (v1.7.1: X171 AUD170-001 / -002, Stop, large diagram, SX-ACC-1.7.1-1)
 
 CASES.extend(_V171)

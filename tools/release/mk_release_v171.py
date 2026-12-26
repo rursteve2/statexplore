@@ -6,7 +6,7 @@
 The same steps, refusals and gates as mk_release_v170.py, whose code runs unchanged (inputs copied byte for byte after two
 SHA-256 checks, executable / runtime / dependency ledgers, preserved Permanent Fixtures, deterministic evidence ZIP, both
 privacy gates with positive controls). What differs is data: the version, the owner bundle name SX171OB*, the v1.7.1 fixture
-ids (FX171-*) and one more tracked pending PF binding.
+ids (FX171-*), two output file names and one more tracked pending PF binding.
 
 PRIVATE delivery only. The v1.7.1 handoff authorizes no tag, release (draft included) or change of Latest. The spec must say
 `"delivery": "PRIVATE_CANDIDATE"`; the output says so in RELEASE_MANIFEST.json and in PRIVATE_DELIVERY.txt. This tool has no
@@ -15,10 +15,10 @@ promoted unchanged if the owner later authorizes a release.
 """
 from __future__ import annotations
 
-import importlib.util
 import json
 import re
 import sys
+import types
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -29,12 +29,22 @@ NOTE = ("StatExplore 1.7.1: PRIVATE candidate for independent review.\n"
         "Owner checks: offline G4 OWNER_DEFERRED (OWN-170-10); real Excel section 2.23 and matched timing PENDING.\n")
 
 
+OUTPUT_NAMES = [("PRIVACY_GATE_V170_REPORT.json", "PRIVACY_GATE_V171_REPORT.json", 1), ("NEW_FIXTURES_v1.7.0.csv", "NEW_FIXTURES_v1.7.1.csv", 2)]
+
+
 def _base():
-    """a private instance of mk_release_v170 (its own module name: the v1.7.0 tool and its tests are not affected)."""
-    spec = importlib.util.spec_from_file_location("mk_release_v170_for_v171", HERE / "mk_release_v170.py")
-    m = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = m
-    spec.loader.exec_module(m)
+    """a private instance of mk_release_v170 (its own module name: the v1.7.0 tool and its tests are not affected). Two output
+    files carry the version in their name, written in the code of that module: they get the v1.7.1 name here."""
+    path = HERE / "mk_release_v170.py"
+    m = types.ModuleType("mk_release_v170_for_v171")
+    m.__file__ = str(path)
+    sys.modules[m.__name__] = m
+    text = path.read_text(encoding="utf-8")
+    for old, new, n in OUTPUT_NAMES:
+        if text.count(old) != n:
+            raise SystemExit(f"mk_release_v171: {old} found {text.count(old)} times in {path.name}, expected {n}")
+        text = text.replace(old, new)
+    exec(compile(text, str(path), "exec"), m.__dict__)
     return m
 
 

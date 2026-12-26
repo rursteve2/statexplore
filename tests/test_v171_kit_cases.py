@@ -16,20 +16,25 @@ pytestmark = pytest.mark.r
 ABSENT = {"X171.coverage.item_absent_in_group", "X171.recovery.fit_after_refusal"}
 
 
-def _run(tmp_path) -> tuple:
+def _run(tmp_path, windows=True) -> tuple:
+    """The case; `windows=False` leaves the window part (Stop, diagram) out (red controls of the data part)."""
     from statexplore.acceptance import Ctx, contract
     from statexplore.acceptance import cases_v171 as K
 
     need_sem_r()
     ctx = Ctx(tmp_path / "fx", tmp_path / "work", quick=True, staged={})
     ctx.case = "X171"
-    K.case_x171(ctx)
-    assert sorted(r["check_id"] for r in ctx.rows) == sorted(contract.INVENTORY["X171"])      # every check, once
+    want = [c for c in contract.INVENTORY["X171"] if windows or not c.startswith(("X171.stop.", "X171.diagram."))]
+    with pytest.MonkeyPatch.context() as mp:
+        if not windows:
+            mp.setattr(K, "windows", lambda *_a: None)
+        K.case_x171(ctx)
+    assert sorted(r["check_id"] for r in ctx.rows) == sorted(want)                              # every check, once
     return ctx, {r["check_id"]: r["status"] for r in ctx.rows}
 
 
-def _failed(tmp_path) -> set:
-    return {k for k, v in _run(tmp_path)[1].items() if v != "PASS"}
+def _failed(tmp_path, windows=False) -> set:
+    return {k for k, v in _run(tmp_path, windows)[1].items() if v != "PASS"}
 
 
 def test_KIT171_X171_case_passes_on_this_tree(tmp_path):
@@ -54,9 +59,9 @@ def _drop_issues(monkeypatch, gone) -> None:
 
 
 def _absent_item(i, p) -> bool:
-    """the problem names a1 AND group B and is neither of the two that v1.7.0 already reported"""
+    """the problem names a1 AND one group and is neither of the two that v1.7.0 already reported"""
     text = f"{i.detail} {i.facts}"
-    return bool(re.search(r"\ba1\b", text) and re.search(r"\bB\b", text)) and \
+    return bool(re.search(r"\ba1\b", text) and re.search(r"\b(North|South)\b", text)) and \
         i.rid not in ("sem.data.zero_variance", "sem.data.not_positive_definite")
 
 
@@ -85,3 +90,54 @@ def test_KIT171_red_units_called_singular(tmp_path, monkeypatch):
         return p
     monkeypatch.setattr(PF, "run", run)
     assert _failed(tmp_path) == {"X171.magnitude.large_small"}
+
+
+def test_KIT171_red_message_that_lists_every_group(tmp_path, monkeypatch):
+    """Review F4: a general text with all items and both groups does not name the absent item's group."""
+    from statexplore.analysis.sem import preflight as PF
+
+    real = PF.run
+
+    def run(b, ds):
+        p = real(b, ds)
+        for i in p.issues:
+            if _absent_item(i, p):
+                i.detail += " (items a1, a2, a3; groups North, South)"
+        return p
+    monkeypatch.setattr(PF, "run", run)
+    assert _failed(tmp_path) == ABSENT
+
+
+def _windows(tmp_path) -> dict:
+    """The window part only."""
+    from statexplore.acceptance import Ctx
+    from statexplore.acceptance import cases_v171 as K
+
+    need_sem_r()
+    ctx = Ctx(tmp_path / "fx", tmp_path / "work", quick=True, staged={})
+    ctx.case = "X171"
+    S = K._State(ctx)
+    K._inputs(S, lambda *a, **k: None)
+    K.windows(ctx, S)
+    return {r["check_id"]: r["status"] for r in ctx.rows}
+
+
+def test_KIT171_red_stop_ignored_outside_an_active_request_and_clipped_export(tmp_path, monkeypatch):
+    """R170E-P3-5 put back: Stop only kills a request that is running in R and no longer marks the task; and an export whose
+    page is cut on the right."""
+    from statexplore.gui.state import AppState
+    from statexplore.viz import sem_diagram as D
+
+    def only_kill(self, task=None):
+        if self._worker is not None:
+            self._worker.kill()
+    monkeypatch.setattr(AppState, "cancel_r", only_kill)
+    real = D.render_result
+
+    def cut(r, project, fmt, **kw):
+        data = real(r, project, fmt, **kw)
+        return data if fmt != "svg" else re.sub(rb'viewBox="0 0 ([\d.]+) ', lambda m: b'viewBox="0 0 %d ' % (float(m.group(1)) * 0.8), data)
+    monkeypatch.setattr(D, "render_result", cut)
+    st = _windows(tmp_path)
+    assert st["X171.diagram.exports"] == "FAIL" and st["X171.diagram.six_factor_view"] == "PASS"
+    assert any(v == "FAIL" for k, v in st.items() if k.startswith("X171.stop."))

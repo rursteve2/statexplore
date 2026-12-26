@@ -9,22 +9,23 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**New in 1.7.1** (private candidate, December 2026; owner-run Excel and timing checks pending, the offline check
-deferred by the owner). A corrective release of 1.7.0 after an independent review; no new features. The application
-reports version **1.7.1** (window title `StatExplore 1.7.1`). The published download is
-[v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0).
+**New in 1.7.1** (private candidate, not published). Version 1.7.1 is a corrective successor of 1.7.0 after an
+independent review; it has no new features. A build of it reports version **1.7.1** (window title `StatExplore 1.7.1`).
+The published version is [v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0). The list below is the
+scope of the corrections, not a result. The state of each item is in the
+[defect register](docs/v1.7.1/defect_register_v1.7.1.csv), and the state of the tests is in the
+[release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md).
 
-- **Data preflight, item coverage per group:** an item without any observed value in one group is reported by item and
-  group instead of a clean summary; rows with other valid answers stay in a full-information ML analysis (AUD170-001).
-- **Data preflight, very large or very small numbers:** finite values of extreme size no longer stop the page with an
-  error or get called singular; a genuinely singular set of items is still reported (AUD170-002).
-- **Stop** takes effect while a model is prepared, fitted and delivered; a cancelled fit never replaces the previous
-  result. **Path diagrams of large models** can be read by zooming and moving, and exports are not cut off.
-- **Numerical references:** more routes are compared with independent calculations (full-information invariance across
-  groups, robust fit indices, scaled tests, ordinal thresholds and residual invariance).
-- **Compatibility:** no R package, project format or stored result changed.
-- **Testing:** acceptance kit `SX-ACC-1.7.1-1` (539 checks = the 532 of 1.7.0 + case X171), testing adapter 0.12.1
-  (contract unchanged), qualification runner F171. Details: [release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md).
+- **Data preflight, item coverage per group** (AUD170-001): report an item without any observed value in one group by
+  item and group.
+- **Data preflight, very large or very small numbers** (AUD170-002): no error and no false "singular" message for finite
+  values of extreme size.
+- **Stop** (R170E-P3-5): a cancelled run never becomes the current result, in whichever phase Stop is pressed.
+- **Path diagrams of large models** (R170G-7-LABELS): labels that can be read, and complete exports.
+- **Numerical references** (V171-06 to V171-10): independent comparisons for more CFA / SEM routes. A route that cannot be
+  confirmed gets a proposed restriction or is listed as an open deviation.
+- **Testing:** acceptance kit `SX-ACC-1.7.1-1` (551 checks = the 532 of 1.7.0 + 19 of case X171), testing adapter 0.12.1
+  (contract unchanged), qualification runner F171.
 
 **New in 1.7.0** (published December 2026; owner-run Excel and timing checks pending, the offline check deferred by
 the owner). Confirmatory factor analysis and structural equation modelling on a new **CFA / SEM** page, plus internal
@@ -200,9 +201,8 @@ application reports version **1.5.1** (window title `StatExplore 1.5.1`). Downlo
   decisions and the qualification); registers, workstream notes, superseded-test and historical test-binding records
   in `docs/v1.5.1/`. Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
 
-**Current version: 1.7.1** (December 2026), for Windows x64, distributed as a
-portable ZIP (no installer). 1.7.1 corrects 1.7.0 as listed under **New in 1.7.1** above
-([release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md)); 1.7.0 added CFA / SEM to 1.6.3 as listed under **New in 1.7.0**
+**Current version: 1.7.0** (December 2026), for Windows x64, distributed as a
+portable ZIP (no installer). The source in this branch is the private candidate 1.7.1 (**New in 1.7.1** above). 1.7.0 added CFA / SEM to 1.6.3 as listed under **New in 1.7.0**
 ([release notes](docs/v1.7.0/RELEASE_NOTES_v1.7.0.md)); the 1.6.3 corrections
 ([release notes](docs/v1.6.3/RELEASE_NOTES_v1.6.3.md)) and every earlier release below are included.
 
@@ -211,9 +211,9 @@ portable ZIP (no installer). 1.7.1 corrects 1.7.0 as listed under **New in 1.7.1
 - [Registers, workstream notes and the manual acceptance plan](docs/v1.5.0/)
   ([manual_acceptance_v1.5.0.md](docs/v1.5.0/manual_acceptance_v1.5.0.md)).
 
-The program reports version **1.7.1** (window title `StatExplore 1.7.1`); its build metadata carries no candidate label
-(`_build.json`: `"candidate": null`). Like 1.5 to 1.7.0, 1.7.1 is distributed **portable-only**; the installer is
-not published.
+The published program reports version **1.7.0** (window title `StatExplore 1.7.0`), a build of the candidate **1.7.1**;
+the build metadata carries no candidate label (`_build.json`: `"candidate": null`). Like 1.5 to 1.7.0, 1.7.1 is
+**portable-only**; the installer is not published.
 Display scaling, accessibility, installer, upgrade, rollback / uninstall and clean-machine qualification are deferred
 to v1.8 (owner-approved).
 

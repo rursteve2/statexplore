@@ -13,9 +13,9 @@ v1.7.0. A release of v1.7.1 needs a separate owner authorization (OWN-171-03).
 | Version / candidate label | 1.7.1 / none |
 | Build commit | `@@BUILD` |
 | Portable / exe SHA-256 | `@@BUILD` |
-| Acceptance kit | `SX-ACC-1.7.1-1` = `SX-ACC-1.7.0-1` unchanged (532 checks / 12 measurements) + case X171 (7 checks) = 539 / 12 |
+| Acceptance kit | `SX-ACC-1.7.1-1` = `SX-ACC-1.7.0-1` unchanged (532 checks / 12 measurements) + case X171 (19 checks) = 551 / 12 |
 | Testing adapter | 0.12.1; `ATA-CONTRACT-1.11.0` and the runtime rule CANDIDATE_INVENTORY_1.7.0 unchanged |
-| Qualification runner | F171 `1.0.0-F171.0` (Q1 97 stages, Q2 47 stages) |
+| Qualification runner | F171 `1.0.0-F171.0` (Q1 97 stages, Q2 48 stages) |
 | R packages | unchanged since v1.7.0 (163 packages; `worker.R` and every lock file identical) |
 
 ## 2. Corrections
@@ -29,14 +29,22 @@ when its row says CORRECTED.
 | AUD170-002 (P3, provisional) | Finite numbers of extreme size stopped the data check with an error, or were called singular. | No error and no false singularity. A real singularity is still reported. The data stay unchanged. |
 | R170E-P3-5 (P3) | Stop had no effect while no R request was running. | Stop works during preparation, fitting and delivery. A cancelled run never becomes the current result. |
 | R170G-7-LABELS (P3) | Labels of a six-factor, six-item model could not be read at the fitted view. | Readable navigation and complete exports. |
-| R164-05 (P3) | 12 of 14 red runner tests were red only because a module was missing. | Classified and measured on the old code: 6 reproduce a defect, 4 are controls, 4 test new functions ([R164_05.md](R164_05.md)). |
+| R164-05 (P3) | 12 of 14 red runner tests were red only because a module was missing. | Classify each test and ask the old code the same question ([R164_05.md](R164_05.md)). |
 
 ## 3. Numerical coverage
 
-Independent references for full-information invariance across groups, robust fit indices, the scaled MLR test with full-information ML,
+Scope: independent references for full-information invariance across groups, robust fit indices, the scaled MLR test with full-information ML,
 ordinal threshold comparisons and strict ordinal invariance with theta (tracker rows V171-06 to V171-10). Conventions, inputs,
-expected values and tolerances were committed before the comparison. An exact replay in the same engine is reported separately and is
+expected values and tolerances are committed before the comparison. An exact replay in the same engine is reported separately and is
 not an independent check. A route that cannot be verified is listed with a restriction proposed to the owner.
+
+**Open deviations and proposed restrictions (not approved, owner decision pending):**
+
+- OWN-171-10 (NUM-1): robust CFI, TLI, NNFI and RNI of WLSMV models with several groups are withheld.
+- OWN-171-11 (NUM-3): some RMSEA confidence limits of ML and MLR fits differ from the reference by up to 3.4e-6 relative; the
+  predeclared tolerance is 1e-6. The affected tests are listed in the category OPEN_DEVIATION. They are not a pass and not a skip.
+- OWN-171-12: the deviations DEV-171-N1 to DEV-171-N4 of the references.
+- OWN-171-13: the page size of very large diagrams.
 
 ## 4. Traceability
 
@@ -56,7 +64,8 @@ when an item has no answers in one group.
 | Full regression (suite of record) | PENDING |
 | Acceptance kit on the real display | PENDING |
 | ATA pilots and configured suite | PENDING |
-| Native R, stress, memory, cancellation, recovery | PENDING |
+| Native R; stress; memory; cancellation; recovery; persistence; export | PENDING |
+| Developer-side offline privacy (network monitor during Q1 and Q2; not the owner's G4) | PENDING |
 | Q1 / Q2 | PENDING |
 | Independent review (groups, corrections, completion) | PENDING |
 | Owner: offline G4 | OWNER_DEFERRED (OWN-170-10); not a pass |

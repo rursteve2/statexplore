@@ -32,18 +32,18 @@ If any of these differ, stop: this is not the candidate under qualification.
 
 ### 1.1 Acceptance kit `SX-ACC-1.7.1-1` on the real display
 
-`Run_Acceptance.cmd "<portable folder>\StatExplore\StatExplore.exe" -RealDisplay`. Contract `SX-ACC-1.7.1-1`: **539
+`Run_Acceptance.cmd "<portable folder>\StatExplore\StatExplore.exe" -RealDisplay`. Contract `SX-ACC-1.7.1-1`: **551
 mandatory checks and 12 measurements** = the 532 checks and 12 measurements of `SX-ACC-1.7.0-1` unchanged (every id,
-threshold, pin and semantic; removing X171 reproduces the v1.7.0 digest, `tests/test_v171_kit.py`) + the 7 checks of
+threshold, pin and semantic; removing X171 reproduces the v1.7.0 digest, `tests/test_v171_kit.py`) + the 19 checks of
 case X171.
 
 | Case | Checks | Covers |
 |---|---:|---|
-| X171 | 7 | AUD170-001: an item without any value in group B is reported by item and group, one value blocks, 300 values and the pairwise-overlap control are accepted with every FIML row; AUD170-002: finite 1e200 / 1e-200 scaling without an exception or a false singularity, a genuine singularity still reported; the unchanged data give the identical fit afterwards |
+| X171 | 19 | AUD170-001: an item without any value in one group is reported by item and group (both groups tried), one value blocks, 300 values and the pairwise-overlap control are accepted with every FIML row; AUD170-002: finite 1e200 / 1e-200 scaling without an exception or a false singularity, a genuine singularity still reported; the unchanged data give the identical fit afterwards; Stop while queued, R starting, data preparation, active fit, answer not shown yet and invariance, then the identical fit and a saved project; six factors x six items: legible diagram, zoom / fit / reset / resize, complete SVG / PDF / PNG |
 | S170 | 23 | unchanged from `SX-ACC-1.7.0-1` (see `docs/v1.7.0/manual_acceptance_v1.7.0.md` §1.1) |
 | X163, X162, X161, V16, G16, I16, A16, W16, N1 and every earlier case | 509 | unchanged from `SX-ACC-1.6.3-1` (see `docs/v1.6.3/manual_acceptance_v1.6.3.md` §1.1) |
 
-Pass condition: exit code 0, **539 / 539 PASS**, and the summary line `File dialogs: ...` shows **0 Qt widget dialog
+Pass condition: exit code 0, **551 / 551 PASS**, and the summary line `File dialogs: ...` shows **0 Qt widget dialog
 interaction(s)** (F140-QUAL-04). Offscreen the nine N1 checks are BLOCKED and the run cannot pass. Also run
 `Run_Acceptance.cmd "<exe>" -NativeDialogs` once (standalone N1, 9 / 9) and keep both result sets. WLSMV robust SE /
 test statistics and bootstrap intervals are not compared by S170 (its evidence says so; DEV-170-B02 / DEV-170-02).
@@ -86,8 +86,8 @@ Analysis"); items 2.32 – 2.34 are new in v1.7.1; use the handoff synthetic con
 | 2.30 | Diagrams and exports | S170.E01 | On a fitted model: unstandardized and standardized diagrams with legend, explicit residuals and readable labels at default zoom (zoom / fit view work; keyboard: Tab / Space / arrows / Delete on nodes); export the publication bundle: SVG / PDF / PNG, table, narrative and manifest open; the worked example is labelled synthetic and not a validated measure |
 | 2.31 | Save / reopen and R views | S170.E02 | Save the project, close, reopen: model, binding and current / previous state are as before; open the five R views of the result (complete, educational, visualization, sensitivity, design); a previous result is labelled PREVIOUS inside each view |
 | 2.32 | Item without answers in one group (AUD170-001) | X171.coverage.* | Open `continuous.csv`, set every `a1` value of group B to missing, two correlated factors, group `group`, ML with FIML. The data check names `a1` and group B and does not show the "No … problems found" line; N stays 1,200. Restore the data: the check is clean and the model fits |
-| 2.33 | Stop in every phase (R170E-P3-5) | `tests/test_v171_stop*.py` | Press Stop while the model is prepared, while R runs and while the result is delivered: no cancelled run becomes the current result, the previous result stays, the button shows the real state, the next fit works |
-| 2.34 | Large diagram (R170G-7-LABELS) | `tests/test_v171_stop*.py` | Six factors with six items each: zoom and move until the labels can be read, resize the window, reset the view; SVG, PDF and PNG exports are complete at the edges; a small model still looks right |
+| 2.33 | Stop in every phase (R170E-P3-5) | X171.stop.*, `tests/test_v171_stop*.py` | Press Stop while the model is prepared, while R runs and while the result is delivered: no cancelled run becomes the current result, the previous result stays, the button shows the real state, the next fit works |
+| 2.34 | Large diagram (R170G-7-LABELS) | X171.diagram.*, `tests/test_v171_stop*.py` | Six factors with six items each: zoom and move until the labels can be read, resize the window, reset the view; SVG, PDF and PNG exports are complete at the edges; a small model still looks right |
 
 Known limitations to note, not to fail: diagram node positions are kept for the session only.
 
@@ -121,7 +121,7 @@ refused (OWN-170-01). The offline round is owner-deferred (§3). They are record
 | Item | Status (PASS / FAIL / BLOCKED / PENDING / PENDING_OWNER / OWNER_DEFERRED) | Evidence file | Notes |
 |---|---|---|---|
 | §0 identity | | | |
-| §1.1 kit real display 539 / 539, 0 widget dialogs | | | |
+| §1.1 kit real display 551 / 551, 0 widget dialogs | | | |
 | §1.1 N1 standalone 9 / 9 | | | |
 | §1.2 ATA configured (>= 500) + frozen pilot + killed pilot | | | |
 | §1.3 Q1 (root <= 6), suite of record (both R libraries), stress, FREEZE163-03 interruption, Q2 | | | |

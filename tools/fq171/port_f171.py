@@ -4,7 +4,7 @@ Same method as port_f170.py (F163 -> F170), applied once more on top of it, dete
   1. TOKENS: mechanical renames (module / binding / contract / manifest file names, runner version, run label, offline rule
      prefix). The v1.6.4 successor modules f170_root.py / f170_proc.py are NOT renamed: F171 uses them unchanged.
   2. PATCHES: exact-match replacements, each must match EXACTLY the declared number of times (else the port refuses), for the
-     v1.7.1 semantics (v171_* stages, q2_v171_pre / q2_v171_num, the sealed SX-ACC-1.7.0-1 contract as the inherited one).
+     v1.7.1 semantics (v171_* stages, q2_v171_pre / _num / _stop, open deviations, the sealed SX-ACC-1.7.0-1 contract as the inherited one).
   3. APPENDIX: the F171 section appended to f171.py (later definitions override earlier ones in the module namespace). The
      F170 stage loop, sealing, root rule and offline / perf rules need no change: they read the rules module.
 
@@ -75,16 +75,121 @@ PATCHES = {   # F171 file -> [(old, new, count)], applied after the tokens
     'bind_f171.py': [
         ("'the inherited sealed SX-ACC-1.6.3-1 contract file changed'", "'the inherited sealed SX-ACC-1.7.0-1 contract file changed'", 1),
         ("is not an F170 binding'", "is not an F171 binding'", 1),
-        ("F170: + q2_v164_aud163, q2_v170_oracle (", "F170: + q2_v164_aud163, q2_v170_oracle; F171: + q2_v171_pre, q2_v171_num (", 1),
+        ("F170: + q2_v164_aud163, q2_v170_oracle (", "F170: + q2_v164_aud163, q2_v170_oracle; F171: + q2_v171_pre, q2_v171_num, q2_v171_stop (", 1),
+        ("    declared = {n: f'[{r[\"category\"]}] {r[\"justification\"]}' for n, r in hit['declared'].items()}\n",
+         "    declared = {n: R.open_text(r) if r['category'] == R.OPEN_DEVIATION else f'[{r[\"category\"]}] {r[\"justification\"]}' "
+         "for n, r in hit['declared'].items()}\n    is_open = {n for n, r in hit['declared'].items() if r['category'] == R.OPEN_DEVIATION}      "
+         "# F171: counted apart from the skips\n", 1),
+        ("not any(fnmatch.fnmatchcase(n, r['node']) for n in allnodes)]",
+         "(r['category'] == R.OPEN_DEVIATION or not any(fnmatch.fnmatchcase(n, r['node']) for n in allnodes))]", 1),
+        ("        total += len(ids); skips += len(mine)\n", "        total += len(ids); skips += len(set(mine) - is_open)\n", 1),
+        ("**spec, 'declared_skips': mine}\n", "**spec, 'declared_skips': mine,\n"
+         "                                   'open_deviations': sorted(set(mine) & is_open)}\n", 1),
+        ("{n: v for n, v in declared.items() if n in ids}}\n",
+         "{n: v for n, v in declared.items() if n in ids}, 'open_deviations': sorted(is_open & set(ids))}\n", 1),
+        ("    col = json.loads(a.collect.read_text(encoding='utf-8'))\n    groups, suites, total, skips = groups_contracts(col, "
+         "R.load_declared(a.declared), a.source_dir)\n",
+         "    col = json.loads(a.collect.read_text(encoding='utf-8')); decl = R.load_declared(a.declared)\n"
+         "    probs = R.open_decision_problems(decl, a.source_dir)\n"
+         "    need(not probs, f'open deviation without its pending decision row: {probs[:3]}', 'ROSTER_INVALID')\n"
+         "    groups, suites, total, skips = groups_contracts(col, decl, a.source_dir)\n", 1),
+        ("{skips} declared skips of {total} collected nodes')", "{skips} declared skips and {len(R.open_rows(decl))} open deviations "
+         "(strict xfails, neither pass nor skip) of {total} collected nodes')", 1),
+        ("        files = CMDS[a.cmd](b, a)                    # computes everything; may refuse (nothing written)\n",
+         "        R.require_merged(a.cmd)                      # F171: refused while a parallel workstream is not merged\n"
+         "        files = CMDS[a.cmd](b, a)                    # computes everything; may refuse (nothing written)\n", 1),
+        ("            return cmd_manifest(b) if a.cmd == 'manifest' else cmd_preflight(b)\n",
+         "            R.require_merged(a.cmd)\n            return cmd_manifest(b) if a.cmd == 'manifest' else cmd_preflight(b)\n", 1),
     ],
     'roster_freeze_f171.py': [
         ("'v164_', 'v170_'))", "'v164_', 'v170_', 'v171_'))", 1),
         ("+ R.PENDING_WS170\n", "+ R.PENDING_WS170 + R.PENDING_WS171\n", 1),
         ("'v170_other')]", "'v170_other', 'v171_other')]", 1),
+        ("def freeze(src: Path, declared_path: Path, out: Path, python: str, work: Path, env_bat: Path | None = None) -> dict:\n",
+         "def freeze(src: Path, declared_path: Path, out: Path, python: str, work: Path, env_bat: Path | None = None) -> dict:\n"
+         "    R.require_merged('roster freeze')\n", 1),
+        ("    p = subprocess.run([python, '-m', 'pytest', '--collect-only', '-q', '-p', 'no:cacheprovider', *files], cwd=str(src),\n"
+         "                       env=env,",
+         "    marks = log.with_suffix('.xfail.json')         # F171: the xfail marks of the stage (plugin xfail_roster_f171.py)\n"
+         "    env = {**env, 'SX_XFAIL_ROSTER': str(marks.resolve()),\n"
+         "           'PYTHONPATH': os.pathsep.join(x for x in (env.get('PYTHONPATH'), str(Path(__file__).resolve().parent / 'plugins')) if x)}\n"
+         "    p = subprocess.run([python, '-m', 'pytest', '--collect-only', '-q', '-p', 'no:cacheprovider', '-p', 'xfail_roster_f171',\n"
+         "                        *files], cwd=str(src), env=env,", 1),
+        ("    stages, errors, allnodes = {}, [], set()\n", "    stages, errors, allnodes, markers = {}, [], set(), {}\n", 1),
+        ("        allnodes |= set(nodes)\n",
+         "        allnodes |= set(nodes)\n"
+         "        marks = work / f'collect_{st}.xfail.json'\n"
+         "        if fs and marks.is_file():\n"
+         "            markers.update(json.loads(marks.read_text(encoding='utf-8')))\n"
+         "        elif fs:\n"
+         "            errors.append(f'{st}: no xfail mark list written')\n", 1),
+        ("    roster = {'runner': R.VERSION,",
+         "    open_rows = R.open_rows(declared)\n"
+         "    open_bad = R.xfail_marker_problems(declared, markers) + R.open_decision_problems(declared, src)\n"
+         "    roster = {'runner': R.VERSION,", 1),
+        ("              'declared_skips': len(declared['skips']), 'collect_errors': errors,\n",
+         "              'declared_skips': len(declared['skips']) - len(open_rows), 'collect_errors': errors,\n"
+         "              'open_deviations': {n: {'finding': r['finding'], 'decision': r['decision']} for n, r in open_rows.items()},\n"
+         "              'open_deviation_problems': open_bad,\n", 1),
+        ("    if errors or mandatory_empty or bad_decl:\n", "    if errors or mandatory_empty or bad_decl or open_bad:\n", 1),
+        ("f'nothing {bad_decl[:5]} (roster", "f'nothing {bad_decl[:5]}, open deviations {open_bad[:3]} (roster", 1),
+        ("f'{r[\"declared_skips\"]} predeclared skips (SHA-256",
+         "f'{r[\"declared_skips\"]} predeclared skips, {len(r[\"open_deviations\"])} open deviations (not a pass, not approved) (SHA-256", 1),
+    ],
+    'check_junit_f171.py': [
+        ("is a failure of the reconciliation, as are FAIL / ERROR / NOT_RUN;\n",
+         "is a failure of the reconciliation, as are FAIL / ERROR / NOT_RUN;\n"
+         "  * F171: a declared OPEN_DEVIATION is counted under its own total (never PASS or SKIP) and must be recorded as the\n"
+         "    expected failure whose reason names its finding and owner decision; an unexpected pass, a plain skip or a missing\n"
+         "    test is a problem;\n", 1),
+        ("Exit 0 only when every node PASSED or was a declared SKIP;", "Exit 0 only when every node PASSED, was a declared SKIP or a declared "
+         "open deviation;", 1),
+        ("out.setdefault(n, []).append({'outcome': kind, 'message': msg[:400]})",
+         "x = tc.find('skipped')\n"
+         "            out.setdefault(n, []).append({'outcome': kind, 'message': msg[:400], 'xfail': x is not None and x.get('type') == 'pytest.xfail'})", 1),
+        ("    tot = {'PASS': 0, 'FAIL': 0, 'ERROR': 0, 'SKIP': 0, 'NOT_RUN': 0}\n",
+         "    tot = {'PASS': 0, 'FAIL': 0, 'ERROR': 0, 'SKIP': 0, 'NOT_RUN': 0, R.OPEN_DEVIATION: 0}\n"
+         "    open_rows = R.open_rows(declared); open_seen = {}\n", 1),
+        ("        counts = {'PASS': 0, 'FAIL': 0, 'ERROR': 0, 'SKIP': 0}\n",
+         "        counts = {'PASS': 0, 'FAIL': 0, 'ERROR': 0, 'SKIP': 0, R.OPEN_DEVIATION: 0}\n", 1),
+        ("                counts[row['outcome']] += 1\n                if row['outcome'] == 'SKIP':\n                    skipped.append(n)\n",
+         "                if n in open_rows:\n"
+         "                    p = R.open_problem(row['outcome'], row['xfail'], row['message'], open_rows[n])\n"
+         "                    open_seen[n] = p or 'as declared'\n"
+         "                    if p:\n"
+         "                        res['problems'].append(f'{st}: open deviation {n}: {p}')\n"
+         "                    if row['outcome'] == 'SKIP' and row['xfail']:\n"
+         "                        counts[R.OPEN_DEVIATION] += 1; skipped.append(n); continue\n"
+         "                counts[row['outcome']] += 1\n"
+         "                if row['outcome'] == 'SKIP':\n                    skipped.append(n)\n", 1),
+        ("head['skipped'] != counts['SKIP'] or", "head['skipped'] != counts['SKIP'] + counts[R.OPEN_DEVIATION] or", 1),
+        ("    res['skips'] = {'declared_hit': len(m['declared']), 'undeclared'",
+         "    res['problems'] += [f'open deviation {n}: not recorded in this run' for n in open_rows if n not in open_seen]\n"
+         "    res['open_deviations'] = {n: {'finding': r['finding'], 'decision': r['decision'], 'observed': open_seen.get(n, 'NOT_RUN'),\n"
+         "                                  'meaning': 'not a pass, not a skip, not approved; owner decision pending'} for n, r in open_rows.items()}\n"
+         "    res['skips'] = {'declared_hit': sum(r['category'] != R.OPEN_DEVIATION for r in m['declared'].values()), 'undeclared'", 1),
+        ("for c in R.SKIP_CATEGORIES}}\n", "for c in R.SKIP_CATEGORIES if c != R.OPEN_DEVIATION}}\n", 1),
+        ("'declared_unused': m['unused'],", "'declared_unused': [n for n in m['unused'] if n not in open_rows],", 1),
+        ("    print(res['verdict'], res['totals'], *res['problems'][:10], sep='\\n')\n",
+         "    print(res['verdict'], res['totals'], *res['problems'][:10], sep='\\n')\n"
+         "    for n, r in res['open_deviations'].items():\n"
+         "        print(f'OPEN DEVIATION {r[\"finding\"]} ({r[\"decision\"]} pending, not a pass): {n}: {r[\"observed\"]}')\n", 1),
+    ],
+    'mk_declared_skips_f171.py': [
+        ("                    skips[n] = r['message']\n", "                    skips[n] = r['message']; xfails.add(n) if r['xfail'] else None\n", 1),
+        ("    skips = {}\n", "    skips, xfails = {}, set()\n", 1),
+        ("        cat = R.category_of(reason)\n",
+         "        dev = R.OPEN_REASON.search(reason)      # F171: a v171 xfail naming finding and decision is an open deviation, never a skip\n"
+         "        if dev and n in xfails and n.startswith('tests/test_v171_'):\n"
+         "            rows.append({'node': n, 'category': R.OPEN_DEVIATION, 'justification': reason, 'max': 1, 'finding': dev.group(1),\n"
+         "                         'decision': dev.group(2)}); continue\n"
+         "        cat = None if n in xfails and n.startswith('tests/test_v171_') else R.category_of(reason)\n", 1),
     ],
     'mk_suite_of_record_f171.py': [
         ("'rem StatExplore v1.7.0 suite of record", "'rem StatExplore v1.7.1 suite of record", 1),
         ("'the roster is not a clean frozen F170 roster'", "'the roster is not a clean frozen F171 roster'", 1),
+        ("or roster.get('declarations_matching_nothing'):", "or roster.get('declarations_matching_nothing') "
+         "or roster.get('open_deviation_problems') or roster.get('mandatory_stages_empty'):", 1),
     ],
     'mk_owner_bundle_f171.py': [
         ('Successor of\ntools/fq163/mk_owner_bundle_f163.py (unchanged), one version further.',
@@ -106,10 +211,31 @@ PATCHES = {   # F171 file -> [(old, new, count)], applied after the tokens
          "V171_STAGES = f171.V171_STAGES                 # F171 new: v171_<ws> (f171_rules.WS171) + v171_other\n"
          "SOURCE_SUITE_STAGES = V150_STAGES + V151_STAGES + V160_STAGES + V161_STAGES + V162_STAGES + V163_STAGES + V164_STAGES + V170_STAGES "
          "+ V171_STAGES", 1),
-        ("'q2_v164_aud163', 'q2_v170_oracle')", "'q2_v164_aud163', 'q2_v170_oracle', 'q2_v171_pre', 'q2_v171_num')", 1),
+        ("'q2_v164_aud163', 'q2_v170_oracle')", "'q2_v164_aud163', 'q2_v170_oracle', 'q2_v171_pre', 'q2_v171_num', 'q2_v171_stop')", 1),
+        ("    skipped = {}\n    for x in ET.parse(junit).iter('testcase'):\n", "    skipped, kinds = {}, {}\n    for x in ET.parse(junit).iter('testcase'):\n", 1),
+        ("            skipped[f\"{x.get('classname')}::{x.get('name')}\"] = s.get('message')\n",
+         "            skipped[f\"{x.get('classname')}::{x.get('name')}\"] = s.get('message')\n"
+         "            kinds[f\"{x.get('classname')}::{x.get('name')}\"] = s.get('type')\n", 1),
+        ("    return {'raw_skips': skipped, 'declared': want,",
+         "    open_dev = {k: d for k, d in ((k, f171._R.open_from_text(v)) for k, v in want.items()) if d}      # F171: strict xfails, owner decision pending\n"
+         "    bad = {k: p for k, d in open_dev.items() for p in [f171._R.open_problem(\n"
+         "        'SKIP' if k in skipped else 'PASS or FAIL', kinds.get(k) == 'pytest.xfail', skipped.get(k) or '', d)] if p}\n"
+         "    return {'open_deviations': open_dev, 'open_deviation_problems': bad, 'raw_skips': skipped, 'declared': want,", 1),
+        ("            'reconciled': set(skipped) == set(want)}\n", "            'reconciled': set(skipped) == set(want) and not bad}\n", 1),
+        ("process=p, declared_skips=len(spec['declared_skips']),\n"
+         "               actual_skips=len(sk['raw_skips']),",
+         "process=p, declared_skips=len(spec['declared_skips']) - len(sk['open_deviations']),\n"
+         "               actual_skips=len(set(sk['raw_skips']) - set(sk['open_deviations'])), open_deviations=sk['open_deviations'],\n"
+         "               open_deviation_problems=sk['open_deviation_problems'],", 1),
+        ("    if not sk['reconciled']:\n        res['status'] = REVIEW\n",
+         "    n_open = len(set(sk['open_deviations']) & set(sk['raw_skips']))\n"
+         "    if n_open:                                       # F171: counted apart; the stage stays REVIEW_REQUIRED\n"
+         "        res['counts'] = {k: v for k, v in {**res['counts'], 'NOT_RUN': res['counts'].get('NOT_RUN', 0) - n_open,\n"
+         "                                           f171._R.OPEN_DEVIATION: n_open}.items() if v}\n"
+         "    if not sk['reconciled']:\n        res['status'] = REVIEW\n", 1),
         ("NEW_STAGES = set(Q1_NEW) | set(Q2_NEW)",
          "Q1_NEW = Q1_NEW + list(f171._R.Q1_NEW_F171)     # F171: v171_*\n"
-         "Q2_NEW = Q2_NEW + list(f171._R.Q2_NEW_F171)     # F171: q2_v171_pre, q2_v171_num\n"
+         "Q2_NEW = Q2_NEW + list(f171._R.Q2_NEW_F171)     # F171: q2_v171_pre, q2_v171_num, q2_v171_stop\n"
          "NEW_STAGES = set(Q1_NEW) | set(Q2_NEW)", 1),
     ],
     'combined.py': [
@@ -241,7 +367,7 @@ def make_binding(b170: dict) -> dict:
     b.update(runner=R.VERSION, predecessor_runner=R.PREDECESSOR, binding_status='UNBOUND', v170_reference=copy.deepcopy(R.V170_REFERENCE),
              revision_note='1.0.0-F171.0 (2026-12-25): versioned successor of 1.0.0-F170.0 for the v1.7.1 corrective candidate '
                            '(tools/fq171/port_f171.py); every inherited stage, roster, assertion, tolerance and negative control '
-                           'kept; v171_* source stages, q2_v171_pre and q2_v171_num added; acceptance SX-ACC-1.7.1-1 = sealed '
+                           'kept; v171_* source stages, q2_v171_pre, q2_v171_num and q2_v171_stop added; acceptance SX-ACC-1.7.1-1 = sealed '
                            'SX-ACC-1.7.0-1 + X171; ATA adapter 0.12.1, contract and runtime rule unchanged; root rule, contained '
                            'stage trees and sealed attempts unchanged; PF records unchanged; performance (PERF171-REV-1) and '
                            'offline REQUIRED, owner-run.',

@@ -59,7 +59,7 @@ def build() -> str:
                          'record and pass rule unchanged')
     k = o['kit']
     k['v160_cases']['aud170_preflight'] = 'X171'
-    k['v160_cases_note'] += '. F171: + aud170_preflight = X171 (the v1.7.1 data-preflight corrections; one fit through the bundled R; no window)'
+    k['v160_cases_note'] += '. F171: + aud170_preflight = X171 (the v1.7.1 data-preflight corrections, Stop and the large diagram; fits through the bundled R; two windows)'
     o['workflow_coverage']['sem_preflight_aud170'] = ['kit:aud170_preflight']
     o['workflow_coverage_note'] += ' F171: + sem_preflight_aud170 (X171, the v1.7.1 corrections).'
     r = dict(c['rehearsal'])

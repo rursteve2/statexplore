@@ -47,6 +47,11 @@ def test_REC171_decisions_of_the_handoff():
     for i, words in (("OWN-171-01", "approved"), ("OWN-171-02", "not ratified as a group"), ("OWN-171-03", "separate owner authorization"),
                      ("OWN-171-04", "on hold"), ("OWN-171-05", "OWNER_DEFERRED"), ("OWN-171-06", "confirmed with the owner before any run")):
         assert words in dec[i]["decision"], i
+    asked = {i: r for i, r in dec.items() if i.startswith("OWN-171-") and int(i[-2:]) >= 10}        # proposals: never recorded as decided
+    assert {"OWN-171-10", "OWN-171-11", "OWN-171-12", "OWN-171-13"} <= set(asked)
+    assert all((r["status"], r["kind"]) == ("PROPOSED / PENDING_OWNER", "OWNER_DECISION_REQUESTED") for r in asked.values())
+    for i, words in (("OWN-171-10", "NUM-1"), ("OWN-171-11", "NUM-3"), ("OWN-171-12", "DEV-171-N4"), ("OWN-171-13", "poster-size")):
+        assert words in asked[i]["decision"], i
     assert dec["PERF171-C1"]["status"] == dec["PERF171-C2"]["status"] == "OPEN_PENDING_OWNER"
     assert all(r["status"] == "PROPOSED_PENDING_OWNER_RATIFICATION" for i, r in dec.items() if i.startswith("INT-171"))
     # no blanket ratification: every open v1.7.0 row keeps its status
@@ -60,7 +65,8 @@ def test_REC171_decisions_of_the_handoff():
 def test_REC171_defects_and_tracker_rows():
     rows = _rows(D / "defect_register_v1.7.1.csv")
     new = {r["id"]: r for r in rows if r["register"] == "v1.7.1"}
-    assert set(new) == {"AUD170-001", "AUD170-002", "R170E-P3-5", "R170G-7-LABELS", "R164-05", *(f"V171-{i:02d}" for i in range(6, 11))}
+    assert set(new) == {"AUD170-001", "AUD170-002", "R170E-P3-5", "R170G-7-LABELS", "R164-05", "NUM-1", "NUM-2", "NUM-3", "NUM-5",
+                        *(f"V171-{i:02d}" for i in range(6, 11))}
     assert new["AUD170-001"]["severity"].startswith("P2") and new["AUD170-002"]["severity"].startswith("P3")
     old = {r["id"]: r for r in rows if r["register"] == "v1.7.0"}
     for i in ("R170E-P3-5", "R170G-7-LABELS", "R164-05"):                       # history kept as it was, marked as taken up again
@@ -117,6 +123,8 @@ def test_REC171_documents_are_private_candidate_and_state_open_items():
     notes = (D / "RELEASE_NOTES_v1.7.1.md").read_text(encoding="utf-8")
     assert "private candidate" in notes.splitlines()[0] or "frozen candidate" in notes.splitlines()[0]
     assert "separate owner authorization" in notes and "OWNER_DEFERRED" in notes and "to be confirmed by the owner" in notes
+    for i in ("OWN-171-10", "OWN-171-11", "OWN-171-12", "OWN-171-13", "OPEN_DEVIATION", "not approved"):     # open owner decisions stay visible
+        assert i in notes, i
     for i in ("AUD170-001", "AUD170-002", "R170E-P3-5", "R170G-7-LABELS", "R164-05", "SX-ACC-1.7.1-1"):
         assert i in notes, i
     steps = (D / "OWNER_ATTENDED_STEPS_v1.7.1.md").read_text(encoding="utf-8")
@@ -131,9 +139,12 @@ def test_REC171_documents_are_private_candidate_and_state_open_items():
     for p, h in (("perf_protocol_v171_rev1.json", "ee5e5e07"), ("perf_protocol_v171_rev1_opt_v163.json", "005c96d1")):
         assert hashlib.sha256((ROOT / "tools" / p).read_bytes()).hexdigest().startswith(h)
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert readme.index("**New in 1.7.1**") < readme.index("**New in 1.7.0**") and "**Current version: 1.7.1**" in readme
-    if "**New in 1.7.1** (private candidate" in readme:
+    assert readme.index("**New in 1.7.1**") < readme.index("**New in 1.7.0**")
+    if "**New in 1.7.1** (private candidate" in readme:                              # review F5: the published version stays the current one
         assert "**Download (1.7.1):** not available yet" in readme and "releases/tag/v1.7.1" not in readme
+        assert "**Current version: 1.7.0**" in readme and "**Current version: 1.7.1**" not in readme and "not a result" in readme
+    else:
+        assert "**Current version: 1.7.1**" in readme
     assert "releases/tag/v1.7.0" in readme and "StatExplore-1.7.0-portable.zip" in readme
     assert not re.search(r"1\.7\.1 (?:stable )?(?:is|has been) published|not published yet", readme, re.I)
     for text, base in ((notes, D), (readme, ROOT)):

@@ -1,5 +1,5 @@
 """v1.7.1 KIT: acceptance kit SX-ACC-1.7.1-1 = SX-ACC-1.7.0-1 unchanged (532 checks, 12 measurements; every case, id, measurement,
-threshold, order, fixture pin, case fixture list and shipped-content pin) + case X171 (7 checks, module cases_v171, no
+threshold, order, fixture pin, case fixture list and shipped-content pin) + case X171 (19 checks, modules cases_v171 / cases_v171_gui, no
 measurement, no fixture).
 
 Pure tests: contract identity (the digest of the SX-ACC-1.7.0-1 tables of the published v1.7.0 build 3d2316f9 reproduced without
@@ -22,7 +22,10 @@ ACC_163_1_DIGEST = "436270e84e7984a924df9a1ab9ba51714e8e93f7bd5777a653f764c9b4fa
 V171 = ("X171",)
 X171 = ["X171.inputs.regenerated", "X171.coverage.item_absent_in_group", "X171.coverage.one_value_blocks",   # = f171_rules.X171_IDS
         "X171.coverage.overlap_control", "X171.magnitude.large_small", "X171.magnitude.genuine_singularity",
-        "X171.recovery.fit_after_refusal"]
+        "X171.recovery.fit_after_refusal",
+        "X171.stop.queued", "X171.stop.starting_r", "X171.stop.preparing_data", "X171.stop.active_fit",
+        "X171.stop.finished_not_shown", "X171.stop.invariance", "X171.stop.refit_identical", "X171.stop.saved_project",
+        "X171.diagram.six_factor_view", "X171.diagram.controls", "X171.diagram.exports", "X171.diagram.small_control"]
 
 
 def _digest(contract, drop, pins, case_fixtures) -> str:
@@ -55,7 +58,7 @@ def test_KIT171_contract_identity_inherited_532_unchanged():
     assert contract.CONTRACT_VERSION == "SX-ACC-1.7.1-1"
     assert _digest(contract, V171, contract.PINNED_FIXTURES, contract.CASE_FIXTURES) == ACC_170_1_DIGEST
     assert {c: v for c, v in contract.INVENTORY.items() if c not in V171} == old.INVENTORY
-    assert sum(len(v) for v in contract.INVENTORY.values()) == 532 + 7 == 539
+    assert sum(len(v) for v in contract.INVENTORY.values()) == 532 + 19 == 551
     assert contract.MEASUREMENTS == old.MEASUREMENTS and sum(len(v) for v in contract.MEASUREMENTS.values()) == 12
     assert contract.CASE_ORDER == old.CASE_ORDER + ["X171"] and contract.CASE_FIXTURES["X171"] == []
     assert contract.REAL_DISPLAY_CASES == old.REAL_DISPLAY_CASES == ["N1"] and contract.PENDING_CASES == {}
@@ -63,13 +66,13 @@ def test_KIT171_contract_identity_inherited_532_unchanged():
         assert getattr(contract, name) == getattr(old, name), name                     # v1.7.1 changes no shipped content
     assert contract.inherited_pins() == old.inherited_pins()
     assert contract.verify(["X171"], [], [], ["X171"], ["X171"])            # an empty run never satisfies the contract
-    assert "(539 checks, 12 measurements)" in contract.__doc__ and old.__doc__.split("(532 checks, 12 measurements).")[0] in contract.__doc__
+    assert "(551 checks, 12 measurements)" in contract.__doc__ and old.__doc__.split("(532 checks, 12 measurements).")[0] in contract.__doc__
 
 
 def test_KIT171_X171_inventory_is_the_case_source():
     from statexplore.acceptance import cases, cases_v171, contract
 
-    assert [c for c, _n in cases_v171.X171_CHECKS] == contract.INVENTORY["X171"] == X171 and cases_v171.CHECK_IDS == {"X171": X171}
+    assert [c for c, _n in cases_v171.X171_CHECKS + cases_v171.STOP_CHECKS + cases_v171.DIAGRAM_CHECKS] == contract.INVENTORY["X171"] == X171 and cases_v171.CHECK_IDS == {"X171": X171}
     assert ("X171", cases_v171.case_x171) in cases.CASES and [c for c, _ in cases.CASES] == contract.CASE_ORDER
     src = (ROOT / "src/statexplore/acceptance/cases_v171.py").read_text(encoding="utf-8")
     assert "_guarded(" in src and "ctx.measure(" not in src and "ctx.fixture" not in src
@@ -79,7 +82,7 @@ def test_KIT171_X171_inventory_is_the_case_source():
 def test_KIT171_kit_texts_name_the_v171_contract():
     kit = ROOT / "packaging/acceptance_kit"
     readme = (kit / "README.md").read_text(encoding="utf-8")
-    assert "SX-ACC-1.7.1-1" in readme and "539 mandatory checks" in readme and "| X171 |" in readme
+    assert "SX-ACC-1.7.1-1" in readme and "551 mandatory checks" in readme and "| X171 |" in readme
     assert "SX-ACC-1.7.0-1" in readme and "532 mandatory checks" in readme and "| S170 |" in readme   # lineage kept
     assert "StatExplore-1.7.1-portable.zip" in readme and "StatExplore_v1.7.1_Acceptance_Results" in readme
     assert "StatExplore-1.7.0-portable.zip" in readme and readme.splitlines()[0].startswith("# StatExplore 1.7.1 ")
@@ -102,4 +105,4 @@ def test_KIT171_version_metadata_1_7_1_without_candidate_label():
 def test_KIT171_manual_acceptance_guide_exists():
     """The kit builder (tools/make_acceptance_kit.py) needs docs/*/manual_acceptance_v<version>.md."""
     t = (ROOT / "docs/v1.7.1/manual_acceptance_v1.7.1.md").read_text(encoding="utf-8")
-    assert "SX-ACC-1.7.1-1" in t and "539" in t and "OWNER_DEFERRED" in t
+    assert "SX-ACC-1.7.1-1" in t and "551" in t and "OWNER_DEFERRED" in t

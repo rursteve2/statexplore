@@ -63,8 +63,11 @@ def suite_env(src: Path, work: Path, env_bat: Path | None = None) -> dict:
 def collect(python: str, src: Path, files: list[str], env: dict, log: Path) -> tuple[list[str], str | None]:
     if not files:
         return [], None
-    p = subprocess.run([python, '-m', 'pytest', '--collect-only', '-q', '-p', 'no:cacheprovider', *files], cwd=str(src),
-                       env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=3600)
+    marks = log.with_suffix('.xfail.json')         # F171: the xfail marks of the stage (plugin xfail_roster_f171.py)
+    env = {**env, 'SX_XFAIL_ROSTER': str(marks.resolve()),
+           'PYTHONPATH': os.pathsep.join(x for x in (env.get('PYTHONPATH'), str(Path(__file__).resolve().parent / 'plugins')) if x)}
+    p = subprocess.run([python, '-m', 'pytest', '--collect-only', '-q', '-p', 'no:cacheprovider', '-p', 'xfail_roster_f171',
+                        *files], cwd=str(src), env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=3600)
     log.write_text(p.stdout + '\n--stderr--\n' + p.stderr, encoding='utf-8')
     nodes = [ln.strip() for ln in p.stdout.splitlines() if '::' in ln and not ln.startswith(('=', ' '))]
     err = None if p.returncode == 0 else f'pytest exit {p.returncode} (see {log.name})'
@@ -72,6 +75,7 @@ def collect(python: str, src: Path, files: list[str], env: dict, log: Path) -> t
 
 
 def freeze(src: Path, declared_path: Path, out: Path, python: str, work: Path, env_bat: Path | None = None) -> dict:
+    R.require_merged('roster freeze')
     files = sorted(p.relative_to(src).as_posix() for p in (src / 'tests').glob('test_*.py'))
     groups = R.suite_groups(files)
     R.check_suite_files(groups)
@@ -79,13 +83,18 @@ def freeze(src: Path, declared_path: Path, out: Path, python: str, work: Path, e
     groups[R.ATA_SUITE_STAGE] = ata
     declared = R.load_declared(declared_path)
     env = suite_env(src, work, env_bat)
-    stages, errors, allnodes = {}, [], set()
+    stages, errors, allnodes, markers = {}, [], set(), {}
     for st, fs in groups.items():
         nodes, err = collect(python, src, fs, env, work / f'collect_{st}.log')
         if err:
             errors.append(f'{st}: {err}')
         stages[st] = {'files': fs, 'nodes': nodes, 'count': len(nodes)}
         allnodes |= set(nodes)
+        marks = work / f'collect_{st}.xfail.json'
+        if fs and marks.is_file():
+            markers.update(json.loads(marks.read_text(encoding='utf-8')))
+        elif fs:
+            errors.append(f'{st}: no xfail mark list written')
     mandatory_empty = [s for s, v in stages.items() if not v['files'] and s.startswith(('v160_', 'v161_', 'v162_', 'v163_', 'v164_', 'v170_', 'v171_'))
                        and s[5:] not in R.PENDING_WS160 + R.PENDING_WS161 + R.PENDING_WS162 + R.PENDING_WS163 + R.PENDING_WS170 + R.PENDING_WS171
                        and s not in ('v160_other', 'v161_other', 'v162_other', 'v163_other', 'v164_other', 'v170_other', 'v171_other')]
@@ -97,14 +106,18 @@ def freeze(src: Path, declared_path: Path, out: Path, python: str, work: Path, e
         hit = n in allnodes or (any(ch in n for ch in '*?[') and any(fnmatch.fnmatchcase(x, n) for x in allnodes))
         if not hit:
             bad_decl.append(n)
+    open_rows = R.open_rows(declared)
+    open_bad = R.xfail_marker_problems(declared, markers) + R.open_decision_problems(declared, src)
     roster = {'runner': R.VERSION, 'source_root': src.name, 'tree_sha256': tree_digest(src), 'stages': stages,
               'total': sum(v['count'] for v in stages.values()), 'declared_skips_sha256': R.sha(declared_path),
-              'declared_skips': len(declared['skips']), 'collect_errors': errors,
+              'declared_skips': len(declared['skips']) - len(open_rows), 'collect_errors': errors,
+              'open_deviations': {n: {'finding': r['finding'], 'decision': r['decision']} for n, r in open_rows.items()},
+              'open_deviation_problems': open_bad,
               'mandatory_stages_empty': mandatory_empty, 'declarations_matching_nothing': bad_decl}
     out.write_text(json.dumps(roster, indent=1, sort_keys=True) + '\n', encoding='utf-8')
-    if errors or mandatory_empty or bad_decl:
+    if errors or mandatory_empty or bad_decl or open_bad:
         R.refuse('ROSTER_INVALID', f'collect errors {errors[:3]}, empty stages {mandatory_empty}, declarations matching '
-                                   f'nothing {bad_decl[:5]} (roster written for diagnosis, NOT frozen)')
+                                   f'nothing {bad_decl[:5]}, open deviations {open_bad[:3]} (roster written for diagnosis, NOT frozen)')
     return roster
 
 
@@ -119,7 +132,7 @@ def main(argv=None) -> int:
     except R.Refused as e:
         print(e); return 1
     print(f'ROSTER FROZEN: {r["total"]} node ids in {len(r["stages"])} stages; tree {r["tree_sha256"][:16]}; '
-          f'{r["declared_skips"]} predeclared skips (SHA-256 {r["declared_skips_sha256"][:16]})')
+          f'{r["declared_skips"]} predeclared skips, {len(r["open_deviations"])} open deviations (not a pass, not approved) (SHA-256 {r["declared_skips_sha256"][:16]})')
     return 0
 
 

@@ -50,7 +50,7 @@ OWNERS = {'candidate.': 'provenance', 'inputs.pf018': 'hashes (--pf018)', 'input
           'perf.': 'perf', 'offline.': 'offline', 'evidence.': 'evidence'}
 PERF_LATE = 'contracts/perf_f171.json'   # the only contract file that may be sealed after Q1 / Q2 (bound by `perf`)
 FNV_NOTE = 'FNV-1a 64 over the node ids in UTF-16 order (= b3_extra.fnv)'
-Q2_SUITES = R.Q2_SUITES   # F161: + q2_v161_aud160; F162: + q2_v162_aud161; F163: + q2_v163_aud162; F170: + q2_v164_aud163, q2_v170_oracle; F171: + q2_v171_pre, q2_v171_num (f171_rules.Q2_SUITES / Q2_SUITE_STAGES)
+Q2_SUITES = R.Q2_SUITES   # F161: + q2_v161_aud160; F162: + q2_v162_aud161; F163: + q2_v163_aud162; F170: + q2_v164_aud163, q2_v170_oracle; F171: + q2_v171_pre, q2_v171_num, q2_v171_stop (f171_rules.Q2_SUITES / Q2_SUITE_STAGES)
 
 
 def refuse(reason: str, detail: str):
@@ -255,8 +255,9 @@ def groups_contracts(col: dict, decl: dict, src: Path) -> tuple[dict, dict, int,
     R.check_suite_files({g: list(c.get('files', {})) for g, c in col.items()})
     allnodes = sorted({n for c in col.values() for n in c['canonical'] + c['excluded_real_data']})
     hit = R.match_skips(allnodes, decl, set(allnodes))
-    declared = {n: f'[{r["category"]}] {r["justification"]}' for n, r in hit['declared'].items()}
-    unmatched = [r['node'] for r in decl['skips'] if r['node'] not in allnodes and not any(fnmatch.fnmatchcase(n, r['node']) for n in allnodes)]
+    declared = {n: R.open_text(r) if r['category'] == R.OPEN_DEVIATION else f'[{r["category"]}] {r["justification"]}' for n, r in hit['declared'].items()}
+    is_open = {n for n, r in hit['declared'].items() if r['category'] == R.OPEN_DEVIATION}      # F171: counted apart from the skips
+    unmatched = [r['node'] for r in decl['skips'] if r['node'] not in allnodes and (r['category'] == R.OPEN_DEVIATION or not any(fnmatch.fnmatchcase(n, r['node']) for n in allnodes))]
     need(not unmatched, f'declared skip(s) matching no collected node: {unmatched[:5]}', 'ROSTER_INVALID')
     groups = {'_status': 'BOUND', '_rule': 'tests/test_*.py except tests/test_v150_* / v151_* / v160_*, sorted, round-robin into 8 groups'}
     suites = {'status': 'BOUND', 'rule': 'f171_rules.suite_stage: v150_* / v151_* (inherited) and v160_<ws> (new); every collected '
@@ -270,27 +271,30 @@ def groups_contracts(col: dict, decl: dict, src: Path) -> tuple[dict, dict, int,
         spec = {'tests': len(ids), 'collection_fnv64': fnv(ids), 'files': c['files'], 'synthetic_canonical': c['canonical'],
                 'excluded_real_data': c['excluded_real_data']}
         mine = {n: v for n, v in declared.items() if n.split('::', 1)[0] in c['files']}
-        total += len(ids); skips += len(mine)
+        total += len(ids); skips += len(set(mine) - is_open)
         if g.startswith('suite_g'):
             groups[g] = {**spec, 'developer_declared_skips': len(mine)}
         else:
-            suites['suites'][g] = {'file_rule': f'f171_rules.suite_stage -> {g}', **spec, 'declared_skips': mine}
+            suites['suites'][g] = {'file_rule': f'f171_rules.suite_stage -> {g}', **spec, 'declared_skips': mine,
+                                   'open_deviations': sorted(set(mine) & is_open)}
     for q, pats in Q2_SUITES.items():
         stq = R.Q2_SUITE_STAGES[q]
         files = {f: R.sha(src / f) for st in stq for f in col[st]['files'] if any(p in f for p in pats)}
         ids = [n for st in stq for n in col[st]['canonical'] if n.split('::', 1)[0] in files]
         suites['suites'][q] = {'file_rule': 'tests/test_v' + stq[0][1:4] + '_*{' + ','.join(pats) + '}* (predeclared Q2 repeat selection)', 'tests': len(ids),
                                'collection_fnv64': fnv(ids), 'files': files, 'synthetic_canonical': ids, 'excluded_real_data': [],
-                               'declared_skips': {n: v for n, v in declared.items() if n in ids}}
+                               'declared_skips': {n: v for n, v in declared.items() if n in ids}, 'open_deviations': sorted(is_open & set(ids))}
     return groups, suites, total, skips
 
 
 def cmd_groups(b, a):
-    col = json.loads(a.collect.read_text(encoding='utf-8'))
-    groups, suites, total, skips = groups_contracts(col, R.load_declared(a.declared), a.source_dir)
+    col = json.loads(a.collect.read_text(encoding='utf-8')); decl = R.load_declared(a.declared)
+    probs = R.open_decision_problems(decl, a.source_dir)
+    need(not probs, f'open deviation without its pending decision row: {probs[:3]}', 'ROSTER_INVALID')
+    groups, suites, total, skips = groups_contracts(col, decl, a.source_dir)
     put(b, 'source_suites.total_nodes', total); put(b, 'source_suites.developer_declared_skips', skips)
     put(b, 'source_suites.developer_declared_skips_of_record', skips)
-    put(b, 'source_suites.of_record_note', f'F160-SKIPS/1 roster {R.sha(a.declared)[:16]}: {skips} declared skips of {total} collected nodes')
+    put(b, 'source_suites.of_record_note', f'F160-SKIPS/1 roster {R.sha(a.declared)[:16]}: {skips} declared skips and {len(R.open_rows(decl))} open deviations (strict xfails, neither pass nor skip) of {total} collected nodes')
     return {'contracts/b3_source_groups_f171.json': dump_bytes(groups), 'contracts/source_suites_f171.json': dump_bytes(suites),
             'contracts/declared_skips_f171.json': a.declared.read_bytes()}
 
@@ -433,6 +437,7 @@ def main(argv=None) -> int:
     try:
         b = load()
         if a.cmd in ('manifest', 'preflight'):           # F162: read-only on the binding (never rewrites it)
+            R.require_merged(a.cmd)
             return cmd_manifest(b) if a.cmd == 'manifest' else cmd_preflight(b)
         if a.cmd in ('coverage', 'status'):
             ph = placeholders(b); orphans = [x for x in ph if owner(x) is None]
@@ -440,6 +445,7 @@ def main(argv=None) -> int:
                 print(f'{x:60s} -> {owner(x)}')
             print(f'{len(ph)} placeholders; {len(orphans)} without an owning subcommand {orphans}')
             return 0 if not orphans else 1
+        R.require_merged(a.cmd)                      # F171: refused while a parallel workstream is not merged
         files = CMDS[a.cmd](b, a)                    # computes everything; may refuse (nothing written)
         commit(b, files or {})
     except R.Refused as e:

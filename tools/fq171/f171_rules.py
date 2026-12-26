@@ -21,12 +21,17 @@ What F171 changes (and nothing else):
     any run) and offline REQUIRED, run by the owner personally; never DEFERRED by the runner. The owner's own deferral of the
     offline round (OWN-170-10) is recorded in the owner bundle and the registers as OWNER_DEFERRED: an open item, no pass.
   * Q1 = F170 Q1 + v171_*; Q2 = F170 Q2 + q2_v171_pre (the AUD170-001 / -002 regressions under Q2 conditions) + q2_v171_num
-    (the independent numerical references of v1.7.1 under Q2 conditions).
+    (the independent numerical references of v1.7.1) + q2_v171_stop (Stop life cycle and large diagram), under Q2 conditions.
+  * open deviations: category OPEN_DEVIATION, counted apart from PASS and SKIP; the review gate review_gate_f171.py passes a
+    round only when every stage that is not PASS is on the predeclared list contracts/review_expected_f171.json.
   * host path: the F170 per-stage rule and every measured depth unchanged + the measured depth of the v171_kit stage. The F171
     assembly adds no folder level (mk_runner_f171.py), so the Q1 root limit stays 6 characters.
 """
 from __future__ import annotations
 
+import csv
+import json
+import re
 import sys
 from pathlib import Path
 
@@ -111,6 +116,117 @@ def check_suite_files(stage_files: dict) -> int:
     return len(allf)
 
 
+def require_merged(what: str) -> None:
+    """F171: nothing of a candidate is bound, frozen or passed as clean while a parallel workstream is not merged."""
+    if PENDING_WS171:
+        refuse('ROSTER_INVALID', f'{what}: workstream(s) {list(PENDING_WS171)} are not merged yet (f171_rules.PENDING_WS171 must be ())')
+
+
+# ------------------------------------------------------------------------------- declared skips and open deviations
+# F171: a known deviation that is still open is neither a skip nor an approval. It has its own category, valid only for a
+# STRICT xfail of a v171_* stage, with one exact node id, the finding and the owner decision (which must be pending). It is
+# counted apart from PASS and SKIP everywhere; an unexpected pass, a plain skip or a missing test is a problem.
+OPEN_DEVIATION = 'OPEN_DEVIATION'
+SKIP_CATEGORIES = {**F170.SKIP_CATEGORIES,
+                   OPEN_DEVIATION: 'a known open deviation (strict xfail) waiting for an owner decision: not a pass, not a skip, not approved'}
+_OPEN_NODE = re.compile(r'^tests/test_v171_[A-Za-z0-9_]+\.py::\S+$')
+_FINDING, _DECISION = re.compile(r'^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$'), re.compile(r'^OWN-171-\d{2}$')
+OPEN_REASON = re.compile(r'OPEN DEVIATION (\S+), owner decision (OWN-171-\d{2})\b')     # the text every such xfail reason carries
+
+
+def load_declared(path) -> dict:
+    """The F160-SKIPS/1 roster with the F160 row rules + OPEN_DEVIATION rows {node, category, justification, max: 1, finding,
+    decision}: exact node id of a v171_* stage only. (A reader older than F171 refuses such a row.)"""
+    d = json.loads(Path(path).read_text(encoding='utf-8'))
+    if d.get('version') != 'F160-SKIPS/1' or not isinstance(d.get('skips'), list):
+        refuse('BINDING_MALFORMED', 'declared skips: version / skips')
+    seen = set()
+    for s in d['skips']:
+        is_open = s.get('category') == OPEN_DEVIATION
+        keys = {'node', 'category', 'justification', 'max'} | ({'finding', 'decision'} if is_open else set())
+        if set(s) != keys or s['category'] not in SKIP_CATEGORIES or not str(s['justification']).strip() \
+                or type(s['max']) is not int or s['max'] < 1 or s['node'] in seen:
+            refuse('BINDING_MALFORMED', f'declared skip row invalid: {s}')
+        if s['category'] == 'OWNER_APPROVED' and not re.search(r'OWN-\d{3}-\d{2}', s['justification']):
+            refuse('BINDING_MALFORMED', f'OWNER_APPROVED skip without an owner decision id: {s["node"]}')
+        if is_open and not (s['max'] == 1 and _OPEN_NODE.match(s['node']) and not re.search(r'[*?]', s['node'])
+                            and _FINDING.match(str(s['finding'])) and _DECISION.match(str(s['decision']))):
+            refuse('BINDING_MALFORMED', f'OPEN_DEVIATION needs one exact v171 node id, a finding id and an OWN-171 decision id: {s}')
+        seen.add(s['node'])
+    return d
+
+
+def open_rows(declared: dict) -> dict:
+    return {r['node']: r for r in declared['skips'] if r['category'] == OPEN_DEVIATION}
+
+
+def match_skips(skipped: list[str], declared: dict, collected: set[str] | None = None) -> dict:
+    """F160 rule; an OPEN_DEVIATION row matches its exact node id only (a parametrized id is never read as a pattern)."""
+    is_open = open_rows(declared)
+    rest = {**declared, 'skips': [r for r in declared['skips'] if r['node'] not in is_open]}
+    m = F170.match_skips([n for n in skipped if n not in is_open], rest, collected)
+    hit = [n for n in skipped if n in is_open]
+    m['declared'].update({n: is_open[n] for n in hit})
+    m['undeclared'] = sorted(set(m['undeclared']) | {n for n in hit if collected is not None and n not in collected})
+    m['over_max'] = sorted(set(m['over_max']) | {n for n in hit if hit.count(n) > 1})
+    m['unused'] = sorted(set(m['unused']) | (set(is_open) - set(hit)))
+    return m
+
+
+def open_problem(outcome: str, xfail: bool, message: str, row: dict) -> str | None:
+    """Why the recorded outcome of a declared open deviation is not the expected strict xfail (None = as declared)."""
+    if outcome == 'PASS':
+        return 'unexpected pass'
+    if outcome != 'SKIP' or not xfail:
+        return f'{outcome}, not an expected failure'
+    if (row['finding'], row['decision']) not in OPEN_REASON.findall(message):
+        return f'the xfail reason does not name {row["finding"]} and {row["decision"]}'
+    return None
+
+
+def open_text(row: dict) -> str:
+    """The declaration text in the bound source contract (read back by open_from_text in the source stages)."""
+    return f'[{OPEN_DEVIATION}] {row["finding"]} {row["decision"]}: {row["justification"]}'
+
+
+def open_from_text(text: str) -> dict | None:
+    m = re.match(rf'\[{OPEN_DEVIATION}\] (\S+) (\S+): ', text or '')
+    return {'finding': m.group(1), 'decision': m.group(2)} if m else None
+
+
+def xfail_marker_problems(declared: dict, markers: dict) -> list[str]:
+    """`markers`: {node: [{strict, run, conditional, reason}]} of the collected xfail marks (xfail_roster_f171.py). Every
+    declared open deviation must be one strict, unconditional, really executed xfail; no other v171 test may be an xfail."""
+    out, rows = [], open_rows(declared)
+    for n, r in rows.items():
+        ms = markers.get(n, [])
+        if len(ms) != 1 or ms[0]['strict'] is not True or ms[0]['run'] is not True or ms[0]['conditional']:
+            out.append(f'{n}: not exactly one strict, unconditional, executed xfail mark: {ms}')
+        elif (r['finding'], r['decision']) not in OPEN_REASON.findall(ms[0]['reason']):
+            out.append(f'{n}: the xfail reason does not name {r["finding"]} and {r["decision"]}')
+    return out + [f'{n}: xfail mark without an OPEN_DEVIATION declaration' for n in sorted(markers)
+                  if n.startswith('tests/test_v171_') and n not in rows]
+
+
+DECISION_REGISTER = 'docs/v1.7.1/decision_register_v1.7.1.csv'
+OPEN_DECISION_STATUS = 'PROPOSED / PENDING_OWNER'
+
+
+def open_decision_problems(declared: dict, src: Path) -> list[str]:
+    """Every declared open deviation has its decision row in the register of the same tree, and that row is still open."""
+    rows = open_rows(declared)
+    if not rows:
+        return []
+    with open(Path(src) / DECISION_REGISTER, encoding='utf-8-sig', newline='') as f:
+        reg = {r['decision_id']: r for r in csv.DictReader(f)}
+    out = []
+    for r in rows.values():
+        d = reg.get(r['decision'])
+        if d is None or d['status'] != OPEN_DECISION_STATUS or r['finding'] not in d['decision']:
+            out.append(f'{r["node"]}: {r["decision"]} is not an open ({OPEN_DECISION_STATUS}) row naming {r["finding"]}')
+    return out
+
+
 # ------------------------------------------------------------------------------------------------- acceptance kit
 ACCEPTANCE_CONTRACT = 'SX-ACC-1.7.1-1'
 INHERITED_ACCEPTANCE = 'SX-ACC-1.7.0-1'
@@ -119,7 +235,10 @@ INHERITED_ACCEPTANCE_SHA256 = V170_REFERENCE['acceptance_contract_sha256']
 INHERITED_CHECKS, INHERITED_MEASUREMENTS = 532, 12
 X171_IDS = ['X171.inputs.regenerated', 'X171.coverage.item_absent_in_group', 'X171.coverage.one_value_blocks',
             'X171.coverage.overlap_control', 'X171.magnitude.large_small', 'X171.magnitude.genuine_singularity',
-            'X171.recovery.fit_after_refusal']     # = src/statexplore/acceptance/cases_v171.py CHECK_IDS, in this order
+            'X171.recovery.fit_after_refusal',
+            'X171.stop.queued', 'X171.stop.starting_r', 'X171.stop.preparing_data', 'X171.stop.active_fit',
+            'X171.stop.finished_not_shown', 'X171.stop.invariance', 'X171.stop.refit_identical', 'X171.stop.saved_project',
+            'X171.diagram.six_factor_view', 'X171.diagram.controls', 'X171.diagram.exports', 'X171.diagram.small_control']     # = src/statexplore/acceptance/cases_v171.py CHECK_IDS, in this order
 NEW_CASE_IDS = {'X171': X171_IDS}
 NEW_CASES = list(NEW_CASE_IDS)
 NEW_FIXTURE_PINS: dict = {}
@@ -207,9 +326,9 @@ DISPOSITIONS = {'perf': {'status': 'REQUIRED', 'basis': 'OWN-160-03 / -12 / -20 
 
 # --------------------------------------------------------------------------------------- Q1 / Q2 step lists
 Q1_NEW_F171 = list(V171_STAGES)
-Q2_NEW_F171 = ['q2_v171_pre', 'q2_v171_num']
-Q2_SUITES = {**F170.Q2_SUITES, 'q2_v171_pre': ('pre',), 'q2_v171_num': ('num',)}
-Q2_SUITE_STAGES = {**F170.Q2_SUITE_STAGES, 'q2_v171_pre': V171_STAGES, 'q2_v171_num': V171_STAGES}
+Q2_NEW_F171 = ['q2_v171_pre', 'q2_v171_num', 'q2_v171_stop']
+Q2_SUITES = {**F170.Q2_SUITES, 'q2_v171_pre': ('pre',), 'q2_v171_num': ('num',), 'q2_v171_stop': ('stop',)}
+Q2_SUITE_STAGES = {**F170.Q2_SUITE_STAGES, 'q2_v171_pre': V171_STAGES, 'q2_v171_num': V171_STAGES, 'q2_v171_stop': V171_STAGES}
 
 # ------------------------------------------------------------------------------------------------ host path
 STAGE_DEPTH = {**F170.STAGE_DEPTH,

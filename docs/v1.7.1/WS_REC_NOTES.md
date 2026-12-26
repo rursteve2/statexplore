@@ -6,15 +6,15 @@ Branch `v171/rec` from 339b3905. No build, tag, push or publication. Raw logs: p
 
 | Item | Result |
 |---|---|
-| Version | 1.7.1 in `__init__.py`, `pyproject.toml`, the installer script and the kit texts; no candidate label. README: "New in 1.7.1 (private candidate …)"; 1.7.0 stays the published download |
-| Kit | `SX-ACC-1.7.1-1` = `SX-ACC-1.7.0-1` unchanged (532 / 12) + case **X171** (7 checks, AUD170-001 / -002) = 539 / 12. X171 asks whether a problem NAMES the item and the group; it assumes no id of a new issue |
+| Version | 1.7.1 in `__init__.py`, `pyproject.toml`, the installer script and the kit texts; no candidate label. README: "New in 1.7.1 (private candidate …)" lists the scope, not results; 1.7.0 stays the current (published) version |
+| Kit | `SX-ACC-1.7.1-1` = `SX-ACC-1.7.0-1` unchanged (532 / 12) + case **X171** (19 checks) = 551 / 12: AUD170-001 / -002 (7), Stop in every phase (8), six-factor diagram and exports (4), the last two in a real main window without injected input. X171 asks whether a problem NAMES the item and only the affected group (labels North / South); it assumes no id of a new issue |
 | ATA | adapter **0.12.1**. A new version is needed because 0.12.0 refuses a build that reports 1.7.1. Contract, scorers, workers and runtime rule unchanged; the three v1.7.0 pilots replay with `--legacy` and are refused as current |
-| Runner | **F171** `tools/fq171`: rules over the unchanged F170 rules, token port with exact-count patches. Q1 97 stages (F170 91 + 6), Q2 47 (45 + `q2_v171_pre`, `q2_v171_num`). The assembly adds no folder level: measured depth 227 as F170, so the Q1 root limit stays **6 characters**. `f170_root.py` / `f170_proc.py` are used unchanged |
+| Runner | **F171** `tools/fq171`: rules over the unchanged F170 rules, token port with exact-count patches. Q1 97 stages (F170 91 + 6), Q2 48 (45 + `q2_v171_pre`, `q2_v171_num`, `q2_v171_stop`: 85 tests, 5 with real R). The assembly adds no folder level: measured depth 227 as F170, so the Q1 root limit stays **6 characters**. `f170_root.py` / `f170_proc.py` are used unchanged |
 | Timing | PERF171-REV-1 = PERF170-REV-1 (never run) with label v171. Target and optional block: "TO BE CONFIRMED BY THE OWNER" |
 | Owner | bundle builder SX171OB, `EXCEL_CHECKLIST_v1.7.1.md` (same 10 cases and lines as v1.7.0), `OWNER_ATTENDED_STEPS_v1.7.1.md` (DRAFT). Offline G4 = OWNER_DEFERRED, Excel section 2.23 and timing = PENDING |
 | Delivery | `tools/release/mk_release_v171.py`: the unchanged v1.7.0 assembler with v1.7.1 data; the spec must say `PRIVATE_CANDIDATE`; no network, git or gh code |
 | Registers | decision, defect, traceability, capability register and the owner's closure tracker, all generated |
-| V171-05 / R164-05 | `R164_05.md`: of the 14 checks 6 reproduce a defect on the old code, 4 are controls, 4 are new capabilities |
+| V171-05 / R164-05 | `R164_05.md`: of the 14 checks 6 reproduce a defect on the old code, 4 are controls, 4 are new capabilities. Status OPEN until the group review decides |
 | V171-11 | private ledger (every Q1 / Q2 member) + `tools/provenance171/q_ledger.py` + the public digest page `Q_LEDGER_v1.7.0.md`. Every difference is explained by the sanitizer |
 | V171-12 | AUD163 regressions on this branch: section 3. They must run again on the merged tree and on the frozen build |
 
@@ -24,10 +24,9 @@ Branch `v171/rec` from 339b3905. No build, tag, push or publication. Raw logs: p
    commit, tests, evidence and reviewer. A tracker row leaves PENDING only with Build, Test IDs, After, Evidence and Reviewer.
 2. `python docs/v1.7.1/make_registers.py`, then `make_capability_register.py` (application Python). Both refuse incomplete rows. The v1.7.0
    capability test already follows the reviewed list (successor edit in `tests/test_v170_register_records.py`).
-3. `tools/fq171/f171_rules.py`: `PENDING_WS171 = ()`. Test files must be named `tests/test_v171_{num,pre,stop,rec,kit}*.py`; `v171_other` must stay empty.
+3. `tools/fq171/f171_rules.py`: `PENDING_WS171 = ()`. Until then every bind step, the roster freeze, the manifest and the preflight refuse. Test files must be named `tests/test_v171_{num,pre,stop,rec,kit}*.py`; `v171_other` must stay empty.
 4. `python tools/fq171/port_f171.py --check`, `mk_offline_f171.py --check`, `mk_perf_protocol_f171.py --check`, `make_excel_checklist_v171.py --check`.
-5. Read README "New in 1.7.1" and `RELEASE_NOTES_v1.7.1.md` against the real outcomes: the lines about Stop, diagrams and numerical references
-   describe the required result, not a verified one. Change them where a route ends as a proposed restriction.
+5. README "New in 1.7.1" and `RELEASE_NOTES_v1.7.1.md` state the scope only. Results go into the gate table and the registers when they exist.
 6. If a group adds or changes a lesson, re-derive the teaching pin of the kit. If group `pre` changes the wording of a problem so that it no
    longer names the item or the group, X171 fails by design.
 
@@ -50,7 +49,7 @@ Branch `v171/rec` from 339b3905. No build, tag, push or publication. Raw logs: p
 The long acceptance-case runs of the older kits were started once and stopped by me after 102 passing tests to free the computer for the other
 groups (`i2a_partial.log`); they belong to the suite of record.
 
-**Red before the corrections.** X171 on the v1.7.0 application code: exactly `X171.coverage.item_absent_in_group`,
+**Red before the corrections (first round, 7 checks).** X171 on the v1.7.0 application code: exactly `X171.coverage.item_absent_in_group`,
 `X171.magnitude.large_small` and `X171.recovery.fit_after_refusal` fail; the four controls pass. In that run the real R fit of the model with
 the absent item ended as FAILED (`sem.engine.failed`): the engine produced no result, but the data check had shown the clean summary.
 
@@ -70,58 +69,111 @@ x144, x15 to x18.
 
 ## 5. Freeze recipe
 
-Private scripts: `<v1.7.1 work>/freeze`, written by `port_freeze.py` from the v1.7.0 freeze scripts (paths, names and the build commit are
-mapped in one table). Durations are those of the v1.7.0 freeze (build 3d2316f9, one 4-core computer); v1.7.1 has more tests, so allow more for steps 8, 11 and 13.
+Private scripts: `<v1.7.1 work>/freeze`. `port_freeze.py` writes the ported ones from the v1.7.0 freeze scripts; `guard.sh`, `gate.sh`, `post.sh`,
+`native171.bat` and five files in `scr` are new. Times are those of the v1.7.0 freeze (one 4-core computer). v1.7.1 has more tests: allow more for 7, 11, 13 to 15.
 
 **Before the build**
-0. Integration complete (section 2), registers `--check` clean, group reviews closed. Commit = **build commit** in the freeze worktree.
-1. `python3 -I port_freeze.py --commit <40 hex> --tree <worktree folder>`: fills the commit into every script. Check that the short roots `q8`,
-   `s8` and `sx171a` do not exist on the work drive and that more than 60 GB are free.
-2. Stop everything else that starts R, StatExplore or a browser-size program. Free memory: `suite_g8` needs more than 10 GB of commit memory.
+
+0. Integration complete (section 2), registers `--check` clean, group and correction reviews closed. Commit = **build commit**.
+1. `python3 -I port_freeze.py --commit <40 hex> --epoch <its date, YYYY-MM-DD> --tree <worktree folder>`.
+2. `guard.sh fresh` must say `GUARD_OK` (phase A runs it again). It refuses when an output place exists (`q8`, `s8`, `sx171a`, build, candidate, portable, kit
+   or inputs folder), a script is not filled, `PENDING_WS171` is not `()`, the open deviations of the tests, the declared list and the decision
+   register differ, or less than 60 GB are free. Move an earlier attempt to its own folder; never overwrite it.
+3. Stop everything else that starts R or StatExplore. `suite_g8` needs more than 10 GB of commit memory.
 
 | # | Step | Script | v1.7.0 time | Alone? |
 |---|---|---|---:|---|
-| 3 | Build | `phaseA.sh` (`build.bat`) | 11 min | no test job beside it |
-| 4 | Source ZIP, extract, runtime inventory = pin, full self-test, kit ZIP, ATA kit, input links, hashes | `phaseA.sh` (`chain.sh`) | 2 min | yes |
-| 5 | Tree difference to the v1.7.0 portable | `phaseA.sh` (`treediff.py`) | 3 min | reads files only |
-| 6 | S170 and X171 on the **built** program | `kitearly.sh` | 1.5 min | yes |
-| 7 | Full kit on the real display, then `-NativeDialogs` | `kit.sh` | 18 min | **strictly alone**; nobody uses the computer |
-| 8 | ATA pilots: source, frozen (real windows), killed | `fullchain.sh` (`ata/pilots.bat`) | 21 min | yes (real display) |
-| 9 | Declared-skip probe on the clean extract; stop on any undeclared skip | `fullchain.sh` (`skipprobe/probe.bat`) | 28 min | yes |
-| 10 | Assemble F171, move to root `q8`, bind hashes / provenance / acceptance / recovery / offline, collect, freeze the roster, prepare the suite of record | `fullchain.sh` (`mkrunner.bat`, `fq/*.bat`) | 8 min | CPU only |
-| 11 | Configured ATA suite in qualification mode (at least 500 testcases) | `phaseB.sh` (`ata/run_q.bat`) | 62 min | yes |
-| 12 | Bind inventory and ATA, seal, manifest, `PREFLIGHT CLEAN` | `phaseB.sh` (`fq/bind2.bat`) | under 1 min | |
-| 13 | Suite of record (root `s8`, both R libraries) | `phaseB.sh` (`sor/sor_launch.bat`) | 2 h 40 min | yes |
-| 14 | Q1, review rule "no FAIL / BLOCKED", evidence pin, preflight | `q12.sh` | 3 h 21 min | **strictly alone** |
-| 15 | Q2, preflight | `q12.sh` | 1 h 38 min | **strictly alone** |
-| 16 | Interruption demonstration: copy the assembled runner template to the short folder that `demo.bat` names, then run it | `demo.bat` | 2 min | yes |
-| 17 | Root check; native R reference with the bundled R | `scr/rootcheck.py`, `nativer.bat` | 1 min | |
-| 18 | Private raw ZIPs; sanitizer and privacy derivative | `scr/stage171.py`, `priv.bat` | 15 min | |
-| 19 | Rehearsal contract, bundle spec, SX171OB, relocated preflight | `mk_offline_rehearsal_f171.py`, `bundle/mk_spec.py`, `mk_owner_bundle_f171.py`, `bundle/pf.bat` | 10 min | |
-| 20 | Private delivery: spec, allow-line review, `--check`, then `--out` | `scr/mk_release_spec.py`, `mk_release_v171.py` | 15 min per pass | |
-| 21 | Records: `frozen` and outcomes in `outcomes_v171.json`, owner steps, notes, trace | `scr/fill_owner_steps.py`, `make_registers.py`, `trace.sh` | manual | |
-| 22 | History privacy gate over the new commits | `histgate.bat` | 1 min | |
+| 4 | Build; source ZIP; extract; runtime inventory; self-test; kit and ATA kit; inputs as **copies**; hashes; tree difference to v1.7.0 | `phaseA.sh` | 16 min | yes |
+| 5 | S170 and X171 on the **built** program | `kitearly.sh` | 1.5 min + about 1.5 min for X171 | yes |
+| 6 | Full kit on the real display (551 checks), then `-NativeDialogs` | `kit.sh` | 18 min + 1.5 min | **strictly alone**; nobody uses the computer |
+| 7 | ATA pilots: source, frozen (real windows), killed | `fullchain.sh` | 21 min | yes (real display) |
+| 8 | Declared-skip probe; stops on an undeclared skip and on an open deviation that is not the declared strict xfail | `fullchain.sh` | 28 min | yes |
+| 9 | Assemble F171, move to `q8`, bind, collect, freeze the roster, prepare the suite of record | `fullchain.sh` | 8 min | CPU only |
+| 10 | Configured ATA suite (at least 500 testcases) | `phaseB.sh` | 62 min | yes |
+| 11 | Bind inventory and ATA, seal, manifest, `PREFLIGHT CLEAN` | `phaseB.sh` | under 1 min | |
+| 12 | Suite of record | `phaseB.sh` | 2 h 40 min | yes |
+| 13 | Q1, **review gate**, network-monitor check, evidence pin, preflight | `q12.sh` | 3 h 21 min | **strictly alone** |
+| 14 | Q2, **review gate**, network-monitor check, preflight | `q12.sh` | 1 h 38 min | **strictly alone** |
+| 15 | Interruption demonstration, native R (worked example, AUD170 cases, new references), fixture history | `post.sh` | 5 min | yes |
+| 16 | Root check | `scr/rootcheck.py` > `logs/rootcheck.txt` | 1 min | |
+| 17 | Private raw ZIPs; sanitizer and privacy derivative | `scr/stage171.py`, `priv.bat` | 15 min | |
+| 18 | Rehearsal contract, bundle spec, SX171OB, relocated preflight (output to `logs/bundle_pf.txt`) | `mk_offline_rehearsal_f171.py`, `bundle/mk_spec.py`, `mk_owner_bundle_f171.py`, `bundle/pf.bat` | 10 min | |
+| 19 | Private delivery: spec, allow-line review, `--check`, `--out` | `scr/mk_release_spec.py`, `mk_release_v171.py` | 15 min per pass | |
+| 20 | **Completion review** (Fable, independent). Input: the build commit, `q8/Results`, `s8`, the kit results, the delivery folder, these notes. Output: `review/completion/REVIEW_COMPLETION.md` with a line `Verdict: GO` or `HOLD`. A HOLD that changes a file of the build restarts at step 4 | reviewer | - | reads only |
+| 21 | Evidence index: reads every item of the owner's list, exit 1 when one is missing | `scr/acceptance_index.py --out logs/acceptance_index.json` | 1 min | |
+| 22 | Records: outcomes and tracker, owner steps, notes, trace, history privacy gate | see below | manual | |
 
-`runAB.sh` runs steps 3 to 13 in this order and stops at the first problem; `q12.sh` runs 14 and 15. Machine time in v1.7.0 from the build to
-the end of Q2: about 10 h 20 min.
+`runAB.sh` runs 4 to 12 and `q12.sh` 13 and 14; both stop at the first problem. Machine time in v1.7.0 up to the end of Q2: about 10 h 20 min.
+
+**Review gate (steps 13 and 14).** `review_gate_f171.py` accepts a stage that is not PASS only when it is listed in
+`contracts/review_expected_f171.json` with a reason and shows exactly the listed numbers (Q1: 21 stages, Q2: 10). Tried on the sealed v1.7.0
+sessions it stops only for the two intended differences (`v161_records`, `v171_num`). The Q output keeps four groups apart: PASS, skips,
+REVIEW_REQUIRED, open deviations. A new non-versioned test file moves files between `suite_g1` to `g8`; the listed numbers must then be reviewed again.
+
+**The owner's list "Return and acceptance"** (`E` = built program; the index of step 21 reads each source and records its SHA-256)
+
+| Item | Source | Step |
+|---|---|---:|
+| Fresh full regression | `s8/reconciliation.json`: PASS, SKIP and OPEN_DEVIATION as separate totals | 12 |
+| Windows display (E) | kit results; `X171.stop.*` (queued, R starting, data preparation, active fit, answer not shown, invariance) and `X171.diagram.*` (six factors, exports) | 6 |
+| ATA (E) | `ata/pilots`, `ata/out_q/recon.json` | 7, 10 |
+| Native R (E) | Q1 `cd_native`, `d12_d14_native`, `native_prediction`; `logs/native_r.txt`; `logs/native_v171.txt` (AUD170 cases; new references) | 13, 15 |
+| Q1 / Q2 | `logs/q1_gate.json`, `logs/q2_gate.json`, `q8/Results` | 13, 14 |
+| Stress, memory | `stress_native` in Q1 and Q2 (peak commit of the stage tree); kit `S170.E03` and `61.peak_memory_mb` | 6, 13, 14 |
+| Cancellation | `X171.stop.*`, Q2 `q2_v171_stop`, `logs/demo_f171.txt` | 6, 14, 15 |
+| Recovery | Q2 `q2_recovery`, `X171.recovery.*` | 6, 14 |
+| Persistence | `S170.E02`, `X171.stop.saved_project`, Q1 `typed_history` | 6, 13 |
+| Export | `S170.E01`, `X171.diagram.exports`, Q1 `native_dialogs` | 6, 13 |
+| Offline privacy, developer side | `qual/netmon_Q1.check.json`, `qual/netmon_Q2.check.json`: no external endpoint, sampled once per second. Not a proof and **not the owner's G4** | 13, 14 |
+| Commit, ZIPs, executable and runtime hashes | `candidate_SHA256SUMS.txt`, delivery `ledgers/RUNTIME_MANIFEST.json`, `EXECUTABLE_MANIFEST.csv` | 4, 19 |
+| Dependency inventory | delivery `ledgers/DEPENDENCIES_LICENSES.csv` | 19 |
+| Fixture history | `logs/fixture_history.json` / `.csv` (`tools/provenance171/fixture_history.py`); `ledgers/NEW_FIXTURES_v1.7.1.csv` | 15, 19 |
+| Change list and root causes | defect register, release notes section 2, group notes | 22 |
+| Independent reports | group, correction and completion reviews | 20 |
+| Owner folder | SX171OB, its manifest and relocated preflight | 18 |
+| Tracker with links to raw evidence | `outcomes_v171.json`, field `tracker`: path and digest from `logs/acceptance_index.json`, then `make_registers.py` | 22 |
+| Prior failures, every skip | `s8/declared_skips.json` with a reason per row; superseded attempts kept in their own folders | 12 |
+| Owner G4, Excel 2.23, timing | OWNER_DEFERRED / PENDING. Never filled by the developer | - |
+
+**Step 22.** (a) `frozen`, defects and tracker in `outcomes_v171.json`; `make_registers.py`. (b) `scr/fill_owner_steps.py`. (c) Gate table of the release
+notes. (d) `trace.sh`. (e) `histgate.bat`. (f) Repeat step 21. The tracker keeps outcome and owner decision apart: V171-17 is never set here.
 
 **What may run in parallel**
-- Never beside a kit, pilot, ATA, suite-of-record, Q1 or Q2 run: anything that starts R or StatExplore, or heavy CPU or memory work. These runs look at
-  the R processes of the whole computer, so two of them see each other (v1.7.0: a false failure in the kit).
-- Safe beside every step: reading reviews, editing records in a different worktree, register `--check` runs that start no R.
-- Possible beside step 8 or 9 but not measured in v1.7.0: step 10 up to the offline inventory (hashing and file copies).
-- Safe together: steps 17 to 19 and the review of the allow lines of step 20, once Q2 is finished.
+- Never beside steps 5 to 8, 10 and 12 to 15: anything that starts R or StatExplore, or heavy CPU or memory work. These runs look at the R processes of the
+  whole computer, so two of them see each other (v1.7.0: a false failure in the kit).
+- Safe at any time: reading reviews, editing records in a different worktree, register `--check` runs that start no R.
+- Safe together once step 15 is finished: steps 16 to 18 and the review of the allow lines of step 19.
 
-**Rules kept from v1.7.0**
-- A new build restarts at step 3. Nothing is carried from an earlier build; every superseded attempt is kept in its own folder.
-- `skips/declared_f171.json` starts as the reviewed v1.7.0 list (272 rows). Every added row needs a justification before step 13.
-- The allow list of step 20 starts from `deliver171/release_allow_v171.draft.txt` (the v1.7.0 list with the new file names). An unused line and a new
-  hit both fail the gate; review each new hit, never use a pattern.
-- Offline G4 is not run. Excel section 2.23 and timing are not run by the developer.
-- No tag, push, release or draft. Step 20 writes to a private folder only.
+**Rules**
+- A new build restarts at step 4. Nothing is carried from an earlier build or from v1.7.0.
+- `skips/declared_f171.json` is the reviewed v1.7.0 list (272 rows) without the unused row of `v161_records`, plus the two OPEN_DEVIATION rows of NUM-3 = 271 skips
+  and 2 open deviations. Every added skip needs a justification before step 8. An open deviation needs a strict xfail whose reason says
+  "OPEN DEVIATION <finding>, owner decision <OWN-171-nn>", its exact node id, and a decision row that is PROPOSED / PENDING_OWNER.
+- The allow list of step 19 starts from the v1.7.0 list with the new file names. An unused line and a new hit both fail the gate.
+- No tag, push, release or draft. Step 19 writes to a private folder only.
 
-## 6. Open items
+## 6. Correction round (independent review of group rec)
 
-- Owner: PERF171-C1 (timing target), PERF171-C2 (optional block; proposed: not run), ratification of INT-171-01 to INT-171-05, and every open v1.7.0 question.
-- `R164-05` and the tracker rows V171-05, V171-11 and V171-12 stay PENDING until the group review and, for V171-12, the rerun on the merged tree.
-- Not run here: any build, the real-display kit, the configured ATA suite, the suite of record, Q1 / Q2.
+| Finding | Done | Evidence (`ev/rec`) |
+|---|---|---|
+| F1 | OPEN_DEVIATION in the rules, skip probe, roster freeze, bind, suite of record, Q stages and review gate; OWN-171-10 to -13 PROPOSED / PENDING_OWNER; NUM-1, -2, -3, -5 in the defect register | red on the old code 22 of 26, `f1_gates_red_old_code.txt`; green `f1_gates_a.txt` |
+| F2 | bind, manifest, preflight and roster freeze refuse while `PENDING_WS171` is not empty | the same files |
+| F3 | table above; X171 window part, native R step, fixture history, network check, evidence index (its readers tried on the v1.7.0 files) | `x171w_*.log`, `native_merged.log` |
+| F4 | both groups tried, labels North / South, the other group must not be named; red control with a text that lists every group | `x171w_merged_b.log` |
+| F5 | README and release notes state the scope only | register tests |
+| F6 | R164-05 is OPEN until the review decides; wording of the late writer and of the measured depth | `R164_05.md` |
+| F7 | copies with a byte comparison, guards before every output place, v1.7.1 names of the delivery ledgers, date as a parameter | syntax check; the guard was run and refuses |
+
+**X171 before and after.** On the v1.7.0 code: the three AUD170 checks, Stop while R starts, the six-factor view and its controls fail; exports and the small
+control pass. On a patched copy with `pre` b3f86edc and the uncommitted state of `stop`: 18 of 19 pass.
+
+**Finding for group stop (REC-S1, not changed here).** `X171.diagram.small_control` fails there: in a real 1536 x 864 window the diagram pane is about 500 px wide. A
+model with two factors and three items needs scale 0.69 to be shown whole, as v1.7.0 did (names 7 px high). The new minimum scale of 0.85 cuts
+the second factor's items off. The group's own test uses a wider page.
+
+## 7. Open items
+
+- Owner: OWN-171-10 to -13, PERF171-C1, PERF171-C2, INT-171-01 to -05 and every open v1.7.0 question.
+- NUM-2 has three failing tests in group `num` and no category: a fix, a restriction or a decision row is needed before the build. The probe of step 8 stops on them.
+- Tracker rows V171-05, -11 and -12 stay PENDING until the review and, for V171-12, the rerun on the merged tree.
+- Not run: any build, the real-display kit, the configured ATA suite, the suite of record, Q1 / Q2, `post.sh` as a whole.
