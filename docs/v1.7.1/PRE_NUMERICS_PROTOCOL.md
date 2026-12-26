@@ -65,3 +65,22 @@ Accepted per cell: estimates within 1e-3 SE; standard errors within 1e-4 relativ
 within 1e-6 relative (absolute below 1); CFI, TLI, RMSEA, SRMR within 1e-6.
 The qualified range is the largest contiguous SD range in which every cell is accepted or is reported as not
 interpretable. A cell that is outside these limits and passes the verification is a failure of the method, not of the cell.
+
+## Extension 1 (before the qualification grid)
+
+Reading lavaan's source for further absolute constants on the application's route gave these. They are treated in the same
+scoped way; limits and grid are unchanged.
+
+| Place | Absolute constant | Replacement |
+|---|---|---|
+| equality constraints in the optimizer | orthogonal basis that mixes parameters of different units | for equalities between two parameters, the basis of the same space with one column per estimated parameter |
+| BFGS `abstol` | stops when the objective is below 2e-15; without the saturated constant it can be negative | `abstol = -Inf` (public control option) |
+| starting values, parameter scale | variance of an item without observed values | unit taken from the groups that observed it; predictors keep their sample moments, so fixed.x stays TRUE (review F4) |
+| `lav_model_info_augment_invert` | preconditions only when units differ by 1e6 | always preconditions |
+| `lav_model_h1_acov` | drops information below 1.5e-8 of the largest | drops only zero information |
+| `lavParameterEstimates` | standard errors below 1.5e-8 set to 0 | only 0 is 0 |
+| `lav_residuals`, `lav_residuals_rescale` | residuals below 1e-4 / 1e-5 not standardized | the same limits relative to the variables' standard deviations; exact zeros only |
+| `modindices` | rows dropped below 6e-6 information | the same limit relative to the candidate's own information |
+
+The last four affect residual z values, SRMR and modification indices. The grid therefore also compares, through the
+application, every block of the result.
