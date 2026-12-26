@@ -4,8 +4,9 @@
 (`adapter.CANDIDATE_APP_VERSION`; `__version__ = "1.7.1"`). The contract is unchanged: ATA-CONTRACT-1.11.0 byte-identical
 (every 1.3 ... 1.11.0 contract file, row, tolerance, reference, case map, check table and fixture; the 57 planned cases,
 2 refusal cases, 32 A3 routes and 55 anchors keep their expectations and scorers; `controller/x14.py ... x21.py`,
-`contract.py`, `display.py` unchanged; the x19 / x20 / x21 workers stay the application's seam modules byte for byte). The
-runtime rule is unchanged: `CANDIDATE_INVENTORY_1.7.0` stays `runtime.RULE_CURRENT` with its inventory and pins (v1.7.1
+`contract.py`, `display.py` unchanged; the x19 / x20 / x21 workers stay the application's seam modules byte for byte; in
+`worker/gui_worker.py` = `src/statexplore/ata_gui.py` one stand-in for `AppState.run_r` accepts its new keyword options, nothing
+else changes there). The runtime rule is unchanged: `CANDIDATE_INVENTORY_1.7.0` stays `runtime.RULE_CURRENT` with its inventory and pins (v1.7.1
 changes no R package; `worker.R` and every `r/packages*.lock.json` are byte-identical to v1.7.0 3d2316f9). Run-manifest
 fields unchanged (`review._M0121 = _M0120`). The only reason for the new adapter version is the expected application
 version (a v1.7.1 build reports 1.7.1, which adapter 0.12.0 refuses as `application version mismatch`).
