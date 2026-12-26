@@ -284,15 +284,87 @@ Every non-convergence of the grid within the limits: simulated data, FIML, confi
 - OWN-171-19 is not needed for second-order models (see the grid below).
 
 Final results of protocol extension 6 (three full runs were stopped or repeated because the grid found faults in the new code; the
-reasons are in the protocol). Every cell is verified and inside the limits:
+reasons are in the protocol). Every cell of the grid's own data is verified and inside the limits (corrected in round 3, R3-2: this is the
+solution check in R, not the application's information test, and it does not hold for other data):
 
 | Grid | Cells | Accepted and right | Worst estimate / SE / chi-square, CFI, TLI, RMSEA | v1.7.0 on the same cells |
 |---|---|---|---|---|
 | A: predictor means 0 to 1,900 SD and a year | 1,792 | 1,792 | 2.1e-6 SE / 2.6e-7 / 2.9e-8 | 1,493 inside the limits; 114 converged with an estimate more than 0.01 SE off |
-| B: second-order models, SD 1e-4 to 1e6 | 1,536 | 1,536 | 3.3e-6 SE / 3.1e-6 / 6.4e-8 | 358 inside the limits; 340 without a solution (some stopped after 4 s); 161 converged with more than 0.01 SE |
+| B: second-order models, SD 1e-4 to 1e6 | 1,536 | 1,536 | 3.3e-6 SE / 3.1e-6 / 6.4e-8 | no score: its fits were stopped after 4 s, so 340 of them are not a measurement of v1.7.0 |
 | earlier grid, SD 1e-4 to 1e7 | 6,552 | 6,552 | 6.8e-6 SE / 7.5e-7 / 8.5e-8 | - |
 
-No cell is worse than v1.7.0. The four non-convergences reported above for an SD of 1e7 are gone. Cells of models without equality
+No cell is worse than v1.7.0, because every one is inside the limits; for grid B this says nothing about v1.7.0. The four non-convergences reported above for an SD of 1e7 are gone. Cells of models without equality
 constraints partly come from the run before the last change, which only models with such constraints execute. Not covered:
 equality constraints on intercepts together with different slopes and fixed factor means, where the centred start is skipped; the
 solution check then decides. Not measured: means between 1,900 and 2,000 SD.
+
+# Round 3 of the review
+
+## R3-1 (P1): robust CFI, TLI and RMSEA with an equality between different units
+
+Fixture `missing.csv`, two groups, equal loadings, `t1/a^2 == 2*u2/b^2` for the residual variances of a2 (x a) and b2 (x b). Robust CFI,
+in ordinary units 0.9865151 (ML):
+
+| Coefficient ratio | v1.7.0 | parent 4056296d | 97cd91a0 | now |
+|---|---|---|---|---|
+| 1e10 | right, but called "not identified" | right | right | right |
+| 1e12 | the application stops with an error | 4e-7 off | 0.4679 | right |
+| 1e18 | not run | 0.9772 | 0.4679 | right |
+
+MLR is the same. The cause named by the review is confirmed: the route of the unfitted model handed the raw Jacobian to
+`sx_num_null`, whose cut at 1e-12 dropped a term. The parent was wrong too, only less, because lavaan sends the given values through its own
+basis of the constraints and back, which mixes units. That model is only evaluated, never fitted: the values themselves are now the
+origin of the constraint coordinates, so they come back unchanged and no basis is needed.
+
+All callers of `sx_num_null`, after the change, and the Jacobian each one hands over:
+
+| Caller | Jacobian |
+|---|---|
+| `sx_num_est`, start values | columns times the parameters' units |
+| `sx_num_far`, start for a factor with a far predictor | columns times the parameters' units |
+| `sx_num_coordinates`, coordinates of the optimizer | times the tangent map, which carries the units |
+| unfitted model behind the robust indices | no longer a caller |
+| lavaan's nlminb with linear equalities (refit of the nesting check, some WLSMV models) | no longer a caller: lavaan's own basis, as in v1.7.0 |
+
+Test: `test_PRE_robust_indices_with_an_equality_between_different_units` (ratios 1e10, 1e12, 1e18; ML and MLR; every robust index).
+
+## R3-2 (P3): factor regressed on a predictor at 1,800 to 2,000 SD
+
+The information test and the test of the covariance matrix of the estimates now use the coordinates of the solution check, in which the
+implied means stay. Both limits (1e-9 for the expected, 1.5e-8 for the observed information) are unchanged. The smallest / largest eigenvalue
+no longer depends on the predictor's mean: 0.0911 at 0 and at 1,990 SD, where it was 1.2e-8. The expected information is included: with
+six predictors correlated .97 its raw ratio is 9.9e-10 at 1,950 SD, which called an identified model "not identified".
+A change of coordinates cannot hide a singularity. Measured with a predictor at 0, 1,000 and 1,990 SD: structurally and empirically
+unidentified models have an expected ratio below 1e-15 everywhere, and a nearly unidentified one (3.4e-9) keeps its verdict.
+Test: `test_PRE_far_predictor_does_not_hide_a_singularity`, including a singularity that involves the slopes of the far predictor.
+
+## R3-3 (P3): tests that did not need their fix
+
+Both fixes are needed; both tests were too weak and are replaced. Broken equality: the point is now the maximum of the model
+`p == q + 0.05`, where the gradient along `p == q` is zero; without the fix the reported distance is 1.3e-5. Equal slopes: with
+simulated data at 1,800 SD there is no solution after 10,000 iterations without the fix.
+
+## R3-5 (P4): `l2 == 0.8`
+
+v1.7.0 gives the same verdict (ML and MLR, one and two groups), so this is no regression and nothing is changed. The model with `0.8*a2`
+instead is accepted and has the same chi-square. Smallest safe fix, not applied: leave a parameter that the linear equalities determine
+completely (its row of the constraint basis is zero) out of the test "sampling variance above 0" in `admissibility_r`.
+
+## Found on the way, not changed
+
+A nested comparison that needs lavaan's refit (for example scalar against metric invariance) is refused as "NET check unavailable (all moment
+refits failed)" when a1, a2 are multiplied by 1,000 and b2 by 0.001: lavaan perturbs each parameter by at least 0.1 in raw units. It is a
+refusal, never a wrong value, and it was the same at 97cd91a0. x 100 works.
+
+## Cells run again
+
+- The changed evaluation of the unfitted model runs only with linear equality constraints and robust indices under FIML. Run again:
+  `loadings`, `scalar` and `strict` with FIML (three data sets, 1,530 cells; 1,260 with an SD of 1e-4 to 1e7, all inside the limits, robust
+  indices within 7.8e-10), `path_equal` with FIML (224 of 224) and `groups_equal` with FIML (192 of 192, without v1.7.0).
+- Other cells still count: the optimizer, the Hessian and the solution check calculate the same as before. Listwise models do not
+  evaluate the unfitted model; models without equality constraints do not execute the changed line.
+- The grids never contained the application's information test. It was run through the application: a factor with four items on one or
+  two predictors, one or both of them far from 0, three new simulated data sets, one and two groups, listwise and FIML, ML and MLR, 400 to 1,990
+  SD: 288 of 288 interpretable; estimates and SEs within 3.3e-7, fit measures within 1e-6 of the same data centred.
+- Not covered: other data and models between 1,900 and 2,000 SD; the one case of the review with fixed factor means at 1,990 SD that stops
+  0.053 SE from the maximum is still reported as not at the maximum.
