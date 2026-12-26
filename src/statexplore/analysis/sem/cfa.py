@@ -599,9 +599,10 @@ SE_TEXT = ("Standard errors unreliable [sem.cfa.se_unreliable]: {why}. The model
 
 NUMERIC_TEXT = ("Numerical problem: {why}, although the model is identified (the analytic expected information has "
                 "full rank). The numerically differentiated information breaks down, typically because the variables' "
-                "scales differ by many orders of magnitude; standard errors and tests of this solution cannot be "
-                "trusted. Rescale the variables (e.g. thousands instead of units, or standardize) and refit; nothing "
-                "was changed automatically.")
+                "scales differ by many orders of magnitude or because a predictor's mean is very far from 0 compared "
+                "with its standard deviation (e.g. a calendar year); standard errors and tests of this solution cannot "
+                "be trusted. Rescale the variables (e.g. thousands instead of units, or standardize) or center the "
+                "predictor, and refit; nothing was changed automatically.")
 
 
 NOT_AT_MAXIMUM = ("The optimizer stopped at a point that is not the solution of the model: {why}. The estimates, the "

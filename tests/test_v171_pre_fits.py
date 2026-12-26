@@ -848,3 +848,36 @@ def test_PRE_far_predictor_does_not_hide_a_singularity(case, mean, group, sess, 
     assert ad["interpretable"] is False, ad["checks"]
     if case != "near" or group is None:
         assert ad["identified"] is identified and ad["information"]["near_singular"], ad["information"]
+
+
+# ---- review round 4: a message must not give a wrong reason ----------------------------------------------------------
+
+def test_PRE_nested_comparison_that_cannot_be_verified_does_not_say_not_nested(sess, tmp_path):
+    """R4-2: scalar against metric. In very different units lavaan cannot run its nesting check; the models are nested."""
+    from statexplore.analysis.sem import nested as N
+
+    out = {}
+    for name, k in (("same", {}), ("mixed", {"a1": 1e3, "a2": 1e3, "b2": 1e-3})):
+        df = frame("missing.csv")
+        for v, f in k.items():
+            df[v] *= f
+        r1, _c, ds = fit(sess, tmp_path, df, group_equal=("loadings",))
+        r0, _ = E.fit(sess, ds, parse(CFA, SemOptions(**FIML, group_equal=("loadings", "intercepts"))))
+        out[name] = N.compare(sess, ds, r0, r1)[0]
+    assert out["same"].values[N.KIND]["state"] == "computed", out["same"].messages
+    res = out["mixed"]
+    assert res.status.value == "invalid" and res.tables == []
+    assert res.values["refusal"]["id"] == "sem.nested.nesting_unverified", res.messages
+    assert res.values[N.KIND]["nesting"]["net"]["nested"] is None
+    assert "does not mean that they are not nested" in res.messages[0] and "similar units" in res.messages[0]
+
+
+@pytest.mark.parametrize("mean", [0.0, 1990.0])
+def test_PRE_far_predictor_of_a_factor_under_equal_intercepts_names_the_way_out(mean, sess, tmp_path):
+    """R4-1: the result far from 0 is still withheld (register row PRE-R4-1); the reason must name centering."""
+    df = _far_data()
+    df["x1"] += mean * min(df[df.group == g]["x1"].std() for g in ("A", "B"))
+    c = fit(sess, tmp_path, df, FAR, group_equal=("loadings", "intercepts"))[1]
+    ad = c["admissibility"]
+    assert ad["interpretable"] is (mean == 0), ad
+    assert ("center the predictor" in " ".join(ad["reasons"])) is (mean != 0)

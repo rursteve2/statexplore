@@ -39,6 +39,10 @@ declare("sem.nested.incompatible", "the two models cannot be compared with a dif
 declare("sem.nested.not_nested", "the models are not nested by parameter restriction (or the df difference is not "
         "positive), so a difference test is not valid", "compare models where one is the other with parameters fixed "
         "or constrained equal; non-nested models can be compared descriptively (e.g. by AIC / BIC under ML)")
+declare("sem.nested.nesting_unverified", "it could not be verified that the models are nested, so no difference test is "
+        "shown; this does not mean that they are not nested", "if the variables have very different units (standard "
+        "deviations that differ by a factor of about 100,000 or more), rescale them to similar units, fit both models "
+        "again and compare them; otherwise compare the models descriptively (e.g. by AIC / BIC under ML)")
 declare("sem.nested.negative_scaling", "the Satorra-Bentler (2001) scaled difference is not defined here: its "
         "scaling term cd = (df0 c0 - df1 c1) / (df0 - df1) is not positive, so the scaled difference would be negative "
         "or infinite", "compare the models with the ML likelihood-ratio test and report its normal-theory assumption, "
@@ -249,9 +253,12 @@ def compare(session: Any, ds: Any, res0: Any, res1: Any, *, title: str = "Nested
         payload["nesting"] = {"net": net, "structural_nested": facts["structural_nested"],
                               "structural_reasons": facts["structural_reasons"], "verified": nested_ok}
         if not nested_ok:
-            e = SemRefused("sem.nested.not_nested", (f"lavaan NET check: fx = {net.get('fx')}" if net.get("nested")
-                           is False else "NET check unavailable (" + str(net.get("reason")) + ") and "
-                           + "; ".join(facts["structural_reasons"])))
+            if net.get("nested") is False:
+                e = SemRefused("sem.nested.not_nested", f"lavaan NET check: fx = {net.get('fx')}")
+            else:                           # review of pre R4-2: the check did not run, which says nothing on nesting
+                e = SemRefused("sem.nested.nesting_unverified", "NET check unavailable (" + str(net.get("reason"))
+                               + "); the comparison of the parameters alone does not settle it: "
+                               + "; ".join(facts["structural_reasons"]))
             result.status = Status.INVALID
             result.messages.insert(0, e.text())
             result.values["refusal"] = e.as_dict()
