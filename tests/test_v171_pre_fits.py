@@ -730,31 +730,121 @@ def test_PRE_equality_constraints_hold_in_extreme_units(units, sess, tmp_path):
 
 
 def test_PRE_verification_detects_a_broken_equality_constraint(tmp_path):
-    """The gradient alone cannot see it: the solution is the maximum of a neighbouring model."""
+    """The point is the maximum of the neighbouring model `p == q + 0.05`: along `p == q` its gradient is zero, so only the
+    constraint itself tells that it is not a solution of the model with equal loadings (round 3, R3-3)."""
     body = f"""
 d <- read.csv({json.dumps((INPUTS / 'continuous.csv').as_posix())})
-f <- suppressWarnings(lavaan::sem("A =~ a1 + a2 + a3\nB =~ b1 + b2 + b3", d, group = "group", meanstructure = TRUE,
-  information = "observed", group.equal = "loadings", control = list(rel.tol = 1e-14)))
-one <- sx_solution(f)$distance
-m <- f@Model; y <- lavaan:::lav_model_get_parameters(m); i <- which(m@ceq.JAC[1, ] != 0)[1]; y[i] <- y[i] + 0.01
-f@Model <- lavaan:::lav_model_set_parameters(m, x = y)
-out <- list(before = one, after = sx_solution(f)$distance)
+one <- function(rule) suppressWarnings(lavaan::sem(paste0("A =~ a1 + c(p, q)*a2 + a3\nB =~ b1 + b2 + b3\n", rule), d,
+  group = "group", meanstructure = TRUE, information = "observed", control = list(rel.tol = 1e-14)))
+f <- one("p == q"); near <- one("p == q + 0.05")
+right <- sx_solution(f)$distance; own <- sx_solution(near)$distance
+x <- lavaan:::lav_model_get_parameters(near@Model); m <- lavaan:::lav_model_set_parameters(f@Model, x = x)
+g <- sx_num_grad(m, f@SampleStats, f@Data, f@Cache, TRUE, x)
+along <- max(abs(crossprod(sx_num_null(m@ceq.JAC), g)))
+f@Model <- m
+out <- list(right = right, own = own, along = along, broken = sx_solution(f)$distance)
 """
-    o = _rscript(tmp_path, body)
-    assert o["before"][0] <= 1e-3 < 0.05 < o["after"][0]
+    o = {k: v[0] for k, v in _rscript(tmp_path, body).items()}
+    assert o["right"] <= 1e-3 and o["own"] <= 1e-3 and o["along"] < 1e-6
+    assert o["broken"] > 0.1
 
 
 def test_PRE_equal_slopes_with_every_variable_far_from_zero(sess, tmp_path):
-    """Found by the round-2 grid: the start averaged the groups' slopes but not their intercepts (10,000 iterations)."""
-    opt, text = {"group_equal": ("regressions",)}, "b1 ~ a1 + a2\nb2 ~ b1 + a1\nb3 ~ b2\n"
-    df = frame("missing.csv").dropna(subset=["a1", "a2"]).reset_index(drop=True)
-    d, ref, shift = df.copy(), df.copy(), {}
-    for v in ("a1", "a2", "b1", "b2", "b3"):
-        shift[v] = 1700 * df[v].std()
-        d[v] = df[v] + shift[v]
-        ref[v] = d[v] - shift[v]
-    base, c = fit(sess, tmp_path, ref, text, **opt)[1], fit(sess, tmp_path, d, text, **opt)[1]
+    """Found by the round-2 grid: the start averaged the groups' slopes but not their intercepts; no solution after 10,000
+    iterations for these data (round 3, R3-3: the earlier data converged without the fix)."""
+    opt, df = {"group_equal": ("regressions",)}, _path_data(1761)
+    df["group"] = np.where(np.arange(len(df)) % 2, "A", "B")
+    d, ref = df.copy(), df.copy()
+    for v in ("x1", "x2", "y1", "y2", "y3"):
+        shift = 1800 * min(df[df.group == g][v].std() for g in ("A", "B"))
+        d[v] = df[v] + shift
+        ref[v] = d[v] - shift
+    c = fit(sess, tmp_path, d, PATH, **opt)[1]
+    assert c["convergence"]["converged"] and c["convergence"]["iterations"] < 500, c["convergence"]
+    base = fit(sess, tmp_path, ref, PATH, **opt)[1]
     for x in (c, base):                                          # intercepts move by definition
         x["parameters"] = [p for p in x["parameters"] if p["op"] != "~1"]
-    assert len({round(p["est"], 9) for p in base["parameters"] if p["op"] == "~"}) == 5              # equal in both groups
+    assert len({round(p["est"], 9) for p in base["parameters"] if p["op"] == "~"}) == 5    # equal in both groups
     _same_solution(c, base, {}, {})
+
+
+# ---- round 3 of the review -------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("estimator", ["ML", "MLR"])
+@pytest.mark.parametrize("a, b", [(1e3, 1e-2), (1e3, 1e-3), (1e6, 1e-3)], ids=["ratio1e10", "ratio1e12", "ratio1e18"])
+def test_PRE_robust_indices_with_an_equality_between_different_units(a, b, estimator, sess, tmp_path):
+    """R3-1: the constraint lost a term when its coefficients differed by 1e12; robust CFI 0.468 instead of 0.987."""
+    text = CFA + "a2 ~~ c(t1,t2)*a2\nb2 ~~ c(u1,u2)*b2\n"
+    opt = {"estimator": estimator, "group_equal": ("loadings",)}
+    base = _base(sess, tmp_path, "missing.csv", text + "t1 == 2*u2\n", opt)
+    df = frame("missing.csv")
+    df["a2"] *= a
+    df["b2"] *= b
+    c = fit(sess, tmp_path, df, text + f"t1/{a ** 2!r} == 2*u2/{b ** 2!r}\n", **opt)[1]
+    _same_solution(c, base, {"a2": a, "b2": b})
+    m, n = (x["blocks"]["fit_full"]["measures"] for x in (c, base))
+    robust = [k for k, v in n.items() if "robust" in k and v is not None]
+    assert {"cfi.robust", "tli.robust", "rmsea.robust"} <= set(robust)
+    for k in robust:
+        assert m[k] == pytest.approx(n[k], rel=1e-6, abs=1e-6), k
+
+
+def _far_data(seed=1, leak=0.0):
+    """A factor with four items and a predictor; w1 and w2 are uncorrelated with all of them (up to `leak`)."""
+    r = np.random.default_rng(seed)
+    n = 600
+    x = r.normal(size=n)
+    f = 0.5 * x + r.normal(size=n)
+    d = pd.DataFrame({"group": np.where(np.arange(n) % 2, "A", "B"), "x1": x})
+    for name, l, s in (("y1", 1.0, 0.7), ("y2", 0.7, 0.9), ("y3", 1.3, 0.6), ("y4", 0.8, 1.0)):
+        d[name] = l * f + s * r.normal(size=n)
+    w = r.normal(size=(n, 2))
+    for g in ("A", "B"):
+        i = (d.group == g).to_numpy()
+        o = np.column_stack([np.ones(i.sum()), d.loc[i, ["x1", "y1", "y2", "y3", "y4"]]])
+        w[i] -= o @ np.linalg.lstsq(o, w[i], rcond=None)[0]
+    d["w1"], d["w2"] = w[:, 0] + leak * (d["y1"] - d["y1"].mean()), 0.5 * w[:, 0] + w[:, 1]
+    return d
+
+
+FAR = "F =~ y1 + y2 + y3 + y4\nF ~ x1\n"
+
+
+@pytest.mark.parametrize("estimator", ["ML", "MLR"])
+@pytest.mark.parametrize("mean", [1800, 1990])
+def test_PRE_factor_with_a_predictor_near_the_limit(mean, estimator, sess, tmp_path):
+    """R3-2: called "observed information nearly singular" (1.2e-8) at the maximum."""
+    df = _far_data()
+    for v in ("y2", "y4"):
+        df.loc[np.random.default_rng(5).choice(len(df), 90, replace=False), v] = np.nan
+    shift = mean * min(df[df.group == g]["x1"].std() for g in ("A", "B"))
+    d = df.assign(x1=df["x1"] + shift)
+    ref = df.assign(x1=d["x1"] - shift)
+    base, c = fit(sess, tmp_path, ref, FAR, estimator=estimator)[1], fit(sess, tmp_path, d, FAR, estimator=estimator)[1]
+    info = [x["admissibility"]["information"] for x in (c, base)]
+    for key in ("observed_ratio", "expected_ratio"):             # the information does not depend on the origin of x1
+        assert info[0][key] == pytest.approx(info[1][key], rel=1e-3), key
+    for x in (c, base):                                          # intercepts move by definition
+        x["parameters"] = [p for p in x["parameters"] if p["op"] != "~1"]
+    _same_solution(c, base, {}, {})
+
+
+SINGULAR = {
+    "structural": (FAR + "H =~ w1 + w2\nH ~~ 0*F\n", 0.0, False),
+    "slopes": (FAR + "y1 ~ x1\ny2 ~ x1\ny3 ~ x1\ny4 ~ x1\n", 0.0, False),          # the singular direction contains x1's slopes
+    "empirical": (FAR + "H =~ w1 + w2\nH ~~ F\n", 0.0, False),
+    "near": (FAR + "H =~ w1 + w2\nH ~~ F\n", 1e-4, True)}                             # full rank, but below the accuracy
+
+
+@pytest.mark.parametrize("group", [None, "group"])
+@pytest.mark.parametrize("mean", [0, 1900])
+@pytest.mark.parametrize("case", SINGULAR)
+def test_PRE_far_predictor_does_not_hide_a_singularity(case, mean, group, sess, tmp_path):
+    text, leak, identified = SINGULAR[case]
+    df = _far_data(leak=leak)
+    df["x1"] += mean * min(df[df.group == g]["x1"].std() for g in ("A", "B"))
+    c = fit(sess, tmp_path, df, text, missing="listwise", group=group)[1]
+    ad = c["admissibility"]
+    assert ad["interpretable"] is False, ad["checks"]
+    if case != "near" or group is None:
+        assert ad["identified"] is identified and ad["information"]["near_singular"], ad["information"]

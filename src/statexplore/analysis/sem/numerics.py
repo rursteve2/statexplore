@@ -187,7 +187,8 @@ sx_num_tangent <- function(f, m0, unit) {
   matrix(K, n)
 }
 # Orthonormal basis of {z: J z = 0}, block by block: parameters that no constraint connects never share a column (rounding
-# would carry digits of a variance of 1e14 into a loading).
+# would carry digits of a variance of 1e14 into a loading). J must be in the parameters' units (columns multiplied by them):
+# entries below 1e-12 of a row count as rounding, which is only true there.
 sx_num_null <- function(J) {
   n <- ncol(J); r <- sqrt(rowSums(J^2)); J <- J[r > 0, , drop = FALSE] / r[r > 0]
   J[abs(J) < 1e-12] <- 0
@@ -281,10 +282,10 @@ sx_num_est <- function(lavmodel = NULL, lavpartable = NULL, lavh1 = NULL, lavsam
     lavoptions$optim.parscale <- "none"                      # the coordinates carry the units already
     lavoptions$control$parscale <- rep(1, ncol(lavmodel@eq.constraints.K))
   }
-  if (lavmodel@eq.constraints && !length(lavmodel@ceq.nonlinear.idx) && !isTRUE(attr(lavmodel@eq.constraints.K, "sx"))) {
-    Z <- sx_num_null(lavmodel@ceq.JAC)                       # other routes (nlminb; the unfitted model behind the robust
-    if (identical(dim(Z), dim(lavmodel@eq.constraints.K))) lavmodel@eq.constraints.K <- Z    # indices): basis without noise
-  }
+  # A model that is only evaluated at given values (the one behind the robust indices): lavaan passes the values through the
+  # constraint basis and back, which mixes units. With the values themselves as origin they come back unchanged.
+  if (lavmodel@eq.constraints && identical(tolower(lavoptions$optim.method), "none") && identical(start, "model"))
+    lavmodel@eq.constraints.k0 <- as.numeric(lavaan:::lav_model_get_parameters(lavmodel = lavmodel))
   x <- sx_num_old$lav_model_est(lavmodel = lavmodel, lavpartable = lavpartable, lavh1 = lavh1, lavsamplestats = lavsamplestats,
                                 lavdata = lavdata, lavoptions = lavoptions, ..., start = start)
   if (curved && isTRUE(attr(x, "converged")))
@@ -472,7 +473,8 @@ sx_solution <- function(fit, H = NULL) {
   g <- sx_num_grad(m, ss, fit@Data, fit@Cache, gw, x)
   if (is.null(H)) H <- sx_num_hessian(m, ss, fit@Data, fit@Options, fit@Cache, group_weight = gw)
   n <- if (m@estimator == "ML") ss@ntotal else ss@ntotal - ss@ngroups
-  bad <- list(distance = NA_real_, min_eigen = NA_real_, asymmetry = NA_real_, n = n, unit = rep(1, length(x)))
+  bad <- list(distance = NA_real_, min_eigen = NA_real_, asymmetry = NA_real_, n = n, unit = rep(1, length(x)),
+              directions = matrix(0, length(x), length(x)))
   if (!all(is.finite(g)) || !all(is.finite(H))) return(bad)
   u <- 1 / sqrt(abs(diag(H))); u[!is.finite(u)] <- 1
   A <- H * outer(u, u); r <- g * u
@@ -492,7 +494,7 @@ sx_solution <- function(fit, H = NULL) {
     off <- max(off, v * sqrt(n))
   }
   # the rest in coordinates that keep the implied means: a predictor far from 0 would look like missing curvature
-  P <- diag(length(x)) + sx_num_directions(m, sx_num_unit(m, ss))
+  N <- sx_num_directions(m, sx_num_unit(m, ss)); P <- diag(length(x)) + N
   um <- 1 / sqrt(abs(colSums(P * (H %*% P)))); um[!is.finite(um)] <- 1
   W <- sweep(P / u, 2, um, "*"); A <- crossprod(W, A %*% W); r <- as.numeric(crossprod(W, r)); J <- J %*% W
   if (nrow(J) > 0L) {
@@ -506,7 +508,7 @@ sx_solution <- function(fit, H = NULL) {
   # directions without curvature (a parameter combination the data do not determine) enter with their gradient only
   list(distance = max(off, sqrt(n * sum(w^2 / ifelse(flat, top, ev$values)))), min_eigen = k,
        asymmetry = if (is.null(attr(H, "sx_asymmetry"))) NA_real_ else attr(H, "sx_asymmetry"), n = n,
-       unit = u / sqrt(n))
+       unit = um / sqrt(n), directions = N)
 }
 '''
 
