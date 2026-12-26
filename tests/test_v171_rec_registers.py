@@ -122,6 +122,20 @@ def test_REC171_capability_register_is_generated_from_the_live_code():
         _gen("make_capability_register").build(reviewed=["sem.data.never_declared"])
 
 
+def test_REC171_route_roster_has_every_live_refusal_id_with_a_test():
+    r = subprocess.run([sys.executable, str(D / "make_routes.py"), "--check"], capture_output=True, text=True, cwd=ROOT)
+    assert r.returncode == 0, r.stdout + r.stderr
+    rows = _rows(D / "ROUTES_v1.7.1.csv")
+    new = {x["refusal_id"] for x in rows if x["v171_note"] == "NEW_V171"}
+    assert new == set(json.loads((D / "outcomes_v171.json").read_text(encoding="utf-8"))["new_refusal_ids"]) and len(new) == len(rows) - len(
+        _rows(D170 / "binding" / "ROUTES_v1.7.0.csv"))
+    assert all(x["test_ids"] for x in rows if x["disposition"] == "REFUSE_WITH_REASON")
+    for x in rows:
+        for t in (t for t in x["test_ids"].split("; ") if t.startswith("test_v171_") and x["v171_note"] == "NEW_V171"):
+            f, name = t.split("::")
+            assert f"def {name}(" in (ROOT / "tests" / f"{f}.py").read_text(encoding="utf-8"), t
+
+
 def test_REC171_documents_are_private_candidate_and_state_open_items():
     notes = (D / "RELEASE_NOTES_v1.7.1.md").read_text(encoding="utf-8")
     assert "private candidate" in notes.splitlines()[0] or "frozen candidate" in notes.splitlines()[0]
