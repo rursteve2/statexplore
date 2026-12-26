@@ -188,3 +188,9 @@ Second full run: grid A's path model with equal slopes across groups did not con
 (v1.7.0 did; other cells needed up to 6,600 iterations). The start averaged the groups' slopes without their intercepts. It now
 satisfies the constraints in the centred coordinates first. This code runs only for models with equality constraints; those cells
 (`path_equal`, `groups_equal`, `loadings`, `scalar`, `strict`) count only as run on the final text.
+
+Third full run: the robust CFI and RMSEA of the `strict` model under FIML differed by 3e-5 (SD 1e6) and 3e-3 (SD 1e7), which the summary
+script had printed but not counted. The orthonormal basis of the constraints mixed unrelated parameters, and lavaan's unfitted model
+behind these indices still used its own basis. The basis is now computed per group of connected parameters and used on every
+route; tied parameters are identical to the last bit. The summary script counts the robust indices. Again only models with equality
+constraints execute the changed lines. Results of models without such constraints may therefore come from the third run.

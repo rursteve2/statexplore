@@ -172,17 +172,35 @@ sx_num_coordinates <- function(m, f, m0, unit) {
   if (nrow(m@ceq.JAC)) K <- K %*% sx_num_null(m@ceq.JAC %*% K)
   K
 }
+# For each parameter the first one that a constraint "a == b" ties it to: tied values are made identical to the last bit
+# (their rounding would otherwise enter where lavaan adds them to much smaller parameters).
+sx_num_tied <- function(J) {
+  id <- seq_len(ncol(J))
+  for (i in seq_len(nrow(J))) { k <- which(J[i, ] != 0)
+    if (length(k) == 2L && sum(J[i, k]) == 0) { a <- range(id[k]); id[id == a[2]] <- a[1] } }
+  id
+}
 sx_num_tangent <- function(f, m0, unit) {
   n <- length(unit)
   K <- vapply(seq_len(n), function(j) { d <- replace(numeric(n), j, 2^round(log2(unit[j])))
     (f(m0 + d) - f(m0 - d)) / (2 * d[j]) * unit[j] }, numeric(n))
   matrix(K, n)
 }
+# Orthonormal basis of {z: J z = 0}, block by block: parameters that no constraint connects never share a column (rounding
+# would carry digits of a variance of 1e14 into a loading).
 sx_num_null <- function(J) {
-  r <- sqrt(rowSums(J^2)); r[r == 0] <- 1
-  q <- qr(t(J / r)); Z <- qr.Q(q, complete = TRUE)[, setdiff(seq_len(ncol(J)), seq_len(q$rank)), drop = FALSE]
-  Z[abs(Z) < 1e-12] <- 0                                     # rounding noise would tie parameters of very different units
-  Z
+  n <- ncol(J); r <- sqrt(rowSums(J^2)); J <- J[r > 0, , drop = FALSE] / r[r > 0]
+  J[abs(J) < 1e-12] <- 0
+  id <- seq_len(n)
+  for (i in seq_len(nrow(J))) { k <- unique(id[J[i, ] != 0]); id[id %in% k] <- min(k) }
+  do.call(cbind, lapply(unique(id), function(k) {
+    v <- which(id == k); w <- which(rowSums(J[, v, drop = FALSE] != 0) > 0)
+    Z <- matrix(0, n, length(v))
+    if (!length(w)) { Z[cbind(v, seq_along(v))] <- 1; return(Z) }
+    q <- qr(t(J[w, v, drop = FALSE]))
+    Z[v, ] <- qr.Q(q, complete = TRUE)
+    Z[, setdiff(seq_along(v), seq_len(q$rank)), drop = FALSE]
+  }))
 }
 # Start for a factor regressed on a predictor far from 0, where that map is not linear: the likelihood of the same data and
 # model is maximized in the centred coordinates; lavaan's own optimizer then starts there. NULL when it is not needed or when
@@ -254,13 +272,18 @@ sx_num_est <- function(lavmodel = NULL, lavpartable = NULL, lavh1 = NULL, lavsam
         function(x) sx_num_grad(lavmodel, lavsamplestats, lavdata, args$lavcache, TRUE, x))
       if (!is.null(far)) { m0 <- far; x0 <- f(m0) }
     }
-    lavmodel@eq.constraints.K <- structure(sx_num_coordinates(lavmodel, f, m0, unit), sx = TRUE)
+    tied <- sx_num_tied(lavmodel@ceq.JAC); x0 <- x0[tied]
+    lavmodel@eq.constraints.K <- structure(sx_num_coordinates(lavmodel, f, m0, unit)[tied, , drop = FALSE], sx = TRUE)
     lavmodel@eq.constraints.k0 <- x0
     lavmodel@eq.constraints <- TRUE
     lavmodel <- lavaan:::lav_model_set_parameters(lavmodel, x = x0)
     start <- "model"
     lavoptions$optim.parscale <- "none"                      # the coordinates carry the units already
     lavoptions$control$parscale <- rep(1, ncol(lavmodel@eq.constraints.K))
+  }
+  if (lavmodel@eq.constraints && !length(lavmodel@ceq.nonlinear.idx) && !isTRUE(attr(lavmodel@eq.constraints.K, "sx"))) {
+    Z <- sx_num_null(lavmodel@ceq.JAC)                       # other routes (nlminb; the unfitted model behind the robust
+    if (identical(dim(Z), dim(lavmodel@eq.constraints.K))) lavmodel@eq.constraints.K <- Z    # indices): basis without noise
   }
   x <- sx_num_old$lav_model_est(lavmodel = lavmodel, lavpartable = lavpartable, lavh1 = lavh1, lavsamplestats = lavsamplestats,
                                 lavdata = lavdata, lavoptions = lavoptions, ..., start = start)
