@@ -474,7 +474,7 @@
   },
   "NUM-R4-2": {
    "status": "CORRECTED_PENDING_REVIEW",
-   "fix_commit": "8a198a9e; the commit that adds tests/fixtures/v171/stored_v170",
+   "fix_commit": "8a198a9e; f1c460c1",
    "tests": [
     "tests/test_v171_num_bound.py::test_R4_2_*",
     "tests/test_v171_num_bound.py::test_R4_1_R4_2_project_written_by_v170"
@@ -548,7 +548,7 @@
   },
   "REC-R3": {
    "status": "CORRECTED_PENDING_REVIEW",
-   "fix_commit": "the commit that adds this row",
+   "fix_commit": "f1c460c1",
    "tests": [
     "tests/test_v171_rec_registers.py::test_REC171_defects_and_tracker_rows"
    ],
