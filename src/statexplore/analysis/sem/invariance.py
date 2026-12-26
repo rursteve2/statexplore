@@ -44,6 +44,7 @@ from . import engine as E
 from . import fit_blocks as FB
 from . import preflight as PF
 from .binding import data_identity
+from .estimators import optimizer_note
 from .model import SemModel
 from .refusals import SemRefused, declare
 from .syntax import emit
@@ -380,6 +381,9 @@ def build_body(ctx: E.Ctx, pl: Plan) -> str:
          f"# Invariance specification (SHA-256): {pl.spec.spec_hash()}",
          "sx_model <- " + r_str(emit(b.model, name=t.r, label=t.r)),
          f"sx_conf <- {r_num(b.model.options.conf)}",
+         # v1.7.1 NUM-5: the sequence stops at the first step that failed or did not converge; later steps are not run
+         "sx_ok <- function(f) inherits(f, \"lavaan\") && isTRUE(lavaan::lavInspect(f, \"converged\"))",
+         "sx_stop <- NULL",
          "sx_inv_extract <- function(fit, txt) {",
          "  if (inherits(fit, \"error\")) return(list(error = conditionMessage(fit), syntax = txt))",
          "  pe <- lavaan::parameterEstimates(fit, ci = TRUE, level = sx_conf, standardized = TRUE,",
@@ -420,9 +424,6 @@ def build_body(ctx: E.Ctx, pl: Plan) -> str:
          "}",
          "sx_fits <- list()",
          "sx_steps <- list()"]
-    # v1.7.1 NUM-5: the sequence stops at the first step that failed or did not converge; later steps are not run
-    L += ["sx_ok <- function(f) inherits(f, \"lavaan\") && isTRUE(lavaan::lavInspect(f, \"converged\"))",
-          "sx_stop <- NULL"]
     for s in pl.steps:
         nm = r_str(s["name"])
         L.append(f"# ---- step {s['name']}: group.equal = {', '.join(s['group_equal']) or 'none'}; releases = "
@@ -554,9 +555,11 @@ def run(session: Any, ds: Any, base: SemModel, spec: InvarianceSpec, *, title: s
         "identification": pl.notes, "categories": pl.categories,
         "releases": [asdict(r) for r in pl.releases], "lrt_method": LRT_METHOD[b.model.options.estimator],
         "engine": {"R": result.engine.version, "packages": dict(result.engine.packages)},
+        **({"optimizer_note": optimizer_note(b.model)} if optimizer_note(b.model) else {}),
         "warnings": [E._rename_msg(x[len("R warning: "):] if x.startswith("R warning: ") else x, b)
                      for x in result.messages]}
     result.values[KIND] = c
+    result.messages += [c["optimizer_note"]] if "optimizer_note" in c else []          # v1.7.1 R2-4
     if raw is None:
         c["state"] = "failed"
         result.status = Status.FAILED
@@ -943,7 +946,7 @@ def tables(c: dict[str, Any]) -> list[Table]:
                 if s.get("interpretable") is False and not s.get("error") and s.get("converged") else
                 "" if not why or s.get("error") else "NOT CONVERGED: no statistic of this step is available"
                 if not s.get("not_run") else "")
-        if after:
+        if after and not s.get("sample_mismatch"):
             mark = f"not run: the sequence stopped at the {seq['step']} step" if s.get("not_run") else \
                 f"not evaluated: the sequence stops at the {seq['step']} step" + (f"; {mark}" if mark else "")
         rows.append([s["name"], ", ".join(s["group_equal"]) or "none", ", ".join(s["releases"]) or "none",

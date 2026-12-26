@@ -114,7 +114,7 @@ def test_stored_v170_result_is_unchanged_and_noticed_everywhere(project, tmp_pat
     fit_tab = next(t for t in old.tables if t.name.startswith("Fit statistics"))
     live = next(t for t in RP.block_tables(c) if t.name.startswith("Fit statistics"))
     folder = export_publication(proj, old.id, tmp_path / "pub")[0].parent
-    files = {p.name: p.read_text(encoding="utf-8") for p in folder.rglob("*") if p.suffix in (".md", ".html", ".csv")}
+    files = {p.name: p.read_text(encoding="utf-8") for p in folder.rglob("*") if p.suffix in (".md", ".html", ".csv", ".R")}
     write_xlsx([old], tmp_path / "o.xlsx")
     write_docx([old], {}, tmp_path / "o.docx")
     from docx import Document
@@ -122,7 +122,8 @@ def test_stored_v170_result_is_unchanged_and_noticed_everywhere(project, tmp_pat
 
     cells = [str(x.value) for ws in load_workbook(tmp_path / "o.xlsx") for row in ws.iter_rows() for x in row if x.value]
     surfaces = {"read_time": " ".join(notices(old)), "html": build_html(QTextDocument(), old, {}).replace("&#x27;", "'"),
-                "table": live.notes, "narrative": files["narrative.md"], "explanation": files["explanation_advanced.md"],
+                "table": live.notes, "complete.R": files["complete.R"], "visualization.R": files["visualization.R"],
+                "narrative": files["narrative.md"], "explanation": files["explanation_advanced.md"],
                 "beginner": files["explanation_beginner.md"], "results_html": files["results_table.html"].replace(
                     "&#x27;", "'"), "panel": header_html(c).replace("&#x27;", "'"), "xlsx": " ".join(cells),
                 "docx": " ".join(p.text for p in Document(tmp_path / "o.docx").paragraphs), "tsv": tables_tsv(old),

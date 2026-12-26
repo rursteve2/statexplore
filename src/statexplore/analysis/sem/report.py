@@ -488,6 +488,7 @@ def reproducibility(c: dict[str, Any], result: Any = None) -> list[str]:
            f"Data identity: content {di.get('content_id', '')}, view {di.get('view_id', '')}.",
            f"Seed: {c.get('seed') if c.get('seed') is not None else 'none (the fit uses no random numbers)'}.",
            "lavaan options: " + ", ".join(f"{k} = {v}" for k, v in (c.get("lavaan_options") or {}).items()) + "."]
+    out += [c["optimizer_note"]] if c.get("optimizer_note") else []           # v1.7.1 R2-4
     w = c.get("warnings") or []
     out.append("Warnings: " + ("; ".join(w) if w else "none") + ".")
     if result is not None and getattr(result, "script", ""):

@@ -8,7 +8,7 @@ import random
 
 import pytest
 
-from statexplore.analysis.sem import SemOptions, parse
+from statexplore.analysis.sem import SemOptions, SemRefused, parse
 from statexplore.analysis.sem import engine as E
 from statexplore.analysis.sem import invariance as I
 from tests.v171_num_common import CFA, ITEMS, ORDERED, Compare, app_session, dataset, ref
@@ -62,7 +62,7 @@ def test_R2_1_nested_test_with_a_constrained_model(app):
     ds = dataset("num_ordinal", True)
     r0 = E.fit(app.sess, ds, parse(MODEL + LINES["nonlinear_equality"] + "\n", SemOptions(**WLS)))[0]
     r1 = E.fit(app.sess, ds, parse(MODEL, SemOptions(**WLS)))[0]
-    out = N.compare(app.sess, ds, r0, r1)
+    out = N.compare(app.sess, ds, r0, r1)[0]
     assert out.status.value in ("ok", "warning") and "refusal" not in out.values, out.messages
 
 
@@ -85,6 +85,9 @@ def test_R2_optimizer_choice_and_its_disclosure_without_r():
         a, note = args(text, **o)
         assert "optim.method" not in a and "gn.args" not in a, text
         assert why in note and "nlminb" in note
+    for text in ("A =~ a1 + lower(0)*a2 + a3\nB =~ b1 + b2 + b3\n", "A =~ a1 + upper(1)*a2 + a3\nB =~ b1 + b2 + b3\n"):
+        with pytest.raises(SemRefused):              # a bound has no other way in
+            parse(text, SemOptions(**WLS))
     assert args(CFA, iter_max=50)[0]["control"] == "list(iter.max = 50L)"
     assert optimizer_note(parse(CFA, SemOptions(estimator="ML", iter_max=50))) == ""
 
@@ -166,7 +169,7 @@ def test_R2_3_educational_script_prints_no_withheld_index(app, tmp_path):
     ds, texts, outs = dataset("num_ordinal", True), {}, {}
     res = app.fit("num_ordinal", group="group", **WLS)
     for key, r in (("two", res), ("one", app.fit("num_ordinal", **WLS))):
-        folder = edu_data.export(edu_code.build(r, ds), r, ds, tmp_path / key, include_data=True)
+        folder = edu_data.export(edu_code.for_result(r), r, ds, tmp_path / key, include_data=True)
         texts[key] = (folder / edu_data.SCRIPT_NAME).read_text(encoding="utf-8")
         done = C.run_fresh(texts[key], folder, name="run_edu.R")
         assert done.returncode == 0, done.stderr[-1500:]
@@ -177,4 +180,5 @@ def test_R2_3_educational_script_prints_no_withheld_index(app, tmp_path):
     assert "Robust Comparative Fit Index" in outs["one"]
     fm = res.values["sem"]["blocks"]["fit_full"]["measures"]
     assert f"{fm['cfi.scaled']:.3f}" in outs["two"] and "Robust Comparative Fit Index" not in outs["two"]
-    assert not any(x in outs["two"] for x in ("0.9377", "0.938", "0.883"))
+    fit_lines = [x for x in outs["two"].splitlines() if any(w in x.lower() for w in ("cfi", "tli", "index"))]
+    assert fit_lines and "cfi.robust" not in outs["two"] and "tli.robust" not in outs["two"]

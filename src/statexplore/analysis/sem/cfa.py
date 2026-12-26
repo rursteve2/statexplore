@@ -22,6 +22,7 @@ from . import engine as E
 from . import fit_blocks as FB
 from . import model as M
 from . import robust_wls as RW
+from .estimators import optimizer_note
 from .refusals import SemRefused, declare
 
 for _rid, _reason, _alt in (
@@ -291,6 +292,21 @@ NONCONV_TEXT = ("The estimation did not converge: the estimates are not a soluti
                  "automatically.")
 
 
+INFINITE_TEXT = ("No finite solution was found: the loadings of {items} grow without limit (largest estimate {est:.3g}), because "
+                 "the data fit best with no residual variance for them (a Heywood case, seen under the theta "
+                 "parameterization). Where the optimizer stopped is arbitrary; the estimates and their standard errors "
+                 "are not interpretable. Check the item(s), the number of indicators and the sample size; the delta "
+                 "parameterization shows the negative residual variance.")
+
+
+def _no_finite_solution(params: list[dict[str, Any]], b: B.Binding, parameterization: Any) -> list[str]:
+    """v1.7.1 R2-5: ordered items whose standardized loading is 1 to 4 decimals under theta (residual share < 1e-4)."""
+    if parameterization != "theta":
+        return []
+    return sorted({p["rhs"] for p in params if p["op"] == "=~" and p["rhs"] in b.model.options.ordered and isinstance(
+        p.get("std_all"), (int, float)) and abs(p["std_all"]) > 0.99995})
+
+
 def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
     blk = (c.get("blocks") or {}).get("admissibility") or {}
     conv = c.get("convergence") or {}
@@ -371,7 +387,9 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
                        " under-identification)")
         elif info["near_singular"]:
             why.append(info["near_reason"])
-        explain.append(UNIDENT_TEXT.format(why="; ".join(why)))
+        far = _no_finite_solution(params, b, (c.get("lavaan_options") or {}).get("parameterization")) if df_ok else []
+        explain.append(INFINITE_TEXT.format(items=", ".join(far), est=max(abs(p["est"]) for p in params if isinstance(
+            p.get("est"), (int, float)))) if far else UNIDENT_TEXT.format(why="; ".join(why)))
     # variances
     neg_res, neg_lv = [], []
     for p in params:
@@ -629,6 +647,9 @@ def enrich(result: Any, c: dict[str, Any], ctx: Any) -> None:
     c["specification"] = specification(b)
     c["assumptions"] = assumptions(c, b)
     c["fit_report"] = fit_report(c, est)
+    if optimizer_note(b.model):                         # v1.7.1 R2-4
+        c["optimizer_note"] = optimizer_note(b.model)
+        result.messages.append(c["optimizer_note"])
     ad = admissibility(c, b)
     c["admissibility"] = ad
     if ad.get("standard_errors_usable") is False:      # v170/fix2 (re-review F-13): never shown as usable

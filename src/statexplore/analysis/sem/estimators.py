@@ -78,14 +78,29 @@ def _mlr_args(m: "SemModel") -> dict[str, str]:
     # se / test (v170/path bootstrap: se = "none", test = "none") stay valid
 
 
+def optimizer_note(m: "SemModel") -> str:
+    """v1.7.1 R2-4: why a WLSMV model is not fitted with the default optimizer ('' = it is). Labels, fixed values, defined
+    parameters and group equality are handled by the default; only constraint lines and an iteration limit are not."""
+    if m.options.estimator != "WLSMV":
+        return ""
+    why = [x for x, on in (("the model has explicit constraints", bool(m.constraints)),
+                           ("an iteration limit was set (iter_max)", getattr(m.options, "iter_max", None) is not None)) if on]
+    return (f"Optimizer: lavaan's nlminb instead of the default Gauss-Newton for WLSMV, because {' and '.join(why)}. "
+            "Estimates can differ from a fit with the default optimizer in the third or fourth decimal.") if why else ""
+
+
 def _wlsmv_args(m: "SemModel") -> dict[str, str]:
     par = getattr(m.options, "parameterization", "delta")
     it = getattr(m.options, "iter_max", None)
     # v1.7.1 NUM-2: damped Gauss-Newton with tight tolerances. lavaan's default nlminb stopped up to 1e-3 before the
-    # minimum; BFGS (the ML / MLR pin) did not converge for sparse and binary items (WS_NUM_NOTES.md). GN has no small
-    # iteration limit, so an explicit iter_max keeps nlminb.
-    opt = {"control": f"list(iter.max = {int(it)}L)"} if it is not None else {
-        "optim.method": '"GN"', "gn.args": "list(tol_x = 1e-10, tol_g = 1e-10, max_iter = 1000L)"}
+    # minimum; BFGS (the ML / MLR pin) did not converge for sparse and binary items (WS_NUM_NOTES.md). nlminb stays where
+    # Gauss-Newton is not usable (optimizer_note): it refuses general constraints and gives an SE on an active bound.
+    opt = {"optim.method": '"GN"', "gn.args": "list(tol_x = 1e-10, tol_g = 1e-10, max_iter = 1000L)"}
+    if optimizer_note(m):
+        # general constraints: lavaan's own rel.tol there is 1e-9 (loadings 1.3e-5 off); 1e-10 is its ordinary setting
+        ctl = ([f"iter.max = {int(it)}L"] if it is not None else []) + (
+            ["rel.tol = 1e-10", "control.outer = list(tol = 1e-8)"] if m.constraints else [])
+        opt = {"control": f"list({', '.join(ctl)})"}
     # information.bread = "observed": lavaan 0.7-4's WLSMV default, pinned explicitly (review B P2-2 / DEV-170-B02)
     return {"parameterization": f'"{par}"', "meanstructure": "TRUE", "se": '"robust.sem"',
             "test": '"scaled.shifted"', "information.bread": '"observed"', **opt}

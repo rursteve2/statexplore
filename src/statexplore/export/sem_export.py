@@ -123,6 +123,10 @@ def portable_scripts(result: Any, project: Any, scratch: Path) -> tuple[dict[str
     if ni:                                    # v170/fix2 (review F-11): the verdict travels with the published code
         head = f"# {RP.NOT_INTERPRETABLE}: {' '.join(ni)}\n# Values for diagnosis only.\n#\n"
         complete, vis = head + complete, head + vis
+    from ..analysis.sem.robust_wls import result_notice
+
+    if result_notice(result):                 # v1.7.1 R2-3: the recorded v1.7.0 script recomputes the withheld values
+        complete, vis = f"# {result_notice(result)}\n#\n" + complete, f"# {result_notice(result)}\n#\n" + vis
     return {"complete": complete, "visualization": vis, "sha256": sha}, ""
 
 
