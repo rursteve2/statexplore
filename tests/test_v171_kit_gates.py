@@ -278,8 +278,9 @@ def test_GATE171_nothing_is_frozen_or_bound_while_a_workstream_is_not_merged(tmp
 import review_gate_f171 as G  # noqa: E402
 
 EXPECTED = json.loads((FQ / "contracts" / "review_expected_f171.json").read_text(encoding="utf-8"))
-NUM = {"status": "REVIEW_REQUIRED", "counts": {"PASS": 158, "OPEN_DEVIATION": 2}, "declared_skips": 0, "skips_reconciled": True, "undeclared_skips": [],
-       "open_deviation_problems": {}, "open_deviations": {n: {"finding": "NUM-3", "decision": "OWN-171-11"} for n in ("a", "b")}}
+NUM = {"status": "REVIEW_REQUIRED", "counts": {"PASS": 158, "OPEN_DEVIATION": 4}, "declared_skips": 0, "skips_reconciled": True, "undeclared_skips": [],
+       "open_deviation_problems": {}, "open_deviations": {n: {"finding": f, "decision": d} for n, f, d in
+                                                            (("a", "NUM-3", "OWN-171-11"), ("b", "NUM-3", "OWN-171-11"), ("c", "NUM-7", "OWN-171-18"), ("d", "NUM-7", "OWN-171-18"))}}
 
 
 def _session(tmp_path, rnd="Q1") -> dict:
@@ -305,7 +306,7 @@ def _session(tmp_path, rnd="Q1") -> dict:
 def test_GATE171_review_gate_accepts_the_expected_round_and_counts_apart(tmp_path, rnd):
     r = G.gate(rnd, _session(tmp_path, rnd), EXPECTED, tmp_path)
     assert r["verdict"] == "GATE OK", r["problems"]
-    assert r["passed"] == 2 and len(r["review_required_expected"]) == len(EXPECTED[rnd]) and sum(map(len, r["open_deviations"].values())) == 2
+    assert r["passed"] == 2 and len(r["review_required_expected"]) == len(EXPECTED[rnd]) and sum(map(len, r["open_deviations"].values())) == 4
     assert all(e["reason"] for e in EXPECTED[rnd].values()) and set(EXPECTED) == {"version", "note", "Q1", "Q2", "skip_ids"}
     assert all(e.get("skip_ids") == n and len(EXPECTED["skip_ids"][n]) == e["not_pass"]["NOT_RUN"] for n, e in EXPECTED[rnd].items() if n.startswith("suite_g"))
 
@@ -322,7 +323,7 @@ def test_GATE171_review_gate_red(tmp_path):
     stop(lambda t: t["suite_g1"]["counts"].update(FAIL=1), "outcomes that are not PASS")
     stop(lambda t: t["v170_sem"]["counts"].update(FAIL=1), "more than 1 declared skip")
     stop(lambda t: t["v170_sem"].update(skips_reconciled=False), "not reconciled")
-    stop(lambda t: t["v171_num"]["open_deviations"].pop("a"), "open deviations {'NUM-3': 1}")
+    stop(lambda t: t["v171_num"]["open_deviations"].pop("a"), "open deviations {'NUM-3': 1, 'NUM-7': 2}")
     stop(lambda t: t["v171_num"].update(open_deviation_problems={"a": "x"}), "not reconciled")
     stop(lambda t: t["v171_num"].update(status="PASS_WITHIN_SCOPE"), "unexpected pass")
     stop(lambda t: t["v170_sem"].update(open_deviations={"z": {"finding": "NUM-9", "decision": "OWN-171-19"}}), "NUM-9")
@@ -355,7 +356,7 @@ def test_GATE171_review_gate_command_line(tmp_path):
     (tmp_path / "session.json").write_text(json.dumps(_session(tmp_path)), encoding="utf-8")
     cmd = [sys.executable, "-B", str(FQ / "review_gate_f171.py"), "Q1", str(tmp_path), "--out", str(tmp_path / "gate.json")]
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
-    assert p.returncode == 0 and re.search(r"GATE OK: Q1 \d+ stages: 2 pass, \d+ REVIEW_REQUIRED \(no pass\), 2 open deviation", p.stdout), p.stdout
+    assert p.returncode == 0 and re.search(r"GATE OK: Q1 \d+ stages: 2 pass, \d+ REVIEW_REQUIRED \(no pass\), 4 open deviation", p.stdout), p.stdout
     assert json.loads((tmp_path / "gate.json").read_text(encoding="utf-8"))["verdict"] == "GATE OK"
     (tmp_path / "session.json").unlink()
     assert subprocess.run(cmd, capture_output=True, text=True, timeout=120).returncode == 1

@@ -37,8 +37,19 @@ def _rows():
         return list(csv.DictReader(f))
 
 
+def _v171_ids() -> set:
+    """v1.7.1 successor: the published v1.7.0 roster stays as it is; the reviewed new ids of v1.7.1 are in ROUTES_v1.7.1.csv
+    (tests/test_v171_rec_registers.py)."""
+    import json
+
+    return set(json.loads((ROOT / "docs/v1.7.1/outcomes_v171.json").read_text(encoding="utf-8"))["new_refusal_ids"])
+
+
 def test_INTEG_R_roster_is_the_generator_output():
-    assert (BIND / "ROUTES_v1.7.0.csv").read_bytes() == _gen().render().encode("utf-8")
+    g = _gen()
+    live, new = g.rows(), _v171_ids()
+    g.rows = lambda: [r for r in live if r[7] not in new or r[6] != "REFUSE_WITH_REASON"]
+    assert (BIND / "ROUTES_v1.7.0.csv").read_bytes() == g.render().encode("utf-8")
 
 
 def test_INTEG_R_every_declared_refusal_id_is_a_row_and_conditionals_name_one():
@@ -46,7 +57,7 @@ def test_INTEG_R_every_declared_refusal_id_is_a_row_and_conditionals_name_one():
 
     rows = _rows()
     refused = {r["refusal_id"] for r in rows if r["disposition"] == "REFUSE_WITH_REASON"}
-    assert refused == set(SR.definitions())
+    assert refused == set(SR.definitions()) - _v171_ids() and _v171_ids() <= set(SR.definitions())
     for r in rows:
         assert r["disposition"] in ("IMPLEMENT", "CONDITIONAL", "REFUSE_WITH_REASON")
         if r["disposition"] != "REFUSE_WITH_REASON":

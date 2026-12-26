@@ -1,133 +1,388 @@
 {
  "note": "THE ONE PLACE to record outcomes of v1.7.1 (defects, closure tracker, new refusal ids). Edit this file, run make_registers.py and make_capability_register.py, commit the regenerated CSV files. A row stays OPEN / PENDING until its evidence exists; the generator refuses a closed row without a fix commit, tests, evidence with digest and reviewer.",
  "frozen": null,
- "new_refusal_ids": [],
+ "new_refusal_ids": [
+  "sem.data.item_not_observed",
+  "sem.data.item_not_observed_constrained",
+  "sem.data.pair_not_observed",
+  "sem.data.pair_not_observed_identified",
+  "sem.data.low_item_coverage",
+  "sem.data.low_pair_coverage",
+  "sem.data.few_rows_for_items",
+  "sem.data.possible_linear_dependence",
+  "sem.data.no_saturated_model",
+  "sem.data.scale_unsupported"
+ ],
  "defects": {
   "AUD170-001": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "b3f86edc; 493f8b37",
    "tests": [
-    "-"
+    "tests/test_v171_pre_preflight.py::test_PRE_owner_item_absent_in_a_group_is_refused_by_name",
+    "tests/test_v171_pre_preflight.py::test_PRE_absent_item_follows_identification",
+    "tests/test_v171_pre_fits.py::test_PRE_identified_gap_is_estimated_correctly_and_without_a_test",
+    "tests/test_v171_pre_gui.py::test_PRE_page_refuses_then_recovers"
    ],
-   "evidence": "-",
-   "reviewer": "-"
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: coverage sound on b3f86edc; review of the later changes pending"
   },
   "AUD170-002": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "b3f86edc; 493f8b37",
    "tests": [
-    "-"
+    "tests/test_v171_pre_preflight.py::test_PRE_owner_extreme_units_are_refused_as_units",
+    "tests/test_v171_pre_preflight.py::test_PRE_genuine_singularity_is_found_in_any_units"
    ],
-   "evidence": "-",
-   "reviewer": "-"
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: HOLD on b3f86edc; review of this correction pending"
   },
   "R170E-P3-5": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "CORRECTED",
+   "fix_commit": "0f7bfabb; c2a1f0fb; dc8ac0cf",
    "tests": [
-    "-"
+    "tests/test_v171_stop_lifecycle.py::test_STOP_before_acceptance_discards_the_result_and_the_next_run_succeeds",
+    "tests/test_v171_stop_lifecycle.py::test_SEM_stopped_fit_keeps_the_previous_result_current",
+    "tests/test_v171_stop_r.py::test_R_stop_during_an_active_fit_then_refit_equals_the_reference"
    ],
-   "evidence": "-",
-   "reviewer": "-"
+   "evidence": "docs/v1.7.1/WS_STOP_NOTES.md",
+   "reviewer": "review of group stop: GO, round 3"
   },
   "R170G-7-LABELS": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "CORRECTED",
+   "fix_commit": "4fb53877; 7a14cd1c; dc8ac0cf; 0da6105f",
    "tests": [
-    "-"
+    "tests/test_v171_stop_diagram.py::test_VIEW_6x6_every_label_is_legible_and_reachable_in_the_default_view",
+    "tests/test_v171_stop_diagram.py::test_EXPORT_nothing_is_clipped_or_overprinted_at_the_nominal_size"
    ],
-   "evidence": "-",
-   "reviewer": "-"
+   "evidence": "docs/v1.7.1/WS_STOP_NOTES.md",
+   "reviewer": "review of group stop: GO, round 3 (page size and crowded paths: owner)"
   },
   "R164-05": {
-   "status": "OPEN",
-   "fix_commit": "8cf09e3c (tools/fq171/r164_05_matrix.py), cf1c09c3 (record)",
+   "status": "CORRECTED",
+   "fix_commit": "8cf09e3c; cf1c09c3; 398a1b7e; 81fb13da",
    "tests": [
     "tests/test_v171_rec_runner_history.py::test_R164_05_*"
    ],
    "evidence": "docs/v1.7.1/R164_05.md; private logs ev/rec/r164_05_old.log, r164_05_new.log",
-   "reviewer": "PENDING: evidence is ready, the group review decides"
+   "reviewer": "review of group rec: GO, round 2; its wording note R2-2 is applied in 81fb13da"
+  },
+  "PRE-F1": {
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "493f8b37; 04c8fe89; cc783a1a",
+   "tests": [
+    "tests/test_v171_pre_fits.py::test_PRE_solution_does_not_depend_on_units",
+    "tests/test_v171_pre_fits.py::test_PRE_solution_does_not_depend_on_the_mean",
+    "tests/test_v171_pre_fits.py::test_PRE_verification_detects_the_wrong_solutions_of_the_plain_call",
+    "tests/test_v171_pre_stored.py::test_PRE_wrong_v170_solution_carries_the_notice_on_every_text_surface"
+   ],
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md; docs/v1.7.1/PRE_NUMERICS_PROTOCOL.md",
+   "reviewer": "review of group pre: HOLD on b3f86edc; review of this correction pending"
+  },
+  "PRE-F2": {
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "493f8b37",
+   "tests": [
+    "tests/test_v171_pre_fits.py::test_PRE_solution_does_not_depend_on_units",
+    "tests/test_v171_pre_fits.py::test_PRE_every_block_of_the_result_is_free_of_units"
+   ],
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: HOLD on b3f86edc; review of this correction pending"
+  },
+  "PRE-F3": {
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "493f8b37",
+   "tests": [
+    "tests/test_v171_pre_preflight.py::test_PRE_units_outside_the_qualified_range_name_the_column",
+    "tests/test_v171_pre_preflight.py::test_PRE_mean_far_from_zero"
+   ],
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: HOLD on b3f86edc; review of this correction pending"
+  },
+  "PRE-F4": {
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "493f8b37",
+   "tests": [
+    "tests/test_v171_pre_fits.py::test_PRE_path_model_with_an_absent_outcome_keeps_fixed_predictors"
+   ],
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: HOLD on b3f86edc; review of this correction pending"
+  },
+  "PRE-F5": {
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "493f8b37",
+   "tests": [
+    "tests/test_v171_pre_preflight.py::test_PRE_pair_observed_together_in_one_row"
+   ],
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: HOLD on b3f86edc; review of this correction pending"
+  },
+  "PRE-F6": {
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "493f8b37",
+   "tests": [
+    "tests/test_v171_pre_preflight.py::test_PRE_linear_combination_without_a_complete_row",
+    "tests/test_v171_pre_fits.py::test_PRE_linear_combination_under_fiml_is_named_and_not_interpretable"
+   ],
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: HOLD on b3f86edc; review of this correction pending"
+  },
+  "PRE-F7": {
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "493f8b37",
+   "tests": [
+    "tests/test_v171_pre_preflight.py::test_PRE_group_with_fewer_rows_than_items"
+   ],
+   "evidence": "docs/v1.7.1/WS_PRE_NOTES.md",
+   "reviewer": "review of group pre: HOLD on b3f86edc; review of this correction pending"
   },
   "NUM-1": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "RESTRICTION_PROPOSED",
+   "fix_commit": "5f8a7240; f5750bc4",
    "tests": [
-    "-"
+    "tests/test_v171_num_withhold.py::test_new_result_holds_none_of_the_values_and_says_why",
+    "tests/test_v171_num_withhold.py::test_stored_v170_result_is_unchanged_and_noticed_everywhere",
+    "tests/test_v171_num_ordinal.py::test_V171_07_wlsmv_multigroup_fit_robust_rmsea_and_withheld_indices"
    ],
-   "evidence": "-",
-   "reviewer": "-"
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md (written proposal OWN-171-10)",
+   "reviewer": "review of group num: GO, round 3"
   },
   "NUM-2": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "CORRECTED",
+   "fix_commit": "fe9209ee; f5750bc4",
    "tests": [
-    "-"
+    "tests/test_v171_num_ordinal.py::test_V171_09_10_estimates_se_and_intervals",
+    "tests/test_v171_num_ordinal.py::test_NUM2_optimizer_converges_on_sparse_items_and_never_presents_an_improper_solution"
    ],
-   "evidence": "-",
-   "reviewer": "-"
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md",
+   "reviewer": "review of group num: GO, round 3"
   },
   "NUM-3": {
-   "status": "OPEN",
+   "status": "OWNER_DECISION",
    "fix_commit": "-",
    "tests": [
-    "-"
+    "tests/test_v171_num_ml.py::test_V171_06_07_08_rmsea_interval_ends"
    ],
-   "evidence": "-",
-   "reviewer": "-"
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md; strict expected failures, OPEN_DEVIATION",
+   "reviewer": "review of group num: GO, round 2 (finding confirmed; not approved)"
+  },
+  "NUM-4": {
+   "status": "CORRECTED",
+   "fix_commit": "5f8a7240",
+   "tests": [
+    "tests/test_v171_num_ordinal.py::test_V171_09_threshold_loading_intercept_steps"
+   ],
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md",
+   "reviewer": "review of group num: GO, round 2"
   },
   "NUM-5": {
-   "status": "OPEN",
+   "status": "CORRECTED",
+   "fix_commit": "da6d9456; 9b2100cc",
+   "tests": [
+    "tests/test_v171_num_stop.py::test_NUM5_sequence_stops_at_a_step_that_does_not_converge",
+    "tests/test_v171_num_stop.py::test_R3_3_no_second_message_for_a_step_behind_the_stop"
+   ],
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md",
+   "reviewer": "review of group num: GO, round 4"
+  },
+  "NUM-6": {
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "9b2100cc; 21454151; cc783a1a",
+   "tests": [
+    "tests/test_v171_num_constraints.py::test_R4_3_constrained_mlr_fiml_and_groups_vs_reference",
+    "tests/test_v171_num_bound.py::test_violated_bound_is_not_interpretable_on_every_surface",
+    "tests/test_v171_pre_fits.py::test_PRE_constrained_models_in_any_units"
+   ],
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md",
+   "reviewer": "review of group num: GO, round 4; review of the merged ML / MLR method pending"
+  },
+  "NUM-7": {
+   "status": "OWNER_DECISION",
    "fix_commit": "-",
    "tests": [
-    "-"
+    "tests/test_v171_num_constraints.py::test_R4_3_constrained_mlr_fiml_and_groups_vs_reference"
    ],
-   "evidence": "-",
-   "reviewer": "-"
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md; strict expected failures, OPEN_DEVIATION",
+   "reviewer": "found after round 4 of the review; not reviewed"
+  },
+  "NUM-R3-1": {
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "9b2100cc; 8a198a9e",
+   "tests": [
+    "tests/test_v171_num_constraints.py::test_R3_1_active_inequality_is_never_interpretable",
+    "tests/test_v171_num_bound.py::test_R4_1_stored_wlsmv_result_on_a_bound_is_not_interpretable"
+   ],
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md",
+   "reviewer": "review of group num: R3-1 closed in round 4; the later rule for stored results (R4-1) not reviewed"
+  },
+  "NUM-R2-1": {
+   "status": "CORRECTED",
+   "fix_commit": "f5750bc4",
+   "tests": [
+    "tests/test_v171_num_constraints.py::test_R2_1_and_2_constrained_models_vs_reference"
+   ],
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md",
+   "reviewer": "review of group num: GO, round 3"
+  },
+  "NUM-R2-3": {
+   "status": "CORRECTED",
+   "fix_commit": "f5750bc4; 9b2100cc",
+   "tests": [
+    "tests/test_v171_num_constraints.py::test_R2_3_educational_script_prints_no_withheld_index"
+   ],
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md",
+   "reviewer": "review of group num: GO, round 4"
+  },
+  "STOP-F1": {
+   "status": "CORRECTED",
+   "fix_commit": "c2a1f0fb; 919440cb; cebe5f1b",
+   "tests": [
+    "tests/test_v171_stop_lifecycle.py::test_STAND_INS_in_the_source_accept_the_run_r_signature"
+   ],
+   "evidence": "docs/v1.7.1/WS_STOP_NOTES.md",
+   "reviewer": "review of group stop: GO, round 2"
+  },
+  "STOP-F2": {
+   "status": "CORRECTED",
+   "fix_commit": "c2a1f0fb",
+   "tests": [
+    "tests/test_v171_stop_lifecycle.py::test_TEACHING_stopped_flexplot_check_concludes_nothing"
+   ],
+   "evidence": "docs/v1.7.1/WS_STOP_NOTES.md",
+   "reviewer": "review of group stop: GO, round 2"
+  },
+  "STOP-F3": {
+   "status": "CORRECTED",
+   "fix_commit": "c2a1f0fb; dc8ac0cf",
+   "tests": [
+    "tests/test_v171_stop_diagram.py::test_EXPORT_no_path_or_label_runs_through_a_node_or_residual"
+   ],
+   "evidence": "docs/v1.7.1/WS_STOP_NOTES.md",
+   "reviewer": "review of group stop: GO, round 3"
+  },
+  "STOP-F4": {
+   "status": "OWNER_DECISION",
+   "fix_commit": "-",
+   "tests": [
+    "tests/test_v171_stop_diagram.py::test_EXPORT_names_fit_their_boxes_and_the_page_size_is_bounded"
+   ],
+   "evidence": "docs/v1.7.1/WS_STOP_NOTES.md",
+   "reviewer": "review of group stop: GO, round 3 (left to the owner)"
+  },
+  "STOP-F5": {
+   "status": "CORRECTED",
+   "fix_commit": "c2a1f0fb; dc8ac0cf",
+   "tests": [
+    "tests/test_v171_stop_lifecycle.py::test_VALIDATION_own_cancel_leaves_a_queued_run_of_another_page_alone",
+    "tests/test_v171_stop_lifecycle.py::test_BUILDER_own_cancel_leaves_a_queued_run_of_another_page_alone"
+   ],
+   "evidence": "docs/v1.7.1/WS_STOP_NOTES.md",
+   "reviewer": "review of group stop: GO, round 3"
+  },
+  "STOP-R2-1": {
+   "status": "OWNER_DECISION",
+   "fix_commit": "0da6105f; 03adb5e1 (reduced)",
+   "tests": [
+    "tests/test_v171_stop_diagram.py::test_EXPORT_no_path_or_label_runs_through_a_node_or_residual"
+   ],
+   "evidence": "docs/v1.7.1/WS_STOP_NOTES.md",
+   "reviewer": "review of group stop: GO, round 3 (recommends acceptance; the later reduction from 8 to 5 drawings not reviewed)"
+  },
+  "STOP-R3-1": {
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "03adb5e1",
+   "tests": [
+    "tests/test_v171_stop_diagram.py::test_TAB_view_buttons_are_visible_without_scrolling_in_the_main_window"
+   ],
+   "evidence": "docs/v1.7.1/WS_STOP_NOTES.md",
+   "reviewer": "found in round 3 of the review of group stop; the correction is not reviewed"
+  },
+  "STOP-ORPHAN": {
+   "status": "CORRECTED",
+   "fix_commit": "0f7bfabb",
+   "tests": [
+    "tests/test_v171_stop_lifecycle.py::test_CLOSE_while_a_run_prepares_never_restarts_r",
+    "tests/test_v171_stop_lifecycle.py::test_REPLACED_worker_is_never_restarted_by_the_job_that_held_it"
+   ],
+   "evidence": "docs/v1.7.1/WS_STOP_NOTES.md",
+   "reviewer": "review of group stop: GO, round 3"
+  },
+  "REC-S1": {
+   "status": "CORRECTED",
+   "fix_commit": "7a14cd1c",
+   "tests": [
+    "tests/test_v171_stop_diagram.py::test_VIEW_small_control_is_whole_in_the_real_main_window",
+    "tests/test_v171_kit_cases.py::test_KIT171_X171_case_passes_on_this_tree"
+   ],
+   "evidence": "docs/v1.7.1/WS_STOP_NOTES.md",
+   "reviewer": "review of group stop: GO, round 3"
+  },
+  "REC-F1": {
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "398a1b7e; 81fb13da",
+   "tests": [
+    "tests/test_v171_kit_gates.py::test_GATE171_*"
+   ],
+   "evidence": "docs/v1.7.1/WS_REC_NOTES.md, section 6",
+   "reviewer": "review of group rec: F1 closed in round 2; the correction of R2-1 is not reviewed"
+  },
+  "REC-F2": {
+   "status": "CORRECTED",
+   "fix_commit": "398a1b7e; 81fb13da",
+   "tests": [
+    "tests/test_v171_kit_gates.py::test_GATE171_nothing_is_frozen_or_bound_while_a_workstream_is_not_merged",
+    "tests/test_v171_kit_cases.py::test_KIT171_red_message_that_lists_every_group"
+   ],
+   "evidence": "docs/v1.7.1/WS_REC_NOTES.md, section 6",
+   "reviewer": "review of group rec: GO, round 2 (F2 to F7 closed)"
   },
   "V171-06": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "cc4e0b1e (references); 493f8b37",
    "tests": [
-    "-"
+    "tests/test_v171_num_ml.py::test_V171_06_fiml_invariance_sequence"
    ],
-   "evidence": "-",
-   "reviewer": "-"
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md",
+   "reviewer": "review of group num: GO, rounds 1 to 4; review of the merged ML / MLR method pending"
   },
   "V171-07": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "cc4e0b1e (references); 493f8b37",
    "tests": [
-    "-"
+    "tests/test_v171_num_ml.py::test_V171_07_robust_indices_complete_data_mlr",
+    "tests/test_v171_num_ml.py::test_V171_07_08_scaled_test_and_robust_indices_with_fiml",
+    "tests/test_v171_num_ordinal.py::test_V171_07_*"
    ],
-   "evidence": "-",
-   "reviewer": "-"
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md; several groups under WLSMV: NUM-1",
+   "reviewer": "review of group num: GO, rounds 1 to 4; review of the merged ML / MLR method pending"
   },
   "V171-08": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "cc4e0b1e (references); 493f8b37",
    "tests": [
-    "-"
+    "tests/test_v171_num_ml.py::test_V171_07_08_scaled_test_and_robust_indices_with_fiml"
    ],
-   "evidence": "-",
-   "reviewer": "-"
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md; RMSEA limits: NUM-3",
+   "reviewer": "review of group num: GO, rounds 1 to 4; review of the merged ML / MLR method pending"
   },
   "V171-09": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "VERIFIED",
+   "fix_commit": "cc4e0b1e (references); fe9209ee",
    "tests": [
-    "-"
+    "tests/test_v171_num_ordinal.py::test_V171_09_threshold_loading_intercept_steps",
+    "tests/test_v171_num_ordinal.py::test_V171_09_10_estimates_se_and_intervals"
    ],
-   "evidence": "-",
-   "reviewer": "-"
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md",
+   "reviewer": "review of group num: GO, round 3"
   },
   "V171-10": {
-   "status": "OPEN",
-   "fix_commit": "-",
+   "status": "VERIFIED",
+   "fix_commit": "cc4e0b1e (references); fe9209ee",
    "tests": [
-    "-"
+    "tests/test_v171_num_ordinal.py::test_V171_10_*",
+    "tests/test_v171_num_ordinal.py::test_V171_09_10_estimates_se_and_intervals"
    ],
-   "evidence": "-",
-   "reviewer": "-"
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md",
+   "reviewer": "review of group num: GO, round 3"
   }
  },
  "tracker": {
