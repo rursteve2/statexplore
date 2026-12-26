@@ -219,3 +219,32 @@ wrong), scaling by starting values, a second local maximum at small units, and l
 
 Red and green: the correction round's tests on the reviewed commit b3f86edc: 65 failed, 125 passed. With the change all pass.
 Time per fit on a 36-item, two-group model: 5 to 12 % more.
+
+# After the merge of v171/num
+
+- Both conflicts (`cfa.py`, `report.py`) keep both sides.
+- ML / MLR models with an inequality or a nonlinear equality use nlminb (NUM R3-1). They get the standardized parameters, the
+  Hessian and the solution check too. The check decides itself which inequalities are active: lavaan lists an inequality on
+  its bound as inactive when the model also has an equality. On an active bound the part of the gradient that pushes into the
+  bound is not counted; a gradient that points away from the bound is. That such a solution is not interpretable remains
+  `num`'s rule. Tested for six kinds of constraints, ML and MLR, with units changed by 700 and 0.001.
+- Known limit: nlminb still scales by the starting values, so a constrained model with means far from 0 may not converge or may
+  fail the check. It is then reported, not shown as a result.
+
+## Read-time notice for stored results (OWN-171-16, PROPOSED)
+
+`analysis/sem/stored_units.py`, in `num`'s mechanism (`stored_notices.py`); records are never edited. A v1.7.0 ML / MLR record
+tells its units through its own parameter table (fitted SDs and means) and through the largest eigenvalue of the sample
+covariance matrix in its preflight, which comes from the data and also exposes a wrong solution.
+
+| Record | Notice |
+|---|---|
+| an SD outside 0.02 to 30, a ratio of 300 or more between SDs, or a mean beyond 1,000 SD | names the variable; do not report, refit |
+| otherwise an SD outside 0.5 to 2 | residual z values and the list of modification indices can be wrong or incomplete; the rest is not affected |
+| units not readable; nested comparison (records no units) | general, with the SD limits |
+| otherwise, WLSMV, or a result of this version | none |
+
+The limits come from 1,438 fits of the v1.7.0 call. Of the 678 with every unit inside them none was wrong (estimates within 0.01 SE, SEs
+0.1 %, chi-square, CFI and TLI 1e-4). Above a ratio of 300, 18 of 112 fits with mixed units were wrong. The first notice says
+"could", not "is": many such results are right, but the record cannot tell which.
+The fixture `tests/fixtures/v171/pre/stored_v170_units.json` was written by the v1.7.0 SEM code.

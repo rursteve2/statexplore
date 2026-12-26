@@ -3,7 +3,7 @@ numerics (docs/v1.7.1/WS_PRE_NOTES.md, "Root cause"). Results of the corrected v
 
 What a record tells about units: the fitted variances and means, computed here from its own parameter table, and the
 largest eigenvalue of the sample covariance matrix from its preflight (from the data, so it also exposes a wrong
-solution). The limits come from 1,250 fits of the v1.7.0 call: with every standard deviation between 0.02 and 30, none 300
+solution). The limits come from 1,438 fits of the v1.7.0 call: with every standard deviation between 0.02 and 30, none 300
 times another and no mean beyond 1,000 standard deviations, estimates, standard errors, chi-square, CFI and TLI were right
 (estimates within 0.01 standard errors). Residual z values and the list of modification indices were wrong much earlier.
 """
