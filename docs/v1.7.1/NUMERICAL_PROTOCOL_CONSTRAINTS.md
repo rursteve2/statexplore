@@ -10,3 +10,12 @@ with the equality or the active constraint substituted (NumPy / SciPy only, `too
 Quantities and tolerances: loadings and factor (co)variances 1e-5 absolute (E4); chi-square (N - 1) e'We 1e-6 relative (E5).
 Standard errors are not compared; when an inequality is active the application must show none and must not present the solution
 as interpretable (v1.7.0 behaviour).
+
+## Addition (round 3, R3-1; committed before it is implemented): when an inequality counts as active
+The rule "no SE and not interpretable when an inequality is active" applies to every estimator (ML, MLR, WLSMV; listwise and
+FIML), also when other constraints are present. It is judged from the solution, not from the engine's SE output:
+slack = the inequality's larger side minus its smaller side at the estimates; unit = sum over the parameters involved of |d slack / d
+parameter| times the parameter's own unit (the factor that turns a standardized value into this parameter: SD(y) / SD(x) for loadings and
+regressions, SD x SD for (co)variances, SD for intercepts). **Active: slack <= 1e-4 units.** 1e-4 is far above the optimizer's
+constraint error (1e-7 to 1e-11 seen) and far below any standard error, so a slack inside it cannot be told from zero; at such a
+boundary the usual SE, intervals and tests are not valid. Inequalities with a larger slack are inactive and change nothing.
