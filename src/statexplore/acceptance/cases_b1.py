@@ -297,9 +297,9 @@ class _Gui:
         self.runs: list[str] = []
         self._orig_run_r = self.st.run_r
 
-        def counting(fn, done, err):
+        def counting(fn, done, err, **kw):         # kw: run_r's options (cancel, keep_on_cancel), forwarded
             self.runs.append("run")
-            return self._orig_run_r(fn, done, err)
+            return self._orig_run_r(fn, done, err, **kw)
         self.st.run_r = counting
 
     def page(self, name: str):
@@ -490,7 +490,7 @@ def _teach_steps(ctx, g, files, A, B, check) -> None:   # noqa: C901 - one linea
 
     # --- a held A request: computed on A's data, delivered after the switch to B
     held: list = []
-    g.st.run_r = lambda fn, done, err: held.append((fn, done, err))
+    g.st.run_r = lambda fn, done, err, **_kw: held.append((fn, done, err))
     try:
         g.st.set_project(A)
         g.app.processEvents()
@@ -509,7 +509,7 @@ def _teach_steps(ctx, g, files, A, B, check) -> None:   # noqa: C901 - one linea
         late = _shown_teaching(page)
         txt = page.output.toPlainText()
     finally:
-        g.st.run_r = lambda fn, done, err: (g.runs.append("run"), g._orig_run_r(fn, done, err))[1]
+        g.st.run_r = lambda fn, done, err, **kw: (g.runs.append("run"), g._orig_run_r(fn, done, err, **kw))[1]
     check("B1.teach.delayed_dropped", "EXT-A7-03: an A drawing computed on A's data and delivered after the switch to B "
           "is dropped (not shown, recorded neither in A nor in B) and its late error is not shown",
           (NOTHING_SHOWN, False, n_a, []), (late, "SX-B1 late failure" in txt, len(A.results), [r.id for r in B.results]),
@@ -563,11 +563,11 @@ def _iso_steps(ctx, g, files, check) -> None:
 
     def held_run():
         jobs: list = []
-        g.st.run_r = lambda fn, done, err: jobs.append((fn, done, err))
+        g.st.run_r = lambda fn, done, err, **_kw: jobs.append((fn, done, err))
         return jobs
 
     def restore():
-        g.st.run_r = lambda fn, done, err: (g.runs.append("run"), g._orig_run_r(fn, done, err))[1]
+        g.st.run_r = lambda fn, done, err, **kw: (g.runs.append("run"), g._orig_run_r(fn, done, err, **kw))[1]
 
     def describe_mean(res) -> float:
         for t in res.tables:
@@ -694,7 +694,7 @@ def _input_steps(ctx, g, files, check) -> None:
     g.st.show_in_teaching.emit(full)
     g.app.processEvents()
     queued: list = []
-    g.st.run_r = lambda fn, done, err: queued.append(fn)       # a request that reaches the worker is only recorded
+    g.st.run_r = lambda fn, done, err, **_kw: queued.append(fn)       # a request that reaches the worker is only recorded
     gui = {}
     try:
         c = page.held_widgets["c"]
@@ -707,7 +707,7 @@ def _input_steps(ctx, g, files, check) -> None:
             gui[typed] = (len(queued), page.output.toPlainText().startswith("Not drawn"), len(g.boxes) > nb,
                           page.current is None)
     finally:
-        g.st.run_r = lambda fn, done, err: (g.runs.append("run"), g._orig_run_r(fn, done, err))[1]
+        g.st.run_r = lambda fn, done, err, **kw: (g.runs.append("run"), g._orig_run_r(fn, done, err, **kw))[1]
     check("B1.teach.input_refused", "EXT-A7-01: NaN / +-Inf / Boolean / None / text held numbers, an unknown category, a "
           "plotted held variable, confidence levels 0 / 1 / 1.5 / NaN / True, an unknown moderator mode / backend / "
           "format / axis and duplicate axes are refused with TeachingInputError (validate); typed nan / inf / -inf / "

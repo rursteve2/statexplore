@@ -275,9 +275,14 @@ class TeachingPage(QWidget):
                                         "is disabled. ggplot2 and base R are available. See the README for how "
                                         "to install flexplot.")
 
+        def not_checked(why: str) -> None:
+            """The check did not complete (stopped, R failed): nothing is concluded, choosing flexplot checks again."""
+            self.backend.setCurrentIndex(0)
+            self.output.setHtml(f"<p>flexplot was not checked: {html.escape(why)} Choose it again to check.</p>")
+
         self.state.run_r(lambda s: s.worker.run("sx_result <- requireNamespace('flexplot', quietly = TRUE)",
                                                     isolate=True).result,
-                         checked, lambda m: checked(False))
+                         checked, not_checked)
 
     def _rebuild_held(self) -> None:
         """One control per non-plotted predictor: default = mean / reference level (blank)."""

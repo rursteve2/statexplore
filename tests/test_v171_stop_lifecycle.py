@@ -521,6 +521,135 @@ def test_EXPORT_stop_reports_what_is_on_the_disk(qtbot, state, fake, monkeypatch
     assert len(list(dest.iterdir())) == len(left) + 1 and page.status.text().startswith("Exported to")
 
 
+def _held_validation(monkeypatch, qtbot, state):
+    """(panel, run, session, reached, go): a validation whose first part is committed, then held."""
+    from statexplore.gui.widgets import validation_panel as VP
+    from tests.test_v136 import _ChunkSession, _runner
+
+    s, reached, go = _ChunkSession(cost=1), threading.Event(), threading.Event()
+    runner = _runner(s, modes=("holdout", "cv"))
+    call = runner._call
+
+    def held(*a, **k):
+        out = call(*a, **k)
+        reached.set()
+        assert go.wait(T)
+        return out
+    monkeypatch.setattr(runner, "_call", held)
+    state.set_project(Project(runner.ds))
+    panel = VP.ValidationPanel(state, lambda: runner.run, lambda: runner.ds)
+    qtbot.addWidget(panel)
+    monkeypatch.setattr(VP.V, "ValidationRunner", lambda *_a, **_k: runner)
+    monkeypatch.setattr(panel, "config", lambda: runner.cfg)
+    return panel, runner.run, s, reached, go
+
+
+def test_VALIDATION_own_cancel_leaves_a_queued_run_of_another_page_alone(qtbot, state, fake, monkeypatch):
+    panel, run, _s, reached, go = _held_validation(monkeypatch, qtbot, state)
+    panel.start(run=run)
+    assert reached.wait(T)
+    done, errors = [], []
+    state.run_r(Job(None, "other"), done.append, errors.append)
+    panel.cancel()
+    go.set()
+    settle(qtbot, state, fake)
+    assert done == ["other"] and errors == [] and run.validation_runs[-1]["status"] == "cancelled"
+
+
+def test_VALIDATION_cancelled_while_queued_never_starts(qtbot, state, fake, monkeypatch):
+    panel, run, s, reached, _go = _held_validation(monkeypatch, qtbot, state)
+    other, done = Job("preparing", "other"), []
+    state.run_r(other, done.append, lambda m: done.append(m))
+    assert other.reached.wait(T)
+    before = len(run.validation_runs)
+    panel.start(run=run)
+    panel.cancel()
+    other.go.set()
+    settle(qtbot, state, fake)
+    assert s.titles == [] and not reached.is_set() and len(run.validation_runs) == before and done == ["other"]
+    assert "CANCELLED" in panel.status.text() and "had not started" in panel.status.text()
+    assert not panel._running and not panel.cancel_btn.isEnabled()
+
+
+def test_BUILDER_own_cancel_leaves_a_queued_run_of_another_page_alone(qtbot, state, fake, monkeypatch):
+    from statexplore.gui.pages import analysis_builder as AB
+
+    state.set_project(Project(import_file(INPUTS / "continuous.csv")))
+    page = AB.AnalysisBuilderPage(state)
+    qtbot.addWidget(page)
+    page.select_analysis("t_welch")
+    for slot, name in (("dependent", "a1"), ("group", "group")):
+        box = page.slot_widgets[slot].combo
+        box.setCurrentIndex(box.findData(name))
+    mine = Job("preparing")
+    monkeypatch.setattr(AB, "run_analysis", lambda s, *_a, **_k: mine(s))
+    page._run()
+    assert mine.reached.wait(T)
+    done, errors = [], []
+    state.run_r(Job(None, "other"), done.append, errors.append)
+    page._cancel()
+    mine.go.set()
+    settle(qtbot, state, fake)
+    assert done == ["other"] and errors == [] and page.current is None
+    assert "Cancelled by the user" in page.output.toPlainText()
+
+
+@pytest.mark.parametrize("route", ["queued", "in_flight", "undelivered"])
+def test_TEACHING_stopped_flexplot_check_concludes_nothing(qtbot, state, fake, monkeypatch, route):
+    """Review F2: a check that was stopped does not say whether flexplot is installed."""
+    from PySide6.QtWidgets import QMessageBox
+
+    from statexplore.gui.pages.teaching import TeachingPage
+
+    boxes = []
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **_k: boxes.append(a))
+    state.set_project(Project(import_file(INPUTS / "continuous.csv")))
+    page = TeachingPage(state)
+    qtbot.addWidget(page)
+    state.r_session()
+    flex = page.backend.findData("flexplot")
+    stop_in(route, state, fake, lambda _j: page.backend.setCurrentIndex(flex))
+    settle(qtbot, state, fake)
+    assert page.flexplot_available is None and page.backend.model().item(flex).isEnabled() and boxes == []
+    assert page.backend.currentData() != "flexplot" and "was not checked" in page.output.toPlainText()
+    assert "Cancelled by the user" in page.output.toPlainText()
+    page.backend.setCurrentIndex(flex)                     # chosen again: checked again (the stand-in R answers yes)
+    settle(qtbot, state, fake)
+    assert page.flexplot_available and page.backend.currentData() == "flexplot"
+
+
+# Same bytes as the evaluator's qa/ata_adapter worker (tests/test_ata_pilot.py), which is changed there first. It
+# replaces run_r only around a Teaching Studio drawing, a call without options.
+STAND_IN_EXCEPTIONS = {"ata_gui.py"}
+
+
+def test_STAND_INS_in_the_source_accept_the_run_r_signature():
+    """Review F1: the acceptance kit replaces AppState.run_r; every stand-in takes run_r's keyword options."""
+    import ast
+    import inspect
+
+    from statexplore.gui.state import AppState
+
+    options = [p for p in inspect.signature(AppState.run_r).parameters.values() if p.kind is p.KEYWORD_ONLY]
+    assert options
+    src, seen, bad = ROOT / "src" / "statexplore", 0, []
+    for path in sorted(src.rglob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        if ".run_r =" not in text:
+            continue
+        tree = ast.parse(text)
+        defs = {n.name: n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Assign) and any(isinstance(t, ast.Attribute) and t.attr == "run_r"
+                                                         for t in node.targets)):
+                continue
+            fn = node.value if isinstance(node.value, ast.Lambda) else defs[node.value.id]
+            seen += 1
+            if fn.args.kwarg is None and path.name not in STAND_IN_EXCEPTIONS:
+                bad.append(f"{path.name}:{node.lineno}")
+    assert seen >= 9 and bad == [], bad
+
+
 def test_MAIN_WINDOW_stop_button_follows_what_can_be_cancelled(qtbot, fake):
     from statexplore.gui.main_window import MainWindow
 

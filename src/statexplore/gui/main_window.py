@@ -226,7 +226,8 @@ class MainWindow(QMainWindow):
         self.stop_r_btn = QPushButton("Stop R")
         self.stop_r_btn.setToolTip("Stop the running R computation (a long model fit, for example) and the ones waiting "
                                    "behind it. Nothing is recorded "
-                                   "for the stopped analysis; R restarts on next use. Discovery searches have their own "
+                                   "for the stopped analysis, except that an AMD validation keeps its completed parts "
+                                   "(marked as cancelled). R restarts on next use. Discovery searches have their own "
                                    "Stop button.")
         self.stop_r_btn.setEnabled(False)
         self.stop_r_btn.clicked.connect(self._stop_r)

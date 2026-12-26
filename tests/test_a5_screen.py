@@ -1077,7 +1077,7 @@ def test_req_05_gui_forecast_validation(qtbot, tmp_path, r_session):
     run = E.create_run(ds, s)
     E.execute(run, ds, workdir=tmp_path / "w")
     st = SimpleNamespace(r_session=lambda: r_session, run_r=lambda fn, done, err, **_k: done(fn(r_session)),
-                         cancel_r=lambda: None, dirty=False)
+                         cancel_r=lambda *_task: None, dirty=False)
     panel = ValidationPanel(st, lambda: run, lambda: ds)
     qtbot.addWidget(panel)
     panel.set_run(run)

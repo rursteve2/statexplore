@@ -7,8 +7,10 @@ the page, text extents against the figure and the SVG viewBox. Synthetic data an
 """
 from __future__ import annotations
 
+import os
 import re
 import struct
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -26,6 +28,12 @@ from statexplore.core.importers import import_file  # noqa: E402
 from statexplore.core.project import Project  # noqa: E402
 from statexplore.core.schema import AnalysisResult, EngineInfo, Status  # noqa: E402
 
+from matplotlib import get_data_path  # noqa: E402
+
+DEJAVU = Path(get_data_path()) / "fonts" / "ttf" / "DejaVuSans.ttf"
+WINDOWS_UI = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "segoeui.ttf"      # what users see
+UI_FONTS = [DEJAVU] + ([WINDOWS_UI] if WINDOWS_UI.is_file() else [])
+BOTH_FONTS = pytest.mark.parametrize("page", UI_FONTS, indirect=True, ids=lambda f: f.stem)
 MIN_INK = 7                  # px: the smallest accepted rendered height (first to last ink row) of a node name
 LONG = "How satisfied are you with the way the service handled your request, aspect {f}.{i}"
 SMALL_MODEL = "F1 =~ x11 + x12 + x13\nF2 =~ x21 + x22 + x23\nF1 ~~ F2\n"
@@ -40,16 +48,20 @@ def syntax(nf=6, ni=6, sem=False):
     return "\n".join(out) + "\n"
 
 
-def contract(nf=6, ni=6, sem=False, long=False):
-    """A stored fitted contract of that model (made-up estimates: only the drawing is under test)."""
-    model, kind, disp, params = parse(syntax(nf, ni, sem)), {}, {}, []
+def contract(nf=6, ni=6, sem=False, long=False, structure=None):
+    """A stored fitted contract of that model (made-up estimates: only the drawing is under test). `structure`: the
+    structural part instead of the default one."""
+    text = syntax(nf, ni, sem) if structure is None else "\n".join(
+        [ln for ln in syntax(nf, ni).splitlines() if "=~" in ln] + [structure]) + "\n"
+    model, kind, disp, params = parse(text), {}, {}, []
     for p in model.params:
         fixed = p.op == "=~" and p.rhs.endswith("1")
         params.append({"lhs": p.lhs, "op": p.op, "rhs": p.rhs, "est": 1.0 if fixed else -0.87, "group": 1,
                        "se": 0.0 if fixed else 0.05, "std_all": 0.71, "free": 0 if fixed else 1})
-        if p.op == "=~":
-            kind[p.lhs], kind[p.rhs] = "latent", "observed"
-            disp[p.rhs] = LONG.format(f=p.rhs[1], i=p.rhs[2]) if long else p.rhs
+        for n in (p.lhs, p.rhs):
+            kind[n] = "latent" if n[0] in "FG" else "observed"
+            if n[0] == "x":
+                disp[n] = LONG.format(f=n[1], i=n[2]) if long else n
     for n in kind:
         params.append({"lhs": n, "op": "~~", "rhs": n, "est": 0.51, "se": 0.04, "std_all": 0.5, "free": 1, "group": 1})
     return {"schema": "sx-sem-result/1", "state": "fitted", "parameters": params, "model": model.to_dict(),
@@ -58,17 +70,16 @@ def contract(nf=6, ni=6, sem=False, long=False):
 
 
 @pytest.fixture
-def page(qtbot, tmp_path, monkeypatch):
+def page(qtbot, tmp_path, monkeypatch, request):
     from statexplore.gui.sem.page import SemPage
     from statexplore.gui.state import AppState
 
-    # the offscreen platform has no fonts (every glyph is a hollow box): measure with a real one, matplotlib's DejaVu
-    from matplotlib import get_data_path
-
+    # the offscreen platform has no fonts (every glyph is a hollow box): measure with real ones, loaded from files
     from statexplore.gui.sem import diagram as DG
 
-    fid = QFontDatabase.addApplicationFont(get_data_path() + "/fonts/ttf/DejaVuSans.ttf")
-    family = QFontDatabase.applicationFontFamilies(fid)[0]
+    file = getattr(request, "param", DEJAVU)
+    family = QFontDatabase.applicationFontFamilies(QFontDatabase.addApplicationFont(str(file)))[0]
+    assert family == {"DejaVuSans": "DejaVu Sans", "segoeui": "Segoe UI"}[file.stem]
     default, make = QApplication.font(), DG._font
 
     def real(*a, **k):
@@ -123,6 +134,7 @@ def boxes_overlap(nodes):
 
 # ---- the model diagram -------------------------------------------------------------------------------------------------
 
+@BOTH_FONTS
 @pytest.mark.parametrize("sem", [False, True])
 def test_VIEW_6x6_every_label_is_legible_and_reachable_in_the_default_view(page, qtbot, sem):
     assert page.ctl.edit_syntax(syntax(sem=sem))
@@ -197,6 +209,7 @@ def test_VIEW_ctrl_wheel_zooms_and_the_plain_wheel_scrolls(page, qtbot):
     assert scale(v) == pytest.approx(s0)
 
 
+@BOTH_FONTS
 def test_VIEW_small_control_model_is_still_fitted_whole(page, qtbot):
     """The control: 2 factors x 3 items. The default view is the v1.7.0 one: the whole diagram fitted to the view."""
     assert page.ctl.edit_syntax(SMALL_MODEL)
@@ -209,6 +222,7 @@ def test_VIEW_small_control_model_is_still_fitted_whole(page, qtbot):
     assert all(node_ink(v, n) >= MIN_INK for n in d.nodes.values())
 
 
+@BOTH_FONTS
 @pytest.mark.parametrize("name", [LONG, "Extraordinarilylongunbrokenvariablename_with_suffix_{f}_{i}", "Short {i}"])
 def test_VIEW_long_display_names_stay_inside_their_box_and_distinct(page, qtbot, name):
     from statexplore.gui.sem import diagram as DG
@@ -401,6 +415,75 @@ def test_EXPORT_svg_text_extents_are_inside_the_viewbox_and_pdf_png_have_the_sam
     assert float(box[2]) == pytest.approx(w, abs=1) and float(box[3]) == pytest.approx(h, abs=1)
     pw, ph = struct.unpack(">II", D.render(c, "png", title="Title")[16:24])
     assert pw / D.PNG_DPI * 72 == pytest.approx(w, abs=1) and ph / D.PNG_DPI * 72 == pytest.approx(h, abs=1)
+
+
+STRUCTURES = {                    # (factors, items per factor, structural part)
+    "chain of 6": (6, 6, "\n".join(f"F{i + 1} ~ F{i}" for i in range(1, 6))),
+    "mediation": (3, 6, "F2 ~ F1\nF3 ~ F1 + F2"),
+    "mediation, 3 items": (3, 3, "F2 ~ F1\nF3 ~ F1 + F2"),
+    "all earlier factors": (4, 6, "F2 ~ F1\nF3 ~ F1 + F2\nF4 ~ F1 + F2 + F3"),
+    "two exogenous": (4, 6, "F3 ~ F1 + F2\nF4 ~ F1 + F2 + F3\nF1 ~~ F2"),
+    "four exogenous": (5, 6, "F5 ~ F1 + F2 + F3 + F4\n" + "\n".join(
+        f"F{a} ~~ F{b}" for a in range(1, 5) for b in range(a + 1, 5))),
+    "parallel mediators": (4, 4, "F2 ~ F1\nF3 ~ F1\nF4 ~ F1 + F2 + F3"),
+    "two outcomes": (5, 6, "F2 ~ F1\nF3 ~ F1\nF4 ~ F2 + F3\nF5 ~ F2 + F3\nF4 ~~ F5"),
+    "observed variables": (2, 4, "F1 ~ age + inc\nF2 ~ F1 + age\nout ~ F2 + F1"),
+    "higher order": (4, 4, "G =~ F1 + F2 + F3 + F4"),
+    "residual covariances": (2, 6, "F1 ~~ F2\nx11 ~~ x13\nx12 ~~ x24")}
+
+
+@pytest.mark.parametrize("long", [False, True])
+@pytest.mark.parametrize("name", STRUCTURES)
+def test_EXPORT_no_path_or_label_runs_through_a_node_or_residual(name, long):
+    """Review F3. Read from the drawn figure (not from the layout's own collision check): every arrow is already cut at
+    the outlines it starts and ends on, so a point of it inside any box, factor or residual circle is a crossing."""
+    from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch
+
+    nf, ni, struct = STRUCTURES[name]
+    fig, rend = _drawn(contract(nf, ni, long=long, structure=struct))
+    ax = fig.axes[0]
+    W, H = fig.get_size_inches()
+    shapes, bad = [], []
+    for p in ax.patches:
+        if p.get_zorder() != 3:                                          # (the legend samples)
+            continue
+        if isinstance(p, FancyBboxPatch):
+            shapes.append(("box", p.get_x() + p.get_width() / 2, p.get_y() + p.get_height() / 2, p.get_width() / 2,
+                           p.get_height() / 2))
+        elif isinstance(p, Circle):
+            shapes.append(("residual", *p.center, p.radius, p.radius))
+        elif isinstance(p, Ellipse):
+            shapes.append(("factor", *p.center, p.width / 2, p.height / 2))
+    paths = [p for p in ax.patches if isinstance(p, FancyArrowPatch) and p.get_zorder() in (1, 2)
+             and p.axes is not None and p.get_mutation_scale() in (8, 9, 11)]
+    legend_top = min(s[2] - s[4] for s in shapes) - 0.3
+    seen = 0
+    for p in paths:
+        line = p.get_path().interpolated(40).vertices if p.get_connectionstyle().rad == 0 else np.array(
+            [xy for seg, _c in p.get_path().iter_bezier() for xy in seg(np.linspace(0, 1, 60))])
+        if line[:, 1].max() < legend_top:
+            continue
+        seen += 1
+        assert line.min() >= 0 and line[:, 0].max() <= W and line[:, 1].max() <= H, "the path leaves the page"
+        for kind, cx, cy, w, h in shapes:
+            x, y = np.abs(line[:, 0] - cx), np.abs(line[:, 1] - cy)
+            inside = (x < w - 0.02) & (y < h - 0.02) if kind == "box" else (x / (w - 0.02)) ** 2 + (
+                y / (h - 0.02)) ** 2 < 1
+            if inside.any():
+                bad.append(f"path over a {kind} at ({cx:.1f}, {cy:.1f})")
+    assert seen >= nf * ni * 2                                           # loadings and residual arrows at least
+    for t in ax.texts:
+        if t.get_zorder() != 5:                                          # the numbers printed on paths
+            continue
+        b = t.get_window_extent(rend).transformed(ax.transData.inverted())
+        for kind, cx, cy, w, h in shapes:
+            if min(b.x1, cx + w) - max(b.x0, cx - w) > 0.02 and min(b.y1, cy + h) - max(b.y0, cy - h) > 0.02:
+                bad.append(f"label {t.get_text()!r} over a {kind} at ({cx:.1f}, {cy:.1f})")
+    assert bad == [], bad[:6]
+    texts = [(t.get_text(), t.get_window_extent(rend)) for t in ax.texts if t.get_text()]
+    over = [(a, b) for i, (a, p) in enumerate(texts) for b, q in texts[i + 1:]      # (numbers printed over numbers)
+            if min(p.x1, q.x1) - max(p.x0, q.x0) > 0 and min(p.y1, q.y1) - max(p.y0, q.y0) > 1]
+    assert over == [], over[:6]
 
 
 def test_EXPORT_small_control_cfa_is_drawn_exactly_as_before():

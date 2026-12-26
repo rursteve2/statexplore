@@ -99,7 +99,7 @@ class _Task(QRunnable):
         self._enter("running")
         _on_thread.task = self
         try:
-            if self.cancelled and not self.keep_on_cancel:
+            if self.cancelled:
                 raise RStoppedError("cancelled before it started")
             out = self.fn()
         except RTimeoutError as e:  # a timeout is never a completed analysis (P1-MODEL)
@@ -417,7 +417,7 @@ class AppState(QObject):
         nothing. ``keep_on_cancel``: what the job returns is delivered even then. For two kinds of job only: one that
         returns the part it completed, marked as cancelled (validation folds / draws), and one whose finished work
         already exists outside the project (an export folder on disk) - discarding it would misreport the disk. An
-        interrupted job of either kind still fails."""
+        interrupted job of either kind still fails, and one cancelled while it was queued never starts."""
         return self._submit(self._r_pool, lambda: fn(self.r_session()), on_done, on_error, r=True, cancel=cancel,
                             keep_on_cancel=keep_on_cancel)
 

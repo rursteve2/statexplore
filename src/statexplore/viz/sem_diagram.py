@@ -359,6 +359,88 @@ def _arc_curvature(lay: Layout) -> None:
             order = [k for k, n in lay.nodes.items() if n.role == role]
             gap = abs(order.index(e.dst) - order.index(e.src)) if e.dst in order else 1
             e.rad = round(min(0.15 + 0.08 * gap, 0.6), 3)
+    for e in lay.edges:                          # still over a node, a residual or a label spot: the flattest clear arc
+        if e.kind != "loading" and any(collisions(lay, e)):
+            first = e.rad
+            tries = [first] + [s * k / 20 for k in range(0, 25) for s in (1, -1)]
+
+            def cost(rad: float) -> tuple[int, float]:
+                over, numbers = collisions(lay, e, rad)
+                return len(over), numbers + abs(rad)
+            e.rad = min(tries, key=cost)
+
+
+LABEL_HALF = (0.36, 0.08)      # half width / height of an "-0.00 (0.00)" label at SMALL size, inches
+
+
+def _ends(lay: Layout, e: Edge, rad: float | None) -> tuple[tuple[float, float], tuple[float, float], float]:
+    """(start, end, matplotlib arc3 curvature) of a path as `draw` draws it."""
+    r = e.rad if rad is None else rad
+    if e.kind in ("loading", "regression"):
+        return (lay.nodes[e.src].x, lay.nodes[e.src].y), aim(lay, e), r
+    a, b, _res = edge_ends(lay, e)
+    return a, b, signed_rad(lay, e, a, b, r)
+
+
+def label_at(lay: Layout, e: Edge, rad: float | None = None) -> tuple[float, float]:
+    a, b, r = _ends(lay, e, rad)
+    if r:
+        return arc_mid(a, b, r)
+    t = 0.62 if e.kind == "loading" else 0.5
+    return a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])
+
+
+def track(lay: Layout, e: Edge, rad: float | None = None) -> list[tuple[float, float]]:
+    """Points along the drawn path."""
+    a, b, r = _ends(lay, e, rad)
+    cx, cy = (a[0] + b[0]) / 2 + r * (b[1] - a[1]), (a[1] + b[1]) / 2 - r * (b[0] - a[0])
+    return [((1 - t) ** 2 * a[0] + 2 * t * (1 - t) * cx + t * t * b[0],
+             (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * cy + t * t * b[1]) for t in (i / 80 for i in range(81))]
+
+
+def collisions(lay: Layout, e: Edge, rad: float | None = None) -> tuple[list[str], float]:
+    """(nodes other than its ends and residual circles that the path or its label is drawn over; a penalty in units of
+    curvature for the numbers it is drawn over: 1 per number under the label, 0.3 per residual value under the line)."""
+    pts, (lx, ly) = track(lay, e, rad), label_at(lay, e, rad)
+    on_residuals = e.kind == "residual_cov" and lay.nodes[e.src].residual and lay.nodes[e.dst].residual
+    hw, hh = LABEL_HALF
+    out, numbers = [], 0.0
+    for n in lay.nodes.values():
+        end = n.name in (e.src, e.dst)
+        w, h = n.w / 2, n.h / 2
+        if not end or on_residuals:
+            hit = ((lambda x, y: (x / (w + 0.03)) ** 2 + (y / (h + 0.03)) ** 2 < 1) if n.kind == "latent" else
+                   (lambda x, y: abs(x) < w + 0.03 and abs(y) < h + 0.03))
+            if any(hit(x - n.x, y - n.y) for x, y in pts):
+                out.append(f"path over {n.name}")
+        if abs(lx - n.x) < w + hw and abs(ly - n.y) < h + hh:
+            out.append(f"label over {n.name}")
+        if n.residual:
+            rx, ry = n.residual
+            if not (end and on_residuals) and any((x - rx) ** 2 + (y - ry) ** 2 < (RES_R + 0.03) ** 2 for x, y in pts):
+                out.append(f"path over the residual of {n.name}")
+            if abs(lx - rx) < RES_R + hw and abs(ly - ry) < RES_R + hh:
+                out.append(f"label over the residual of {n.name}")
+            vx, vy = residual_value_at(lay, n)
+            if not (end and on_residuals) and any(abs(x - vx) < hw - 0.02 and abs(y - vy) < hh for x, y in pts):
+                numbers += 0.3
+            if abs(lx - vx) < 2 * hw and abs(ly - vy) < 2 * hh:
+                numbers += 1
+    for k in lay.edges:
+        if k is not e:
+            kx, ky = label_at(lay, k)
+            if abs(lx - kx) < 2 * hw and abs(ly - ky) < 2 * hh:
+                numbers += 1
+    return out, numbers
+
+
+def residual_value_at(lay: Layout, n: Node) -> tuple[float, float]:
+    """Centre of the number printed beside a residual circle (as placed by `draw`)."""
+    rx, ry = n.residual
+    side = RES_R + 0.05 + LABEL_HALF[0]
+    if n.role == "indicator":
+        return rx, ry - RES_R - 0.05 - LABEL_HALF[1]
+    return (rx - side if n.role == "indicator_left" or (n.role != "indicator_right" and rx < n.x) else rx + side), ry
 
 
 def arc_mid(src: tuple[float, float], dst: tuple[float, float], rad: float) -> tuple[float, float]:
@@ -367,15 +449,19 @@ def arc_mid(src: tuple[float, float], dst: tuple[float, float], rad: float) -> t
     return (src[0] + dst[0]) / 2 + rad * dy / 2, (src[1] + dst[1]) / 2 - rad * dx / 2
 
 
-def signed_rad(lay: Layout, e: Edge, src: tuple[float, float], dst: tuple[float, float]) -> float:
+def signed_rad(lay: Layout, e: Edge, src: tuple[float, float], dst: tuple[float, float],
+               rad: float | None = None) -> float:
     """Arcs bulge away from the drawing: above a CFA factor row, below a CFA residual row, outward in SEM."""
-    rad = -e.rad if src[0] < dst[0] else e.rad
+    size = e.rad if rad is None else rad          # (negative: bulges to the other side, see _arc_curvature)
+    rad = -size if src[0] < dst[0] else size
     if lay.kind == "cfa" and e.kind == "residual_cov":
         rad = -rad
     if abs(src[0] - dst[0]) < 1e-9:              # vertical pair (stacked indicators / column): bulge outward
         n = lay.nodes[e.src]
-        left = n.role == "indicator_left" or (n.role not in ("indicator_right",) and n.x < lay.width / 2)
-        rad = e.rad if (src[1] > dst[1]) == left else -e.rad
+        xs = [k.x for k in lay.nodes.values()]
+        centre = (min(xs) + max(xs)) / 2         # (not lay.width: it is only known after the arcs are placed)
+        left = n.role == "indicator_left" or (n.role not in ("indicator_right",) and n.x < centre)
+        rad = size if (src[1] > dst[1]) == left else -size
     return rad
 
 
@@ -390,10 +476,9 @@ def _bounds(lay: Layout) -> None:
     xs, ys = [], []
     for e in lay.edges:
         if e.kind in ("covariance", "residual_cov") or (e.kind == "regression" and e.rad):
-            src, dst, _r = edge_ends(lay, e)
-            mx, my = arc_mid(src, dst, signed_rad(lay, e, src, dst) if e.kind != "regression" else e.rad)
-            xs += [mx - 0.5, mx + 0.5]
-            ys += [my - 0.2, my + 0.2]
+            pts, (mx, my) = track(lay, e), label_at(lay, e)
+            xs += [mx - 0.5, mx + 0.5] + [x for x, _y in pts]
+            ys += [my - 0.2, my + 0.2] + [y for _x, y in pts]
     for n in lay.nodes.values():
         xs += [n.x - n.w / 2, n.x + n.w / 2]
         ys += [n.y - n.h / 2, n.y + n.h / 2]
