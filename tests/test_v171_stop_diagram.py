@@ -170,6 +170,7 @@ def test_VIEW_zoom_fit_reset_and_resize(page, qtbot):
     qtbot.wait(20)
     assert scale(v) == pytest.approx(s0 / 1.2), "a resize must not undo the user's zoom"
     d.buttons["fit"].click()                                             # the overview: everything inside the viewport
+    qtbot.wait(20)                                                       # (Qt hides the scroll bars in the next event)
     seen = v.mapFromScene(d.scene.itemsBoundingRect()).boundingRect()
     assert v.viewport().rect().adjusted(-1, -1, 1, 1).contains(seen) and scale(v) < s0
     page.resize(1500, 950)
@@ -211,15 +212,105 @@ def test_VIEW_ctrl_wheel_zooms_and_the_plain_wheel_scrolls(page, qtbot):
 
 @BOTH_FONTS
 def test_VIEW_small_control_model_is_still_fitted_whole(page, qtbot):
-    """The control: 2 factors x 3 items. The default view is the v1.7.0 one: the whole diagram fitted to the view."""
+    """The control: 2 factors x 3 items. As in v1.7.0 the whole diagram is fitted to the view, never smaller."""
     assert page.ctl.edit_syntax(SMALL_MODEL)
     d = page.diagram
     v = d.view
-    now = v.transform()
+    s = scale(v)
     assert v.viewport().rect().contains(v.mapFromScene(d.scene.itemsBoundingRect()).boundingRect())
-    v.fitInView(d.scene.itemsBoundingRect().adjusted(-30, -30, 30, 30), Qt.KeepAspectRatio)      # v1.7.0
-    assert v.transform() == now
     assert all(node_ink(v, n) >= MIN_INK for n in d.nodes.values())
+    v.fitInView(d.scene.itemsBoundingRect().adjusted(-30, -30, 30, 30), Qt.KeepAspectRatio)      # v1.7.0
+    assert s >= scale(v)
+
+
+MODELS = [(1, 3), (2, 3), (2, 6), (3, 3), (4, 4), (6, 6)]
+SEGOE = pytest.mark.parametrize("page", UI_FONTS[-1:], indirect=True, ids=lambda f: f.stem)      # as users see it
+
+
+@SEGOE
+@pytest.mark.parametrize("model", MODELS, ids=lambda m: f"{m[0]}x{m[1]}")
+def test_VIEW_opens_whole_when_legible_at_any_pane_size(page, qtbot, model):
+    """REC-S1. Pane widths 400 to 1200 px at three heights: the whole model is shown whenever its names are then at
+    least 7 px high, else the view stays at the smallest legible scale and scrolls. The scale never jumps."""
+    from statexplore.gui.sem import diagram as DG
+
+    assert page.ctl.edit_syntax(syntax(*model))
+    d = DG.SemDiagram(page.ctl)
+    qtbot.addWidget(d)
+    d.rebuild()
+    d.show()
+    v, low = d.view, DG.MIN_SCALE
+    seen = {True: 0, False: 0}
+    for height in (480, 620, 860):
+        last = None
+        for width in range(400, 1201, 50):
+            d.resize(width, height)
+            qtbot.wait(1)
+            d.buttons["reset"].click()
+            opened = scale(v)
+            box, port = d.scene.itemsBoundingRect(), v.maximumViewportSize()
+            fits = min(port.width() / box.width(), port.height() / box.height())       # without any margin
+            whole = v.viewport().rect().contains(v.mapFromScene(box).boundingRect())
+            bars = sum(b.maximum() - b.minimum() for b in (v.horizontalScrollBar(), v.verticalScrollBar()))
+            assert opened >= low - 1e-9, (width, height, opened)
+            if fits >= low * 1.06:                                       # (the margin around the drawing is below 6 %)
+                assert whole and bars == 0, (width, height, opened, fits)
+            elif fits < low:
+                assert opened == pytest.approx(low) and bars > 0, (width, height, opened, fits)
+            seen[whole] += 1
+            if last is not None and last[1] == port.height():            # (the button rows may wrap: another height)
+                assert opened == pytest.approx(last[0], rel=0.17), "the scale jumped"      # 50 px of 400: at most 13 %
+            last = (opened, port.height())
+            n = d.nodes["x11"]
+            v.ensureVisible(n, 5, 5)
+            if width in (400, 800, 1200):
+                assert node_ink(v, n) >= MIN_INK, (width, height, opened)
+    if model in ((1, 3), (2, 3)):
+        assert seen[True] >= 34, seen                                    # at least at the two larger heights
+    if model == (6, 6):
+        assert seen[True] == 0
+    # a resize in the default mode gives the same view as opening at that size; the user's own zoom is kept
+    d.resize(700, 700)
+    qtbot.wait(1)
+    a = scale(v)
+    d.view.default_view()
+    assert scale(v) == a
+    d.buttons["zin"].click()
+    z = scale(v)
+    for width in (400, 900, 1200):
+        d.resize(width, 700)
+        qtbot.wait(1)
+        assert scale(v) == z
+
+
+@SEGOE
+@pytest.mark.parametrize("size", [(1366, 768), (1440, 900), (1536, 864), (1600, 900), (1920, 1080)],
+                         ids=lambda s: f"{s[0]}x{s[1]}")
+def test_VIEW_small_control_is_whole_in_the_real_main_window(page, qtbot, size):
+    """REC-S1: at ordinary window sizes the 1 x 3 and 2 x 3 models open whole with legible names."""
+    from statexplore.gui.main_window import SECTIONS, MainWindow
+
+    w = MainWindow()
+    try:
+        w.state.set_project(page.ctl.project)
+        w.sidebar.setCurrentRow(SECTIONS.index("CFA / SEM"))
+        w.resize(*size)
+        w.show()
+        qtbot.waitExposed(w)
+        qtbot.wait(20)
+        p = w.pages["CFA / SEM"]
+        for nf in (2, 1):
+            assert p.ctl.edit_syntax(syntax(nf, 3))
+            qtbot.wait(20)
+            v = p.diagram.view
+            at = (v.viewport().width(), v.viewport().height(), round(scale(v), 2))
+            assert w.width() == size[0] and v.viewport().rect().contains(
+                v.mapFromScene(p.diagram.scene.itemsBoundingRect()).boundingRect()), at
+            assert min(node_ink(v, n) for n in p.diagram.nodes.values()) >= MIN_INK, at
+    finally:
+        qtbot.waitUntil(lambda: w.state._busy == 0, timeout=60000)
+        w.state.dirty = False
+        w.close()
 
 
 @BOTH_FONTS
@@ -326,6 +417,54 @@ def test_TAB_small_control_model_looks_unchanged(page, qtbot):
         assert v.horizontalScrollBar().maximum() == 0
     finally:
         t.close()
+
+
+@pytest.mark.parametrize("model", MODELS, ids=lambda m: f"{m[0]}x{m[1]}")
+def test_TAB_opens_whole_when_legible_at_any_width(page, qtbot, model):
+    """REC-S1 in the results tab: widths 400 to 1200 px. The page is shown over its whole width whenever its scale keeps
+    the names and numbers at least 7 px high, else at that smallest scale with scrolling; no jump, own zoom kept."""
+    from statexplore.gui.sem.report_panel import MIN_PNG_SCALE
+
+    t = _tab(page, 400, nf=model[0], ni=model[1])
+    try:
+        v = t.diagram_view
+        wide = t.pixmap.boundingRect().width()
+        last = None
+        for width in range(400, 1201, 50):
+            t.resize(width, 600)
+            qtbot.wait(1)
+            s, port = scale(v), v.maximumViewportSize().width()
+            assert s == pytest.approx(max(MIN_PNG_SCALE, min(1.0, port / wide)))
+            assert (v.horizontalScrollBar().maximum() <= 1) == (port / wide >= MIN_PNG_SCALE), (width, s)
+            assert last is None or s <= last * 1.17
+            last = s
+        t.diagram_view.zoom(1.2)
+        z = scale(v)
+        t.resize(500, 600)
+        qtbot.wait(1)
+        assert scale(v) == z
+    finally:
+        t.close()
+
+
+def test_TAB_smallest_scale_keeps_names_and_numbers_legible(page):
+    """Ink of a name and of a residual value of the 2 x 3 drawing at the smallest scale of the tab."""
+    from statexplore.gui.sem.report_panel import MIN_PNG_SCALE as S
+    from statexplore.viz import sem_diagram as D
+
+    c = contract(2, 3)
+    lay, img = D.layout(c), QImage.fromData(D.render(c, "png"))
+    small = img.scaledToWidth(round(img.width() * S), Qt.SmoothTransformation)
+    W = img.width() / D.PNG_DPI
+    base = 0.35 + 0.75 + 0.3 * (D._legend_rows(W, 0.35, False) - 1) + 0.14 * len(D.footer_lines(c, False, W - 0.7)) + 0.12
+
+    def ink(x, y, w, h):                                                 # centre and size in layout inches
+        k = D.PNG_DPI * S
+        return ink_height(small, QRectF((x + (W - lay.width) / 2 - w / 2) * k, small.height() - (y + base + h / 2) * k,
+                                        w * k, h * k).toRect())
+    n = lay.nodes["x12"]
+    vx, vy = D.residual_value_at(lay, n)
+    assert ink(n.x, n.y, n.w - 0.12, n.h - 0.12) >= MIN_INK and ink(vx, vy, 0.6, 0.16) >= MIN_INK
 
 
 # ---- publication exports -----------------------------------------------------------------------------------------------

@@ -29,8 +29,9 @@ from ...analysis.sem.refusals import SemRefused
 from ...analysis.sem.syntax import fmt_number
 
 NODE_W, NODE_H, LAT_W, LAT_H = 92.0, 40.0, 120.0, 58.0
-GAP_X, ROW_Y, RES_R = 26.0, 170.0, 11.0
-MIN_SCALE = 0.85        # smallest scale of the default view: names 8.5 pt, path labels 7.6 pt, residuals 6.8 pt
+GAP_X, ROW_Y, RES_R = 26.0, 130.0, 11.0
+BLOCK_Y = 250.0         # from a factor to the next one below it (its indicators and their residuals lie between)
+MIN_SCALE = 0.75        # smallest scale of the default view: a name in Segoe UI is then still 7 px high (measured)
 INK, LATENT_FILL, OBS_FILL, PENDING = QColor("#12263f"), QColor("#e3eefb"), QColor("#ffffff"), QColor("#8a97a8")
 
 
@@ -62,8 +63,9 @@ def fit_label(text: str, font: QFont, w: float, h: float) -> str:
 
 class ZoomView(QGraphicsView):
     """The diagram view: zoom in / out (buttons, Ctrl + wheel), fit, reset, scroll bars. The default view shows the
-    whole diagram when its labels stay readable at that size (scale >= `min_scale`); a larger diagram opens at
-    `min_scale` from its top left corner, to be scrolled. Default and fit follow a resize until the user zooms.
+    whole diagram whenever its labels stay readable at that size (scale >= `min_scale`); a larger diagram opens at
+    `min_scale`, its lower limit, from the top left corner, to be scrolled (so a resize never makes the scale jump).
+    Default and fit follow a resize until the user zooms.
     `page`: the scene is a drawn page (the publication diagram): its default view fits the width only and is never
     enlarged; one that is too wide opens at its bottom left."""
 
@@ -75,7 +77,7 @@ class ZoomView(QGraphicsView):
         self.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
 
     def content(self) -> QRectF:
-        m = 0 if self.page else 30
+        m = 0 if self.page else 10
         return self.scene().itemsBoundingRect().adjusted(-m, -m, m, m)
 
     def zoom(self, factor: float) -> None:
@@ -86,19 +88,23 @@ class ZoomView(QGraphicsView):
 
     def fit_view(self) -> None:
         self.mode = "fit"
-        self.fitInView(self.content(), Qt.KeepAspectRatio)
+        self._show(self._whole_scale())
+
+    def _whole_scale(self) -> float:
+        """The scale that shows the whole content (without scroll bars, 2 px free on each side)."""
+        r, v = self.content(), self.maximumViewportSize()
+        return max(0.02, min((v.width() - 4) / r.width(), (v.height() - 4) / r.height()))
+
+    def _show(self, scale: float) -> None:
+        self.setSceneRect(self.content())           # also after nodes were dragged outside the former area
+        self.setTransform(QTransform.fromScale(scale, scale))
+        self.centerOn(self.content().center())
 
     def default_view(self) -> None:
         self.mode = "default"
         r, v = self.content(), self.maximumViewportSize()
-        if self.page:
-            s = max(self.min_scale, min(1.0, v.width() / r.width()))
-        else:
-            if min(v.width() / r.width(), v.height() / r.height()) >= self.min_scale:
-                self.fitInView(r, Qt.KeepAspectRatio)
-                return
-            s = self.min_scale
-        self.setTransform(QTransform.fromScale(s, s))
+        s = max(self.min_scale, min(1.0, v.width() / r.width()) if self.page else self._whole_scale())
+        self._show(s)
         across, down = self.horizontalScrollBar(), self.verticalScrollBar()
         across.setValue(across.minimum())
         # a wide page has its factors, indicators and legend at the bottom, below tall covariance arcs: start there
@@ -391,7 +397,7 @@ def auto_layout(model: Any, pending: list[str]) -> dict[str, tuple[float, float]
             span = len(ind) * (NODE_W + GAP_X) - GAP_X
             for i, x in enumerate(ind):
                 pos[x] = (cx - span / 2 + NODE_W / 2 + i * (NODE_W + GAP_X), y + ROW_Y)
-            y += ROW_Y * 2 + 40 if ind else ROW_Y
+            y += BLOCK_Y if ind else ROW_Y
         x0 += colw + 3 * GAP_X
     return pos
 
@@ -534,7 +540,7 @@ class SemDiagram(QWidget):
                 self.scene.addItem(ResidualItem(node, below=n in ind and n not in lat, text="" if txt == "var" else
                                                 txt))
         self._building = False
-        self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-40, -40, 40, 40))
+        self.view.setSceneRect(self.view.content())
 
     def fit_view(self) -> None:
         self.view.fit_view()

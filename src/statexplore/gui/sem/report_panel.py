@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 
 from .diagram import ZoomView, tool_button
 
-MIN_PNG_SCALE = 0.44       # of the 200 dpi drawing: names (9 pt) stay >= 11 px, numbers (7.5 pt) >= 9 px
+MIN_PNG_SCALE = 0.38       # of the 200 dpi drawing: names and numbers are then still 7 px high (measured)
 LEVEL_TEXT = {"beginner": "Beginner", "intermediate": "Intermediate (default)", "advanced": "Advanced"}
 
 
