@@ -85,8 +85,12 @@ class ReportTabs(QTabWidget):
         self.diagram_view.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         self.diagram_view.setDragMode(QGraphicsView.ScrollHandDrag)
         self.diagram_view.setAccessibleName("Path diagram")
-        for _key, text, fn, tip in self.diagram_view.actions_spec():
-            row.addWidget(tool_button(text, fn, tip))
+        self.view_buttons = {k: tool_button(text, fn, tip) for k, text, fn, tip in self.diagram_view.actions_spec()}
+        row = QHBoxLayout()                          # an own row at the left: the panel can be wider than its pane
+        for b in self.view_buttons.values():
+            row.addWidget(b)
+        row.addStretch()
+        dl.addLayout(row)
         dl.addWidget(self.diagram_view, 1)
         self.addTab(dw, "Diagram")
         # explanation

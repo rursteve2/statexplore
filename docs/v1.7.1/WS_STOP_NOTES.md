@@ -84,11 +84,13 @@ Change.
 - Model diagram: factors below each other stand closer together (250 instead of 380 units; 130 instead of 170 from a
   factor to its indicators). REC-S1 needed this: at 1536 x 864 the pane is about 400 to 500 px wide and 500 px high, where
   v1.7.0 showed a 2 x 3 model whole at 0.68 to 0.69 with 6 px names in Segoe UI. It is now whole at 0.94 with 8 px.
+- Results tab: the view buttons have their own row at the left. The results panel can be wider than its pane, and at
+  1366 x 768 and 1536 x 864 the buttons at its right end were cut off or outside (review R3-1).
 - Model diagram: a name that does not fit its box is broken into lines with the end of the name kept; the tooltip has the
   full name.
 - Path routing: a structural path or covariance that would run over another node, a residual circle or a printed number
   takes the flattest clear arc, on either side; clear paths keep their course. A number that would stand among those of
-  other paths moves along its own path. A residual covariance that cannot leave its residual circle without running
+  other paths, or on another line, moves along its own path if there is a clearer place. A residual covariance that cannot leave its residual circle without running
   behind a box (long names, different factors) is drawn between the two indicators, and the footer says what it means.
 - Exports (`viz/sem_diagram.py`): names over 24 characters are wrapped; indicators of middle-column SEM factors get room
   for their loading labels; factors below each other in a middle column stand further apart (the lower one's disturbance
@@ -109,17 +111,17 @@ Measured by the tests:
 PNGs were also inspected.
 
 **OWN-171-17 (PROPOSED, for the owner).** In crowded models a line can still run through a number that is not its own. The
-test pins the count per structure; 26 of the 34 drawings have none. What remains (name length in brackets):
+test pins the count per structure; 29 of the 34 drawings have none. What remains (name length in brackets):
 
 | Structure | Line through number |
 |---|---|
-| mediation, 3 items (short, long) | loading F2 - x22 through the number of F1 - F3 |
+| mediation, 3 items (long) | loading F2 - x22 through the number of F1 - F3 |
 | all earlier factors (long) | path F2 - F4 through the residual value of F4 |
-| two exogenous (long) | path F2 - F3 through the number of F1 - F4 |
-| two outcomes (long) | path F2 - F5 past the loading numbers of F4, or F3 - F5 through the number of F4 - F5 (one counted) |
-| residual covariances (short), across factors (short, long) | the residual arrow of the indicator in between runs under the covariance's number; across factors also one residual value under the arc |
+| residual covariances (short) | the residual arrow of x12 runs under the number of x11 - x13 |
+| residual covariances across factors (short) | the residual arrow of x22 runs under the number of x21 - x23; the arc x13 - x22 touches the residual value of x22 |
+| residual covariances across factors (long) | the arc x13 - x22 runs through the residual value of x21 |
 
-Render: `OWN-171-17_crowded_paths.png` (two outcomes, long names). Proposal: accept; a full routing engine would be new
+Render: `OWN-171-17_crowded_paths.png` (residual covariances across factors, short names). Proposal: accept; a full routing engine would be new
 scope.
 
 Control models: the 2 x 3 CFA export is identical to v1.7.0. In the model diagram the 2 x 3 model opens whole and larger than
@@ -136,7 +138,7 @@ No report embeds the diagram (publication export writes SVG, PDF and PNG files),
 
 - `tests/test_v171_stop_lifecycle.py` (48; no R, every phase reached with events), `tests/test_v171_stop_r.py` (5, real R:
   Stop in an active bootstrap fit, an ordinary fit, the data export, R start-up and an invariance run; the rerun equals
-  the uncancelled reference exactly; no R process left), `tests/test_v171_stop_diagram.py` (93).
+  the uncancelled reference exactly; no R process left), `tests/test_v171_stop_diagram.py` (95).
 - Red on the v1.7.0 code: lifecycle 34 of the first 37, real R 5 of 5, diagram 16 of the first 35 (the others are controls
   or were already met). Some red cases fail on the missing control or argument itself (Reset view, `label_rect`, `wrap`).
 - Red on the first version of this workstream (review round): 7 lifecycle tests (own Cancel, queued validation, flexplot
@@ -155,10 +157,11 @@ No report embeds the diagram (publication export writes SVG, PDF and PNG files),
   3 checks that fail there (AUD170-001 / -002) need the corrections of group `pre`, which that copy does not have.
 - Third round, red before the change: the crowded-path structures of the reviewer, and 4 of 34 drawings in which a
   disturbance circle covered a residual value.
-- Green on the final code: 93 diagram and 48 life cycle tests, the v1.7.0 results, R view, admissibility and SEM GUI tests.
-  Run before the last spacing change of the exports, which does not touch them: the real-R Stop tests, the v1.7.0 GUI
-  model and fit tests, the isolation tests and the B1 kit test file with A7-P01 (all passed). In the round before:
-  503 related tests, 0 failed. The full suite and a packaged build were not run.
+- Fourth round: the view-button test is red on the previous layout at both window sizes and green now.
+- Green on the final code: 95 diagram and 48 life cycle tests, and the v1.7.0 SEM GUI, results and R view tests. Run before
+  the last small changes of the exports and the tab, and not repeated: the real-R Stop tests, the isolation tests, the B1
+  kit test file with A7-P01 and the X171 window case (all passed), and 503 related tests of the second round (0 failed).
+  The full suite and a packaged build were not run.
 
 ## Open
 
