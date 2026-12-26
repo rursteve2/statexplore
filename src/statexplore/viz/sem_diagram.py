@@ -62,6 +62,8 @@ class Edge:
     dst: str
     param: dict[str, Any]
     rad: float = 0.0           # arc curvature (covariances)
+    at: float = 0.5            # where its number is printed: the fraction of the path from src (not for loadings)
+    on_boxes: bool = False     # a residual covariance drawn between the indicators themselves (see _arc_curvature)
 
 
 @dataclass
@@ -161,7 +163,7 @@ def layout(contract: dict[str, Any], group: int = 1, wrap: bool = False) -> Layo
             both_res = p["lhs"] in endo and p["rhs"] in endo
             lay.edges.append(Edge("residual_cov" if both_res else "covariance", p["lhs"], p["rhs"], p))
     _place_residuals(lay, endo)
-    _arc_curvature(lay)
+    _arc_curvature(lay, wrap)
     _bounds(lay)
     return lay
 
@@ -349,7 +351,7 @@ def _blocked(lay: Layout, e: Edge) -> bool:
     return False
 
 
-def _arc_curvature(lay: Layout) -> None:
+def _arc_curvature(lay: Layout, wrap: bool) -> None:
     for e in lay.edges:                          # a path that would cross another node is drawn as an arc below
         if e.kind in ("regression", "loading") and _blocked(lay, e):
             e.rad = 0.35 if lay.nodes[e.src].x <= lay.nodes[e.dst].x else -0.35
@@ -361,13 +363,26 @@ def _arc_curvature(lay: Layout) -> None:
             e.rad = round(min(0.15 + 0.08 * gap, 0.6), 3)
     for e in lay.edges:                          # still over a node, a residual or a label spot: the flattest clear arc
         if e.kind != "loading" and any(collisions(lay, e)):
-            first = e.rad
-            tries = [first] + [s * k / 20 for k in range(0, 25) for s in (1, -1)]
+            tries = [e.rad] + [s * k / 20 for k in range(0, 25) for s in (1, -1)]
 
             def cost(rad: float) -> tuple[int, float]:
                 over, numbers = collisions(lay, e, rad)
                 return len(over), numbers + abs(rad)
             e.rad = min(tries, key=cost)
+            if wrap and e.kind == "residual_cov" and collisions(lay, e)[0]:
+                # no arc leaves the residual circle without running behind boxes: join the two indicators instead
+                before, circles = cost(e.rad), e.rad
+                e.on_boxes = True
+                e.rad = min(tries, key=cost)
+                if cost(e.rad) >= before:
+                    e.on_boxes, e.rad = False, circles
+    for e in lay.edges:                          # a number among those of other paths moves along its own path
+        if e.kind != "loading" and _crowded(lay, e):
+            def spot(at: float) -> tuple[int, float, float]:
+                e.at = at
+                over, numbers = collisions(lay, e)
+                return len(over), numbers + _crowded(lay, e), abs(at - 0.5)
+            e.at = min((0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8), key=spot)
 
 
 LABEL_HALF = (0.36, 0.08)      # half width / height of an "-0.00 (0.00)" label at SMALL size, inches
@@ -384,25 +399,34 @@ def _ends(lay: Layout, e: Edge, rad: float | None) -> tuple[tuple[float, float],
 
 def label_at(lay: Layout, e: Edge, rad: float | None = None) -> tuple[float, float]:
     a, b, r = _ends(lay, e, rad)
-    if r:
-        return arc_mid(a, b, r)
-    t = 0.62 if e.kind == "loading" else 0.5
-    return a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])
+    return _along(a, b, r, e.at if e.kind != "loading" else 0.5 if r else 0.62)
+
+
+def _along(a: tuple[float, float], b: tuple[float, float], r: float, t: float) -> tuple[float, float]:
+    """The point at fraction t of matplotlib's arc3 curve (control point = midpoint + r * (dy, -dx))."""
+    cx, cy = (a[0] + b[0]) / 2 + r * (b[1] - a[1]), (a[1] + b[1]) / 2 - r * (b[0] - a[0])
+    return ((1 - t) ** 2 * a[0] + 2 * t * (1 - t) * cx + t * t * b[0],
+            (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * cy + t * t * b[1])
 
 
 def track(lay: Layout, e: Edge, rad: float | None = None) -> list[tuple[float, float]]:
     """Points along the drawn path."""
     a, b, r = _ends(lay, e, rad)
-    cx, cy = (a[0] + b[0]) / 2 + r * (b[1] - a[1]), (a[1] + b[1]) / 2 - r * (b[0] - a[0])
-    return [((1 - t) ** 2 * a[0] + 2 * t * (1 - t) * cx + t * t * b[0],
-             (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * cy + t * t * b[1]) for t in (i / 80 for i in range(81))]
+    return [_along(a, b, r, i / 80) for i in range(81)]
+
+
+def _crowded(lay: Layout, e: Edge) -> int:
+    """How many numbers of other paths stand within a line's height of this path's number."""
+    lx, ly = label_at(lay, e)
+    return sum(1 for k in lay.edges if k is not e and abs(lx - label_at(lay, k)[0]) < 2 * LABEL_HALF[0]
+               and abs(ly - label_at(lay, k)[1]) < 4 * LABEL_HALF[1])
 
 
 def collisions(lay: Layout, e: Edge, rad: float | None = None) -> tuple[list[str], float]:
     """(nodes other than its ends and residual circles that the path or its label is drawn over; a penalty in units of
-    curvature for the numbers it is drawn over: 1 per number under the label, 0.3 per residual value under the line)."""
+    curvature for the numbers it is drawn over: 1 per number under the label, 0.3 per number under the line)."""
     pts, (lx, ly) = track(lay, e, rad), label_at(lay, e, rad)
-    on_residuals = e.kind == "residual_cov" and lay.nodes[e.src].residual and lay.nodes[e.dst].residual
+    on_residuals = edge_ends(lay, e)[2]
     hw, hh = LABEL_HALF
     out, numbers = [], 0.0
     for n in lay.nodes.values():
@@ -422,7 +446,7 @@ def collisions(lay: Layout, e: Edge, rad: float | None = None) -> tuple[list[str
             if abs(lx - rx) < RES_R + hw and abs(ly - ry) < RES_R + hh:
                 out.append(f"label over the residual of {n.name}")
             vx, vy = residual_value_at(lay, n)
-            if not (end and on_residuals) and any(abs(x - vx) < hw - 0.02 and abs(y - vy) < hh for x, y in pts):
+            if not (end and on_residuals) and any(abs(x - vx) < hw + 0.02 and abs(y - vy) < hh for x, y in pts):
                 numbers += 0.3
             if abs(lx - vx) < 2 * hw and abs(ly - vy) < 2 * hh:
                 numbers += 1
@@ -431,6 +455,8 @@ def collisions(lay: Layout, e: Edge, rad: float | None = None) -> tuple[list[str
             kx, ky = label_at(lay, k)
             if abs(lx - kx) < 2 * hw and abs(ly - ky) < 2 * hh:
                 numbers += 1
+            if any(abs(x - kx) < hw + 0.02 and abs(y - ky) < hh for x, y in pts):
+                numbers += 0.3
     return out, numbers
 
 
@@ -467,7 +493,7 @@ def signed_rad(lay: Layout, e: Edge, src: tuple[float, float], dst: tuple[float,
 
 def edge_ends(lay: Layout, e: Edge) -> tuple[tuple[float, float], tuple[float, float], bool]:
     a, b = lay.nodes[e.src], lay.nodes[e.dst]
-    if e.kind == "residual_cov" and a.residual and b.residual:
+    if e.kind == "residual_cov" and not e.on_boxes and a.residual and b.residual:
         return a.residual, b.residual, True
     return (a.x, a.y), (b.x, b.y), False
 
@@ -577,6 +603,8 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
     head_h = (0.55 if title else 0.35) + 0.15 * (len(head_lines) - 1)
     legend_h = 0.75 + 0.3 * (_legend_rows(W, margin, standardized) - 1)
     foot = footer_lines(contract, standardized, W - 2 * margin)
+    if any(e.on_boxes for e in lay.edges):
+        foot = ["A double-headed arc between two indicators is the covariance of their residuals."] + foot
     footer_h = 0.14 * len(foot) + 0.12
     H = lay.height + 2 * margin + legend_h + head_h + footer_h
     fig = Figure(figsize=(W, H))
@@ -620,12 +648,8 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
                                   lw=1.0, color=ink, linestyle="--" if dashed else "-", zorder=2, shrinkA=1, shrinkB=1,
                                   connectionstyle=f"arc3,rad={e.rad}")
             ax.add_patch(arr)
-            t = 0.62 if e.kind == "loading" else 0.5
-            mx = P[e.src][0] + t * (to[0] - P[e.src][0])
-            my = P[e.src][1] + t * (to[1] - P[e.src][1])
-            if e.rad:
-                mx, my = arc_mid(P[e.src], to, e.rad)
-            ax.text(mx, my, label(e.param, standardized), ha="center", va="center", fontsize=SMALL, bbox=box,
+            mx, my = label_at(lay, e)
+            ax.text(mx + ox, my + oy, label(e.param, standardized), ha="center", va="center", fontsize=SMALL, bbox=box,
                     zorder=5, parse_math=False)
         else:
             (sx, sy), (dx_, dy_), res = edge_ends(lay, e)
@@ -636,8 +660,8 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
                                   color=grey, connectionstyle=f"arc3,rad={rad}", linestyle="--" if dashed else "-",
                                   zorder=1, shrinkA=RES_R * 72 if res else 1, shrinkB=RES_R * 72 if res else 1)
             ax.add_patch(arr)
-            mx, my = arc_mid(src, dst, rad)
-            ax.text(mx, my, label(e.param, standardized), ha="center", va="center", fontsize=SMALL, bbox=box,
+            mx, my = label_at(lay, e)
+            ax.text(mx + ox, my + oy, label(e.param, standardized), ha="center", va="center", fontsize=SMALL, bbox=box,
                     zorder=5, color=ink, parse_math=False)
     for name, n in lay.nodes.items():
         if not n.residual:

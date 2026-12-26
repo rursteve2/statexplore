@@ -568,7 +568,21 @@ STRUCTURES = {                    # (factors, items per factor, structural part)
     "two outcomes": (5, 6, "F2 ~ F1\nF3 ~ F1\nF4 ~ F2 + F3\nF5 ~ F2 + F3\nF4 ~~ F5"),
     "observed variables": (2, 4, "F1 ~ age + inc\nF2 ~ F1 + age\nout ~ F2 + F1"),
     "higher order": (4, 4, "G =~ F1 + F2 + F3 + F4"),
-    "residual covariances": (2, 6, "F1 ~~ F2\nx11 ~~ x13\nx12 ~~ x24")}
+    "residual covariances": (2, 6, "F1 ~~ F2\nx11 ~~ x13\nx12 ~~ x24"),
+    # the reviewer's structures (round 2)
+    "chain of 6 with skips": (6, 6, "\n".join(f"F{i + 1} ~ F{i}" for i in range(1, 6))
+                              + "\nF3 ~ F1\nF6 ~ F1\nF5 ~ F2\nF6 ~ F3"),
+    "fan-in with covariances": (4, 4, "F4 ~ F1 + F2 + F3\nF1 ~~ F2\nF1 ~~ F3\nF2 ~~ F3"),
+    "residual covariances across factors": (3, 4, "F2 ~ F1\nF3 ~ F2\nx11 ~~ x12\nx21 ~~ x23\nx31 ~~ x34\nx13 ~~ x22"),
+    "path model": (0, 0, "x13 ~ x11 + x12\nx14 ~ x13 + x11\nx15 ~ x14 + x13 + x12\nx11 ~~ x12"),
+    "second order": (3, 3, "G =~ F1 + F2 + F3"),
+    "CFA residual covariances": (3, 4, "F1 ~~ F2\nF1 ~~ F3\nF2 ~~ F3\nx11 ~~ x12\nx14 ~~ x21\nx12 ~~ x33")}
+
+
+# numbers another path still runs through in the most crowded models (owner decision OWN-171-17, WS_STOP_NOTES.md)
+CROSSED_NUMBERS = {("mediation, 3 items", False): 1, ("mediation, 3 items", True): 1, ("all earlier factors", True): 1,
+                   ("two exogenous", True): 1, ("two outcomes", False): 1, ("residual covariances", False): 1,
+                   ("residual covariances across factors", False): 2, ("residual covariances across factors", True): 2}
 
 
 @pytest.mark.parametrize("long", [False, True])
@@ -595,7 +609,10 @@ def test_EXPORT_no_path_or_label_runs_through_a_node_or_residual(name, long):
             shapes.append(("factor", *p.center, p.width / 2, p.height / 2))
     paths = [p for p in ax.patches if isinstance(p, FancyArrowPatch) and p.get_zorder() in (1, 2)
              and p.axes is not None and p.get_mutation_scale() in (8, 9, 11)]
+    numbers = [t.get_window_extent(rend).transformed(ax.transData.inverted()) for t in ax.texts
+               if t.get_fontsize() == 7.5 and t.get_text()[-1:] == ")" and len(t.get_text()) < 15]
     legend_top = min(s[2] - s[4] for s in shapes) - 0.3
+    struck = 0
     seen = 0
     for p in paths:
         line = p.get_path().interpolated(40).vertices if p.get_connectionstyle().rad == 0 else np.array(
@@ -610,6 +627,10 @@ def test_EXPORT_no_path_or_label_runs_through_a_node_or_residual(name, long):
                 y / (h - 0.02)) ** 2 < 1
             if inside.any():
                 bad.append(f"path over a {kind} at ({cx:.1f}, {cy:.1f})")
+        # a path runs through its own number (printed on a white ground), never through another one
+        struck += max(0, sum(bool(((line[:, 0] > b.x0) & (line[:, 0] < b.x1) & (line[:, 1] > b.y0 + 0.02)
+                                   & (line[:, 1] < b.y1 - 0.02)).any()) for b in numbers) - (p.get_mutation_scale() != 8))
+    assert struck == CROSSED_NUMBERS.get((name, long), 0), struck
     assert seen >= nf * ni * 2                                           # loadings and residual arrows at least
     for t in ax.texts:
         if t.get_zorder() != 5:                                          # the numbers printed on paths

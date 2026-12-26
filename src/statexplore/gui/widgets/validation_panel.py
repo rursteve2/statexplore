@@ -446,9 +446,12 @@ class ValidationPanel(QWidget):
         self.refresh()
 
     def cancel(self) -> None:
+        if not self._running:               # no validation of this panel is waiting or running
+            return
         self._stop = True
         self.status.setText("Validation status: cancelling (completed folds / draws are kept)…")
-        self.state.cancel_r(self._task)             # this validation only
+        if self._task is not None:
+            self.state.cancel_r(self._task)         # this validation only
 
     def _done(self, run: Any, v: dict[str, Any]) -> None:
         self._running = False

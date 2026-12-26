@@ -556,6 +556,19 @@ def test_VALIDATION_own_cancel_leaves_a_queued_run_of_another_page_alone(qtbot, 
     assert done == ["other"] and errors == [] and run.validation_runs[-1]["status"] == "cancelled"
 
 
+def test_VALIDATION_cancel_without_an_own_run_does_nothing(qtbot, state, fake, monkeypatch):
+    """Review R2-2: with nothing of its own to cancel, the panel touches no other page's run."""
+    panel, _run, _s, _reached, _go = _held_validation(monkeypatch, qtbot, state)
+    other, done = Job("preparing", "other"), []
+    state.run_r(other, done.append, lambda m: done.append(m))
+    assert other.reached.wait(T)
+    text = panel.status.text()
+    panel.cancel()
+    other.go.set()
+    settle(qtbot, state, fake)
+    assert done == ["other"] and fake.kills == 0 and panel.status.text() == text
+
+
 def test_VALIDATION_cancelled_while_queued_never_starts(qtbot, state, fake, monkeypatch):
     panel, run, s, reached, _go = _held_validation(monkeypatch, qtbot, state)
     other, done = Job("preparing", "other"), []
