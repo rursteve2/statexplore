@@ -65,8 +65,8 @@ def test_V171_09_threshold_loading_intercept_steps(app, data, par):
 @pytest.mark.parametrize("par", ["delta", "theta"])
 @pytest.mark.parametrize("data", FILES)
 def test_V171_09_10_estimates_se_and_intervals(app, data, par):
-    """Every free cell of every step. Under theta the app's WLSMV optimizer (lavaan's default nlminb, not pinned like ML /
-    MLR by DEV-170-01) stops before the minimum: those cases fail (WS_NUM_NOTES.md, finding NUM-2, open)."""
+    """Every free cell of every step. Red before the optimizer change of NUM-2: lavaan's default nlminb stopped up to 1e-3
+    before the minimum under theta."""
     cmp, o, res = Compare(f"V171-09-10.{data}.{par}.params"), ref(f"wls_{data}")[par], _seq(app, data, par)
     st = _steps(res)
     for s, r in o["steps"].items():
@@ -172,6 +172,56 @@ def test_V171_07_no_robust_index_under_equal_thresholds(app, data):
     for k in ("cfi.scaled", "tli.scaled", "rmsea.scaled"):
         cmp(f"{k}.present", isinstance(fm.get(k), float), True, "exact")
     cmp.finish()
+
+
+def _items(folder, name, n, lam, cuts, seed):
+    """Seeded six-item two-factor data (factor correlation .4)."""
+    import math
+    import random
+
+    r, rows = random.Random(seed), ["group,i1,i2,i3,i4,i5,i6"]
+    for _ in range(n):
+        c = r.gauss(0, 1)
+        f = [math.sqrt(.4) * c + math.sqrt(.6) * r.gauss(0, 1) for _ in range(2)]
+        y = [lam[k] * f[k // 3] + math.sqrt(1 - lam[k] ** 2) * r.gauss(0, 1) for k in range(6)]
+        rows.append("A," + ",".join(str(1 + sum(v > c for c in cuts[k])) for k, v in enumerate(y)))
+    path = folder / f"{name}.csv"
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    from statexplore.core.importers import import_file
+    from statexplore.core.variables import Measure
+
+    ds = import_file(path)
+    for k in range(1, 7):
+        ds.set_variable_field(f"i{k}", "measure", Measure.ORDINAL)
+    return ds
+
+
+@pytest.mark.r
+def test_NUM2_optimizer_converges_on_sparse_items_and_never_presents_an_improper_solution(app, tmp_path):
+    """The BFGS pin of ML / MLR did not converge on the first file under theta; the second has no finite solution under
+    theta (Heywood), which must stay NOT INTERPRETABLE whatever the optimizer reports."""
+    from statexplore.analysis.sem import engine as E
+
+    model = "A =~ i1 + i2 + i3\nB =~ i4 + i5 + i6\n"
+    sparse = _items(tmp_path, "sparse", 250, [.8, .7, .6, .85, .75, .65],
+                    [(-2.2, -1.6, 1.5, 2.1), (.9, 1.5, 1.9, 2.3)] * 3, 2)
+    improper = _items(tmp_path, "improper", 220, [.985, .5, .45, .97, .55, .4], [(-1.2, -.4, .4, 1.2)] * 6, 3)
+
+    def fit(ds, **o):
+        opts = SemOptions(estimator="WLSMV", ordered=tuple(f"i{k}" for k in range(1, 7)), **o)
+        return E.fit(app.sess, ds, parse(model, opts))[0].values["sem"]
+
+    chi = []
+    for par in ("delta", "theta"):
+        for scaling in ("marker", "unit_variance"):
+            c = fit(sparse, parameterization=par, scaling=scaling)
+            assert c["convergence"]["converged"] and c["admissibility"]["interpretable"], (par, scaling)
+            assert c["lavaan_options"]["optim.method"].upper() == "GN"
+            chi.append(c["fit"]["chisq"])
+            assert fit(improper, parameterization=par, scaling=scaling)["admissibility"]["interpretable"] is False
+    assert max(chi) - min(chi) <= 1e-6 * max(chi)
+    limited = fit(sparse, iter_max=2)                 # an explicit iteration limit still works (nlminb) and is flagged
+    assert limited["convergence"]["converged"] is False and limited["admissibility"]["interpretable"] is False
 
 
 @pytest.mark.r
