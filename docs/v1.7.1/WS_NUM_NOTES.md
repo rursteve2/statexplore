@@ -241,3 +241,27 @@ Tests: `tests/test_v171_num_constraints.py` (11; red 10 failed, 1 passed) and `t
   test_v170_integ_gui, _integ_fx2_stats, _integ_admissibility, test_teaching.
 - Kit and integration (73 passed): test_v170_integ_fx2_gui, _integ_fx2_spec, _integ_routes, _integ_engine, _kit_cases, _integ_teach,
   test_v160_ifix_report, test_v170_integ_paths.
+
+# Round 3 of the independent review (GO on 8caa311e): last items
+- **R3-1, active inequalities.** `cfa.active_inequalities` judges every inequality from the solution (rule and tolerance predeclared:
+  slack <= 1e-4 in units of the parameters' own scale; a violated or unreadable inequality counts as active). Then: no SE,
+  intervals or tests, NOT INTERPRETABLE, reason "the inequality constraint l3 > 0.95 is active: the solution lies on the boundary
+  ...". It does not depend on what lavaan prints as SE. All estimator routes, also with a nonlinear equality beside it.
+- **NUM-6 (new, inherited from v1.7.0, P2 proposed), found by testing R3-1 under ML / MLR.** BFGS (the DEV-170-01 pin) **silently
+  ignored a simple bound**: `l2 > 1.2` returned the unconstrained solution (l2 = 0.895, chi-square 14.31 instead of 41.09) with status
+  ok, interpretable. With a nonlinear equality or a general inequality it did not start ("did not converge"). Fixed: ML / MLR models with
+  an inequality or a nonlinear equality use nlminb, stated in the result; all other ML / MLR models, linear equalities included, keep
+  BFGS and their v1.7.0 numbers. A v1.7.0 result with a bound under ML / MLR should be refitted; the unchanged stored record is not marked.
+  Settings: bounds rel.tol 1e-10; general constraints rel.tol 1e-12, x.tol 1e-5, outer tol 1e-10 (chosen with the reference visible:
+  1e-10 left one model 2.1e-6 off against 1e-6; without x.tol the independence model reported no convergence on num_fiml).
+  Reference: five ML models in `ml_constraints.json`, within 1e-6 absolute / 1e-6 relative.
+- **R3-2.** The educational-script test looks for the text lavaan prints ("Robust Comparative Fit Index", "Robust Tucker-Lewis") and runs the
+  script once more with fit.measures put back, where it must find both.
+- **R3-3.** Only steps up to the stop are reported in the messages; a later step's non-convergence stays in its step record and in
+  `warnings`.
+- **For the merge:** if the ML control of another branch adds `optim.parscale`, it also reaches the nlminb route; run
+  `tests/test_v171_num_constraints.py` after the merge.
+- **Runs on the final application code:** test_v171_num_constraints, _stop, _withhold, _oracle: 90 passed; test_v171_num_ml, _ordinal: 58 passed,
+  2 strict expected failures (OWN-171-11); test_v170_cfa_routes, _cfa_oracle, _sem_infra, _meas_invariance, _path_models,
+  _path_bootstrap, _integ_fx2_stats, _integ_admissibility: 286 passed, 5 history expected failures; test_v170_gui_model, _gui_review1,
+  _res_results, _res_rviews, _integ_fx2_spec, _integ_paths, _integ_routes: 90 passed. Red before: 42 failed (`r3_red`).
