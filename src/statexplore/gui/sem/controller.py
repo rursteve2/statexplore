@@ -24,6 +24,8 @@ from ...analysis.sem.syntax import edit as syntax_edit
 from ...analysis.sem.syntax import parse as syntax_parse
 from ..isolation import STALE_NOTE, bound, capture
 
+STALE_CANCELLED = ("Cancelled by the user: the run belonged to the previously open project; no result was recorded and "
+                   "nothing was added to this project.")
 SETTINGS_KEY = "sem_page"          # project.settings entry: the selected model slot (presentation state)
 
 
@@ -37,6 +39,7 @@ class SemController(QObject):
     fit_failed = Signal(str)
     analysis_finished = Signal(str, object)   # v170/integ: ("invariance" | "nested", AnalysisResult)
     analysis_failed = Signal(str, str)
+    analysis_started = Signal(str)
 
     def __init__(self, state: Any):
         super().__init__()
@@ -46,6 +49,7 @@ class SemController(QObject):
         self._last: dict[str, Any] = {}           # slot id -> last result produced in this session (any status)
         self._unbound: dict[str, str] = {}        # result id -> why it was not bound as a current fit
         self.fitting = False
+        self._runs: list[Any] = []                # this page's R tasks (fits, invariance, nested), for cancel()
         self.last_refusal: SemRefused | None = None
         state.project_changed.connect(self._project_changed)
         state.metadata_changed.connect(self.status_changed.emit)
@@ -281,7 +285,6 @@ class SemController(QObject):
         if slot is None or ds is None or self.fitting:
             return False
         model = slot.model
-        ctx = capture(self.state)
         from ...analysis.sem.binding import data_identity
 
         snap = E.snapshot(ds)                    # v170/integ: the R thread reads this copy, never the live dataset
@@ -289,24 +292,32 @@ class SemController(QObject):
         self.fitting = True
         self.fit_started.emit()
 
-        def stale() -> None:
-            self.fitting = False
-            self.fit_failed.emit(STALE_NOTE)
-
         title = f"{slot.name}: CFA / SEM ({model.options.estimator})"
+        ev = None
         if model.options.bootstrap:            # v170/integ: the cancellable bootstrap route (group C)
             import threading
 
             from ...analysis.sem import bootstrap as BS
 
-            self._cancel_event = ev = threading.Event()
+            ev = threading.Event()             # the task's own token: BS.fit watches it while R runs
             run = lambda s: BS.fit(s, snap, model, cancel=ev, title=title)      # noqa: E731
         else:
             run = lambda s: E.fit(s, snap, model, title=title)                  # noqa: E731
-        self.state.run_r(run,
-                         bound(self.state, ctx, lambda out: self._fit_done(out, slot, model, ident), stale),
-                         bound(self.state, ctx, self._fit_error, stale))
+        self._submit(run, lambda out: self._fit_done(out, slot, model, ident), self._fit_error, cancel=ev)
         return True
+
+    def _submit(self, fn: Any, done: Any, failed: Any, cancel: Any = None) -> None:
+        """Run `fn` on the R thread for the open project and keep its task, so that `cancel` stops exactly the runs of
+        this page. A run cancelled before its result was accepted reports a cancellation (AppState.run_r)."""
+        ctx = capture(self.state)
+        mine: list[Any] = []
+
+        def stale() -> None:                   # the project changed meanwhile: nothing is added to the open one
+            failed(STALE_CANCELLED if any(t.cancelled for t in mine) else STALE_NOTE)
+
+        mine.append(self.state.run_r(fn, bound(self.state, ctx, done, stale), bound(self.state, ctx, failed, stale),
+                                     **({"cancel": cancel} if cancel is not None else {})))
+        self._runs = [t for t in self._runs if t in self.state._r_tasks] + mine
 
     def _fit_done(self, out: Any, slot: S.SemSlot, model: SemModel, requested: dict | None = None) -> None:
         self.fitting = False
@@ -337,10 +348,16 @@ class SemController(QObject):
         self.fit_failed.emit(msg)                # last: the page shows why the fit did not complete
 
     def cancel(self) -> None:
-        ev = getattr(self, "_cancel_event", None)
-        if ev is not None:
-            ev.set()
-        self.state.cancel_r()
+        """Stop this page's runs in whatever phase they are; runs of other pages are not touched."""
+        for t in self._runs:
+            self.state.cancel_r(t)
+
+    def can_cancel(self) -> bool:
+        return any(self.state.can_cancel(t) for t in self._runs)
+
+    def stopping(self) -> bool:
+        """A run of this page was cancelled and its thread has not ended yet."""
+        return any(t in self.state._r_tasks and t.cancelled for t in self._runs)
 
     # ---- v170/integ: group B / C / D actions -------------------------------------------------------------------------
     def new_version(self, model: SemModel, name: str, source: str) -> S.SemSlot | None:
@@ -394,16 +411,13 @@ class SemController(QObject):
         return self.apply(replace(self.model, options=replace(self.model.options, **kw)), source)
 
     def _background(self, kind: str, fn: Any) -> bool:
-        ctx = capture(self.state)
-
         def done(out: Any) -> None:
             res, arts = out if isinstance(out, tuple) else (out, {})
             self.state.add_result(res, arts)
             self.analysis_finished.emit(kind, res)
 
-        self.state.run_r(fn, bound(self.state, ctx, done, lambda: self.analysis_failed.emit(kind, STALE_NOTE)),
-                         bound(self.state, ctx, lambda m: self.analysis_failed.emit(kind, m),
-                               lambda: self.analysis_failed.emit(kind, STALE_NOTE)))
+        self._submit(fn, done, lambda m: self.analysis_failed.emit(kind, m))
+        self.analysis_started.emit(kind)
         return True
 
     def run_invariance(self, spec: Any) -> bool:

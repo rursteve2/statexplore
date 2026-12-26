@@ -16,7 +16,9 @@ import math
 from typing import Any
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtGui import (
+    QBrush, QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen, QPolygonF, QTransform,
+)
 from PySide6.QtWidgets import (
     QDialog, QDialogButtonBox, QFormLayout, QGraphicsItem, QGraphicsPathItem, QGraphicsScene, QGraphicsView,
     QLineEdit, QListWidget, QListWidgetItem, QToolButton, QVBoxLayout, QWidget,
@@ -27,7 +29,9 @@ from ...analysis.sem.refusals import SemRefused
 from ...analysis.sem.syntax import fmt_number
 
 NODE_W, NODE_H, LAT_W, LAT_H = 92.0, 40.0, 120.0, 58.0
-GAP_X, ROW_Y, RES_R = 26.0, 170.0, 11.0
+GAP_X, ROW_Y, RES_R = 26.0, 130.0, 11.0
+BLOCK_Y = 250.0         # from a factor to the next one below it (its indicators and their residuals lie between)
+MIN_SCALE = 0.75        # smallest scale of the default view: a name in Segoe UI is then still 7 px high (measured)
 INK, LATENT_FILL, OBS_FILL, PENDING = QColor("#12263f"), QColor("#e3eefb"), QColor("#ffffff"), QColor("#8a97a8")
 
 
@@ -36,6 +40,108 @@ def _font(size: int = 10, bold: bool = False) -> QFont:
     f.setPointSize(size)
     f.setBold(bold)
     return f
+
+
+def fit_label(text: str, font: QFont, w: float, h: float) -> str:
+    """`text` unchanged when it fits a w x h box word-wrapped; else broken into the lines that fit, the last one
+    showing the END of the name (long questionnaire items differ there). The tooltip has the full name."""
+    m = QFontMetricsF(font)
+    r = m.boundingRect(QRectF(0, 0, w, 1e4), Qt.AlignCenter | Qt.TextWordWrap, text)
+    if r.width() <= w and r.height() <= h:
+        return text
+    lines, rest = [], text
+    for _ in range(max(1, int(h / m.lineSpacing())) - 1):
+        n = next((k for k in range(len(rest), 1, -1) if m.horizontalAdvance(rest[:k]) <= w), 1)
+        if n < len(rest) and " " in rest[1:n + 1]:
+            n = rest.rindex(" ", 1, n + 1)
+        lines.append(rest[:n].strip())
+        rest = rest[n:].strip()
+        if not rest:
+            break
+    return "\n".join(lines + ([m.elidedText(rest, Qt.ElideLeft, w)] if rest else []))
+
+
+class ZoomView(QGraphicsView):
+    """The diagram view: zoom in / out (buttons, Ctrl + wheel), fit, reset, scroll bars. The default view shows the
+    whole diagram whenever its labels stay readable at that size (scale >= `min_scale`); a larger diagram opens at
+    `min_scale`, its lower limit, from the top left corner, to be scrolled (so a resize never makes the scale jump).
+    Default and fit follow a resize until the user zooms.
+    `page`: the scene is a drawn page (the publication diagram): its default view fits the width only and is never
+    enlarged; one that is too wide opens at its bottom left."""
+
+    def __init__(self, scene: QGraphicsScene, min_scale: float, page: bool = False):
+        super().__init__(scene)
+        self.min_scale, self.page, self.mode, self._outer = min_scale, page, "default", None
+        if page:
+            self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOn)      # a steady width to fit
+        self.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+
+    def content(self) -> QRectF:
+        m = 0 if self.page else 10
+        return self.scene().itemsBoundingRect().adjusted(-m, -m, m, m)
+
+    def zoom(self, factor: float) -> None:
+        self.mode = "user"
+        now = self.transform().m11()
+        k = min(4.0, max(0.02, now * factor)) / now
+        self.scale(k, k)
+
+    def fit_view(self) -> None:
+        self.mode = "fit"
+        self._show(self._whole_scale())
+
+    def _whole_scale(self) -> float:
+        """The scale that shows the whole content (without scroll bars, 2 px free on each side)."""
+        r, v = self.content(), self.maximumViewportSize()
+        return max(0.02, min((v.width() - 4) / r.width(), (v.height() - 4) / r.height()))
+
+    def _show(self, scale: float) -> None:
+        self.setSceneRect(self.content())           # also after nodes were dragged outside the former area
+        self.setTransform(QTransform.fromScale(scale, scale))
+        self.centerOn(self.content().center())
+
+    def default_view(self) -> None:
+        self.mode = "default"
+        r, v = self.content(), self.maximumViewportSize()
+        s = max(self.min_scale, min(1.0, v.width() / r.width()) if self.page else self._whole_scale())
+        self._show(s)
+        across, down = self.horizontalScrollBar(), self.verticalScrollBar()
+        across.setValue(across.minimum())
+        # a wide page has its factors, indicators and legend at the bottom, below tall covariance arcs: start there
+        down.setValue(down.maximum() if self.page and s * r.width() > v.width() + 1 else down.minimum())
+
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        outer, self._outer = self._outer, self.size()       # (scroll bars that come and go also resize the viewport)
+        if outer != self._outer and self.mode != "user" and not self.scene().itemsBoundingRect().isEmpty():
+            (self.fit_view if self.mode == "fit" else self.default_view)()
+
+    def wheelEvent(self, event: Any) -> None:  # noqa: N802
+        if event.modifiers() & Qt.ControlModifier:
+            anchor = self.transformationAnchor()
+            self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
+            self.zoom(1.2 if event.angleDelta().y() > 0 else 1 / 1.2)
+            self.setTransformationAnchor(anchor)
+            event.accept()
+            return
+        super().wheelEvent(event)
+
+    def actions_spec(self) -> list[tuple[str, str, Any, str]]:
+        """(key, text, action, tooltip) of the view buttons."""
+        return [("zin", "+", lambda: self.zoom(1.2), "Zoom in"),
+                ("zout", "−", lambda: self.zoom(1 / 1.2), "Zoom out"),
+                ("fit", "Fit view", self.fit_view, "Show the whole diagram (the labels of a large one get small)"),
+                ("reset", "Reset view", self.default_view, "Back to the default view: readable labels; scroll to "
+                                                           "see the rest of a large diagram")]
+
+
+def tool_button(text: str, action: Any, tip: str) -> QToolButton:
+    b = QToolButton()
+    b.setText(text)
+    b.setToolTip(tip)
+    b.setAccessibleName(tip)
+    b.clicked.connect(lambda _c=False: action())
+    return b
 
 
 class NodeItem(QGraphicsItem):
@@ -90,8 +196,18 @@ class NodeItem(QGraphicsItem):
         else:
             p.drawRect(r)
         p.setPen(QPen(INK))
-        p.setFont(_font(10, self.kind == "latent"))
-        p.drawText(r.adjusted(3, 0, -3, 0), Qt.AlignCenter | Qt.TextWordWrap, self.text)
+        f = _font(10, self.kind == "latent")
+        p.setFont(f)
+        box = self.label_rect()
+        shown = fit_label(self.text, f, box.width(), box.height())
+        if shown == self.text:
+            box = r.adjusted(3, 0, -3, 0)
+        p.drawText(box, Qt.AlignCenter | Qt.TextWordWrap, shown)
+
+    def label_rect(self) -> QRectF:
+        """The part of the node a name may use (inside the ellipse for a factor)."""
+        dx, dy = (0.12 * self.w, 0.17 * self.h) if self.kind == "latent" else (3.0, 1.0)
+        return QRectF(-self.w / 2 + dx, -self.h / 2 + dy, self.w - 2 * dx, self.h - 2 * dy)
 
     def border_point(self, toward: QPointF) -> QPointF:
         """Where the line from the centre toward `toward` leaves the node outline."""
@@ -281,7 +397,7 @@ def auto_layout(model: Any, pending: list[str]) -> dict[str, tuple[float, float]
             span = len(ind) * (NODE_W + GAP_X) - GAP_X
             for i, x in enumerate(ind):
                 pos[x] = (cx - span / 2 + NODE_W / 2 + i * (NODE_W + GAP_X), y + ROW_Y)
-            y += ROW_Y * 2 + 40 if ind else ROW_Y
+            y += BLOCK_Y if ind else ROW_Y
         x0 += colw + 3 * GAP_X
     return pos
 
@@ -321,8 +437,7 @@ class SemDiagram(QWidget):
         super().__init__()
         self.ctl = controller
         self.scene = SemScene(self)
-        self.view = QGraphicsView(self.scene)
-        self.view.setRenderHint(QPainter.Antialiasing)
+        self.view = ZoomView(self.scene, MIN_SCALE)
         self.view.setDragMode(QGraphicsView.RubberBandDrag)
         self.view.setAccessibleName("Path diagram")
         self.nodes: dict[str, NodeItem] = {}
@@ -348,24 +463,14 @@ class SemDiagram(QWidget):
                 ("covariance", "Covariance ↔", lambda: self.connect_selected("~~"), "Covariance of the two selected"),
                 ("delete", "Delete", self.delete_selected, "Remove the selected paths / variables from the model"),
                 ("layout", "Auto layout", self.reset_layout, "Rearrange automatically"),
-                ("zin", "+", lambda: self.view.scale(1.2, 1.2), "Zoom in"),
-                ("zout", "−", lambda: self.view.scale(1 / 1.2, 1 / 1.2), "Zoom out"),
-                ("fit", "Fit view", self.fit_view, "Show the whole diagram")):
-            b = QToolButton()
-            b.setText(text)
-            b.setToolTip(tip)
-            b.setAccessibleName(tip)
-            b.clicked.connect(fn)
-            bar.addWidget(b)
-            self.buttons[key] = b
+                *self.view.actions_spec()):
+            self.buttons[key] = tool_button(text, fn, tip)
+            bar.addWidget(self.buttons[key])
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(barw)
         lay.addWidget(self.view, 1)
         self._pos_by_slot: dict[str, dict[str, tuple[float, float]]] = {}
-        self._auto_fit = True                 # re-fit on resize until the user zooms
-        for key in ("zin", "zout"):
-            self.buttons[key].clicked.connect(lambda: setattr(self, "_auto_fit", False))
         self._slot_id: str | None = None
         self.view.setFocusPolicy(Qt.StrongFocus)
         self.view.installEventFilter(self)            # Delete / Backspace removes the selection (keyboard route)
@@ -435,23 +540,18 @@ class SemDiagram(QWidget):
                 self.scene.addItem(ResidualItem(node, below=n in ind and n not in lat, text="" if txt == "var" else
                                                 txt))
         self._building = False
-        self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-40, -40, 40, 40))
+        self.view.setSceneRect(self.view.content())
 
     def fit_view(self) -> None:
-        self._auto_fit = True
-        r = self.scene.itemsBoundingRect().adjusted(-30, -30, 30, 30)
-        if r.width() > 0:
-            self.view.fitInView(r, Qt.KeepAspectRatio)
+        self.view.fit_view()
 
-    def resizeEvent(self, event: Any) -> None:  # noqa: N802
-        super().resizeEvent(event)
-        if self._auto_fit:
-            self.fit_view()
+    def default_view(self) -> None:
+        self.view.default_view()
 
     def reset_layout(self) -> None:
         self.positions = {}
         self.rebuild()
-        self.fit_view()
+        self.default_view()
 
     # ---- selection -----------------------------------------------------------------------------------------------
     def _selection_changed(self) -> None:

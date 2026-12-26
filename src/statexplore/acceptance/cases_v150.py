@@ -242,7 +242,7 @@ class _Deferred:
     def __init__(self, st, session=None):
         self.jobs: list = []
         self.session = session
-        st.run_r = lambda fn, done, err: self.jobs.append((fn, done, err))
+        st.run_r = lambda fn, done, err, **_kw: self.jobs.append((fn, done, err))
 
     def compute(self, i: int = -1):
         return self.jobs[i][0](self.session)

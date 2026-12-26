@@ -35,6 +35,9 @@ LAT_W, LAT_H = 1.35, 0.72
 RES_R = 0.15
 GAP = 0.22
 NOT_CHECKED = "currentness not checked: no project"
+WRAP_OVER, WRAP_AT = 24, 22    # a name longer than 24 characters is drawn in lines of up to 22 (publication diagram)
+SLOT_BELOW = 1.0               # width kept per indicator of a middle-column SEM factor (its loading label converges)
+LINE_H = 0.16                  # inches per extra line of a wrapped name
 LABEL_W = 0.95                 # width of an "0.00 (0.00)" edge label at SMALL size
 
 
@@ -49,6 +52,7 @@ class Node:
     role: str = ""             # factor | indicator | structural
     residual: tuple[float, float] | None = None      # centre of the residual / disturbance circle
     residual_label: str = ""
+    text: str = ""             # the name as drawn (line breaks of a wrapped name)
 
 
 @dataclass
@@ -58,6 +62,8 @@ class Edge:
     dst: str
     param: dict[str, Any]
     rad: float = 0.0           # arc curvature (covariances)
+    at: float = 0.5            # where its number is printed: the fraction of the path from src (not for loadings)
+    on_boxes: bool = False     # a residual covariance drawn between the indicators themselves (see _arc_curvature)
 
 
 @dataclass
@@ -101,8 +107,15 @@ def _text_w(s: str, size: float = FONT) -> float:
     return 0.0074 * size * len(s) + 0.22
 
 
-def layout(contract: dict[str, Any], group: int = 1) -> Layout:
-    """Deterministic layout of one group's parameters (see module docstring)."""
+def _wrapped(name: str) -> str:
+    import textwrap
+
+    return name if len(name) <= WRAP_OVER else "\n".join(textwrap.wrap(name, WRAP_AT, break_on_hyphens=False))
+
+
+def layout(contract: dict[str, Any], group: int = 1, wrap: bool = False) -> Layout:
+    """Deterministic layout of one group's parameters (see module docstring). ``wrap``: long names in several lines
+    (`draw`); without it every name is one line (the base-R view draws them so)."""
     params = [p for p in contract.get("parameters") or [] if int(p.get("group") or 0) in (group, 0)]
     if not params:
         raise DiagramError("the result has no parameter table (not fitted, or its parameters block failed)")
@@ -126,10 +139,13 @@ def layout(contract: dict[str, Any], group: int = 1) -> Layout:
     lay = Layout("sem" if regs else "cfa")
 
     def node(n: str, role: str) -> Node:
+        text = _wrapped(disp.get(n, n)) if wrap else disp.get(n, n)
+        lines = text.split("\n")
+        longest, extra = max(lines, key=len), (len(lines) - 1) * LINE_H
         if kinds.get(n) == "latent":
-            w = max(LAT_W, _text_w(disp.get(n, n), FONT + 1) + 0.3)
-            return Node(n, "latent", w=w, h=LAT_H, role=role)
-        return Node(n, "observed", w=max(0.72, _text_w(disp.get(n, n))), h=OBS_H, role=role)
+            w = max(LAT_W, _text_w(longest, FONT + 1) + 0.3)
+            return Node(n, "latent", w=w, h=LAT_H + 1.4 * extra, role=role, text=text)
+        return Node(n, "observed", w=max(0.72, _text_w(longest)), h=OBS_H + extra, role=role, text=text)
 
     if not regs:
         _layout_cfa(lay, [f for f in order if f in ind] + [n for n in structural if n not in ind], ind, node)
@@ -147,7 +163,7 @@ def layout(contract: dict[str, Any], group: int = 1) -> Layout:
             both_res = p["lhs"] in endo and p["rhs"] in endo
             lay.edges.append(Edge("residual_cov" if both_res else "covariance", p["lhs"], p["rhs"], p))
     _place_residuals(lay, endo)
-    _arc_curvature(lay)
+    _arc_curvature(lay, wrap)
     _bounds(lay)
     return lay
 
@@ -188,7 +204,7 @@ def _layout_cfa(lay: Layout, top: list[str], ind: dict[str, list[str]], node) ->
         lay.nodes[f] = fn
         cx = x + (width - block) / 2
         for n, sw in zip(items, slot):
-            n.x, n.y = cx + sw / 2, y_i
+            n.x, n.y = cx + sw / 2, y_i + (OBS_H - n.h) / 2         # one line of box tops, below the loading labels
             cx += sw + GAP
             lay.nodes.setdefault(n.name, n)
         x += width + 0.55
@@ -243,10 +259,10 @@ def _layout_sem(lay: Layout, structural: list[str], ind: dict[str, list[str]], r
             if not items:
                 bw, bh = sn.w, sn.h + 0.5
             elif side == "below":
-                row = sum(i.w for i in items) + GAP * (len(items) - 1)
-                bw, bh = max(sn.w, row), sn.h + 0.75 + OBS_H + 2 * RES_R + 0.55
+                row = sum(max(i.w, SLOT_BELOW) for i in items) + GAP * (len(items) - 1)
+                bw, bh = max(sn.w, row), sn.h + 0.75 + max(i.h for i in items) + 2 * RES_R + 0.55
             else:
-                stack = len(items) * OBS_H + (len(items) - 1) * 0.16
+                stack = sum(i.h for i in items) + (len(items) - 1) * 0.16
                 bw = sn.w + 1.0 + max(i.w for i in items) + 2 * RES_R + 0.35
                 bh = max(sn.h, stack) + 0.35
             blocks.append((sn, items, bw, bh))
@@ -258,16 +274,17 @@ def _layout_sem(lay: Layout, structural: list[str], ind: dict[str, list[str]], r
                 sn.x, sn.y = x + colw / 2, top - 0.25 - sn.h / 2
                 lay.nodes[sn.name] = sn
                 if items:
-                    row = sum(i.w for i in items) + GAP * (len(items) - 1)
+                    row = sum(max(i.w, SLOT_BELOW) for i in items) + GAP * (len(items) - 1)
                     cx = x + (colw - row) / 2
                     for it in items:
-                        it.x, it.y = cx + it.w / 2, sn.y - sn.h / 2 - 0.75 - OBS_H / 2
-                        cx += it.w + GAP
+                        slot = max(it.w, SLOT_BELOW)            # room for the loading label above each indicator
+                        it.x, it.y = cx + slot / 2, sn.y - sn.h / 2 - 0.75 - it.h / 2
+                        cx += slot + GAP
                         lay.nodes.setdefault(it.name, it)
             else:
                 mid = top - bh / 2
                 iw = max(i.w for i in items)
-                stack = len(items) * OBS_H + (len(items) - 1) * 0.16
+                stack = sum(i.h for i in items) + (len(items) - 1) * 0.16
                 if side == "left":
                     ix = x + 2 * RES_R + 0.35 + iw / 2
                     sn.x = ix + iw / 2 + 1.0 + sn.w / 2
@@ -276,14 +293,15 @@ def _layout_sem(lay: Layout, structural: list[str], ind: dict[str, list[str]], r
                     ix = sn.x + sn.w / 2 + 1.0 + iw / 2
                 sn.y = mid
                 lay.nodes[sn.name] = sn
-                iy = mid + stack / 2 - OBS_H / 2
+                iy = mid + stack / 2
                 for it in items:
-                    it.x, it.y = ix, iy
+                    it.x, it.y = ix, iy - it.h / 2
                     it.w = iw
-                    iy -= OBS_H + 0.16
+                    iy -= it.h + 0.16
                     it.role = f"indicator_{side}"
                     lay.nodes.setdefault(it.name, it)
-            y -= bh + 0.45
+            # below a row of indicators: also room for their residual values and the next factor's disturbance
+            y -= bh + (0.7 if items and side == "below" else 0.45)
         x += colw + 1.1
 
 
@@ -302,23 +320,39 @@ def _place_residuals(lay: Layout, endo: set[str]) -> None:
             side = -1 if par and min(par) > n.x + 1e-6 else 1      # away from the loading that comes from above
             n.residual = (n.x + side * (n.w / 2 + 0.12 + RES_R), n.y + n.h / 2 + 0.1)
         else:                                  # endogenous structural node: disturbance above
-            n.residual = (n.x + n.w / 2 - 0.1, n.y + n.h / 2 + 0.28 + RES_R)
+            dy = n.h / 2 + 0.28 + RES_R
+            fan = [0.62 * (lay.nodes[e.dst].y - n.y) for e in lay.edges if e.kind == "loading" and e.src == n.name
+                   and lay.nodes[e.dst].role == "indicator_right"]        # heights of the loading labels beside it
+            side = -1 if any(abs(f - dy) < 0.2 for f in fan) else 1
+            n.residual = (n.x + side * (n.w / 2 - 0.1), n.y + dy)
+
+
+def aim(lay: Layout, e: Edge) -> tuple[float, float]:
+    """Where a path points: the centre of its target; with wrapped (taller) indicator boxes the near side of the
+    indicator, so that a wide fan of loadings does not run through the neighbouring boxes."""
+    n = lay.nodes[e.dst]
+    if e.kind == "loading" and any(k.kind == "observed" and k.h > OBS_H + 1e-9 for k in lay.nodes.values()):
+        if n.role == "indicator":
+            return n.x, n.y + n.h / 2 - OBS_H / 2
+        if n.role in ("indicator_left", "indicator_right"):
+            return n.x + (n.w / 2 - 0.05) * (1 if n.role == "indicator_left" else -1), n.y
+    return n.x, n.y
 
 
 def _blocked(lay: Layout, e: Edge) -> bool:
     """Does the straight segment src -> dst pass through another node's box?"""
-    a, b = lay.nodes[e.src], lay.nodes[e.dst]
+    a, b = lay.nodes[e.src], aim(lay, e)
     for n in lay.nodes.values():
         if n.name in (e.src, e.dst):
             continue
         for t in (i / 20 for i in range(1, 20)):
-            x, y = a.x + t * (b.x - a.x), a.y + t * (b.y - a.y)
+            x, y = a.x + t * (b[0] - a.x), a.y + t * (b[1] - a.y)
             if abs(x - n.x) <= n.w / 2 and abs(y - n.y) <= n.h / 2:
                 return True
     return False
 
 
-def _arc_curvature(lay: Layout) -> None:
+def _arc_curvature(lay: Layout, wrap: bool) -> None:
     for e in lay.edges:                          # a path that would cross another node is drawn as an arc below
         if e.kind in ("regression", "loading") and _blocked(lay, e):
             e.rad = 0.35 if lay.nodes[e.src].x <= lay.nodes[e.dst].x else -0.35
@@ -328,6 +362,112 @@ def _arc_curvature(lay: Layout) -> None:
             order = [k for k, n in lay.nodes.items() if n.role == role]
             gap = abs(order.index(e.dst) - order.index(e.src)) if e.dst in order else 1
             e.rad = round(min(0.15 + 0.08 * gap, 0.6), 3)
+    for e in lay.edges:                          # still over a node, a residual or a label spot: the flattest clear arc
+        if e.kind != "loading" and any(collisions(lay, e)):
+            tries = [e.rad] + [s * k / 20 for k in range(0, 25) for s in (1, -1)]
+
+            def cost(rad: float) -> tuple[int, float]:
+                over, numbers = collisions(lay, e, rad)
+                return len(over), numbers + abs(rad)
+            e.rad = min(tries, key=cost)
+            if wrap and e.kind == "residual_cov" and collisions(lay, e)[0]:
+                # no arc leaves the residual circle without running behind boxes: join the two indicators instead
+                before, circles = cost(e.rad), e.rad
+                e.on_boxes = True
+                e.rad = min(tries, key=cost)
+                if cost(e.rad) >= before:
+                    e.on_boxes, e.rad = False, circles
+    for e in lay.edges:                          # a number among those of other paths moves along its own path
+        if e.kind != "loading" and _crowded(lay, e):
+            def spot(at: float) -> tuple[int, float, float]:
+                e.at = at
+                over, numbers = collisions(lay, e)
+                return len(over), numbers + _crowded(lay, e), abs(at - 0.5)
+            e.at = min((0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8), key=spot)
+
+
+LABEL_HALF = (0.36, 0.08)      # half width / height of an "-0.00 (0.00)" label at SMALL size, inches
+
+
+def _ends(lay: Layout, e: Edge, rad: float | None) -> tuple[tuple[float, float], tuple[float, float], float]:
+    """(start, end, matplotlib arc3 curvature) of a path as `draw` draws it."""
+    r = e.rad if rad is None else rad
+    if e.kind in ("loading", "regression"):
+        return (lay.nodes[e.src].x, lay.nodes[e.src].y), aim(lay, e), r
+    a, b, _res = edge_ends(lay, e)
+    return a, b, signed_rad(lay, e, a, b, r)
+
+
+def label_at(lay: Layout, e: Edge, rad: float | None = None) -> tuple[float, float]:
+    a, b, r = _ends(lay, e, rad)
+    return _along(a, b, r, e.at if e.kind != "loading" else 0.5 if r else 0.62)
+
+
+def _along(a: tuple[float, float], b: tuple[float, float], r: float, t: float) -> tuple[float, float]:
+    """The point at fraction t of matplotlib's arc3 curve (control point = midpoint + r * (dy, -dx))."""
+    cx, cy = (a[0] + b[0]) / 2 + r * (b[1] - a[1]), (a[1] + b[1]) / 2 - r * (b[0] - a[0])
+    return ((1 - t) ** 2 * a[0] + 2 * t * (1 - t) * cx + t * t * b[0],
+            (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * cy + t * t * b[1])
+
+
+def track(lay: Layout, e: Edge, rad: float | None = None) -> list[tuple[float, float]]:
+    """Points along the drawn path."""
+    a, b, r = _ends(lay, e, rad)
+    return [_along(a, b, r, i / 80) for i in range(81)]
+
+
+def _crowded(lay: Layout, e: Edge) -> int:
+    """How many numbers of other paths stand within a line's height of this path's number."""
+    lx, ly = label_at(lay, e)
+    return sum(1 for k in lay.edges if k is not e and abs(lx - label_at(lay, k)[0]) < 2 * LABEL_HALF[0]
+               and abs(ly - label_at(lay, k)[1]) < 4 * LABEL_HALF[1])
+
+
+def collisions(lay: Layout, e: Edge, rad: float | None = None) -> tuple[list[str], float]:
+    """(nodes other than its ends and residual circles that the path or its label is drawn over; a penalty in units of
+    curvature for the numbers it is drawn over: 1 per number under the label, 0.3 per number under the line)."""
+    pts, (lx, ly) = track(lay, e, rad), label_at(lay, e, rad)
+    on_residuals = edge_ends(lay, e)[2]
+    hw, hh = LABEL_HALF
+    out, numbers = [], 0.0
+    for n in lay.nodes.values():
+        end = n.name in (e.src, e.dst)
+        w, h = n.w / 2, n.h / 2
+        if not end or on_residuals:
+            hit = ((lambda x, y: (x / (w + 0.03)) ** 2 + (y / (h + 0.03)) ** 2 < 1) if n.kind == "latent" else
+                   (lambda x, y: abs(x) < w + 0.03 and abs(y) < h + 0.03))
+            if any(hit(x - n.x, y - n.y) for x, y in pts):
+                out.append(f"path over {n.name}")
+        if abs(lx - n.x) < w + hw and abs(ly - n.y) < h + hh:
+            out.append(f"label over {n.name}")
+        if n.residual:
+            rx, ry = n.residual
+            if not (end and on_residuals) and any((x - rx) ** 2 + (y - ry) ** 2 < (RES_R + 0.03) ** 2 for x, y in pts):
+                out.append(f"path over the residual of {n.name}")
+            if abs(lx - rx) < RES_R + hw and abs(ly - ry) < RES_R + hh:
+                out.append(f"label over the residual of {n.name}")
+            vx, vy = residual_value_at(lay, n)
+            if not (end and on_residuals) and any(abs(x - vx) < hw + 0.02 and abs(y - vy) < hh for x, y in pts):
+                numbers += 0.3
+            if abs(lx - vx) < 2 * hw and abs(ly - vy) < 2 * hh:
+                numbers += 1
+    for k in lay.edges:
+        if k is not e:
+            kx, ky = label_at(lay, k)
+            if abs(lx - kx) < 2 * hw and abs(ly - ky) < 2 * hh:
+                numbers += 1
+            if any(abs(x - kx) < hw + 0.02 and abs(y - ky) < hh for x, y in pts):
+                numbers += 0.3
+    return out, numbers
+
+
+def residual_value_at(lay: Layout, n: Node) -> tuple[float, float]:
+    """Centre of the number printed beside a residual circle (as placed by `draw`)."""
+    rx, ry = n.residual
+    side = RES_R + 0.05 + LABEL_HALF[0]
+    if n.role == "indicator":
+        return rx, ry - RES_R - 0.05 - LABEL_HALF[1]
+    return (rx - side if n.role == "indicator_left" or (n.role != "indicator_right" and rx < n.x) else rx + side), ry
 
 
 def arc_mid(src: tuple[float, float], dst: tuple[float, float], rad: float) -> tuple[float, float]:
@@ -336,21 +476,25 @@ def arc_mid(src: tuple[float, float], dst: tuple[float, float], rad: float) -> t
     return (src[0] + dst[0]) / 2 + rad * dy / 2, (src[1] + dst[1]) / 2 - rad * dx / 2
 
 
-def signed_rad(lay: Layout, e: Edge, src: tuple[float, float], dst: tuple[float, float]) -> float:
+def signed_rad(lay: Layout, e: Edge, src: tuple[float, float], dst: tuple[float, float],
+               rad: float | None = None) -> float:
     """Arcs bulge away from the drawing: above a CFA factor row, below a CFA residual row, outward in SEM."""
-    rad = -e.rad if src[0] < dst[0] else e.rad
+    size = e.rad if rad is None else rad          # (negative: bulges to the other side, see _arc_curvature)
+    rad = -size if src[0] < dst[0] else size
     if lay.kind == "cfa" and e.kind == "residual_cov":
         rad = -rad
     if abs(src[0] - dst[0]) < 1e-9:              # vertical pair (stacked indicators / column): bulge outward
         n = lay.nodes[e.src]
-        left = n.role == "indicator_left" or (n.role not in ("indicator_right",) and n.x < lay.width / 2)
-        rad = e.rad if (src[1] > dst[1]) == left else -e.rad
+        xs = [k.x for k in lay.nodes.values()]
+        centre = (min(xs) + max(xs)) / 2         # (not lay.width: it is only known after the arcs are placed)
+        left = n.role == "indicator_left" or (n.role not in ("indicator_right",) and n.x < centre)
+        rad = size if (src[1] > dst[1]) == left else -size
     return rad
 
 
 def edge_ends(lay: Layout, e: Edge) -> tuple[tuple[float, float], tuple[float, float], bool]:
     a, b = lay.nodes[e.src], lay.nodes[e.dst]
-    if e.kind == "residual_cov" and a.residual and b.residual:
+    if e.kind == "residual_cov" and not e.on_boxes and a.residual and b.residual:
         return a.residual, b.residual, True
     return (a.x, a.y), (b.x, b.y), False
 
@@ -359,10 +503,9 @@ def _bounds(lay: Layout) -> None:
     xs, ys = [], []
     for e in lay.edges:
         if e.kind in ("covariance", "residual_cov") or (e.kind == "regression" and e.rad):
-            src, dst, _r = edge_ends(lay, e)
-            mx, my = arc_mid(src, dst, signed_rad(lay, e, src, dst) if e.kind != "regression" else e.rad)
-            xs += [mx - 0.5, mx + 0.5]
-            ys += [my - 0.2, my + 0.2]
+            pts, (mx, my) = track(lay, e), label_at(lay, e)
+            xs += [mx - 0.5, mx + 0.5] + [x for x, _y in pts]
+            ys += [my - 0.2, my + 0.2] + [y for _x, y in pts]
     for n in lay.nodes.values():
         xs += [n.x - n.w / 2, n.x + n.w / 2]
         ys += [n.y - n.h / 2, n.y + n.h / 2]
@@ -451,8 +594,7 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
     from matplotlib.figure import Figure
     from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch
 
-    lay = layout(contract, group)
-    disp = _display(contract)
+    lay = layout(contract, group, wrap=True)
     margin = 0.35
     W = max(lay.width + 2 * margin, 6.2)
     import textwrap
@@ -462,6 +604,8 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
     head_h = (0.55 if title else 0.35) + 0.15 * (len(head_lines) - 1)
     legend_h = 0.75 + 0.3 * (_legend_rows(W, margin, standardized) - 1)
     foot = footer_lines(contract, standardized, W - 2 * margin)
+    if any(e.on_boxes for e in lay.edges):
+        foot = ["A double-headed arc between two indicators is the covariance of their residuals."] + foot
     footer_h = 0.14 * len(foot) + 0.12
     H = lay.height + 2 * margin + legend_h + head_h + footer_h
     fig = Figure(figsize=(W, H))
@@ -485,12 +629,12 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
         patches[name] = pt
         var = lay.variance_params.get(name)
         two = var is not None and n.kind == "latent"
-        ax.text(cx, cy + (0.09 if two else 0), disp.get(name, name), ha="center", va="center",
+        ax.text(cx, cy + (0.09 if two else 0), n.text, ha="center", va="center",
                 fontsize=FONT + (1 if n.kind == "latent" else 0), zorder=4, parse_math=False,
                 fontweight="bold" if n.kind == "latent" else "normal")
         if two:                                  # exogenous factor: its variance inside the ellipse
-            ax.text(cx, cy - 0.15, "var " + label(var, standardized), ha="center", va="center", fontsize=SMALL,
-                    color=grey, zorder=4, parse_math=False)
+            ax.text(cx, cy - 0.15 - n.text.count("\n") * LINE_H / 2, "var " + label(var, standardized), ha="center",
+                    va="center", fontsize=SMALL, color=grey, zorder=4, parse_math=False)
         elif var is not None:                    # exogenous observed variable: its variance above the box
             ax.text(cx, cy + n.h / 2 + 0.06, "var " + label(var, standardized), ha="center", va="bottom",
                     fontsize=SMALL, color=grey, zorder=4, parse_math=False)
@@ -499,16 +643,14 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
         a, b = patches[e.src], patches[e.dst]
         dashed = is_fixed(e.param)
         if e.kind in ("loading", "regression"):
-            arr = FancyArrowPatch(P[e.src], P[e.dst], patchA=a, patchB=b, arrowstyle="-|>", mutation_scale=11,
+            to = aim(lay, e)
+            to = (to[0] + ox, to[1] + oy)
+            arr = FancyArrowPatch(P[e.src], to, patchA=a, patchB=b, arrowstyle="-|>", mutation_scale=11,
                                   lw=1.0, color=ink, linestyle="--" if dashed else "-", zorder=2, shrinkA=1, shrinkB=1,
                                   connectionstyle=f"arc3,rad={e.rad}")
             ax.add_patch(arr)
-            t = 0.62 if e.kind == "loading" else 0.5
-            mx = P[e.src][0] + t * (P[e.dst][0] - P[e.src][0])
-            my = P[e.src][1] + t * (P[e.dst][1] - P[e.src][1])
-            if e.rad:
-                mx, my = arc_mid(P[e.src], P[e.dst], e.rad)
-            ax.text(mx, my, label(e.param, standardized), ha="center", va="center", fontsize=SMALL, bbox=box,
+            mx, my = label_at(lay, e)
+            ax.text(mx + ox, my + oy, label(e.param, standardized), ha="center", va="center", fontsize=SMALL, bbox=box,
                     zorder=5, parse_math=False)
         else:
             (sx, sy), (dx_, dy_), res = edge_ends(lay, e)
@@ -519,8 +661,8 @@ def draw(contract: dict[str, Any], *, standardized: bool = False, group: int = 1
                                   color=grey, connectionstyle=f"arc3,rad={rad}", linestyle="--" if dashed else "-",
                                   zorder=1, shrinkA=RES_R * 72 if res else 1, shrinkB=RES_R * 72 if res else 1)
             ax.add_patch(arr)
-            mx, my = arc_mid(src, dst, rad)
-            ax.text(mx, my, label(e.param, standardized), ha="center", va="center", fontsize=SMALL, bbox=box,
+            mx, my = label_at(lay, e)
+            ax.text(mx + ox, my + oy, label(e.param, standardized), ha="center", va="center", fontsize=SMALL, bbox=box,
                     zorder=5, color=ink, parse_math=False)
     for name, n in lay.nodes.items():
         if not n.residual:

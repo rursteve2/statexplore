@@ -42,7 +42,11 @@ def page(qtbot, tmp_path):
     pg = AnalysisBuilderPage(state)
     qtbot.addWidget(pg)
     state.set_project(Project(_dataset(tmp_path)))
-    return pg
+    yield pg
+    from PySide6.QtCore import Qt                    # v1.7.1: a simulated Ctrl+Shift+N leaves the application's keyboard
+    from PySide6.QtTest import QTest                 # state at Shift; a later test's selectRow() then selects nothing
+
+    QTest.keyRelease(pg, Qt.Key_Shift, Qt.NoModifier)
 
 
 def _activate(pg, qtbot):
@@ -255,7 +259,7 @@ def test_cancel_is_reported_without_a_modal_and_releases_the_page(page, qtbot, m
     from PySide6.QtWidgets import QMessageBox
 
     cancelled = []
-    monkeypatch.setattr(page.state, "cancel_r", lambda: cancelled.append(1))
+    monkeypatch.setattr(page.state, "cancel_r", lambda *_task: cancelled.append(1))
     monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: pytest.fail("modal dialog on a user cancel"))
     _fill_welch(page)
     _activate(page, qtbot)

@@ -224,13 +224,15 @@ class MainWindow(QMainWindow):
         self.apply_persistence_settings()
         QTimer.singleShot(1000, self._announce_recovery)
         self.stop_r_btn = QPushButton("Stop R")
-        self.stop_r_btn.setToolTip("Stop the running R computation (a long model fit, for example). Nothing is recorded "
-                                   "for the stopped analysis; R restarts on next use. Discovery searches have their own "
+        self.stop_r_btn.setToolTip("Stop the running R computation (a long model fit, for example) and the ones waiting "
+                                   "behind it. Nothing is recorded "
+                                   "for the stopped analysis, except that an AMD validation keeps its completed parts "
+                                   "(marked as cancelled). R restarts on next use. Discovery searches have their own "
                                    "Stop button.")
         self.stop_r_btn.setEnabled(False)
-        self.stop_r_btn.clicked.connect(self.state.cancel_r)
+        self.stop_r_btn.clicked.connect(self._stop_r)
         self.statusBar().addPermanentWidget(self.stop_r_btn)
-        self.state.r_busy_changed.connect(self.stop_r_btn.setEnabled)
+        self.state.r_cancellable_changed.connect(self.stop_r_btn.setEnabled)
         self.state.busy_changed.connect(
             lambda b: self.statusBar().showMessage("Working…" if b else "Ready", 0 if b else 3000))
         self.state.show_in_teaching.connect(
@@ -436,6 +438,9 @@ class MainWindow(QMainWindow):
             self.r_label.setAccessibleDescription("")
 
         def failed(msg: str) -> None:
+            if msg.startswith("Cancelled by the user"):         # Stop during the start-up check: R is not missing
+                self.r_label.setText("R stopped by the user (restarts automatically when needed)")
+                return
             # A08: the start failure is stated in the status bar itself (stable id + first line), not only as a tooltip
             from .widgets.refusal_note import refusal_text
 
@@ -446,6 +451,11 @@ class MainWindow(QMainWindow):
             self.r_label.setAccessibleDescription(str(msg))
 
         self.state.run_r(lambda s: s.worker.ready_info, ok, failed)
+
+    def _stop_r(self) -> None:
+        self.state.cancel_r()
+        if self.state._r_busy:              # until the stopped work has ended ("Ready" follows)
+            self.statusBar().showMessage("Stopping…")
 
     def open_preconfigured(self, page: str, target: dict) -> None:
         """C-07: show `page` with the analysis preselected (Analysis Builder key, Mixed family / estimator, Survey kind).

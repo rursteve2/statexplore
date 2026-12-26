@@ -541,7 +541,7 @@ class _Win:
     def record_r(self) -> list:
         """AppState.run_r replaced by a recorder: every worker submission is recorded, never executed silently."""
         self.jobs = []
-        self.st.run_r = lambda fn, done, err: self.jobs.append((fn, done, err))
+        self.st.run_r = lambda fn, done, err, **_kw: self.jobs.append((fn, done, err))
         return self.jobs
 
     def page(self, name: str):
