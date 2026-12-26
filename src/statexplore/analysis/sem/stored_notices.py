@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from typing import Any, Callable
 
 from . import robust_wls as RW
+from . import stored_units as SU
 
 HEAD = "Read-time notice (StatExplore 1.7.1): "
 
@@ -83,7 +84,7 @@ def nested_with_ignored_constraint(c: dict[str, Any], result: Any) -> Notice | N
 
 
 RULES: list[Callable[[dict[str, Any], Any], Notice | None]] = [robust_indices, ignored_constraint,
-                                                              nested_with_ignored_constraint]
+                                                              nested_with_ignored_constraint, SU.rule, SU.nested_rule]
 
 
 def notices(c: Any, result: Any = None) -> list[Notice]:

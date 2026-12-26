@@ -234,7 +234,8 @@ def compare(session: Any, ds: Any, res0: Any, res1: Any, *, title: str = "Nested
     result, raw = session.run(view, kind=KIND, title=title, body=body, packages=["lavaan"], inputs=inputs)
     rec = recompute(c0, c1) if est in ("ML", "MLR") else None
     payload: dict[str, Any] = {"schema": SCHEMA, "state": "computed" if raw else "failed", "estimator": est,
-                               "method": method, "compatibility": facts, "recomputed": rec,
+                               "method": method, "numerical_method": N.METHOD_TEXT,
+                               "compatibility": facts, "recomputed": rec,
                                "restricted": {"result_id": res0.id, "model_hash": m0.model_hash(),
                                               "df": facts["df_restricted"]},
                                "unrestricted": {"result_id": res1.id, "model_hash": m1.model_hash(),

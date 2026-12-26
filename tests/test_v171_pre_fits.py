@@ -308,6 +308,33 @@ def test_PRE_solution_does_not_depend_on_the_mean(route, sess, tmp_path):
     _same_solution(fit(sess, tmp_path, df, **opt)[1], base, {}, shift={"a2": 5e5})
 
 
+BOUNDS = {"active": "l3 > 0.95", "inactive": "l3 > 0.3", "active_with_equality": "l3 > 0.95\nl2 == l3",
+          "order": "l3 > l2", "product": "l2*l3 > 0.9", "curved_equality": "l2*l3 == 0.6"}
+
+
+@pytest.mark.parametrize("estimator", ["ML", "MLR"])
+@pytest.mark.parametrize("case", BOUNDS)
+def test_PRE_constrained_models_in_any_units(case, estimator, sess, tmp_path):
+    """Inequalities and nonlinear equalities use nlminb. On an active bound the gradient is not zero by definition: the check
+    accepts the solution, and the bound itself makes it not interpretable (NUM R3-1)."""
+    text = "A =~ a1 + l2*a2 + l3*a3\nB =~ b1 + b2 + b3\n" + BOUNDS[case] + "\n"
+    opt, got = {"missing": "listwise", "group": None, "estimator": estimator}, []
+    for a, b in ((1.0, 1.0), (700.0, 1e-3)):
+        df = frame()
+        df[ITEMS[:3]] *= a
+        df[ITEMS[3:]] *= b
+        res, c, _ = fit(sess, tmp_path, df, text, **opt)
+        assert c["state"] == "fitted" and c["convergence"]["converged"], res.messages
+        assert c["lavaan_options"]["optim.method"] == "nlminb"
+        ad = c["admissibility"]
+        check = next(x for x in ad["checks"] if x["check"] == "solution at the maximum")
+        assert check["ok"] is True, check
+        assert ad["interpretable"] is (case in ("inactive", "curved_equality")), ad["explanations"]
+        assert "not the solution of the model" not in " ".join(ad["explanations"])
+        got.append([c["fit"]["chisq"], c["fit"]["cfi"]] + [p["est"] for p in c["parameters"] if p["op"] == "=~" and p["lhs"] == "A"])
+    assert got[1] == pytest.approx(got[0], rel=1e-5)
+
+
 @pytest.mark.parametrize("estimator", ["ML", "MLR"])
 def test_PRE_path_model_with_predictors_far_from_zero(estimator, sess, tmp_path):
     med, opt = "a3 ~ a1 + a2\nb3 ~ a3 + a1\n", {"missing": "listwise", "group": None, "estimator": estimator}
