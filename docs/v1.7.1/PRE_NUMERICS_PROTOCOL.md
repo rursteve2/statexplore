@@ -140,3 +140,57 @@ The grid's means of 1e6 SD are not accepted in path models: there an observed pr
 collinear with the intercept (SE up to 6e-3 off, or no convergence). Added cells: means of 1e3, 1e4, 1e5 and 1e6 SD for a2, a3 and
 all variables in the path, latent path, configural and strict models. The qualified mean is stated separately for observed
 predictors of a regression and for all other variables.
+
+## Extension 6 (round 2 of the review; written before its grid)
+
+Findings: R2-1, FIML path models lose accuracy when a predictor's mean is 400 SD or more away from 0; R2-2, second-order
+models are not free of units.
+
+| Place | Cause | Change |
+|---|---|---|
+| optimizer, regressions with an intercept | intercept and slope are correlated by 1 - 1/(2 M^2) for a predictor mean of M SD, so BFGS works in a valley that is M times longer than wide | the slope is optimized while the outcome's mean at the predictor's mean is held (the coordinates of a centred predictor): x = x0 + T D Z z, T exact and linear, D the parameters' units, Z an orthonormal basis of all linear equality constraints in these coordinates. Data, model, likelihood and reported parameters are the same |
+| equality basis (extension 1) | special case for simple equalities | the general basis above, for every linear equality |
+| starting values, higher-order factors | lavaan starts a loading without data at 1 in raw units | 1 in the units of the two variables |
+
+Limits: those of this protocol, plus: no accepted cell may be worse than v1.7.0's call on the same data (estimates, SEs, chi-square,
+CFI, TLI, RMSEA, SRMR), unless both are inside the limits.
+
+Grid A (means): 0, 10, 100, 200, 400, 700, 1000, 1500, 1900 SD, on one predictor, on two, and on predictors and outcomes together;
+additionally a year (mean 2000, SD 5). Models: path (three outcomes), path with two groups, path with equal regressions, latent
+path with observed predictors. ML and MLR, listwise and FIML. Four data sets: `continuous.csv` and `missing.csv` (renamed), and two
+simulated ones (seeds 1761, 1762; n 300 and 600). Reference: the shifted column as stored, minus the constant, fitted; intercepts and
+their SEs transformed exactly with the covariance matrix of the estimates.
+
+Grid B (second-order models): G =~ A + B + C (marker, and unit variances), one and two groups, equal first-order loadings;
+ML and MLR, listwise and FIML; three simulated data sets (seeds 1771 to 1773; n 400, 400, 800). SD factors 1e-4, 1e-3, 1e-2, 100, 1e4, 1e6
+on a1, a2, c1, all, a1 and c1 in opposite directions, and random factors between 1e-3 and 1e3 for every item (two draws).
+
+Because the optimizer's coordinates change for every ML / MLR fit, the whole earlier grid is repeated on the final text.
+
+Additions after trial cells and before the full grid (limits and cells unchanged):
+
+- The second-order failure was not caused by the starting values alone: lavaan divides the optimizer's coordinates a second time by
+  the size of the starting values. It is switched off for these coordinates, which already carry the units.
+- A factor that is regressed on an observed predictor with a mean beyond 10 SD: the map to centred coordinates contains products
+  of loading and slope, so it is not linear. The likelihood of the same data is first maximized in the centred coordinates to get
+  a starting point; lavaan's optimizer starts there; up to three Newton steps then shorten the distance.
+- The Hessian is differentiated along directions that keep the implied means, and transformed back exactly.
+- Trial runs: the first version failed for latent paths (43 of 67 trial cells accepted at most); kept in the private evidence.
+
+First full run stopped (its files are kept): the repeated unit grid showed verified but wrong solutions for the `strict` model
+with one SD of 1e6 or 1e7 (0.03 SE). The start had broken an equality between small parameters by the rounding of a parameter 1e12
+times larger, and the solution check did not look at equalities. Changes: the start satisfies the constraints in the parameters' units;
+the check counts a linear equality that does not hold, in standard errors; its curvature test uses the centred coordinates. All cells
+are run again on the changed text. Because v1.7.0's call needs up to minutes for second-order models it never solves, the comparison
+call is stopped after 4 seconds in grid B and counted as "no solution"; our own fits have no time limit.
+
+Second full run: grid A's path model with equal slopes across groups did not converge for all variables at 1,900 SD in one data set
+(v1.7.0 did; other cells needed up to 6,600 iterations). The start averaged the groups' slopes without their intercepts. It now
+satisfies the constraints in the centred coordinates first. This code runs only for models with equality constraints; those cells
+(`path_equal`, `groups_equal`, `loadings`, `scalar`, `strict`) count only as run on the final text.
+
+Third full run: the robust CFI and RMSEA of the `strict` model under FIML differed by 3e-5 (SD 1e6) and 3e-3 (SD 1e7), which the summary
+script had printed but not counted. The orthonormal basis of the constraints mixed unrelated parameters, and lavaan's unfitted model
+behind these indices still used its own basis. The basis is now computed per group of connected parameters and used on every
+route; tied parameters are identical to the last bit. The summary script counts the robust indices. Again only models with equality
+constraints execute the changed lines. Results of models without such constraints may therefore come from the third run.

@@ -369,6 +369,8 @@ def fit(session: Any, ds: Any, model: SemModel, *, title: str | None = None) -> 
         "lavaan_syntax_r": emit(b.model, name=b.names.r, label=b.names.r), "syntax": emit(b.model),
     }
     result.values["sem"] = contract
+    if b.model.options.estimator != "WLSMV":
+        N.drop_unit_warnings(result)                  # v171/pre: contract["warnings"] above keeps them
     if PF.fiml_disclosure(pre):                       # v170/fix2 (review F-3): never a silent sample rule
         result.messages.append(PF.fiml_disclosure(pre))
     result.messages += PF.coverage_notes(pre)         # v171/pre

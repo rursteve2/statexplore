@@ -564,6 +564,8 @@ def run(session: Any, ds: Any, base: SemModel, spec: InvarianceSpec, *, title: s
         "warnings": [E._rename_msg(x[len("R warning: "):] if x.startswith("R warning: ") else x, b)
                      for x in result.messages]}
     result.values[KIND] = c
+    if b.model.options.estimator != "WLSMV":
+        N.drop_unit_warnings(result)                  # v171/pre: c["warnings"] keeps them
     result.messages += [c["optimizer_note"]] if "optimizer_note" in c else []          # v1.7.1 R2-4
     if raw is None:
         c["state"] = "failed"

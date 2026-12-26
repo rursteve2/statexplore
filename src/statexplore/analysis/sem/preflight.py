@@ -438,7 +438,12 @@ def _pairwise_dependence(d: pd.DataFrame) -> tuple[float, list[int]] | None:
                 return None
             R[i, j] = R[j, i] = r[0, 1]
     ev, vec = np.linalg.eigh(R)
-    return (float(ev[0]), [i for i in range(p) if abs(vec[i, 0]) > 0.2]) if ev[0] < NEAR_DEPENDENT else None
+    if ev[0] >= NEAR_DEPENDENT:
+        return None
+    who = [i for i in range(p) if abs(vec[i, 0]) > 0.2]
+    pair = np.abs(R[np.ix_(who, who)] - np.eye(len(who))).max() if len(who) > 1 else 1.0
+    # two items that are merely highly correlated give a small eigenvalue as well: that is no linear combination
+    return (float(ev[0]), who) if len(who) > 2 and (pair < 0.95 or ev[0] < 0.005) else None
 
 
 def _coverage(b: Binding, obs: list[str], disp: Any, glabels: list[str], gl: pd.Series, miss: pd.DataFrame,

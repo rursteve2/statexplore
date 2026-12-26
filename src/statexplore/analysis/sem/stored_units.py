@@ -1,11 +1,13 @@
-"""v1.7.1 (AUD170-002, OWN-171-16): read-time notices for ML / MLR results that v1.7.0 fitted with lavaan's unit-dependent
+"""v1.7.1 (AUD170-002, OWN-171-14): read-time notices for ML / MLR results that v1.7.0 fitted with lavaan's unit-dependent
 numerics (docs/v1.7.1/WS_PRE_NOTES.md, "Root cause"). Results of the corrected version carry `numerical_method`.
 
 What a record tells about units: the fitted variances and means, computed here from its own parameter table, and the
 largest eigenvalue of the sample covariance matrix from its preflight (from the data, so it also exposes a wrong
 solution). The limits come from 1,438 fits of the v1.7.0 call: with every standard deviation between 0.02 and 30, none 300
 times another and no mean beyond 1,000 standard deviations, estimates, standard errors, chi-square, CFI and TLI were right
-(estimates within 0.01 standard errors). Residual z values and the list of modification indices were wrong much earlier.
+(estimates within 0.01 standard errors; within 0.04 for a factor regressed on a predictor whose mean is 200 to 1,000
+standard deviations from 0). Residual z values were wrong for units below 0.5, and rows of the modification-index
+list were missing for the residual covariance of two items whose standard deviations multiply to about 100 or more.
 """
 from __future__ import annotations
 
@@ -15,7 +17,8 @@ from typing import Any
 import numpy as np
 
 SAFE_SD, SAFE_RATIO, SAFE_MEAN = (0.02, 30.0), 300.0, 1e3
-SAFE_SD_DETAIL = (0.5, 2.0)          # residual z values, modification indices
+SAFE_SD_Z = 0.5                      # residual z values: wrong for smaller units (exact for larger ones up to SAFE_SD)
+SAFE_SD_PRODUCT = 100.0              # modification index of the residual covariance of two items with larger units: row missing
 KEEP = " The stored record is unchanged."
 EFFECT = ("the version that fitted it could then return wrong estimates, standard errors, chi-square, CFI and TLI without any "
           "warning. Do not report this result: refit the model in this version.")
@@ -63,7 +66,7 @@ def _uses_ml(c: dict[str, Any]) -> bool:
 
 
 def finding(c: dict[str, Any], params: list[dict[str, Any]]) -> tuple[str, str]:
-    """('main' | 'detail' | 'unknown' | '', what the record shows)"""
+    """('main' | 'z' | 'mi' | 'z+mi' | 'unknown' | '', what the record shows)"""
     obs = _moments(params) if params else {}
     if not obs:
         return "unknown", ""
@@ -82,10 +85,15 @@ def finding(c: dict[str, Any], params: list[dict[str, Any]]) -> tuple[str, str]:
     far = max(obs, key=lambda n: obs[n][1] / obs[n][0])
     if obs[far][1] / obs[far][0] > SAFE_MEAN:
         return "main", f"the mean of {far} is about {obs[far][1] / obs[far][0]:,.0f} standard deviations away from 0"
-    for n in (hi, lo):
-        if not SAFE_SD_DETAIL[0] <= sd[n] <= SAFE_SD_DETAIL[1]:
-            return "detail", f"{n} has a standard deviation of about {sd[n]:.3g}"
-    return "", ""
+    two = sorted(sd, key=lambda n: -sd[n])[:2]
+    z = sd[lo] < SAFE_SD_Z
+    mi = len(two) == 2 and sd[two[0]] * sd[two[1]] >= SAFE_SD_PRODUCT
+    if z and mi:
+        return "z+mi", f"{lo} has a standard deviation of about {sd[lo]:.3g}, {two[0]} of about {sd[two[0]]:.3g}"
+    if z:
+        return "z", f"{lo} has a standard deviation of about {sd[lo]:.3g}"
+    return ("mi", f"{two[0]} and {two[1]} have standard deviations of about {sd[two[0]]:.3g} and {sd[two[1]]:.3g}") if mi else (
+        "", "")
 
 
 def _shown(c: dict[str, Any], block: str) -> bool:
@@ -117,13 +125,14 @@ def rule(c: dict[str, Any], result: Any):
         if hit is not None:
             return Notice(f"{HEAD}the units of the variables cannot be read from this record. If a standard deviation lies outside "
                           f"{SAFE_SD[0]:g} to {SAFE_SD[1]:g}, {EFFECT}{KEEP}")
-    hit = next((w for k, w in found if k == "detail"), None)
-    what = [t for b, t in (("residuals", "residual z values"), ("modindices", "modification indices")) if _shown(c, b)]
-    if hit is None or not what:
+    kind, hit = next(((k, w) for k, w in found if k), ("", ""))
+    what = [t for key, b, t in (("z", "residuals", "residual z values can be wrong"),
+                                ("mi", "modindices", "list of modification indices can lack residual covariances of such items"))
+            if key in kind.split("+") and _shown(c, b)]
+    if not what:
         return None
-    return Notice(f"{HEAD}{hit}. For such units the stored {' and the list of '.join(what)} can be wrong or incomplete; the "
-                  f"estimates, standard errors and fit statistics are not affected. Refit the model to use them.{KEEP}",
-                  concerns=_detail_table)
+    return Notice(f"{HEAD}{hit}. For such units the stored {' and the stored '.join(what)}; the estimates, standard errors and "
+                  f"fit statistics are not affected. Refit the model to use them.{KEEP}", concerns=_detail_table)
 
 
 def nested_rule(c: dict[str, Any], result: Any):
