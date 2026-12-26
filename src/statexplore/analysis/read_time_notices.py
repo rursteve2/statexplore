@@ -60,12 +60,12 @@ def interpretation_notices(result: Any) -> list[str]:
 
 def notices(result: Any) -> list[str]:
     """Every read-time notice of a stored result (MI one-sided v1.5.0 records, misleading stored p texts,
-    robust indices of multigroup WLSMV fits stored by v1.7.0)."""
+    stored SEM results: analysis.sem.stored_notices)."""
     from ..mi.results import read_time_notices as mi_notices
-    from .sem.robust_wls import result_notice          # v1.7.1 NUM-1
+    from .sem.stored_notices import result_text          # v1.7.1
 
     msgs = getattr(result, "messages", None) or []
-    return [n for n in mi_notices(result) + interpretation_notices(result) + [result_notice(result)]
+    return [n for n in mi_notices(result) + interpretation_notices(result) + [result_text(result)]
             if n and n not in msgs]
 
 

@@ -90,10 +90,10 @@ def table_csv(t: Table) -> str:
 
 
 def table_csv_noticed(result: AnalysisResult, t: Table) -> str:
-    """`table_csv`, preceded by the read-time notice when the stored table shows withheld values (v1.7.1 NUM-1)."""
-    from ...analysis.sem.robust_wls import table_notice
+    """`table_csv`, preceded by the read-time notice when an earlier version computed the table wrongly (v1.7.1)."""
+    from ...analysis.sem.stored_notices import table_text
 
-    n = table_notice(result, t)
+    n = table_text(result, t)
     return (f"# {n}\n" if n else "") + table_csv(t)
 
 
@@ -151,9 +151,9 @@ class ResultTablesDialog(QDialog):
         t = self.table()
         self.view.sortByColumn(-1, Qt.AscendingOrder)       # a new table starts in its stored order
         self.model.set_frame(table_frame(t) if t else pd.DataFrame())
-        from ...analysis.sem.robust_wls import table_notice
+        from ...analysis.sem.stored_notices import table_text
 
-        self.notes.setText(" ".join(x for x in (table_notice(self.result, t), t.notes) if x) if t else
+        self.notes.setText(" ".join(x for x in (table_text(self.result, t), t.notes) if x) if t else
                            "This result has no tables.")
 
     def selected_text(self) -> str:

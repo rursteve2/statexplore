@@ -92,6 +92,10 @@ def not_interpretable(c: dict[str, Any]) -> tuple[str, ...]:
     results) falls back to convergence, lavaan's post-check and a negative df (fail closed on what is known)."""
     if c.get("state") != "fitted":
         return ()
+    from .stored_notices import reasons
+
+    if reasons(c):                           # v1.7.1: whatever verdict the earlier version stored
+        return reasons(c)
     ad = c.get("admissibility")
     if isinstance(ad, dict) and ad.get("interpretable") is not None:
         if ad.get("interpretable") is True:
@@ -123,10 +127,10 @@ def interpretability_banner(c: dict[str, Any], prefix: str = "") -> list[str]:
 
 
 def read_time_banner(c: dict[str, Any]) -> list[str]:
-    """v1.7.1 NUM-1: notice (Markdown) for a stored result that holds withheld values; [] otherwise."""
-    from .robust_wls import stored_notice
+    """v1.7.1: notice (Markdown) for a stored result an earlier version computed wrongly (stored_notices)."""
+    from .stored_notices import text
 
-    return [f"> **{stored_notice(c)}**", ""] if stored_notice(c) else []
+    return [f"> **{text(c)}**", ""] if text(c) else []
 
 
 def kinds(c: dict[str, Any]) -> dict[str, str]:
@@ -270,9 +274,11 @@ def fit_sentence(c: dict[str, Any]) -> str:
     m = _measures(c)
     from . import robust_wls as RW            # v1.7.1 NUM-1: withheld (new) or never quoted (stored v1.7.0 value)
 
-    held = RW.stored_notice(c) or ("Robust CFI, TLI, NNFI and RNI are " + RW.REASON + "." if RW.applies(
+    from .stored_notices import text as stored_text
+
+    held = stored_text(c) or ("Robust CFI, TLI, NNFI and RNI are " + RW.REASON + "." if RW.applies(
         c.get("options") or {}) and ((c.get("blocks") or {}).get("fit_full") or {}).get("withheld") else "")
-    if held:
+    if RW.applies(c.get("options") or {}):
         m = {k: v for k, v in m.items() if k not in RW.KEYS}
     df = m.get("df")
     scaled = _ok(m.get("chisq.scaled"))

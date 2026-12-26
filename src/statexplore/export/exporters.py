@@ -592,7 +592,7 @@ def _xlsx_verdict(r: AnalysisResult) -> str:
 
 
 def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str, pd.DataFrame] | None = None) -> None:
-    from ..analysis.sem.robust_wls import table_notice
+    from ..analysis.sem.stored_notices import table_text
 
     used: set[str] = set()
 
@@ -616,7 +616,8 @@ def write_xlsx(results: list[AnalysisResult], path: Path, extra_sheets: dict[str
                 xw, sheet_name=sheet(f"{r.id} summary"), index=False)
             for t in r.tables:
                 name = sheet(f"{r.id} {t.name}")
-                line = " ".join(x for x in (verdicts[r.id], table_notice(r, t)) if x)       # v1.7.1 NUM-1: the notice too
+                note = table_text(r, t)                                # v1.7.1: the read-time notice too
+                line = " ".join(x for x in (verdicts[r.id], "" if note in verdicts[r.id] else note) if x)
                 if line:                    # v170/fix2 (review F-10): the verdict on every sheet carrying results
                     table_frame(t).to_excel(xw, sheet_name=name, index=False, startrow=2)
                     xw.sheets[name].cell(row=1, column=1, value=line)

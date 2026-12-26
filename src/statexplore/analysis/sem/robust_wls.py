@@ -3,7 +3,7 @@
 lavaan 0.7-4 (`lav_fit_catml_dwls`) divides each group's Gamma by n_g / N in the null-model trace without the matching
 weight, so the null-model correction, and with it these four indices, is wrong for more than one group. They are withheld
 in every new result (listed as unavailable with REASON); a result stored by v1.7.0 keeps its record unchanged and gets
-`stored_notice` wherever it is shown, narrated or exported. The robust RMSEA and single-group fits are not affected.
+`stored_notice` wherever it is shown, narrated or exported (stored_notices.py). The robust RMSEA and single-group fits are not affected.
 """
 from __future__ import annotations
 
@@ -36,12 +36,6 @@ def stored_notice(c: Any) -> str:
     return NOTICE if any(_number(fm.get(k)) for k in KEYS) or any(_number(ix.get(k)) for k in ("cfi", "tli")) else ""
 
 
-def result_notice(result: Any) -> str:
-    return stored_notice((getattr(result, "values", None) or {}).get("sem"))
-
-
-def table_notice(result: Any, table: Any) -> str:
-    """NOTICE when this stored table shows one of the values, else ''."""
-    n = result_notice(result)
-    return n if n and any(r and isinstance(r[0], str) and r[0] in _LABELS and any(_number(x) for x in r[1:])
-                          for r in table.rows) else ""
+def shows_values(table: Any) -> bool:
+    """Does this stored table show one of the values?"""
+    return any(r and isinstance(r[0], str) and r[0] in _LABELS and any(_number(x) for x in r[1:]) for r in table.rows)

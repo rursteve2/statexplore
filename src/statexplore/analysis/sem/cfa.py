@@ -754,6 +754,11 @@ def _adm_table(c: dict[str, Any]) -> list[Table]:
     if not ad:
         return []
     rows = [[x["check"], "ok" if x["ok"] else "FAILED", x["detail"]] for x in ad["checks"]]
+    from .stored_notices import reasons
+
+    if reasons(c):                                           # v1.7.1: the stored verdict is known to be wrong
+        return [Table("Admissibility", ["check", "result", "detail"], rows, notes="Solution: NOT interpretable. " + " ".join(
+            reasons(c)))]
     verdict = "interpretable" if ad["interpretable"] else "NOT interpretable"
     return [Table("Admissibility", ["check", "result", "detail"], rows,
                   notes=f"Solution: {verdict}. " + " ".join(ad["explanations"]))]
@@ -780,8 +785,10 @@ def _fit_report_table(c: dict[str, Any]) -> list[Table]:
         by.setdefault(u["reason"], []).append(u["quantity"])
     notes = fr["judgment_note"] + (" Unavailable: " + "; ".join(f"{', '.join(q)}: {why}" for why, q in by.items())
                                    if by else "")
-    if RW.stored_notice(c):                                  # a stored v1.7.0 result, unchanged
-        notes = RW.stored_notice(c) + " " + notes
+    from .stored_notices import text as stored_text
+
+    if stored_text(c):                                       # a stored v1.7.0 result, unchanged
+        notes = stored_text(c) + " " + notes
     return [Table("Fit statistics (standard / scaled / robust)", ["statistic", "value", "df", "p", "variant"], rows,
                   notes=notes)]
 

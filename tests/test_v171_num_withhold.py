@@ -58,6 +58,12 @@ def _rw():
     return robust_wls
 
 
+def _sn():
+    from statexplore.analysis.sem import stored_notices
+
+    return stored_notices
+
+
 def _text(res):
     return json.dumps(res.to_dict(), default=str, sort_keys=True)
 
@@ -77,7 +83,7 @@ def test_new_result_holds_none_of_the_values_and_says_why(project):
     s = RP.fit_sentence(c)
     assert f"CFI = {fm['cfi.scaled']:.3f} (scaled)" in s and f"TLI = {fm['tli.scaled']:.3f} (scaled)" in s
     assert "(robust)" in s and _rw().REASON in s
-    assert "0.93768" not in _text(new) and _rw().result_notice(new) == ""
+    assert "0.93768" not in _text(new) and _sn().result_text(new) == ""
     assert all(k in new.script for k in KEYS)            # the recorded script drops them by name: a replay agrees
 
 
@@ -89,10 +95,13 @@ def test_other_fits_are_not_restricted(app):
         assert all(isinstance(fm[k], float) for k in KEYS) and "withheld" not in c["blocks"]["fit_full"]
         assert not any("null-model" in u["reason"] for u in c["fit_report"]["unavailable"])
         assert "CFI = " in RP.fit_sentence(c) and "(robust)" in RP.fit_sentence(c)
-        assert _rw().stored_notice(c) == ""
+        assert _sn().text(c) == ""
 
 
-def test_stored_v170_result_is_unchanged_and_noticed_everywhere(project, tmp_path):
+def surfaces_of(proj, old, folder):
+    """Every place a stored SEM result is shown, narrated or exported -> its text."""
+    from docx import Document
+    from openpyxl import load_workbook
     from PySide6.QtGui import QTextDocument
 
     from statexplore.analysis import reporting
@@ -105,30 +114,40 @@ def test_stored_v170_result_is_unchanged_and_noticed_everywhere(project, tmp_pat
     from statexplore.gui.widgets.result_actions import table_csv_noticed
     from statexplore.teaching_library import render as TR
 
+    c = old.values["sem"]
+    plain = lambda t: t.replace("&#x27;", "'").replace("&gt;", ">").replace("&lt;", "<")  # noqa: E731
+    fit_tab = next(t for t in old.tables if t.name.startswith("Fit statistics"))
+    live = next(t for t in RP.block_tables(c) if t.name.startswith("Fit statistics"))
+    pub = export_publication(proj, old.id, folder / "pub")[0].parent
+    files = {p.name: p.read_text(encoding="utf-8") for p in pub.rglob("*") if p.suffix in (".md", ".html", ".csv", ".R")}
+    write_xlsx([old], folder / "o.xlsx")
+    write_docx([old], {}, folder / "o.docx")
+    sheets = {ws.title: " ".join(str(x.value) for row in ws.iter_rows() for x in row if x.value is not None)
+              for ws in load_workbook(folder / "o.xlsx")}
+    out = {"read_time": " ".join(notices(old)), "html": plain(build_html(QTextDocument(), old, {})), "table": live.notes,
+           "complete.R": files["complete.R"], "visualization.R": files["visualization.R"],
+           "narrative": files["narrative.md"], "explanation": files["explanation_advanced.md"],
+           "intermediate": files["explanation_intermediate.md"], "beginner": files["explanation_beginner.md"],
+           "results_html": plain(files["results_table.html"]), "panel": plain(header_html(c)),
+           "xlsx": " ".join(sheets.values()), "docx": " ".join(p.text for p in Document(folder / "o.docx").paragraphs),
+           "tsv": tables_tsv(old), "csv": table_csv_noticed(old, fit_tab),
+           "report": " ".join(reporting.render(old).sections.values()), "teaching": TR.result_report(old, "apa7")}
+    return out, files, sheets
+
+
+def test_stored_v170_result_is_unchanged_and_noticed_everywhere(project, tmp_path):
+    from PySide6.QtGui import QTextDocument
+
+    from statexplore.analysis.read_time_notices import notices
+    from statexplore.gui.result_view import build_html
+
     proj, new, old = project
     n, before = _rw().NOTICE, _text(old)
     c = old.values["sem"]
     assert abs(OLD["cfi.robust"] - ref("wls_num_ordinal")["robust_configural"]["measures"]["cfi.robust"]) > 1e-3
     s = RP.fit_sentence(c)
     assert n in s and "CFI = 0.938 (robust)" not in s and "(scaled)" in s       # the narrative never quotes them
-    fit_tab = next(t for t in old.tables if t.name.startswith("Fit statistics"))
-    live = next(t for t in RP.block_tables(c) if t.name.startswith("Fit statistics"))
-    folder = export_publication(proj, old.id, tmp_path / "pub")[0].parent
-    files = {p.name: p.read_text(encoding="utf-8") for p in folder.rglob("*") if p.suffix in (".md", ".html", ".csv", ".R")}
-    write_xlsx([old], tmp_path / "o.xlsx")
-    write_docx([old], {}, tmp_path / "o.docx")
-    from docx import Document
-    from openpyxl import load_workbook
-
-    cells = [str(x.value) for ws in load_workbook(tmp_path / "o.xlsx") for row in ws.iter_rows() for x in row if x.value]
-    surfaces = {"read_time": " ".join(notices(old)), "html": build_html(QTextDocument(), old, {}).replace("&#x27;", "'"),
-                "table": live.notes, "complete.R": files["complete.R"], "visualization.R": files["visualization.R"],
-                "narrative": files["narrative.md"], "explanation": files["explanation_advanced.md"],
-                "beginner": files["explanation_beginner.md"], "results_html": files["results_table.html"].replace(
-                    "&#x27;", "'"), "panel": header_html(c).replace("&#x27;", "'"), "xlsx": " ".join(cells),
-                "docx": " ".join(p.text for p in Document(tmp_path / "o.docx").paragraphs), "tsv": tables_tsv(old),
-                "csv": table_csv_noticed(old, fit_tab), "report": " ".join(reporting.render(old).sections.values()),
-                "teaching": TR.result_report(old, "apa7")}
+    surfaces, files, _sheets = surfaces_of(proj, old, tmp_path)
     missing = [k for k, v in surfaces.items() if n not in v]
     assert not missing, missing
     block = [v for k, v in files.items() if k.startswith("block_") and "(robust)" in v]

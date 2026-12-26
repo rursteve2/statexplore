@@ -1138,9 +1138,9 @@ def render(result: AnalysisResult, level: str = "intermediate", style: str = "ap
     sections["Methods"] = _methods(fx, style)
     sections["Results"] = _results(fx, style, 3 if level == "beginner" else None)
     sections["Interpretation"] = _interpretation(fx)
-    from .sem.robust_wls import result_notice
+    from .sem.stored_notices import result_text
 
-    sections["Limitations"] = "\n".join(x for x in (result_notice(result), _limitations(fx)) if x)   # v1.7.1 NUM-1
+    sections["Limitations"] = "\n".join(x for x in (result_text(result), _limitations(fx)) if x)     # v1.7.1
     from . import report_v160 as RV    # v1.6.0 (J): the new kinds' scientific report (inherited kinds unchanged)
 
     if RV.applies(result):

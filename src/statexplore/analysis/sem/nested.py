@@ -75,7 +75,9 @@ def compatibility(res0: Any, res1: Any) -> dict[str, Any]:
     c0, c1 = _c(res0), _c(res1)
     for name, c in (("restricted", c0), ("unrestricted", c1)):
         ad = c.get("admissibility") or {}
-        if not ad.get("interpretable", False):
+        from .stored_notices import reasons
+
+        if not ad.get("interpretable", False) or reasons(c):
             raise SemRefused("sem.nested.not_interpretable", f"the {name} model")
     problems = []
     if c0.get("data_identity") != c1.get("data_identity"):

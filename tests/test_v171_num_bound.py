@@ -1,0 +1,148 @@
+"""NUM-6, stored results: ML / MLR results from before 1.7.1 whose model has an inequality carry a read-time notice on every
+surface; when their estimates violate the constraint they are NOT INTERPRETABLE. The record stays unchanged. The stored results
+are produced here with the v1.7.0 optimizer arguments (BFGS), which is what that version ran."""
+from __future__ import annotations
+
+import pytest
+
+from statexplore.analysis.sem import SemOptions, SemRefused, parse
+from statexplore.analysis.sem import engine as E
+from statexplore.analysis.sem import estimators as ES
+from statexplore.analysis.sem import nested as N
+from statexplore.analysis.sem import report as RP
+from statexplore.analysis.sem import stored_notices as SN
+from statexplore.analysis.sem.state import SemSlot
+from tests.test_v171_num_withhold import _text, surfaces_of
+from tests.v171_num_common import app_session, dataset
+
+pytestmark = pytest.mark.r
+MODEL = "A =~ a1 + l2*a2 + l3*a3\nB =~ b1 + m2*b2 + b3\n"
+
+
+@pytest.fixture(scope="module")
+def app(tmp_path_factory):
+    yield from app_session(tmp_path_factory, "num_bound")
+
+
+def _old_fit(app, line, est="ML", model=MODEL):
+    """The result as v1.7.0 computed and stored it: BFGS whatever the constraints, no active-inequality check."""
+    from statexplore.analysis.sem import cfa
+
+    m = parse(model + line, SemOptions(estimator=est))
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(ES, "_ml_nlminb", lambda model: {})
+        mp.setattr(cfa, "active_inequalities", lambda c, b: [])
+        mp.setattr(SN, "RULES", [])
+        return m, E.fit(app.sess, dataset("continuous"), m)[0]
+    finally:
+        mp.undo()
+
+
+def _project(m, res):
+    from statexplore.core.project import Project
+
+    ds = dataset("continuous")
+    proj = Project(ds)
+    slot = proj.sem.add(SemSlot(m))
+    assert slot.record_fit(res, ds)
+    proj.add_result(res, {})
+    return proj
+
+
+@pytest.mark.parametrize("est", ["ML", "MLR"])
+def test_violated_bound_is_not_interpretable_on_every_surface(app, tmp_path, est):
+    m, old = _old_fit(app, "l2 > 1.2\n", est)
+    c = old.values["sem"]
+    l2 = next(p["est"] for p in c["parameters"] if p["rhs"] == "a2" and p["op"] == "=~")
+    assert l2 == pytest.approx(0.8953, abs=1e-3) and abs(c["fit"]["chisq"] - 14.306) < 1e-2          # the v1.7.0 defect
+    assert old.status.value == "ok" and c["admissibility"]["interpretable"] is True                  # as it was stored
+    before = _text(old)
+    n = SN.text(c)
+    assert "ignored l2 > 1.2: the stored estimates violate it" in n and "NOT INTERPRETABLE" in n and "Refit" in n
+    assert RP.not_interpretable(c) == (n,) == SN.reasons(c)
+    surfaces, files, sheets = surfaces_of(_project(m, old), old, tmp_path)
+    assert not [k for k, v in surfaces.items() if n not in v]
+    assert all(n in v for k, v in files.items() if k.endswith(".csv"))               # every exported table
+    assert all("NOT INTERPRETABLE" in v for k, v in sheets.items() if "summary" not in k)      # every sheet, the index too
+    assert "Fit statistics are not reported for interpretation" in surfaces["narrative"]
+    assert "CFI = " not in surfaces["narrative"] and "standardized loadings on" not in surfaces["narrative"]
+    adm = next(t for t in RP.block_tables(c) if t.name == "Admissibility")
+    assert adm.notes.startswith("Solution: NOT interpretable.") and n in adm.notes
+    assert _text(old) == before
+    from statexplore.analysis.sem.modindex import not_usable
+
+    assert n in not_usable(old)                                          # nor a basis for modifications
+    free = E.fit(app.sess, dataset("continuous"), parse(MODEL, SemOptions(estimator=est)))[0]
+    with pytest.raises(SemRefused) as e:
+        N.compatibility(old, free)
+    assert e.value.rid == "sem.nested.not_interpretable"
+
+
+def test_satisfied_bound_gets_the_milder_notice_everywhere(app, tmp_path):
+    m, old = _old_fit(app, "l2 > 0.2\n")
+    c, before = old.values["sem"], _text(old)
+    n = SN.text(c)
+    assert "may have ignored such a constraint. The stored estimates satisfy it." in n and "Refit" in n
+    assert "NOT INTERPRETABLE" not in n and SN.reasons(c) == () and RP.not_interpretable(c) == ()
+    surfaces, files, _sheets = surfaces_of(_project(m, old), old, tmp_path)
+    assert not [k for k, v in surfaces.items() if n not in v]
+    assert all(n in v for k, v in files.items() if k.endswith(".csv"))
+    assert "CFI = " in surfaces["narrative"]                                       # still narrated, under the notice
+    assert _text(old) == before
+
+
+def test_estimate_on_the_bound_is_not_interpretable(app):
+    """An ignored bound that the unconstrained estimate meets exactly: the standard errors are not valid there (R3-1)."""
+    free = _old_fit(app, "")[1].values["sem"]
+    l2 = next(p["est"] for p in free["parameters"] if p["rhs"] == "a2" and p["op"] == "=~")
+    c = _old_fit(app, f"l2 > {l2 - 1e-6:.9f}\n")[1].values["sem"]
+    assert "on the boundary" in SN.text(c) and RP.not_interpretable(c) == (SN.text(c),)
+
+
+def test_general_inequality_that_never_started_is_told_to_refit(app):
+    _m, old = _old_fit(app, "l2 > l3 + 0.3\n")
+    c = old.values["sem"]
+    assert c["convergence"]["converged"] is False and RP.not_interpretable(c)
+    assert "could not estimate such a model. Refit it" in SN.text(c)
+
+
+def test_results_of_this_version_and_unaffected_old_ones_carry_no_notice(app):
+    for line in ("l2 > 1.2\n", "l2 > 0.2\n", "l2 > l3 + 0.3\n", "l2 == l3*m2\n"):
+        res = E.fit(app.sess, dataset("continuous"), parse(MODEL + line))[0]
+        assert SN.result_text(res) == "", line
+    for line in ("", "l2 == l3\n"):                                   # no inequality: nothing was ignored
+        assert SN.result_text(_old_fit(app, line)[1]) == "", line
+
+
+def test_stored_nested_comparison_with_an_ignored_bound(app):
+    from statexplore.analysis import reporting
+    from statexplore.analysis.interpret import tables_tsv
+    from statexplore.analysis.read_time_notices import notices
+
+    ds = dataset("continuous")
+    r1 = _old_fit(app, "l2 > 0.2\n")[1]
+    r0 = _old_fit(app, "l2 > 0.2\n", model=MODEL.replace("l3*a3", "0.8*a3"))[1]        # one loading fixed
+    mp = pytest.MonkeyPatch()
+    try:                                                             # as v1.7.0 ran it
+        mp.setattr(ES, "_ml_nlminb", lambda model: {})
+        old = N.compare(app.sess, ds, r0, r1)[0]
+    finally:
+        mp.undo()
+    assert old.values[N.KIND]["state"] == "computed", old.messages
+    before = _text(old)
+    n = SN.result_text(old)
+    assert "chi-square difference and its p value may be wrong" in n
+    assert n in notices(old) and n in tables_tsv(old) and "repeat the comparison" in n
+    assert n in " ".join(reporting.render(old).sections.values()) and _text(old) == before
+    assert SN.result_text(N.compare(app.sess, ds, r0, r1)[0]) == ""       # repeated in this version
+
+
+def test_a_new_reason_needs_only_a_rule(app, tmp_path, monkeypatch):
+    """The extension point: one appended rule reaches the text, the verdict and the tables."""
+    m, res = _old_fit(app, "")
+    monkeypatch.setattr(SN, "RULES", [*SN.RULES, lambda c, result: SN.Notice("Units notice.", invalid=True)
+                                     if c.get("state") == "fitted" else None])
+    surfaces, files, _s = surfaces_of(_project(m, res), res, tmp_path)
+    assert RP.not_interpretable(res.values["sem"]) == ("Units notice.",)
+    assert not [k for k, v in surfaces.items() if "Units notice." not in v]
