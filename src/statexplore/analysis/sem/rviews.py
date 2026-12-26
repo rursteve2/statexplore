@@ -36,7 +36,8 @@ def drawing_code(contract: dict[str, Any], standardized: bool = False, group: in
     col = "std.all" if standardized else "est"
     L = [PLOT_MARKER + (" (standardized) ----" if standardized else " (unstandardized) ----"),
          "# Layout: StatExplore's deterministic diagram layout (inches); numbers: parameterEstimates() of sx_fit.",
-         f"sx_pe2 <- lavaan::parameterEstimates(sx_fit, standardized = TRUE, remove.nonfree = FALSE)",
+         "sx_num_run <- if (exists(\"sx_numerics\")) sx_numerics else identity      # small standard errors are kept",
+         "sx_num_run(sx_pe2 <- lavaan::parameterEstimates(sx_fit, standardized = TRUE, remove.nonfree = FALSE))",
          "if (is.null(sx_pe2$group)) sx_pe2$group <- 1L",
          f"sx_pe2 <- sx_pe2[sx_pe2$group %in% c(0L, {int(group)}L), , drop = FALSE]",
          "sx_val <- function(lhs, op, rhs) { i <- which(sx_pe2$lhs == lhs & sx_pe2$op == op & sx_pe2$rhs == rhs)",

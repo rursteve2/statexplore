@@ -241,7 +241,7 @@ def r_lines(fit: str = "sx_fit", model: str = "sx_model", target: str = 'sx_bloc
 
 
 def _block_r(ctx: E.Ctx) -> list[str]:
-    if model_reason(ctx.model):
+    if model_reason(ctx.model) or ctx.preflight.saturated_unavailable:
         return ['sx_blocks[["measurement_quality"]] <- list(skipped = TRUE)']
     return r_lines(ordered=bool(ctx.model.options.ordered))
 
@@ -369,6 +369,9 @@ def _parse(raw: Any, ctx: E.Ctx) -> dict[str, Any]:
     reason = model_reason(m)
     base = {"schema": QUALITY_SCHEMA, "definitions": DEFINITIONS, "limitations": LIMITATIONS,
             "structure": structure(m)}
+    # v171/pre: the item statistics need every observed covariance
+    if getattr(getattr(ctx, "preflight", None), "saturated_unavailable", False):
+        reason = reason or E.FIT_UNAVAILABLE.split(":", 1)[1].strip().split(".")[0]
     if reason:
         return {**base, "computed": False, "reason": reason}
     back = ctx.binding.names.from_r

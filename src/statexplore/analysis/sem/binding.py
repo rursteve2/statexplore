@@ -153,7 +153,8 @@ def sequential_id(ds: Any, name: str) -> bool:
     if len(x) < SEQUENTIAL_MIN_ROWS or not np.all(np.isfinite(x)) or not np.all(x == np.round(x)):
         return False
     u = np.unique(x)
-    return len(u) == len(x) and float(u[-1] - u[0]) == len(u) - 1
+    with np.errstate(over="ignore"):                   # v171/pre: values near the number range (difference inf)
+        return len(u) == len(x) and float(u[-1] - u[0]) == len(u) - 1
 
 
 @dataclass

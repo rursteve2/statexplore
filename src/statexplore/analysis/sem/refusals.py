@@ -141,6 +141,37 @@ for _rid, _reason, _alt in (
     ("sem.data.too_few_rows", "too few usable rows for the model", "check filters and missing data"),
     ("sem.data.empty_group", "a group of the multigroup model has no usable rows", "remove or merge that group "
      "explicitly, or filter it out"),
+    # ---- v171/pre: item coverage (AUD170-001) and units (AUD170-002) ----
+    ("sem.data.item_not_observed", "an item has no observed value in the analysed rows (of a group), so parameters of "
+     "the model have no data that determine them", "remove the item or the group explicitly, correct the missing-data "
+     "codes or filters, or, for an item that was really not asked in one group, constrain every parameter that "
+     "involves it (loading, intercept and residual variance) to a group that observed it"),
+    ("sem.data.item_not_observed_constrained", "an item has no observed value in a group; the model is estimated "
+     "because its equality constraints or fixed values take every parameter of that item from elsewhere",
+     "read these parameters as assumptions, not findings, for that group: nothing in its data can support or "
+     "contradict them; no chi-square test or fit index exists, because the saturated model needs the missing moments"),
+    ("sem.data.pair_not_observed", "two items are never observed together (in a group), and parameters of the model "
+     "depend on exactly that covariance", "remove the parameter that needs the pair (for example their residual "
+     "covariance) or one of the items, or collect rows that hold both"),
+    ("sem.data.pair_not_observed_identified", "two items are never observed together (in a group); the model stays "
+     "identified through the other items", "read the association of these items as implied by the model, not "
+     "observed; no chi-square test or fit index exists, because the saturated model needs the missing covariance"),
+    ("sem.data.low_item_coverage", "an item has very few observed values (in a group)",
+     "read the parameters of that item with caution: they rest on these values only"),
+    ("sem.data.no_saturated_model", "an item or a pair of items has no observed values (in a group), so the saturated "
+     "model does not exist and this analysis, which needs it, is not available",
+     "fit the model itself (estimates and standard errors are available when it is identified), or remove the item"),
+    ("sem.data.low_pair_coverage", "two items are observed together in very few rows (in a group)",
+     "read every parameter that rests on their association with caution, above all a residual covariance between them"),
+    ("sem.data.few_rows_for_items", "a group has no more analysed rows than the model has variables",
+     "add rows, merge or remove that group explicitly; estimates specific to it are not reliable"),
+    ("sem.data.possible_linear_dependence", "variables may be linear combinations of each other (in a group); no row "
+     "holds all of them, so this cannot be settled from the data", "check how these variables were computed (for "
+     "example a total and its parts) and remove the redundant one"),
+    ("sem.data.scale_unsupported", "the units of a variable are outside the range for which the numerical method is "
+     "qualified (this says nothing about the variable's information; the data are never rescaled silently)",
+     "create a derived variable in other units (for example divide by 1,000, or subtract a constant) and use it in the "
+     "model; the standardized results and the fit do not depend on the units"),
     # ---- engine / state ----
     ("sem.engine.failed", "lavaan did not return a usable fit", "read the engine message; simplify or correct the "
      "model, check identification and starting values"),

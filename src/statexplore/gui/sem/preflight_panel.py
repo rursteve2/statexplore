@@ -46,10 +46,24 @@ def preflight_html(ds: Any, model: Any) -> str:
         out.append("<h3 style='color:#8a5300'>Warnings</h3><ul>" + "".join(
             f"<li>[{html.escape(i.rid)}] {html.escape(i.detail)}</li>" for i in warns) + "</ul>")
     if not blockers and not warns:
-        out.append("<p>No zero-variance, duplicate-column, empty-category or covariance problems found.</p>")
+        unchecked = [f"{c['group'] or 'all rows'}: {c['status']} ({c['rows']:,})" for c in pre.covariance
+                     if not c["status"].endswith("positive definite")]
+        out.append("<p>No zero-variance, duplicate-column, empty-category, item-coverage or covariance problems found."
+                   + (" The covariance matrix was not checked for " + html.escape("; ".join(unchecked)) + "; each pair of "
+                      "items is observed together (see Item coverage)." if unchecked else "") + "</p>")
     out.append("<h3>Groups</h3>" + _tbl(["group", "rows", "complete rows", "analysis N"],
                                         [[g["group"] or "all rows", g["rows"], g["complete"], g["analysis_n"]]
                                          for g in pre.per_group]))
+    if pre.item_coverage:                              # v171/pre (AUD170-001): items, not complete rows
+        groups = [g["group"] for g in pre.per_group]
+        cell = {(c["group"], c["variable"]): c for c in pre.item_coverage}
+        out.append("<h3>Item coverage (observed values per item)</h3>" + _tbl(
+            ["item", *[f"{g or 'all rows'} (of {cell[g, pre.variables[0]['name']]['rows']:,})" for g in groups]],
+            [[v["display"], *[f"{cell[g, v['name']]['observed']:,}" for g in groups]] for v in pre.variables]))
+        out.append("<p>" + "<br>".join(html.escape(
+            f"{p['group'] or 'All rows'}: least covered pair {p['least_pair'][0]} and {p['least_pair'][1]}, observed "
+            f"together in {p['least_pair_rows']:,} rows; complete rows {p['complete_rows']:,}")
+            for p in pre.pair_coverage if p.get("least_pair")) + "</p>")
     out.append("<h3>Variables</h3>" + _tbl(
         ["variable", "label", "treated as", "missing (view)", "missing (analysed)", "distinct values"],
         [[v["name"], v["display"] if v["display"] != v["name"] else "", v["kind"], v["missing_view"],
@@ -67,8 +81,9 @@ def preflight_html(ds: Any, model: Any) -> str:
                                                                 for a, b in pre.duplicates) + "</p>")
     if pre.covariance:
         out.append("<h3>Covariance matrix (continuous variables, complete rows)</h3>" + _tbl(
-            ["group", "rows", "smallest eigenvalue", "status"],
-            [[c["group"] or "all", c["rows"], f"{c['min_eigenvalue']:.4g}" if "min_eigenvalue" in c else "",
+            ["group", "rows", "smallest eigenvalue (correlation matrix)", "status"],
+            [[c["group"] or "all", c["rows"], 
+              f"{c['min_correlation_eigenvalue']:.4g}" if "min_correlation_eigenvalue" in c else "",
               c["status"]] for c in pre.covariance]))
     if pre.reverse_scored:
         out.append("<h3>Raw / reverse-scored mapping</h3>" + _tbl(["variable", "mapping"], [
