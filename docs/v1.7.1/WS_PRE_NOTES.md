@@ -363,8 +363,8 @@ refusal, never a wrong value, and it was the same at 97cd91a0. x 100 works.
   indices within 7.8e-10), `path_equal` with FIML (224 of 224) and `groups_equal` with FIML (192 of 192, without v1.7.0).
 - Other cells still count: the optimizer, the Hessian and the solution check calculate the same as before. Listwise models do not
   evaluate the unfitted model; models without equality constraints do not execute the changed line.
-- The grids never contained the application's information test. It was run through the application: a factor with four items on one or
-  two predictors, one or both of them far from 0, three new simulated data sets, one and two groups, listwise and FIML, ML and MLR, 400 to 1,990
+- The grids never contained the application's information test. It was run through the application: a factor with four items on two
+  predictors, one or both of them far from 0, three new simulated data sets, one and two groups, listwise and FIML, ML and MLR, 400 to 1,990
   SD: 288 of 288 interpretable; estimates and SEs within 3.3e-7, fit measures within 1e-6 of the same data centred.
 - Not covered: other data and models between 1,900 and 2,000 SD; the one case of the review with fixed factor means at 1,990 SD that stops
   0.053 SE from the maximum is still reported as not at the maximum.
