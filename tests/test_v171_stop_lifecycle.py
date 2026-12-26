@@ -631,11 +631,6 @@ def test_TEACHING_stopped_flexplot_check_concludes_nothing(qtbot, state, fake, m
     assert page.flexplot_available and page.backend.currentData() == "flexplot"
 
 
-# Same bytes as the evaluator's qa/ata_adapter worker (tests/test_ata_pilot.py), which is changed there first. It
-# replaces run_r only around a Teaching Studio drawing, a call without options.
-STAND_IN_EXCEPTIONS = {"ata_gui.py"}
-
-
 def test_STAND_INS_in_the_source_accept_the_run_r_signature():
     """Review F1: the acceptance kit replaces AppState.run_r; every stand-in takes run_r's keyword options."""
     import ast
@@ -658,7 +653,7 @@ def test_STAND_INS_in_the_source_accept_the_run_r_signature():
                 continue
             fn = node.value if isinstance(node.value, ast.Lambda) else defs[node.value.id]
             seen += 1
-            if fn.args.kwarg is None and path.name not in STAND_IN_EXCEPTIONS:
+            if fn.args.kwarg is None:
                 bad.append(f"{path.name}:{node.lineno}")
     assert seen >= 9 and bad == [], bad
 
