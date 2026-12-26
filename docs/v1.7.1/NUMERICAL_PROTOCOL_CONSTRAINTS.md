@@ -27,3 +27,16 @@ general inequality. Predeclared reference for the corrected route: the same five
 marker scaling; the normal-theory discrepancy N [log|Sigma| + tr(S Sigma^-1) - log|S| - p] minimized with the equality or active
 constraint substituted. Tolerances of the ML classes: loadings and factor (co)variances 1e-6 absolute (E1), chi-square 1e-6
 relative (E2). Not blind: lavaan's values to six digits under nlminb had been seen in a diagnostic run before this was written.
+
+## Addition 3 (round 4, R4-3; committed before the references are computed): constrained MLR, FIML, two groups
+- The five models of the first table on these routes: MLR listwise `continuous`, one group; ML and MLR FIML `num_fiml`, one group; ML and
+  MLR FIML `num_fiml`, two groups (350 / 520). With two groups the labels l2, l3, m2 are one parameter each, equal across groups
+  (one label for all groups); every other parameter is free per group. Marker scaling, saturated intercepts.
+- Reference: the likelihood of NUMERICAL_PROTOCOL.md C1 with l2 substituted by the equality or active constraint; SE with constraints: Z (Z' H Z)^-1 Z'
+  with H = minus the Hessian of the unconstrained parameters and Z the null space of the constraint's Jacobian (Aitchison & Silvey 1958; no
+  curvature term of the constraint); MLR: M B M with M that matrix, B the cross-product of casewise scores. Scaled test: C2 with M
+  in place of (-H)^-1. df: moments minus free parameters, plus one for an equality, none for an inequality.
+- Quantities and tolerances (classes of NUMERICAL_PROTOCOL.md section 3, unchanged): all free estimates E1; for the equality and
+  inactive models also SE E1; chi-square, and for the equality and inactive models p, scaling factor, scaled chi-square and p,
+  E2; df exact. Active models: no SE and not interpretable (already tested), so SE and scaled test are not compared.
+- A miss is disclosed as a finding; no tolerance or application setting is changed for it.
