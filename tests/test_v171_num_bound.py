@@ -13,7 +13,7 @@ from statexplore.analysis.sem import report as RP
 from statexplore.analysis.sem import stored_notices as SN
 from statexplore.analysis.sem.state import SemSlot
 from tests.test_v171_num_withhold import _text, surfaces_of
-from tests.v171_num_common import app_session, dataset
+from tests.v171_num_common import ITEMS, app_session, dataset
 
 pytestmark = pytest.mark.r
 MODEL = "A =~ a1 + l2*a2 + l3*a3\nB =~ b1 + m2*b2 + b3\n"
@@ -39,10 +39,10 @@ def _old_fit(app, line, est="ML", model=MODEL):
         mp.undo()
 
 
-def _project(m, res):
+def _project(m, res, ds=None):
     from statexplore.core.project import Project
 
-    ds = dataset("continuous")
+    ds = ds if ds is not None else dataset("continuous")
     proj = Project(ds)
     slot = proj.sem.add(SemSlot(m))
     assert slot.record_fit(res, ds)
@@ -98,6 +98,80 @@ def test_estimate_on_the_bound_is_not_interpretable(app):
     l2 = next(p["est"] for p in free["parameters"] if p["rhs"] == "a2" and p["op"] == "=~")
     c = _old_fit(app, f"l2 > {l2 - 1e-6:.9f}\n")[1].values["sem"]
     assert "on the boundary" in SN.text(c) and RP.not_interpretable(c) == (SN.text(c),)
+
+
+def _old_wlsmv(app, line, **o):
+    """A WLSMV result as v1.7.0 stored it: judged by the engine's SE output only (R3-1 shape: interpretable)."""
+    from statexplore.analysis.sem import cfa
+
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(cfa, "active_inequalities", lambda c, b: [])
+        m = parse(MODEL + line, SemOptions(estimator="WLSMV", ordered=ITEMS, **o))
+        return m, E.fit(app.sess, dataset("num_ordinal", True), m)[0]
+    finally:
+        mp.undo()
+
+
+def test_R4_1_stored_wlsmv_result_on_a_bound_is_not_interpretable(app, tmp_path):
+    m, old = _old_wlsmv(app, "l2 == l3*m2\nl3 > 0.95\n")
+    c, before = old.values["sem"], _text(old)
+    assert c["admissibility"]["interpretable"] is True and old.status.value == "ok"                # as v1.7.0 stored it
+    n = SN.text(c)
+    assert "l3 > 0.95 is active" in n and "NOT INTERPRETABLE" in n and "ignored" not in n
+    assert RP.not_interpretable(c) == (n,) and SN.reasons(c) == (n,)
+    surfaces, files, sheets = surfaces_of(_project(m, old, dataset("num_ordinal", True)), old, tmp_path)
+    assert not [k for k, v in surfaces.items() if n not in v]
+    assert all("NOT INTERPRETABLE" in v for k, v in sheets.items() if "summary" not in k) and _text(old) == before
+    # inactive, or already judged by this version: no notice
+    assert SN.result_text(_old_wlsmv(app, "l2 == l3*m2\nl3 > 0.2\n")[1]) == ""
+    new = E.fit(app.sess, dataset("num_ordinal", True), m)[0]
+    assert new.values["sem"]["admissibility"]["interpretable"] is False and SN.result_text(new) == ""
+
+
+def test_R4_2_a_damaged_record_gets_a_neutral_notice_and_never_blocks_a_view(app):
+    import copy
+
+    from PySide6.QtGui import QTextDocument
+
+    from statexplore.analysis.interpret import tables_tsv
+    from statexplore.analysis.read_time_notices import notices
+    from statexplore.gui.result_view import build_html
+    from statexplore.gui.sem.results import header_html
+
+    good = {"ML": _old_fit(app, "l2 > 0.2\n")[1], "WLSMV": _old_wlsmv(app, "l2 == l3*m2\nl3 > 0.95\n")[1]}
+
+    def cut(c):
+        c["model"]["constraints"][-1].pop("lhs")
+
+    damage = {"constraint without a side": cut, "constraint is text": lambda c: c["model"].update(constraints=["l2 > 1"]),
+              "constraints is a number": lambda c: c["model"].update(constraints=3),
+              "unknown name": lambda c: c["model"]["constraints"].append({"lhs": "zz", "op": ">", "rhs": "0"}),
+              "hash does not match": lambda c: c["model"].update(model_hash="0" * 64),
+              "parameters missing": lambda c: c.update(parameters=None), "model missing a part": lambda c: c["model"].pop("params")}
+    for est, res in good.items():
+        for what, f in damage.items():
+            old = copy.deepcopy(res)
+            f(old.values["sem"])
+            c = old.values["sem"]
+            n = SN.text(c)
+            assert "could not be c" in n, (est, what, n)                           # checked / carried out: said, not hidden
+            assert SN.reasons(c) == (), (est, what)
+            assert n in header_html(c).replace("&#x27;", "'").replace("&gt;", ">") and n in " ".join(notices(old))
+            assert "could not be c" in build_html(QTextDocument(), old, {}) and n in tables_tsv(old)
+            assert "could not be c" in RP.fit_sentence(c), (est, what)
+    for odd in (None, 5, [], {"state": "fitted", "options": 3}, {"options": {"estimator": "WLSMV", "group": "g"}, "blocks": 7}):
+        SN.text(odd), SN.reasons(odd)                                              # never raises
+
+
+def test_R4_2_a_rule_that_fails_is_reported_once(monkeypatch):
+    def broken(c, result):
+        raise ValueError("x")
+
+    monkeypatch.setattr(SN, "RULES", [broken, broken, lambda c, r: SN.Notice("Other.")])
+    t = SN.text({"state": "fitted"})
+    assert t.count("could not be carried out") == 1 and "ValueError" in t and "Other." in t
+    assert SN.reasons({"state": "fitted"}) == ()
 
 
 def test_general_inequality_that_never_started_is_told_to_refit(app):

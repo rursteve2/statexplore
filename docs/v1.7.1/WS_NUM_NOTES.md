@@ -270,7 +270,8 @@ Tests: `tests/test_v171_num_constraints.py` (11; red 10 failed, 1 passed) and `t
 **NUM-6, severity P2** (accepted by the coordinator, who reproduced it on the unmodified v1.7.0 engine). Inherited from v1.7.0
 (DEV-170-01); fixed in 9b2100cc.
 **v1.7.0 impact:** every ML / MLR model (listwise or FIML, one or more groups) with a constraint line `<` or `>`:
-- a bound on one parameter (`l2 > 1.2`): silently ignored. If the unconstrained estimate violates it, the stored result is the solution of
+- a bound on one parameter (`l2 > 1.2`), one group: silently ignored (with two groups the reviewer's probed case failed to converge
+  instead: see round 4). If the unconstrained estimate violates it, the stored result is the solution of
   another model (estimates, SE, chi-square, indices), shown as ok and interpretable. If it satisfies the bound, the result is right.
 - any other inequality, and nonlinear equalities: not estimated, "did not converge". Fail closed.
 - nested comparisons of such models refitted them the same way.
@@ -292,3 +293,28 @@ Kit (missing in round 3): test_v170_kit, _kit_cases, _kit_fq170, _kit_owner_bund
 _integ_teach: 90 passed. test_v170_cfa_routes, _meas_invariance, _integ_fx2_stats, _integ_admissibility, _gui_review1, _res_results,
 _res_rviews, _res_review1: 178 passed, 4 history expected failures. test_v160_infra_x01, test_v151_fix2, test_v160_infra2_x01_export,
 test_w1_08_reporting, test_v170_res_project, _integ_gui, test_teaching, test_v170_res_teach: 146 passed.
+
+# Round 4 of the independent review (GO on f207f67a): closing items
+- **R4-1.** New stored-result rule `boundary_solution`, every estimator: a stored result with the verdict "interpretable" whose inequality is
+  active by the slack rule is NOT INTERPRETABLE, with a notice on every surface (v1.7.0 WLSMV with `l2 == l3*m2` and `l3 > 0.95`).
+  Not covered: a stored WLSMV nested comparison does not record its models' estimates, so a boundary solution inside it cannot be seen.
+- **R4-2.** A rule that cannot be evaluated never blocks a view and is not silent: "a check for known errors of earlier versions could not be
+  carried out, because the stored record is incomplete or damaged (KeyError). Refit the model in this version before using the
+  result." or, when only the slack is unreadable, "... could not be checked." Neutral: it does not change the verdict.
+- **R4-4, corrected impact of NUM-6.** One group: v1.7.0 ignored a simple bound silently. Two groups with the label shared by the groups: the
+  probed case (`l2 > 1.2`, FIML) failed to converge (fail closed), like every general inequality. The wording of the notices fits both.
+- **R4-3.** Independent references for constrained models under MLR listwise, ML and MLR with FIML, one and two groups: 25 cases, 5 models each
+  (`ml_constraints_fiml.json`, protocol addition 3, committed before the comparison). 23 within tolerance: estimates, SE (standard and
+  Huber-White with constraints), chi-square, scaling factor, scaled test, p.
+
+## NUM-7 (new, P4 proposed): two misses, disclosed
+Bound `l2 > 1.2`, two groups, FIML, ML and MLR (same estimates): 5 of 42 values miss 1e-6 absolute, largest 2.6e-6 (B =~ b3 in group B,
+0.7615224 against 0.7615250); chi-square within 1e-6 relative. Cause: lavaan's nlminb stops at its default accuracy on this route (a
+bound with equal labels). The affected solutions lie on the bound and are shown as not interpretable without SE, so no reported inference
+depends on them. No tolerance or setting was changed. The tests
+`test_R4_3_constrained_mlr_fiml_and_groups_vs_reference[ML-fiml-2-active_bound]` and `[MLR-fiml-2-active_bound]` FAIL and stay failing until
+the owner decides: accept "constrained ML / MLR estimates agree with the reference to about 3e-6", or a tighter search for this route.
+
+**Runs on the final application code (8a198a9e):** test_v171_num_bound, _withhold, _constraints, _stop, _oracle: 125 passed, 2 failed (= NUM-7).
+test_v160_infra_x01, test_v170_res_results, _res_review1, _res_project, _integ_fx2_stats, _integ_admissibility, _cfa_routes, _integ_gui:
+134 passed, 3 history expected failures. Red before R4-1 / R4-2: 3 failed.

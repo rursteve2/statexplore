@@ -18,8 +18,8 @@ EXPECTED = ROOT / "tests" / "fixtures" / "v171" / "num" / "expected"
 V170 = ROOT / "tests" / "fixtures" / "v170" / "oracle"
 NAMES = ("ml_missing", "ml_num_fiml", "ml_continuous", "ml_num_fiml_listwise", "wls_ordinal", "wls_ordinal_shift",
          "wls_num_ordinal", "ml_num_fiml3", "wls_num_ordinal3", "wls_constraints",
-         "ml_constraints")
-ML, WLS = ([n for n in NAMES if n.startswith(k) and not n.endswith("constraints")] for k in ("ml", "wls"))
+         "ml_constraints", "ml_constraints_fiml")
+ML, WLS = ([n for n in NAMES if n.startswith(k) and "constraints" not in n] for k in ("ml", "wls"))
 STEPS = ("configural", "metric", "scalar", "strict")
 SHA = {"num_fiml": "5432081a7a300af1e3f3680b424a6137bd8343c2da83659cb73aa9a179734c21",
        "num_ordinal": "a6659a996857aece799565aa6a4e50d534bb4e239e5160329d79127bba5207b7",
@@ -40,6 +40,7 @@ def orc():
         import base
         import case_b03
         import case_constraints
+        import case_constraints_fiml
         import case_fiml
         import case_ordinal
         import contcore
@@ -47,7 +48,7 @@ def orc():
         import semcore
 
         yield type("O", (), dict(base=base, cc=contcore, od=ordinal, sc=semcore, b03=case_b03, fiml=case_fiml,
-                                 cat=case_ordinal, con=case_constraints))
+                                 cat=case_ordinal, con=case_constraints, conf=case_constraints_fiml))
     finally:
         sys.path[:] = path
         for m in set(sys.modules) - before:
@@ -75,6 +76,7 @@ def test_committed_values_are_regenerated_by_the_committed_code(orc, tmp_path):
     orc.fiml.main(tmp_path)
     orc.cat.main(tmp_path)
     orc.con.main(tmp_path)
+    orc.conf.main(tmp_path)
     assert {p.stem for p in EXPECTED.glob("*.json")} == set(NAMES)
     for n in NAMES:
         old, new = _j(EXPECTED / f"{n}.json"), _j(tmp_path / f"{n}.json")
@@ -125,6 +127,19 @@ def test_constrained_references_are_stationary_and_consistent(name):
                                                                  "inactive_inequality")] == [False, False, True]
     free = m["inactive_inequality"]["chisq"]                  # a constraint never improves the discrepancy
     assert free < min(v["chisq"] for k, v in m.items() if k != "inactive_inequality")
+
+
+def test_constrained_mlr_fiml_references_and_their_limits():
+    d = _j(EXPECTED / "ml_constraints_fiml.json")
+    for r in ("listwise_1", "fiml_1", "fiml_2"):
+        assert all(d[r]["constraints_bind"].values())
+        assert all(v["grad_max_abs_per_N"] < 1e-9 for k, v in d[r].items() if k != "constraints_bind")
+    m = _j(EXPECTED / "ml_constraints.json")["models"]                      # another algorithm (moments, no means)
+    assert all(abs(d["listwise_1"][k]["chisq"] - m[k]["chisq"]) < 1e-8 for k in m)
+    for r, n in (("listwise_1", "ml_continuous"), ("fiml_1", "ml_num_fiml")):  # an inactive constraint changes nothing
+        o, x = _j(EXPECTED / f"{n}.json")["single"], d[r]["inactive_inequality"]
+        assert abs(x["chisq"] - o["standard"]["chisq"]) < 1e-9
+        assert abs(x["chisq.scaling.factor"] - o["scaled"]["chisq.scaling.factor"]) < 1e-9
 
 
 def _num(f, x, h=1e-6):

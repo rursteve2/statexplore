@@ -57,6 +57,36 @@ def test_R2_1_and_2_constrained_models_vs_reference(app, name, est):
     cmp.finish()
 
 
+@pytest.mark.r
+@pytest.mark.parametrize("name", list(LINES))
+@pytest.mark.parametrize("route", ["MLR-listwise-1", "ML-fiml-1", "MLR-fiml-1", "ML-fiml-2", "MLR-fiml-2"])
+def test_R4_3_constrained_mlr_fiml_and_groups_vs_reference(app, route, name):
+    est, miss, groups = route.split("-")
+    o = ref("ml_constraints_fiml")[f"{miss}_{groups}"][name]
+    opts = {"estimator": est, "missing": miss, **({"group": "group"} if groups == "2" else {})}
+    data = "continuous" if miss == "listwise" else "num_fiml"
+    res = E.fit(app.sess, dataset(data), parse(MODEL + LINES[name] + "\n", SemOptions(**opts)))[0]
+    c, cmp = res.values["sem"], Compare(f"R4-3.{route}.{name}")
+    fm = c["blocks"]["fit_full"]["measures"]
+    cmp("converged", c["convergence"]["converged"], True, "exact")
+    cmp("df", fm.get("df"), o["df"], "exact")
+    cmp("chisq", fm.get("chisq"), o["chisq"], "E2")
+    if name in ACTIVE:
+        ix = {(p["lhs"], p["op"], p["rhs"], p["group"] or 1): p for p in c["parameters"]}
+        for r in o["params"]:
+            g = "AB".index(r["group"]) + 1 if groups == "2" else 1
+            p = ix.get((r["lhs"], r["op"], r["rhs"], g)) or ix[(r["rhs"], r["op"], r["lhs"], g)]
+            cmp(f"{r['lhs']}{r['op']}{r['rhs']}.{g}", p["est"], r["est"], "E1")
+        cmp("interpretable", c["admissibility"]["interpretable"], False, "exact")
+    else:
+        cmp.params("p", c["parameters"], o["params"], "se_ml" if est == "ML" else "se_mlr", "E1")
+        cmp("pvalue", fm.get("pvalue"), o["pvalue"], "E2")
+        if est == "MLR":
+            for k in ("chisq.scaling.factor", "chisq.scaled", "pvalue.scaled"):
+                cmp(k, fm.get(k), o[k], "E2")
+    cmp.finish()
+
+
 # R3-1: (constraint lines, active inequality or None). Active = scale-free slack <= 1e-4 (predeclared).
 SHAPES = {"bound": ("l2 > 1.2", "l2 > 1.2"), "between": ("l2 > l3 + 0.3", "l2 > l3 + 0.3"),
           "less": ("l2 < 0.5", "l2 < 0.5"), "defined": ("d := l2 - l3\nd > 0.4", "d > 0.4"),
