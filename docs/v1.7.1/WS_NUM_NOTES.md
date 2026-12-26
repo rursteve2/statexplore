@@ -104,7 +104,7 @@ test then has to assert the absence of both values).
 | NUM-2 (P3) | fixed with another optimizer than the one asked for: the BFGS pin was rejected with evidence, damped Gauss-Newton adopted |
 | NUM-3 (P4) | open deviation, NOT a pass; owner decision OWN-171-11 |
 | NUM-4 (P4) | fixed: the step record holds `chisq.shift.parameters`; compared directly |
-| NUM-5 (P3 proposed, new) | reported, not changed |
+| NUM-5 (P3 proposed, new) | fixed (section "NUM-5: fixed" at the end) |
 | DEV-171-N1 to N4 | owner ratification OWN-171-12 |
 
 ### NUM-1: what the application does now (proposed restriction OWN-171-10)
@@ -183,6 +183,23 @@ unit response scale is fixed in different metrics; both optimizers agree. It is 
   and `...[num_fiml-num_fiml-fiml-MLR]`.
 
 ## Open for the owner / integrator
-OWN-171-10 (NUM-1 restriction or in-app correction), OWN-171-11 (NUM-3 statement), OWN-171-12 (ratify DEV-171-N1 to N4), and
-disposition of NUM-5. P4: the reason shown for a theta solution without a finite optimum is "not identified (singular information)";
+OWN-171-10 (NUM-1 restriction or in-app correction), OWN-171-11 (NUM-3 statement), OWN-171-12 (ratify DEV-171-N1 to N4). P4: the reason shown for a theta solution without a finite optimum is "not identified (singular information)";
 this wording is inherited.
+
+## NUM-5: fixed
+**Root cause.** `sx_inv_extract` called `fitMeasures` unguarded; it stops for a fit that did not converge, so the R run ended and every
+completed step was lost.
+**Behaviour now** (`analysis/sem/invariance.py` only):
+- A step that fails or does not converge is recorded with the reason and without statistics; the R script stops the sequence there
+  and later steps are not fitted (`not_run`, `stopped_by`).
+- Earlier steps, their difference tests and, when the scalar / intercepts step is among them, the latent means are unchanged.
+- `sequence` additionally holds `last_valid` and `not_evaluated`. The first message and the table note say: "The sequence stops at the
+  metric step. The last valid step is configural; nothing is concluded beyond it. Not evaluated: scalar, strict." or, for the first
+  step: "It is the first step: there is no valid step and no comparison, and nothing is concluded about invariance." The GUI, result
+  view, Word, Excel and report text show these.
+- A step that converges but is not admissible is judged after the R run (same path for a further solution check: set
+  `interpretable` False in `_step_admissibility`). Later steps were then fitted by the script, so they are listed as "not evaluated",
+  not as "not run"; their statistics are no longer tabulated and stay only in the record.
+- "Valid" means a usable solution, not that invariance holds: the application still never declares invariance.
+**Tests** `tests/test_v171_num_stop.py` (12): ML, MLR-FIML and WLSMV theta, failing at the first, a middle and the last step (a real
+optimizer limit on that step only), an R error in a step, GUI, inadmissible step. Red: 12 failed; green: 12 passed.
