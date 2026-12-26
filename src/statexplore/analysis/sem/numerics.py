@@ -275,8 +275,25 @@ sx_numerics <- function(expr) {
   put(sx_num_new)
   force(expr)
 }
+# Constraints at x with every parameter in unit u: Jacobian of the equalities, Jacobian and slack of the inequalities
+# (rows of length 1, slack >= 0 = satisfied). lavaan's own list of inactive inequalities is not used: with an equality in
+# the same model it calls an inequality on its bound inactive.
+sx_num_constraints <- function(m, x, u) {
+  jac <- function(f) { k <- length(f(x)); if (!k) return(matrix(0, 0L, length(x)))
+    matrix(vapply(seq_along(x), function(j) { d <- 2^round(log2(1e-4 * u[j])); y <- z <- x; y[j] <- x[j] + d; z[j] <- x[j] - d
+      (f(y) - f(z)) / (2 * d) * u[j] }, numeric(k)), k) }
+  has <- function(f) is.function(f) && !is.null(body(f))
+  unitrow <- function(J) { r <- sqrt(rowSums(J^2)); r[r == 0] <- 1; list(J = J / r, r = r) }
+  eq <- if (length(m@ceq.nonlinear.idx)) jac(function(y) as.numeric(m@ceq.function(y))) else sweep(m@ceq.JAC, 2, u, "*")
+  if (!has(m@cin.function)) return(list(eq = unitrow(eq)$J, ineq = matrix(0, 0L, length(x)), slack = numeric(0)))
+  f <- function(y) as.numeric(m@cin.function(y))
+  q <- unitrow(jac(f))
+  list(eq = unitrow(eq)$J, ineq = q$J, slack = f(x) / q$r)
+}
 # Distance of a fit from the maximum of its likelihood, in standard errors: sqrt(n g' H^-1 g) on the tangent space of
-# the constraints, in each parameter's own unit. `H`: another fit's Hessian (bootstrap draws).
+# the constraints, in each parameter's own unit. `H`: another fit's Hessian (bootstrap draws). On an active inequality the
+# gradient points into the bound by definition: it is left out when its sign says that the bound holds the solution back,
+# and counts when it points away from the bound (then the bound is not the reason why the optimizer stopped).
 sx_solution <- function(fit, H = NULL) {
   m <- fit@Model; ss <- fit@SampleStats
   gw <- sx_num_group_weight(ss)
@@ -290,14 +307,19 @@ sx_solution <- function(fit, H = NULL) {
   if (!all(is.finite(g)) || !all(is.finite(H))) return(bad)
   u <- 1 / sqrt(abs(diag(H))); u[!is.finite(u)] <- 1
   A <- H * outer(u, u); r <- g * u
-  J <- m@con.jac
-  if (length(J) && nrow(J) > 0L) {
-    out <- attr(J, "inactive.idx")
-    if (length(out)) J <- J[-out, , drop = FALSE]
+  k <- sx_num_constraints(m, x, u)
+  s <- k$slack * sqrt(n)                                     # distance to each bound in standard errors
+  on <- which(s <= @LIMIT@)
+  repeat {
+    J <- rbind(k$eq, k$ineq[on, , drop = FALSE])
+    if (!length(on)) break
+    push <- qr.coef(qr(t(J)), r)[nrow(k$eq) + seq_along(on)] * sqrt(n); push[is.na(push)] <- 0
+    if (min(push) >= -@LIMIT@) break
+    on <- on[-which.min(push)]
   }
-  if (length(J) && nrow(J) > 0L) {
-    J <- sweep(J, 2, u, "*")
-    q <- qr(t(J / sqrt(rowSums(J^2))))
+  off <- max(0, abs(s[on]), -s)                              # not on, or beyond, a bound
+  if (nrow(J) > 0L) {
+    q <- qr(t(J))
     Z <- qr.Q(q, complete = TRUE)[, setdiff(seq_along(x), seq_len(q$rank)), drop = FALSE]
     A <- crossprod(Z, A %*% Z); r <- crossprod(Z, r)
   }
@@ -305,7 +327,7 @@ sx_solution <- function(fit, H = NULL) {
   top <- max(abs(ev$values)); k <- min(ev$values) / top
   w <- as.numeric(crossprod(ev$vectors, r)); flat <- ev$values <= 1e-8 * top
   # directions without curvature (a parameter combination the data do not determine) enter with their gradient only
-  list(distance = sqrt(n * sum(w^2 / ifelse(flat, top, ev$values))), min_eigen = k,
+  list(distance = max(off, sqrt(n * sum(w^2 / ifelse(flat, top, ev$values)))), min_eigen = k,
        asymmetry = if (is.null(attr(H, "sx_asymmetry"))) NA_real_ else attr(H, "sx_asymmetry"), n = n,
        unit = u / sqrt(n))
 }
@@ -314,7 +336,7 @@ sx_solution <- function(fit, H = NULL) {
 
 def helpers_r() -> str:
     """The R functions (one text; defining it twice in a script changes nothing)."""
-    return HEAD + _R.replace("@VERSION@", LAVAAN_VERSION).rstrip("\n") + "\n# ---- end of numerics ----\n"
+    return HEAD + _R.replace("@VERSION@", LAVAAN_VERSION).replace("@LIMIT@", f"{MAX_DISTANCE:g}").rstrip("\n") + "\n# ---- end of numerics ----\n"
 
 
 def verdict(s: Any) -> dict[str, Any] | None:

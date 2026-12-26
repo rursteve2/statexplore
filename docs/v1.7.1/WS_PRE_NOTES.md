@@ -116,3 +116,106 @@ build and a visible Windows display were not run here.
   about 5,000). These fits end as not interpretable; the units are named as a possible cause, the fit is not refused.
 - A linear combination of items under FIML stays a warning (as in v1.7.0); the real fit does not converge and is reported
   as not interpretable.
+
+# Correction round (independent review of b3f86edc, F1 to F7)
+
+The text above is kept as written. These statements in it are WRONG or replaced:
+
+- "Estimates and chi-square stay right over most of that range" and the table's "< 0.005 %" for 1e-2 to 1e3: false. They came
+  from one rescaled NON-marker item in one dataset. With a marker item the estimates and the chi-square themselves were
+  wrong inside that range, and shown as interpretable (F1).
+- "from 1e-4 to 1e5 exogenous predictors are unaffected": true for the standard errors only. CFI and TLI of path models were
+  wrong (below).
+- The three unit levels, `sem.data.scale_se_unreliable` and `sem.data.scale_caution`: removed. "Results that have no gap run
+  the same lavaan call as before": no longer true, the numerical method changed for every ML / MLR fit.
+- "same likelihood" for a gap in a path model: false. It was fitted with fixed.x = FALSE (F4). Corrected.
+
+## Root cause
+
+lavaan 0.7-4 has absolute constants that assume variables of about unit scale and mean 0. Places on the application's route,
+what they did in v1.7.0, and the correction: `PRE_NUMERICS_PROTOCOL.md` (method and three extensions, each committed before
+the comparison it governs). Confirmed on v1.7.0's own call:
+
+| Fault in v1.7.0 | Example | Shown as |
+|---|---|---|
+| wrong estimates and chi-square | a1 x 700, listwise: chi-square 458.52 instead of 21.45 | interpretable |
+| wrong standard errors | SD 0.001: up to 100 %; SD 20,000 to 50,000: 2 to 9 % | interpretable |
+| wrong CFI / TLI | path model, a predictor with an SD of 1,000: CFI 0.983 instead of 0.981, TLI 0.914 instead of 0.905; 8,000: CFI 0.998, TLI 0.990. FIML with a mean of 500,000 SD: baseline chi-square 13,456 instead of 2,081, CFI 1.000 instead of 0.997 | no message |
+| wrong FIML chi-square | SD 0.001: 21.26 instead of 21.45 | interpretable |
+| residual z values | one item with an SD of 0.02, or all with 0.1: off by up to 1.4 | no message |
+| modification indices | one item with an SD of 1,000: 12 of 42 rows missing | no message |
+
+## Method (OWN-171-14)
+
+Convention unchanged: observed information, Hessian. `optim.parscale = "standardized"`; Hessian step proportional to each
+parameter's own unit; the other constants removed in the same way. The data are never rescaled.
+The recorded script defines the functions in full (`analysis/sem/numerics.py`) and puts them in place of lavaan's only while
+the script's model code runs (`sx_numerics({ ... })`); lavaan is restored on exit, also after an error (tested), and the
+script stops with another lavaan version. A calculation of our own beside lavaan was considered and rejected: the Hessian is
+used inside lavaan by the consumers below, which would have kept the old one.
+
+| Consumer of the Hessian or the solution | Evidence |
+|---|---|
+| estimates, SE, CI, z, p (ML, MLR sandwich) | grid; `test_PRE_solution_does_not_depend_on_units` |
+| standard, scaled and baseline chi-square, CFI, TLI, RMSEA, SRMR | same |
+| admissibility: information and covariance checks | same (strict MLR was falsely "not identified" before) |
+| modification indices, residual correlations and z values, standardized solution with SEs | `test_PRE_every_block_of_the_result_is_free_of_units` |
+| defined effects | `test_PRE_paths_defined_effects_and_latent_paths_in_any_units` |
+| invariance steps and their difference tests, nested comparison | `test_PRE_invariance_and_nested_tests_in_any_units` |
+| bootstrap draws | same optimizer settings; each draw is verified with the full-sample Hessian; inherited bootstrap tests |
+| identified gaps (no saturated model) | oracle comparison; ordinary least squares for the path model |
+| educational code view | plain lavaan call: offered for SD 0.01 to 1,000 only, otherwise the exact script with the reason |
+
+lavaan's GFI still varies with units (up to 0.005); the application does not show it.
+
+## Per-fit verification
+
+Every ML, MLR and WLSMV fit reports its distance to the maximum in standard errors (limit 0.001). Beyond it the whole result is
+not interpretable, with that reason and no statement about identification. The independence model is verified too. Plain
+v1.7.0 calls with a1 x 300 and x 700 report "converged" and fail this check (tested).
+
+## Other findings
+
+- F4: predictors stay fixed; parameter count, estimates and conditional log-likelihood equal ordinary least squares.
+- F5: `sem.data.low_pair_coverage`. F7: `sem.data.few_rows_for_items`.
+- F6: `sem.data.possible_linear_dependence` when no complete row exists and the pairwise correlations are nearly singular
+  (below 0.05). It is a warning: without a row that holds all items the dependence cannot be proven. The real fits of three
+  such data sets did not converge or had negative variances, and all were reported as not interpretable.
+- lavaan's NOTE about rescaling concerned only the independence model. That refit is not needed any more and is switched
+  off, so the NOTE does not occur. It was not the cause of the wrong CFI (a ridge on the predictors' covariance was).
+
+## Ids for the registers (replaces the earlier list)
+
+Added: `sem.data.low_pair_coverage`, `sem.data.few_rows_for_items`, `sem.data.possible_linear_dependence`. Removed before any
+release: `sem.data.scale_se_unreliable`, `sem.data.scale_caution`. Unchanged: the other seven.
+
+## Decisions (all PROPOSED)
+
+- OWN-171-14: numerical method of ML / MLR fits, relative to DEV-170-01. Ordinary data change by less than 1e-6.
+- OWN-171-15: identified gaps are fitted without a fit test.
+- OWN-171-16: notice for the published v1.7.0 (table under "Root cause").
+
+## Qualification grid (protocol; raw CSV, summary and helper text in the private evidence)
+
+7,968 fits: three data sets, eight models, ML and MLR, listwise and FIML, five sets of rescaled variables. Reference: the same
+model in the original units, transformed exactly; ordinary-unit fits equal the independent engine within 1e-6 (inherited
+tests and `test_PRE_overlap_control_matches_the_independent_fiml`, also with a1 x 0.001, 700 and 1e6).
+
+| SD factor | fits | accepted | not converged (reported) | verified but wrong | worst estimate (SE) | worst SE (relative) | worst chi-square (relative) |
+|---|---|---|---|---|---|---|---|
+| 1e-5 | 468 | 468 | 0 | 0 | 4.0e-6 | 1.1e-6 | 3.6e-8 |
+| 1e-4 to 1e6 (13 values) | 6,084 | 6,084 | 0 | 0 | 4.7e-6 | 1.4e-6 | 4.6e-8 |
+| 1e7 | 468 | 464 | 4 | 0 | 4.2e-6 | 8.6e-7 | 4.8e-8 |
+| 1e8 | 468 | 328 | 128 | 12 | outside the limits | | |
+
+Means: 1e6 SD is accepted in every model without an observed predictor. Path models lose accuracy with the square of a
+predictor's mean (accepted to 1e4). All 25 results that are verified but wrong lie outside the limits the preflight enforces: SD
+1e-4 to 1e7; mean up to 1e6 SD, for an observed predictor 2,000 SD. The verification alone is therefore not a substitute
+for these limits.
+
+Six earlier attempts of the grid were stopped and are kept with their reasons. Each found a fault that the committed tests or the
+per-fit check did not see: a failing FIML baseline model, wrong CFI of path models (two attempts; my first explanation was
+wrong), scaling by starting values, a second local maximum at small units, and lost digits in MLR.
+
+Red and green: the correction round's tests on the reviewed commit b3f86edc: 65 failed, 125 passed. With the change all pass.
+Time per fit on a 36-item, two-group model: 5 to 12 % more.

@@ -458,7 +458,7 @@ def test_PRE_unverified_solution_is_not_interpretable_and_claims_nothing_about_i
          "lavaan_options": {}, "blocks": {"admissibility": {
              "solution": {"distance": 5.4, "min_eigen": 1e-13, "asymmetry": 1e-9}, "df": 2, "info_dim": 3, "vcov_ok": True,
              "vcov_finite": True, "info_eigen": [1.0], "info_expected_eq": info, "info_observed_eq": info, "vcov_eq": ok}}}
-    b = SimpleNamespace(model=SimpleNamespace(latents=lambda: []))
+    b = SimpleNamespace(model=SimpleNamespace(latents=lambda: [], constraints=(), defined=()))
     ad = cfa.admissibility(c, b)
     text = " ".join(ad["explanations"])
     assert ad["interpretable"] is False and ad["identified"] is None and "5.4 standard errors away" in text
