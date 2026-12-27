@@ -852,10 +852,9 @@ def test_PRE_far_predictor_does_not_hide_a_singularity(case, mean, group, sess, 
 
 # ---- review round 4: a message must not give a wrong reason ----------------------------------------------------------
 
-def test_PRE_nested_comparison_that_cannot_be_verified_does_not_say_not_nested(sess, tmp_path):
+def test_PRE_nested_comparison_that_cannot_be_verified_does_not_say_not_nested(sess, tmp_path, monkeypatch):
     """R4-2: scalar against metric. v1.8.0 successor edit: v1.7.1 refused the comparison in mixed units, because lavaan could not
-    run its nesting check there. It runs now and the comparison is computed; the message for a check that cannot run is tested in
-    test_v180_fix_sem.py."""
+    run its nesting check there. It runs now and the comparison is computed; for the message the check is made to fail."""
     from statexplore.analysis.sem import nested as N
 
     out = {}
@@ -871,6 +870,16 @@ def test_PRE_nested_comparison_that_cannot_be_verified_does_not_say_not_nested(s
     assert res.values[N.KIND]["state"] == "computed" and res.values[N.KIND]["nesting"]["net"]["nested"] is True, res.messages
     a, b = (out[k].values[N.KIND]["lavaan"] for k in ("mixed", "same"))
     assert (a["diff"], a["pvalue"]) == pytest.approx((b["diff"], b["pvalue"]), rel=1e-6)
+    from statexplore.analysis.sem import numerics
+
+    runs = "    lav_test_net_implied = sx_num_replace(sx_num_old$lav_test_net_implied, "
+    assert numerics._R.count(runs) == 1
+    monkeypatch.setattr(numerics, "_R", numerics._R.replace(runs, "    lav_test_net_implied = (function(...) function(...) NULL)("))
+    res = N.compare(sess, ds, r0, r1)[0]
+    assert res.status.value == "invalid" and res.tables == []
+    assert res.values["refusal"]["id"] == "sem.nested.nesting_unverified", res.messages
+    assert res.values[N.KIND]["nesting"]["net"]["nested"] is None
+    assert "does not mean that they are not nested" in res.messages[0] and "similar units" in res.messages[0]
 
 
 @pytest.mark.parametrize("mean", [0.0, 1990.0])

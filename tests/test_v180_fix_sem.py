@@ -189,19 +189,6 @@ def test_PRE_R4_2_nested_comparison_in_any_units(units, estimator, unit_scale, s
     assert bad.values["refusal"]["id"] == "sem.nested.not_nested" and bad.tables == [], bad.messages
 
 
-def test_PRE_R4_2_a_check_that_cannot_run_is_still_unverified(sess, tmp_path, monkeypatch):  # noqa: F811
-    from statexplore.analysis.sem import nested as N
-    from statexplore.analysis.sem import numerics
-
-    metric, ds = fit(sess, tmp_path, frame("missing.csv"), group_equal=("loadings",))[::2]
-    scalar = E.fit(sess, ds, parse(CFA, SemOptions(missing="fiml", group="group", group_equal=("loadings", "intercepts"))))[0]
-    monkeypatch.setattr(numerics, "_R", numerics._R.replace("    lav_test_net_implied = sx_num_replace(sx_num_old$lav_test_net_implied, ",
-                                                            "    lav_test_net_implied = (function(...) function(...) NULL)("))
-    out = N.compare(sess, ds, scalar, metric)[0]
-    assert out.values["refusal"]["id"] == "sem.nested.nesting_unverified" and out.tables == [], out.messages
-    assert "does not mean that they are not nested" in out.messages[0] and "similar units" in out.messages[0]
-
-
 # ---- PRE-R4-3: a limit together with a linear equality between very different units ----------------------------------------
 
 BOUNDED = "A =~ a1 + l2*a2 + a3\nB =~ b1 + m2*b2 + b3\na2 ~~ c(t1,t2)*a2\nb2 ~~ c(u1,u2)*b2\n"

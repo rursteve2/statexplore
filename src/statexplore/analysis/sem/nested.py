@@ -40,8 +40,9 @@ declare("sem.nested.not_nested", "the models are not nested by parameter restric
         "positive), so a difference test is not valid", "compare models where one is the other with parameters fixed "
         "or constrained equal; non-nested models can be compared descriptively (e.g. by AIC / BIC under ML)")
 declare("sem.nested.nesting_unverified", "it could not be verified that the models are nested, so no difference test is "
-        "shown; this does not mean that they are not nested", "bring the variables to similar units, fit both models again and "
-        "compare them; if the check still cannot run, compare the models descriptively (e.g. by AIC / BIC under ML)")
+        "shown; this does not mean that they are not nested", "if the variables have very different units (standard "
+        "deviations that differ by a factor of about 100,000 or more), rescale them to similar units, fit both models "
+        "again and compare them; otherwise compare the models descriptively (e.g. by AIC / BIC under ML)")
 declare("sem.nested.negative_scaling", "the Satorra-Bentler (2001) scaled difference is not defined here: its "
         "scaling term cd = (df0 c0 - df1 c1) / (df0 - df1) is not positive, so the scaled difference would be negative "
         "or infinite", "compare the models with the ML likelihood-ratio test and report its normal-theory assumption, "

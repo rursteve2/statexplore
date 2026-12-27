@@ -100,7 +100,17 @@ test are unchanged. Models with a direction that the data do not determine stay 
 | `test_v171_pre_fits.py::test_PRE_far_predictor_of_a_factor_under_equal_intercepts_names_the_way_out[1990.0]` | with the correction of PRE-R4-1 | it expected the result to be withheld; successor edit |
 | `test_v171_pre_fits.py`, `test_PRE_solution_does_not_depend_on_units[a1x700-MLR strict]` | uncommitted draft of PRE-R4-1 | a redundant intercept was moved and the Hessian looked asymmetric; corrected before the commit (the run was stopped at once, so the cause is inferred from two new tests that failed for it) |
 
+Also red in a full run and corrected: `test_REC170_` and `test_REC171_capability_register_is_generated_from_the_live_code`, `test_REC171_route_roster_has_every_live_refusal_id_with_a_test`. A reworded refusal
+text and a moved test did not match the registers of v1.7.1; the text is the old one again and the test is back in its file. The text still names units differing by 100,000 as a possible reason, which no longer stops the check.
+
 `test_PRE_nested_comparison_that_cannot_be_verified_does_not_say_not_nested` has a successor edit too (PRE-R4-2); it was changed together with the correction and not run red.
+
+## Verification
+
+- Ordinary models, v1.7.1 against this branch (scripts of the independent review): 350 random models, none differs by more than 1e-6 or changes its verdict; 48 constrained models, all converge as before.
+- 53 models with predictor means far apart against plain lavaan on centered data: all converge, chi-square within 1.5e-10 relative. 22 exceed 1e-6 *relative* in SRMR (robust RMSEA in two), at most 7.7e-6 of a value of a few hundredths, so
+  below 1e-6 absolute. The reference is lavaan's default optimizer, which stops earlier; the distance from the maximum here is below 1e-6 standard errors in every one.
+- 48 test files (SEM, its pages, records and the new ones) run on the merged code, all green after the corrections listed next; the strict expected failures (NUM-3, NUM-7, v1.7.0 history) are the same as before.
 
 ## Not covered
 
@@ -112,7 +122,7 @@ test are unchanged. Models with a direction that the data do not determine stay 
 
 - Release notes of 1.8.0: the five known limits of 1.7.1 (PRE-R3-5, PRE-R4-1, -2, -3, CR-1) are gone; "up to 1,000,000" and "0.0001 to 10,000,000" include the limit, "below 2,000" does not, now for every number of rows.
 - `README.md`, "Next: 1.8.0": the sentence on the mean of exactly 2,000 standard deviations.
-- Capability and defect registers, route list: new way-out text of `sem.nested.nesting_unverified`; new rows FIX180-1 and FIX180-2; states of AUD171-001, CR-1, PRE-R3-2, PRE-R3-5, PRE-R4-1 to -3. The cause given for PRE-R4-2
+- Capability and defect registers, route list: new rows FIX180-1 and FIX180-2; states of AUD171-001, CR-1, PRE-R3-2, PRE-R3-5, PRE-R4-1 to -3. The cause given for PRE-R4-2
   in `docs/v1.7.1/WS_PRE_NOTES.md` (a step of 0.1 in raw units) is not the one found here.
 - Message of `sem.data.scale_unsupported` for a mean: names the variable, the group and "subtract a constant, for example the overall mean, the same in every group".
 - No numerical limit changed.
