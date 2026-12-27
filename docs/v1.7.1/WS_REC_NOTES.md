@@ -258,7 +258,9 @@ Merged: dev/v171 7837570c (stop 03adb5e1, pre 668c93fe, num 22860d7e). `PENDING_
 ## 12. Freeze attempt 2 (build commit ce067660) and the owner's decisions
 
 **Results so far.** Early kit 42 of 42; real-display kit 551 of 551 and native dialogs 9 of 9; configured ATA 500 of 500; suite of record RECONCILED: 11,693 tests, 11,418 PASS,
-271 declared skips, 4 open deviations, 0 FAIL. Q1: 76 stages pass, 21 REVIEW_REQUIRED as listed. Repeated Q2: 38 pass, 10 REVIEW_REQUIRED as listed. `post.sh`: interruption demonstration 14 of 14,
+271 declared skips, 4 open deviations, 0 FAIL. Q1: 76 stages pass, 21 REVIEW_REQUIRED as listed. Repeated Q2: 38 pass, 10 REVIEW_REQUIRED as listed. No stage
+failed; in both rounds `matched_power` (REVIEW_REQUIRED) holds one check with status FAIL, `Q2-POWER-ENV` (names and versions of the environment differ from the reference run; the other 12 pass; declared in
+`review_expected_f171.json`, OWN-163-04). `post.sh`: interruption demonstration 14 of 14,
 native R (worked example equal; AUD170 cases and new references pass), fixture history PASS (23 files, 13 commits). Root check: 5 characters accepted, 9 and 10 refused.
 Owner bundle: 32 of 32 files verified, relocated preflight READY. The delivery, the evidence index and the completion review were not finished when this was written.
 

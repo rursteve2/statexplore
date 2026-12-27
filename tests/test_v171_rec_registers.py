@@ -183,7 +183,7 @@ def test_REC171_documents_of_the_release_state_what_is_open():
     assert set(re.findall(r"@@[A-Z0-9_]+", notes)) <= {"@@Q2", "@@POST", "@@REVIEW"}                    # results that did not exist yet when this was written
     assert notes.count("**Not yet done**") == 3 and "never reported as a pass" in notes                    # Excel, timing, the owner's offline test
     for i in ("OWN-171-10", "OWN-171-11", "OWN-171-12", "OWN-171-13", "OWN-171-14", "OWN-171-15", "OWN-171-17", "OWN-171-18", "OWN-171-19",
-              "OWN-171-20", "OWN-171-21", "CR-1", "OPEN_DEVIATION", "not a pass and not a skip", "repeated", "NOT_RECONCILED"):      # decisions, deviations and failed attempts stay visible
+              "OWN-171-20", "OWN-171-21", "CR-1", "OPEN_DEVIATION", "not a pass and not a skip", "repeated", "NOT_RECONCILED", "Q2-POWER-ENV"):      # decisions, deviations and failed attempts stay visible
         assert i in notes, i
     for i in ("AUD170-001", "AUD170-002", "R170E-P3-5", "R170G-7-LABELS", "R164-05", "SX-ACC-1.7.1-1"):
         assert i in notes, i

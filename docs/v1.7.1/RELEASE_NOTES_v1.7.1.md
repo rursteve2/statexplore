@@ -136,8 +136,8 @@ Build `ce067660`, tested by the developer with automated suites and reviewed ind
 | Acceptance kit `SX-ACC-1.7.1-1`, real display | 551 of 551 checks passed; native file dialogs 9 of 9 |
 | Certification adapter 0.12.1, pilots | source and built program: 55 passed and 2 expected refusals each, 0 failed. A third pilot kills its worker on purpose; there 31 cases passed |
 | Certification adapter, configured suite | 500 of 500 test cases passed |
-| Q1 (97 stages) | 76 passed, 21 marked for review for reasons listed in advance, 0 failed |
-| Q2 (48 stages), repeated | 38 passed, 10 marked for review for reasons listed in advance, 0 failed |
+| Q1 (97 stages) | 76 passed, 21 marked for review for reasons listed in advance, no failed stage (one failed check, see below) |
+| Q2 (48 stages), repeated | 38 passed, 10 marked for review for reasons listed in advance, no failed stage (one failed check, see below) |
 | Network monitor, developer side | No external connection seen in Q1 (one monitor, which wrote nothing while neither the program nor R was running) and in the repeated Q2 (two monitors that wrote a line for every sample; largest gap 1.7 seconds). One sample per second, so a shorter connection can be missed |
 | Native R with the bundled packages | The worked example gives the same values; the inputs behind the two data-check corrections and the new numerical references pass |
 | Interruption test of the qualification tool | 14 of 14 checks passed |
@@ -146,6 +146,10 @@ Build `ce067660`, tested by the developer with automated suites and reviewed ind
 | Owner: offline test (G4) | **Not yet done** (OWNER_DEFERRED, OWN-170-10) |
 | Owner: real Excel checklist, section 2.23 | **Not yet done** |
 | Owner: matched timing comparison PERF171-REV-1 | **Not yet done** |
+
+**One failed check inside a stage.** In Q1 and in Q2 the stage `matched_power`, which is marked for review, holds one check that failed: `Q2-POWER-ENV`. It compares the names and versions of
+Python, NumPy, SciPy and the platform with those of an older reference run, and they are not the same. The other 12 checks of the stage passed. This was listed in advance and is the
+same as in 1.6.3 and 1.7.0 (OWN-163-04).
 
 A stage marked for review is not counted as a pass, and a check that is not yet done is never reported as a pass.
 

@@ -871,7 +871,7 @@
    "evidence": "PENDING"
   },
   "G5": {
-   "scope": "Q1 (76 pass, 21 for review) and the repeated Q2 (38 pass, 10 for review), 0 failed",
+   "scope": "Q1 (76 stages pass, 21 for review) and the repeated Q2 (38 pass, 10 for review); no failed stage; in both rounds one failed check, Q2-POWER-ENV in matched_power (declared, OWN-163-04)",
    "raw_status": "EVIDENCE_RECORDED",
    "evidence": "SX_F171_Q1_20261227_023616_264dff06.zip sha256 864b414542db707d932b0b63995001508663e603d1720baf901872e5405d37f0; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4"
   },
