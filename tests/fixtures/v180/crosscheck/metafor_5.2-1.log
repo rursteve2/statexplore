@@ -1,0 +1,91 @@
+# metafor side (crosscheck.R)
+R version 4.6.2 (2026-10-29 ucrt) metafor 5.2.1 
+10088 values
+pools/FX180-peaks_zero_over_interior|GEN|none|REML warning: Fisher scoring algorithm may have gotten stuck at a local maximum.
+Setting tau^2 = 0. Check the profile likelihood plot with profile().
+escalc RR warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+escalc OR warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/Z01|RR|primary warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/Z01|RR|primary warning: Some yi/vi values are NA.
+mantel_haenszel/Z01|OR|primary warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/Z01|OR|primary warning: Some yi/vi values are NA.
+mantel_haenszel/FX180-all_event_arm|OR|primary warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/FX180-all_event_arm|OR|primary warning: Some yi/vi values are NA.
+mantel_haenszel/FX180-all_vs_none|RR|primary warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/FX180-all_vs_none|RR|primary warning: Some yi/vi values are NA.
+mantel_haenszel/FX180-all_vs_none|OR|primary warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/FX180-all_vs_none|OR|primary warning: Some yi/vi values are NA.
+mantel_haenszel/FX180-zero_comparator|RR|primary warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/FX180-zero_comparator|RR|primary warning: Some yi/vi values are NA.
+mantel_haenszel/FX180-zero_comparator|OR|primary warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/FX180-zero_comparator|OR|primary warning: Some yi/vi values are NA.
+mantel_haenszel/FX180-sparse_mixed|RR|primary warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/FX180-sparse_mixed|RR|primary warning: Some yi/vi values are NA.
+mantel_haenszel/FX180-sparse_mixed|RR|with_all_event_studies warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/FX180-sparse_mixed|RR|with_all_event_studies warning: Some yi/vi values are NA.
+mantel_haenszel/FX180-sparse_mixed|OR|primary warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/FX180-sparse_mixed|OR|primary warning: Some yi/vi values are NA.
+mantel_haenszel/FX180-mh_no_comparator_events|RR|primary warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/FX180-mh_no_comparator_events|RR|primary warning: Some yi/vi values are NA.
+mantel_haenszel/FX180-mh_no_comparator_events|OR|primary warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/FX180-mh_no_comparator_events|OR|primary warning: Some yi/vi values are NA.
+mantel_haenszel/FX180-mh_no_treated_events|RR|primary warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/FX180-mh_no_treated_events|RR|primary warning: Some yi/vi values are NA.
+mantel_haenszel/FX180-mh_no_treated_events|OR|primary warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/FX180-mh_no_treated_events|OR|primary warning: Some yi/vi values are NA.
+mantel_haenszel/FX180-mh_or_only_refused|OR|primary warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+mantel_haenszel/FX180-mh_or_only_refused|OR|primary warning: Some yi/vi values are NA.
+
+# comparison (compare.py): reference against metafor
+10047 values compared, 1 outside tolerance
+  pools: 6903 values, largest difference 1.01e-09 at pools/FX180-peaks_left_higher|GEN|none|REML/plain_kh/prediction_upper
+  small p, log scale: 79 values, largest difference 8.60e-07 at pools/FX180-peaks_left_higher|GEN|none|REML/normal/p
+  leave_one_out: 2507 values, largest difference 3.95e-11 at leave_one_out/FX180-k5|GEN|REML/P3/modified_kh/ci_lower
+  mantel_haenszel: 112 values, largest difference 7.22e-16 at mantel_haenszel/FX180-sparse_mixed|RR|with_all_event_studies/p
+  moderators: 222 values, largest difference 2.36e-10 at moderators/one moderator value missing/omnibus/F
+  egger: 18 values, largest difference 5.03e-16 at egger/generic/intercept
+  tails: 18 values, largest difference 2.22e-16 at tails/t, two-sided|1000000|10/ln_p
+  effects: 188 values, largest difference 3.25e-10 at effects/FX180-smd_df|SMD|none/J10/yi
+OUTSIDE effects/FX180-smd_df|SMD|none/J10/yi reference 1.131370001368394 metafor 1.1313700016934676 difference 3.25e-10
+41 engine values without a numeric reference (withheld or not estimable):
+   pools/FX180-same|GEN|none|DL/plain_kh/se 0.0
+   pools/FX180-same|GEN|none|DL/plain_kh/ci_lower 0.2999999999999999
+   pools/FX180-same|GEN|none|DL/plain_kh/ci_upper 0.2999999999999999
+   pools/FX180-same|GEN|none|DL/plain_kh/p 0.0
+   pools/FX180-same|GEN|none|REML/plain_kh/se 0.0
+   pools/FX180-same|GEN|none|REML/plain_kh/ci_lower 0.2999999999999999
+   pools/FX180-same|GEN|none|REML/plain_kh/ci_upper 0.2999999999999999
+   pools/FX180-same|GEN|none|REML/plain_kh/p 0.0
+   pools/FX180-null|GEN|none|DL/plain_kh/se 0.0
+   pools/FX180-null|GEN|none|DL/plain_kh/ci_lower 0.0
+   pools/FX180-null|GEN|none|DL/plain_kh/ci_upper 0.0
+   pools/FX180-null|GEN|none|DL/plain_kh/p nan
+   pools/FX180-null|GEN|none|REML/plain_kh/se 0.0
+   pools/FX180-null|GEN|none|REML/plain_kh/ci_lower 0.0
+   pools/FX180-null|GEN|none|REML/plain_kh/ci_upper 0.0
+   pools/FX180-null|GEN|none|REML/plain_kh/p nan
+   mantel_haenszel/FX180-mh_no_comparator_events|RR|primary/estimate nan
+   mantel_haenszel/FX180-mh_no_comparator_events|RR|primary/se nan
+   mantel_haenszel/FX180-mh_no_comparator_events|RR|primary/ci_lower nan
+   mantel_haenszel/FX180-mh_no_comparator_events|RR|primary/ci_upper nan
+   mantel_haenszel/FX180-mh_no_comparator_events|RR|primary/p nan
+   mantel_haenszel/FX180-mh_no_comparator_events|OR|primary/estimate nan
+   mantel_haenszel/FX180-mh_no_comparator_events|OR|primary/se nan
+   mantel_haenszel/FX180-mh_no_comparator_events|OR|primary/ci_lower nan
+   mantel_haenszel/FX180-mh_no_comparator_events|OR|primary/ci_upper nan
+   mantel_haenszel/FX180-mh_no_comparator_events|OR|primary/p nan
+   mantel_haenszel/FX180-mh_no_treated_events|RR|primary/estimate nan
+   mantel_haenszel/FX180-mh_no_treated_events|RR|primary/se nan
+   mantel_haenszel/FX180-mh_no_treated_events|RR|primary/ci_lower nan
+   mantel_haenszel/FX180-mh_no_treated_events|RR|primary/ci_upper nan
+   mantel_haenszel/FX180-mh_no_treated_events|RR|primary/p nan
+   mantel_haenszel/FX180-mh_no_treated_events|OR|primary/estimate nan
+   mantel_haenszel/FX180-mh_no_treated_events|OR|primary/se nan
+   mantel_haenszel/FX180-mh_no_treated_events|OR|primary/ci_lower nan
+   mantel_haenszel/FX180-mh_no_treated_events|OR|primary/ci_upper nan
+   mantel_haenszel/FX180-mh_no_treated_events|OR|primary/p nan
+   mantel_haenszel/FX180-mh_or_only_refused|OR|primary/estimate nan
+   mantel_haenszel/FX180-mh_or_only_refused|OR|primary/se nan
+   mantel_haenszel/FX180-mh_or_only_refused|OR|primary/ci_lower nan
+   mantel_haenszel/FX180-mh_or_only_refused|OR|primary/ci_upper nan
+   mantel_haenszel/FX180-mh_or_only_refused|OR|primary/p nan

@@ -1,0 +1,49 @@
+{
+ "about": "Regression of yi/se on 1/se, intercept with t(k-2). Offered from 10 studies for raw or generic mean differences only.",
+ "generator": {
+  "hp.py": "053c7a2bdf7deecf8d095f2e7f4db3cc4a8c1b519c6b75ffcbf5eb3287996353",
+  "core.py": "fba50b1ee4ff3305acd95cee79e76cb5d9e3eef2b1f9aa65a773c9a2c40f9199",
+  "make_reference.py": "620bc5c7d3c25480079ab682695d2c11c0095457487f5ce8a47cad4e377585ab"
+ },
+ "cases": {
+  "generic": {
+   "k": 12,
+   "df": 10,
+   "intercept": 3.5338279782399793,
+   "slope": -0.13196568741655104,
+   "intercept_se": 1.772312729672301,
+   "slope_se": 0.16622463044775473,
+   "statistic": 1.9939076885676834,
+   "p": 0.07413664907574555,
+   "ln_p": -2.601845279532858,
+   "ci_lower": -0.4151308726127224,
+   "ci_upper": 7.482786829092681
+  },
+  "generic, first 10 studies": {
+   "k": 10,
+   "df": 8,
+   "intercept": 2.6411869040807088,
+   "slope": -0.09172714029461823,
+   "intercept_se": 1.7451173205376234,
+   "slope_se": 0.15897537488176608,
+   "statistic": 1.513472402684669,
+   "p": 0.16861764352115952,
+   "ln_p": -1.780121591670306,
+   "ci_lower": -1.383060853495466,
+   "ci_upper": 6.665434661656883
+  },
+  "raw mean differences, 12 studies": {
+   "k": 12,
+   "df": 10,
+   "intercept": -1.7679966274191952,
+   "slope": 0.3788476028305462,
+   "intercept_se": 0.3056224739103955,
+   "slope_se": 0.17818881187010882,
+   "statistic": -5.784903854739258,
+   "p": 0.00017655069579525232,
+   "ln_p": -8.641902494531362,
+   "ci_lower": -2.448965935579109,
+   "ci_upper": -1.0870273192592812
+  }
+ }
+}

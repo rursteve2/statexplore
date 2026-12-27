@@ -1,0 +1,8 @@
+report,study,cohort,doi,timepoint_days,event_T,total_T,event_C,total_C
+R1,Oak,K1,10.5555/invented.1,30,12,90,21,95
+R2,Oak,K1,10.5555/invented.1,90,19,88,30,92
+R3,Elm,K2,10.5555/invented.2,30,18,110,24,112
+R4,Elm follow-up,K2,10.5555/invented.3,30,18,110,24,112
+R5,Ash,K3,10.5555/invented.4,30,7,80,16,86
+R6,Fir,K4,10.5555/invented.4,30,23,125,21,120
+R7,Yew,K5,,30,11,101,25,100
