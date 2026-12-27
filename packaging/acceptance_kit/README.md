@@ -1,4 +1,4 @@
-# StatExplore 1.7.1 — consolidated acceptance kit (v1.4 Milestones A–D + v1.5.0 + v1.5.1 + v1.6.0 + v1.6.1 + v1.6.2 + v1.6.3 + v1.7.0 + v1.7.1 + v1.8.0, contract SX-ACC-1.8.0-1)
+# StatExplore 1.8.0 — consolidated acceptance kit (v1.4 Milestones A–D + v1.5.0 + v1.5.1 + v1.6.0 + v1.6.1 + v1.6.2 + v1.6.3 + v1.7.0 + v1.7.1 + v1.8.0, contract SX-ACC-1.8.0-1)
 
 One unattended run covers the automatable part of owner tests 55–61, the owner's R diagnostic (NUM/ID/SEL/SUM) on the
 verifier this build generates, the realized analysis-view identity case (AUD136-01) and the Alpha.3 case A3 (new
@@ -55,8 +55,8 @@ This kit belongs to ONE build: `expected_build.json` names its version, build co
 
 ## Run
 
-1. Extract `StatExplore-1.7.1-portable.zip` (1.7.1 metadata; no candidate label) into its own folder (the portable application is the primary
-   acceptance target; no installation is needed). (v1.7.0 kits named `StatExplore-1.7.0-portable.zip`, v1.6.3 kits named `StatExplore-1.6.3-portable.zip`, v1.6.2 kits named `StatExplore-1.6.2-portable.zip`, v1.6.1 kits named `StatExplore-1.6.1-portable.zip`, v1.6.0 kits named `StatExplore-1.6.0-portable.zip`, v1.5.1 kits `StatExplore-1.5.1-portable.zip`, v1.5.0 kits `StatExplore-1.5.0-portable.zip`, v1.4.0 kits `StatExplore-1.4.0-portable.zip`.)
+1. Extract `StatExplore-1.8.0-portable.zip` (1.8.0 metadata; no candidate label) into its own folder (the portable application is the primary
+   acceptance target; no installation is needed). (v1.7.1 kits named `StatExplore-1.7.1-portable.zip`, v1.7.0 kits named `StatExplore-1.7.0-portable.zip`, v1.6.3 kits named `StatExplore-1.6.3-portable.zip`, v1.6.2 kits named `StatExplore-1.6.2-portable.zip`, v1.6.1 kits named `StatExplore-1.6.1-portable.zip`, v1.6.0 kits named `StatExplore-1.6.0-portable.zip`, v1.5.1 kits `StatExplore-1.5.1-portable.zip`, v1.5.0 kits `StatExplore-1.5.0-portable.zip`, v1.4.0 kits `StatExplore-1.4.0-portable.zip`.)
 2. Extract this kit anywhere (paths with spaces or non-ASCII letters are fine).
 3. Run `Run_Acceptance.cmd "D:\path\StatExplore.exe" -RealDisplay` (a full acceptance of `SX-ACC-1.8.0-1` passes only
    on the real Windows display: offscreen, the nine N1 checks are BLOCKED and the run is not a PASS), or double-click
@@ -64,7 +64,7 @@ This kit belongs to ONE build: `expected_build.json` names its version, build co
    NOT a full release acceptance).
 4. Wait (about 17 minutes on the developer's 4-core machine; quick about 10; case B2 alone about 1 minute, case B3 about 1 minute, case F1 about 2 minutes). Progress:
    `results\acceptance_live_*.log`.
-5. Upload `results\StatExplore_v1.7.1_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
+5. Upload `results\StatExplore_v1.8.0_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
 
 The launcher runs exactly the executable you give it: an invalid path is an error (exit 2), never a fallback to an
 installed or other copy; an executable whose SHA-256 is not the one in `expected_build.json` is refused (exit 3); a

@@ -469,7 +469,7 @@ REAL_DISPLAY_CASES = ["N1"]
 # SX-ACC-1.7.0-1: re-derived for the v1.7.0 teaching library (workstream res: SEM lessons SEM01 / SEM02, worked example
 # ex.SEM01, synthetic dataset ds.sem_nursing_attitudes); the v1.6.0 .. v1.6.3 pin was
 # 84c3c78cc8ed874ce70c9a7d8e0aeb3593ac1395522e4a75f217386eb0e2ae5d. RE-DERIVE (tests/test_v150_kit.py) whenever the library changes before the freeze.
-TEACHING_LIBRARY_MANIFEST = "ed2cd8613f985b728d86d21e3eab2c2b62e5efcc3433514fe61ecf5c10a27285"   # file_digest(manifest.json)
+TEACHING_LIBRARY_MANIFEST = "fdf4aa6326a43a7ff83ed9e945ded9497947027776497456b38fa27255584262"   # file_digest(manifest.json); earlier: ed2cd8613f985b728d86d21e3eab2c2b62e5efcc3433514fe61ecf5c10a27285
 SIM_REPLAY_SHA256 = "a5faf641b2ce252df7257ff1d4036f09dd674a12c2f038d68beb1afc2d119717"   # cases_v150.sim_digest()
 # which pinned fixtures each case consumes (explicit policy): a run verifies and stages exactly the union for the
 # requested cases - all ten for a full run - and a case can only open a fixture that was verified and staged

@@ -441,6 +441,11 @@ def test_damaged_stored_results_have_a_reason(session):
         assert readable(res), name
 
 
+def test_equal_effects_withhold_only_the_plain_interval(session):
+    c = E.fit(session, data("FX180-same"), definition("FX180-same", "GEN", sensitivities=("knha",)))[0].values["meta"]
+    assert c["state"] == "fitted" and c["compare"][0]["fit"]["withheld"]["id"] == "meta.fit.degenerate"
+
+
 def test_row_order_does_not_change_anything(session, tmp_path):
     import pandas as pd
 

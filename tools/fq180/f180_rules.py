@@ -84,7 +84,7 @@ EVIDENCE_V171_MANIFEST = 'tests/fixtures/v180/bound_v1.7.1-ce067660/RUNNER_SHA25
 # ---------------------------------------------------------------------------------------------- source-suite stages
 WS180 = ('disp', 'fix', 'infra', 'kit', 'meta')       # tests/test_v180_<ws>*.py (meta: engine, page, plots, teaching, exports)
 # Nothing is bound, frozen or passed as clean while one of these is listed (branches not merged). The integrator sets ().
-PENDING_WS180 = ('disp', 'fix')
+PENDING_WS180 = ()
 V180_STAGES = [f'v180_{w}' for w in WS180] + ['v180_other']
 SOURCE_STAGES = list(F171.SOURCE_STAGES) + V180_STAGES
 
