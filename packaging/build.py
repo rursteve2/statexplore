@@ -55,6 +55,7 @@ def main() -> None:
     # v1.7.0 / OWN-170-05: every additions library in ADDITION_LIBRARIES (v1.6.0, then v1.7.0 lavaan/semTools) is
     # merged the same way; each is checked against rlib/ as merged so far, so a v1.7.0 addition can replace neither a
     # baseline package nor a v1.6.0 addition.
+    # v1.8.0 / OWN-180-05: the meta-analysis additions (metafor and its dependencies) follow in the same list.
     extra = []
     for extra_lib, extra_lock in ADDITION_LIBRARIES:
         extra += merge_extra_library(DIST / "rlib", extra_lib, extra_lock, DIST / "rlib")
