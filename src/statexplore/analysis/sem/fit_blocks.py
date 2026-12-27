@@ -90,10 +90,17 @@ def admissibility_r(ctx: Any) -> list[str]:
         # units nor a predictor far from 0 are mistaken for missing information. A covariance matrix is put in units of
         # the model-based standard errors, so a robust variance that is zero up to rounding shows as zero.
         # An invertible change of coordinates cannot hide a singularity, and the limits stay the same.
-        "sx_eqev <- function(M, B, unit = NULL) {",
-        "  if (is.null(M) || length(M) == 0L || any(!is.finite(M)) || is.null(B) || ncol(M) != nrow(B$W)) return(NULL)",
-        "  M <- if (is.null(unit)) crossprod(B$W, as.matrix(M) %*% B$W) else",
-        "    B$V %*% as.matrix(M) %*% t(B$V) / outer(unit, unit)",
+        # Without these coordinates (sx_solution failed): the constraints and the matrix's own units only.
+        "sx_eqev <- function(M, B, unit = NULL, cov = FALSE) {",
+        "  if (is.null(M) || length(M) == 0L || any(!is.finite(M))) return(NULL)",
+        "  M <- as.matrix(M)",
+        "  if (is.null(B) || ncol(M) != nrow(B$W)) {",
+        "    u <- 1 / sqrt(abs(diag(M))); u[!is.finite(u)] <- 1; if (cov) u <- 1 / u; unit <- NULL",
+        "    Z <- if (!is.null(sx_ceq) && NROW(sx_ceq) > 0L && NCOL(sx_ceq) == ncol(M))",
+        "      sx_num_null(sweep(sx_ceq, 2, u, \"*\")) else diag(ncol(M))",
+        "    B <- list(W = u * Z, V = sweep(t(Z), 2, u, \"/\"))",
+        "  }",
+        "  M <- if (cov) B$V %*% M %*% t(B$V) else crossprod(B$W, M %*% B$W); if (!is.null(unit)) M <- M / outer(unit, unit)",
         "  M <- (M + t(M)) / 2; d <- diag(M); proj <- nrow(B$W) > ncol(B$W)",
         "  if (length(d) == 0L || any(d <= 0)) return(list(ev = I(numeric(0)), nonpos = sum(d <= 0), dim = nrow(M),",
         "    projected = proj))",
@@ -125,7 +132,7 @@ def admissibility_r(ctx: Any) -> list[str]:
         "  info_eigen = I(if (is.null(sx_ev)) numeric(0) else sx_ev), vcov_ok = sx_vc_ok,",
         "  info_expected_eq = sx_eqev(sx_iexp, sx_sol$basis), info_observed_eq = sx_eqev(sx_info, sx_sol$basis),",
         # v170/fix2 (re-review F-13): the estimates' (robust) covariance matrix itself, same scale-free spectrum
-        "  vcov_eq = sx_eqev(sx_vc, sx_sol$basis, sx_sol$unit),",
+        "  vcov_eq = sx_eqev(sx_vc, sx_sol$basis, sx_sol$unit, cov = TRUE),",
         "  vcov_finite = !is.null(sx_vc) && length(sx_vc) > 0L && all(is.finite(sx_vc)),",
         "  theta = lapply(sx_th, sx_mat), cov_lv = if (is.null(sx_cl)) list() else lapply(sx_cl, sx_mat),",
         "  cor_lv = if (is.null(sx_rl)) list() else lapply(sx_rl, sx_mat))",

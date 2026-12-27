@@ -155,9 +155,24 @@ def test_PRE_R4_1_singular_models_stay_refused(case, mean, sess, tmp_path):  # n
 MIXED = {"1e6": {"a1": 1e3, "a2": 1e3, "b2": 1e-3}, "1e11": {"a1": 9e6, "b2": 2e-4}}
 
 
+@pytest.fixture(scope="module")
+def unit_scale(sess, tmp_path_factory):  # noqa: F811
+    """estimator -> (difference, p) of the comparison in ordinary units"""
+    from statexplore.analysis.sem import nested as N
+
+    out = {}
+    for est in ("ML", "MLR"):
+        opt = {"estimator": est}
+        metric, ds = fit(sess, tmp_path_factory.mktemp("u"), frame("missing.csv"), group_equal=("loadings",), **opt)[::2]
+        scalar = E.fit(sess, ds, parse(CFA, SemOptions(missing="fiml", group="group", group_equal=("loadings", "intercepts"), **opt)))[0]
+        c = N.compare(sess, ds, scalar, metric)[0].values[N.KIND]
+        out[est] = (c["lavaan"]["diff"], c["lavaan"]["pvalue"])
+    return out
+
+
 @pytest.mark.parametrize("estimator", ["ML", "MLR"])
 @pytest.mark.parametrize("units", [{}, *MIXED.values()], ids=["same", *MIXED])
-def test_PRE_R4_2_nested_comparison_in_any_units(units, estimator, sess, tmp_path):  # noqa: F811
+def test_PRE_R4_2_nested_comparison_in_any_units(units, estimator, unit_scale, sess, tmp_path):  # noqa: F811
     from statexplore.analysis.sem import nested as N
 
     df = frame("missing.csv").assign(**{k: frame("missing.csv")[k] * v for k, v in units.items()})
@@ -168,12 +183,7 @@ def test_PRE_R4_2_nested_comparison_in_any_units(units, estimator, sess, tmp_pat
     c = out.values[N.KIND]
     assert c["state"] == "computed", out.messages
     assert c["nesting"]["net"]["nested"] is True and c["nesting"]["net"]["method"] == "net"            # lavaan's own check ran
-    # the statistic: that of the unit scale; ML also from the independent definition 2 (l1 - l0)
-    ref = _REFERENCE.setdefault(("nested", estimator), (c["lavaan"]["diff"], c["lavaan"]["pvalue"])) if not units else \
-        _REFERENCE.get(("nested", estimator))
-    if ref is None:
-        pytest.skip("needs the unit-scale case of the same run")
-    assert (c["lavaan"]["diff"], c["lavaan"]["pvalue"]) == pytest.approx(ref, rel=REL)
+    assert (c["lavaan"]["diff"], c["lavaan"]["pvalue"]) == pytest.approx(unit_scale[estimator], rel=REL)
     # not nested (more degrees of freedom, but intercepts free): still refused as such, not as unverified
     bad = N.compare(sess, ds, model("loadings", "residuals"), model("loadings", "intercepts"))[0]
     assert bad.values["refusal"]["id"] == "sem.nested.not_nested" and bad.tables == [], bad.messages
@@ -257,3 +267,43 @@ def test_PRE_R4_3_a_limit_beside_equal_labels_reaches_the_maximum(sess, tmp_path
     c, base = (fit(sess, tmp_path, frame("missing.csv"), text + rule)[1] for rule in ("l3 > l2 - 5\n", ""))
     assert c["blocks"]["admissibility"]["solution"]["distance"] < 1e-6
     _same_solution(c, base, {})
+
+
+# ---- review P3-2: no verdict on identification from a missing spectrum ------------------------------------------------------
+
+@pytest.mark.parametrize("equal", [(), ("loadings", "intercepts")], ids=["free", "equal"])
+@pytest.mark.parametrize("identified", [True, False])
+def test_FIX180_2_information_is_judged_when_the_solution_check_fails(identified, equal, sess, tmp_path, monkeypatch):  # noqa: F811
+    from statexplore.analysis.sem import numerics
+
+    head = "sx_solution <- function(fit, H = NULL) {"
+    assert numerics._R.count(head) == 1
+    text = CFA if identified else CFA + "B ~~ 0*A\n" + "A ~ c(q1,q2)*1\na1 ~ c(p1,p2)*1\na2 ~ c(p3,p4)*1\na3 ~ c(p5,p6)*1\n"
+    whole = fit(sess, tmp_path, frame(), text, missing="listwise", group_equal=equal)[1]["admissibility"]
+    monkeypatch.setattr(numerics, "_R", numerics._R.replace(head, head + ' stop("made to fail")'))
+    ad = fit(sess, tmp_path, frame(), text, missing="listwise", group_equal=equal)[1]["admissibility"]
+    assert whole["interpretable"] is identified and ad["interpretable"] is False
+    a, b = ad["information"], whole["information"]
+    assert a["basis"] == b["basis"] == "expected" and a["full_rank"] is b["full_rank"] is identified, (a, b)
+    assert a["dim"] == b["dim"] and a["observed_ratio"] is not None
+
+
+def test_FIX180_2_missing_spectrum_is_no_full_rank():
+    import copy
+    from types import SimpleNamespace
+
+    from statexplore.analysis.sem import cfa
+
+    assert cfa.information_check({})["full_rank"] is False
+    ok = {"eigen": [1.5, 1.0, 0.5], "nonpositive_diagonal": 0, "dim": 3, "projected": False}
+    c = {"convergence": {"converged": True, "iterations": 9, "post_check": True}, "parameters": [], "fit": {"df": 2},
+         "lavaan_options": {}, "blocks": {"admissibility": {
+             "solution": {"distance": 1e-6, "min_eigen": 0.3, "asymmetry": 1e-9}, "df": 2, "info_dim": 3, "vcov_ok": True,
+             "vcov_finite": True, "info_eigen": [1.0, 0.7, 0.4], "info_expected_eq": ok, "info_observed_eq": ok, "vcov_eq": ok}}}
+    b = SimpleNamespace(model=SimpleNamespace(latents=lambda: [], constraints=(), defined=()))
+    assert cfa.admissibility(c, b)["interpretable"] is True
+    bad = copy.deepcopy(c)
+    bad["blocks"]["admissibility"].update(info_eigen=[], info_expected_eq=None, info_observed_eq=None)
+    ad = cfa.admissibility(bad, b)
+    assert ad["interpretable"] is False and ad["identified"] is None and ad["information"]["full_rank"] is False
+    assert "could not be checked" in ad["explanations"][0] and "is not identified" not in " ".join(ad["explanations"])

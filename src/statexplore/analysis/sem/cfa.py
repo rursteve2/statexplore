@@ -288,6 +288,10 @@ UNIDENT_TEXT = ("The model is not identified: {why}. Its parameters have no uniq
                 "correlated factors), fix a scale for every factor, or remove free parameters.")
 
 
+UNCHECKED_TEXT = ("Whether the model is identified could not be checked: the information matrix of this fit is not available. The "
+                  "solution is not presented as interpretable.")
+
+
 NONCONV_TEXT = ("The estimation did not converge: the estimates are not a solution of the model and are not "
                  "interpretable. Check the specification, scaling and starting values; nothing was changed "
                  "automatically.")
@@ -404,7 +408,7 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
     if info["basis"] == "raw":                 # older payload without the equilibrated spectra (fallback)
         tol = max(abs(x) for x in ev) * max(len(ev), 1) * 2.220446049250313e-16 * 1e3 if ev else 0.0
         rank = sum(1 for x in ev if x > tol) if ev else None
-        info["full_rank"] = rank is None or dim is None or rank >= dim - int(neq)
+        info["full_rank"] = rank is not None and dim is not None and rank >= dim - int(neq)
         info["rank"] = rank
         info["detail"] = ((f"rank {rank} of {dim}" + (f" ({neq} equality constraints)" if neq else "")
                            if rank is not None else "not available") + (f"; smallest eigenvalue {min(ev):.3g}"
@@ -425,7 +429,11 @@ def admissibility(c: dict[str, Any], b: B.Binding) -> dict[str, Any]:
         add("information matrix", info_ok, info["detail"] + ("; standard errors computed" if vc_ok else
                                                              "; the variance-covariance matrix of the estimates "
                                                              "could not be computed (singular information)"))
-    identified = df_ok and info_ok
+    # v1.8.0 (review P3-2): without any spectrum nothing is known about identification: neither passed nor "singular"
+    unknown = info["basis"] == "raw" and (rank is None or dim is None)
+    identified = None if unknown and df_ok else df_ok and info_ok
+    if identified is None:
+        explain.append(UNCHECKED_TEXT)
     se = se_check(blk, vc_ok, c) if separate_se else {"ok": True, "reason": ""}
     sol = N.verdict(blk.get("solution"))        # v171/pre: verified for this fit, without reference to units
     if sol is not None:
@@ -541,7 +549,7 @@ NEAR_TOL = 2.220446049250313e-16 ** 0.5
 
 def information_check(blk: dict[str, Any]) -> dict[str, Any]:
     exp, obs = blk.get("info_expected_eq"), blk.get("info_observed_eq")
-    out: dict[str, Any] = {"basis": "raw", "rank": None, "dim": None, "full_rank": True, "near_singular": False,
+    out: dict[str, Any] = {"basis": "raw", "rank": None, "dim": None, "full_rank": False, "near_singular": False,
                            "near_reason": "", "rank_tol": RANK_TOL, "near_tol": NEAR_TOL, "expected_ratio": None,
                            "observed_ratio": None, "detail": "not available"}
     parts = []
