@@ -35,6 +35,11 @@ REG170 = json.loads((Path(__file__).parent / "fixtures" / "v170" / "integ" / "RE
     encoding="utf-8"))
 V170_DATASETS = set(REG170["datasets"])
 V170_EXAMPLES = {i for m in REG170["references"].values() for i in m["examples"]}
+# v1.8.0 successor edit (package E): the v1.8.0 teaching registry adds its dataset / example likewise (count grows)
+REG180 = json.loads((Path(__file__).parent / "fixtures" / "v180" / "teach" / "REGISTRY_v180.json").read_text(
+    encoding="utf-8"))
+V170_DATASETS |= set(REG180["datasets"])
+V170_EXAMPLES |= {i for m in REG180["references"].values() for i in m["examples"]}
 REL, ABS = 1e-7, 1e-10
 
 

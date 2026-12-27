@@ -28,7 +28,8 @@ def _frame(_seed: int) -> pd.DataFrame:
 
 
 SPEC = DatasetSpec(
-    "ds.meta_training_restraint", "Invented studies: staff training and patient restraint (twelve studies)", "nursing", 0,
+    "ds.meta_training_restraint", "Invented studies: staff training and patient restraint (twelve studies)", "nursing",
+    180001,
     "One row per study: twelve invented parallel-group ward studies compare staff training (T) with usual care (C). The "
     "outcome is the number of different patients restrained at least once in 30 days. " + INVENTED_TEXT,
     "Fixed invented counts, no random numbers and no built-in true value.",

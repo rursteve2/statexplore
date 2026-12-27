@@ -188,13 +188,13 @@ def _null_sentence(c: _C, d: dict[str, Any], level: str) -> Sentence:
 
 def _cautions(c: _C, level: str) -> list[Sentence]:
     out: list[Sentence] = []
-    k, s = c.raw("counts.k"), c.syn
+    k, s, pooled = c.raw("counts.k"), c.syn, c.c["state"] == "fitted"
     if k == 2:
         out.append(Sentence("There are only two studies. The spread between studies is then very uncertain. The interval "
                             "can be far too wide or misleading, so use this result with great caution."))
-    elif k < 5 and s["model"] == "random":
+    elif pooled and k < 5 and s["model"] == "random":
         out.append(say("There are only {k} studies, so the spread between studies is uncertain.", k=c.count("counts.k")))
-    if s["model"] == "random" and c.raw("main.tau2") == 0:
+    if pooled and s["model"] == "random" and c.raw("main.tau2") == 0:
         out.append(Sentence("The estimated spread between studies is zero. This does not show that the true effects are "
                             "equal, because the spread is hard to estimate."))
     path = "count:studies?state=included&corrected=True"
@@ -203,7 +203,7 @@ def _cautions(c: _C, level: str) -> list[Sentence]:
         out.append(say("Zero cells were corrected in {n} " + ("study" if n == 1 else "studies") + ": half an event was "
                        "added to each of the four cells. This is a labelled sensitivity choice. Compare it with the "
                        "result without " + ("this study." if n == 1 else "these studies."), n=c.count(path)))
-    if s["model"] == "mh":
+    if pooled and s["model"] == "mh":
         out.append(Sentence("The Mantel-Haenszel method pools the original counts. It gives no spread between studies and "
                             "no prediction interval."))
     for rid, words in (("meta.sparse.double_zero", "had no event in either arm"),
@@ -395,9 +395,9 @@ def _interval_words(c: _C) -> str:
 
 
 def _advanced(c: _C) -> list[Sentence]:
-    s, x = c.syn, c.shown("main")
+    s, x, m = c.syn, c.shown("main"), _measure(c)
     scale = "log scale" if c.ratio else "original scale"
-    out = [say("Main result for {k} studies: {est} ({lv} CI {lo} to {hi}, {p}).", k=c.count("counts.k"), lv=c.level(),
+    out = [say("Main result for {k} studies: pooled " + m + " {est} ({lv} CI {lo} to {hi}, {p}).", k=c.count("counts.k"), lv=c.level(),
                p=c.p("main.p[0]", "main.log10p[0]"), **x),
            say(f"The analysis uses the {scale}. " + "The estimate there is {b} with a standard error of {se}.",
                b=c.num("main.estimate"), se=c.num("main.se_used", "se")),
@@ -454,8 +454,7 @@ def _single(c: _C, level: str) -> list[Sentence]:
     if level == "advanced":
         out.insert(2, say("On the " + ("log" if c.ratio else "original") + " scale the estimate is {b} with a standard error "
                           "of {se}.", b=c.num("single.estimate"), se=c.num("single.se_used", "se")))
-    return out + [x for x in _cautions(c, level) if not x.text.startswith(("The Mantel", "There are only"))] \
-        + [Sentence(NOT_ADVICE)]
+    return out + _cautions(c, level) + [Sentence(NOT_ADVICE)]
 
 
 def _no_result(c: _C) -> list[Sentence]:
