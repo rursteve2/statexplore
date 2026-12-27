@@ -76,7 +76,11 @@ class ResultPanel(Panel):
         self.export.clicked.connect(self._export)
         bar.addWidget(self.which_head)
         bar.addWidget(self.which)
+        self.publish = QPushButton("Export for a publication…")
+        self.publish.clicked.connect(self._publish)
+        self.dialog: Any = None
         bar.addWidget(self.export)
+        bar.addWidget(self.publish)
         bar.addStretch()
         lay.addLayout(bar)
         self.export_note = status_label("Export")
@@ -168,11 +172,13 @@ class ResultPanel(Panel):
         self.contract = (r.values or {}).get("meta") if r is not None else self._unpooled(ck)
         self._banner(r)
         current = r is not None and self.ctl.status(r).current
-        self.export.setVisible(r is not None)
-        self.export.setEnabled(current)
-        self.export.setToolTip("" if current else "Only a current result can be exported.")
-        self.export.setAccessibleDescription(self.export.toolTip())
-        say(self.export_note, "")
+        why = "" if current or r is None else "Export is not possible: " + "; ".join(self.ctl.status(r).reasons) + "."
+        for b in (self.export, self.publish):
+            b.setVisible(r is not None)
+            b.setEnabled(current)
+            b.setToolTip(why)
+            b.setAccessibleDescription(why)
+        say(self.export_note, why)
         c = self.contract
         full = c is not None and "studies" in c
         tables = R.tables(c) if full else []
@@ -266,6 +272,14 @@ class ResultPanel(Panel):
             self.explained.setText("\n\n".join(A.explain(c, self.level.currentData(), self.ctl.status(self.result))))
         else:
             self.explained.setText("")
+
+    def _publish(self) -> None:
+        from .export_dialog import PublicationDialog
+
+        if self.dialog is not None and not self.dialog.busy:
+            self.dialog.deleteLater()
+        self.dialog = PublicationDialog(self.ctl.state, self.result, self)
+        self.dialog.open()
 
     def _export(self) -> None:
         from ...analysis.meta.refusals import MetaRefused

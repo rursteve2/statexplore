@@ -1,7 +1,7 @@
 """v1.8.0: export of one meta-analysis result.
 
-`files` makes every file in memory from the redacted contract (export.meta_fields), so the preview lists exactly what
-`export_publication` writes. The folder is new, and only a complete export is published (export.bundle).
+`plan` prepares every file from the redacted contract (export.meta_fields) and knows every figure by name, so the preview shows
+exactly what `export_publication` writes. The folder is new, and only a complete export is published (export.bundle).
 
     manuscript.md            one paragraph for a manuscript
     methods.md               methods with model, interval method, definitions and versions
@@ -34,7 +34,7 @@ from ..analysis.meta.refusals import MetaRefused
 from ..analysis.meta.state import contract as contract_of
 from ..analysis.meta.state import export_guard
 from . import meta_fields as MF
-from .bundle import ExportError, export_transaction
+from .bundle import INVENTORY, ExportError, export_transaction
 from .sem_export import _csv
 
 KIND = "meta_analysis"
@@ -234,24 +234,24 @@ def study_data_csv(c: dict[str, Any]) -> str:
 
 # ---- figures: the one place that knows viz.meta_plots ----------------------------------------------------------------
 
-def figures(c: dict[str, Any], formats: Iterable[str] = FIGURE_FORMATS) -> dict[str, bytes]:
-    """{file name: bytes} of the plots that this result has. viz.meta_plots has one function per plot; it returns an object
-    with `ok`, `pages`, `render(format, page)` and `render_pdf()`. It gets the redacted contract, so names and notes that
-    were left out cannot appear. Without the module: no figures."""
+def figures(c: dict[str, Any], formats: Iterable[str] = FIGURE_FORMATS, entered: bool = False) -> dict[str, tuple[Any, str, int | None]]:
+    """{file name: (plot, format, page; None = all pages)} of the plots that this result has. Nothing is drawn yet.
+    viz.meta_plots has one function per plot; it gets the redacted contract, so names and notes that were left out cannot
+    appear. `entered`: the forest plot shows the entered numbers of both arms. Without the module: no figures."""
     try:
         from ..viz import meta_plots
     except ImportError:
         return {}
-    out: dict[str, bytes] = {}
-    for kind in FIGURES:
-        p = getattr(meta_plots, kind)(c)
-        if not p.ok:
-            continue
-        for f in formats:
+    formats, out = tuple(formats), {}
+    if set(formats) - set(FIGURE_FORMATS):
+        raise ValueError(f"unknown figure format in {formats}")
+    for kind in FIGURES if formats else ():
+        p = getattr(meta_plots, kind)(c, {"entered": entered} if kind == "forest" else None)
+        for f in formats if p.ok else ():
             if f == "pdf":
-                out[f"{kind}.pdf"] = p.render_pdf()
+                out[f"{kind}.pdf"] = (p, f, None)
             else:
-                out |= {f"{kind}{f'_{i + 1}' if p.pages > 1 else ''}.{f}": p.render(f, i) for i in range(p.pages)}
+                out |= {f"{kind}{f'_{i + 1}' if p.pages > 1 else ''}.{f}": (p, f, i) for i in range(p.pages)}
     return out
 
 
@@ -263,7 +263,7 @@ _WHAT = {"manuscript.md": "One paragraph for a manuscript", "methods.md": "Metho
          "sensitivity.csv": "Comparison analyses and leave-one-out", "subgroups.csv": "Subgroup estimates",
          "notes.md": "Your free notes", "R/study_data.csv": "Entered numbers of the included studies",
          "R/NOT_AVAILABLE.txt": "R views that are not in this export, with reasons",
-         MANIFEST: "Versions, digests and selected fields"}
+         MANIFEST: "Versions, digests and selected fields", INVENTORY: "List of all files"}
 
 
 def code_files(result: Any, project: Any, fields: Iterable[str], include_data: bool, pre: str = "R/") -> dict[str, str]:
@@ -284,24 +284,77 @@ def code_files(result: Any, project: Any, fields: Iterable[str], include_data: b
     return out
 
 
-def files(project: Any, result: Any, *, fields: Iterable[str] | None = None, include_data: bool,
-          formats: Iterable[str] = FIGURE_FORMATS) -> dict[str, bytes]:
-    """Every file of the export, in memory. Refuses a result that is not current or has no numbers."""
-    if type(include_data) is not bool:
-        raise ExportError("explicit data consent (True / False) is required")
+class Stopped(ExportError):
+    """The person stopped the export. Nothing was written."""
+
+
+@dataclasses.dataclass
+class Plan:
+    """One export before it is written: every text file is ready, every figure is known by name and drawn on demand. The
+    same plan always gives the same files."""
+    result: Any
+    fields: tuple[str, ...]
+    include_data: bool
+    texts: dict[str, bytes]
+    plots: dict[str, tuple[Any, str, int | None]]
+    about: dict[str, Any]
+
+    @property
+    def names(self) -> list[str]:
+        return [*self.texts, *self.plots, MANIFEST, INVENTORY]
+
+    @property
+    def steps(self) -> int:
+        """Pages to draw."""
+        return sum(p.pages if page is None else 1 for p, _f, page in self.plots.values())
+
+    def draw(self, progress: Callable[[int, int], bool | None] | None = None) -> dict[str, bytes]:
+        """All files. `progress(pages drawn, pages)` may return False to stop."""
+        done, total, out = 0, self.steps, dict(self.texts)
+
+        def step(n: int = 1) -> None:
+            nonlocal done
+            done += n
+            if progress is not None and progress(done, total) is False:
+                raise Stopped("Stopped. Nothing was exported.")
+
+        step(0)
+        for name, (p, f, page) in self.plots.items():
+            if page is not None:
+                out[name] = p.render(f, page)
+                step()
+                continue
+            before = done
+            out[name] = p.render_pdf(lambda i, _n, b=before: step(b + i - done))
+        man = {**self.about, "files": {k: hashlib.sha256(v).hexdigest() for k, v in sorted(out.items())}}
+        out[MANIFEST] = (json.dumps(man, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+        return out
+
+
+def require_current(project: Any, result: Any) -> dict[str, Any]:
+    """The contract of a current result with numbers; otherwise an ExportError with the reason."""
     try:
         export_guard(project, [result])
-        c0 = contract_of(result)
+        c = contract_of(result)
     except MetaRefused as e:
         raise ExportError("Not exported: " + e.text()) from None
-    if c0.get("state") not in ("fitted", "single"):
-        raise ExportError("Not exported: " + RV._no_numbers(c0) + ".")
+    if c.get("state") not in ("fitted", "single"):
+        raise ExportError("Not exported: " + RV._no_numbers(c) + ".")
+    return c
+
+
+def plan(project: Any, result: Any, *, fields: Iterable[str] | None = None, include_data: bool,
+         formats: Iterable[str] = FIGURE_FORMATS) -> Plan:
+    """Prepare the export. Refuses a result that is not current or has no numbers."""
+    if type(include_data) is not bool:
+        raise ExportError("explicit data consent (True / False) is required")
+    c0 = require_current(project, result)
     chosen = MF.fields_of(project) if fields is None else MF.checked(fields)
     c = MF.redact(c0, chosen)
     from ..teaching_library.examples_meta import INVENTED, is_example_result
 
     note = f"**{INVENTED}**\n\n" if is_example_result(c) else ""
-    out: dict[str, str | bytes] = {
+    out: dict[str, str] = {
         "manuscript.md": f"{note}{_paragraph(manuscript(c))}\n\n{NO_SOURCES}\n", "methods.md": methods(c, result),
         "effects.csv": effects_csv(c, include_data), "excluded_rows.csv": excluded_csv(c),
         "sensitivity.csv": sensitivity_csv(c)}
@@ -311,25 +364,25 @@ def files(project: Any, result: Any, *, fields: Iterable[str] | None = None, inc
         out[f"explanation_{lv}.md"] = "\n\n".join(T.explain(c, lv) + [x.text for x in _left_out(c)]) + "\n"
     if c["synthesis"]["notes"].strip():
         out["notes.md"] = c["synthesis"]["notes"].strip() + "\n"
-    fig = figures(c, formats)
-    out.update(fig)
     out.update(code_files(result, project, chosen, include_data))
-    data = {k: v.encode("utf-8") if isinstance(v, str) else v for k, v in out.items()}
-    man = {"schema": MANIFEST_SCHEMA, "result_id": result.id, "result_state": c["state"], "current": True,
-           "versions": _versions(c, result), "definition_sha256": c["model_hash"], "input_sha256": c["input_digest"],
-           "exported_fields": [MF.FIELDS[k][0] for k in chosen],
-           "fields_left_out": [MF.FIELDS[k][0] for k in MF.FIELDS if k not in chosen],
-           "entered_numbers_included": include_data, "moderator_analysis_left_out": c["moderator_left_out"],
-           "figures": sorted(fig) or "not available in this version", "invented_example": bool(note), "sources": NO_SOURCES,
-           "files": {k: hashlib.sha256(v).hexdigest() for k, v in sorted(data.items())}}
-    data[MANIFEST] = (json.dumps(man, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-    return data
+    fig = figures(c, formats, include_data)
+    about = {"schema": MANIFEST_SCHEMA, "result_id": result.id, "result_state": c["state"], "current": True,
+             "versions": _versions(c, result), "definition_sha256": c["model_hash"], "input_sha256": c["input_digest"],
+             "exported_fields": [MF.FIELDS[k][0] for k in chosen],
+             "fields_left_out": [MF.FIELDS[k][0] for k in MF.FIELDS if k not in chosen],
+             "entered_numbers_included": include_data, "moderator_analysis_left_out": c["moderator_left_out"],
+             "figures": sorted(fig) or "none", "invented_example": bool(note), "sources": NO_SOURCES}
+    return Plan(result, chosen, include_data, {k: v.encode("utf-8") for k, v in out.items()}, fig, about)
 
 
-def preview(project: Any, result: Any, *, fields: Iterable[str] | None = None, include_data: bool) -> dict[str, Any]:
-    """What an export would write, before anything is written: files with their content, and every field with its state."""
-    chosen = MF.fields_of(project) if fields is None else MF.checked(fields)
-    data = files(project, result, fields=chosen, include_data=include_data)
+def files(project: Any, result: Any, *, fields: Iterable[str] | None = None, include_data: bool,
+          formats: Iterable[str] = FIGURE_FORMATS) -> dict[str, bytes]:
+    """Every file of the export, in memory."""
+    return plan(project, result, fields=fields, include_data=include_data, formats=formats).draw()
+
+
+def field_table(result: Any, chosen: Iterable[str]) -> list[dict[str, Any]]:
+    """Every field with its label, whether it is selected and how many entries it has."""
     c = contract_of(result)
 
     def filled(k: str) -> int:
@@ -344,14 +397,25 @@ def preview(project: Any, result: Any, *, fields: Iterable[str] | None = None, i
                     bool(s[x].strip()) for x in ("reports_independent", "time_reason", "adjustment_reason")),
                 "free_notes": int(bool(s["notes"].strip()))}[k]
 
-    red = MF.redact(c, chosen)
-    return {"files": [{"file": k, "content": _WHAT.get(k) or ("Figure" if _KIND.get(Path(k).suffix) == "plot" else
-                       "R code" if k.endswith(".R") else "Explanation in plain words"), "bytes": len(v)}
-                      for k, v in data.items()],
-            "fields": [{"field": k, "label": lab, "selected": k in chosen, "values": filled(k)}
-                       for k, (lab, _on) in MF.FIELDS.items()],
+    chosen = set(chosen)
+    return [{"field": k, "label": lab, "selected": k in chosen, "values": filled(k)} for k, (lab, _on) in MF.FIELDS.items()]
+
+
+def describe(name: str) -> str:
+    return _WHAT.get(name) or ("Figure" if _KIND.get(Path(name).suffix) == "plot" else "R code" if name.endswith(".R") else
+                               "Explanation in plain words")
+
+
+def preview(project: Any, result: Any, *, fields: Iterable[str] | None = None, include_data: bool,
+            formats: Iterable[str] = FIGURE_FORMATS) -> dict[str, Any]:
+    """What an export would write, before anything is written: the files (sizes of figures are known only when they are drawn),
+    every field with its state, the excluded rows, and the `plan` that `export_publication` can write."""
+    p = plan(project, result, fields=fields, include_data=include_data, formats=formats)
+    red = MF.redact(contract_of(result), p.fields)
+    return {"files": [{"file": k, "content": describe(k), "bytes": len(p.texts[k]) if k in p.texts else None} for k in p.names],
+            "fields": field_table(result, p.fields),
             "excluded_rows": [{"row": x["row"], "study": x["label"], "reason": x["reason"]} for x in red["studies"]
-                              if x["state"] != "included"]}
+                              if x["state"] != "included"], "plan": p}
 
 
 def _write(tx: Any, data: dict[str, bytes], pre: str = "") -> list[str]:
@@ -367,20 +431,24 @@ def _write(tx: Any, data: dict[str, bytes], pre: str = "") -> list[str]:
 
 
 def export_publication(project: Any, result_id: str, parent: str | Path, *, fields: Iterable[str] | None = None,
-                       include_data: bool, formats: Iterable[str] = FIGURE_FORMATS,
-                       cancelled: Callable[[], bool] | None = None) -> list[Path]:
-    """Write the export into a NEW folder inside `parent`; returns the paths. `fields`: the user's choice (default: the
-    choice stored with the project)."""
+                       include_data: bool, formats: Iterable[str] = FIGURE_FORMATS, prepared: Plan | None = None,
+                       progress: Callable[[int, int], bool | None] | None = None) -> list[Path]:
+    """Write the export into a NEW folder inside `parent`; returns the paths. Existing files are never touched. `fields`: the
+    user's choice (default: the choice stored with the project). `prepared`: the plan of a preview, written as it is.
+    `progress(pages drawn, pages)` may return False to stop. All figures are drawn before the first file is written, so a stop
+    or an error leaves nothing behind."""
     result = next((r for r in project.results if r.id == result_id), None)
     if result is None:
         raise ExportError(f"Not exported: no result {result_id} in the project")
-    data = files(project, result, fields=fields, include_data=include_data, formats=formats)
-    if cancelled is not None and cancelled():
-        raise ExportError("export cancelled")
+    p = prepared if prepared is not None else plan(project, result, fields=fields, include_data=include_data, formats=formats)
+    if p.result is not result or p.include_data is not include_data or (fields is not None and p.fields != MF.checked(fields)):
+        raise ExportError("Not exported: the preview belongs to other settings")
+    data = p.draw(progress)
+    require_current(project, result)                                   # drawing can take minutes: is the result still current?
     with export_transaction(parent, "statexplore_meta_analysis", include_data, planned=list(data)) as tx:
         rels = _write(tx, data)
-        if cancelled is not None and cancelled():
-            raise ExportError("export cancelled")
+        if progress is not None and progress(p.steps, p.steps) is False:
+            raise Stopped("Stopped. Nothing was exported.")
     return tx.published(rels)
 
 

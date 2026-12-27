@@ -26,7 +26,7 @@ FIELDS: dict[str, tuple[str, bool]] = {
     "note": ("Study notes", False),
     "moderator": ("Moderator values and the moderator analysis", True),
     "question": ("Research question", True),
-    "reasons": ("Your reasons for exclusions and other decisions, names of comparison sets", True),
+    "reasons": ("Your reasons for decisions, names of comparison sets", True),
     "free_notes": ("Free notes of the synthesis", False),
 }
 ROW_FIELDS = ("cohort", "report", "arm_t", "arm_c", "outcome", "time", "design", "adjustment", "risk_of_bias", "note")

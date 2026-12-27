@@ -98,6 +98,7 @@ class ForestOptions(LeaveOneOutOptions):
     group: bool | None = None                     # by subgroup; None = when the moderator is a subgroup
     group_prediction: bool = False                # also the prediction interval of each subgroup that has one
     show_excluded: bool = False                   # also list excluded and held rows with their reasons
+    entered: bool = True                          # the columns with the entered numbers of both arms
 
 
 @dataclass(frozen=True)
@@ -919,7 +920,7 @@ def forest(contract: dict[str, Any], options: ForestOptions | dict[str, Any] | N
         return MetaPlot("forest", why)
     f, lev, (name, short) = _texts(c), _pct(c["level"]), _measure(c)
     kind, arms, ratio, mh = _syn(c, "kind"), arm_names(c, o.arms), c["ratio"], _syn(c, "model") == "mh"
-    has_arms = kind in ("binary", "continuous")
+    has_arms = kind in ("binary", "continuous") and o.entered
 
     # -- the rows
     rows, hidden = [], 0
@@ -1029,7 +1030,8 @@ def forest(contract: dict[str, Any], options: ForestOptions | dict[str, Any] | N
     if arrow_note:
         foot.append((arrow_note, False))
     if any(r["corrected"] for r in rows):
-        foot.append(("\u2020 0.5 was added to all four cells for this calculation; the entered counts are shown.", False))
+        foot.append(("\u2020 0.5 was added to all four cells for this calculation"
+                     + ("; the entered counts are shown." if has_arms else "."), False))
     if ratio and any("too " in (r.get("text") or "") for r in items):
         foot.append(("\u201ctoo small\u201d or \u201ctoo large\u201d: this ratio cannot be written as a number.", False))
     if weights and any(r["side_pt"] == SQUARE_MIN_PT for r in rows):

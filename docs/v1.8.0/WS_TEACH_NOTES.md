@@ -27,7 +27,7 @@ contract and uses `ok`, `pages`, `render(format, page)` and `render_pdf()` of th
 - **Short code** ends with a comparison with the stored numbers (1e-6) and stops if they differ. It is written for up to 200 studies.
 - Package functions are called as `metafor::...`; the package is never attached. The installed version has an attach hook and no load hook, so loading alone starts no
   version check. `Sys.setenv` is therefore not needed (the safety check of short code forbids it).
-- Entered numbers (counts, means, SDs) and code are written only with the user's consent (`include_data`).
+- Entered numbers (counts, means, SDs), also those in the arm columns of the forest plot, and code are written only with the user's consent (`include_data`).
 - No references of studies are written; the text says that they are missing.
 - The general "reproducibility bundle" of the code window is refused for this kind of result, because it would skip the field selection.
 
@@ -40,9 +40,19 @@ offered. Glossary, group H exercises, references and manifest changed together. 
 Named successor edits of inherited tests: `test_v150_teach_examples.py` (accepted surface "meta"; 12 study rows), `test_v160_ifix_teach.py` (the v1.8.0 registry adds
 one dataset and one example), `test_v170_integ_assistant.py` (the meta-analysis tab follows the CFA / SEM tab).
 
+## Export for a publication (page, `gui/meta/export_dialog.py`)
+
+- `meta_export.plan` holds all text files and the names of all figures; `preview` returns it and `export_publication(prepared=plan)` writes it. The preview draws a
+  figure only when its file is selected. The list includes `versions.json` and `bundle_inventory.json`, whose digests exist only at the end.
+- All figures are drawn before the first file is written, so Stop, Close and errors leave nothing. The result is checked again after the drawing. The export makes a new
+  folder each time; no existing file can be overwritten, so there is no question about it.
+- The garbage collection is paused for the whole background job (`parts.no_collection`); the window collects on its own thread every eight pages.
+- The choice of fields is stored with the project only when the person exports.
+- Without consent the forest plot has no columns with the entered numbers (new option `entered` in `viz.meta_plots.ForestOptions`).
+- 1,000 studies without leave-one-out: preview 0.6 s, 147 pages at 0.12 s, Stop after 0.4 s (one measurement, offscreen, shared computer).
+
 ## Open
 
-- The Interpret step of the page has no export button yet. It should show `preview`, store the choice with `set_fields` and call `export_publication`.
 - **The acceptance contract pins the digest of the teaching manifest.** It must be derived again with the v1.8.0 contract (as in v1.6.0 and v1.7.0). Until then the
   kit tests that compare the pin fail; they were not edited.
 - The PDF report is checked through the HTML it is printed from. Offscreen there are no fonts, so the text of the PDF file itself was not searched. A search of a real PDF
