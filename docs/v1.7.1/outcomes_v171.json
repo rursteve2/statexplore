@@ -137,14 +137,14 @@
    "reviewer": "review of group pre: closed in round 2 (668c93fe)"
   },
   "NUM-1": {
-   "status": "RESTRICTION_PROPOSED",
+   "status": "RESTRICTION_ACCEPTED_BY_OWNER",
    "fix_commit": "5f8a7240; f5750bc4",
    "tests": [
     "tests/test_v171_num_withhold.py::test_new_result_holds_none_of_the_values_and_says_why",
     "tests/test_v171_num_withhold.py::test_stored_v170_result_is_unchanged_and_noticed_everywhere",
     "tests/test_v171_num_ordinal.py::test_V171_07_wlsmv_multigroup_fit_robust_rmsea_and_withheld_indices"
    ],
-   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md (written proposal OWN-171-10)",
+   "evidence": "docs/v1.7.1/WS_NUM_NOTES.md (written restriction OWN-171-10)",
    "reviewer": "review of group num: GO, round 3"
   },
   "NUM-2": {
@@ -158,7 +158,7 @@
    "reviewer": "review of group num: GO, round 3"
   },
   "NUM-3": {
-   "status": "OWNER_DECISION",
+   "status": "OPEN_DEVIATION_ACCEPTED_BY_OWNER",
    "fix_commit": "-",
    "tests": [
     "tests/test_v171_num_ml.py::test_V171_06_07_08_rmsea_interval_ends"
@@ -197,7 +197,7 @@
    "reviewer": "review of group num: fixed, round 4; merged method with constraints checked in round 2 of group pre"
   },
   "NUM-7": {
-   "status": "OWNER_DECISION",
+   "status": "OPEN_DEVIATION_ACCEPTED_BY_OWNER",
    "fix_commit": "-",
    "tests": [
     "tests/test_v171_num_constraints.py::test_R4_3_constrained_mlr_fiml_and_groups_vs_reference"
@@ -260,7 +260,7 @@
    "reviewer": "review of group stop: GO, round 3"
   },
   "STOP-F4": {
-   "status": "OWNER_DECISION",
+   "status": "LIMIT_ACCEPTED_BY_OWNER",
    "fix_commit": "-",
    "tests": [
     "tests/test_v171_stop_diagram.py::test_EXPORT_names_fit_their_boxes_and_the_page_size_is_bounded"
@@ -279,7 +279,7 @@
    "reviewer": "review of group stop: GO, round 3"
   },
   "STOP-R2-1": {
-   "status": "OWNER_DECISION",
+   "status": "LIMIT_ACCEPTED_BY_OWNER",
    "fix_commit": "0da6105f; 03adb5e1 (reduced)",
    "tests": [
     "tests/test_v171_stop_diagram.py::test_EXPORT_no_path_or_label_runs_through_a_node_or_residual"
@@ -522,7 +522,7 @@
    "reviewer": "review of group stop: closed in round 3"
   },
   "STOP-R4-1": {
-   "status": "OWNER_DECISION",
+   "status": "LIMIT_ACCEPTED_BY_OWNER",
    "fix_commit": "- (description only)",
    "tests": [
     "-"
@@ -598,7 +598,7 @@
    "text_only": true
   },
   "PRE-R3-5": {
-   "status": "OPEN",
+   "status": "LIMIT_ACCEPTED_BY_OWNER",
    "fix_commit": "-",
    "tests": [
     "-"
@@ -607,7 +607,7 @@
    "reviewer": "review of group pre: confirmed on v1.7.0, round 4; no change now"
   },
   "PRE-R4-1": {
-   "status": "OPEN",
+   "status": "LIMIT_ACCEPTED_BY_OWNER",
    "fix_commit": "- (2231a561: the message names the way out)",
    "tests": [
     "tests/test_v171_pre_fits.py::test_PRE_far_predictor_of_a_factor_under_equal_intercepts_names_the_way_out"
@@ -616,7 +616,7 @@
    "reviewer": "review of group pre: found in round 4; the message of 2231a561 is later than the review"
   },
   "PRE-R4-2": {
-   "status": "OPEN",
+   "status": "LIMIT_ACCEPTED_BY_OWNER",
    "fix_commit": "- (2231a561: text and refusal id only)",
    "tests": [
     "tests/test_v171_pre_fits.py::test_PRE_nested_comparison_that_cannot_be_verified_does_not_say_not_nested"
@@ -625,7 +625,7 @@
    "reviewer": "review of group pre: found in round 4; text and refusal id of 2231a561 reviewed in round 5"
   },
   "PRE-R4-3": {
-   "status": "OPEN",
+   "status": "LIMIT_ACCEPTED_BY_OWNER",
    "fix_commit": "-",
    "tests": [
     "-"

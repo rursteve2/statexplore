@@ -148,7 +148,7 @@ notes. (d) `trace.sh`. (e) `histgate.bat`. (f) Repeat step 21. The tracker keeps
 - A new build restarts at step 4. Nothing is carried from an earlier build or from v1.7.0.
 - `skips/declared_f171.json` is the reviewed v1.7.0 list (272 rows) without the unused row of `v161_records`, plus the four OPEN_DEVIATION rows (two of NUM-3, two of NUM-7) = 271 skips
   and 4 open deviations. Every added skip needs a justification before step 8. An open deviation needs a strict xfail whose reason says
-  "OPEN DEVIATION <finding>, owner decision <OWN-171-nn>", its exact node id, and a decision row that is PROPOSED / PENDING_OWNER.
+  "OPEN DEVIATION <finding>, owner decision <OWN-171-nn>", its exact node id, and a decision row that is PROPOSED / PENDING_OWNER or says that the owner accepted it for v1.7.1 (section 12).
 - The allow list of step 19 starts from the v1.7.0 list with the new file names. An unused line and a new hit both fail the gate.
 - No tag, push, release or draft. Step 19 writes to a private folder only.
 
@@ -178,8 +178,8 @@ the second factor's items off. The group's own test uses a wider page.
 
 ## 7. Open items
 
-- Owner: OWN-171-10 to -15 and -17 to -19, PERF171-C1, PERF171-C2, INT-171-01 to -05 and every open v1.7.0 question.
-- Group `pre`: GO in round 4. Four known limits are OPEN and wait for OWN-171-19 (section 10).
+- Owner (OWN-171-10 to -15 and -17 to -19 were decided on 27 December 2026, section 12): PERF171-C1, PERF171-C2, INT-171-01 to -05 and every open v1.7.0 question.
+- Group `pre`: GO in round 4. Four known limits were accepted with OWN-171-19 (section 12).
 - Tracker rows V171-05, -11 and -12 stay PENDING until the review and, for V171-12, the rerun on the merged tree.
 - Not run: any build, the real-display kit, the configured ATA suite, the suite of record, Q1 / Q2, `post.sh` as a whole.
 
@@ -254,3 +254,37 @@ Merged: dev/v171 7837570c (stop 03adb5e1, pre 668c93fe, num 22860d7e). `PENDING_
   the worker, because every fit is checked; in the pilots without a kill they pass (4.5 to 5.2 s instead of 2.7 to 3.0 s for -230 and -231). Stated in the release notes.
 - **Nothing is carried over:** the second build commit repeats every step from step 4. The outputs of attempt 1 are kept in their own folder.
 - **Also in the second build commit:** README copy of the extended v1.7.0 notice, two sharper sentences and the time note in the release notes, PRE-R2-3 to -R2-6 closed (review round 5).
+
+## 12. Freeze attempt 2 (build commit ce067660) and the owner's decisions
+
+**Results so far.** Early kit 42 of 42; real-display kit 551 of 551 and native dialogs 9 of 9; configured ATA 500 of 500; suite of record RECONCILED: 11,693 tests, 11,418 PASS,
+271 declared skips, 4 open deviations, 0 FAIL. Q1: 76 stages pass, 21 REVIEW_REQUIRED as listed. The repeated Q2, `post.sh` and steps 16 to 21 were not finished when
+this was written.
+
+- **Q1, network check read too early.** The check read the monitor file 0.6 s before the monitor wrote its END line, so it said REVIEW ("not complete"). The same file was
+  checked again after the END line: complete, 7,958 samples with processes, no external endpoint. Q1 was not rerun. The first check result is kept. The gate script now waits
+  for the END line.
+- **What the Q1 monitor file shows.** One sample per second, and a line only while R or the application runs. There is no heartbeat in between: the longest stretch without a line is
+  863 s. So the file cannot show by itself that the monitor ran in these pauses; its last line says that it took 12,891 samples in all. It is developer-side evidence, not the owner's G4.
+- **Q2 repeated.** The first Q2 met its review gate (38 pass, 10 REVIEW_REQUIRED). Its monitor process was ended from outside at 02:59:35; the cause is not established. About
+  1 h 52 min were not monitored. The round is kept but is not the round of record. Q2 runs again in full with two monitors, a heartbeat line per sample and a limit
+  that was fixed before the run: no gap over 30 s in the merged record.
+- **Memory.** The wait for 11 GB of free commit memory before Q1 was dropped on the owner's request. The lowest free commit memory measured up to 04:57 was 2.3 GB (at 04:02, during the
+  first Q2; one reading every 30 s).
+- **Killed-worker pilot:** 31 cases pass, by design fewer than the 55 of the other two pilots.
+
+**Owner's decisions of 27 December 2026.** OWN-171-10 to -15 and -17 to -19 are accepted as recommended, one by one. OWN-171-20 authorizes the publication once the completion review is clean. INT-171-01
+to -05, PERF171-C1, PERF171-C2 and every older carried item stay open.
+
+- **Registers.** New status words: OPEN_DEVIATION_ACCEPTED_BY_OWNER (NUM-3, NUM-7), LIMIT_ACCEPTED_BY_OWNER and RESTRICTION_ACCEPTED_BY_OWNER. The generator refuses them unless the row
+  names a decision in which the owner accepted it. They never mean a pass.
+- **Rule for open deviations.** The build was bound while both decisions were pending, and its tools required that. After the build, `tools/fq171/f171_rules.py` also accepts a decision that
+  says "Accepted by the owner on <date> for v1.7.1". Without this change a new freeze from this tree would be refused. Nothing else in the rule changed: strict xfail, exact id, finding and
+  decision are still required. The runner of the build holds the earlier text.
+- **Texts that were frozen with the build** still say "not approved; owner decision pending" (suite of record, review gate, roster) and "private candidate" (the README inside the portable and the
+  source ZIP). They were true when they were written and are not changed.
+
+**From the private delivery to a release.** The files in `assets/` and their `SHA256SUMS.txt` can be published byte for byte, as for v1.7.0. `PRIVATE_DELIVERY.txt`, `RELEASE_MANIFEST.json` and the ledgers stay
+private; v1.7.0 did not publish them either. The delivery must be assembled without the owner bundle, because `SHA256SUMS.txt` lists every asset.
+
+**Still to fill:** `@@Q2`, `@@POST` and `@@REVIEW` in the release notes, the closure tracker, and `OWNER_ATTENDED_STEPS_v1.7.1.md`.

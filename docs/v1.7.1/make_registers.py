@@ -33,6 +33,8 @@ ROOT = HERE.parent.parent
 V170 = ROOT / "docs" / "v1.7.0"
 VERSION, DATE, PENDING = "1.7.1", "2026-12-25", "PENDING"
 STATUSES = {"OPEN", "CORRECTED", "CORRECTED_PENDING_REVIEW", "PARTLY_CORRECTED", "VERIFIED", "DISCLOSED", "RESTRICTION_PROPOSED", "OWNER_DECISION"}
+# accepted by the owner in a decision of its own (DECISIONS_v1.7.1.md, section of 27 December 2026): still a deviation / limit / restriction, never a pass
+ACCEPTED = {"OPEN_DEVIATION_ACCEPTED_BY_OWNER", "LIMIT_ACCEPTED_BY_OWNER", "RESTRICTION_ACCEPTED_BY_OWNER"}
 DISPOSITIONS = {"PENDING", "PASS", "FAIL", "BLOCKED", "OWNER_DEFERRED", "RESTRICTION_PROPOSED"}
 TRACKER_FIELDS = ["ID", "Check", "Build", "Test IDs", "Before", "After", "Evidence and digest", "Reviewer", "Disposition"]
 
@@ -157,7 +159,7 @@ DEFECTS = [
      "COMPARISON_FINDING",
      "P4",
      "RMSEA confidence limits, ML and MLR",
-     "some limits miss the predeclared relative tolerance of 1e-6 (largest difference 3.4e-6) because of the engine's root search. Category OPEN_DEVIATION: not a pass, not a skip, not approved",
+     "some limits miss the predeclared relative tolerance of 1e-6 (largest difference 3.4e-6) because of the engine's root search. Category OPEN_DEVIATION: not a pass and not a skip; accepted by the owner for v1.7.1",
      "independent references of v1.7.1; WS_NUM_NOTES.md",
      "OWN-171-11",
      "inherited from v1.7.0",
@@ -193,7 +195,7 @@ DEFECTS = [
      "COMPARISON_FINDING",
      "P4 (proposed)",
      "limit on a loading, two groups, full-information ML and MLR",
-     "5 of 42 estimates miss the predeclared tolerance of 1e-6 (largest difference 2.6e-6). The solutions lie on the limit and are shown as not interpretable. Category OPEN_DEVIATION: not a pass, not a skip, not approved",
+     "5 of 42 estimates miss the predeclared tolerance of 1e-6 (largest difference 2.6e-6). The solutions lie on the limit and are shown as not interpretable. Category OPEN_DEVIATION: not a pass and not a skip; accepted by the owner for v1.7.1",
      "independent references of v1.7.1; WS_NUM_NOTES.md",
      "OWN-171-18",
      "v1.7.1 comparison",
@@ -664,11 +666,12 @@ def decisions() -> list[list[str]]:
     kinds = {"OWN": ("OWNER_DECISION", "DECIDED"), "INT": ("INTEGRATOR_DECISION", "PROPOSED_PENDING_OWNER_RATIFICATION"),
              "PER": ("OWNER_QUESTION", "OPEN_PENDING_OWNER")}
     asked = text.split("\n## Proposed to the owner", 1)[1].split("\n## ", 1)[0]     # only a row outside this section is an owner decision
+    later = set(re.findall(r"^\| (OWN-171-\d{2}) \|", text.split("\n## Owner decisions of 27 December 2026", 1)[1].split("\n## ", 1)[0], re.M))
     for did, body in re.findall(r"^\| (OWN-171-\d{2}|INT-171-\d{2}|PERF171-C\d) \| (.*) \|$", text, re.M):
         if did in carried or did in {r[0] for r in out}:
             raise SystemExit(f"{did}: a v1.7.1 row may not reuse a decision id")
         kind, status = ("OWNER_DECISION_REQUESTED", "PROPOSED / PENDING_OWNER") if f"| {did} |" in asked else kinds[did[:3]]
-        out.append([did, DATE, kind, body.strip(), status, "docs/v1.7.1/DECISIONS_v1.7.1.md", VERSION, PENDING, "-", "-", "NEW_V171"])
+        out.append([did, "2026-12-27" if did in later else DATE, kind, body.strip(), status, "docs/v1.7.1/DECISIONS_v1.7.1.md", VERSION, PENDING, "-", "-", "NEW_V171"])
     notes = {"OWN-170-09": "; applied to the v1.7.0 build only (OWN-171-03)", "OWN-170-10": "; continues (OWN-171-05)"}
     for r in rows[1:]:
         # the v1.7.0 generator wrote its own 29 rows without the v163_note cell (9 of 10 cells); the published file is not
@@ -680,7 +683,13 @@ def decisions() -> list[list[str]]:
     return out
 
 
+def accepted_ids() -> set[str]:
+    """The decisions in which the owner accepted a deviation, a limit or a restriction."""
+    return {r[0] for r in decisions()[1:] if r[4] == "DECIDED" and re.search(r"Accepted by the owner on \d{4}-\d{2}-\d{2} for v1\.7\.1:", r[3])}
+
+
 def defects(out_data=None) -> list[list[str]]:
+    accepted = accepted_ids()
     o = (out_data or OUT)["defects"]
     if set(o) != {d[0] for d in DEFECTS}:
         raise SystemExit(f"outcomes_v171.json defects differ from the register rows: {sorted(set(o) ^ {d[0] for d in DEFECTS})}")
@@ -690,8 +699,10 @@ def defects(out_data=None) -> list[list[str]]:
         out.append(r + ["carried from v1.7.0 unchanged" + ("; SUPERSEDED_BY_V171_ROW" if r[0] in SUPERSEDED else "")])
     for did, kind, sev, area, summary, ev, dec, origin, _t in DEFECTS:
         x = o[did]
-        if x["status"] not in STATUSES:
+        if x["status"] not in STATUSES | ACCEPTED:
             raise SystemExit(f"{did}: status {x['status']!r}")
+        if x["status"] in ACCEPTED and not accepted & set(dec.split("; ")):
+            raise SystemExit(f"{did}: {x['status']} without a decision in which the owner accepted it ({dec})")
         if x["status"] in ("CORRECTED", "CORRECTED_PENDING_REVIEW", "PARTLY_CORRECTED", "VERIFIED") and (
                 "-" in (x["fix_commit"], x["evidence"], x["reviewer"]) or (x["tests"] == ["-"] and not x.get("text_only"))):
             raise SystemExit(f"{did}: {x['status']} needs a fix commit, tests, evidence and a reviewer entry")

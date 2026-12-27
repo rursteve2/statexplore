@@ -238,10 +238,12 @@ def xfail_marker_problems(declared: dict, markers: dict) -> list[str]:
 
 DECISION_REGISTER = 'docs/v1.7.1/decision_register_v1.7.1.csv'
 OPEN_DECISION_STATUS = 'PROPOSED / PENDING_OWNER'
+ACCEPTED_TEXT = re.compile(r'Accepted by the owner on \d{4}-\d{2}-\d{2} for v1\.7\.1:')      # the only wording of an acceptance
 
 
 def open_decision_problems(declared: dict, src: Path) -> list[str]:
-    """Every declared open deviation has its decision row in the register of the same tree, and that row is still open."""
+    """Every declared open deviation has its decision row in the register of the same tree, and that row is
+    either still open or says that the owner accepted it for v1.7.1 (after the build ce067660). The deviation stays an open deviation in both cases."""
     rows = open_rows(declared)
     if not rows:
         return []
@@ -250,8 +252,10 @@ def open_decision_problems(declared: dict, src: Path) -> list[str]:
     out = []
     for r in rows.values():
         d = reg.get(r['decision'])
-        if d is None or d['status'] != OPEN_DECISION_STATUS or r['finding'] not in d['decision']:
-            out.append(f'{r["node"]}: {r["decision"]} is not an open ({OPEN_DECISION_STATUS}) row naming {r["finding"]}')
+        ok = d is not None and r['finding'] in d['decision'] and (
+            d['status'] == OPEN_DECISION_STATUS or (d['status'] == 'DECIDED' and ACCEPTED_TEXT.search(d['decision'])))
+        if not ok:
+            out.append(f'{r["node"]}: {r["decision"]} is not an open ({OPEN_DECISION_STATUS}) row naming {r["finding"]}, nor one that the owner accepted')
     return out
 
 

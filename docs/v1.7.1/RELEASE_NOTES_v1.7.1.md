@@ -1,18 +1,22 @@
-# StatExplore 1.7.1: release notes (DRAFT, private candidate, qualification pending)
+# StatExplore 1.7.1: release notes
 
-> Links are relative to `docs/v1.7.1/`. Nothing here is a result: values marked `@@BUILD` and the gate table are filled after the
-> freeze. No pass of v1.7.0 (build `3d2316f9`) is transferred.
+> Links are relative to `docs/v1.7.1/`. Every result below belongs to the build `ce067660`. No result of v1.7.0 is carried over.
 
-**Status: private candidate for independent review.** v1.7.1 corrects v1.7.0. It adds no analysis. The published version stays
-v1.7.0. A release of v1.7.1 needs a separate owner authorization (OWN-171-03).
+v1.7.1 corrects v1.7.0. It adds no analysis. If you use the **CFA / SEM** page of 1.7.0, please read section 2: some results of 1.7.0 can be wrong without a
+warning.
 
-## 1. Candidate identity
+**Not yet done:** the real Excel checklist, the matched timing comparison and the owner's own offline test (section 6). The owner authorized the publication
+with these three checks open (OWN-171-20).
+
+## 1. Identity
 
 | Field | Value |
 |---|---|
-| Version / candidate label | 1.7.1 / none |
-| Build commit | `@@BUILD` |
-| Portable / exe SHA-256 | `@@BUILD` |
+| Version | 1.7.1 |
+| Build commit | `ce067660949b6f176dba1c6e7307e3dbba4a9e8f` |
+| `StatExplore-1.7.1-portable.zip` SHA-256 | `bd150adcc73e69fc8eb80e1be84d55662b2b9d33d8ccc2848816ce1af4df683c` |
+| `StatExplore.exe` SHA-256 | `87e5f199cd6b68420e68c7ab15d1a5fd8d079fd871ca963b7829f7c91a00727d` |
+| `statexplore-1.7.1-source.zip` SHA-256 | `fa6811c5a3a0cc7be9cdda3ca6b0ad75adfeb29f8d6361f71dd0ab4df320cd0a` |
 | Acceptance kit | `SX-ACC-1.7.1-1` = `SX-ACC-1.7.0-1` unchanged (532 checks / 12 measurements) + case X171 (19 checks) = 551 / 12 |
 | Testing adapter | 0.12.1; `ATA-CONTRACT-1.11.0` and the runtime rule CANDIDATE_INVENTORY_1.7.0 unchanged |
 | Qualification runner | F171 `1.0.0-F171.0` (Q1 97 stages, Q2 48 stages) |
@@ -21,8 +25,7 @@ v1.7.0. A release of v1.7.1 needs a separate owner authorization (OWN-171-03).
 ## 2. Corrections
 
 This section says what the source changes. The state of every item is in
-[defect_register_v1.7.1.csv](defect_register_v1.7.1.csv); an item whose review is not finished has the status
-CORRECTED_PENDING_REVIEW there.
+[defect_register_v1.7.1.csv](defect_register_v1.7.1.csv).
 
 ### Wrong results of 1.7.0 on the CFA / SEM page
 
@@ -55,7 +58,7 @@ data can behave differently; the check of every fit then decides.
 | Distance of its mean from zero | up to 1,000,000 standard deviations; refused by name beyond | at that limit for factor models |
 | Distance of the mean of an observed predictor from zero | below 2,000 standard deviations; refused by name from there | 0 to 1,900 for path models and for factors that depend on a predictor; single cases up to 1,999 |
 
-**Known limits (open, OWN-171-19; not accepted by the owner yet):**
+**Known limits (accepted by the owner for 1.7.1, OWN-171-19; their correction is planned for the next release):**
 
 - **Predictor far from zero, equal loadings and intercepts across groups** (PRE-R4-1): when a factor depends on a predictor whose mean is about 1,300
   standard deviations or more from zero, a correct result is withheld as "nearly singular". *What to do:* center the predictor (for example years since
@@ -92,16 +95,16 @@ ordinal threshold comparisons, strict ordinal invariance with theta, and models 
 groups). Conventions, inputs, expected values and tolerances are committed before the comparison. An exact replay in the same engine is reported
 separately and is not an independent check.
 
-**Open deviations and proposals (not approved, owner decision pending):**
+**Open deviations and accepted limits (owner decisions of 27 December 2026):**
 
 - OWN-171-11 (NUM-3, OPEN_DEVIATION): some RMSEA confidence limits of ML and MLR fits differ from the reference by up to 3.4e-6 relative; the
   predeclared tolerance is 1e-6.
 - OWN-171-18 (NUM-7, OPEN_DEVIATION): with a limit on a loading, two groups and full-information ML, 5 of 42 estimates differ by up to 2.6e-6; the
   tolerance is 1e-6. These solutions are not interpretable anyway.
-- The four tests of these two items are listed in the category OPEN_DEVIATION. They are not a pass and not a skip.
-- OWN-171-10: withhold the four robust indices. OWN-171-12: the deviations DEV-171-N1 to DEV-171-N4 of the references.
-- OWN-171-13: the page size of very large diagrams. OWN-171-17: a line runs through another path's number in 5 of 34 tested drawings.
-- OWN-171-14: the numerical method. OWN-171-15: fitting models with an identified gap. OWN-171-19: the four known limits in section 2.
+- The owner accepted these two deviations for 1.7.1. Their four tests stay in the category OPEN_DEVIATION: they are not a pass and not a skip.
+- Also accepted: the four robust indices stay withheld (OWN-171-10); the recorded deviations DEV-171-N1 to DEV-171-N4 of the references (OWN-171-12); the page
+  size of very large diagrams (OWN-171-13); the numerical method (OWN-171-14); fitting models with an identified gap without a fit test (OWN-171-15);
+  a line through another path's number in 5 of 34 tested drawings (OWN-171-17); the four known limits in section 2 (OWN-171-19).
 
 ## 4. Traceability
 
@@ -117,19 +120,32 @@ is offered only for variables whose units plain lavaan can handle; otherwise the
 
 ## 6. Qualification
 
-| Gate | Status |
+Build `ce067660`, tested by the developer with automated suites and reviewed independently. This is not a certification.
+
+| Check | Result |
 |---|---|
-| Identity, runtime inventory, source tree | PENDING |
-| Full regression (suite of record) | PENDING |
-| Acceptance kit on the real display | PENDING |
-| ATA pilots and configured suite | PENDING |
-| Native R; stress; memory; cancellation; recovery; persistence; export | PENDING |
-| Developer-side offline privacy (network monitor during Q1 and Q2; not the owner's G4) | PENDING |
-| Q1 / Q2 | PENDING |
-| Independent review (groups, corrections, completion) | PENDING |
-| Owner: offline G4 | OWNER_DEFERRED (OWN-170-10); not a pass |
-| Owner: real Excel section 2.23 | PENDING_OWNER |
-| Owner: matched timing PERF171-REV-1 | PENDING_OWNER; target and optional block to be confirmed by the owner |
+| Files of the program folder | 11,097 files, the same names as in 1.7.0; 5 differ (`README.md`, the program file, its base library and two build records) |
+| Full regression (suite of record) | 11,693 tests: 11,418 passed, 0 failed, 271 skips declared in advance, 4 open deviations (not a pass and not a skip) |
+| Acceptance kit `SX-ACC-1.7.1-1`, real display | 551 of 551 checks passed; native file dialogs 9 of 9 |
+| Certification adapter 0.12.1, pilots | source and built program: 55 passed and 2 expected refusals each, 0 failed. A third pilot kills its worker on purpose; there 31 cases passed |
+| Certification adapter, configured suite | 500 of 500 test cases passed |
+| Q1 (97 stages) | 76 passed, 21 marked for review for reasons listed in advance, 0 failed |
+| Q2 (48 stages), repeated | @@Q2 |
+| Network monitor, developer side | Q1: no external connection seen; one sample per second, so a shorter connection can be missed. Q2: @@Q2 |
+| Native R, interruption test, fixture history | @@POST |
+| Independent completion review | @@REVIEW |
+| Owner: offline test (G4) | **Not yet done** (OWNER_DEFERRED, OWN-170-10) |
+| Owner: real Excel checklist, section 2.23 | **Not yet done** |
+| Owner: matched timing comparison PERF171-REV-1 | **Not yet done** |
+
+A stage marked for review is not counted as a pass, and a check that is not yet done is never reported as a pass.
+
+**Attempts before these results:**
+
+- **First build (`3648eafe`).** One test failed, so the suite ended NOT_RECONCILED and the build was not used. The cause was the test's own choice of files: it opened a new test
+  project of 1.7.0 as if it were an older one. The program was not at fault. The test was corrected, and a second build (`ce067660`) went through every step again.
+- **Q2 was repeated.** The first Q2 of this build met its rules (38 stages passed, 10 for review), but the network monitor stopped after about 20 minutes. The cause
+  is not known. About 1 hour 52 minutes were not monitored, so the whole Q2 was run again with two monitors. The first round is kept and does not count.
 
 ## 7. Known limitations
 
@@ -137,4 +153,4 @@ The limitations of v1.7.0 continue ([release notes of 1.7.0](../v1.7.0/RELEASE_N
 BCa bootstrap; no bootstrap for multigroup or ordered models; standardized indirect and total effects without standard errors; diagram
 positions are kept for the session only; latent interactions are refused. New in 1.7.1: variables outside the
 qualified range of units (section 2) are refused; a model with a limit on a parameter and variables far from
-zero may not converge and is then reported so. The four open limits of CFA / SEM fits are in section 2.
+zero may not converge and is then reported so. The four known limits of CFA / SEM fits are in section 2.

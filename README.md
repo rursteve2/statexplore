@@ -9,12 +9,13 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**New in 1.7.1** (private candidate, not published). Version 1.7.1 is a corrective successor of 1.7.0 after an
-independent review; it adds no analysis. A build of it reports version **1.7.1** (window title `StatExplore 1.7.1`).
-The published version is [v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0). The list below says what
-the source changes; it is not a result of the qualification. The state of each item is in the
-[defect register](docs/v1.7.1/defect_register_v1.7.1.csv), and the state of the tests is in the
-[release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md).
+**New in 1.7.1** (published December 2026). A corrective release of 1.7.0 after an independent review; it adds no analysis. The application
+reports version **1.7.1** (window title `StatExplore 1.7.1`). Download it from the
+[release v1.7.1](https://github.com/rursteve2/statexplore/releases/tag/v1.7.1); the previous release is
+[v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0). Three checks are not yet done: the real Excel checklist, the
+matched timing comparison and the owner's own offline test. The test results are in the
+[release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md), the state of every item in the
+[defect register](docs/v1.7.1/defect_register_v1.7.1.csv).
 
 - **Units of the variables (ML and MLR).** In 1.7.0, estimates, chi-square and standard errors of a CFA / SEM model could be
   wrong without a warning when a variable was on a large, very small or very different scale. 1.7.1 uses a method that
@@ -34,7 +35,7 @@ the source changes; it is not a result of the qualification. The state of each i
 - **Path diagrams.** Large models open at a readable size with zoom, fit and reset. Exports are not cut off, but very
   large diagrams need a poster-size page.
 - **Numerical references.** More CFA / SEM routes are compared with independent calculations. Known differences that are
-  still open are listed in the release notes as open deviations.
+  still open are listed in the release notes as open deviations, together with four known limits.
 - **Testing:** acceptance kit `SX-ACC-1.7.1-1` (551 checks = the 532 of 1.7.0 + 19 of case X171), testing adapter 0.12.1
   (contract unchanged), qualification runner F171.
 
@@ -228,8 +229,9 @@ application reports version **1.5.1** (window title `StatExplore 1.5.1`). Downlo
   decisions and the qualification); registers, workstream notes, superseded-test and historical test-binding records
   in `docs/v1.5.1/`. Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
 
-**Current version: 1.7.0** (December 2026), for Windows x64, distributed as a
-portable ZIP (no installer). The source in this branch is the private candidate 1.7.1 (**New in 1.7.1** above). 1.7.0 added CFA / SEM to 1.6.3 as listed under **New in 1.7.0**
+**Current version: 1.7.1** (December 2026), for Windows x64, distributed as a
+portable ZIP (no installer). 1.7.1 corrects 1.7.0 as listed under **New in 1.7.1** above
+([release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md)); 1.7.0 added CFA / SEM to 1.6.3 as listed under **New in 1.7.0**
 ([release notes](docs/v1.7.0/RELEASE_NOTES_v1.7.0.md)); the 1.6.3 corrections
 ([release notes](docs/v1.6.3/RELEASE_NOTES_v1.6.3.md)) and every earlier release below are included.
 
@@ -238,8 +240,9 @@ portable ZIP (no installer). The source in this branch is the private candidate 
 - [Registers, workstream notes and the manual acceptance plan](docs/v1.5.0/)
   ([manual_acceptance_v1.5.0.md](docs/v1.5.0/manual_acceptance_v1.5.0.md)).
 
-The published program reports version **1.7.0** (window title `StatExplore 1.7.0`). A program built from this branch
-reports version **1.7.1**. Neither carries a candidate label in its build metadata (`_build.json`: `"candidate": null`).
+The program reports version **1.7.1** (window title `StatExplore 1.7.1`); its build metadata carries no candidate label
+(`_build.json`: `"candidate": null`). The `README.md` inside the 1.7.1 download was written before the publication and does not call 1.7.1
+a published version yet.
 Since 1.5, StatExplore is distributed **portable-only**; the installer is not published.
 Display scaling, accessibility, installer, upgrade, rollback / uninstall and clean-machine qualification are deferred
 to v1.8 (owner-approved).
@@ -364,7 +367,13 @@ features.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
   deterministically inside the program, and testing adapter 0.9.0.
 
-**Download (1.7.1):** not available yet (private candidate); the published download is 1.7.0.
+**Download (1.7.1):** the [release v1.7.1](https://github.com/rursteve2/statexplore/releases/tag/v1.7.1):
+`StatExplore-1.7.1-portable.zip`
+(unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source `statexplore-1.7.1-source.zip`, the
+acceptance kit `StatExplore-1.7.1-Acceptance-Kit.zip`, the ATA pilot kit `StatExplore-1.7.1-ATA-Pilot-Kit.zip`, the
+qualification runner `StatExplore-1.7.1-Qualification-Runner.zip`, the evidence bundle `StatExplore-1.7.1-Evidence.zip`
+and the public Permanent Fixtures archives
+`StatExplore_Permanent_Fixtures_v0.19.0.public-1.zip` / `StatExplore_Permanent_Fixtures_v0.19.1.public-1.zip`.
 
 **Download (1.7.0):** the [release v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0):
 `StatExplore-1.7.0-portable.zip`

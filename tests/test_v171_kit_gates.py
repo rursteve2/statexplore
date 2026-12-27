@@ -219,6 +219,13 @@ def _freeze(tmp_path, monkeypatch, mark, rows=(OPEN,), **kw):
 
 
 STRICT = f"pytest.mark.xfail(strict=True, reason={REASON!r})"
+ACCEPTED = "NUM-3 limits. **Accepted by the owner on 2026-12-27 for v1.7.1:** the limits are accepted."
+
+
+def test_GATE171_roster_freeze_after_the_owner_accepted_the_deviation(tmp_path, monkeypatch):
+    """The second legitimate state: decided and accepted. It is still an open deviation, never a pass or a skip."""
+    r, err = _freeze(tmp_path, monkeypatch, STRICT, status="DECIDED", text=ACCEPTED)
+    assert err is None and r["open_deviation_problems"] == [] and list(r["open_deviations"]) == [OPEN["node"]] and r["declared_skips"] == 0
 
 
 def test_GATE171_roster_freeze_accepts_the_strict_mark(tmp_path, monkeypatch):
@@ -232,7 +239,11 @@ def test_GATE171_roster_freeze_accepts_the_strict_mark(tmp_path, monkeypatch):
     (STRICT.replace("strict=True", "strict=True, run=False"), (OPEN,), {}, "executed"), (STRICT.replace("strict=True", "condition=True, strict=True"), (OPEN,), {},
                                                                                        "unconditional"),
     ("pytest.mark.xfail(strict=True, reason='known')", (OPEN,), {}, "does not name"), ("pytest.mark.skip(reason='x')", (OPEN,), {}, "strict"),
-    (STRICT, (), {}, "without an OPEN_DEVIATION"), (STRICT, (OPEN,), {"status": "DECIDED"}, "not an open"), (STRICT, (OPEN,), {"text": "other"}, "not an open")])
+    (STRICT, (), {}, "without an OPEN_DEVIATION"), (STRICT, (OPEN,), {"status": "DECIDED"}, "not an open"), (STRICT, (OPEN,), {"text": "other"}, "not an open"),
+    (STRICT, (OPEN,), {"status": "DECIDED", "text": ACCEPTED.replace("NUM-3", "NUM-9")}, "nor one that the owner accepted"),
+    (STRICT, (OPEN,), {"status": "DECIDED", "text": "NUM-3 limits. Refused by the owner on 2026-12-27 for v1.7.1:"}, "nor one that the owner accepted"),
+    (STRICT, (OPEN,), {"status": "PROPOSED", "text": ACCEPTED}, "nor one that the owner accepted"),
+    (STRICT, (), {"status": "DECIDED", "text": ACCEPTED}, "without an OPEN_DEVIATION")])
 def test_GATE171_roster_freeze_red(tmp_path, monkeypatch, mark, rows, kw, word):
     r, err = _freeze(tmp_path, monkeypatch, mark, rows, **kw)
     assert err and "ROSTER_INVALID" in err and any(word in p for p in r["open_deviation_problems"]), (err, r["open_deviation_problems"])

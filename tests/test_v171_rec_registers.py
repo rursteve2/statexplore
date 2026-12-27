@@ -47,10 +47,17 @@ def test_REC171_decisions_of_the_handoff():
     for i, words in (("OWN-171-01", "approved"), ("OWN-171-02", "not ratified as a group"), ("OWN-171-03", "separate owner authorization"),
                      ("OWN-171-04", "on hold"), ("OWN-171-05", "OWNER_DEFERRED"), ("OWN-171-06", "confirmed with the owner before any run")):
         assert words in dec[i]["decision"], i
-    asked = {i: r for i, r in dec.items() if i.startswith("OWN-171-") and int(i[-2:]) >= 10 and i != "OWN-171-16"}
-    assert set(asked) == {f"OWN-171-{i}" for i in (10, 11, 12, 13, 14, 15, 17, 18, 19)}            # proposals: never recorded as decided
+    asked = {i: r for i, r in dec.items() if i.startswith("OWN-171-") and int(i[-2:]) >= 10 and i not in ("OWN-171-16", "OWN-171-20")}
+    assert set(asked) == {f"OWN-171-{i}" for i in (10, 11, 12, 13, 14, 15, 17, 18, 19)}            # decided one by one on 2026-12-27
     assert dec["OWN-171-16"]["status"] == "DECIDED" and "Nothing else is approved" in dec["OWN-171-16"]["decision"]     # the v1.7.0 notice only
-    assert all((r["status"], r["kind"]) == ("PROPOSED / PENDING_OWNER", "OWNER_DECISION_REQUESTED") for r in asked.values())
+    assert all((r["status"], r["kind"], r["date"]) == ("DECIDED", "OWNER_DECISION", "2026-12-27") for r in asked.values())
+    assert all(r["decision"].count("**Accepted by the owner on 2026-12-27 for v1.7.1:** ") == 1 for r in asked.values())
+    assert all("not a pass and not a skip" in asked[i]["decision"] for i in ("OWN-171-11", "OWN-171-18"))                  # accepted, still open deviations
+    assert "documented limits" in asked["OWN-171-19"]["decision"] and "next release" in asked["OWN-171-19"]["decision"]
+    go = dec["OWN-171-20"]                                                       # the publication has a condition and names what is not done
+    assert (go["status"], go["date"]) == ("DECIDED", "2026-12-27") and "OWN-171-03" in go["decision"]
+    assert all(w in go["decision"] for w in ("once the independent completion review is clean", "not yet done", "Excel", "timing", "offline", "None of them is reported as a pass"))
+    assert not [i for i, r in dec.items() if i not in asked and "Accepted by the owner on" in r["decision"]]                # nothing else was accepted
     for i, words in (("OWN-171-10", "NUM-1"), ("OWN-171-11", "NUM-3"), ("OWN-171-12", "DEV-171-N4"), ("OWN-171-13", "poster-size"), ("OWN-171-14", "DEV-170-01"),
                      ("OWN-171-15", "without a fit test"), ("OWN-171-17", "5 of 34"), ("OWN-171-18", "NUM-7"),
                      ("OWN-171-19", "PRE-R4-1"), ("OWN-171-19", "PRE-R4-2"), ("OWN-171-19", "PRE-R4-3"), ("OWN-171-19", "PRE-R3-5")):
@@ -75,8 +82,10 @@ def test_REC171_defects_and_tracker_rows():
                         *(f"NUM-{x}" for x in ("R2-4", "R2-5", "R3-2", "R3-3", "R4-1", "R4-2", "R4-3", "R4-4")), "STOP-F6", "STOP-R2-2", "STOP-R4-1",
                         "REC-R2-1", "REC-R2-4", "REC-R3", *(f"V171-{i:02d}" for i in range(6, 11))}
     assert new["AUD170-001"]["severity"].startswith("P2") and new["AUD170-002"]["severity"].startswith("P3")
-    for i in ("PRE-R4-1", "PRE-R4-2", "PRE-R4-3", "PRE-R3-5"):                   # open limits: only the owner can accept them
-        assert new[i]["status"] == "OPEN" and new[i]["decision_ids"] == "OWN-171-19", i
+    for i in ("PRE-R4-1", "PRE-R4-2", "PRE-R4-3", "PRE-R3-5"):                   # documented limits, accepted in one decision
+        assert new[i]["status"] == "LIMIT_ACCEPTED_BY_OWNER" and new[i]["decision_ids"] == "OWN-171-19", i
+    assert new["NUM-3"]["status"] == new["NUM-7"]["status"] == "OPEN_DEVIATION_ACCEPTED_BY_OWNER"
+    assert not [i for i, r in new.items() if r["status"] in ("OPEN", "OWNER_DECISION", "RESTRICTION_PROPOSED", "CORRECTED_PENDING_REVIEW")]
     old = {r["id"]: r for r in rows if r["register"] == "v1.7.0"}
     for i in ("R170E-P3-5", "R170G-7-LABELS", "R164-05"):                       # history kept as it was, marked as taken up again
         assert old[i]["status"] == "DISCLOSED" and "SUPERSEDED_BY_V171_ROW" in old[i]["v171_note"]
@@ -117,6 +126,9 @@ def test_REC171_red_controls_nothing_closes_without_evidence():
         d = data(); d["defects"]["AUD170-001"] = bad
         with pytest.raises(SystemExit):
             g.defects(d)
+    d = data(); d["defects"]["AUD170-001"] = {**base, "status": "LIMIT_ACCEPTED_BY_OWNER"}        # its decision (OWN-171-01) accepts no limit
+    with pytest.raises(SystemExit, match="without a decision in which the owner accepted it"):
+        g.defects(d)
     d = data(); d["defects"]["AUD170-001"] = {**base, "status": "CORRECTED"}
     assert any(r[0] == "AUD170-001" and r[7] == "CORRECTED" for r in g.defects(d))
 
@@ -142,11 +154,14 @@ def test_REC171_route_roster_has_every_live_refusal_id_with_a_test():
             assert f"def {name}(" in (ROOT / "tests" / f"{f}.py").read_text(encoding="utf-8"), t
 
 
-def test_REC171_documents_are_private_candidate_and_state_open_items():
+def test_REC171_documents_of_the_release_state_what_is_open():
     notes = (D / "RELEASE_NOTES_v1.7.1.md").read_text(encoding="utf-8")
-    assert "private candidate" in notes.splitlines()[0] or "frozen candidate" in notes.splitlines()[0]
-    assert "separate owner authorization" in notes and "OWNER_DEFERRED" in notes and "to be confirmed by the owner" in notes
-    for i in ("OWN-171-10", "OWN-171-11", "OWN-171-12", "OWN-171-13", "OPEN_DEVIATION", "not approved"):     # open owner decisions stay visible
+    assert notes.splitlines()[0] == "# StatExplore 1.7.1: release notes"
+    assert not re.search(r"DRAFT|private candidate|PRIVATE_CANDIDATE|not approved", notes)
+    assert set(re.findall(r"@@[A-Z0-9_]+", notes)) <= {"@@Q2", "@@POST", "@@REVIEW"}                    # results that did not exist yet when this was written
+    assert notes.count("**Not yet done**") == 3 and "never reported as a pass" in notes                    # Excel, timing, the owner's offline test
+    for i in ("OWN-171-10", "OWN-171-11", "OWN-171-12", "OWN-171-13", "OWN-171-14", "OWN-171-15", "OWN-171-17", "OWN-171-18", "OWN-171-19",
+              "OWN-171-20", "OPEN_DEVIATION", "not a pass and not a skip", "repeated", "NOT_RECONCILED"):      # decisions, deviations and failed attempts stay visible
         assert i in notes, i
     for i in ("AUD170-001", "AUD170-002", "R170E-P3-5", "R170G-7-LABELS", "R164-05", "SX-ACC-1.7.1-1"):
         assert i in notes, i
