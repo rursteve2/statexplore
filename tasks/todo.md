@@ -1,3 +1,12 @@
+# v1.7.1 owner checks + v1.8.0 planning (docs/v1.8.0/PLAN_v1.8.0.md)
+- [x] Owner bundle SX171OB verified, packaged with a delivery note
+- [x] Q1 / Q2 maps, completion review attestation, reconciliation page
+- [x] AUD171-001 reproduced on Windows and on the published program
+- [x] Draft specification, estimates, reference values; independent review applied
+- [ ] Owner: real Excel C1-C6, timing B0-B5 (offline G4 deferred)
+- [ ] Owner: choices C1-C12, approval, release of the hold
+- [ ] v1.8.0 implementation (NOT authorized yet)
+
 # v1.7.0 CFA/SEM + v1.6.4 corrections (plan: docs/v1.7.0/PLAN.md)
 - [ ] CP1 v164/fix AUD163-001/002 + time matrix
 - [ ] CP1 v164/run FREEZE163-02/03

@@ -17,6 +17,11 @@ matched timing comparison and the owner's own offline test. The test results are
 [release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md), the state of every item in the
 [defect register](docs/v1.7.1/defect_register_v1.7.1.csv).
 
+**Next: 1.8.0 (meta-analysis), planning only.** A [draft specification](docs/v1.8.0/SPEC_v1.8.0.md) and a [plan](docs/v1.8.0/PLAN_v1.8.0.md) await approval;
+nothing of it is in the program. The evidence of 1.7.1 is reconciled in [this page](docs/v1.7.1/RECONCILIATION_2026-12-27.md). It also confirms a small
+inconsistency: a predictor whose mean is exactly 2,000 standard deviations from zero is refused for some sample sizes and accepted for others.
+No wrong result was found. Center a predictor that lies near this limit.
+
 - **Units of the variables (ML and MLR).** In 1.7.0, estimates, chi-square and standard errors of a CFA / SEM model could be
   wrong without a warning when a variable was on a large, very small or very different scale. 1.7.1 uses a method that
   scales with the units, inside a stated range, and checks every fit. A solution that fails the check is shown as not
