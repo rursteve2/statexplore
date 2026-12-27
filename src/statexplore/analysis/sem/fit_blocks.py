@@ -116,7 +116,12 @@ def admissibility_r(ctx: Any) -> list[str]:
         "sx_sol <- tryCatch(sx_solution(sx_fit), error = function(e) list(distance = NA_real_, min_eigen = NA_real_,",
         "  asymmetry = NA_real_, n = NA_real_))",       # v171/pre: is the reported point the maximum?
         "sx_vc <- tryCatch(suppressWarnings(lavaan::lavInspect(sx_fit, \"vcov\")), error = function(e) NULL)",
-        "sx_vc_ok <- !is.null(sx_vc) && length(sx_vc) > 0L && all(is.finite(diag(sx_vc))) && all(diag(sx_vc) > 0)",
+        # v1.8.0 (PRE-R3-5): a parameter that the equalities determine completely (`l2 == 0.8`) is a fixed value: its
+        # sampling variance is 0 by definition, like that of `0.8*a2`
+        "sx_vd <- if (is.null(sx_vc)) numeric(0) else diag(sx_vc)",
+        "if (length(sx_vd) && !is.null(sx_ceq) && NROW(sx_ceq) > 0L && NCOL(sx_ceq) == length(sx_vd)) sx_vd <- sx_vd[",
+        "  rowSums(abs(sx_num_null(sweep(sx_ceq, 2, sx_num_unit(sx_fit@Model, sx_fit@SampleStats), \"*\")))) > 1e-8]",
+        "sx_vc_ok <- length(sx_vd) > 0L && all(is.finite(sx_vd)) && all(sx_vd > 0)",
         "sx_th <- sx_g(lavaan::lavInspect(sx_fit, \"theta\"))",
         "sx_cl <- tryCatch(sx_g(lavaan::lavInspect(sx_fit, \"cov.lv\")), error = function(e) NULL)",
         "sx_rl <- tryCatch(sx_g(lavaan::lavInspect(sx_fit, \"cor.lv\")), error = function(e) NULL)",
