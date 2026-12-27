@@ -4,7 +4,8 @@
 - [x] AUD171-001 reproduced on Windows and on the published program
 - [x] Draft specification, estimates, reference values; independent review applied
 - [ ] Owner: real Excel C1-C6, timing B0-B5 (offline G4 deferred)
-- [ ] Owner: choices C1-C12, approval, release of the hold
+- [x] Approved handoff D1-D8 taken over; engine, licenses and reference gaps checked; estimates A-H; validation plan (69 checks)
+- [ ] Owner: technical choices T1-T5, authorization to implement
 - [ ] v1.8.0 implementation (NOT authorized yet)
 
 # v1.7.0 CFA/SEM + v1.6.4 corrections (plan: docs/v1.7.0/PLAN.md)

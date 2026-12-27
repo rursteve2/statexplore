@@ -1,16 +1,18 @@
-# StatExplore v1.8.0: work plan and estimates. Draft
+# StatExplore v1.8.0: work plan, estimates and test schedule
 
-27 December 2026. **DRAFT FOR OWNER APPROVAL; implementation has not started and is not authorized (OWN-171-04).** Scope: [SPEC_v1.8.0.md](SPEC_v1.8.0.md).
+27 December 2026. **Planning only; implementation has not started and is not authorized (OWN-171-04, OWN-180-04).** Design: approved handoff, decisions D1 to D8. Translation into this code base:
+[SPEC_v1.8.0.md](SPEC_v1.8.0.md). All 69 checks with planned cases, reference and tolerance: [validation_plan_v1.8.0.csv](validation_plan_v1.8.0.csv).
 
 ## 1. Conditions before the start
 
-1. The owner releases the hold after the v1.7.1 checks, or decides to start earlier.
-2. The owner answers choices C1 to C12.
-3. No new significant defect of v1.7.1 is open. If one appears, it goes to the owner first; the minor corrections below then no longer travel with v1.8.0 automatically.
+1. The corrective milestone v1.7.1 is resolved: real Excel and timing are done and reviewed, or the owner decides otherwise.
+2. The owner gives a separate authorization to implement.
+3. The owner answers T1 to T5 (specification, section 6).
+4. No new significant defect of v1.7.1 is open. If one appears, it goes to the owner first.
 
 ## 2. Corrections carried into v1.8.0
 
-Approved by the owner on 27 December 2026 for v1.8.0, provided that no additional significant defect emerges. The published v1.7.1 files stay unchanged.
+Work package F. Approved by the owner on 27 December 2026 for v1.8.0, provided that no additional significant defect emerges. The published v1.7.1 files stay unchanged.
 
 | Id | Correction | Done when |
 |---|---|---|
@@ -48,50 +50,53 @@ The message for a refused predictor names the variable and the group, and says: 
 **Tests:** the 126 cases and the 49 cases of the other limits; relative distances of ±1e-6 in data (must follow the published rule); ±1e-12 (counts as on the limit) on the comparison function directly, because data cannot be built that exactly; row order; both signs; a stored v1.7.1 project with a predictor on the limit still opens, with its result unchanged.
 Reproduction: `tools/planning180/cutoff.py`, `siblings.py` and `fits.py`; `portable_run.py` runs them on the published program.
 
-## 4. Platform obligations
+## 4. Work packages and estimates
 
-The public text says these are "deferred to v1.8". They are budgeted separately because they do not depend on meta-analysis.
+Hours are elapsed working time of the development agents, not of people. They are judgment, based on two earlier rounds: v1.7.0 took about 33 hours from plan to qualified build with up to eight agents
+in parallel; the final v1.7.1 qualification ran for 14.8 hours, one repeated round included. Every estimate includes the package's own tests, not the review.
 
-| Item | Work | Agent time | Owner time |
-|---|---|---|---|
-| Display scaling 100, 125, 150 % and 1536 × 864, all pages | scripted window checks per scale, corrections, screenshots | 4–8 h | about 1 h to look through the screenshots and use the program at one scale |
-| Accessibility: keyboard only, focus order, names for a screen reader, contrast, text size | audit of every page, corrections | 6–10 h | about 1 h with Windows Narrator, if wanted |
-| Installer: build and install, per user and for all users | the script exists and an installer was built with v1.7.1, but it was not published or tested | 2–4 h | 0.5 h (Windows permission prompts) |
-| Upgrade and rollback: from 1.5.1, 1.6.3, 1.7.1; projects of a newer format | isolated profiles; project files compared before and after | 3–5 h | – |
-| Uninstall: program files gone, user projects and settings kept | inventory before and after | 1–2 h | – |
-| Clean computer | the owner deferred this earlier; it stays deferred and is not counted as a pass | – | – |
+| Package | Content | Depends on | Hours | Owner's computer |
+|---|---|---|---:|---|
+| References | missing reference values and inspection rules, by an agent that does not write the code | authorization; before the package they test | 4–6 in parallel | no |
+| A | study table, ids, provenance, duplicate and dependency checks | authorization | 3–5 | no |
+| B | effects, sparse-data decision, generic input, interval conversion | A | 2–4 | no |
+| C | locked packages, common and random effects, Mantel-Haenszel, failure rules | A, B | 4–6 | no |
+| D | subgroups, meta-regression, leave-one-out, Egger | C | 3–5 | no |
+| E | page, plots, teaching, exports, projects, five R views | layout alongside A–D; joining after D | 8–12, of which 5–8 after D | short window tests |
+| F | AUD171-001 (1–2), CR-1 (4–8, cause unknown), PRE items (6–12), test corrections (1) | authorization; independent of A–E | 6–12 in parallel | no |
+| G | 44C display scaling (4–8), 44D accessibility (6–10), 44E installer and upgrade (4–7), 44F rollback and uninstall (2–3) | 44C and 44D on old pages at once, on the new page after E; 44E and 44F need a built program | 16–28, of which 6–12 after E | **yes**, section 5 |
+| H | kits, runner, owner bundle (3); build and full qualification (13–15); install, upgrade, rollback and uninstall repeated on the frozen build (2–3); completion review and records (3–6) | A–G | 21–27 | **yes, idle** |
+| Reviews | independent review and corrections after each package | each package | 4–7 in total on the longest path | no |
 
-**Recommendation (C12):** display scaling and accessibility in v1.8.0, because the new page must meet them in any case; installer, upgrade, rollback and uninstall as a separate v1.8.1. The portable stays the only
-download until then. The public wording "deferred to v1.8" would then be changed to name both releases; that needs the owner's approval.
+**Longest path: A, B, C, D, E, G, H with reviews: about 48 to 74 hours.** F and the references run beside it. A failed qualification that needs a new build adds about 15 hours. CR-1 has a limit of 8 hours; if the cause is still unknown, it goes back to the
+owner as a documented limit instead of delaying the release without a decision.
 
-## 5. Steps, dependencies and estimates
+## 5. Windows tests and the owner's computer
 
-The hours are elapsed time of the development agents. Basis: v1.7.0 took about 33 hours from its plan to the qualified build with up to eight agents in parallel, for about
-15,000 lines of program code; the present feature is expected to need about half of that. The final v1.7.1 qualification ran from 16:15 to 07:01 (14.8 hours), including one repeated round. The ranges are judgment, not measurement.
+The development and the timing for v1.7.1 use the **same computer**. **No agent work, build or test runs during the timing blocks B1 to B5**, and none of the items below falls into them.
 
-| Step | Content | Depends on | Elapsed |
-|---|---|---|---|
-| 1 | Pin and archive the packages, license notices; study table, validation, storage, engine contract | approval, C1–C11 | 3–5 h |
-| 1 | Independent reference values, written before the application code | approval | 2–4 h |
-| 1 | Carried corrections. AUD171-001 1–2 h; tests 1 h; PRE items 6–12 h; CR-1 4–8 h, open-ended because the cause is unknown | approval | 6–12 h, in parallel |
-| 2 | A: effect sizes, row checks, independence. B: pooling, heterogeneity, sensitivity. C: page, plots, teaching, exports, R views | step 1 | 5–8 h |
-| 3 | Independent review of each group, corrections | step 2 | 2–4 h |
-| 4 | Integration, reports, project files, older projects | step 3 | 3 h |
-| 5 | Display scaling and accessibility on all pages | step 4 for the new page | 4–10 h, partly in parallel |
-| 6 | Acceptance kit, testing adapter, qualification runner, owner bundle | step 4 | 3 h |
-| 7 | Build and full qualification; the computer must be idle | steps 5 and 6 | 13–15 h |
-| 8 | Completion review, corrections, records | step 7 | 3–6 h |
+| Order | Item | Attended | Length | Remark |
+|---|---|---|---|---|
+| 1 | v1.7.1: real Excel, then B0 to B5 | yes | 0.3–0.6 h, then about 10–11 h in five windows | first; frozen program, separate evidence |
+| 2 | Scripted scaling runs of the old pages | no | 1–2 h | after the last timing block |
+| 3 | Real Windows scaling 100, 125, 150 %. The screen is 1920 × 1080, so 125 % gives exactly 1536 × 864 | yes | about 1 h | changes a Windows setting and restores it; sign-out may be needed |
+| 4 | Keyboard and Narrator, new page and results | yes | about 1 h | Narrator is present |
+| 5 | Install, upgrade, rollback, uninstall: once on a trial build, once on the frozen build | yes, for Windows prompts | about 1 h each | **in a separate Windows account with copies of projects.** The owner's own installation is touched only after a reviewed recovery plan and an explicit permission |
+| 6 | Full qualification of the frozen build | start only | 13–15 h | idle computer, overnight |
+| 7 | v1.8.0: real Excel and timing | yes | to be planned | with a new owner bundle, if authorized |
 
-**Longest path: about 35 to 50 hours**, with 4 to 6 agents. This leaves out the installer, upgrade, rollback and uninstall work; add 6 to 11 hours if C12 puts it into v1.8.0. A failed qualification that needs a new build adds about 15 hours. If CR-1 is not solved within its budget, it is reported to the owner and stays a documented limit; it does not delay the rest without a decision.
-**Owner time:** choices C1–C12 about 30 minutes; screenshots and accessibility 1–2 hours; real Excel and timing for v1.8.0 to be planned later, after the results of v1.7.1.
+**Test environment today:** Windows 10 Education 22H2 (build 19045), one display. There is no Windows 11 computer and no clean computer in the inventory. **Clean-computer coverage stays unresolved scope**: a separate account does not replace it, and it is never reported as a pass.
 
-## 6. Quality rules, unchanged
+## 6. Independent validation
 
-Independent reference values before the code; tolerances fixed before the first comparison and never widened; review by someone other than the author after each group, after corrections and at completion;
-no open P0 to P2 and no unapproved P3 at the end; every failed attempt kept; no pass taken over from another build; publication only with a separate authorization.
+- **Order:** references are written before the code, by an agent that does not write the code. Of the 69 checks, 46 have a usable reference or need none; **23 need one or need agreed inspection rules first**, marked "to be written before the code".
+- **Two sources for every number:** the program is compared with the handoff values and separate Python calculations. Generated R code tests replay only, because it uses the same engine.
+- **Fixed now:** 1e-10 absolute for direct algebra; 1e-6 × max(1, |reference|) for fitted values; exact for memberships, k, N, df, labels and refusals; small tails compared on the log scale. Engine: threshold 1e-10, 2,000 iterations. τ² is zero when the
+  restricted likelihood is highest at zero. Non-convergence or an engine error withholds the result. Any engine warning withholds the result, except a fixed list of `rma.mh` messages about single studies without a finite estimate; those appear as study notes. No tolerance is widened later.
+- **Performance** at 10, 100, 1,000 and 10,000 studies: limits for time and memory are agreed before the run (depends on T2). The existing tests with a million rows stay.
+- **Fable reviews**, by a reviewer who did not write the work, after each package, after corrections and on the frozen build. End state: no open P0 to P2, no unapproved P3, every failed attempt kept, no pass taken over from another build. Publication needs its own authorization.
 
-## 7. Review of this draft
+## 7. Review of these documents
 
-An independent agent that had not written the drafts reviewed the specification, this plan and the decision record on 27 December 2026. First verdict: HOLD, for text corrections only: 3 findings P2, 6 P3, 8 P4, no P1.
-It recalculated R1 to R9 with its own script; all agreed except the last digits of two REML values in R5, which came from an imprecise minimizer. All 17 findings were applied. The corrected text was not sent
-through a second review. The reviewer did not run metafor and did not judge the hour estimates.
+An independent agent that had not written them compared the documents with the approved handoff, the raw logs and its own calculation of the Mantel-Haenszel case on 27 December 2026. First verdict: HOLD, with 2 findings P2, 10 P3 and 5 P4, and no P1.
+The most important: the first rule for engine warnings would have blocked ordinary Mantel-Haenszel analyses. All 17 findings were applied. The corrected text did not go through a second review. The reviewer did not run R and did not judge the hour estimates.
