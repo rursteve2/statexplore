@@ -122,10 +122,22 @@ def _data_lines(ds: Any, ck: CK.Check) -> list[str]:
                   "  ci = sx_d$c + sx_d$add, di = sx_d$n2 - sx_d$c + sx_d$add, add = 0, to = \"none\")",
                   "sx_d$yi <- as.numeric(sx_e$yi); sx_d$vi <- as.numeric(sx_e$vi)"]
     elif s.kind == "continuous":
-        L += [f"sx_e <- metafor::escalc(measure = {r_str(s.measure)}, vtype = \"LS\",",
-              f"  m1i = {col('mean_' + t)}, sd1i = {col('sd_' + t)}, n1i = {col('n_' + t)},",
-              f"  m2i = {col('mean_' + c)}, sd2i = {col('sd_' + c)}, n2i = {col('n_' + c)})",
-              "sx_d <- data.frame(row = sx_rows, yi = as.numeric(sx_e$yi), vi = as.numeric(sx_e$vi))"]
+        L += ["sx_d <- data.frame(row = sx_rows,",
+              f"  m1 = {col('mean_' + t)}, sd1 = {col('sd_' + t)}, n1 = {col('n_' + t)},",
+              f"  m2 = {col('mean_' + c)}, sd2 = {col('sd_' + c)}, n2 = {col('n_' + c)})"]
+        if s.measure == "MD":
+            L += ["sx_e <- metafor::escalc(measure = \"MD\", m1i = sx_d$m1, sd1i = sx_d$sd1, n1i = sx_d$n1,",
+                  "  m2i = sx_d$m2, sd2i = sx_d$sd2, n2i = sx_d$n2)",
+                  "sx_d$yi <- as.numeric(sx_e$yi); sx_d$vi <- as.numeric(sx_e$vi)"]
+        else:
+            L += ["# Hedges g with the exact factor J. escalc() takes J from two large log gammas, which loses digits in very",
+                  "# large studies; above 1000 df the asymptotic series is accurate (same definition, LS variance)",
+                  "sx_f <- sx_d$n1 + sx_d$n2 - 2",
+                  "sx_J <- ifelse(sx_f > 1000, 1 - 3 / (4 * sx_f) - 7 / (32 * sx_f^2) - 9 / (128 * sx_f^3),",
+                  "  exp(lgamma(sx_f / 2) - log(sx_f / 2) / 2 - lgamma((sx_f - 1) / 2)))",
+                  "sx_d$yi <- sx_J * (sx_d$m1 - sx_d$m2) /",
+                  "  sqrt(((sx_d$n1 - 1) * sx_d$sd1^2 + (sx_d$n2 - 1) * sx_d$sd2^2) / sx_f)",
+                  "sx_d$vi <- 1 / sx_d$n1 + 1 / sx_d$n2 + sx_d$yi^2 / (2 * (sx_d$n1 + sx_d$n2))"]
     else:
         f = "log" if s.scale == "ratio" else ""
         y = f"{f}({col('yi')})"

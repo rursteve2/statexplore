@@ -42,7 +42,7 @@ def j_factor(df: float) -> float:
     the asymptotic series is used there (its first omitted term is below 1e-13)."""
     if df > 1000:
         x = 1.0 / df
-        return 1 - 0.75 * x - 7 / 32 * x * x + 9 / 128 * x ** 3
+        return 1 - 0.75 * x - 7 / 32 * x * x - 9 / 128 * x ** 3
     return math.exp(math.lgamma(df / 2) - 0.5 * math.log(df / 2) - math.lgamma((df - 1) / 2))
 
 

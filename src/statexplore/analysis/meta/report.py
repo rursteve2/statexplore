@@ -53,6 +53,12 @@ def warnings_of(c: dict[str, Any]) -> list[str]:
     off = [x for x in c["studies"] if x["state"] == "included" and x.get("off_center") and abs(x["off_center"]) > 1e-12]
     if off:
         out.append(f"{len(off)} entered intervals are slightly off center; rounding of the entered digits explains it.")
+    wide = [x["label"] for x in c["studies"] if x["state"] == "included" and x.get("se_range")
+            and (x["se_range"][1] is None or x["se_range"][1] - x["se_range"][0] > 0.2 * x["se"])]
+    if wide:
+        out.append("The entered limits have few digits, so the standard error is uncertain by more than 10 percent for: "
+                   + ", ".join(wide[:5]) + (" and more" if len(wide) > 5 else "") + ". Use more exact values if the source "
+                   "has them.")
     if any("withheld" in x["fit"] for x in c["compare"]):
         out.append("At least one comparison analysis has no result; see the comparison table.")
     loo = c.get("leave_one_out") or {}
