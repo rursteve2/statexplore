@@ -43,6 +43,7 @@ class Decision:
     action: str                                       # "exclude"
     reason: str
     post_hoc: bool = False
+    label: str = ""                                   # study label at that time: a row that moved is noticed
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,7 @@ class ExclusionSet:
     rows: tuple[int, ...]
     reason: str
     post_hoc: bool = True
+    labels: tuple[str, ...] = ()                      # study labels at that time, same order as rows
 
 
 @dataclass(frozen=True)
@@ -156,6 +158,8 @@ class Synthesis:
         for s in self.exclusion_sets:
             if not s.name.strip() or not s.reason.strip() or not s.rows:
                 bad("a comparison set needs a name, at least one study and a reason")
+            if s.labels and len(s.labels) != len(s.rows):
+                bad(f"comparison set {s.name}: labels and rows do not match")
         if set(self.design_classes.values()) - set(DESIGN_CLASSES):
             bad("unknown design class")
         used = [c for r, c in self.columns.items() if r in (*BINARY_ROLES, *CONTINUOUS_ROLES, "yi", "se", "vi", "ci_low",
@@ -171,7 +175,7 @@ class Synthesis:
         d["columns"], d["design_classes"], d["question"] = (dict(sorted(getattr(self, k).items()))
                                                              for k in ("columns", "design_classes", "question"))
         d["decisions"] = [asdict(x) for x in sorted(self.decisions, key=lambda x: x.row)]
-        d["exclusion_sets"] = [dict(asdict(x), rows=sorted(x.rows)) for x in self.exclusion_sets]
+        d["exclusion_sets"] = [dict(asdict(x), rows=list(x.rows), labels=list(x.labels)) for x in self.exclusion_sets]
         d["sensitivities"] = [s for s in SENSITIVITIES if s in self.sensitivities]
         return {"schema": SCHEMA, **d}
 
@@ -192,7 +196,7 @@ class Synthesis:
             raise MetaRefused("meta.model.layout", f"unknown fields {sorted(unknown)}")
         try:
             kw["decisions"] = tuple(Decision(**x) for x in kw.get("decisions") or ())
-            kw["exclusion_sets"] = tuple(ExclusionSet(**dict(x, rows=tuple(x["rows"])))
+            kw["exclusion_sets"] = tuple(ExclusionSet(**dict(x, rows=tuple(x["rows"]), labels=tuple(x.get("labels") or ())))
                                          for x in kw.get("exclusion_sets") or ())
             kw["sensitivities"] = tuple(kw.get("sensitivities") or ())
             return cls(**kw).validate()

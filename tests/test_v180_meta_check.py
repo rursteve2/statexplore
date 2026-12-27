@@ -170,6 +170,45 @@ def test_dependence_blocks_until_resolved(tmp_path, role, values, rid, fix):
     assert rid in ids(ck) and not CK.run(d, syn(cols, **fix)).blocked
 
 
+@pytest.mark.parametrize("text,cls", [("Cluster RCT, not adjusted", "cluster_unadjusted"), ("Crossover, not adjusted", "paired"),
+    ("cluster, without adjustment", "cluster_unadjusted"), ("cluster_unadjusted", "cluster_unadjusted"),
+    ("cluster randomized, adjusted (GEE)", "adjusted"), ("paired_adjusted", "adjusted"), ("Parallel group", "independent")])
+def test_design_words(text, cls):
+    assert CK.classify_design(text, syn()) == cls
+
+
+def test_filters_are_listed_and_a_holdout_blocks(tmp_path):
+    from statexplore.core.dataset import HoldoutSpec
+    from statexplore.core.derive import FilterSpec
+
+    d = ds(tmp_path, BASE)
+    d.add_filter(FilterSpec("event_t", ">", 4))
+    ck = CK.run(d, syn())
+    assert [(r.state, r.reason_id) for r in ck.rows][2] == ("excluded", "meta.row.filtered") and len(ck.rows) == 3 and ck.k == 2
+    d = ds(tmp_path, BASE * 4)
+    d.set_holdout(HoldoutSpec(0.3, 1))
+    ck = CK.run(d, syn())
+    assert "meta.map.holdout" in ids(ck) and len(ck.rows) == 12
+
+
+def test_saved_exclusions_notice_a_changed_table(tmp_path):
+    keep = syn(decisions=(Decision(3, "exclude", "wrong population", label="S3"),))
+    assert not CK.run(ds(tmp_path, BASE), keep).blocked
+    for rows in (BASE[1:] + [["S4", 5, 50, 8, 52]], BASE[:2]):
+        assert "meta.decision.unknown" in ids(CK.run(ds(tmp_path, rows), keep))
+    s = syn(exclusion_sets=(ExclusionSet("a", (1,), "r", labels=("S9",)),))
+    assert "meta.decision.unknown" in ids(CK.run(ds(tmp_path, BASE), s))
+
+
+def test_decimals_belong_to_their_row(tmp_path):
+    cols = ("study", "yi", "ci_low", "ci_high")
+    s = Synthesis(kind="generic", measure="GEN", scale="ratio", uncertainty="ci", ci_normal_confirmed=True,
+                  direction_confirmed=True, columns={c: c for c in cols})
+    rows = [["A", 1.3, 0.7, 2.2], ["B", 0.8, 0.5, 1.4], ["C", 1.104, 0.801, 1.522]]
+    assert not CK.run(ds(tmp_path, rows, cols), s).blocked
+    assert ids(CK.run(ds(tmp_path, rows, cols), s.with_(ci_decimals=3))) == ["meta.row.ci_asymmetric"] * 2
+
+
 def test_different_outcomes_have_no_override(tmp_path):
     cols = (*ROLES, "outcome")
     d = ds(tmp_path, [[*r, v] for r, v in zip(BASE, ("falls", "falls", "falls per day"))], cols)

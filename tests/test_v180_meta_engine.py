@@ -332,6 +332,52 @@ def test_failed_or_warned_fit_is_withheld_and_the_next_one_works(session, monkey
     assert E.fit(session, d, s)[0].values["meta"]["state"] == "fitted"
 
 
+@pytest.mark.parametrize("factor", [1e-8, 1e-4, 1e-3, 1e5, 1e8])
+@pytest.mark.parametrize("name", ["generic", "FX180-k3", "FX180-peaks_right_higher", "FX180-tau_zero"])
+def test_units_of_the_data_do_not_change_the_result(session, tmp_path, factor, name):
+    """Review finding: the engine's stopping rule is absolute, so tiny or huge units gave a wrong tau^2 or a refusal."""
+    import pandas as pd
+
+    df = pd.read_csv(INP / f"{name}.csv")
+    df[["yi", "se"]] *= factor
+    df.to_csv(tmp_path / "s.csv", index=False)
+    kw = {"extra": {"moderator": "moderator"}, "moderator_type": "continuous"} if name == "generic" else {}
+    s = definition(name, "GEN", sensitivities=("DL", "knha", "z", "common"), **kw)
+    a, b = (E.fit(session, d, s)[0].values["meta"] for d in (data(name), import_file(tmp_path / "s.csv")))
+    assert b["state"] == "fitted", b.get("refusal")
+    pairs = [(a["main"], b["main"])] + [(x["fit"], y["fit"]) for x, y in zip(a["compare"], b["compare"])]
+    pairs += [(a["regression"], b["regression"])] if kw else []
+    for x, y in pairs:
+        t = max(x["tau2"], 1e-4)
+        assert abs(y["tau2"] / factor ** 2 - x["tau2"]) <= 1e-6 * t
+        for p, q, se in zip(x["b"] + x["lb"], y["b"] + y["lb"], x["se"] * 2):
+            assert abs(q / factor - p) <= 1e-6 * se
+
+
+def test_moderator_text_and_left_out_studies_are_visible(session, tmp_path):
+    import pandas as pd
+
+    df = pd.read_csv(INP / "generic.csv").astype({"moderator": object})
+    df.loc[3, "moderator"] = "unclear"
+    df.to_csv(tmp_path / "m.csv", index=False)
+    s = definition("generic", "GEN", extra={"moderator": "moderator"}, moderator_type="continuous")
+    res, _ = E.fit(session, import_file(tmp_path / "m.csv"), s)
+    c = res.values["meta"]
+    assert c["state"] == "fitted" and c["main"]["k"] == 12 and c["regression"]["k"] == 11
+    assert any("11 of 12 studies" in m and "X04" in m for m in res.messages)
+
+
+def test_comparisons_say_what_they_are(session):
+    s = definition("restraints", "RR", sensitivities=("DL",), decisions=(Decision(1, "exclude", "r"),),
+                   exclusion_sets=(ExclusionSet("Already out", (1,), "r"), ExclusionSet("One more", (1, 2), "r")))
+    c = E.fit(session, data("restraints"), s)[0].values["meta"]
+    dl, a, b = c["compare"]
+    assert "modified Knapp-Hartung" in dl["name"] and a["fit"]["withheld"]["id"] == "meta.set.no_change"
+    assert b["fit"]["k"] == 10 and "1 of these studies" in b["reason"]
+    c = E.fit(session, data("restraints"), definition("restraints", "RR", model="mh", sensitivities=("DL",)))[0].values["meta"]
+    assert "meta.mh.no_comparison" in [i["id"] for i in c["issues"]]
+
+
 def test_row_order_does_not_change_anything(session, tmp_path):
     import pandas as pd
 
