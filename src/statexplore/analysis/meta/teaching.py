@@ -477,6 +477,12 @@ def _no_result(c: _C) -> list[Sentence]:
     return out + [say("What you can do: {alt}.", alt=c.text("refusal.alternative"))]
 
 
+def _reversed(contract: dict[str, Any]) -> str:
+    from .model import Synthesis
+
+    return Synthesis.from_dict(contract["synthesis"]).reversed_text
+
+
 def sentences(contract: dict[str, Any], level: str = DEFAULT_LEVEL, status: Any = None) -> list[Sentence]:
     if level not in LEVELS:
         raise ValueError(f"unknown level {level!r}")
@@ -485,6 +491,9 @@ def sentences(contract: dict[str, Any], level: str = DEFAULT_LEVEL, status: Any 
                                                        "advanced": _advanced}
     state = contract.get("state")
     out = build[level](c) if state == "fitted" else _single(c, level) if state == "single" else _no_result(c)
+    turned = _reversed(contract)
+    if turned and state in ("fitted", "single"):
+        out.insert(0, Sentence(turned))
     from ...teaching_library.examples_meta import INVENTED, is_example_result
 
     if is_example_result(contract):

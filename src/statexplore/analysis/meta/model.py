@@ -101,6 +101,16 @@ class Synthesis:
         return self.measure in ("RR", "OR") or (self.kind == "generic" and self.scale in ("ratio", "log_ratio"))
 
     @property
+    def reversed_text(self) -> str:
+        """Said wherever published effects are shown that this synthesis turned around; "" otherwise. Counts and means need no
+        such sentence: their arms are named."""
+        if self.kind != "generic" or not self.swap_arms:
+            return ""
+        return "The published effects were turned around: " + (
+            "each ratio is 1 divided by the published one." if self.is_ratio else
+            "each value has the opposite sign of the published one.")
+
+    @property
     def null(self) -> float:
         return 1.0 if self.is_ratio else 0.0
 

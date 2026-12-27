@@ -61,6 +61,8 @@ def manuscript(c: dict[str, Any]) -> list[T.Sentence]:
     if all(q.get(k, "").strip() for k in ("intervention", "comparator", "outcome")):
         out.append(T.say("Question: {a} compared with {b}; outcome: {o}.", a=r.text("synthesis.question.intervention"),
                          b=r.text("synthesis.question.comparator"), o=r.text("synthesis.question.outcome")))
+    if T._reversed(c):
+        out.append(T.Sentence(T._reversed(c)))
     m = T._measure(r)
     if c["state"] == "single":
         out.append(T.say("One study was included, so nothing was pooled. Its " + m + " was {est} ({lv} CI {lo} to {hi}).",
@@ -105,7 +107,7 @@ def methods(c: dict[str, Any], result: Any) -> str:
     L += [f"- {names[k]}: {q[k].strip()}" for k in names if q.get(k, "").strip()] + ([""] if q else [])
     L.append(f"- Effect measure: {MEASURE_NAMES[s.measure]}" + (", analysed on the log scale" if s.is_ratio else "") + ".")
     if s.kind == "generic":
-        L.append("- Direction: as in the published effects" + ("; the sign was reversed." if s.swap_arms else "."))
+        L.append("- Direction: as in the published effects" + ("." if not s.swap_arms else ", but turned around. " + s.reversed_text))
     else:
         L.append("- Direction: intervention " + ("divided by" if s.is_ratio else "minus") + " comparison"
                  + ("; the entered arms were exchanged." if s.swap_arms else "."))

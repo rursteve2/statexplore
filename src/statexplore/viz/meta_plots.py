@@ -613,6 +613,15 @@ def _title(c: dict[str, Any], o: _Common, default: str) -> str:
     return _clean(o.title) or _clean(_syn(c, "question", {}).get("outcome")) or default
 
 
+def _turned(c: dict[str, Any]) -> list[tuple[str, bool]]:
+    """The sentence that published effects were turned around, for the notes of every plot."""
+    from ..analysis.meta.model import Synthesis
+
+    if _syn(c, "kind") != "generic" or not _syn(c, "swap_arms", False):
+        return []
+    return [(Synthesis(kind="generic", measure="GEN", scale=_syn(c, "scale", "difference"), swap_arms=True).reversed_text, True)]
+
+
 def _summary_line(c: dict[str, Any]) -> str:
     """The method line below a pooled result."""
     m, model = c["main"], _syn(c, "model")
@@ -1045,6 +1054,7 @@ def forest(contract: dict[str, Any], options: ForestOptions | dict[str, Any] | N
                      "rows that are not in the analysis.", False))
     if filtered and (filtered > FEW_FILTERED or not o.show_excluded):
         foot.append((f"{filtered} {'row is' if filtered == 1 else 'rows are'} left out by the project's filters.", False))
+    foot += _turned(c)
     title = _title(c, o, "Forest plot")
     sub = f"{name}{f' ({short})' if short in ('RR', 'OR', 'RD', 'MD') else ''}, {arms[0]} versus {arms[1]}."
     unit = "mean (SD), n" if kind == "continuous" else "events / total"
@@ -1162,7 +1172,7 @@ def leave_one_out(contract: dict[str, Any], options: LeaveOneOutOptions | dict[s
         foot.append((f"Order: {what}{'' if not o.descending else ', reversed' if o.sort == 'entered' else ', descending'}.",
                      False))
     out = _row_plot(kind, o, items, xlim, ratio=ratio, first="Study left out", name=name, ci_head=f"{short} [{lev} CI]",
-                    sides=_directions(c, arms), foot=foot, title=_title(c, o, "Leave-one-out"),
+                    sides=_directions(c, arms), foot=foot + _turned(c), title=_title(c, o, "Leave-one-out"),
                     sub=f"Leave-one-out: {_low1(name)} without one study at a time, {arms[0]} versus {arms[1]}.",
                     marker="o", reference=full)
     out.data |= {"state": state, "null_label": c["null"], "pooled": full, "arms": list(arms)}
@@ -1274,6 +1284,7 @@ def funnel(contract: dict[str, Any], options: FunnelOptions | dict[str, Any] | N
     outside = sum(1 for p in pts if not xlim[0] <= p["x"] <= xlim[1])
     if outside:
         foot.append((f"Outside the chosen axis: {_count(outside, 'study', 'studies')}.", False))
+    foot += _turned(c)
     title, axis = _title(c, o, "Funnel plot"), _log_name(c)
     fr = _Frame(11.0, title, f"Funnel plot: {_low1(axis)} against its standard error. Studies with small standard errors "
                 "are at the top.", o, foot)
@@ -1465,6 +1476,7 @@ def bubble(contract: dict[str, Any], options: BubbleOptions | dict[str, Any] | N
     outside = sum(1 for p in pts if not xlim[0] <= p["x"] <= xlim[1])
     if outside:
         foot.append((f"Outside the chosen axis: {_count(outside, 'study', 'studies')}.", False))
+    foot += _turned(c)
     title = _title(c, o, "Bubble plot")
     fr = _Frame(11.0, title, f"Bubble plot: {_low1(name)} by {label}" + (", log-spaced axis." if ratio else "."), o, foot)
     x_lab = wrap(label, 8.0, BODY, True, 2)[0]
