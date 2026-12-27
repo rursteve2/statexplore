@@ -96,6 +96,15 @@ EMAIL = re.compile(rb"(?i)[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}"
 # (a slot chain); identity values are checked before and independently of this rule.
 R_SLOT_TOKENS = (b"Model@ceq.JAC",)
 _R_SLOT_PREFIX = re.compile(rb"[A-Za-z_.][A-Za-z0-9_.]*@\Z")
+# v1.7.1 (reviewed exception after the build, same reason): the fitting method of 1.7.1 emits more slot expressions into the executed R
+# scripts (src/statexplore/analysis/sem). Exempt ONLY these exact, case-sensitive tokens; a test keeps each of them in that source.
+R_CODE_TOKENS = (b"lavmodel@ceq.JAC", b"lavmodel@ceq.nonlinear.idx", b"lavmodel@ceq.simple.only",
+                 b"lavmodel@cin.linear.idx", b"lavmodel@cin.nonlinear.idx", b"lavmodel@cin.simple.only",
+                 b"lavmodel@eq.constraints", b"lavmodel@m.free.idx", b"lavmodel@nx.free", b"lavmodel@x.free.idx",
+                 b"m@ceq.JAC", b"m@ceq.function", b"m@ceq.nonlinear.idx", b"m@ceq.rhs", b"m@cin.function",
+                 b"m@eq.constraints", b"ss@missing.flag")
+# the node ids of the sanitizer's own red cases (tests/test_v170_register_sanitizer.py) stand in every test roster: exempt only inside such an id
+_OWN_RED_CASE = re.compile(rb"test_FRZ170_real_looking_addresses_stay_hits\[[^\]\r\n]{0,40}\Z")
 ALLOWED_EMAIL_DOMAINS = (b"example.com", b"example.org", b"example.net", b"noreply.github.com", b"users.noreply.github.com")
 sha256 = lambda b: hashlib.sha256(b).hexdigest()
 
@@ -605,6 +614,8 @@ class Scanner:
                 continue        # Python source: `a@np.linalg.inv(b)` is the matrix-multiplication operator, not an address
             if m.group(0) in R_SLOT_TOKENS and _R_SLOT_PREFIX.search(data[max(0, m.start() - 64):m.start()]):
                 continue        # an R S4 slot chain emitted by the application (`sx_fit@Model@ceq.JAC`), not an address
+            if m.group(0) in R_CODE_TOKENS or _OWN_RED_CASE.search(data[max(0, m.start() - 90):m.start()]):
+                continue        # an R slot expression of the application, or the name of one of this tool's own tests
             if not any(dom == d or dom.endswith(b"." + d) for d in ALLOWED_EMAIL_DOMAINS):
                 out.append(f"{where}: e-mail address")
                 break
