@@ -121,6 +121,7 @@ class PathDiagram(QWidget):
 
     def __init__(self):
         super().__init__()
+        self.setAccessibleName("Path diagram")
         self.setMinimumSize(320, 260)      # fits a 1366 x 768 screen at 125 % (EXT-A5-05; labels scale with width)
         self.panels: list[dict[str, Any]] = []
         self.labels: list[tuple[str, str]] = []

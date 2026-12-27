@@ -8,6 +8,7 @@ from __future__ import annotations
 import html
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView, QLabel,
     QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
@@ -187,7 +188,10 @@ class MeasurementReviewWidget(QWidget):
                 if j == 7:
                     it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 if r["needs_review"] and j == 5:
-                    it.setForeground(Qt.darkYellow)
+                    it.setForeground(QColor("#7a5c00"))
+                    f = it.font()
+                    f.setBold(True)                       # not by color alone (44D)
+                    it.setFont(f)
                 self.table.setItem(i, j, it)
             self._names.append(r["name"])
         self.table.resizeColumnsToContents()

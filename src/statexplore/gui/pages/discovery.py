@@ -28,7 +28,7 @@ from ...discovery.space import (
     describe_space, structures_for, suggest_family,
 )
 from ...analysis.measurement import TreatmentError, apply_treatments
-from ..widgets.layout import section_scroll
+from ..widgets.layout import ResultScroll, section_scroll
 from ..widgets.treatment_panel import TreatmentPanel
 from ..widgets.variable_selector import VariableSelector
 from ..isolation import STALE_NOTE, bound, capture, close_dialogs, live
@@ -170,6 +170,8 @@ class ResultTable(QWidget):
         hdr.sectionMoved.connect(lambda *_: self._save_header())
         self.view.doubleClicked.connect(lambda *_: self.activated.emit())
         hdr.setMinimumSectionSize(44)                      # UI-34: no column collapses to an unreadable sliver
+        # the headers, three rows and the scroll bar stay visible on a low window; the pane around it scrolls (44C)
+        self.view.setMinimumHeight(4 * self.view.verticalHeader().defaultSectionSize() + 34)
         lay.addWidget(self.view)
         # UI-34: hint when columns continue off-screen; frozen identification column; density / font preference
         self.scroll_hint = QLabel("More columns to the right → scroll sideways, or right-click a column header to "
@@ -760,9 +762,10 @@ class DiscoveryPage(QWidget):
         hl.addWidget(self.hl_alpha)
         self.hl_only = QCheckBox("Show highlighted only")
         hl.addWidget(self.hl_only)
-        self.hl_count = QLabel()
-        hl.addWidget(self.hl_count)
         rl.addLayout(hl)
+        self.hl_count = QLabel()
+        self.hl_count.setWordWrap(True)
+        rl.addWidget(self.hl_count)             # on its own line: beside the controls it widened the window (44C)
         frow = QHBoxLayout()
         frow.addWidget(QLabel("Show:"))
         self.view_filter = QComboBox()
@@ -777,6 +780,8 @@ class DiscoveryPage(QWidget):
         for text, key in (("Any CI", None), ("Same-estimand CI available", "same_estimand"),
                           ("Joint tests (no single CI)", "joint")):
             self.ci_filter.addItem(text, key)
+        self.diag_filter.setAccessibleName("Diagnostics filter")
+        self.ci_filter.setAccessibleName("Confidence interval filter")
         frow.addWidget(self.diag_filter)
         frow.addWidget(self.ci_filter)
         rl.addLayout(frow)
@@ -786,6 +791,7 @@ class DiscoveryPage(QWidget):
         rl.addWidget(self.scope_label)
         self.tabs = QTabWidget()
         self.summary_view = QTextBrowser()
+        self.summary_view.setAccessibleName("Search summary")
         self.discovery_table = ResultTable(DISCOVERY_COLS, id_col="Test ID", name="ranking")
         self.support_table = ResultTable(SUPPORT_COLS, id_col="Test ID", name="support")
         self.all_table = ResultTable(ALL_COLS, name="attempts")
@@ -823,6 +829,7 @@ class DiscoveryPage(QWidget):
         self.tabs.addTab(val_scroll, "Validation")
         # UI-28: results over a collapsible details pane for the selected model (uses the space under short tables)
         self.details = QTextBrowser()
+        self.details.setAccessibleName("Details of the selected model or test")
         self.details.setOpenExternalLinks(False)
         self.details.setHtml("<p class='note'>Select a model or test row to see its estimates, all of its "
                              "hypothesis tests, fit statistics and diagnostics here (double-click also opens this "
@@ -896,7 +903,7 @@ class DiscoveryPage(QWidget):
 
         split = QSplitter()
         split.addWidget(scroll)
-        split.addWidget(right)
+        split.addWidget(ResultScroll(right))
         split.setSizes([460, 900])
         split.setChildrenCollapsible(True)    # the configuration can be collapsed to give results the full width
         self.main_split = split
@@ -1146,7 +1153,7 @@ class DiscoveryPage(QWidget):
                     parts.append(f"<p style='color:#c62828'>⚠ {rep.n_crossing:,} IDs occur in more than one cluster: "
                                  "declare IDs as numbered within each cluster, or the design is crossed (not "
                                  "supported). The search will not start.</p>")
-            parts += [f"<p style='color:#8d6e00'>⚠ {html.escape(w)}</p>" for w in rep.warnings]
+            parts += [f"<p style='color:#7a5c00'>⚠ {html.escape(w)}</p>" for w in rep.warnings]
             parts += [f"<p class='note'>{html.escape(n)}</p>" for n in rep.notes]
             if time:
                 parts.append(table_html(rep.tables(v)[1]))
@@ -1490,7 +1497,7 @@ class DiscoveryPage(QWidget):
             extra.append(f"{html.escape(ds.var(st.time).display_name)} is in every focal interaction (its main effect "
                          "added by hierarchy) and counts once toward the predictor limit; it is not an ordinary candidate")
         coding_txt = ("<br>" + " · ".join(extra)) if extra else ""
-        warn = "".join(f"<br><span style='color:#8d6e00'>⚠ {html.escape(w)}</span>" for w in info["warnings"])
+        warn = "".join(f"<br><span style='color:#7a5c00'>⚠ {html.escape(w)}</span>" for w in info["warnings"])
         blocks = " + ".join(f"{n:,} {name}" for name, n in info.get("blocks", [])) if len(info.get("blocks", [])) > 1 else ""
         work = (f" · workload: about <b>{info['fits']:,}</b> model fits (estimate; at most "
                 f"{info.get('fits_bound', info['fits']):,} without reuse)"
@@ -1847,7 +1854,7 @@ class DiscoveryPage(QWidget):
         s = run.settings
         ds = self.state.dataset
         e = html.escape
-        color = "#2e7d32" if run.status == "complete" else "#8d6e00"
+        color = "#256b2a" if run.status == "complete" else "#7a5c00"
         parts = [f"<h2>Search {e(run.id)}</h2>",
                  f"<p><b style='color:{color}'>{e(engine.STATUS_LABELS.get(run.status, run.status))}</b>"
                  + (f" — {e(run.stop_reason)}" if run.stop_reason else "") + "</p>"]
@@ -1885,7 +1892,7 @@ class DiscoveryPage(QWidget):
                         f"<td align='right'>{f['sig_holm']:,}</td><td align='right'>{f['expected_false_raw']:.1f}</td>"
                         f"<td align='right'>{f['no_ci']:,}</td></tr>" for f in fams) + "</table>")
             if sm["provisional"]:
-                parts.append("<p style='color:#8d6e00'>Adjusted p-values are <b>provisional</b>: they are "
+                parts.append("<p style='color:#7a5c00'>Adjusted p-values are <b>provisional</b>: they are "
                              "conditional on the candidates evaluated, not the full search space.</p>")
         structure_run = bool(s.participant) and s.workflow == "structure"
         parts.append(
@@ -2062,7 +2069,7 @@ class DiscoveryPage(QWidget):
             f"<tr><td><b>{k}</b></td><td>{fmt(v)}</td></tr>" for k, v in cells if v is not None
             and not (isinstance(v, float) and not np.isfinite(v))) + "</table>")
         if row.get("flags"):
-            parts.append(f"<p style='color:#8d6e00'>⚠ Screening / diagnostics: {e(str(row['flags']))}</p>")
+            parts.append(f"<p style='color:#7a5c00'>⚠ Screening / diagnostics: {e(str(row['flags']))}</p>")
         tf = self.tests[self.tests["idx"] == idx] if len(self.tests) else pd.DataFrame()
         if len(tf):
             parts.append("<p><b>Hypothesis tests of this model</b> (each adjusted within its own family):</p>"

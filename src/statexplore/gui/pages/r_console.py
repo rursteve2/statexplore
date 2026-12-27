@@ -19,6 +19,7 @@ from ...rbridge import package_manager as PM
 from ...rbridge.console import SECURITY_WARNING, ConsoleResult, RConsole
 from ..isolation import STALE_NOTE, capture
 from ..state import AppState
+from ..widgets.layout import fit_pixmap
 
 R_KEYWORDS = ("if else repeat while function for in next break TRUE FALSE NULL Inf NaN NA NA_integer_ NA_real_ "
               "NA_character_ return library require").split()
@@ -236,6 +237,7 @@ class RConsolePage(QWidget):
         ebar.addWidget(self.status)
         lay.addLayout(ebar)
         self.editor = QPlainTextEdit(STARTER)
+        self.editor.setAccessibleName("R code editor")
         self.editor.setStyleSheet("font-family: Consolas, monospace; font-size: 12px;")
         self.editor.setLineWrapMode(QPlainTextEdit.NoWrap)
         self.highlighter = RHighlighter(self.editor.document())
@@ -338,7 +340,7 @@ class RConsolePage(QWidget):
             lab = QLabel()
             pix = QPixmap()
             pix.loadFromData(data)
-            lab.setPixmap(pix.scaledToWidth(min(760, pix.width()), Qt.SmoothTransformation))
+            lab.setPixmap(fit_pixmap(pix, 760, pix.height(), self.devicePixelRatioF()))
             self.plots_layout.addWidget(lab)
         self.plots_layout.addStretch()
         if res.plots and not any(e.kind == "output" for e in res.entries):
@@ -355,13 +357,13 @@ class RConsolePage(QWidget):
     @staticmethod
     def _html(res: ConsoleResult) -> str:
         style = {"input": "color:#455a64;background:#eceff1", "output": "color:#000", "message": "color:#1565c0",
-                 "warning": "color:#e65100", "error": "color:#c62828;font-weight:bold"}
+                 "warning": "color:#b23c00", "error": "color:#c62828;font-weight:bold"}
         parts = []
         for e in res.entries:
             text = ("&gt; " + html.escape(e.text).replace("\n", "\n+ ")) if e.kind == "input" else html.escape(e.text)
             parts.append(f"<pre style='margin:0;{style.get(e.kind, '')}'>{text}</pre>")
         if res.plots:
-            parts.append(f"<p style='color:#2e7d32'>[{len(res.plots)} plot(s) — see the Plots tab]</p>")
+            parts.append(f"<p style='color:#256b2a'>[{len(res.plots)} plot(s) — see the Plots tab]</p>")
         return "".join(parts) + "<hr>"
 
     def _record(self, res: ConsoleResult) -> None:

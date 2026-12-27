@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QFont
 
 from ..core import numfmt
 from ..core.dataset import Dataset
@@ -73,6 +73,15 @@ def data_text(value: Any) -> str:
     return fmt(value, 6)
 
 
+def _font(bold: bool = False, italic: bool = False) -> QFont:
+    f = QFont()
+    if bold:
+        f.setBold(True)
+    if italic:
+        f.setItalic(True)
+    return f
+
+
 class DataPreviewModel(QAbstractTableModel):
     """Spreadsheet-style view of the raw data; optional value-label display."""
 
@@ -131,16 +140,22 @@ class DataPreviewModel(QAbstractTableModel):
             if self.show_labels and value in v.value_labels:
                 return v.value_labels[value]
             return data_text(plain(value) if isinstance(value, np.generic) else value)
+        # a status is a color, a font and a text (tool tip, screen reader): never the color alone (v1.8.0 44D)
         if self._keep is not None and not self._keep[index.row()]:
             if role == Qt.ForegroundRole:
-                return QColor("#9e9e9e")
-            if role == Qt.ToolTipRole:
+                return QColor("#6b6b6b")
+            if role == Qt.FontRole:
+                return _font(italic=True)
+            if role in (Qt.ToolTipRole, Qt.AccessibleDescriptionRole):
                 return "Row excluded by the active filters"
-        if role in (Qt.ForegroundRole, Qt.ToolTipRole) and not pd.isna(value):
+        if role in (Qt.ForegroundRole, Qt.FontRole, Qt.ToolTipRole, Qt.AccessibleDescriptionRole) and not pd.isna(value):
             v = self.ds.variables[name]
             if v.has_user_missing() and self.ds.is_user_missing_value(v, value):
-                return QColor("#c62828") if role == Qt.ForegroundRole else \
-                    "User-missing code (treated as missing in analyses)"
+                if role == Qt.ForegroundRole:
+                    return QColor("#c62828")
+                if role == Qt.FontRole:
+                    return _font(bold=True)
+                return "User-missing code (treated as missing in analyses)"
         return None
 
     def headerData(self, section: int, orientation: Qt.Orientation, role: int = Qt.DisplayRole) -> Any:
@@ -323,8 +338,11 @@ class FrameModel(QAbstractTableModel):
             if self.warning is not None and r < len(self.warning) and self.warning[r]:
                 return WARNING_BG
             return None
-        if role == Qt.ToolTipRole and self.row_tips is not None and r < len(self.row_tips) and self.row_tips[r]:
+        if role in (Qt.ToolTipRole, Qt.AccessibleDescriptionRole) and self.row_tips is not None and r < len(self.row_tips) and self.row_tips[r]:
             return self.row_tips[r]
+        if role == Qt.AccessibleDescriptionRole:      # the shading of the row, for a screen reader (44D)
+            shade = self.data(index, Qt.BackgroundRole)
+            return None if shade is None else "Highlighted row" if shade is HIGHLIGHT_BG else "Row with a warning"
         if self.status_text is not None and self.frame.columns[index.column()] == self.status_col:
             if role in (Qt.DisplayRole, Qt.UserRole):
                 return self.status_text[r] if r < len(self.status_text) else ""

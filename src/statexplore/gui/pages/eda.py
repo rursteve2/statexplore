@@ -22,6 +22,7 @@ from ..isolation import STALE_NOTE, bound, capture, live
 from ..models import FrameModel, NumericSortProxy, table_to_frame
 from ..result_view import render
 from ..state import AppState
+from ..widgets.layout import fit_pixmap
 from ..widgets.treatment_panel import TreatmentPanel
 from ..widgets.variable_selector import VariableSelector
 from ..teach_link import learn_button, result_request  # v1.5 Teaching Studio 2.0
@@ -68,7 +69,7 @@ class RHighlighter:
                               r"NA_integer_|Inf|NaN)\b"), fmt("#7a3e9d", bold=True))
         pkg = (re.compile(r"\b[A-Za-z][A-Za-z0-9.]*::"), fmt("#1f6f8b"))
         number = (re.compile(r"\b\d+(\.\d+)?([eE][-+]?\d+)?L?\b"), fmt("#b35c00"))
-        string_fmt, comment_fmt = fmt("#2e7d32"), fmt("#808080", italic=True)
+        string_fmt, comment_fmt = fmt("#2e7d32"), fmt("#6b6b6b", italic=True)
 
         def spans(text: str, carry: int):
             """(strings, comment start, open quote at the end): a left-to-right scan; quotes ", ' and ` (backticked
@@ -399,9 +400,7 @@ class ImageView(QLabel):
     def _rescale(self) -> None:
         if self._pix is None or self._pix.isNull():
             return
-        w = min(self.width(), self._pix.width())
-        h = min(self.height(), self._pix.height())
-        self.setPixmap(self._pix.scaled(w, h, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        self.setPixmap(fit_pixmap(self._pix, self.width(), self.height(), self.devicePixelRatioF()))
 
 
 class EdaPage(QWidget):
@@ -730,7 +729,7 @@ class EdaPage(QWidget):
         parts.append(f"engine: {html.escape(result.engine.version)}")
         for t in result.inputs.get("treatments") or []:
             parts.append(f"<br><i>{html.escape(t.get('description', ''))}</i>")
-        color = "#c62828" if result.status is Status.FAILED else "#8d6e00"
+        color = "#c62828" if result.status is Status.FAILED else "#7a5c00"
         msgs = "".join(f"<br><span style='color:{color}'>{html.escape(m)}</span>" for m in result.messages)
         self.messages.setText(" · ".join(parts) + msgs)
 

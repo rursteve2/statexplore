@@ -376,7 +376,7 @@ class ValidationPanel(QWidget):
             parts.append(f"Forecast origin {tp['origin']:g}: {tp['train_rows']:,} earlier training rows, "
                          f"{tp['test_rows']:,} test rows.")
         parts += [f"<span style='color:#c62828'>✖ {html.escape(p)}</span>" for p in info["problems"]]
-        parts += [f"<span style='color:#8d6e00'>⚠ {html.escape(w)}</span>" for w in info["warnings"]]
+        parts += [f"<span style='color:#7a5c00'>⚠ {html.escape(w)}</span>" for w in info["warnings"]]
         self.feas.setText("<br>".join(parts))
         ok = not info["problems"] and not self._running
         self.run_btn.setEnabled(ok)
@@ -478,17 +478,17 @@ class ValidationPanel(QWidget):
         from ..result_view import table_html
 
         self.current = v
-        col = {"complete": "#2e7d32", "partial": "#8d6e00", "cancelled": "#8d6e00"}.get(v["status"], "#c62828")
+        col = {"complete": "#256b2a", "partial": "#7a5c00", "cancelled": "#7a5c00"}.get(v["status"], "#c62828")
         self.status.setText(f"<span style='color:{col}'><b>Validation status: {html.escape(v['status'])}</b></span> — "
                             f"{html.escape(v['target_label'])}; {html.escape(v['pipeline_label'])}")
         parts = ["<pre style='white-space:pre-wrap'>" + html.escape(V.summary_text(v)) + "</pre>"]
         run = self.get_run()
         if run is not None:      # 42A-02: a record of a now-deferred configuration is shown as recorded, with a note
-            parts += [f"<p style='color:#8d6e00'>⚠ {html.escape(n)}</p>" for n in V.deferral_notes(v, run)]
+            parts += [f"<p style='color:#7a5c00'>⚠ {html.escape(n)}</p>" for n in V.deferral_notes(v, run)]
         # BETA1-AUD-05: an unavailable / invalidly declared coefficient estimand is stated with the results
-        parts += [f"<p style='color:#8d6e00'>⚠ {html.escape(n)}</p>" for n in V.estimand_notes(v)]
+        parts += [f"<p style='color:#7a5c00'>⚠ {html.escape(n)}</p>" for n in V.estimand_notes(v)]
         # F140-OD-02: a historical record's internal aliases get a notice and a legend (the record is unchanged)
-        parts += [f"<p style='color:#8d6e00'>⚠ {html.escape(n)}</p>" for n in V.historical_label_notes(v)]
+        parts += [f"<p style='color:#7a5c00'>⚠ {html.escape(n)}</p>" for n in V.historical_label_notes(v)]
         for name, cols, rows, notes in V.tables(v):
             parts.append(f"<h4>{html.escape(name)}</h4>" + table_html(Table(name=name, columns=cols, rows=rows,
                                                                              notes=notes)))

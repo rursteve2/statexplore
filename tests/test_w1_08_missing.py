@@ -91,7 +91,7 @@ def test_code_dialog_highlights_and_saves_the_shown_view(qtbot, tmp_path):
     block = dlg.text.document().firstBlock()
     qtbot.waitUntil(lambda: bool(block.layout().formats()), timeout=3000)  # applied on the next event-loop pass
     kinds = {f.format.foreground().color().name() for f in block.layout().formats()}
-    assert {"#808080", "#b35c00"} <= kinds                                 # the comment and the numbers
+    assert {"#6b6b6b", "#b35c00"} <= kinds                                 # the comment and the numbers (v1.8.0 successor: comment grey, contrast)
     dlg._save_r(str(tmp_path / "a"))
     assert (tmp_path / "a.R").read_text(encoding="utf-8") == script
     dlg.mode.setCurrentIndex(1)
@@ -158,7 +158,7 @@ def test_highlighter_reads_strings_before_comments(qtbot):
     s_end = script.index('"  #') + 1
     assert fmts.get((script.index('"a'), s_end - script.index('"a'))) == "#2e7d32"       # the whole string, escapes included
     c0 = script.index("# real")
-    assert fmts.get((c0, len(script.rstrip("\n")) - c0)) == "#808080"                     # only the real comment
+    assert fmts.get((c0, len(script.rstrip("\n")) - c0)) == "#6b6b6b"                     # only the real comment
 
 
 def test_save_as_r_reports_write_errors(qtbot, tmp_path):

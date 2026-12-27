@@ -156,6 +156,7 @@ class PayloadCanvas(QWidget):
 
         qp.setPen(QPen(QColor("#888")))
         qp.drawRect(area)
+        qp.setPen(QColor("#444"))
         qp.drawText(QRectF(0, area.top(), area.left() - 4, 14), Qt.AlignRight,
                     numfmt.fmt_num(y1, policy=AXIS_POLICY))
         qp.drawText(QRectF(0, area.bottom() - 14, area.left() - 4, 14), Qt.AlignRight,
