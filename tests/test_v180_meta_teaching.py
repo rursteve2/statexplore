@@ -242,3 +242,63 @@ def test_result_opens_the_lesson(lab):
     for name, first in (("rr_reml", "meta:binary"), ("or_mh", "meta:mh"), ("generic", "meta:generic")):
         link = lessons_for_result(lab.case(name)[1])
         assert link.routes[0] == first and link.lessons[0] == "method.META01" and link.specific
+
+
+# ---- Guided Assistant ------------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def page_registered(monkeypatch):
+    """The page comes from its own registration module; without it a stand-in with the same title is enough here."""
+    from statexplore import extensions as ext
+
+    pages = ext.pages()
+    if not any(p.title == "Meta-analysis" for p in pages):
+        monkeypatch.setattr(ext, "pages", lambda: [*pages, ext.PageEntry(
+            "Meta-analysis", "statexplore.gui.pages.assistant_v160:V180AssistantPanel", "CFA / SEM")])
+
+
+def test_assistant_leads_supported_goals_to_the_page_and_keeps_the_refusals(page_registered):
+    from statexplore.analysis import assistant as A
+    from statexplore.analysis import assistant_v160 as A6
+    from statexplore.analysis import assistant_v170 as A7
+    from statexplore.analysis import assistant_v180 as A8
+
+    assert (A8.RULESET_VERSION, A7.RULESET_VERSION, A6.RULESET_VERSION, A.RULESET_VERSION) == ("v180-1", "v170-1", "v160-1", "c07-2")
+    leaves = list(A8.iter_leaves())
+    assert len(leaves) == 4 + 4 + 3 + 3
+    lib = load()
+    for leaf in leaves:
+        adv = A8.recommend(leaf)
+        if leaf["goal"] in ("dependent", "network", "ipd", "rating"):
+            assert adv.status == "unsupported" and not adv.recommendations and "Not available" in adv.reason
+            assert "Supported alternative" in adv.reason
+            continue
+        (r,) = adv.recommendations
+        assert adv.status == "recommend" and r.target.page == "Meta-analysis" and lib.lessons_for_route(r.target.route)
+        assert r.limitations and all("[meta." in x for x in r.not_offered)
+        t = " ".join((r.reason, r.estimand, *r.limitations, *adv.caveats)).lower()
+        assert [p for p in FORBIDDEN if p in t] == []
+    assert A8.recommend({"goal": "pool", "data": "binary", "events": "few"}).recommendations[0].target.route == "meta:mh"
+    assert A8.recommend({"goal": "nonsense"}).status == "clarify" and A8.recommend({}).status == "incomplete"
+
+
+def test_assistant_tab_shows_reason_and_lesson(qapp, page_registered):
+    from statexplore.gui.main_window import SECTIONS, MainWindow
+
+    w = MainWindow()
+    try:
+        tab = w.pages["Guided Assistant"].v180
+        w.pages["Guided Assistant"].tabs.setCurrentWidget(tab)
+        tab.answer("goal", "network")
+        assert tab.advice.status == "unsupported" and "Network meta-analysis is not offered" in tab.status_label.text()
+        assert tab.open_buttons == []
+        tab.why_btn.click()
+        assert w.sidebar.currentRow() == SECTIONS.index("Teaching Studio 2.0")
+        assert w.pages["Teaching Studio 2.0"].lesson_id == "unsupported.meta_analysis"
+        tab.answer("goal", "pool")
+        tab.answer("data", "continuous")
+        assert tab.why_btn is None and tab.open_buttons[0][1].page == "Meta-analysis"
+        tab.learn_buttons[0][0].click()
+        assert w.pages["Teaching Studio 2.0"].lesson_id == "method.META01"
+    finally:
+        w.close()

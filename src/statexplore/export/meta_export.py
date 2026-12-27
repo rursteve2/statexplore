@@ -73,7 +73,7 @@ def manuscript(c: dict[str, Any]) -> list[T.Sentence]:
             x = r.shown("prediction", ("low_shown", "low_shown", "high_shown"), ("low", "low", "high"))
             out.append(T.say("The {lv} prediction interval for a new, similar study was {lo} to {hi}.", lv=r.level(),
                              lo=x["lo"], hi=x["hi"]))
-        if r.raw("main.I2") is not None:
+        if c["main"].get("I2") is not None:
             out.append(T.say("Q was {q} ({df} degrees of freedom, {p}); I², calculated from Q, was {i2}" + (
                 "; τ² was {t}." if c["synthesis"]["model"] == "random" else "."), q=r.num("main.Q", "stat"),
                 df=r.num("main.Q_df", "df"), p=r.p("main.Q_p", "main.Q_log10p"), i2=r.num("main.I2", "percent"),
@@ -103,8 +103,11 @@ def methods(c: dict[str, Any], result: Any) -> str:
              "design": "Study design", "time_window": "Time window", "unit": "Unit"}
     L += [f"- {names[k]}: {q[k].strip()}" for k in names if q.get(k, "").strip()] + ([""] if q else [])
     L.append(f"- Effect measure: {MEASURE_NAMES[s.measure]}" + (", analysed on the log scale" if s.is_ratio else "") + ".")
-    L.append("- Direction: intervention minus comparison (ratios: intervention divided by comparison)"
-             + ("; the entered arms were exchanged." if s.swap_arms else "."))
+    if s.kind == "generic":
+        L.append("- Direction: as in the published effects" + ("; the sign was reversed." if s.swap_arms else "."))
+    else:
+        L.append("- Direction: intervention " + ("divided by" if s.is_ratio else "minus") + " comparison"
+                 + ("; the entered arms were exchanged." if s.swap_arms else "."))
     L.append(f"- Model: {MODELS[s.model]}." + (
         " Confidence interval: " + {"adhoc": "modified Knapp-Hartung (the variance factor is at least 1), t distribution",
                                     "knha": "plain Knapp-Hartung, t distribution", "z": "normal limits"}[s.test] + "."

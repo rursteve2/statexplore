@@ -319,7 +319,13 @@ def exports(p, r, folder, fields):
     MF.set_fields(p, fields)
     MX.export_publication(p, r.id, folder / "a", include_data=True)
     export(p, [r.id], folder / "b", {"xlsx", "docx", "pdf", "R", "py"}, include_data=True)
-    return {**words(folder / "a"), **words(folder / "b")}
+    # The PDF report is printed from this HTML; without screen fonts (offscreen) the PDF itself has no readable text
+    from PySide6.QtGui import QTextDocument
+
+    from statexplore.gui.result_view import build_html
+
+    page = build_html(QTextDocument(), MX.for_export(p, r, True), p.artifacts, width=620, plots_first=None, project=p)
+    return {**words(folder / "a"), **words(folder / "b"), "pdf-source.html": "pdf-source.html\n" + page}
 
 
 def test_MA033_left_out_fields_are_in_no_file(marked, tmp_path, qapp):
@@ -348,7 +354,7 @@ def test_MA033_selected_fields_appear_where_the_preview_says(marked, tmp_path, q
     assert "MARKGROUPA" in eff and "MARKFREENOTE" in pick("notes.md") and "MARKQUESTION" in pick("methods.md")
     assert "MARKREASON" in pick("excluded_rows.csv") and "MARKSET" in pick("sensitivity.csv")
     assert all("MARKUNUSED" not in t for k, t in files.items() if not k.endswith("variable_changes.csv"))
-    for end in (".xlsx", ".docx", "report.pdf", "R/complete.R", "R/sensitivity.R"):      # the search really reads these files
+    for end in (".xlsx", ".docx", "pdf-source.html", "R/complete.R", "R/sensitivity.R"):      # the search really reads these files
         assert "MARKSTUDY01" in pick(end), end
     fields = {x["field"]: x for x in MX.preview(p, r, include_data=True)["fields"]}
     assert all(x["selected"] and x["values"] > 0 for x in fields.values()), fields
@@ -383,6 +389,18 @@ def test_general_code_bundle_refuses_meta_results(lab, tmp_path):
     p, r = lab.case("rr_common")
     with pytest.raises(ValueError, match="Meta-analysis page"):
         write_portable(r.script, tmp_path, p.dataset, kind=r.kind)
+
+
+@pytest.mark.parametrize("name", sorted(C.CASES))
+def test_every_kind_of_result_can_be_exported(lab, name):
+    p, r = lab.case(name)
+    data = MX.files(p, r, include_data=True)
+    paragraph = data["manuscript.md"].decode("utf-8")
+    c = r.values["meta"]
+    if c["state"] == "fitted":
+        assert f"We combined {c['counts']['k']} studies" in paragraph and ("Q was" in paragraph) == ("I2" in c["main"])
+        assert ("prediction interval for a new" in paragraph) == ("low" in c["prediction"])
+    assert len(table(data["effects.csv"])) == c["counts"]["k"]
 
 
 def test_single_result_exports(lab):

@@ -131,6 +131,10 @@ class AssistantPage(QWidget):
 
         self.v170 = V170AssistantPanel(state)
         self.tabs.addTab(self.v170, "CFA / SEM (v1.7.0)")
+        from .assistant_v160 import V180AssistantPanel     # v1.8.0: separately versioned meta-analysis rule set v180-1
+
+        self.v180 = V180AssistantPanel(state)
+        self.tabs.addTab(self.v180, "Meta-analysis (v1.8.0)")
         lay.addWidget(self.tabs, 1)
         self.supplement_buttons: list = []
         self._refresh()

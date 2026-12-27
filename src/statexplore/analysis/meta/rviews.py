@@ -184,8 +184,8 @@ def visualization_text(c: dict[str, Any]) -> str:
            f"sx_label <- {r_str(MEASURE_NAMES[s['measure']][0].upper() + MEASURE_NAMES[s['measure']][1:])}"]
     if s["model"] == "mh":
         pre += ["# Each study's own estimate; a study with a zero cell has none",
-                f"sx_e <- metafor::escalc(measure = {r_str(s['measure'])}, ai = sx_d$a, n1i = sx_d$n1, ci = sx_d$c, n2i = sx_d$n2,",
-                "  add = 0, to = \"none\")", "sx_yi <- as.numeric(sx_e$yi); sx_vi <- as.numeric(sx_e$vi)",
+                f"sx_e <- suppressWarnings(metafor::escalc(measure = {r_str(s['measure'])}, ai = sx_d$a, n1i = sx_d$n1, ci = sx_d$c, n2i = sx_d$n2,",
+                "  add = 0, to = \"none\"))", "sx_yi <- as.numeric(sx_e$yi); sx_vi <- as.numeric(sx_e$vi)",
                 "sx_yi[!is.finite(sx_yi) | !is.finite(sx_vi) | sx_vi <= 0] <- NA; sx_vi[is.na(sx_yi)] <- NA"]
     else:
         pre.append("sx_yi <- sx_d$yi; sx_vi <- sx_d$vi")
