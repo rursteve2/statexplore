@@ -44,7 +44,7 @@ Saved syntheses: `project.meta` (`state.MetaStore` of `MetaSlot`): `set`, `undo`
   (None for Mantel-Haenszel), `study_notes`. `prediction`: `low high df *_shown` or `withheld`.
 - `compare`: list of `{id, name, reason, rows, extra, fit}`; ids DL knha z common uncorrected mh mh_double_all set1...
 - `leave_one_out`: `{fits: [{row, label, fit}]}`, `withheld`, or None. `groups`: `{group, k, rows, fit}` where `fit` may be `{single: row}`.
-- `regression`: coefficient lists `b se lb ub stat p`, `df`, `tau2`, `omnibus {stat df1 df2 p}`; first coefficient = intercept, then the groups
+- `regression`: coefficient lists `b se lb ub stat p`, `df`, `tau2`, `omnibus {stat df1 df2 p}`, `vcov` (matrix as rows, already with the interval factor); first coefficient = intercept, then the groups
   in the order of `moderator.groups[1:]`, or the slope. `egger`: lists for intercept and slope.
 - **Every fit is either numbers or `{withheld: {id, reason, detail, alternative}}`.** A `*_shown` value of None with a finite estimate means the ratio
   cannot be written as a number: say "too large / too small to show", never 0 or infinity.

@@ -62,12 +62,15 @@ sx_iv <- function(y, v, model, test, level, X = NULL) sx_call({     # inverse va
               Q_log10p = stats::pchisq(m$QE, df, lower.tail = FALSE, log.p = TRUE) / log(10),
               factor = sum(w * r^2) / df, weights = I(w / sum(w)))
   if (model == "REML") out$gain <- sx_highest(m$tau2, y, v, Xm)
+  if (!is.null(X)) out$vcov <- unname(as.matrix(stats::vcov(m)))
   if (!is.null(X)) out$omnibus <- list(stat = as.numeric(m$QM), df1 = m$QMdf[1], df2 = m$QMdf[2], p = m$QMp)
   out
 })
 sx_mh <- function(d, measure, level) sx_call({                       # Mantel-Haenszel, original counts
+  # studies without a contribution were removed (and listed) before; the second drop00 stays FALSE, so that the
+  # labelled comparison with all-event studies really contains them
   m <- metafor::rma.mh(measure = measure, ai = d$a, bi = d$n1 - d$a, ci = d$c, di = d$n2 - d$c, add = c(0, 0),
-                       to = c("none", "none"), drop00 = c(TRUE, TRUE), level = 100 * level)
+                       to = c("none", "none"), drop00 = c(TRUE, FALSE), level = 100 * level)
   if (!is.finite(m$beta) || !is.finite(m$se)) stop("the Mantel-Haenszel estimate does not exist for these counts")
   w <- if (measure == "RR") d$c * d$n1 / (d$n1 + d$n2) else (d$n1 - d$a) * d$c / (d$n1 + d$n2)
   z <- as.numeric(m$beta) / m$se
@@ -303,6 +306,7 @@ def _fit(raw: Any, ratio: bool, *, mh: bool = False) -> dict[str, Any]:
                  factor=factor, floor_used=factor is not None and factor < 1)
     if raw.get("omnibus"):
         f["omnibus"] = dict(raw["omnibus"])
+        f["vcov"] = raw.get("vcov")
     return f
 
 
