@@ -365,3 +365,5 @@ def test_script_replays_and_state_follows_changes(session, tmp_path):
     assert not slot.status(d).current and not result_status(res, store, d).current
     slot.undo()
     assert slot.status(d).current
+    slot.fitted["engine_pin"] = "metafor 5.0-0"
+    assert "5.0-0" in slot.status(d).reasons[0]

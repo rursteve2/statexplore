@@ -36,11 +36,11 @@ def ids(ck, level="block"):
 
 # ---- definition ----
 
-def test_hash_covers_decisions_but_not_the_question_text():
+def test_hash_covers_question_and_decisions_but_not_free_notes():
     a = syn()
-    assert a.model_hash() == a.with_(question={"outcome": "falls"}, notes="x").model_hash()
+    assert a.model_hash() == a.with_(notes="x").model_hash()
     for kw in ({"swap_arms": True}, {"model": "common"}, {"level": 0.9}, {"sparse": "add_half"}, {"measure": "OR"},
-               {"decisions": (Decision(1, "exclude", "r"),)}, {"zero_variance_excluded": True}):
+               {"decisions": (Decision(1, "exclude", "r"),)}, {"zero_variance_excluded": True}, {"question": {"outcome": "falls"}}):
         assert a.with_(**kw).model_hash() != a.model_hash(), kw
 
 

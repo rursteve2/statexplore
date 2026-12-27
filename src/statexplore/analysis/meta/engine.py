@@ -15,7 +15,7 @@ from ...core.schema import AnalysisResult, EngineInfo, Status
 from ...rbridge.codegen import r_num, r_str, r_vec
 from . import check as CK
 from . import effects as FX
-from .model import BINARY_ROLES, Synthesis
+from .model import BINARY_ROLES, ENGINE_PIN, Synthesis
 from .refusals import MetaRefused
 
 KIND = "meta_analysis"
@@ -340,7 +340,7 @@ def contract_base(ds: Any, ck: CK.Check) -> dict[str, Any]:
                         "low_shown": FX.display(lo, s.is_ratio), "high_shown": FX.display(hi, s.is_ratio), "weight": None,
                         "weight_raw": None})
     return {"schema": RESULT_SCHEMA, "state": "not_run", "synthesis": s.to_dict(), "model_hash": s.model_hash(),
-            "data_identity": data_identity(ds), "input_digest": ck.input_digest(), "counts": dict(ck.counts),
+            "engine_pin": ENGINE_PIN, "data_identity": data_identity(ds), "input_digest": ck.input_digest(), "counts": dict(ck.counts),
             "issues": [i.to_dict() for i in ck.issues], "studies": studies, "ratio": s.is_ratio, "null": s.null,
             "level": s.level, "main": None, "single": None, "prediction": None, "compare": [], "leave_one_out": None,
             "moderator": ck.moderator.to_dict(), "groups": [], "regression": None, "egger": None}

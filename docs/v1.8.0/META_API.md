@@ -25,7 +25,8 @@ Saved syntheses: `project.meta` (`state.MetaStore` of `MetaSlot`): `set`, `undo`
 - Analysis: `model` random | common | mh; `test` adhoc | knha | z; `level`; `moderator_type` none | subgroup | continuous,
   `moderator_reference`, `moderator_center`; `sensitivities` ⊂ DL knha z common; `exclusion_sets` (`ExclusionSet(name, rows, reason, post_hoc)`);
   `leave_one_out`, `leave_one_out_confirmed` (above 100 studies); `egger`.
-- `question` (population, intervention, comparator, outcome, design, time_window, unit, better = lower | higher) and `notes`: saved, not hashed.
+- `question` (population, intervention, comparator, outcome, design, time_window, unit, better = lower | higher): part of the hash, so a changed question makes a result
+  out of date. `notes`: saved, not hashed.
 - Change with `syn.with_(...)` (validates). `MetaRefused` has `rid`, `reason`, `alternative`, `detail`, `text()`.
 
 ## Check
