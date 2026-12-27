@@ -2,6 +2,7 @@
 of the data makes a fit out of date; an out-of-date result cannot be exported as current."""
 from __future__ import annotations
 
+import math
 import re
 import uuid
 from dataclasses import dataclass, field
@@ -19,6 +20,33 @@ def contract(result: Any) -> dict[str, Any]:
     if not isinstance(c, dict) or "synthesis" not in c:
         raise MetaRefused("meta.state.mismatch", "not a meta-analysis result")
     return c
+
+
+def readable(result: Any) -> str:
+    """"" when the stored result can be shown, else the reason. Stored files can be damaged or edited: every number is checked
+    and every table is built once, so a page never shows half of a result."""
+    try:
+        c = contract(result)
+        Synthesis.from_dict(c["synthesis"])
+        if c["state"] not in ("fitted", "single"):
+            return "" if c["state"] in ("refused", "withheld") and c["refusal"]["reason"] else "unknown state"
+        todo = [c]
+        while todo:
+            x = todo.pop()
+            if isinstance(x, float) and not math.isfinite(x):
+                return "a number is missing or not finite"
+            todo += x.values() if isinstance(x, dict) else x if isinstance(x, (list, tuple)) else ()
+        need = c["main"] if c["state"] == "fitted" else c["single"]
+        if not all(isinstance(need[k], (int, float)) for k in ("estimate", "se_used", "low", "high")):
+            return "the estimate or its interval is missing"
+        from .report import tables, warnings_of
+
+        tables(c), warnings_of(c)
+    except MetaRefused as e:
+        return e.reason + (f": {e.detail}" if e.detail else "")
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError):
+        return "parts of the result are missing or damaged"
+    return ""
 
 
 @dataclass(frozen=True)
@@ -104,20 +132,42 @@ class MetaSlot:
                  "engine_pin": str(f["engine_pin"]),
                  "data_identity": dict(f["data_identity"])} if f else None
             name = re.sub(r"[\x00-\x1f\x7f\u0085\u2028\u2029]+", " ", str(d.get("name", ""))).strip() or "Synthesis"
-            return cls(Synthesis.from_dict(d["synthesis"]), name, str(d["id"]), f,
+            slot = cls(Synthesis.from_dict(d["synthesis"]), name, str(d["id"]), f,
                        [Synthesis.from_dict(x) for x in d.get("undo") or []])
-        except (KeyError, TypeError, ValueError) as e:
+            for s in (slot.synthesis, *slot.undo_stack):
+                s.model_hash()                           # fails for values that have no canonical text
+            return slot
+        except (KeyError, TypeError, ValueError, AttributeError) as e:
             if isinstance(e, MetaRefused):
                 raise
             raise MetaRefused("meta.model.layout", str(e)) from None
 
 
+@dataclass(frozen=True)
+class Unreadable:
+    """A saved synthesis this version cannot read. It is shown with its reason and written back unchanged."""
+    raw: Any
+    reason: str
+    id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+
+    @property
+    def name(self) -> str:
+        n = self.raw.get("name") if isinstance(self.raw, dict) else None
+        return re.sub(r"[\x00-\x1f\x7f\u0085\u2028\u2029]+", " ", n).strip()[:80] if isinstance(n, str) and n.strip() \
+            else "Unnamed synthesis"
+
+
 @dataclass
 class MetaStore:
     slots: list[MetaSlot] = field(default_factory=list)
+    unreadable: list[Unreadable] = field(default_factory=list)
 
     def __len__(self) -> int:
-        return len(self.slots)
+        """Everything that must be saved, so that a project never loses an unreadable synthesis."""
+        return len(self.slots) + len(self.unreadable)
+
+    def remove_unreadable(self, uid: str) -> None:
+        self.unreadable = [u for u in self.unreadable if u.id != uid]
 
     def add(self, slot: MetaSlot) -> MetaSlot:
         if any(s.id == slot.id for s in self.slots):
@@ -132,7 +182,7 @@ class MetaStore:
         self.slots.remove(self.get(sid))
 
     def to_payload(self) -> dict[str, Any]:
-        return {"schema": STORE_SCHEMA, "syntheses": [s.to_dict() for s in self.slots]}
+        return {"schema": STORE_SCHEMA, "syntheses": [s.to_dict() for s in self.slots] + [u.raw for u in self.unreadable]}
 
     @classmethod
     def from_payload(cls, payload: Any) -> "MetaStore":
@@ -141,8 +191,16 @@ class MetaStore:
         if not isinstance(payload, dict) or payload.get("schema") != STORE_SCHEMA:
             raise MetaRefused("meta.model.layout", "syntheses of a newer version")
         store = cls()
-        for d in payload.get("syntheses") or []:
-            store.add(MetaSlot.from_dict(d))
+        entries = payload.get("syntheses") or []
+        if not isinstance(entries, list):
+            raise MetaRefused("meta.model.layout", "the list of syntheses is damaged")
+        for d in entries:
+            try:
+                store.add(MetaSlot.from_dict(d))
+            except MetaRefused as e:
+                store.unreadable.append(Unreadable(d, e.reason + (f": {e.detail}" if e.detail else "")))
+            except ValueError as e:                      # two entries with one id
+                store.unreadable.append(Unreadable(d, str(e)))
         return store
 
 

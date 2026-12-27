@@ -447,7 +447,9 @@ def read_answer(result: AnalysisResult, c: dict[str, Any], ck: CK.Check, raw: di
                        "low_shown": FX.display(x.get("lb"), ratio), "high_shown": FX.display(x.get("ub"), ratio)}
         c["state"] = "single"
         result.status = Status.WARNING
-        result.messages.append("One study: its own estimate and interval are shown. Nothing was pooled.")
+        from .report import warnings_of
+
+        result.messages += ["One study: its own estimate and interval are shown. Nothing was pooled.", *warnings_of(c)]
         return None
     mh = s.model == "mh"
     main = _fit(raw.get("main"), ratio, mh=mh)

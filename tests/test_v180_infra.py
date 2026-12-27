@@ -174,7 +174,45 @@ def test_format6_round_trip_and_back(tmp_path):
     assert persistence.file_version(tmp_path / "r.sxp") == 2 and "v180" not in dict(_tables(tmp_path / "r.sxp")["meta"])
 
 
-def test_unreadable_synthesis_or_version_7_refuses_the_project(tmp_path):
+def test_one_unreadable_synthesis_never_locks_the_project(tmp_path):
+    """MA-032 #11, review finding: shown with its reason, the rest opens, saving keeps it byte for byte."""
+    import copy
+
+    from statexplore.core import persistence
+    from statexplore.core.project import Project
+
+    project = Project(_dataset(tmp_path))
+    _add_synthesis(project)
+    p, q, r = tmp_path / "p.sxp", tmp_path / "q.sxp", tmp_path / "r.sxp"
+    project.save(p)
+    good = project.meta.to_payload()
+    one = good["syntheses"][0]
+
+    def changed(**kw):
+        d = copy.deepcopy(one)
+        d["id"], d["name"] = "other", "Damaged"
+        d["synthesis"].update(kw)
+        return d
+
+    bad = [changed(model="magic"), changed(future=1), changed(schema="sx-meta-model/9"), changed(level=float("nan")),
+           changed(level="95"), changed(columns=[1]), changed(decisions=[{"row": 1}]), {**one, "name": "Twin"}, {}, "text", None]
+    for x in bad:
+        shutil.copy2(p, q)
+        _set_meta(q, "v180", {**good, "syntheses": [x, one] if x != bad[7] else [one, x]})
+        again = Project.open(q)
+        assert len(again.meta.slots) == 1 and len(again.meta.unreadable) == 1 and again.meta.unreadable[0].reason, x
+        assert again.dataset.n_rows == project.dataset.n_rows
+        again.save(r)
+        back = Project.open(r)
+        assert json.dumps(back.meta.unreadable[0].raw) == json.dumps(x)
+        back.meta.remove(back.meta.slots[0].id)
+        assert len(back.meta) == 1 and back.format_version() == 6          # still kept when it is the only one
+        back.meta.remove_unreadable(back.meta.unreadable[0].id)
+        back.save(r)
+        assert persistence.file_version(r) == 2
+
+
+def test_unknown_synthesis_layout_or_version_7_refuses_the_project(tmp_path):
     from statexplore.core.project import Project, ProjectError
 
     project = Project(_dataset(tmp_path))
@@ -182,7 +220,7 @@ def test_unreadable_synthesis_or_version_7_refuses_the_project(tmp_path):
     p, q = tmp_path / "p.sxp", tmp_path / "q.sxp"
     project.save(p)
     good = project.meta.to_payload()
-    for bad in ({**good, "schema": "sx-project-v180/9"}, [], {**good, "syntheses": [{}]}, {**good, "syntheses": 5}):
+    for bad in ({**good, "schema": "sx-project-v180/9"}, [], {**good, "syntheses": 5}):
         shutil.copy2(p, q)
         _set_meta(q, "v180", bad)
         with pytest.raises(ProjectError, match="syntheses"):

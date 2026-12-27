@@ -90,7 +90,8 @@ def estimand(s: Synthesis) -> str:
             "RD": f"Risk difference: the risk of {o} with {t}, minus the risk with {c}.",
             "MD": f"Mean difference: the mean of {o}{unit} with {t}, minus the mean with {c}.",
             "SMD": f"Hedges g: the difference in {o} between {t} and {c}, in units of the standard deviation.",
-            "GEN": f"Published effect: the effect on {o} of {t} compared with {c}, as the studies report it."}[s.measure]
+            "GEN": f"Published effect: the effect on {o} of {t} compared with {c}, "
+                   + ("turned around from what the studies report." if s.swap_arms else "as the studies report it.")}[s.measure]
     null = "1 means no difference; below 1 means less" if s.is_ratio else "0 means no difference; below 0 means less"
     out = f"{head} {null} with {t}."
     b = s.question.get("better", "")

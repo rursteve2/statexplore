@@ -20,7 +20,11 @@ def warnings_of(c: dict[str, Any]) -> list[str]:
     """What the reader must know before using the result."""
     s, m, out = _syn(c), c.get("main") or {}, []
     k = c["counts"]["k"]
-    if c["state"] != "fitted":
+    if c["state"] not in ("fitted", "single"):
+        return out
+    if s.reversed_text:
+        out.append(s.reversed_text)
+    if c["state"] == "single":
         return out
     if k == 2:
         out.append("Only two studies: the between-study variance is very uncertain, and the interval can be far too wide "
@@ -127,7 +131,8 @@ def tables(c: dict[str, Any]) -> list[Table]:
                      [[x["row"], x["label"], *_study(x), x["yi"], x["vi"],
                        100 * x["weight"] if x["weight"] is not None else None, "0.5 added" if x["corrected"] else ""]
                       for x in c["studies"] if x["state"] == "included"],
-                     notes=f"{pct} of each study: normal limits. yi and vi: analysis scale." + log))
+                     notes=f"{pct} of each study: normal limits. yi and vi: analysis scale." + log
+                     + (" " + s.reversed_text if s.reversed_text else "")))
     conv = [[x["row"], x["label"], x["off_center"], x["se"], *x["se_range"]] for x in c["studies"]
             if x["state"] == "included" and x.get("se_range")]
     if conv:

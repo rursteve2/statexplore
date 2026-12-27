@@ -8,6 +8,7 @@ import csv
 import json
 import math
 import os
+import re
 import subprocess
 from collections import defaultdict
 from pathlib import Path
@@ -384,6 +385,60 @@ def test_ratio_outside_the_number_range_is_said_in_words(session, name, text):
     by = {t.name: t for t in res.tables}
     assert by["Pooled result"].rows[0][3] == text and by["Study effects"].rows[0][2] == text
     assert by["Comparison analyses"].rows[0][2] == text
+
+
+@pytest.mark.parametrize("scale,word", [("ratio", "divided by"), ("difference", "opposite sign")])
+@pytest.mark.parametrize("k", [12, 1])
+def test_turned_around_published_effects_are_named_everywhere(session, tmp_path, scale, word, k):
+    """Review finding: every place with numbers says so, and nothing says so when nothing was turned."""
+    import pandas as pd
+    from statexplore.analysis.meta import teaching as T
+    from statexplore.export import meta_export as X
+    from statexplore.gui.meta import wording as W
+    from statexplore.viz import meta_plots as P
+
+    df = pd.read_csv(INP / "generic.csv").head(k)
+    if scale == "ratio":
+        df["yi"] = [math.exp(x) for x in df["yi"]]
+    df.to_csv(tmp_path / "g.csv", index=False)
+    d = import_file(tmp_path / "g.csv")
+    for swap in (True, False):
+        s = definition("generic", "GEN", swap_arms=swap, leave_one_out=k > 1).with_(scale=scale)
+        res, _ = E.fit(session, d, s)
+        c = res.values["meta"]
+        study = next(t for t in res.tables if t.name == "Study effects")
+        texts = {"messages": " ".join(res.messages), "table": study.notes, "manuscript": " ".join(x.text for x in X.manuscript(c)),
+                 "methods": X.methods(c, res), "page": W.estimand(s),
+                 **{lv: " ".join(T.explain(c, lv)) for lv in T.LEVELS}}
+        for f in (P.forest, P.funnel) + ((P.leave_one_out,) if k > 1 else ()):
+            p = f(c)
+            if p.ok:
+                texts[f.__name__] = re.sub(r"\s+", " ", re.sub("<[^>]+>", " ", p.render("svg", 0).decode("utf-8")))
+        assert "forest" in texts
+        for where, t in texts.items():
+            assert ("turned around" in t) is swap, where
+            if swap and where != "page":
+                assert word in t, where
+
+
+def test_damaged_stored_results_have_a_reason(session):
+    import copy
+
+    from statexplore.analysis.meta.state import readable
+
+    res, _ = E.fit(session, data("restraints"), definition("restraints", "RR", extra={"moderator": "setting"},
+                                                           moderator_type="subgroup", leave_one_out=True))
+    assert readable(res) == ""
+    whole = res.values["meta"]
+    changes = {"main": lambda c: c.pop("main"), "studies": lambda c: c.update(studies="text"),
+               "measure": lambda c: c["synthesis"].update(measure="XX"), "nan": lambda c: c["main"].update(estimate=float("nan")),
+               "inf": lambda c: c["studies"][3].update(yi=float("inf")), "state": lambda c: c.update(state="fine"),
+               "estimate": lambda c: c["main"].update(estimate=None), "groups": lambda c: c.update(groups=[{"group": "A"}]),
+               "counts": lambda c: c.pop("counts"), "all": lambda c: c.clear()}
+    for name, change in changes.items():
+        res.values["meta"] = copy.deepcopy(whole)
+        change(res.values["meta"])
+        assert readable(res), name
 
 
 def test_row_order_does_not_change_anything(session, tmp_path):

@@ -434,7 +434,8 @@ def restore_v170(payload: Any):
 
 
 def restore_v180(payload: Any):
-    """The syntheses of a format-6 file; a payload this version cannot read refuses the whole project."""
+    """The syntheses of a format-6 file. A single unreadable synthesis is kept aside with its reason; only an unknown layout of the
+    whole list refuses the project."""
     from ..analysis.meta.refusals import MetaRefused
     from ..analysis.meta.state import MetaStore
 
