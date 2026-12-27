@@ -1,4 +1,4 @@
-"""v1.7.1: read-time notices for stored SEM results that an earlier version computed wrongly or may have.
+"""v1.7.1, v1.8.0: read-time notices for stored SEM results that an earlier version computed wrongly or may have.
 
 The stored record is never edited. Every surface that shows, narrates or exports a stored result asks this module:
 `text` (a contract), `result_text` / `table_text` (a result / one of its stored tables) and `reasons` (texts that make the
@@ -12,6 +12,7 @@ A rule may raise on a damaged record: the view then shows CHECK_FAILED instead (
 from __future__ import annotations
 
 import logging
+import math
 import re
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -120,8 +121,37 @@ def nested_with_ignored_constraint(c: dict[str, Any], result: Any) -> Notice | N
                   "models and repeat the comparison in this version. The stored record is unchanged.")
 
 
+CHISQ_TOL = 1e-6                                             # the predeclared accuracy of a fit statistic: x max(1, value)
+
+
+def _fit_table(table: Any) -> bool:
+    n = str(getattr(table, "name", "")).lower()
+    return "fit" in n or "compact" in n
+
+
+def chisq_before_last_steps(c: dict[str, Any], result: Any) -> Notice | None:
+    """v1.8.0, CR-1: 1.7.1 (`numerical_method` present) could store the chi-square of the point before the last steps of a fit. The
+    statistic is twice the difference of the two log-likelihoods, and both are right in such a record. Records without them
+    (invariance steps, nested comparisons) cannot tell, and nothing is said about them; a result that was stored as not
+    interpretable needs no notice. This version computes both from the same point, so its results never qualify."""
+    if c.get("state") != "fitted" or not c.get("numerical_method") or not SU._uses_ml(c) or \
+            (c.get("admissibility") or {}).get("interpretable") is not True:
+        return None
+    m = ((c.get("blocks") or {}).get("fit_full") or {}).get("measures") or {}
+    v = [m.get(k) for k in ("chisq", "unrestricted.logl", "logl")]
+    if not all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in v):
+        return None
+    right = 2 * (v[1] - v[2])
+    if v[0] - right <= CHISQ_TOL * max(1.0, abs(right)):
+        return None
+    return Notice(f"Read-time notice (StatExplore 1.8.0): The chi-square of this result is slightly too high (shown {v[0]:,.6f}, "
+                  f"right {right:,.6f}). Estimates and standard errors are right. Run the model again to correct it. The stored "
+                  "record is unchanged.", concerns=_fit_table)
+
+
 RULES: list[Callable[[dict[str, Any], Any], Notice | None]] = [robust_indices, ignored_constraint, boundary_solution,
-                                                              nested_with_ignored_constraint, SU.rule, SU.nested_rule]
+                                                              nested_with_ignored_constraint, SU.rule, SU.nested_rule,
+                                                              chisq_before_last_steps]
 
 
 def notices(c: Any, result: Any = None) -> list[Notice]:
