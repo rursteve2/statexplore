@@ -10,7 +10,7 @@ What F180 changes (and nothing else):
     every earlier R lock pinned as before; the lock of the v1.8.0 additions (metafor, OWN-180-05) is a new source pin.
   * source-suite stages: every F171 stage + v180_<ws> for tests/test_v180_*.py (WS180); v180_other must stay empty.
   * the suite of record needs THREE addition libraries (r/library_v160, _v170, _v180), in this order.
-  * acceptance kit SX-ACC-1.8.0-1 = the SEALED SX-ACC-1.7.1-1 (551 checks, 12 measurements) + exactly the case X180 (20 checks).
+  * acceptance kit SX-ACC-1.8.0-1 = the SEALED SX-ACC-1.7.1-1 (551 checks, 12 measurements) + exactly the cases X180 (20) and P180 (10).
   * ATA adapter 0.13.0 (candidate 1.8.0), contract unchanged, runtime rule CANDIDATE_INVENTORY_1.8.0 (168 packages).
   * Q1 = F171 Q1 + v180_*; Q2 = F171 Q2 + q2_v180_meta + q2_v180_fix.
   * open deviations NUM-3 and NUM-7 stay open deviations (strict xfails, counted apart, never a pass). Their decisions are read
@@ -83,9 +83,8 @@ EVIDENCE_V171_MANIFEST = 'tests/fixtures/v180/bound_v1.7.1-ce067660/RUNNER_SHA25
 
 # ---------------------------------------------------------------------------------------------- source-suite stages
 WS180 = ('disp', 'fix', 'infra', 'kit', 'meta')       # tests/test_v180_<ws>*.py (meta: engine, page, plots, teaching, exports)
-# Nothing is bound, frozen or passed as clean while one of these is listed. 'disp' and 'fix': branches not merged. 'page_case': the kit
-# has no case for the meta-analysis page in a real window yet (Stop, plots, out-of-date results). The integrator sets ().
-PENDING_WS180 = ('disp', 'fix', 'page_case')
+# Nothing is bound, frozen or passed as clean while one of these is listed (branches not merged). The integrator sets ().
+PENDING_WS180 = ('disp', 'fix')
 V180_STAGES = [f'v180_{w}' for w in WS180] + ['v180_other']
 SOURCE_STAGES = list(F171.SOURCE_STAGES) + V180_STAGES
 
@@ -144,10 +143,12 @@ X180_IDS = [f'X180.{x}' for x in (
     'inputs.pinned', 'packages.bundled', 'effects.direct', 'pool.random', 'pool.comparisons', 'pool.few_studies', 'pool.tail', 'mh.estimates',
     'sparse.pause', 'edge.refused', 'edge.zero_variance', 'edge.single_study', 'edge.reversed', 'moderators', 'withheld_tests', 'leave_one_out',
     'egger', 'failure.recovers', 'script.replays', 'project.format6')]     # = src/statexplore/acceptance/cases_v180.py CHECK_IDS, in this order
-NEW_CASE_IDS = {'X180': X180_IDS}
+P180_IDS = [f'P180.{x}' for x in ('page.example', 'page.zero_cell', 'plots.drawn', 'state.out_of_date', 'export.current_only', 'project.reopen',
+                                  'stop.queued', 'stop.active', 'stop.finished', 'stop.next_fit')]     # = cases_v180_gui.py CHECK_IDS
+NEW_CASE_IDS = {'X180': X180_IDS, 'P180': P180_IDS}
 NEW_CASES = list(NEW_CASE_IDS)
 NEW_FIXTURE_PINS: dict = {}
-NEW_CASE_FIXTURES: dict = {'X180': []}
+NEW_CASE_FIXTURES: dict = {'X180': [], 'P180': []}
 PENDING_CASES: list = []
 check_acceptance_contract = _on_these_values('check_acceptance_contract')
 

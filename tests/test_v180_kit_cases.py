@@ -71,3 +71,30 @@ def test_KIT180_red_a_missed_refusal_is_found(tmp_path, monkeypatch):
     monkeypatch.setattr(CK, "run", run)
     r = _run(tmp_path, {"X180.edge.refused"})["X180.edge.refused"]
     assert r["status"] == "FAIL" and "Z11" in r["actual"] and "Z12" not in r["actual"]
+
+
+@pytest.mark.r
+def test_KIT180_P180_page_case_passes_on_this_tree(tmp_path):
+    from statexplore.acceptance import Ctx, cases_v180_gui as K
+
+    need_meta_r()
+    ctx = Ctx(tmp_path / "fx", tmp_path / "work", quick=True, staged={})
+    ctx.case = "P180"
+    K.case_p180(ctx)
+    assert sorted(r["check_id"] for r in ctx.rows) == sorted(K.CHECK_IDS["P180"]) and ctx.measures == []
+    assert not {r["check_id"]: (r["expected"], r["actual"], r["evidence"][:300]) for r in ctx.rows if r["status"] != "PASS"}
+
+
+@pytest.mark.r
+def test_KIT180_P180_red_an_old_result_shown_as_current_is_found(tmp_path, monkeypatch):
+    """The page calls every result current: exactly the checks of the out-of-date state fail (the export has a guard of its own)."""
+    from statexplore.acceptance import Ctx, cases_b2, cases_v180_gui as K
+    from statexplore.analysis.meta.state import Status
+    from statexplore.gui.meta.controller import MetaController
+
+    need_meta_r()
+    monkeypatch.setattr(MetaController, "status", lambda self, r: Status("current"))
+    ctx = Ctx(tmp_path / "fx", tmp_path / "work", quick=True, staged={})
+    ctx.case = "P180"
+    cases_b2._with_window(ctx, "red", K.PAGE_CHECKS, lambda g, check: K._page(ctx, g, check))
+    assert {r["check_id"] for r in ctx.rows if r["status"] != "PASS"} == {"P180.state.out_of_date"}

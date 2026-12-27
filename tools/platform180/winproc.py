@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ctypes
+import os
 import subprocess
 import threading
 import time
@@ -29,6 +30,33 @@ def processes(folder: Path) -> dict[int, str]:
                 out[pid] = buf.value
             k32.CloseHandle(h)
     return out
+
+
+def contain(max_seconds: float) -> None:
+    """Everything this process starts from now on ends with it, however it ends: a finished run, Ctrl+C, a kill from outside, or
+    `max_seconds`, after which it ends itself with exit code 124. (A `timeout` in WSL ends only its own Linux side, never the Windows
+    program.) A Windows job object with KILL_ON_JOB_CLOSE; its handle stays open until the process is gone."""
+    class Basic(ctypes.Structure):
+        _fields_ = [("a", ctypes.c_int64), ("b", ctypes.c_int64), ("flags", wintypes.DWORD), ("c", ctypes.c_size_t), ("d", ctypes.c_size_t),
+                    ("e", wintypes.DWORD), ("f", ctypes.c_size_t), ("g", wintypes.DWORD), ("h", wintypes.DWORD)]
+
+    class Extended(ctypes.Structure):
+        _fields_ = [("basic", Basic), ("io", ctypes.c_uint64 * 6), ("m", ctypes.c_size_t * 4)]
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateJobObjectW.restype = k.GetCurrentProcess.restype = wintypes.HANDLE
+    k.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    k.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    job, info = k.CreateJobObjectW(None, None), Extended()
+    info.basic.flags = 0x2000
+    if not job or not k.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)) or not k.AssignProcessToJobObject(job, k.GetCurrentProcess()):
+        raise ctypes.WinError(ctypes.get_last_error())
+
+    def give_up():
+        print(f"STOPPED: not finished after {max_seconds / 60:.0f} minutes; every started program is ended", flush=True)
+        os._exit(124)
+    t = threading.Timer(max_seconds, give_up)
+    t.daemon = True
+    t.start()
 
 
 def free_commit_mb() -> int:

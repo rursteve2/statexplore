@@ -4,7 +4,7 @@
 
 Source: the committed predeclared F171 contract (tools/fq171/contracts/offline_f171.json) and the program list of the sealed v1.7.1
 binding as reference_programs_v171. F180 changes only names, the candidate placeholders (1.8.0), the kit id (SX-ACC-1.8.0-1) and one
-kit topic: meta_analysis = X180. Method, controls, monitor, state record, pass rule and the A1 rehearsal bytes (official v1.6.3)
+kit topics: meta_analysis = X180, meta_page = P180. Method, controls, monitor, state record, pass rule and the A1 rehearsal bytes (official v1.6.3)
 are unchanged. --check: exit 1 when the committed file differs.
 """
 from __future__ import annotations
@@ -56,13 +56,14 @@ def build() -> str:
                          'state record and pass rule unchanged')
     k = o['kit']
     k['v160_cases']['meta_analysis'] = 'X180'
-    k['v160_cases_note'] += '. F180: + meta_analysis = X180 (the v1.8.0 meta-analysis; fits through the bundled R and metafor)'
-    o['workflow_coverage']['meta_analysis'] = ['kit:meta_analysis']
-    o['workflow_coverage_note'] += ' F180: + meta_analysis (X180).'
+    k['v160_cases']['meta_page'] = 'P180'
+    k['v160_cases_note'] += '. F180: + meta_analysis = X180 (the v1.8.0 meta-analysis; fits through the bundled R and metafor) and meta_page = P180 (its page, two windows)'
+    o['workflow_coverage']['meta_analysis'] = ['kit:meta_analysis', 'kit:meta_page']
+    o['workflow_coverage_note'] += ' F180: + meta_analysis (X180, P180).'
     t = json.dumps(c['rehearsal'], ensure_ascii=False)
     for a, b in (('F171 tool', 'F180 tool'), ('v1.7.1 candidate', 'v1.8.0 candidate'), ('tools/fq171/mk_offline_rehearsal_f171.py', 'tools/fq180/mk_offline_rehearsal_f180.py'),
                  ('SX171_Offline', 'SX180_Offline'), ('v1.7.1 G4', 'v1.8.0 G4'), ('the sem_cfa and aud170_preflight topics removed (the v1.6.3 kit has neither S170 nor X171)',
-                                                                                    'the sem_cfa, aud170_preflight and meta_analysis topics removed (the v1.6.3 kit has none of S170, X171, X180)')):
+                                                                                    'the sem_cfa, aud170_preflight, meta_analysis and meta_page topics removed (the v1.6.3 kit has none of S170, X171, X180, P180)')):
         if a not in t:
             raise SystemExit(f'rehearsal text not found: {a}')
         t = t.replace(a, b)

@@ -1434,3 +1434,7 @@ CASES.extend(_V171)
 from .cases_v180 import CASES as _V180  # noqa: E402  (v1.8.0: X180 meta-analysis, SX-ACC-1.8.0-1)
 
 CASES.extend(_V180)
+
+from .cases_v180_gui import CASES as _V180_GUI  # noqa: E402  (v1.8.0: P180 Meta-analysis page in a real window)
+
+CASES.extend(_V180_GUI)

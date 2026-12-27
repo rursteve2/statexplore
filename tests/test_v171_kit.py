@@ -20,7 +20,7 @@ OLD_SHA256 = "78b8a4b8699b12e609293946123290677c6c7deb55bb2841cb0558f8fbdfac23"
 ACC_170_1_DIGEST = "9ab40dbf42d29fa10a6f5dd2483a40c5b199f63ec6e39852a155e5c68af5d267"      # _digest(contract, (), PINNED_FIXTURES, CASE_FIXTURES) at 3d2316f9
 ACC_163_1_DIGEST = "436270e84e7984a924df9a1ab9ba51714e8e93f7bd5777a653f764c9b4fa926d"   # its lineage (tests/test_v170_kit.py)
 V171 = ("X171",)
-V180 = ("X180",)   # v1.8.0 successor rule: SX-ACC-1.8.0-1 = SX-ACC-1.7.1-1 unchanged + X180 (tests/test_v180_kit.py); left out here
+V180 = ("X180", "P180")   # v1.8.0 successor rule: SX-ACC-1.8.0-1 = SX-ACC-1.7.1-1 unchanged + X180 + P180 (tests/test_v180_kit.py); left out here
 X171 = ["X171.inputs.regenerated", "X171.coverage.item_absent_in_group", "X171.coverage.one_value_blocks",   # = f171_rules.X171_IDS
         "X171.coverage.overlap_control", "X171.magnitude.large_small", "X171.magnitude.genuine_singularity",
         "X171.recovery.fit_after_refusal",
@@ -63,8 +63,12 @@ def test_KIT171_contract_identity_inherited_532_unchanged():
     assert contract.MEASUREMENTS == old.MEASUREMENTS and sum(len(v) for v in contract.MEASUREMENTS.values()) == 12
     assert [c for c in contract.CASE_ORDER if c not in V180] == old.CASE_ORDER + ["X171"] and contract.CASE_FIXTURES["X171"] == []
     assert contract.REAL_DISPLAY_CASES == old.REAL_DISPLAY_CASES == ["N1"] and contract.PENDING_CASES == {}
-    for name in ("FIXTURE_SET", "MANUAL_FIXTURES", "TEACHING_LIBRARY_MANIFEST", "SIM_REPLAY_SHA256", "PINNED_FIXTURES", "GENERATED_FIXTURES"):
+    for name in ("FIXTURE_SET", "MANUAL_FIXTURES", "SIM_REPLAY_SHA256", "PINNED_FIXTURES", "GENERATED_FIXTURES"):
         assert getattr(contract, name) == getattr(old, name), name                     # v1.7.1 changes no shipped content
+    from statexplore.teaching_library import file_digest
+
+    shipped = file_digest(ROOT / "src/statexplore/teaching_library/data/manifest.json")          # v1.8.0 successor: a new lesson
+    assert contract.TEACHING_LIBRARY_MANIFEST in (old.TEACHING_LIBRARY_MANIFEST, shipped)
     assert contract.inherited_pins() == old.inherited_pins()
     assert contract.verify(["X171"], [], [], ["X171"], ["X171"])            # an empty run never satisfies the contract
     assert "(551 checks, 12 measurements)" in contract.__doc__ and old.__doc__.split("(532 checks, 12 measurements).")[0] in contract.__doc__

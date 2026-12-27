@@ -36,6 +36,7 @@ def main(argv=None) -> int:
         ap.add_argument(f"--{n}", type=Path, required=True)
     ap.add_argument("--hold", default="", help="arguments that keep StatExplore.exe of --old running (default: its window, offscreen)")
     ap.add_argument("--iss", type=Path, default=ROOT / "packaging" / "statexplore.iss")
+    ap.add_argument("--max-minutes", type=float, default=30)
     a = ap.parse_args(argv)
     work = a.work.resolve()
     if work.exists() and any(work.iterdir()):
@@ -44,6 +45,7 @@ def main(argv=None) -> int:
     if not a.iscc.is_file() or not all((p / "StatExplore.exe").is_file() and p.name == "StatExplore" for p in (a.old, a.new)):
         print("REFUSED: ISCC.exe or a folder named StatExplore with StatExplore.exe is missing")
         return 2
+    W.contain(60 * a.max_minutes)
     work.mkdir(parents=True, exist_ok=True)
     T, owner, app, docs = Trial(work), owner_state(), work / "Installed Programs" / "StatExplore", work / "Documents"
     docs.mkdir()

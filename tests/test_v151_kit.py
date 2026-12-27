@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 V151 = ("X151",)
-V160 = ("V16", "G16", "I16", "A16", "W16", "X161", "X162", "X163", "S170", "X171", "X180")   # v1.7.0: + S170 (tests/test_v170_kit.py); v1.6.3: + X163 (tests/test_v163_kit.py); v1.6.2: + X162 (tests/test_v162_kit.py); v1.6.1: + X161 (tests/test_v161_kit.py); v1.6.0: SX-ACC-1.6.0-1 = SX-ACC-1.5.1-1 + V16 (tests/test_v160_kit.py); left out here
+V160 = ("V16", "G16", "I16", "A16", "W16", "X161", "X162", "X163", "S170", "X171", "X180", "P180")   # v1.7.0: + S170 (tests/test_v170_kit.py); v1.6.3: + X163 (tests/test_v163_kit.py); v1.6.2: + X162 (tests/test_v162_kit.py); v1.6.1: + X161 (tests/test_v161_kit.py); v1.6.0: SX-ACC-1.6.0-1 = SX-ACC-1.5.1-1 + V16 (tests/test_v160_kit.py); left out here
 ACC_150_1_DIGEST = "11da249f67fe8cd7b534f51427807836300a0a69b0a3e53416070f5612e2d056"   # SX-ACC-1.5.0-1 at 241076d
 TEACHING_150 = "25ca19271260fa09655ca8f7db9874413a3884c88b47f6f63842f1623f70416f"       # the v1.5.0 pin (history)
 

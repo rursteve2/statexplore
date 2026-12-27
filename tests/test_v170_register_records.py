@@ -131,8 +131,10 @@ def test_REC170_capability_register_is_generated_from_the_live_code():
     # v1.7.1 successor: the v1.7.0 register is history once v1.7.1 adds reviewed refusal ids (docs/v1.7.1/outcomes_v171.json);
     # then the live code is checked by the v1.7.1 register, which refuses a missing v1.7.0 id and an unreviewed new one
     added = set(json.loads((ROOT / "docs/v1.7.1/outcomes_v171.json").read_text(encoding="utf-8"))["new_refusal_ids"])
+    v180 = set(json.loads((ROOT / "docs/v1.8.0/outcomes_v180.json").read_text(encoding="utf-8"))["new_sem_refusal_ids"])            # v1.8.0 successor: the same one version further
+    added |= v180
     if added:
-        r = subprocess.run([sys.executable, str(ROOT / "docs/v1.7.1/make_capability_register.py"), "--check"], capture_output=True, text=True, cwd=ROOT)
+        r = subprocess.run([sys.executable, str(ROOT / ("docs/v1.8.0/make_code_registers.py" if v180 else "docs/v1.7.1/make_capability_register.py")), "--check"], capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0, r.stdout + r.stderr
     cap = {x["id"]: x for x in _rows(D / "capability_register_v1.7.0.csv")}
     old = {x["id"] for x in _rows(D163 / "capability_register_v1.6.3.csv")}

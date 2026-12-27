@@ -5,7 +5,7 @@
 The F180 offline contract (contracts/offline_f180.json) with every candidate-specific value taken from the SEALED v1.6.3
 offline contract (SHA-256 pinned below: candidate block = the official v1.6.3 portable / exe / kit, the 19 bound programs,
 kit id / folder), ps1_sha256 = the F180 PowerShell stage (offline/SX180_Offline_Firewall.ps1), and the sem_cfa,
-aud170_preflight and meta_analysis topics removed (the v1.6.3 kit has none of S170, X171, X180). status REHEARSAL: its result is evidence of the method only, never of the
+aud170_preflight, meta_analysis and meta_page topics removed (the v1.6.3 kit has none of S170, X171, X180, P180). status REHEARSAL: its result is evidence of the method only, never of the
 v1.8.0 candidate (no pass is transferred across builds). Deterministic; refuses any other input.
 """
 from __future__ import annotations
@@ -34,7 +34,7 @@ def build(sealed_path: Path) -> dict:
     c['ps1_sha256'] = sha(HERE / 'offline' / 'SX180_Offline_Firewall.ps1')
     c['kit']['id'] = sealed['kit']['id']
     c['kit']['kit_dir'] = sealed['kit']['kit_dir']
-    c['kit']['v160_cases'] = {k: v for k, v in c['kit']['v160_cases'].items() if k not in ('sem_cfa', 'aud170_preflight', 'meta_analysis')}
+    c['kit']['v160_cases'] = {k: v for k, v in c['kit']['v160_cases'].items() if k not in ('sem_cfa', 'aud170_preflight', 'meta_analysis', 'meta_page')}
     c['workflow_coverage'] = {k: v for k, v in c['workflow_coverage'].items() if k not in ('cfa_sem', 'sem_preflight_aud170', 'meta_analysis')}
     c['rehearsal_basis'] = {'sealed_v163_offline_contract_sha256': SEALED_F163_OFFLINE_SHA256,
                             'note': 'REHEARSAL on the official v1.6.3 bytes: method evidence only, never a v1.8.0 G4 result'}
