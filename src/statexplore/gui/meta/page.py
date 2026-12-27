@@ -18,7 +18,7 @@ from .check_step import CheckPanel
 from .controller import MetaController
 from .define import DefinePanel
 from .map_step import MapPanel
-from .parts import STYLE, FocusRing, combo, label, say, status_label
+from .parts import STYLE, combo, label, say, status_label
 from .results import ResultPanel
 from .run_step import RunPanel
 from .specify import SpecifyPanel
@@ -146,7 +146,6 @@ class MetaPage(QWidget):
         for p in (self.check, self.run, self.results):
             p.go_to.connect(self.go)
         QShortcut(QKeySequence.Undo, self, activated=self._undo, context=Qt.WidgetWithChildrenShortcut)
-        self.ring = FocusRing(self)
         self._slots()
         self.go("Define")
 

@@ -58,6 +58,14 @@ def _label_clip(w: QLabel) -> str:
     return ""
 
 
+def _all_rows_shown(w: QWidget) -> bool:
+    """A short table is fine when every row is visible without scrolling."""
+    m = w.model() if hasattr(w, "model") else None
+    if m is None or not m.rowCount() or w.verticalScrollBar().maximum() > 0:
+        return False
+    return w.visualRect(m.index(m.rowCount() - 1, 0)).bottom() <= w.viewport().height()
+
+
 def layout_findings(root: QWidget) -> list[Finding]:
     out: list[Finding] = []
 
@@ -114,7 +122,7 @@ def layout_findings(root: QWidget) -> list[Finding]:
             if c.height() > v.height() + TOL and w.verticalScrollBarPolicy() == Qt.ScrollBarAlwaysOff:
                 add("NOSCROLL", w, f"content {c.height()} px high in {v.height()}, vertical scrolling is off")
         if isinstance(w, QAbstractScrollArea) and not isinstance(w, (QScrollArea, QGraphicsView)) and w.isEnabled() \
-                and _pane_open(w, root) and (w.height() < VIEW_MIN[1] or w.width() < VIEW_MIN[0]):
+                and _pane_open(w, root) and (w.width() < VIEW_MIN[0] or (w.height() < VIEW_MIN[1] and not _all_rows_shown(w))):
             add("CLIP", w, f"a list, table or text of only {w.size().toTuple()}")
         # a plot that is too small to read
         if (isinstance(w, QGraphicsView) or type(w).__name__ in PLOTS) and _pane_open(w, root):
