@@ -3,6 +3,7 @@ and MA-038). Every reference is an equivalent model or the same data in ordinary
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from tests.test_v171_pre_fits import CFA, _same_solution, fit, frame, sess  # noqa: F401  (sess: the R session fixture)
@@ -39,3 +40,70 @@ def test_PRE_R3_5_a_parameter_without_sampling_variance_for_another_reason_still
     text = "A =~ a1 + l2*a2 + a3\nB =~ b1 + b2\nA ~~ 0*B\nl2 == 0.8\n"
     ad = fit(sess, tmp_path, frame(), text, missing="listwise", group=None)[1]["admissibility"]
     assert ad["interpretable"] is False and ad["identified"] is False
+
+
+# ---- CR-1: chi-square with equal regressions and group means of a predictor far apart ---------------------------------------
+
+LATENT = "F =~ y1 + y2 + y3 + y4\nF ~ x\n"
+ALL_EQUAL = ("loadings", "intercepts", "regressions")
+REL = 1e-6                                                             # predeclared (MA-037)
+
+
+def two_groups(mean_a=0.0, mean_b=0.0, scale=1.0):
+    """The completion review's measured data: 300 rows per group, 70 values of y4 missing; x moved by SDs per group. The moved
+    model is equivalent: the mean of F in B and the common intercepts absorb the shift."""
+    r = np.random.default_rng(7105)
+    rows = []
+    for g, name in enumerate("AB"):
+        x = r.normal(size=300)
+        f = (0.5 + 0.2 * g) * x + r.normal(size=300) + 0.3 * g
+        rows.append(pd.DataFrame({"group": name, "x": x, **{
+            f"y{i + 1}": [1.0, 0.8, 1.2, 0.9][i] * f + [0.7, 0.8, 0.6, 0.9][i] * r.normal(size=300) + i for i in range(4)}}))
+    d = pd.concat(rows, ignore_index=True)
+    d.loc[r.choice(len(d), 70, replace=False), "y4"] = np.nan
+    sd = d["x"].std()
+    d["x"] = (d["x"] + np.where(d["group"] == "A", mean_a, mean_b) * sd) * scale
+    return d
+
+
+def saturated_loglik(d, outcomes=("y1", "y2", "y3", "y4")):
+    """Unrestricted log-likelihood given x, exactly: only y4 has gaps, so the likelihood is a product of regressions, each
+    on the rows that observe its outcome (ordinary least squares, no iteration, no R)."""
+    total = 0.0
+    for _g, part in d.groupby("group"):
+        for i, y in enumerate(outcomes):
+            p = part.dropna(subset=[y])
+            z = p[["x", *outcomes[:i]]]
+            design = np.column_stack([np.ones(len(p)), (z - z.mean()) / z.std()])
+            e = p[y].to_numpy() - design @ np.linalg.lstsq(design, p[y].to_numpy(), rcond=None)[0]
+            total -= len(p) / 2 * (np.log(2 * np.pi * float(e @ e) / len(p)) + 1)
+    return total
+
+
+CR1 = [(0, 1900, 1.0, ALL_EQUAL, "fiml"), (-750, 750, 1.0, ALL_EQUAL, "fiml"), (1500, 0, 1000.0, ALL_EQUAL, "fiml"),
+       (0, 1900, 1.0, ALL_EQUAL, "listwise"), (-750, 750, 1.0, ALL_EQUAL, "listwise"),
+       (-750, 750, 1.0, ("regressions",), "fiml"), (0, 1900, 1.0, ("regressions",), "fiml"),
+       (1000, 100, 1.0, ALL_EQUAL, "fiml"), (300, -300, 1.0, ALL_EQUAL, "fiml"), (1500, 1500, 1.0, ALL_EQUAL, "fiml")]
+_REFERENCE: dict = {}
+
+
+@pytest.mark.parametrize("estimator", ["ML", "MLR"])
+@pytest.mark.parametrize("a, b, scale, equal, missing", CR1, ids=lambda v: "+".join(v) if isinstance(v, tuple) else str(v))
+def test_MA037_chi_square_of_the_shifted_model(a, b, scale, equal, missing, estimator, sess, tmp_path):  # noqa: F811
+    opt = {"missing": missing, "group_equal": equal, "estimator": estimator}
+    key = (equal, missing, estimator)
+    if key not in _REFERENCE:
+        _REFERENCE[key] = fit(sess, tmp_path, two_groups(), LATENT, **opt)[1]
+    base = _REFERENCE[key]
+    d = two_groups(a, b, scale)
+    c = fit(sess, tmp_path, d, LATENT, **opt)[1]
+    assert c["state"] == "fitted" and c["admissibility"]["interpretable"], c["admissibility"]["explanations"]
+    m, n = (x["blocks"]["fit_full"]["measures"] for x in (c, base))
+    for k in ("chisq", "chisq.scaled", "cfi", "tli", "rmsea", "srmr"):
+        if n.get(k) is not None:
+            assert m[k] == pytest.approx(n[k], rel=REL, abs=REL), k
+    assert m["df"] == n["df"]
+    # the statistic is what it is defined as, from the reported solution and from an independent saturated likelihood
+    assert m["chisq"] == pytest.approx(2 * (m["unrestricted.logl"] - m["logl"]), rel=REL)
+    used = d if missing == "fiml" else d.dropna()
+    assert m["chisq"] == pytest.approx(2 * (saturated_loglik(used) - m["logl"]), rel=REL)

@@ -137,33 +137,64 @@ sx_num_parscale <- function(lavmodel = NULL, lavpartable = NULL, lavsamplestats 
 # every free intercept is replaced by the variable's mean at the centre of its predictors; all other parameters are the
 # model's own. The centre of an observed variable is its mean (one value for all groups), that of a factor follows from its
 # own regressions. Only the optimizer uses it: data, model, likelihood and reported parameters are the same.
-sx_num_centre <- function(p, ss) {
+# `own`: each group's own mean instead of the one value (group means of a predictor far apart; see sx_num_map).
+sx_num_centre <- function(p, ss, own = FALSE) {
   ng <- max(p$group); lv <- unique(p$lhs[p$op == "=~"])
-  nm <- lapply(seq_len(ng), function(g) unlist(lavaan:::lav_pt_vnames(p, "ov", group = g)))
-  mu <- numeric(0)
-  if (all(lengths(ss@mean) == lengths(nm))) for (v in setdiff(unique(p$rhs[p$op == "~"]), lv))
-    mu[v] <- sum(vapply(seq_len(ng), function(g) c(ss@mean[[g]][match(v, nm[[g]])], NA)[1], 0) * unlist(ss@nobs)) / ss@ntotal
+  mu <- sx_num_xmean(p, ss)
+  if (!own) mu[] <- rep(colSums(mu * unlist(ss@nobs)) / ss@ntotal, each = ng)
   mu[!is.finite(mu)] <- 0
   reg <- which(p$op %in% c("=~", "~") & p$group > 0L)
   to <- ifelse(p$op == "=~", p$rhs, p$lhs); from <- ifelse(p$op == "=~", p$lhs, p$rhs)
-  own <- which(p$op == "~1" & p$free > 0L)
+  int <- which(p$op == "~1" & p$free > 0L)
   # groups in which a factor has no free intercept come first: the others take its centre from there
-  loose <- lapply(seq_len(ng), function(g) intersect(lv, p$lhs[own][p$group[own] == g]))
+  loose <- lapply(seq_len(ng), function(g) intersect(lv, p$lhs[int][p$group[int] == g]))
   function(m) {
     v <- ifelse(is.na(p$ustart), 0, p$ustart); v[p$free > 0L] <- m[p$free[p$free > 0L]]
     first <- list(); x <- m
     for (g in order(lengths(loose))) {
-      e <- reg[p$group[reg] == g]; ce <- c(mu, setNames(rep(0, length(lv)), lv))
+      e <- reg[p$group[reg] == g]; ce <- c(setNames(mu[g, ], colnames(mu)), setNames(rep(0, length(lv)), lv))
       sums <- function(n) vapply(n, function(k) { i <- e[to[e] == k & from[e] %in% names(ce)]; sum(v[i] * ce[from[i]]) }, 0)
       tied <- setdiff(lv, loose[[g]])
       for (k in seq_along(lv)) ce[tied] <- sums(tied)
       for (f in tied) if (is.null(first[[f]])) first[[f]] <- ce[[f]]
       for (f in loose[[g]]) if (!is.null(first[[f]])) ce[[f]] <- first[[f]]
-      for (i in own[p$group[own] == g]) { k <- p$lhs[i]
+      for (i in int[p$group[int] == g]) { k <- p$lhs[i]
         x[p$free[i]] <- m[p$free[i]] - sums(k) + (if (k %in% loose[[g]]) ce[[k]] else 0) }
     }
     x
   }
+}
+# Means of the observed predictors (groups x predictors); 0 columns when they are not available
+sx_num_xmean <- function(p, ss) {
+  ng <- max(p$group); v <- setdiff(unique(p$rhs[p$op == "~"]), unique(p$lhs[p$op == "=~"]))
+  nm <- lapply(seq_len(ng), function(g) unlist(lavaan:::lav_pt_vnames(p, "ov", group = g)))
+  if (!all(lengths(ss@mean) == lengths(nm))) v <- character(0)
+  matrix(vapply(v, function(k) vapply(seq_len(ng), function(g) c(ss@mean[[g]][match(k, nm[[g]])], NA)[1], 0), numeric(ng)),
+         ng, dimnames = list(NULL, v))
+}
+# Does every linear equality keep its form in the coordinates m? (x = f(m) must satisfy it when m does)
+sx_num_keeps <- function(m, f, m0, unit) {
+  if (!nrow(m@ceq.JAC)) return(TRUE)
+  Z <- sx_num_null(sweep(m@ceq.JAC, 2, unit, "*"))
+  off <- m@ceq.JAC %*% (f(m0 + unit * as.numeric(Z %*% sin(seq_len(ncol(Z))))) - f(m0))
+  all(abs(off) <= 1e-8 * (abs(m@ceq.JAC) %*% unit))
+}
+# The map for a model: with one centre for all groups a slope and the intercepts still form a valley as long as the distance
+# between a predictor's group means. From 10 standard deviations on each group therefore gets its own centre, provided
+# that the equality constraints keep their form.
+sx_num_map <- function(m, p, ss, x0, unit) {
+  mu <- sx_num_xmean(p, ss); nm <- lapply(seq_len(nrow(mu)), function(g) unlist(lavaan:::lav_pt_vnames(p, "ov", group = g)))
+  apart <- function(v) { s <- vapply(seq_len(nrow(mu)), function(g) { j <- match(v, nm[[g]]); ss@cov[[g]][j, j] }, 0)
+    isTRUE(diff(range(mu[, v])) > 10 * sqrt(min(s))) }
+  if (nrow(mu) > 1L && any(vapply(colnames(mu), apart, NA))) {
+    f <- sx_num_centre(p, ss, own = TRUE)
+    if (m@eq.constraints) {                                  # judged at a point that satisfies the constraints
+      Z <- sx_num_null(sweep(m@ceq.JAC, 2, unit, "*")); k0 <- m@eq.constraints.k0
+      x0 <- unit * as.numeric(Z %*% crossprod(Z, (x0 - k0) / unit)) + k0
+    }
+    if (sx_num_keeps(m, f, x0, unit)) return(f)
+  }
+  sx_num_centre(p, ss)
 }
 # Affine coordinates for lavaan's optimizer at x0: x = x0 + K z, K = T D Z. T: derivative of the map above (exact, since each
 # parameter enters it linearly). D: the parameters' units. Z: orthonormal basis of the linear equality constraints.
@@ -209,10 +240,7 @@ sx_num_null <- function(J) {
 sx_num_far <- function(m, p, ss, unit, f, m0, objective, gradient) {
   Z <- if (nrow(m@ceq.JAC)) sx_num_null(sweep(m@ceq.JAC, 2, unit, "*")) else diag(length(unit))
   at <- function(z) f(m0 + unit * as.numeric(Z %*% z))
-  if (nrow(m@ceq.JAC)) {
-    off <- m@ceq.JAC %*% (at(sin(seq_len(ncol(Z)))) - f(m0))
-    if (any(abs(off) > 1e-8 * (abs(m@ceq.JAC) %*% unit))) return(NULL)
-  }
+  if (!sx_num_keeps(m, f, m0, unit)) return(NULL)
   jac <- function(z) { y <- m0 + unit * as.numeric(Z %*% z)
     vapply(seq_along(unit), function(j) { d <- replace(numeric(length(unit)), j, 2^round(log2(unit[j])))
       (f(y + d) - f(y - d)) / (2 * d[j]) * unit[j] }, numeric(length(unit))) %*% Z }
@@ -254,7 +282,7 @@ sx_num_est <- function(lavmodel = NULL, lavpartable = NULL, lavh1 = NULL, lavsam
     if (!identical(start, "model"))                          # lavaan's second attempt: its simple start, in units
       x0 <- ifelse(lavpartable$op[fr] == "=~", 0.7, ifelse(var, 1, 0)) * unit
     x0 <- ifelse(var & abs(x0 / unit) < 0.01, 0.05 * unit, x0)                             # as lavaan does
-    f <- sx_num_centre(lavpartable, lavsamplestats)
+    f <- sx_num_map(lavmodel, lavpartable, lavsamplestats, x0, unit)
     if (lavmodel@eq.constraints) {                           # nearest start that satisfies the constraints: first in the
       m0 <- x0 + (x0 - f(x0))                                # centred coordinates (a slope takes its intercept along), then
       A <- lavmodel@ceq.JAC %*% sx_num_tangent(f, m0, unit)  # exactly
@@ -305,6 +333,9 @@ sx_num_polish <- function(x, m, ss, data, opt, cache) {
     x[] <- y; far <- now
     y <- y - as.numeric(K %*% d)
   }
+  # v1.8.0 (CR-1): lavaan takes the chi-square from this attribute; it must be the value at the point that is returned
+  attr(x, "fx") <- lavaan:::lav_model_objective(lavmodel = m, glist = lavaan:::lav_model_x2glist(m, x = as.numeric(x)),
+    lavsamplestats = ss, lavdata = data, lavcache = cache)
   x
 }
 # Unit of each factor from its marker (fixed first loading), also through higher-order factors; 1 without a marker
