@@ -19,7 +19,10 @@ Saved syntheses: `project.meta` (`state.MetaStore` of `MetaSlot`): `set`, `undo`
 - `totals_are_nonevents`, `swap_arms`, `direction_confirmed` (must be True to run), `rows_are_studies`.
 - Published effects: `scale` difference | log_ratio | ratio; `uncertainty` se | variance | ci (a SE or variance of a ratio is on the log
   scale); `ci_level`, `ci_normal_confirmed`, `ci_decimals`; `generic_mean_difference` (declared; needed for Egger).
-- Decisions: `decisions` (`Decision(row, "exclude", reason, post_hoc)`), `design_classes` (text → independent | adjusted | cluster_unadjusted
+- **Arm names:** `question["intervention"]` and `question["comparator"]` name the analysed arms, T and C **after** `swap_arms`, like `cells` in the
+  contract. `swap_arms` only says that the `_t` columns of the file hold the comparator; no part of the program exchanges the names.
+- Decisions: `decisions` (`Decision(row, "exclude", reason, post_hoc, label)`; always pass the study label, also as `labels` of an
+  `ExclusionSet`, so that a changed table is noticed), `design_classes` (text → independent | adjusted | cluster_unadjusted
   | paired), `reports_independent`, `time_reason`, `adjustment_reason` (texts; empty = not confirmed), `sparse` pause | add_half,
   `zero_variance_excluded`.
 - Analysis: `model` random | common | mh; `test` adhoc | knha | z; `level`; `moderator_type` none | subgroup | continuous,
