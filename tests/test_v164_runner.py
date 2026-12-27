@@ -126,6 +126,8 @@ def test_FREEZE163_02_exact_rule_and_projection():
     assert d170 == 264 and "short workspace" in msg
 
 
+@pytest.mark.skipif(not WIN, reason="creates a real path of 259 characters below an absolute Windows path; the rule itself: "
+                                     "test_FREEZE163_02_short_workspace_rule_on_any_system")    # v1.8.0 successor edit
 def test_FREEZE163_02_short_workspace_is_fresh_and_verified(tmp_path):
     R = _successor("f170_root")
     assert R is not None
@@ -138,6 +140,26 @@ def test_FREEZE163_02_short_workspace_is_fresh_and_verified(tmp_path):
     with pytest.raises(R.RootRefused, match="no short workspace"):
         R.short_workspace(room + 1, [base], name="ws2")
     assert not (tmp_path / "ws2").exists()
+
+
+def test_FREEZE163_02_short_workspace_rule_on_any_system(tmp_path, monkeypatch):
+    """v1.8.0: the same decisions for a Windows base on every system; only the folder and the probe file are stand-ins."""
+    from pathlib import PureWindowsPath
+
+    R = _successor("f170_root")
+    assert R is not None
+    probed = []
+    monkeypatch.setattr(R, "Path", lambda s: tmp_path / PureWindowsPath(s).name)
+    monkeypatch.setattr(R, "_probe", lambda ws, depth: probed.append((ws, depth)))
+    base = "E:\\some\\base"
+    room = R.WINDOWS_PATH_MAX - 1 - len(base) - 1 - len("ws1")
+    ws = R.short_workspace(room, ["relative", base + "\\much\\deeper", base], name="ws1")   # the first base that can hold it
+    assert ws == tmp_path / "ws1" and ws.is_dir() and list(ws.iterdir()) == [] and probed == [(ws, room)]
+    with pytest.raises(FileExistsError):
+        R.short_workspace(10, [base], name="ws1")
+    with pytest.raises(R.RootRefused, match="no short workspace"):
+        R.short_workspace(room + 1, [base], name="ws2")
+    assert not (tmp_path / "ws2").exists() and len(probed) == 1
 
 
 def test_FREEZE163_02_declared_depth_is_the_measured_assembly_depth(tmp_path_factory):

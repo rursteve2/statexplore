@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import re
 import struct
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +29,7 @@ from statexplore.core.importers import import_file  # noqa: E402
 from statexplore.core.project import Project  # noqa: E402
 from statexplore.core.schema import AnalysisResult, EngineInfo, Status  # noqa: E402
 
+import matplotlib  # noqa: E402
 from matplotlib import get_data_path  # noqa: E402
 
 DEJAVU = Path(get_data_path()) / "fonts" / "ttf" / "DejaVuSans.ttf"
@@ -620,11 +622,19 @@ STRUCTURES = {                    # (factors, items per factor, structural part)
 # numbers another path still runs through in the most crowded models (owner decision OWN-171-17, WS_STOP_NOTES.md)
 CROSSED_NUMBERS = {("mediation, 3 items", True): 1, ("all earlier factors", True): 1, ("residual covariances", False): 1,
                    ("residual covariances across factors", False): 2, ("residual covariances across factors", True): 1}
+# v1.8.0 successor edit: the counts belong to this renderer (text is a few hundredths of an inch wider or narrower in another
+# version, which decides whether a line touches a number)
+PINNED_RENDERER = ("win32", "3.11.2")                                    # system, matplotlib
+
+
+def crossings_allowed(struck, reference, renderer):
+    """The pinned renderer must give the reference count; any other one at most the reference count."""
+    return struck == reference if renderer == PINNED_RENDERER else struck <= reference
 
 
 @pytest.mark.parametrize("long", [False, True])
 @pytest.mark.parametrize("name", STRUCTURES)
-def test_EXPORT_no_path_or_label_runs_through_a_node_or_residual(name, long):
+def test_EXPORT_no_path_or_label_runs_through_a_node_or_residual(name, long, record_property):
     """Review F3. Read from the drawn figure (not from the layout's own collision check): every arrow is already cut at
     the outlines it starts and ends on, so a point of it inside any box, factor or residual circle is a crossing."""
     from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch
@@ -667,7 +677,6 @@ def test_EXPORT_no_path_or_label_runs_through_a_node_or_residual(name, long):
         # a path runs through its own number (printed on a white ground), never through another one
         struck += max(0, sum(bool(((line[:, 0] > b.x0) & (line[:, 0] < b.x1) & (line[:, 1] > b.y0 + 0.02)
                                    & (line[:, 1] < b.y1 - 0.02)).any()) for b in numbers) - (p.get_mutation_scale() != 8))
-    assert struck == CROSSED_NUMBERS.get((name, long), 0), struck
     assert seen >= nf * ni * 2                                           # loadings and residual arrows at least
     for t in ax.texts:
         if t.get_text()[-1:] != ")" or t.get_text().startswith("var") or len(t.get_text()) > 14:
@@ -681,6 +690,18 @@ def test_EXPORT_no_path_or_label_runs_through_a_node_or_residual(name, long):
     over = [(a, b) for i, (a, p) in enumerate(texts) for b, q in texts[i + 1:]      # (numbers printed over numbers)
             if min(p.x1, q.x1) - max(p.x0, q.x0) > 0 and min(p.y1, q.y1) - max(p.y0, q.y0) > 1]
     assert over == [], over[:6]
+    # last, so that every other check has run
+    reference, renderer = CROSSED_NUMBERS.get((name, long), 0), (sys.platform, matplotlib.__version__)
+    if renderer != PINNED_RENDERER:                                      # the actual count, in the report
+        record_property("crossed_numbers", f"{struck} (reference {reference}, {' '.join(renderer)})")
+        print(f"crossed numbers with {' '.join(renderer)}: {struck}, reference {reference}")
+    assert crossings_allowed(struck, reference, renderer), (struck, reference, renderer)
+
+
+def test_EXPORT_crossing_rule_per_renderer():
+    other = ("linux", "3.10.0")
+    assert [crossings_allowed(n, 1, PINNED_RENDERER) for n in (0, 1, 2)] == [False, True, False]
+    assert [crossings_allowed(n, 1, other) for n in (0, 1, 2)] == [True, True, False] and not crossings_allowed(1, 0, other)
 
 
 def test_EXPORT_small_control_cfa_is_drawn_exactly_as_before():
