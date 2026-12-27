@@ -38,4 +38,14 @@ New lesson `method.META01`, example `ex.META01` on `ds.meta_training_restraint` 
 offered. Glossary, group H exercises, references and manifest changed together. Assistant: new rule set `v180-1` in its own tab; the three older rule sets are unchanged.
 
 Named successor edits of inherited tests: `test_v150_teach_examples.py` (accepted surface "meta"; 12 study rows), `test_v160_ifix_teach.py` (the v1.8.0 registry adds
-one dataset and one example).
+one dataset and one example), `test_v170_integ_assistant.py` (the meta-analysis tab follows the CFA / SEM tab).
+
+## Open
+
+- **The acceptance contract pins the digest of the teaching manifest.** It must be derived again with the v1.8.0 contract (as in v1.6.0 and v1.7.0). Until then the
+  kit tests that compare the pin fail; they were not edited.
+- The PDF report is checked through the HTML it is printed from. Offscreen there are no fonts, so the text of the PDF file itself was not searched. A search of a real PDF
+  belongs to the check of the built program.
+- MA-033 checks 1 (connection monitor), 6 (another computer) and 7 (temporary files) need the built program. The scripts were run here with `--vanilla` in an empty folder
+  and with the proxy set to a closed port.
+- The assistant tab and `SURFACE_ROUTES` need the page "Meta-analysis"; until that page is registered a finished answer in the tab raises an error.

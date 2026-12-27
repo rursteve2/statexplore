@@ -74,7 +74,8 @@ def _walk(obj: Any, path: str) -> list[Any]:
 
 def resolve(contract: dict[str, Any], path: str) -> Any:
     """The contract value behind a slot. Forms: `main.estimate_shown`, `compare[0].fit.k`,
-    `count:studies?state=included&corrected=True`, `min:leave_one_out.fits[*].fit.estimate_shown`, `max:...`."""
+    `count:studies?state=included&corrected=True`, `min:leave_one_out.fits[*].fit.estimate_shown`, `max:...`,
+    `len:moderator.rows`."""
     op, sep, rest = path.partition(":")
     if not sep:
         return _walk(contract, path)[0]
@@ -82,6 +83,8 @@ def resolve(contract: dict[str, Any], path: str) -> Any:
         name, _, cond = rest.partition("?")
         tests = [c.split("=", 1) for c in cond.split("&") if c]
         return sum(all(str(x.get(k)) == v for k, v in tests) for x in _walk(contract, name)[0] or [])
+    if op == "len":
+        return len(_walk(contract, rest)[0])
     vals = [v for v in _walk(contract, rest) if v is not None]
     return {"min": min, "max": max}[op](vals)
 
@@ -217,7 +220,8 @@ def _cautions(c: _C, level: str) -> list[Sentence]:
     path = "count:studies?state=not contributing&reason_id=meta.sparse.zero_variance"
     n = resolve(c.c, path)
     if n:
-        tail = " This can move the pooled difference away from zero." if s["measure"] == "RD" else ""
+        tail = (" This can move the pooled difference away from zero." if s["measure"] == "RD" else
+                " This can move the pooled ratio away from no difference.")
         out.append(say("{n} " + ("study has" if n == 1 else "studies have") + " a sampling variance of zero and "
                        + ("was" if n == 1 else "were") + " left out." + tail, n=c.count(path)))
     inc = [x for x in c.c["studies"] if x["state"] == "included"]
@@ -228,10 +232,12 @@ def _cautions(c: _C, level: str) -> list[Sentence]:
     if any(i["id"] == "meta.dep.adjusted" for i in c.c.get("issues") or []):
         out.append(Sentence("At least one estimate is declared as adjusted for its study design. The program cannot check "
                             "this."))
-    if c.raw("counts.excluded"):
-        n = c.raw("counts.excluded")
-        out.append(say("{n} " + ("row was" if n == 1 else "rows were") + " excluded by the user. The reasons are listed "
-                       "with the rows.", n=c.count("counts.excluded")))
+    for rid, words in (("user", " excluded by the user. The reasons are listed with the rows."),
+                       ("meta.row.filtered", " left out by the data filter.")):
+        path = f"count:studies?state=excluded&reason_id={rid}"
+        n = resolve(c.c, path)
+        if n:
+            out.append(say("{n} " + ("row was" if n == 1 else "rows were") + words, n=c.count(path)))
     return out
 
 
@@ -302,6 +308,9 @@ def _moderators(c: _C, level: str) -> list[Sentence]:
     if sub and c.c.get("groups"):
         out.append(Sentence("The subgroup estimates are separate analyses. A clear result in one group and an unclear one "
                             "in another do not show that the groups differ."))
+    if mod.get("left_out"):
+        out.append(say("The moderator analysis uses {n} of {k} studies. The others have no moderator value.",
+                       n=c.count("len:moderator.rows"), k=c.count("counts.k")))
     r = c.c.get("regression")
     what = "test of a difference between subgroups" if sub else "meta-regression"
     if r and "withheld" not in r:

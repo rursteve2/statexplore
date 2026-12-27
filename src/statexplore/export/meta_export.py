@@ -126,7 +126,9 @@ def methods(c: dict[str, Any], result: Any) -> str:
                                      "0.5 was added to all four cells of studies without a usable estimate (sensitivity choice)."
                                      if s.sparse == "add_half" else "no correction was used."))
     n = c["counts"]
-    L.append(f"- Rows: {n['imported_rows']} imported, {n['k']} studies in the analysis, {n['excluded']} excluded by the user, "
+    by_filter = sum(x["reason_id"] == "meta.row.filtered" for x in c["studies"])
+    L.append(f"- Rows: {n['imported_rows']} imported, {n['k']} studies in the analysis, {n['excluded'] - by_filter} excluded by the "
+             f"user, {by_filter} left out by the data filter, "
              f"{n['not contributing']} without a contribution. See excluded_rows.csv.")
     late = [d for d in s.decisions if d.post_hoc] + [x for x in s.exclusion_sets if x.post_hoc]
     if late:

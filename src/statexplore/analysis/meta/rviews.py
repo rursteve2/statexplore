@@ -24,8 +24,8 @@ from .model import CONTINUOUS_ROLES, ENGINE_PIN, MEASURE_NAMES, MODELS, Synthesi
 MARKER = "# ---- StatExplore: meta-analysis (metafor) ----"
 EDU_MAX = 200
 _HASH = re.compile(r"^(# Definition \(SHA-256 of its canonical text\): )\S+$", re.M)
-_COL = re.compile(r'as\.numeric\((?:sx_raw\[\["[^"]+"\]\]\[sx_rows\]'
-                  r'|dat\[\["[^"]+"\]\]\[match\(sx_rows, as\.integer\(rownames\(dat\)\)\)\])\)')
+_COL = re.compile(r'as\.numeric\((?:sx_raw\[\["[^"]+"\]\]\[[^\]]+\]'
+                  r'|dat\[\["[^"]+"\]\]\[match\([^,]+, as\.integer\(rownames\(dat\)\)\)\])\)')
 
 
 # ---- the recorded code from the contract -----------------------------------------------------------------------------
@@ -202,7 +202,7 @@ _SENS = r'''
 # ---- All selected new fits. Estimates are on the analysis scale (log for ratios) ----
 sx_line <- function(name, row, f) {
   why <- if (!is.null(f$error)) f$error else if (length(f$warnings) && !all(trimws(f$warnings) %in% sx_known)) paste(f$warnings, collapse = "; ") else
-    if (is.null(f$b) || any(!is.finite(c(f$b, f$se, f$lb, f$ub))) || any(f$se <= 1e-12 * pmax(1, abs(f$b)))) "no usable result" else
+    if (is.null(f$b) || any(!is.finite(c(f$b, f$se, f$lb, f$ub))) || isTRUE(f$no_spread) || any(f$se <= 0)) "no usable result" else
     if (!is.null(f$gain) && f$gain > 1e-6) "another between-study variance fits better" else ""
   g <- function(x) if (nzchar(why) || is.null(x)) NA_real_ else as.numeric(x)
   data.frame(analysis = name, row_left_out = row, k = g(f$k), estimate = g(f$b), lower = g(f$lb), upper = g(f$ub), tau2 = g(f$tau2),
@@ -214,9 +214,9 @@ sx_line <- function(name, row, f) {
 def sensitivity_text(c: dict[str, Any]) -> str:
     L = [_SENS.rstrip("\n"), f"sx_known <- {r_vec(E.MH_STUDY_NOTES)}", "sx_table <- list(sx_line(\"Main result\", NA, sx_out$main))"]
     for x in c["compare"]:
-        if x["rows"] is not None and len(x["rows"]) < 2:
-            L.append(f"sx_table[[length(sx_table) + 1]] <- sx_line({r_str(x['name'])}, NA, "
-                     "list(error = \"fewer than two studies\"))")
+        why = (x["fit"].get("withheld") or {})
+        if why.get("id") in ("meta.fit.one_study", "meta.set.no_change"):          # not fitted, so not in the code
+            L.append(f"sx_table[[length(sx_table) + 1]] <- sx_line({r_str(x['name'])}, NA, list(error = {r_str(why['reason'])}))")
         else:
             L.append(f"sx_table[[length(sx_table) + 1]] <- sx_line({r_str(x['name'])}, NA, sx_out$compare[[{r_str(x['id'])}]])")
     if (c.get("leave_one_out") or {}).get("fits"):

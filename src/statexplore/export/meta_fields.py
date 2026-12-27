@@ -67,6 +67,11 @@ def _hidden(c: dict[str, Any], fields: tuple[str, ...]) -> list[str]:
             v = str(v or "").strip()
             if role in _IDENTIFYING and len(v) > 1 and not re.fullmatch(r"\d{1,3}", v):
                 (shown if role in fields else out).add(v)
+    syn = c.get("synthesis") or {}                 # study names noted with a decision; the row may be gone
+    noted = {d.get("label") for d in syn.get("decisions") or []}
+    noted |= {x for s in syn.get("exclusion_sets") or [] for x in s.get("labels") or []}
+    if "study" not in fields:
+        out |= {v for v in noted if v and len(v) > 1 and not re.fullmatch(r"\d{1,3}", v)}
     return sorted(out - shown, key=lambda v: (-len(v), v))
 
 
@@ -110,7 +115,8 @@ def redact(contract: dict[str, Any], fields: Iterable[str]) -> dict[str, Any]:
         ref = c.get("refusal")
         if ref and ref.get("detail"):
             rows = (ref.get("facts") or {}).get("rows")
-            ref["detail"] = "rows " + ", ".join(str(r) for r in rows[:20]) if rows else scrub(ref["detail"])
+            ref["detail"] = "rows " + ", ".join(str(r) for r in rows[:20]) if rows else \
+                "" if ref["id"] == "meta.decision.unknown" else scrub(ref["detail"])
     # ---- the definition
     keep_mod = "moderator" in f
     syn["columns"] = {r: (n if r == "moderator" else r) for r, n in syn["columns"].items()
@@ -124,10 +130,13 @@ def redact(contract: dict[str, Any], fields: Iterable[str]) -> dict[str, Any]:
             syn[k] = scrub(syn[k]) if "reasons" in f else NOT_EXPORTED
     for d in syn["decisions"]:
         d["reason"] = scrub(d["reason"]) if "reasons" in f else NOT_EXPORTED
-    sets = {}
+        d["label"] = d.get("label", "") if "study" in f else ""
+    sets, was = {}, {}
     for i, s in enumerate(syn["exclusion_sets"], 1):
         s["name"] = scrub(s["name"]) if "reasons" in f else f"Comparison set {i}"
+        was[f"set{i}"] = s["reason"]
         s["reason"] = scrub(s["reason"]) if "reasons" in f else NOT_EXPORTED
+        s["labels"] = list(s.get("labels") or []) if "study" in f else []
         sets[f"set{i}"] = s
     if len({s["name"] for s in sets.values()}) < len(sets):           # equal after removal of an identifier
         for i, s in enumerate(sets.values(), 1):
@@ -143,7 +152,7 @@ def redact(contract: dict[str, Any], fields: Iterable[str]) -> dict[str, Any]:
     for x in c.get("compare") or []:
         if x["id"] in sets:
             s = sets[x["id"]]
-            x["name"], x["reason"] = s["name"], s["reason"] + (" (decided after seeing results)" if s["post_hoc"] else "")
+            x["name"], x["reason"] = s["name"], s["reason"] + x["reason"][len(was[x["id"]]):]     # + the program's own remarks
     for x in (c.get("leave_one_out") or {}).get("fits") or []:
         x["label"] = names[x["row"]]
     return c

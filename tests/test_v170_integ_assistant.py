@@ -69,7 +69,8 @@ def test_INTEG_GA_gui_v170_tab_opens_cfa_sem_only_after_confirmation(window, mon
     from statexplore.gui.main_window import SECTIONS
 
     page = window.pages["Guided Assistant"]
-    assert [page.tabs.tabText(i) for i in range(page.tabs.count())][-1] == "CFA / SEM (v1.7.0)"
+    # v1.8.0 successor edit (package E): the meta-analysis tab (rule set v180-1) follows this one
+    assert [page.tabs.tabText(i) for i in range(page.tabs.count())][-2:] == ["CFA / SEM (v1.7.0)", "Meta-analysis (v1.8.0)"]
     window.sidebar.setCurrentRow(SECTIONS.index("Guided Assistant"))
     p = page.v170
     page.tabs.setCurrentWidget(p)

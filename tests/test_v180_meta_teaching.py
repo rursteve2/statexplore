@@ -150,13 +150,24 @@ def test_MA030_withheld_parts_never_show_their_number(lab):
                                "detail": "", "alternative": "check extreme variances and units"}, "warnings": []}
     c["leave_one_out"]["fits"][3]["fit"] = dict(fit["fit"])
     t = text(c, "intermediate")
-    assert 'DerSimonian-Laird": no result is shown' in t and "At least one leave-one-out analysis has no result" in t
+    assert 'DerSimonian-Laird, modified Knapp-Hartung": no result is shown' in t and "At least one leave-one-out analysis has no result" in t
     assert "stays between" not in t
     main = copy.deepcopy(c)                                                  # the whole result withheld
     main.update(state="withheld", refusal=fit["fit"]["withheld"])
     for level in T.LEVELS:
         t = text(main, level)
         assert "its result is not shown" in t and "0.71" not in t and "What you can do" in t
+
+
+@pytest.mark.r
+def test_MA030_filtered_rows_and_missing_moderators_are_counted(lab):
+    c = copy.deepcopy(contract(lab, "setting"))
+    for x in c["studies"][:2]:
+        x.update(state="excluded", reason_id="meta.row.filtered", moderator=None)
+    c["moderator"].update(rows=c["moderator"]["rows"][3:], left_out=[3])
+    for level in T.LEVELS:
+        t = text(c, level)
+        assert "2 rows were left out by the data filter" in t and "uses 9 of 12 studies" in t and "excluded by the user" not in t
 
 
 def test_MA030_a_paused_analysis_explains_the_reason_without_numbers(tmp_path):

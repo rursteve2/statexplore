@@ -79,6 +79,9 @@ def test_MA029_complete_view_replays_with_identical_numbers(lab, name, tmp_path)
         assert numbers(out, "I2 from Q, in percent:") == [c["main"]["I2"]]
         assert raw["weights"] == [x["weight"] for x in inc]
     for x in c["compare"]:
+        if "withheld" in x["fit"]:
+            assert x["id"] not in got["compare"]
+            continue
         assert one(got["compare"][x["id"]]["b"]) == x["fit"]["estimate"], x["id"]
     for x, g in zip((c["leave_one_out"] or {}).get("fits") or [], got.get("loo") or []):
         assert (g["row"], one(g["b"])) == (x["row"], x["fit"]["estimate"])
@@ -128,7 +131,7 @@ def test_MA029_sensitivity_lists_every_selected_fit_with_names(lab, tmp_path):
     syn = C.binary(sparse="add_half", exclusion_sets=(ExclusionSet("Only one", tuple(range(2, 13)), "check"),))
     p2, r2 = lab.project(ds, syn)
     out = run(tmp_path, result_views(r2, ds, p2)["sensitivity"].text, "s2.R")
-    assert re.search(r"Only one\s+NA\s+NA\s+NA.*fewer than two studies", out)
+    assert re.search(r"Only one\s+NA\s+NA\s+NA.*One study cannot be pooled", out)
 
 
 def test_MA029_design_and_unavailable_views_give_reasons(lab):
@@ -324,8 +327,9 @@ def marked(lab, tmp_path_factory):
     cols = {r: f"COL{m.split()[0]}" for r, m in MARKS.items()}
     syn = C.binary(extra={**cols, "moderator": "COLMARKMODERATOR"}, moderator_type="subgroup", notes="MARKFREENOTE",
                    sensitivities=("DL",), question={"outcome": "MARKQUESTION in MARKSTUDY05"},
-                   decisions=(Decision(3, "exclude", "MARKREASON, same as MARKSTUDY04 and MARKNOTE04"),),
-                   exclusion_sets=(ExclusionSet("MARKSET without MARKCOHORT01", (1,), "MARKSETREASON"),))
+                   decisions=(Decision(3, "exclude", "MARKREASON, same as MARKSTUDY04 and MARKNOTE04", label="MARKSTUDY03"),),
+                   exclusion_sets=(ExclusionSet("MARKSET without MARKCOHORT01", (1, 3), "MARKSETREASON",
+                                               labels=("MARKSTUDY01", "MARKSTUDY03")),))
     p, r = lab.project(ds, syn)
     assert r.values["meta"]["state"] == "fitted", r.messages
     return p, r
@@ -370,7 +374,8 @@ def test_MA033_left_out_fields_are_in_no_file(marked, tmp_path, qapp):
     assert any(k.endswith(".docx") for k in files) and any(k.endswith(".xlsx") for k in files) and any(k.endswith("complete.R") for k in files)
     for k, t in files.items():
         assert "MARK" not in t, (k, t[max(0, t.index("MARK") - 80):t.index("MARK") + 60])
-        assert not re.search(r"[A-Za-z]:\\|/Users/", t.split("\n", 1)[1]), k
+        if not k.endswith(".png"):                                  # pixels are not text; their metadata was searched above
+            assert not re.search(r"[A-Za-z]:\\|/Users/", t.split("\n", 1)[1]), k
     eff = next(t for k, t in files.items() if k.endswith("effects.csv"))
     assert "Row 1," in eff.replace("1,Row 1,", "Row 1,") and "moderator" not in eff
     assert "You chose not to export it" in next(t for k, t in files.items() if k.endswith("methods.md"))
@@ -388,6 +393,7 @@ def test_MA033_selected_fields_appear_where_the_preview_says(marked, tmp_path, q
     for role in ("study", "cohort", "report", "arm_t", "arm_c", "risk_of_bias", "note"):
         assert f"{MARKS[role]}01" in eff, role
     assert "MARKGROUPA" in eff and "MARKFREENOTE" in pick("notes.md") and "MARKQUESTION" in pick("methods.md")
+    assert "MARKSTUDY01" in pick("forest.svg") and "MARKSTUDY01" in pick("forest.pdf")       # figures are searched too
     assert "MARKREASON" in pick("excluded_rows.csv") and "MARKSET" in pick("sensitivity.csv")
     assert all("MARKUNUSED" not in t for k, t in files.items() if not k.endswith("variable_changes.csv"))
     for end in (".xlsx", ".docx", "pdf-source.html", "R/complete.R", "R/sensitivity.R"):      # the search really reads these files
@@ -401,7 +407,7 @@ def test_MA033_each_field_alone_removes_only_its_text(marked):
     everything = tuple(MF.FIELDS)
     for leave in ("study", "cohort", "note", "risk_of_bias", "reasons", "free_notes", "question", "moderator"):
         data = MX.files(p, r, fields=[f for f in everything if f != leave], include_data=True)
-        blob = b"\n".join(data.values()).decode("utf-8")
+        blob = b"\n".join(data.values()).decode("utf-8", "replace")
         gone = {"reasons": "MARKREASON", "free_notes": "MARKFREENOTE", "question": "MARKQUESTION",
                 "moderator": "MARKGROUP"}.get(leave) or MARKS[leave]
         assert gone not in blob, leave
@@ -417,6 +423,26 @@ def test_field_choice_is_stored_with_the_project_and_checked(marked):
         MF.set_fields(p, ["everything"])
     del p.settings[MF.KEY]
     assert "note" not in MF.fields_of(p) and "study" in MF.fields_of(p)
+
+
+def test_study_name_of_a_decision_that_no_longer_fits_is_left_out(lab, tmp_path):
+    """The recorded name is not in the table any more, so only the decision itself holds it."""
+    from statexplore.analysis.meta import engine as E
+    from statexplore.core.project import Project
+    from statexplore.export.exporters import export
+
+    ds = C.dataset("restraints")
+    r, _ = E.fit(None, ds, C.binary(decisions=(Decision(2, "exclude", "doubled MARKGONE", label="MARKGONE"),
+                                               Decision(99, "exclude", "x", label="MARKAWAY"))))
+    assert r.values["meta"]["refusal"]["id"] == "meta.decision.unknown"
+    p = Project(ds)
+    p.results.append(r)
+    for i, fields in enumerate(((), [f for f in MF.FIELDS if f != "study"])):
+        MF.set_fields(p, fields)
+        export(p, [r.id], tmp_path / str(i), {"xlsx", "docx", "R"}, include_data=True)
+        assert all("MARK" not in t for t in words(tmp_path / str(i)).values())
+    with pytest.raises(ExportError, match="does not fit"):
+        MX.files(p, r, include_data=True)
 
 
 def test_general_code_bundle_refuses_meta_results(lab, tmp_path):

@@ -38,6 +38,9 @@ CASES = {
     "setting": ("restraints", lambda: binary(extra={"moderator": "setting"}, moderator_type="subgroup")),
     "excluded": ("restraints", lambda: binary(decisions=(Decision(3, "exclude", "other outcome"),), exclusion_sets=(
         ExclusionSet("Without two wards", (1, 2), "high risk of bias", False),))),
+    "no_change": ("restraints", lambda: binary(decisions=(Decision(3, "exclude", "other outcome", label="Ward-03"),),
+                                               exclusion_sets=(ExclusionSet("Ward 3 again", (3,), "check", False),
+                                                               ExclusionSet("Ward 1 and 3", (1, 3), "check")))),
     "z01_half": ("Z01", lambda: binary(sparse="add_half")),
     "z01_mh": ("Z01", lambda: binary(model="mh")),
     "z03_mh": ("Z03", lambda: binary(model="mh")),
