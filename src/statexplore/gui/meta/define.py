@@ -5,7 +5,7 @@ from typing import Any
 
 from PySide6.QtWidgets import QFormLayout, QGridLayout, QLineEdit, QVBoxLayout
 
-from .parts import Panel, combo, fill, label, pick
+from .parts import Panel, combo, label, pick
 from .wording import MEASURE_CHOICES, estimand
 
 FIELDS = (("population", "Population", "Who was studied, for example adults in acute wards"),
@@ -72,13 +72,16 @@ class DefinePanel(Panel):
         return {k: v for k, v in q.items() if v}
 
     def flush(self) -> None:
-        if self.loading or self.ctl.dataset is None:
-            return
+        fields = [*self.edits.values(), self.notes]
+        if self.loading or self.ctl.dataset is None or not any(e.isModified() for e in fields):
+            return                               # nothing typed: never write back what this panel happens to show
         kw: dict[str, Any] = {}
         if self._question() != dict(self.ctl.syn.question):
             kw["question"] = self._question()
         if self.notes.text().strip() != self.ctl.syn.notes:
             kw["notes"] = self.notes.text().strip()
+        for e in fields:
+            e.setModified(False)
         if kw:
             self.change(**kw)
 
@@ -90,8 +93,8 @@ class DefinePanel(Panel):
     def load(self) -> None:
         s = self.ctl.syn
         for k, e in self.edits.items():
-            fill(e, s.question.get(k, ""))
-        fill(self.notes, s.notes)
+            e.setText(s.question.get(k, ""))     # also clears the mark "typed"
+        self.notes.setText(s.notes)
         pick(self.better, s.question.get("better", ""))
         pick(self.measure, f"{s.kind}:{s.measure}")
         self.meaning.setText(estimand(s))

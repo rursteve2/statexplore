@@ -105,7 +105,7 @@ class MapPanel(Panel):
         self.table_head = label("Studies", "metaHead")
         R.addWidget(self.table_head)
         self.table = StudyTable("First rows of the study table")
-        self.table.selectionModel().currentRowChanged.connect(lambda *_: self._formula())
+        self.table.selectionModel().selectionChanged.connect(lambda *_: self._formula())
         R.addWidget(self.table, 1)
         self.formula = status_label("Calculation of the selected study")
         R.addWidget(self.formula)

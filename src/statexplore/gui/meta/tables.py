@@ -43,12 +43,12 @@ def fit_columns(v: QTableView, widest: int = 260) -> None:
 
 class NamedFrameModel(ResultFrameModel):
     """Result frame with readable column heads."""
-    heads: dict[str, str] = {}
+    heads: dict[str, str] | None = {}         # None: the names of the data columns as they are
 
     def headerData(self, section: int, orientation: Qt.Orientation, role: int = Qt.DisplayRole) -> Any:  # noqa: N802
         out = super().headerData(section, orientation, role)
         if orientation == Qt.Horizontal and role == Qt.DisplayRole:
-            return self.heads.get(str(out), HEAD.get(str(out), out))
+            return out if self.heads is None else self.heads.get(str(out), HEAD.get(str(out), out))
         return out
 
 
@@ -74,8 +74,9 @@ class StudyTable(QTableView):
         super().__init__()
         setup_table(self, name, multi=True)
         self.model_ = NamedFrameModel(pd.DataFrame())
-        self.model_.heads = {**{k: v for k, v in ROLE_TEXT.items() if k != "study"}, "effect": "Effect", "state": "State",
+        self.names = {**{k: v for k, v in ROLE_TEXT.items() if k != "study"}, "effect": "Effect", "state": "State",
                              "study": "Study", "row": "Row", "remark": "Remark"}
+        self.model_.heads = self.names
         self.setModel(self.model_)
         self.setSortingEnabled(True)
         self.sortByColumn(0, Qt.AscendingOrder)
@@ -83,7 +84,7 @@ class StudyTable(QTableView):
         self._shape: tuple[str, ...] = ()
 
     def set_check(self, ck: CK.Check | None) -> None:
-        self.check = ck
+        self.check, self.model_.heads = ck, self.names
         df = study_frame(ck) if ck is not None else pd.DataFrame()
         self.model_.set_frame(df, warning=[r.state == CK.HELD for r in ck.rows] if ck is not None else None)
         shape = tuple(map(str, df.columns))
@@ -93,7 +94,7 @@ class StudyTable(QTableView):
 
     def show_raw(self, ds: Any, n: int = 50) -> None:
         """The first rows of the data as they are, while the columns are not assigned yet."""
-        self.check, self._shape = None, ()
+        self.check, self._shape, self.model_.heads = None, (), None
         self.model_.set_only_rows(None)
         self.model_.set_frame(ds.analysis_frame().head(n) if ds is not None else pd.DataFrame())
         fit_columns(self, 160)

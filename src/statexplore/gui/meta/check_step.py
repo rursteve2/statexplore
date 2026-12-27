@@ -55,8 +55,7 @@ class DecisionBox(QWidget):
         self.picker = RowPicker()
         self.picker.picked.connect(self._later)
         self.pick_view = PickerView(self.picker, "Rows to leave out")
-        self.pick_view.setMinimumHeight(110)
-        lay.addWidget(self.pick_view, 1)
+        lay.addWidget(self.pick_view)
         self.reason_head = label("")
         lay.addWidget(self.reason_head)
         self.reason = QLineEdit()
@@ -121,9 +120,10 @@ class DecisionBox(QWidget):
         hit = [r for r in ck.rows if r.row in want and r.state != CK.EXCLUDED]
         extra = (ROLE_TEXT[role],) if role else ()
         items = [(r.row, [str(r.row), r.label, *([r.ids.get(role, "")] if role else [])]) for r in hit]
-        preset = want if issue is None or issue.rid.startswith("meta.row.") else ()
+        preset = want if issue is None or issue.rid.startswith(("meta.row.", "meta.sparse.")) else ()
         self.picker.set_items(items, ("Leave out", "Row", "Study", *extra), preset)
         self.pick_view.resizeColumnsToContents()
+        self.pick_view.setFixedHeight(self.pick_view.horizontalHeader().sizeHint().height() + 24 * max(2, min(len(items), 6)) + 4)
         self.keep.clear()
         if issue and issue.rid in D.VALUE_ROLE:
             values = list(dict.fromkeys(r.ids.get(role, "") for r in hit))

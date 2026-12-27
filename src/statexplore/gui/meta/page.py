@@ -200,6 +200,7 @@ class MetaPage(QWidget):
         self._old = set(W.STEPS)
         if source in ("project", "select"):
             self.results.chosen = False
+            self.define.refresh()                # text typed for another synthesis must not reach this one
         self._load_visible()
         self._bars()
         if source == "decision" and self.isVisible():

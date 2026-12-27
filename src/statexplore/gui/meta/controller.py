@@ -308,4 +308,4 @@ def names_of(ref: MetaRefused) -> str:
     """The detail of a refusal with role ids replaced by their names."""
     from .wording import ROLE_TEXT
 
-    return ", ".join(ROLE_TEXT.get(x, x) for x in ref.facts.get("roles") or [ref.detail]) or "see the Map step"
+    return "; ".join(ROLE_TEXT.get(x, x) for x in ref.facts.get("roles") or [ref.detail]) or "see the Map step"
