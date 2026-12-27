@@ -190,6 +190,7 @@ class ScreeningPage(QWidget):
         self.preview_btn.clicked.connect(self._preview)
         pl.addWidget(self.preview_btn)
         self.plan_table = QTableWidget(0, 6)
+        self.plan_table.setAccessibleName("Planned tests")
         self.plan_table.setHorizontalHeaderLabels(["Predictor", "Kind of pair", "Method", "Reference", "Estimand",
                                                    "Status"])
         self.plan_table.setMinimumHeight(160)
@@ -223,6 +224,7 @@ class ScreeningPage(QWidget):
         self.proxy.setSourceModel(self.model)
         self.proxy.setSortRole(SORT_ROLE)
         self.table = QTableView()
+        self.table.setAccessibleName("Screening results")
         self.table.setModel(self.proxy)
         self.table.setSortingEnabled(True)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)

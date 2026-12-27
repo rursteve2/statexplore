@@ -873,7 +873,7 @@
     "type": "interpret_ci",
     "objective": "Distinguish the CI of the pooled mean from the prediction interval.",
     "lessons": [
-      "unsupported.meta_analysis"
+      "method.META01"
     ],
     "prompt": "A random-effects meta-analysis reports a mean log risk ratio with 95% CI and a 95% prediction interval that is much wider. What does the prediction interval describe?",
     "mode": "choice",
@@ -893,6 +893,73 @@
       "No: a common-effect model gives a CI that is narrower still and has no prediction interval beyond it."
     ],
     "rationale": "Prediction intervals summarize the distribution of true effects; confidence intervals summarize the uncertainty of their mean (Riley et al. 2011)."
+  },
+  {
+    "id": "exr.meta01.subgroups",
+    "type": "spot_mistake",
+    "objective": "Compare subgroups with a test of their difference.",
+    "lessons": [
+      "method.META01"
+    ],
+    "prompt": "In invented studies the pooled risk ratio is 0.64 (95% CI 0.41 to 1.00) in acute wards and 0.77 (95% CI 0.52 to 1.13) in general wards. Which sentence is acceptable?",
+    "mode": "choice",
+    "options": [
+      "The two estimates are separate descriptions; a joint test of the difference is needed before saying that the groups differ.",
+      "Training works in acute wards but not in general wards.",
+      "The groups differ because only one interval ends near 1.",
+      "The groups are equal because the intervals overlap."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: a difference needs its own test, and an association between studies is not a cause.",
+      "No: neither interval supports this, and the studies are invented.",
+      "No: comparing two separate intervals does not test the difference.",
+      "No: overlap does not show equality."
+    ],
+    "rationale": "A subgroup difference is tested in one model with a shared between-study variance (Borenstein et al. 2009)."
+  },
+  {
+    "id": "exr.meta01.weight",
+    "type": "worked_numeric",
+    "objective": "Calculate a common-effect pooled mean by hand.",
+    "lessons": [
+      "method.META01"
+    ],
+    "prompt": "Two invented studies give mean differences 2 and 5 with variances 1 and 4. What is the common-effect (inverse-variance) pooled mean difference?",
+    "mode": "numeric",
+    "answer": 2.6,
+    "tolerance": 0.005,
+    "r_check": "y <- c(2, 5); v <- c(1, 4); c(answer = sum(y / v) / sum(1 / v))",
+    "hint": "The weights are 1/1 and 1/4.",
+    "rationale": "Weights 1 and 0.25: (1 x 2 + 0.25 x 5) / 1.25 = 2.6. The precise study counts four times as much."
+  },
+  {
+    "id": "exr.meta_unsupported.dependent",
+    "type": "identify_design",
+    "objective": "Recognize dependent results of one study.",
+    "lessons": [
+      "unsupported.meta_analysis"
+    ],
+    "prompt": "A trial reports the same outcome after 1, 3 and 6 months. How may it enter a simple meta-analysis?",
+    "mode": "choice",
+    "options": [
+      "With one time point, chosen by a rule written down before seeing the results.",
+      "As three studies, because there are three results.",
+      "As three studies with one third of the patients each.",
+      "With the time point that has the smallest p value."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct: one independent estimate per study.",
+      "No: the same patients would count three times.",
+      "No: this does not remove the dependence and invents numbers.",
+      "No: this selects results and distorts the pooled estimate."
+    ],
+    "rationale": "Estimates of the same patients are dependent; a multilevel or multivariate model would be needed to use all of them, and it is not available here."
   },
   {
     "id": "exr.reliability_efa.quiz",

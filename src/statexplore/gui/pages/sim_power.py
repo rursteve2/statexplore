@@ -68,9 +68,13 @@ class PowerCurveMC(QWidget):
         self.target = 0.8
         self.mark = None
         self.setMinimumHeight(200)
+        self.setAccessibleName("Power curve with Monte Carlo intervals")
 
     def set_data(self, points, target, mark) -> None:
         self.points, self.target, self.mark = list(points), target, mark
+        self.setAccessibleDescription(f"Target power {target}. " + "; ".join(
+            f"{q['n']}: {q['power']:.3f}" for q in self.points if q.get("power") is not None) if self.points
+            else "No curve yet")
         self.update()
 
     def paintEvent(self, _e) -> None:  # noqa: N802
@@ -81,6 +85,7 @@ class PowerCurveMC(QWidget):
         p.drawRect(r)
         pts = [q for q in self.points if q.get("power") is not None]
         if not pts:
+            p.setPen(QColor("#444"))
             p.drawText(r, Qt.AlignCenter, "Run a power curve to see power with its Monte Carlo intervals")
             return
         xs = [q["n"] for q in pts]
@@ -204,6 +209,9 @@ class SimPowerPage(QWidget):
         self.dropout, self.intermittent = self._d(0, 0.95, 0.0, step=0.01), self._d(0, 0.95, 0.0, step=0.01)
         self.mar = QCheckBox("MAR dropout: logit h = a + b y(t-1)")
         self.mar_a, self.mar_b = self._d(-20, 20, -2.5), self._d(-20, 20, 0.5)
+        for box, name in ((self.ex_lo, "Exposure offset: lowest"), (self.ex_hi, "Exposure offset: highest"),
+                          (self.mar_a, "MAR dropout: a"), (self.mar_b, "MAR dropout: b")):
+            box.setAccessibleName(name)
         ex = QHBoxLayout(); ex.addWidget(self.expo); ex.addWidget(self.ex_lo); ex.addWidget(self.ex_hi)
         mr = QHBoxLayout(); mr.addWidget(self.mar); mr.addWidget(self.mar_a); mr.addWidget(self.mar_b)
         for lab, wd in (("Structure", self.structure), ("Outcome", self.family), ("Control units", self.arm0),

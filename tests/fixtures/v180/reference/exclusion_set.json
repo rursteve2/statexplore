@@ -1,0 +1,196 @@
+{
+ "about": "User-defined exclusion set, and the selection of one report per cohort.",
+ "generator": {
+  "hp.py": "053c7a2bdf7deecf8d095f2e7f4db3cc4a8c1b519c6b75ffcbf5eb3287996353",
+  "core.py": "fba50b1ee4ff3305acd95cee79e76cb5d9e3eef2b1f9aa65a773c9a2c40f9199",
+  "make_reference.py": "620bc5c7d3c25480079ab682695d2c11c0095457487f5ce8a47cad4e377585ab"
+ },
+ "cases": {
+  "restraints|RR|without Ward-05 and Ward-12": {
+   "included": [
+    "Ward-01",
+    "Ward-02",
+    "Ward-03",
+    "Ward-04",
+    "Ward-06",
+    "Ward-07",
+    "Ward-08",
+    "Ward-09",
+    "Ward-10",
+    "Ward-11"
+   ],
+   "excluded": {},
+   "corrected": [],
+   "k": 10,
+   "method": "REML",
+   "level": "95",
+   "Q": 10.582997144857563,
+   "df": 9,
+   "p_Q": 0.30537803128631397,
+   "ln_p_Q": -1.186204823014485,
+   "I2_Q": 14.957928488403354,
+   "H": 1.0843839595138063,
+   "likelihood_peaks": [
+    {
+     "tau2": 0.00673420289824733,
+     "restricted_loglik": -3.1510869555118566
+    }
+   ],
+   "tau2": 0.00673420289824733,
+   "tau": 0.0820621892118857,
+   "estimate": -0.23027649309790676,
+   "se_classic": 0.09956015626011944,
+   "weights": [
+    0.0854140174306168,
+    0.11534299666531689,
+    0.05273485513431402,
+    0.12162510808559662,
+    0.09597252916010662,
+    0.06358030421640559,
+    0.14994111520676623,
+    0.08208884821934118,
+    0.06824452064967784,
+    0.1650557052318582
+   ],
+   "ratio_estimate": 0.7943139498138124,
+   "kh_factor": 1.1041802306664636,
+   "kh_floor_applied": false,
+   "modified_kh": {
+    "se": 0.10461779280656773,
+    "df": 9,
+    "statistic": -2.2011216918299428,
+    "p": 0.0552394336477356,
+    "ln_p": -2.896078203068991,
+    "ci_lower": -0.46693838245142255,
+    "ci_upper": 0.006385396255609002,
+    "ratio_ci_lower": 0.6269187184168695,
+    "ratio_ci_upper": 1.0064058263599012,
+    "prediction_df": 8,
+    "prediction_lower": -0.5368890801034542,
+    "prediction_upper": 0.07633609390764065,
+    "ratio_prediction_lower": 0.5845639583004839,
+    "ratio_prediction_upper": 1.0793252678511867
+   },
+   "plain_kh": {
+    "se": 0.10461779280656773,
+    "df": 9,
+    "statistic": -2.2011216918299428,
+    "p": 0.0552394336477356,
+    "ln_p": -2.896078203068991,
+    "ci_lower": -0.46693838245142255,
+    "ci_upper": 0.006385396255609002,
+    "ratio_ci_lower": 0.6269187184168695,
+    "ratio_ci_upper": 1.0064058263599012,
+    "prediction_df": 8,
+    "prediction_lower": -0.5368890801034542,
+    "prediction_upper": 0.07633609390764065,
+    "ratio_prediction_lower": 0.5845639583004839,
+    "ratio_prediction_upper": 1.0793252678511867
+   },
+   "normal": {
+    "se": 0.09956015626011944,
+    "df": null,
+    "statistic": -2.3129382450572553,
+    "p": 0.020726034704546585,
+    "ln_p": -3.8763646537765366,
+    "ci_lower": -0.4254108136629209,
+    "ci_upper": -0.03514217253289266,
+    "ratio_ci_lower": 0.6535012627298229,
+    "ratio_ci_upper": 0.965468143448205,
+    "prediction_df": 8,
+    "prediction_lower": -0.5277995345901639,
+    "prediction_upper": 0.06724654839435032,
+    "ratio_prediction_lower": 0.58990160062677,
+    "ratio_prediction_upper": 1.0695591437596579
+   }
+  },
+  "FX180-repeat_reports|RR|reports R1 R3 R5 R6 R7": {
+   "included": [
+    "Oak",
+    "Elm",
+    "Ash",
+    "Fir",
+    "Yew"
+   ],
+   "excluded": {},
+   "corrected": [],
+   "k": 5,
+   "method": "REML",
+   "level": "95",
+   "Q": 5.377443908084792,
+   "df": 4,
+   "p_Q": 0.25071413083184857,
+   "ln_p_Q": -1.3834419099023816,
+   "I2_Q": 25.615216664814575,
+   "H": 1.1594658153741308,
+   "likelihood_peaks": [
+    {
+     "tau2": 0.04123334335604977,
+     "restricted_loglik": -1.7413180822049503
+    }
+   ],
+   "tau2": 0.04123334335604977,
+   "tau": 0.20305995015278067,
+   "estimate": -0.4046682537642035,
+   "se_classic": 0.16993123416886682,
+   "weights": [
+    0.19180970388476362,
+    0.23976721206155102,
+    0.1298044122533624,
+    0.24894217139453892,
+    0.18967650040578404
+   ],
+   "ratio_estimate": 0.6671981146111541,
+   "kh_factor": 0.9363556293648149,
+   "kh_floor_applied": true,
+   "modified_kh": {
+    "se": 0.16993123416886682,
+    "df": 4,
+    "statistic": -2.381364766421163,
+    "p": 0.07587655483915773,
+    "ln_p": -2.57864753769833,
+    "ci_lower": -0.876472997092574,
+    "ci_upper": 0.06713648956416697,
+    "ratio_ci_lower": 0.4162484351505725,
+    "ratio_ci_upper": 1.0694414358090023,
+    "prediction_df": 3,
+    "prediction_lower": -1.2473255168335409,
+    "prediction_upper": 0.43798900930513374,
+    "ratio_prediction_lower": 0.2872720746949765,
+    "ratio_prediction_upper": 1.5495878762784003
+   },
+   "plain_kh": {
+    "se": 0.16443475838026034,
+    "df": 4,
+    "statistic": -2.4609654172288558,
+    "p": 0.06961914443234596,
+    "ln_p": -2.6647156857817107,
+    "ci_lower": -0.8612123337934594,
+    "ci_upper": 0.05187582626505233,
+    "ratio_ci_lower": 0.42264937947153314,
+    "ratio_ci_upper": 1.0532449490338391,
+    "prediction_df": 3,
+    "prediction_lower": -1.2362076332405885,
+    "prediction_upper": 0.42687112571218144,
+    "ratio_prediction_lower": 0.2904837526294702,
+    "ratio_prediction_upper": 1.532455154930813
+   },
+   "normal": {
+    "se": 0.16993123416886682,
+    "df": null,
+    "statistic": -2.381364766421163,
+    "p": 0.017248622676749883,
+    "ln_p": -4.06002298351863,
+    "ci_lower": -0.7377273525836248,
+    "ci_upper": -0.07160915494478229,
+    "ratio_ci_lower": 0.4781994602914891,
+    "ratio_ci_upper": 0.9308946602937047,
+    "prediction_df": 3,
+    "prediction_lower": -1.2473255168335409,
+    "prediction_upper": 0.43798900930513374,
+    "ratio_prediction_lower": 0.2872720746949765,
+    "ratio_prediction_upper": 1.5495878762784003
+   }
+  }
+ }
+}

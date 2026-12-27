@@ -1488,14 +1488,79 @@
   },
   {
     "term": "Meta-analysis",
-    "definition": "Statistical synthesis of effect estimates from several studies, using inverse-variance weights under a common-effect or random-effects model with between-study variance tau^2. Not available in StatExplore 1.5.",
+    "definition": "Statistical combination of one estimate per study. Precise studies get more weight. A random-effects model estimates the mean of true effects that may differ; a common-effect model gives one weighted average. Page: Meta-analysis.",
     "synonyms": [
-      "random-effects meta-analysis",
-      "pooled estimate",
-      "I squared"
+      "evidence synthesis",
+      "pooled estimate"
     ],
     "see": [
+      "method.META01",
       "unsupported.meta_analysis"
+    ]
+  },
+  {
+    "term": "Between-study variance (tau squared)",
+    "definition": "The variance of the true effects of the studies in a random-effects model. Its square root, tau, is on the scale of the effect and tells how much the true effects differ.",
+    "synonyms": [
+      "tau-squared",
+      "tau2",
+      "heterogeneity variance"
+    ],
+    "see": [
+      "method.META01"
+    ]
+  },
+  {
+    "term": "I-squared",
+    "definition": "The share of the observed variation between study results that is beyond chance: 100 max(0, 1 - df/Q) percent. It depends on the size of the studies and is not the size of the differences.",
+    "synonyms": [
+      "I2",
+      "heterogeneity",
+      "inconsistency"
+    ],
+    "see": [
+      "method.META01"
+    ]
+  },
+  {
+    "term": "Prediction interval (meta-analysis)",
+    "definition": "The range in which the true effect of a new, similar study is expected. It includes the between-study variance, so it is usually wider than the confidence interval of the mean.",
+    "synonyms": [
+      "predictive interval"
+    ],
+    "see": [
+      "method.META01"
+    ]
+  },
+  {
+    "term": "Forest plot",
+    "definition": "A plot with one line per study: the estimate, its interval and its weight, with the pooled result below.",
+    "synonyms": [
+      "study plot"
+    ],
+    "see": [
+      "method.META01"
+    ]
+  },
+  {
+    "term": "Funnel plot",
+    "definition": "A plot of study effects against their standard errors. An uneven shape shows that small and large studies differ. It has many possible causes and does not show that studies are missing.",
+    "synonyms": [
+      "small-study effects",
+      "asymmetry"
+    ],
+    "see": [
+      "method.META01"
+    ]
+  },
+  {
+    "term": "Mantel-Haenszel method",
+    "definition": "A common-effect method that pools the counts of all studies directly. It is useful with few events and needs no correction of zero cells in single studies.",
+    "synonyms": [
+      "MH"
+    ],
+    "see": [
+      "method.META01"
     ]
   },
   {

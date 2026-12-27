@@ -444,5 +444,14 @@
     "kind": "primary",
     "citation": "Rochon, J., Gondan, M., & Kieser, M. (2012). To test or not to test: Preliminary assessment of normality when comparing two independent samples. BMC Medical Research Methodology, 12, 81.",
     "doi": "10.1186/1471-2288-12-81"
+  },
+  "egger_1997": {
+    "kind": "primary",
+    "citation": "Egger, M., Davey Smith, G., Schneider, M., & Minder, C. (1997). Bias in meta-analysis detected by a simple, graphical test. BMJ, 315(7109), 629-634.",
+    "doi": "10.1136/bmj.315.7109.629"
+  },
+  "mantel_haenszel_1959": {
+    "kind": "primary",
+    "citation": "Mantel, N., & Haenszel, W. (1959). Statistical aspects of the analysis of data from retrospective studies of disease. Journal of the National Cancer Institute, 22(4), 719-748."
   }
 }

@@ -246,7 +246,7 @@ def test_F170_root_rule_per_stage_measured_depths_and_boundaries():
         "v162_kit": FR.stage_depth_of("Q1", "v162_kit", "fq1620", 209)}
     assert set(R.STAGE_DEPTH) == {"v160_kit", "v161_kit", "v162_kit", "v163_kit", "v164_runner", "v170_kit"}
     nested = sorted(R.suite_stage(p.relative_to(ROOT).as_posix()) for p in (ROOT / "tests").glob("test_*.py")
-                    if not p.name.startswith("test_v171_")      # v1.7.1 successor: those files are F171 stages
+                    if not p.name.startswith(("test_v171_", "test_v180_"))      # v1.7.1 / v1.8.0 successors: those files are F171 / F180 stages
                     if re.search(r"mk_runner|measure_assembly", p.read_text(encoding="utf-8", errors="replace")))
     assert set(nested) <= set(R.STAGE_DEPTH) | {None}, nested                         # every test that assembles a runner has a depth
     assert R.STAGE_DEPTH["v164_runner"] == FR.stage_depth_of("Q1", "v164_runner", "m0", 224) == 248

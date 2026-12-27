@@ -226,3 +226,29 @@ class V170AssistantPanel(V160AssistantPanel):
     INTRO = ("Confirmatory factor analysis, path and structural equation models, mediation and measurement invariance "
              "(rule set {v}). Fixed offline rules; the data are not read and no model is built, fitted or selected "
              "for you.")
+
+
+class V180AssistantPanel(V160AssistantPanel):
+    """v1.8.0: meta-analysis questions, rule set v180-1 (analysis.assistant_v180). A kind of evidence synthesis that is not
+    offered shows its reason and a button to the lesson about it."""
+    from ...analysis import assistant_v180 as AV       # noqa: N814
+    INTRO = ("Meta-analysis: combining one result per study (rule set {v}). Fixed offline rules; the data are not read and no "
+             "model is chosen or fitted for you.")
+
+    def _refresh(self) -> None:
+        super()._refresh()
+        self.why_btn = None
+        if self.advice.status != "unsupported":
+            return
+        self.status_label.setWordWrap(True)
+        self.why_btn = QPushButton("Learn why this is not offered…")
+        self.why_btn.clicked.connect(lambda _c=False: self._learn_unsupported())
+        self.rlay.insertWidget(1, self.why_btn, 0, Qt.AlignLeft)
+
+    def _learn_unsupported(self) -> None:
+        from ..teach_link import LessonRequest
+
+        sig = getattr(self.state, "show_lesson", None)
+        if sig is not None:
+            sig.emit(LessonRequest("Guided Assistant", None, [], title="Not available", lesson_id=self.AV.UNSUPPORTED_LESSON,
+                                   mode="recommendation"))

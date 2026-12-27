@@ -1,8 +1,10 @@
 """Layout helpers shared by the pages (v1.3.1 UI-32 / UI-33)."""
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QComboBox, QScrollArea, QWidget
+
+WINDOW_TITLE, WINDOW_FRAME = 32, 8     # logical px of a window's title bar and borders
 
 # The whole-section scroll bar: wider, higher contrast, a large drag handle, distinct hover / pressed states.
 # Set on the scroll area's OWN vertical bar, so tables and lists inside the section keep their normal bars.
@@ -31,6 +33,50 @@ def section_scroll(widget: QWidget, min_width: int | None = None) -> QScrollArea
         scroll.setMinimumWidth(min_width)
     make_responsive(widget)
     return scroll
+
+
+class ResultScroll(QScrollArea):
+    """A result pane that keeps its parts readable on a low window (v1.8.0 44C, 1920 x 1080 at 150 %): it scrolls
+    vertically instead of squeezing its tables; on a normal window it looks and behaves as if it were not there. Its
+    width need is the content's own, so a splitter cannot clip the controls."""
+
+    def __init__(self, content: QWidget):
+        super().__init__()
+        self.setObjectName("resultScroll")
+        self.setFrameShape(QScrollArea.NoFrame)
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setFocusPolicy(Qt.NoFocus)         # nothing of its own to operate; it follows the focus inside it
+        self.setWidget(content)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt API
+        inner = self.widget().minimumSizeHint()
+        bar = self.verticalScrollBar().sizeHint().width() if inner.height() > self.height() else 0
+        return QSize(inner.width() + bar, min(inner.height(), 200))
+
+
+def fit_window(win: QWidget) -> None:
+    """A dialog never opens larger than the free area of its screen: its buttons would be outside (44C)."""
+    screen = win.screen()
+    if screen is None or win.isMaximized() or win.isFullScreen():
+        return
+    free = screen.availableGeometry().adjusted(WINDOW_FRAME, WINDOW_TITLE, -WINDOW_FRAME, -WINDOW_FRAME)
+    size = win.size().boundedTo(free.size())
+    if size == win.size():
+        return
+    win.resize(size)
+    at = win.pos()
+    win.move(max(free.left(), min(at.x(), free.right() - size.width())),
+             max(free.top() - WINDOW_TITLE, min(at.y(), free.bottom() - size.height() - WINDOW_TITLE)))
+
+
+def fit_pixmap(pix, width: int, height: int, ratio: float):
+    """`pix` fitted into width x height logical px (never above 100 %), with the pixels the scaled screen really has:
+    a picture scaled in logical pixels is blurred at 125 % and 150 % (44C)."""
+    size = QSize(pix.width(), pix.height()).boundedTo(QSize(max(width, 1), max(height, 1)))
+    out = pix.scaled(size * ratio, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+    out.setDevicePixelRatio(ratio)
+    return out
 
 
 def fit_combo(combo: QComboBox, min_chars: int = 14) -> QComboBox:
@@ -192,6 +238,11 @@ class PanelSplit(QObject):
         self._result_widget = res
         self._sync_result_min()
         res.installEventFilter(self)
+        if isinstance(res, ResultScroll):
+            res.widget().installEventFilter(self)      # the need of the scrolled content counts
+            self._result_content = res.widget()
+        else:
+            self._result_content = res
         for i in self.sides():
             w = split.widget(i)
             k = len(self.preferred)
@@ -227,7 +278,7 @@ class PanelSplit(QObject):
             res.setMinimumWidth(need)
 
     def eventFilter(self, obj, event) -> bool:  # noqa: N802
-        if obj is self._result_widget and event.type() == QEvent.LayoutRequest:
+        if (obj is self._result_widget or obj is self._result_content) and event.type() == QEvent.LayoutRequest:
             self._sync_result_min()
             return False
         if obj is self.split and event.type() in (QEvent.Resize, QEvent.Show) and not self._pending:

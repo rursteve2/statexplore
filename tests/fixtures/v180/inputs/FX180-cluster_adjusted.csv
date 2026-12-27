@@ -1,0 +1,13 @@
+study,cohort,design,yi,se
+Ward-01,C1,cluster_adjusted,-0.505549,0.455739
+Ward-02,C2,parallel,-0.269664,0.281430
+Ward-03,C3,parallel,-0.754358,0.425710
+Ward-04,C4,parallel,0.050150,0.273430
+Ward-05,C5,parallel,-0.830931,0.333179
+Ward-06,C6,parallel,-0.139289,0.310721
+Ward-07,C7,parallel,-0.851752,0.386221
+Ward-08,C8,parallel,0.029679,0.243666
+Ward-09,C9,parallel,-0.083770,0.337662
+Ward-10,C10,parallel,-0.787208,0.372171
+Ward-11,C11,parallel,0.008249,0.230910
+Ward-12,C12,parallel,-0.810509,0.331611

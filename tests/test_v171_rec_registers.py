@@ -154,15 +154,22 @@ def test_REC171_red_controls_nothing_closes_without_evidence():
     assert any(r[0] == "AUD170-001" and r[7] == "CORRECTED" for r in g.defects(d))
 
 
+def _live(name: str) -> Path:
+    """v1.8.0 successor: once v1.8.0 adds SEM refusal ids (docs/v1.8.0/outcomes_v180.json), the v1.7.1 lists are history and the live code
+    is checked by the v1.8.0 generator, which starts from this one."""
+    new = json.loads((ROOT / "docs/v1.8.0/outcomes_v180.json").read_text(encoding="utf-8"))["new_sem_refusal_ids"]
+    return ROOT / "docs/v1.8.0/make_code_registers.py" if new else D / name
+
+
 def test_REC171_capability_register_is_generated_from_the_live_code():
-    r = subprocess.run([sys.executable, str(D / "make_capability_register.py"), "--check"], capture_output=True, text=True, cwd=ROOT)
+    r = subprocess.run([sys.executable, str(_live("make_capability_register.py")), "--check"], capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0, r.stdout + r.stderr
     with pytest.raises(SystemExit, match="reviewed but absent"):
         _gen("make_capability_register").build(reviewed=["sem.data.never_declared"])
 
 
 def test_REC171_route_roster_has_every_live_refusal_id_with_a_test():
-    r = subprocess.run([sys.executable, str(D / "make_routes.py"), "--check"], capture_output=True, text=True, cwd=ROOT)
+    r = subprocess.run([sys.executable, str(_live("make_routes.py")), "--check"], capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0, r.stdout + r.stderr
     rows = _rows(D / "ROUTES_v1.7.1.csv")
     new = {x["refusal_id"] for x in rows if x["v171_note"] == "NEW_V171"}

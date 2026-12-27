@@ -50,7 +50,8 @@ def test_T06_dataset_is_documented_and_synthetic(ds_id):
     s = D.DATASETS[ds_id]
     assert s.title and s.design and s.truth and s.seed and s.domain in ("nursing", "clinical", "general")
     df = s.frame()
-    assert 20 <= len(df) <= 500                                  # modest size
+    # v1.8.0 successor edit (package E): the meta-analysis table has one row per STUDY (12), not per participant
+    assert (len(df) == 12 if ds_id == "ds.meta_training_restraint" else 20 <= len(df) <= 500)   # modest size
     for name, v in s.variables.items():
         assert v.label and v.type in D._MEASURE and v.role
     assert "Synthetic" in D.SYNTHETIC_NOTICE
@@ -94,7 +95,8 @@ def test_T06_example_checks_reference_expected_values(eid):
         assert e.lesson.startswith("power.") and e.dataset == ""
     else:
         # v1.7.0 integ successor edit: the SEM surface joins the accepted surface set (set grows)
-        assert e.surface in ("mixed", "survey", "eda", "sem") and e.dataset in D.DATASETS and \
+        # v1.8.0 successor edit (package E): + the meta-analysis surface (set grows)
+        assert e.surface in ("mixed", "survey", "eda", "sem", "meta") and e.dataset in D.DATASETS and \
             e.lesson.startswith("method.")
 
 

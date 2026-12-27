@@ -170,6 +170,18 @@ def _full_selftest(say, rscript, tmp: Path) -> bool:
     except Exception as e:  # noqa: BLE001
         say(f"  BAD CFA (lavaan): {e}")
         ok = False
+    try:   # v1.8.0 (OWN-180-05): metafor (r/library_v180 merged into rlib) loads and fits a REML model
+        # equal sampling variances v have the closed form mu = mean(y) = 0.45, tau2 = var(y) - v = 0.35 / 3 - 0.01
+        with RWorker(rscript) as w4:
+            m = w4.run("f <- metafor::rma.uni(yi = c(0.1, 0.3, 0.5, 0.9), vi = rep(0.01, 4), method = 'REML')\n"
+                       "sx_result <- list(v = as.character(utils::packageVersion('metafor')), mu = as.numeric(f$beta),"
+                       " tau2 = f$tau2)", packages=["metafor"], isolate=True).result
+        good = m["v"] == "5.2.1" and abs(m["mu"] - 0.45) < 1e-8 and abs(m["tau2"] - (0.35 / 3 - 0.01)) < 1e-6
+        say(f"  {'ok ' if good else 'BAD'} meta-analysis (metafor {m['v']}): mu = {m['mu']:.6f}, tau2 = {m['tau2']:.6f}")
+        ok &= good
+    except Exception as e:  # noqa: BLE001
+        say(f"  BAD meta-analysis (metafor): {e}")
+        ok = False
     try:   # v1.7.0 acceptance P1: the SEM path diagram (matplotlib Figure + svg / pdf / agg backends) in the build
         from .viz import sem_diagram as SD
 
@@ -310,6 +322,7 @@ def main() -> int:
         from .acceptance import main as acceptance_main
 
         return acceptance_main(sys.argv)
+    from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication
 
     from .gui.main_window import MainWindow
@@ -324,6 +337,9 @@ def main() -> int:
     )
     app = QApplication(sys.argv)
     app.setApplicationName("StatExplore")
+    # v1.8.0 44D: every color of the program is chosen for a light page. With a dark Windows 11 theme Qt would put the
+    # same dark titles and status texts on a dark page (1.1:1). Windows high contrast is not affected by this.
+    app.styleHints().setColorScheme(Qt.ColorScheme.Light)
     win = MainWindow()
     win.show_fitted()
     if len(sys.argv) > 1:

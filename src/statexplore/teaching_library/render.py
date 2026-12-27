@@ -183,6 +183,10 @@ def routes_for_result(result: Any) -> list[str]:
 
         sem = (getattr(result, "values", None) or {}).get("sem")
         return teaching_routes(sem) if isinstance(sem, dict) else ["sem:cfa"]
+    if kind == "meta_analysis":           # v1.8.0 (analysis.meta.teaching)
+        from ..analysis.meta.teaching import routes_of
+
+        return routes_of((getattr(result, "values", None) or {}).get("meta") or {"synthesis": inputs.get("synthesis")})
     if kind in ("mixed_structured", "mixed_struct_compare"):     # v1.6.0 (E): structured mixed models (ifix)
         return _mixed_structured_routes(kind, inputs)
     if kind == "mixed_longitudinal" and isinstance(inputs.get("model"), dict):   # v1.6.0 (F) workspace result

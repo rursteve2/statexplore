@@ -1,0 +1,18 @@
+{
+ "schema": "sx-v180-teaching-registry/1",
+ "campaign": "v1.8.0 package E: meta-analysis worked example",
+ "base": "tests/fixtures/v150, v160 and v170 registries (unchanged)",
+ "datasets": {
+  "ds.meta_training_restraint": "ds.meta_training_restraint.csv"
+ },
+ "references": {
+  "examples_expected_v180.json": {
+   "sha256": "179a84ac0ad1718552b66edc850b3c4229b8aa4c5a26d1762de8b52e75c33457",
+   "script": "tools/teach180/meta_example_reference.py",
+   "examples": [
+    "ex.META01"
+   ],
+   "shipped": "src/statexplore/teaching_library/examples_expected_v180.py"
+  }
+ }
+}

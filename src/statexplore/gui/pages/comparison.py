@@ -26,6 +26,7 @@ class ComparisonPage(QWidget):
         ll = QVBoxLayout(left)
         ll.addWidget(QLabel("Model set — check the models to compare:"))
         self.list = QListWidget()
+        self.list.setAccessibleName("Models to compare")
         ll.addWidget(self.list, 1)
         r1 = QHBoxLayout()
         for text, slot in [("New model…", self._new), ("Edit a copy…", self._edit_copy), ("Remove", self._remove),

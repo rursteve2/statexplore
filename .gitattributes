@@ -7,3 +7,6 @@ docs/v1.4.0/final_evidence/** -text
 docs/v1.5.1/closure_audit/** -text
 tests/fixtures/v170/inputs/** -text
 tests/fixtures/v170/res/** -text
+tests/fixtures/v180/inputs/** -text
+tests/fixtures/v180/reference/** -text
+tests/fixtures/v180/teach/** -text

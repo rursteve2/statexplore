@@ -85,7 +85,7 @@ class Pure0110(unittest.TestCase):
 
     def test_kit_texts(self):
         bk = (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8')
-        self.assertIn('if not runtime.INVENTORY_BOUND_170:', bk)        # adapter 0.11.1: kit name of v1.6.1 (test_v0111); 0.12.0: the 1.7.0 guard (test_v0120)
+        self.assertIn('if not runtime.INVENTORY_BOUND_180:', bk)        # adapter 0.11.1: kit name of v1.6.1 (test_v0111); 0.13.0: the 1.8.0 guard (test_v0130)
         spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')
         for n in ('ATA_Contract_v1_10_0.csv', 'X20_Case_Map.csv', 'X20_Checks.csv', 'X20_References.csv',
                   'Candidate_Runtime_Inventory_1.6.0.json', 'Approved_R_Package_Additions_1.6.0.csv', '"controller.x20"'):

@@ -146,6 +146,10 @@ def for_result(record: Any, *, design: Mapping[str, Any] | None = None, project:
                            reason=f"the design record cannot be read ({e}). {EXACT_POINTER}")
     if record is None:
         return EduCode(route_id="result.none", status=NOT_AVAILABLE, code="", reason="no result")
+    if getattr(record, "kind", None) == "meta_analysis":      # v1.8.0
+        from ..analysis.meta.rviews import edu_code as meta_edu
+
+        return meta_edu(record, project)
     from .edu_code_routes.mi import PlanError, app_from_record, for_plan, plan_from_record, plan_only_status
 
     mi = plan_from_record(record)

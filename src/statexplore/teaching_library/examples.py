@@ -732,3 +732,42 @@ def run_example(e: WorkedExample, session: Any, folder: Any) -> Any:  # noqa: F8
 
         return _E.fit(session, _SEMX.to_dataset(folder), _SEMX.cfa_model())[0]
     return _run_example_v163(e, session, folder)
+
+
+# v1.8.0 (package E): the meta-analysis worked example (teaching_library/examples_meta.py) on the new surface "meta"
+# (analysis.meta.engine); reference: examples_expected_v180.py (tools/teach180/meta_example_reference.py).
+from . import examples_meta as _METAX  # noqa: E402
+
+_add(_METAX.EXAMPLE_ID, "method.META01", _METAX.TITLE, "ds.meta_training_restraint", "meta", "random", {}, {},
+     _METAX.STEPS, _METAX.INTERPRETATION, notes=(_METAX.INVENTED_TEXT,))
+_CHECKS[_METAX.EXAMPLE_ID] = [
+    ("Pooled result", 0, "k", "k", "count"), ("Pooled result", 0, "estimate", "estimate"),
+    ("Pooled result", 0, "ci_low", "ci_low"), ("Pooled result", 0, "ci_high", "ci_high"),
+    ("Pooled result", 0, "p", "p", "p"), ("Prediction interval", 0, "low", "pi_low"),
+    ("Prediction interval", 0, "high", "pi_high"), ("Heterogeneity", ("quantity", "Q"), "value", "Q", "stat"),
+    ("Heterogeneity", ("quantity", "I2 from Q (percent)"), "value", "I2"),
+    ("Heterogeneity", ("quantity", "tau2"), "value", "tau2")]
+EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})
+_expected_v170 = expected
+
+
+@lru_cache(maxsize=1)
+def expected() -> dict[str, dict[str, float]]:  # noqa: F811
+    """Pinned expected values up to v1.7.0, plus the v1.8.0 meta-analysis reference."""
+    from .examples_expected_v180 import EXPECTED as _V180
+
+    out = dict(_expected_v170())
+    out.update({k: dict(v) for k, v in _V180.items()})
+    return out
+
+
+_run_example_v170 = run_example
+
+
+def run_example(e: WorkedExample, session: Any, folder: Any) -> Any:  # noqa: F811
+    """run_example of every surface above, plus the v1.8.0 meta-analysis surface."""
+    if e.surface == "meta":
+        from ..analysis.meta import engine as _E
+
+        return _E.fit(session, _METAX.to_dataset(folder), _METAX.synthesis())[0]
+    return _run_example_v170(e, session, folder)

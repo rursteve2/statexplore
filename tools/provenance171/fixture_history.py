@@ -30,7 +30,7 @@ def parse(log: str) -> list[dict]:
     return out
 
 
-def history(commits: list[dict], root: Path) -> dict:
+def history(commits: list[dict], root: Path, new_roots: tuple[str, ...] = NEW_ROOTS) -> dict:
     files: dict[str, dict] = {}
     for c in commits:
         for status, path in c["changes"]:
@@ -44,8 +44,8 @@ def history(commits: list[dict], root: Path) -> dict:
         last = f["events"][-1]["status"]
         if not f["new_in_range"]:
             problems.append(f"{p}: an older fixture was touched ({', '.join(e['status'] for e in f['events'])})")
-        elif not p.startswith(NEW_ROOTS):
-            problems.append(f"{p}: new fixture outside {NEW_ROOTS[0]}")
+        elif not p.startswith(new_roots):
+            problems.append(f"{p}: new fixture outside {new_roots[0]}")
         if (last == "D") != (f["sha256"] is None):
             problems.append(f"{p}: the folder does not match the log (last change {last})")
     return {"verdict": "PASS" if commits and not problems else "REVIEW", "problems": problems, "commits": len(commits),
@@ -55,8 +55,9 @@ def history(commits: list[dict], root: Path) -> dict:
 def main(argv=None) -> int:
     a = argparse.ArgumentParser()
     a.add_argument("log", type=Path); a.add_argument("root", type=Path); a.add_argument("out", type=Path); a.add_argument("--csv", type=Path)
+    a.add_argument("--new-root", default=NEW_ROOTS[0], help="folder of the new fixtures (v1.8.0: tests/fixtures/v180/)")
     a = a.parse_args(argv)
-    r = history(parse(a.log.read_text(encoding="utf-8")), a.root)
+    r = history(parse(a.log.read_text(encoding="utf-8")), a.root, (a.new_root,))
     a.out.write_text(json.dumps(r, indent=1) + "\n", encoding="utf-8")
     if a.csv:
         with a.csv.open("w", encoding="utf-8", newline="\n") as f:
