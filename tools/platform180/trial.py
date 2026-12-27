@@ -264,8 +264,12 @@ def main(argv=None) -> int:
         if not a.rehearsal:
             T.check("I5", "the self-test loaded metafor 5.2.1", "meta-analysis (metafor 5.2.1)" in r["text"], r["text"][-400:])
         if a.acceptance:
-            r = T.run(app, work / "first_profile", ["--acceptance", "--only", a.acceptance, "--out", str(work / "acceptance")], "acceptance", 900)
-            T.check("I6", f"acceptance case(s) {a.acceptance} in the installed program", r["exit"] == 0 and not r["left"], short(r))
+            (work / "fixtures").mkdir()                  # these cases need no fixture file, only the kit's list of the pinned names
+            shutil.copy2(ROOT / "packaging/acceptance_kit/fixtures_SHA256SUMS.txt", work / "fixtures")
+            r = T.run(app, work / "first_profile", ["--acceptance", "--only", a.acceptance, "--fixtures", str(work / "fixtures"),
+                                                    "--out", str(work / "acceptance")], "acceptance", 900)
+            why = [ln for p in (work / "acceptance").glob("*.md") for ln in p.read_text(encoding="utf-8").splitlines() if ln.startswith(("**Overall", "- "))]
+            T.check("I6", f"acceptance case(s) {a.acceptance} in the installed program", r["exit"] == 0 and not r["left"], {**short(r), "summary": why[:6]})
 
         # ---- upgrade: the new folder with the same profile and projects ----
         new = T.probe(app, profile, [["settings"], *opens], "candidate")

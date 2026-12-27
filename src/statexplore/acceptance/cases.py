@@ -1430,3 +1430,7 @@ CASES.extend(_V170)
 from .cases_v171 import CASES as _V171  # noqa: E402  (v1.7.1: X171 AUD170-001 / -002, Stop, large diagram, SX-ACC-1.7.1-1)
 
 CASES.extend(_V171)
+
+from .cases_v180 import CASES as _V180  # noqa: E402  (v1.8.0: X180 meta-analysis, SX-ACC-1.8.0-1)
+
+CASES.extend(_V180)
