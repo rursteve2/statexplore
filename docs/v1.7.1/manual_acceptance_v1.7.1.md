@@ -9,7 +9,7 @@ Differences from v1.7.0: acceptance contract `SX-ACC-1.7.1-1` (= `SX-ACC-1.7.0-1
 (§2.32 – §2.34). Nothing qualified on v1.7.0 (build `3d2316f9`) is transferred. The owner's offline round stays
 **OWNER_DEFERRED** (OWN-170-10) and is never reported as PASS. Matched timing and the real-Excel checks are owner-run and
 **PENDING_OWNER** until they have run on the final Windows portable (`docs/v1.7.1/OWNER_ATTENDED_STEPS_v1.7.1.md`).
-This candidate is private: a release needs a separate owner authorization (OWN-171-03).
+The owner authorized the release with these owner checks open (OWN-171-20); none of them is reported as a pass.
 
 Four kinds of evidence are kept apart: automated offscreen runs, automated runs on the real display, operator steps on the real
 display, and owner-attended steps. An offscreen result never counts as a real-display result.
@@ -22,7 +22,7 @@ display, and owner-attended steps. An offscreen result never counts as a real-di
 | `StatExplore\_internal\statexplore\_build.json` | `"version": "1.7.1"`, `"candidate": null`, `"clean": true`, `"commit"` = the build commit bound in the runner (`BINDING_F171.json`, `@@BUILD`) |
 | Status bar after start | `R ready: R version 4.6.2` |
 | `StatExplore.exe` SHA-256 | = `exe_sha256` of the kit's `expected_build.json` = the bound value (`@@BUILD`) |
-| Portable ZIP / kit ZIP | `StatExplore-1.7.1-portable.zip`, `StatExplore-1.7.1-Acceptance-Kit.zip`: SHA-256 = the private `SHA256SUMS.txt` |
+| Portable ZIP / kit ZIP | `StatExplore-1.7.1-portable.zip`, `StatExplore-1.7.1-Acceptance-Kit.zip`: SHA-256 = the `SHA256SUMS.txt` of the release |
 | Bundled runtime | unchanged since v1.7.0 (163 R packages): the ATA runtime pin of CANDIDATE_INVENTORY_1.7.0 verifies |
 | Teaching library | unchanged since v1.7.0 (same manifest pin in the kit) |
 
