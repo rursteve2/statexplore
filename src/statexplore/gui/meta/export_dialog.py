@@ -21,7 +21,7 @@ from ...export import meta_fields as MF
 from ..isolation import capture, still
 from ..widgets.layout import section_scroll
 from ..widgets.plot_preview import PlotView
-from .parts import STYLE, label, no_collection, say, status_label
+from .parts import STYLE, label, say, status_label
 
 DPI, COLLECT = 110, 8
 WITHOUT = "Without these numbers no R code file is written, because the code contains them."
@@ -183,12 +183,7 @@ class PublicationDialog(QDialog):
         self.timer.start()
 
     def _io(self, work: Any, done: Any, failed: Any) -> None:
-        """In the background. Without garbage collection there: it would destroy Qt objects on the wrong thread."""
-        def quiet() -> Any:
-            with no_collection():
-                return work()
-
-        self.state.run_io(quiet, done, failed)
+        self.state.run_io(work, done, failed)
 
     def _prepare(self) -> None:
         no, project, result, choice = self.request, self.state.project, self.result, self.chosen()

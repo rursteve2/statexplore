@@ -14,7 +14,7 @@ from . import decisions as D
 from .controller import names_of
 from .parts import Panel, combo, label, say, status_label
 from .tables import FindingsModel, PickerView, RowPicker, StudyTable, setup_table
-from .wording import ROLE_TEXT
+from .wording import ROLE_TEXT, finding
 
 ROW_FILTERS = (("all", "All rows", None), ("included", "Included", (CK.INCLUDED,)), ("held", "Needs a choice", (CK.HELD,)),
                ("out", "Not in the analysis", (CK.EXCLUDED, CK.NO_CONTRIBUTION, CK.HELD)),
@@ -107,7 +107,7 @@ class DecisionBox(QWidget):
             self.advice.setText("")
         else:
             d = lookup(issue.rid)
-            say(self.head, d.reason + (f": {issue.detail}" if issue.detail else ""))
+            say(self.head, finding(issue, self.ctl.syn, advice=False))
             self.advice.setText(f"You can: {d.alternative}.")
             step, page = D.GO_TO.get(issue.rid, ""), D.OTHER_PAGE.get(issue.rid, "")
             if step or page:
@@ -351,7 +351,7 @@ class CheckPanel(Panel):
 
     def _findings(self) -> None:
         ck, _ref = self.ctl.check()
-        self.model.set_issues(ck.issues if ck else [], self.kind.currentData(), self.search.text())
+        self.model.set_issues(ck.issues if ck else [], self.ctl.syn, self.kind.currentData(), self.search.text())
         self.view.resizeColumnToContents(0)
         self.view.setColumnWidth(1, 330)
         if self.model.rowCount():

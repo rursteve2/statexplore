@@ -17,6 +17,7 @@ from ..core.schema import AnalysisResult
 from ..rbridge.locate import find_rscript
 from ..rbridge.worker import REngineError
 from ..rbridge.worker import RWorker as _BaseWorker
+from . import gui_gc
 
 log = logging.getLogger(__name__)
 _on_thread = threading.local()          # .task: the background task the current thread runs (see RWorker below)
@@ -376,6 +377,7 @@ class AppState(QObject):
             self._update_cancellable()
 
         def finish() -> None:
+            gui_gc.after_task()
             self._tasks.discard(task)
             if r:
                 self._r_tasks.remove(task)      # accepted or reported: from here on a Stop no longer applies to it

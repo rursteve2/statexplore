@@ -162,7 +162,7 @@ def test_stop_or_close_leaves_no_file(make, qtbot, monkeypatch, tmp_path, way):
     gate, at, real, seen = threading.Event(), threading.Event(), MP.MetaPlot.render, []
 
     def slow(self, fmt, page=0, dpi=None):
-        seen.append(gc.isenabled())
+        seen.append(page)
         at.set()
         gate.wait(20)
         return real(self, fmt, page, dpi)
@@ -175,7 +175,6 @@ def test_stop_or_close_leaves_no_file(make, qtbot, monkeypatch, tmp_path, way):
     qtbot.waitUntil(lambda: not d.busy, timeout=30000)
     p.state.wait_idle()
     assert list(tmp_path.iterdir()) == [] and len(seen) == 1               # no further page was drawn
-    assert seen == [False] and gc.isenabled()                              # garbage collection waits while the thread draws
     if way == "stop":
         assert d.note.text() == "Stopped. Nothing was exported." and d.go.isEnabled() and not d.bar.isVisible()
 

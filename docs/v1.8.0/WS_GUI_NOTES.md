@@ -27,7 +27,14 @@ Code `src/statexplore/gui/meta/`, registered by `extensions/ws_meta.py`; tests `
 - **Without a result** the studies are shown from the check. Above 1,000 studies the plots show them without a pooled value.
 - **Moved studies.** Exclusions store the study name. If the row holds another study, the person moves, renews or deletes the exclusion.
 - A project without a synthesis gets no entry from this page.
-- Plots are drawn in the background, one page at a time. Keys: up and down select a study, Enter shows its calculation, Escape clears
+- An undo or a change back makes an earlier result current again if definition, data and engine are identical.
+- A damaged result shows only the reason (`state.readable`). A synthesis that cannot be read is listed read-only and is deleted only after
+  a question.
+- Results in texts have the number format of the forest plot; tables and the calculation of one study keep more digits.
+- **Garbage collection.** Python's collector can run on any thread and then destroys Qt objects there, which crashed the program. `main`
+  switches it off; `gui_gc` collects on the GUI thread by Python's own counters, every 200 ms at most and after each background task.
+  Full collections take at most 2 % of the time. Every Qt model of the page has a parent. Test runs without `main` keep Python's collector.
+- Plots are drawn in the background, one page at a time, at the resolution of the view; after a resize they are drawn again. Keys: up and down select a study, Enter shows its calculation, Escape clears
   the selection, page up and page down turn the page, plus and minus zoom, 0 resets the view.
 
 ## Open

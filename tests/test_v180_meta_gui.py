@@ -95,6 +95,12 @@ def type_in(edit, text):
     edit.insert(text)                                                      # as typing does: marks the field as edited
 
 
+def shown_texts(area):
+    from PySide6.QtWidgets import QLabel
+
+    return "\n".join(x.text() for x in area.widget().findChildren(QLabel))
+
+
 def wait_run(qtbot, page, ms=90000):
     qtbot.waitUntil(lambda: page.ctl.running is None, timeout=ms)
 
@@ -594,6 +600,7 @@ def test_fit_history_and_out_of_date(make, qtbot, tmp_path):
     q.state.set_project(Project.open(tmp_path / "f.sxp"))
     q.go("Interpret")
     assert "Current result" in q.results.banner.text() and q.results.contract["main"] == p.results.contract["main"]
+    assert p.results.calc is not None and "0.71 [0.56, 0.90], 95% confidence interval" in shown_texts(p.results.pages["summary"])
     p.ctl.change(model="common", moderator_type="none")
     assert p.ctl.run()
     wait_run(qtbot, p)
@@ -601,6 +608,12 @@ def test_fit_history_and_out_of_date(make, qtbot, tmp_path):
     p.results.which.setCurrentIndex(1)
     p.results.which.activated.emit(1)
     assert p.results.result is r1 and "OUT OF DATE" in p.results.banner.text()
+    p.ctl.undo()                                                           # the earlier result fits this definition again
+    assert p.ctl.result() is r1 and p.ctl.status(r1).current and "Current result" in p.results.banner.text()
+    from statexplore.gui.pages.reports import _meta_mark
+
+    marks = [_meta_mark(p.state.project, x) for x in p.state.project.results]
+    assert marks[0] == " — current" and "PREVIOUS result" in marks[1]
 
 
 def test_stop_a_real_calculation_then_the_next_fit_works(make, qtbot):
@@ -629,7 +642,7 @@ def test_stop_a_real_calculation_then_the_next_fit_works(make, qtbot):
 
 class FakePlot:
     """Two pages of studies in equal lines; the shape of viz.meta_plots.MetaPlot."""
-    ok, reason, pages, alt = True, "", 2, "Forest plot of 12 studies."
+    ok, reason, pages, alt, sizes = True, "", 2, "Forest plot of 12 studies.", [(8.5, 11.0)] * 2
 
     def __init__(self, c, options):
         from statexplore.core.schema import Table
@@ -642,7 +655,8 @@ class FakePlot:
         from PySide6.QtCore import QBuffer
         from PySide6.QtGui import QImage
 
-        img, b = QImage(300, 600, QImage.Format_RGB32), QBuffer()
+        self.dpi = [*getattr(self, "dpi", []), (page, dpi)]
+        img, b = QImage(int(8.5 * dpi), int(11 * dpi), QImage.Format_RGB32), QBuffer()
         img.fill(Qt.white)
         img.save(b, "PNG")
         return bytes(b.data())
@@ -692,13 +706,19 @@ def test_MA028_plot_and_table_share_one_selection(held, qtbot, monkeypatch):
     qtbot.keyClick(v, Qt.Key_PageUp)
     ready()
     assert tab.page == 0 and not tab.buttons["prev"].isEnabled()
-    before = v.zoom
-    tab.buttons["in"].click()
-    assert v.zoom > before
-    tab.buttons["fit"].click()
-    assert v.zoom != before and not v.wide
-    tab.buttons["wide"].click()
-    assert v.zoom == pytest.approx(before)
+    settled = lambda: qtbot.waitUntil(lambda: not tab.waiting and not tab.again.isActive(), timeout=10000)      # noqa: E731
+    settled()
+    wide = made[-1].dpi[-1][1]
+    for key, bigger in (("in", True), ("fit", False), ("wide", None)):     # drawn anew at the size that is shown
+        tab.buttons[key].click()
+        settled()
+        dpi = made[-1].dpi[-1][1]
+        assert v.zoom == 1.0 and (dpi > wide if bigger else dpi < wide if bigger is False else dpi == wide), key
+    n = len(made[-1].dpi)
+    for width in (1100, 1050, 1000):                                       # several steps of one resize: one drawing
+        p.resize(width, 740)
+    settled()
+    assert len(made[-1].dpi) == n + 1 and made[-1].dpi[-1][1] < wide and v.zoom == 1.0
     tab.sort.setCurrentIndex(tab.sort.findData("weight"))
     tab.sort.activated.emit(tab.sort.currentIndex())
     ready()
@@ -710,6 +730,78 @@ def test_MA028_plot_and_table_share_one_selection(held, qtbot, monkeypatch):
     ready(p.results.plots["funnel"])
     assert "could not be drawn" in p.results.plots["funnel"].note.text()
     assert adapters.plot("bubble", {}, {})[1].endswith("The numbers are in the tables.")
+
+
+# ---- damaged and unreadable content -----------------------------------------------------------------------------------------------------------
+
+def test_a_damaged_result_shows_only_its_reason(held, qtbot, monkeypatch):
+    p = held
+    p.gate.set()
+    assert p.ctl.run()
+    wait_run(qtbot, p, 20000)
+    r = p.results.result
+    assert p.results.tabs.isVisible()
+    monkeypatch.setattr(C.S, "readable", lambda x: "the main result is missing" if x is r else "")
+    p.ctl._damaged.clear()
+    r.values["meta"] = {"state": "fitted", "studies": "text"}
+    p.ctl.changed.emit("data")
+    assert p.results.banner.text() == "This stored result cannot be read: the main result is missing"
+    assert not p.results.tabs.isVisible() and not p.results.export.isEnabled() and "no result" in p.steps["Interpret"].text()
+    from statexplore.gui.pages.reports import ReportsPage
+
+    page = ReportsPage(p.state)
+    qtbot.addWidget(page)
+    page.refresh() if hasattr(page, "refresh") else None
+    assert "CANNOT BE READ" in page.results.item(0).text()
+
+
+def test_an_unreadable_synthesis_is_listed_read_only(make, monkeypatch):
+    p = make(data("restraints"), columns=BIN)
+    st = p.state.project.meta
+    payload = st.to_payload()
+    payload["syntheses"].append({"schema": "sx-meta-slot/9", "name": "From the future", "id": "f"})
+    p.state.project.meta = C.S.MetaStore.from_payload(payload)
+    p.state.project_changed.emit()
+    assert p.slots.count() == 2 and "cannot be read" in p.slots.itemText(1)
+    p.slots.setCurrentIndex(1)
+    p.slots.activated.emit(1)
+    assert p.unread.isVisible() and "From the future" in p.unread.text() and not p.steps["Map"].isVisible()
+    assert [k for k, b in p.btn.items() if b.isEnabled()] == ["new", "delete", "save"]
+    p.slots.setCurrentIndex(0)
+    p.slots.activated.emit(0)
+    assert p.steps["Map"].isVisible() and p.btn["copy"].isEnabled()
+    p.slots.setCurrentIndex(1)
+    p.slots.activated.emit(1)
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.Cancel)
+    p.btn["delete"].click()
+    assert p.slots.count() == 2
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.Yes)
+    p.btn["delete"].click()
+    assert p.slots.count() == 1 and p.state.project.meta.unreadable == [] and p.ctl.slot is not None
+
+
+# ---- wording ------------------------------------------------------------------------------------------------------------------------------------
+
+def test_findings_name_columns_and_not_internal_words(make):
+    p = make(data("Z07"), columns=BIN)
+    p.go("Check")
+    shown = " ".join([p.check.model.index(0, 1).data(), p.check.box.head.text(), p.ctl.why_not_run(),
+                      str(list(p.check.table.model_.frame["remark"])), p.map.formula.text()])
+    assert "Events, intervention (column event_T)" in shown and "event_t" not in shown
+    p.ctl.change(model="mh", sensitivities=("knha",))
+    assert any("Plain Knapp-Hartung" in p.check.model.index(i, 1).data() for i in range(p.check.model.rowCount()))
+
+
+def test_reports_and_groups_are_counted_only_when_columns_name_them():
+    from statexplore.gui.meta.results import table_words
+
+    rows = [{"ids": {"arm_c": a}} for a in ("K1", "k1", "K2", "")]
+    c = {"counts": {"reports": 4, "cohorts": 4}, "studies": rows}
+    assert table_words(c, Synthesis(columns={"arm_c": "g"})) == \
+        "The table has 4 rows. 2 rows share a comparison group with another row."
+    c = {"counts": {"reports": 3, "cohorts": 2}, "studies": [{"ids": {}}] * 4}
+    assert table_words(c, Synthesis(columns={"report": "r", "cohort": "c"})) == \
+        "The table has 4 rows from 3 reports and 2 groups of participants."
 
 
 # ---- size, keyboard, names -----------------------------------------------------------------------------------------------------------------------
@@ -831,17 +923,6 @@ def test_every_control_has_a_name_and_no_page_is_wider_than_the_window(make):
                 continue
             text = w.text() if hasattr(w, "text") and not isinstance(w, QLineEdit) else ""
             assert w.accessibleName() or text or not w.isVisible(), (type(w).__name__, type(inner).__name__)
-
-
-def test_no_garbage_collection_while_a_plot_is_drawn():
-    """A collection on the drawing thread destroyed Qt objects there (crash of 27 December 2026)."""
-    from statexplore.gui.meta.parts import no_collection
-
-    with no_collection():
-        with no_collection():
-            assert not gc.isenabled()
-        assert not gc.isenabled()                                          # two plots at once: the last one ends it
-    assert gc.isenabled()
 
 
 def test_every_qt_model_of_the_page_has_a_parent(make):

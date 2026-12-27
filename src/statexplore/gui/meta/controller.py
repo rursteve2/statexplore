@@ -21,6 +21,7 @@ from ...analysis.meta.refusals import MetaRefused
 from ...analysis.sem.engine import snapshot
 from ..isolation import bound, capture
 from . import decisions as D
+from .wording import finding
 
 STOPPED = "Stopped. No result was recorded. Your draft is unchanged, and you can run it again."
 SLOT_KEY = "meta_synthesis_id"
@@ -39,6 +40,8 @@ class MetaController(QObject):
         super().__init__(parent)
         self.state = state
         self.slot: S.MetaSlot | None = None
+        self.broken: Any = None                  # the selected saved synthesis that cannot be read
+        self._damaged: dict[str, str] = {}       # result id -> why it cannot be read, or ""
         self._last: dict[str, Any] = {}          # slot id -> last answer of this session (also a withheld one)
         self._late: set[str] = set()             # results whose definition or data changed while they ran
         self._deleted: tuple[int, S.MetaSlot] | None = None
@@ -48,7 +51,7 @@ class MetaController(QObject):
         self.started = 0.0
         self.stage = ""
         state.project_changed.connect(self._project_changed)
-        state.metadata_changed.connect(lambda: self.changed.emit("data"))
+        state.metadata_changed.connect(self._data_changed)
         self._project_changed()
 
     # ---- access ----------------------------------------------------------------------------------------------------------
@@ -70,10 +73,15 @@ class MetaController(QObject):
         """The selected synthesis; an untouched draft when none exists yet."""
         return self.slot.synthesis if self.slot is not None else Synthesis()
 
+    def _data_changed(self) -> None:
+        self._relink()
+        self.changed.emit("data")
+
     def _project_changed(self) -> None:
         if self.running is not None:             # its answer belongs to the project that was closed
             self._end_run(cancel=True)
         self.slot, self._last, self._late, self._deleted, self._check = None, {}, set(), None, None
+        self.broken, self._damaged = None, {}
         st = self.store
         if st is not None and st.slots:
             self.slot = st.slots[0]
@@ -114,6 +122,7 @@ class MetaController(QObject):
     def _touch(self, source: str) -> None:
         self._deleted = None
         self.state.dirty = True
+        self._relink()
         self.refused.emit("")
         self.changed.emit(source)
 
@@ -140,7 +149,24 @@ class MetaController(QObject):
             i += 1
         return f"{base} {i}"
 
+    def unreadable(self) -> list[Any]:
+        """Saved syntheses that this version cannot read (name, reason). They are kept as they are."""
+        return list(getattr(self.store, "unreadable", None) or [])
+
+    def select_broken(self, i: int) -> None:
+        self.broken = self.unreadable()[i]
+        self.refused.emit("")
+        self.changed.emit("select")
+
+    def delete_broken(self) -> None:
+        if self.broken is not None:
+            self.store.remove_unreadable(self.broken.id)
+            self.broken = None
+            self.slots_changed.emit()
+            self._touch("select")
+
     def _add(self, slot: S.MetaSlot) -> None:
+        self.broken = None
         self.slot = self.store.add(slot)
         self.slots_changed.emit()
         self._touch("select")
@@ -177,8 +203,8 @@ class MetaController(QObject):
     def select(self, sid: str) -> None:
         st = self.store
         hit = next((s for s in st.slots if s.id == sid), None) if st else None
-        if hit is not None and hit is not self.slot:
-            self.slot = hit
+        if hit is not None and (hit is not self.slot or self.broken is not None):
+            self.slot, self.broken = hit, None
             self.refused.emit("")
             self.changed.emit("select")
 
@@ -212,7 +238,7 @@ class MetaController(QObject):
             return f"{ref.reason}: {names_of(ref)}. {ref.alternative[0].upper()}{ref.alternative[1:]}."
         n = len(ck.blockers())
         if n:
-            return f"{n} {'finding needs' if n == 1 else 'findings need'} a choice. First: {ck.blockers()[0].text()}"
+            return f"{n} {'finding needs' if n == 1 else 'findings need'} a choice. First: {finding(ck.blockers()[0], self.syn)}"
         return ""
 
     def run(self) -> bool:
@@ -277,7 +303,31 @@ class MetaController(QObject):
         """The last answer for this synthesis: of this session, else the recorded one of the project."""
         if self.slot is None or self.state.project is None:
             return None
-        return self._last.get(self.slot.id) or next(iter(self.history()), None)
+        old = self.history()
+        last = self._last.get(self.slot.id) or next(iter(old), None)
+        if last is not None and self.status(last).state == "stale":
+            return next((r for r in old if self.status(r).current), last)
+        return last
+
+    def _relink(self) -> None:
+        """After an undo or a change back: an earlier result of exactly this definition and data is the current one again."""
+        if self.slot is None or self.dataset is None or self.slot.status(self.dataset).current:
+            return
+        want = self.slot.synthesis.model_hash()
+        for r in self.history():
+            if not self.damaged(r) and r.values["meta"].get("model_hash") == want:
+                try:
+                    if self.slot.record_fit(r, self.dataset):        # checks definition, data and engine
+                        self._late.discard(r.id)
+                        return
+                except MetaRefused:
+                    continue
+
+    def damaged(self, result: Any) -> str:
+        """Why a stored result cannot be read; "" when it can."""
+        if result.id not in self._damaged:
+            self._damaged[result.id] = S.readable(result)
+        return self._damaged[result.id]
 
     def history(self) -> list[Any]:
         """Every kept answer of this synthesis, newest first."""
@@ -288,7 +338,9 @@ class MetaController(QObject):
         return [r for r in reversed(p.results) if r.id == rid or (r.values or {}).get(SLOT_KEY) == self.slot.id]
 
     def status(self, result: Any) -> S.Status:
-        """current | stale | unfitted (an answer without estimates), with the reasons."""
+        """current | stale | unfitted (an answer without estimates, or one that cannot be read), with the reasons."""
+        if self.damaged(result):
+            return S.Status("unfitted", (self.damaged(result),))
         c = (getattr(result, "values", None) or {}).get("meta") or {}
         if c.get("state") not in ("fitted", "single"):
             return S.Status("unfitted", ((c.get("refusal") or {}).get("reason", "no estimates"),))
@@ -301,7 +353,8 @@ class MetaController(QObject):
     def seen_results(self) -> bool:
         """Were pooled results of any synthesis of this project shown before? Later exclusions are then post hoc."""
         p = self.state.project
-        return p is not None and any(((r.values or {}).get("meta") or {}).get("state") == "fitted" for r in p.results)
+        return p is not None and any(
+            isinstance(c := (r.values or {}).get("meta"), dict) and c.get("state") == "fitted" for r in p.results)
 
 
 def names_of(ref: MetaRefused) -> str:

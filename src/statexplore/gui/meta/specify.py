@@ -290,7 +290,8 @@ class SpecifyPanel(Panel):
                 text.append("Groups: " + ", ".join(f"{g} ({p.group_k[g]})" for g in p.groups[:12]) + ".")
             text.append(f"The test needs {p.needed} studies.")
             if p.test:
-                text.append(f"It is possible, with {n - max(len(p.groups), 2)} degrees of freedom.")
+                text.append("It is possible." if s.test == "z" else       # normal limits have no degrees of freedom
+                            f"It is possible, with {n - max(len(p.groups), 2)} degrees of freedom.")
             else:
                 text += [i.text() for i in p.withheld]
             say(self.mod_note, " ".join(text))

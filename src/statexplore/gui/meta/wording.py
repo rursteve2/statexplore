@@ -66,12 +66,37 @@ def num(x: Any) -> str:
     return numfmt.fmt_num(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else str(x)
 
 
-def interval(est: Any, lo: Any, hi: Any) -> tuple[str, str, str]:
-    """Three texts whose digits tell the numbers apart. A missing number of a calculated ratio is said in words."""
-    if any(x is None for x in (est, lo, hi)):
-        return tuple(TOO_LARGE if x is None else num(x) for x in (est, lo, hi))        # type: ignore[return-value]
-    t = numfmt.fmt_interval(est, lo, hi)
-    return t.estimate, t.lower, t.upper
+def result_texts(c: dict[str, Any]) -> Any:
+    """f(record, "estimate" | "low" | "high") -> text, exactly as in the forest plot: one number format for a result."""
+    from ...viz import meta_plots
+
+    return meta_plots._texts(c)
+
+
+_IN_DETAIL = ("meta.row.missing", "meta.row.not_finite")       # their detail lists roles
+
+
+def plain_detail(rid: str, detail: str, s: Synthesis) -> str:
+    """The detail of a finding with names instead of the program's own words."""
+    if rid in _IN_DETAIL:
+        return ", ".join(f"{ROLE_TEXT[x]}" + (f" (column {s.columns[x]})" if s.columns.get(x) else "") if x in ROLE_TEXT else x
+                         for x in detail.split(", "))
+    if rid == "meta.mh.no_comparison":
+        return ", ".join(SENS_TEXT.get(x, x) for x in detail.split(", "))
+    return detail
+
+
+def finding(i: Any, s: Synthesis, advice: bool = True) -> str:
+    from ...analysis.meta.refusals import lookup
+
+    d, detail = lookup(i.rid), plain_detail(i.rid, i.detail, s)
+    return d.reason + (f": {detail}" if detail else "") + (f". {d.alternative[0].upper()}{d.alternative[1:]}." if advice else "")
+
+
+def reason(r: Any, s: Synthesis) -> str:
+    """The reason of a checked row, with names instead of role ids."""
+    head, sep, detail = r.reason.partition(": ")
+    return head + sep + plain_detail(r.reason_id, detail, s) if r.reason_id in _IN_DETAIL and sep else r.reason
 
 
 def names(s: Synthesis) -> tuple[str, str, str]:
@@ -129,7 +154,7 @@ def formula(s: Synthesis, r: Any) -> list[str]:
         head = [f"{r.label}: {low(state_text(r))}. {r.reason}" if r.reason_id == "meta.row.filtered" else
                 f"{r.label}: left out by you. Reason: {r.reason}"]
     elif r.state != "included":
-        head = [f"{r.label}: {low(STATE_TEXT[r.state])}. {r.reason}."]
+        head = [f"{r.label}: {low(STATE_TEXT[r.state])}. {reason(r, s)}."]
     else:
         head = []
     if r.yi is None or r.vi is None:
@@ -182,7 +207,7 @@ def formula(s: Synthesis, r: Any) -> list[str]:
     if r.vi > 0:
         z = FX.z_value(s.level)
         lo, hi = r.yi - z * r.se, r.yi + z * r.se
-        e, a, b = interval(*(FX.display(x, s.is_ratio) for x in (r.yi, lo, hi)))
+        a, b = (num(x) if x is not None else TOO_LARGE for x in (FX.display(v, s.is_ratio) for v in (lo, hi)))
         L.append(f"Standard error = {n(r.se)}{' (log scale)' if s.is_ratio else ''}. {100 * s.level:g}% interval of this study: "
                  f"{a} to {b}")
     return head + L

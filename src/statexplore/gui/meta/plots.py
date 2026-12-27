@@ -3,19 +3,25 @@ from __future__ import annotations
 
 from typing import Any
 
-from PySide6.QtCore import QRectF, Qt, Signal
+from PySide6.QtCore import QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPen, QPixmap
 from PySide6.QtWidgets import QPushButton, QSplitter, QTableView, QVBoxLayout, QWidget
 
 from ...core.schema import Table
 from ..models import table_to_frame
 from ..widgets.layout import FlowLayout
-from ..widgets.plot_preview import PlotView
+from ..widgets.plot_preview import ZOOM_STEP, PlotView
 from . import adapters as A
-from .parts import combo, label, no_collection, say, status_label
+from .parts import combo, label, say, status_label
 from .tables import NamedFrameModel, fit_columns, setup_table
 
-DPI = 130
+DPI = (30.0, 400.0)         # limits of the resolution of one drawn page
+
+
+def fit_dpi(mode: str, free: float, room: tuple[int, int], page: tuple[float, float]) -> float:
+    """Dots per inch at which a page (inches) fits the room, in the units of the window."""
+    dpi = free if mode == "free" else room[0] / page[0] if mode == "wide" else min(room[0] / page[0], room[1] / page[1])
+    return min(DPI[1], max(DPI[0], dpi))
 
 
 class StudyPlot(PlotView):
@@ -26,43 +32,80 @@ class StudyPlot(PlotView):
     opened = Signal()
     cleared = Signal()
 
+    rescaled = Signal()
+
     def __init__(self, name: str):
         super().__init__(name)
         self.mark: Any = None
-        self.wide = True                         # as wide as the view (readable text), or the whole page
+        self.mode = "wide"                       # wide: as wide as the view | page: the whole page | free: zoomed
+        self.free = 100.0                        # dpi of "free"
+        self.page = (8.5, 11.0)                  # inches
         self.chosen = False                      # a study is selected, perhaps on another page
 
-    def set_mark(self, box: tuple[float, float, float, float] | None) -> None:
+    # ---- size: the page is drawn anew for the size it is shown in, so its texts are never scaled down ----------------------
+    def wanted(self) -> float:
+        """Dots per inch at which the page fits the present view (in the units of the window)."""
+        return fit_dpi(self.mode, self.free, self.room(), self.page)
+
+    def room(self) -> tuple[int, int]:
+        return max(1, self.width() - self.verticalScrollBar().sizeHint().width() - 6), max(1, self.height() - 6)
+
+    def size_shown(self) -> tuple[float, float]:
+        r = self._item.boundingRect()
+        return r.width(), r.height()
+
+    def fit(self) -> None:
+        """Until the new drawing arrives, the present one is scaled."""
+        if not self.has_image():
+            return
+        z = self.wanted() * self.page[0] / self.size_shown()[0]
+        self.resetTransform()
+        self.zoom = 1.0
+        if abs(z - 1) > 0.004:
+            self.scale(z, z)
+            self.zoom = z
+            self.rescaled.emit()
+
+    def fit_to(self, mode: str) -> None:
+        self.mode = mode
+        self.fit()
+        self.verticalScrollBar().setValue(self.verticalScrollBar().minimum())
+
+    def _by(self, f: float) -> None:
+        self.free, self.mode = min(DPI[1], max(DPI[0], self.wanted() * f)), "free"
+        self.fit()
+
+    def zoom_in(self) -> None:
+        self._by(ZOOM_STEP)
+
+    def zoom_out(self) -> None:
+        self._by(1 / ZOOM_STEP)
+
+    def resizeEvent(self, e: Any) -> None:  # noqa: N802
+        super().resizeEvent(e)
+        self.fit()
+
+    def set_page(self, pix: QPixmap, page: tuple[float, float], keep: bool) -> None:
+        """Show a drawing of a page of this size; `keep`: the same page as before, at the same place."""
+        bar = self.verticalScrollBar()
+        at = bar.value() / bar.maximum() if keep and bar.maximum() else 0.0
+        self.mark, self.page = None, page        # the scene deletes its items
+        super().set_image(pix)
+        bar.setValue(round(at * bar.maximum()))
+
+    def set_mark(self, box: tuple[float, float, float, float] | None, reveal: bool = True) -> None:
         """Frame one study; `box` as fractions of the page from the top left."""
         if self.mark is not None:
             self.scene().removeItem(self.mark)
             self.mark = None
         if box is not None and self.has_image():
-            w, h = self._pix.width(), self._pix.height()
+            w, h = self.size_shown()
             pen = QPen(QColor("#c04a00"), 3)
             pen.setCosmetic(True)
             r = QRectF(box[0] * w, box[1] * h, (box[2] - box[0]) * w, (box[3] - box[1]) * h).adjusted(-3, -3, 3, 3)
             self.mark = self.scene().addRect(r, pen)
-            self.ensureVisible(self.mark, 20, 20)
-
-    def fit(self) -> None:
-        if not self.wide or not self.has_image():
-            super().fit()
-            return
-        self.resetTransform()
-        self.zoom = 1.0
-        room = self.width() - self.verticalScrollBar().sizeHint().width() - 6
-        self.set_zoom(min(1.0, max(room, 1) / self._pix.width()))
-
-    def fit_to(self, wide: bool) -> None:
-        self.wide = wide
-        self.fit()
-        self.verticalScrollBar().setValue(self.verticalScrollBar().minimum())
-
-    def set_image(self, pix: QPixmap) -> None:
-        self.mark = None                         # the scene deletes its items
-        super().set_image(pix)
-        self.verticalScrollBar().setValue(self.verticalScrollBar().minimum())
+            if reveal:
+                self.ensureVisible(self.mark, 20, 20)
 
     def clear(self) -> None:
         self.mark = None
@@ -78,6 +121,8 @@ class StudyPlot(PlotView):
             self.opened.emit()
         elif k == Qt.Key_Escape and self.chosen:
             self.cleared.emit()
+        elif k == Qt.Key_0:
+            self.fit_to("wide")
         else:
             super().keyPressEvent(e)
 
@@ -85,7 +130,8 @@ class StudyPlot(PlotView):
         super().mouseReleaseEvent(e)
         px = self.image_pixel(e.position().toPoint()) if e.button() == Qt.LeftButton else None
         if px:
-            self.pointed.emit(px[0] / self._pix.width(), px[1] / self._pix.height())
+            w, h = self.size_shown()
+            self.pointed.emit(px[0] / w, px[1] / h)
 
 
 class PlotTab(QWidget):
@@ -97,6 +143,7 @@ class PlotTab(QWidget):
         super().__init__()
         self.kind, self.state = kind, state
         self.request, self.waiting = 0, False
+        self.drawn: tuple[int, float] | None = None
         self.contract: dict[str, Any] | None = None
         self.stale: tuple[str, ...] = ()
         self.plot: Any = None
@@ -108,8 +155,8 @@ class PlotTab(QWidget):
         self.view.lookup = self._tip
         self.buttons: dict[str, QPushButton] = {}
         for key, text, fn in (("in", "Larger", self.view.zoom_in), ("out", "Smaller", self.view.zoom_out),
-                              ("wide", "Page width", lambda: self.view.fit_to(True)),
-                              ("fit", "Whole page", lambda: self.view.fit_to(False)), ("prev", "Previous page", lambda: self.turn(-1)),
+                              ("wide", "Page width", lambda: self.view.fit_to("wide")),
+                              ("fit", "Whole page", lambda: self.view.fit_to("page")), ("prev", "Previous page", lambda: self.turn(-1)),
                               ("next", "Next page", lambda: self.turn(1))):
             b = QPushButton(text)
             b.clicked.connect(lambda _c=False, f=fn: f())
@@ -145,6 +192,11 @@ class PlotTab(QWidget):
         lay.addWidget(self.split, 1)
         self.selected = status_label("Selected study")
         lay.addWidget(self.selected)
+        self.again = QTimer(self)                # the size changed: draw once when it has settled
+        self.again.setSingleShot(True)
+        self.again.setInterval(180)
+        self.again.timeout.connect(self._redraw)
+        self.view.rescaled.connect(self.again.start)
         self.view.moved.connect(self.step)
         self.view.turned.connect(self.turn)
         self.view.pointed.connect(self._point)
@@ -169,7 +221,7 @@ class PlotTab(QWidget):
     def draw(self) -> None:
         if self.done:
             return
-        self.done, self.page, self.plot = True, 0, None
+        self.done, self.page, self.plot, self.drawn = True, 0, None, None
         self._update()
         if self.contract is None:
             say(self.note, "There are no studies to draw.")
@@ -179,35 +231,37 @@ class PlotTab(QWidget):
             options["sort"] = self.sort.currentData()
         contract, kind = self.contract, self.kind
 
+        v = self.view
+        dpr, mode, free, room = v.devicePixelRatioF(), v.mode, v.free, v.room()
+
         def work() -> Any:
             plot, why = A.plot(kind, contract, options)
-            return plot, why, plot.render("png", 0, DPI) if plot is not None else b""
+            if plot is None:
+                return None, why, b""
+            return plot, why, plot.render("png", 0, fit_dpi(mode, free, room, plot.sizes[0]) * dpr)
 
+        say(self.note, "Drawing…")
         self._ask(work)
 
-    def _ask(self, work: Any) -> None:
+    def _ask(self, work: Any, keep: bool = False) -> None:
         """Draw in the background. `work` gives (plot, note, picture)."""
         self.request += 1
         no, self.waiting = self.request, True
-        say(self.note, "Drawing…")
+        self.again.stop()
 
         def done(out: Any) -> None:
             if no == self.request:
                 self.waiting = False
-                self._show(*out)
+                self._show(*out, keep)
 
         def failed(msg: str) -> None:
             if no == self.request:
                 self.waiting = False
                 say(self.note, f"This page could not be drawn: {msg}. The numbers are in the tables.", announce=True)
 
-        def quiet() -> Any:
-            with no_collection():
-                return work()
+        self.state.run_io(work, done, failed)
 
-        self.state.run_io(quiet, done, failed)
-
-    def _show(self, plot: Any, why: str, png: bytes) -> None:
+    def _show(self, plot: Any, why: str, png: bytes, keep: bool) -> None:
         new, self.plot = plot is not self.plot, plot
         say(self.note, why)
         if new:
@@ -216,12 +270,28 @@ class PlotTab(QWidget):
             return
         pix = QPixmap()
         pix.loadFromData(png)
-        self.view.set_image(pix)
+        pix.setDevicePixelRatio(self.view.devicePixelRatioF())
+        self.view.set_page(pix, plot.sizes[self.page], keep)
         self.view.setAccessibleDescription(plot.alt + " Keys: up and down select a study, Enter shows its calculation, Escape "
                                            "clears the selection, page up and page down turn the page, plus and minus zoom, 0 "
                                            "resets the view.")
         self._pages()
-        self.select(self.row)
+        self.select(self.row, reveal=not keep)
+
+    def _render(self, keep: bool) -> None:
+        plot, page, v = self.plot, self.page, self.view
+        dpi = fit_dpi(v.mode, v.free, v.room(), plot.sizes[page]) * v.devicePixelRatioF()
+        if keep and (page, dpi) == self.drawn:
+            return                               # this is the drawing that is shown
+        self.drawn = page, dpi
+        self._ask(lambda: (plot, "", plot.render("png", page, dpi)), keep)
+
+    def _redraw(self) -> None:
+        if self.plot is not None and self.isVisible():
+            if self.waiting:
+                self.again.start()               # after the page that is on its way
+            else:
+                self._render(keep=True)
 
     def _update(self) -> None:
         """Controls and table for the present plot, or for none."""
@@ -245,10 +315,10 @@ class PlotTab(QWidget):
         self.buttons["next"].setEnabled(self.page + 1 < n)
 
     def _to_page(self, page: int) -> None:
-        self.page, plot = page, self.plot
+        self.page = page
         self.view.set_mark(None)
         self._pages()
-        self._ask(lambda: (plot, "", plot.render("png", page, DPI)))
+        self._render(keep=False)
 
     def turn(self, d: int) -> None:
         if self.plot is not None and 0 <= self.page + d < self.plot.pages:
@@ -256,7 +326,7 @@ class PlotTab(QWidget):
             self._to_page(self.page + d)
 
     # ---- selection ---------------------------------------------------------------------------------------------------------
-    def select(self, row: int | None, from_table: bool = False) -> None:
+    def select(self, row: int | None, from_table: bool = False, reveal: bool = True) -> None:
         self.row, self.view.chosen = row, row is not None
         at = self.plot.locate(row) if self.plot is not None and row is not None else None
         if at is None:
@@ -268,7 +338,7 @@ class PlotTab(QWidget):
         if at[0] != self.page:
             self._to_page(at[0])                 # its frame is drawn when the page arrives
         elif not self.waiting:
-            self.view.set_mark(at[1])
+            self.view.set_mark(at[1], reveal)
         say(self.selected, self.plot.tooltip(row).replace("\n", "; "), announce=True)
         if not from_table and "row" in self.model.frame.columns:
             hit = self.model.frame.index[self.model.frame["row"] == row]
@@ -293,7 +363,8 @@ class PlotTab(QWidget):
     def _tip(self, px: float, py: float) -> str | None:
         if self.plot is None or self.view._pix is None:
             return None
-        row = self.plot.pick(self.page, px / self.view._pix.width(), py / self.view._pix.height())
+        w, h = self.view.size_shown()
+        row = self.plot.pick(self.page, px / w, py / h)
         return self.plot.tooltip(row) if row is not None else None
 
     def _from_table(self, now: Any, _old: Any) -> None:
