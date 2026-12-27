@@ -40,7 +40,9 @@ a = Analysis(
               # adapter 0.11.0 / 0.11.1 / 0.11.2 / 0.11.3: the 1.6.0 candidate runtime rule (+ GLMMadaptive 0.9-9, OWN-160-05; unchanged for v1.6.1 / v1.6.2 / v1.6.3)
               "Candidate_Runtime_Inventory_1.6.0.json", "Approved_R_Package_Additions_1.6.0.csv",
               # adapter 0.12.0 / 0.12.1: the 1.7.0 candidate runtime rule (+ lavaan, pbivnorm, quadprog, semTools, OWN-170-05; unchanged for v1.7.1)
-              "Candidate_Runtime_Inventory_1.7.0.json", "Approved_R_Package_Additions_1.7.0.csv")]
+              "Candidate_Runtime_Inventory_1.7.0.json", "Approved_R_Package_Additions_1.7.0.csv",
+              # adapter 0.13.0: the 1.8.0 candidate runtime rule (+ metafor, metadat, mathjaxr, pbapply, digest, OWN-180-05)
+              "Candidate_Runtime_Inventory_1.8.0.json", "Approved_R_Package_Additions_1.8.0.csv")]
           # ATA-CONTRACT-1.7.0 files (adapter 0.7.0; controller/x17.py, x17gui.py) and the archived alpha.3 ATA-108 result
           + [(str(root / "reference" / "contracts" / "ATA_Contract_v1_7_0.csv"), "reference/contracts"),
              (str(root / "reference" / "contracts" / "ATA_Contract_v1_7_0_gui.csv"), "reference/contracts"),
@@ -63,7 +65,7 @@ a = Analysis(
           + [(str(root / "reference" / "x20" / n), "reference/x20") for n in ("X20_Case_Map.csv", "X20_Checks.csv", "X20_References.csv")]
           + [(str(p), "reference/x20/fixtures") for p in sorted((root / "reference" / "x20" / "fixtures").glob("x20_*.json"))]
           + [(str(p), "reference/x20/refs") for p in sorted((root / "reference" / "x20" / "refs").iterdir())]
-          # ATA-CONTRACT-1.11.0 files (adapter 0.12.0, unchanged in 0.12.1; controller/x21.py): contract, case map, check table, inputs, pinned oracle references
+          # ATA-CONTRACT-1.11.0 files (adapter 0.12.0, unchanged in 0.12.1 and 0.13.0; controller/x21.py): contract, case map, check table, inputs, pinned oracle references
           + [(str(root / "reference" / "contracts" / "ATA_Contract_v1_11_0.csv"), "reference/contracts")]
           + [(str(root / "reference" / "x21" / n), "reference/x21") for n in ("X21_Case_Map.csv", "X21_Checks.csv", "X21_References.csv")]
           + [(str(p), "reference/x21/fixtures") for p in sorted((root / "reference" / "x21" / "fixtures").glob("x21_*.json"))]

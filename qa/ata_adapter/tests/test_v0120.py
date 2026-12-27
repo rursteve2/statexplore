@@ -53,7 +53,7 @@ class Pure0120(unittest.TestCase):
         # current), plan (57) and run-manifest fields are kept; the current versions are pinned in test_v0121
         self.assertEqual((x21.VERSION, review.CONTRACT_VERSION, review.LEGACY['0.12.0']['contract']), ('ATA-CONTRACT-1.11.0',) * 3)
         self.assertEqual(x20.VERSION, 'ATA-CONTRACT-1.10.0')
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k != A.ADAPTER_VERSION}, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.12.1')}, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                                             '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0',
                                             '0.10.0': '1.5.0', '0.10.1': '1.5.1', '0.11.0': '1.6.0', '0.11.1': '1.6.1', '0.11.2': '1.6.2',
                                             '0.11.3': '1.6.3', '0.12.0': '1.7.0'})
@@ -88,7 +88,7 @@ class Pure0120(unittest.TestCase):
         self.assertNotIn(A.ADAPTER_VERSION, review.LEGACY)
         # a 0.11.x archive is checked against the 51 cases it planned, a current or 0.12.0 one against the 57
         src = (ROOT / 'controller/review.py').read_text(encoding='utf-8')
-        self.assertIn("ids=PLANNED if run.get('adapter') in (ADAPTER_VERSION,'0.12.0') else IDS_110 if run.get('adapter') in ('0.11.0','0.11.1','0.11.2','0.11.3')", src)
+        self.assertIn("ids=PLANNED if run.get('adapter') in (ADAPTER_VERSION,'0.12.0','0.12.1') else IDS_110 if run.get('adapter') in ('0.11.0','0.11.1','0.11.2','0.11.3')", src)
 
     def test_expected_version_table(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -132,7 +132,7 @@ class Pure0120(unittest.TestCase):
 
     def test_kit_texts(self):
         bk = (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8')
-        self.assertIn('if not runtime.INVENTORY_BOUND_170:', bk)            # adapter 0.12.1: kit name of v1.7.1 (test_v0121)
+        self.assertIn('if not runtime.INVENTORY_BOUND_', bk)            # adapter 0.12.1: kit name of v1.7.1 (test_v0121); 0.13.0: the 1.8.0 guard (test_v0130)
         ps1 = (ROOT / 'launcher/Run_ATA_Pilot.ps1').read_text(encoding='utf-8')
         self.assertIn("'--candidate-runtime'", ps1)                       # adapter 0.12.1: v1.7.1 portable name (test_v0121)
         spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')
@@ -150,10 +150,9 @@ class Pure0120(unittest.TestCase):
 
 class Runtime170(unittest.TestCase):
     def test_rule_table(self):
-        self.assertEqual((runtime.CANDIDATE_170, runtime.RULE_CANDIDATE_170, runtime.RULE_CURRENT),
-                         ('1.7.0', 'CANDIDATE_INVENTORY_1.7.0', 'CANDIDATE_INVENTORY_1.7.0'))
-        self.assertEqual(runtime.RULES[-2:], (runtime.RULE_CANDIDATE_160, runtime.RULE_CANDIDATE_170))
-        self.assertEqual(runtime.rule_files(runtime.RULE_CURRENT)[1:],
+        self.assertEqual((runtime.CANDIDATE_170, runtime.RULE_CANDIDATE_170), ('1.7.0', 'CANDIDATE_INVENTORY_1.7.0'))   # RULE_CURRENT until 0.13.0 (test_v0130)
+        self.assertEqual(runtime.RULES[4:6], (runtime.RULE_CANDIDATE_160, runtime.RULE_CANDIDATE_170))
+        self.assertEqual(runtime.rule_files(runtime.RULE_CANDIDATE_170)[1:],
                          (runtime.INVENTORY_170, runtime.INVENTORY_PIN_170, runtime.ADDITIONS_170, runtime.ADDITIONS_PIN_170))
         # the 1.6.0 rule and pins unchanged (0.11.x legacy replay)
         self.assertEqual((runtime.INVENTORY_PIN_160, runtime.ADDITIONS_PIN_160, runtime.INVENTORY_BOUND_160),
@@ -166,17 +165,17 @@ class Runtime170(unittest.TestCase):
         b = runtime.ADDITIONS_170.read_bytes()
         self.assertEqual(runtime.sha_bytes(b), runtime.ADDITIONS_PIN_170)
         self.assertTrue(b.startswith(runtime.ADDITIONS_160.read_bytes()))        # the 15 rows of 1.6.0, byte-identical
-        a = runtime.approved_additions(runtime.RULE_CURRENT)
+        a = runtime.approved_additions(runtime.RULE_CANDIDATE_170)
         lock = json.loads((REPO / 'r/packages_v170_additions.lock.json').read_text(encoding='utf-8'))
         self.assertEqual({k: v for k, v in a.items() if k not in runtime.approved_additions(runtime.RULE_CANDIDATE_160)}, lock['packages'])
         self.assertEqual(lock['packages'], {'lavaan': '0.7-4', 'pbivnorm': '0.6.0', 'quadprog': '1.5-8', 'semTools': '0.5-10'})
-        exp = runtime.expected_packages(runtime.RULE_CURRENT)
+        exp = runtime.expected_packages(runtime.RULE_CANDIDATE_170)
         self.assertEqual(len(exp['packages']), 163)
         for k in lock['packages']:
             self.assertNotIn(k, runtime.pins_for(runtime.RULE_CANDIDATE_160)['packages'])   # a 1.6.x run never accepts them
 
     def test_inventory_is_160_plus_the_v170_folders(self):
-        inv = runtime.inventory(runtime.RULE_CURRENT)
+        inv = runtime.inventory(runtime.RULE_CANDIDATE_170)
         self.assertEqual(runtime.sha_file(runtime.INVENTORY_170), runtime.INVENTORY_PIN_170)
         self.assertEqual((inv['candidate'], len(inv['packages']), len(inv['files'])), ('1.7.0', 163, 8957))
         i16 = runtime.inventory(runtime.RULE_CANDIDATE_160)
@@ -188,9 +187,10 @@ class Runtime170(unittest.TestCase):
         self.assertEqual(inv['rscript_sha256'], i16['rscript_sha256'])           # R itself unchanged
 
     def test_reviewer_accepts_the_current_rule_only(self):
-        inv = runtime.inventory(runtime.RULE_CURRENT)
-        ok = {'runtime_rule': runtime.RULE_CURRENT, 'runtime_files_verified': len(inv['files']), 'runtime_inventory_sha256': runtime.INVENTORY_PIN_170,
-              'approved_additions_sha256': runtime.ADDITIONS_PIN_170, 'rscript_sha256': inv['rscript_sha256']}
+        inv = runtime.inventory(runtime.RULE_CURRENT)          # adapter 0.13.0: the 1.8.0 rule and its pins
+        _c, _i, inv_pin, _a, add_pin = runtime.rule_files(runtime.RULE_CURRENT)
+        ok = {'runtime_rule': runtime.RULE_CURRENT, 'runtime_files_verified': len(inv['files']), 'runtime_inventory_sha256': inv_pin,
+              'approved_additions_sha256': add_pin, 'rscript_sha256': inv['rscript_sha256']}
         review._check_runtime_fields(ok)
         i16 = runtime.inventory(runtime.RULE_CANDIDATE_160)
         with self.assertRaisesRegex(ValueError, 'unknown runtime rule'):           # a 1.6.0-runtime run is not current evidence
@@ -201,7 +201,7 @@ class Runtime170(unittest.TestCase):
 
     def test_kit_build_refused_while_provisional(self):
         src = (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8')
-        self.assertIn('if not runtime.INVENTORY_BOUND_170:', src)
+        self.assertIn('if not runtime.INVENTORY_BOUND_', src)                                           # adapter 0.13.0: the 1.8.0 guard
         self.assertIn("INVENTORY_BOUND_170 = True", (ROOT / 'controller/runtime.py').read_text(encoding='utf-8'))   # bound at the freeze
 
 

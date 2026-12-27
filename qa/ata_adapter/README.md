@@ -1,3 +1,20 @@
+# StatExplore Application Testing Adapter v0.13.0 (ATA-CONTRACT-1.11.0)
+
+**v0.13.0 (2026-12-27, v1.8.0).** Candidate: v1.8.0, which reports `1.8.0` (`adapter.CANDIDATE_APP_VERSION`). The contract is
+unchanged: ATA-CONTRACT-1.11.0 byte-identical (57 cases, 2 refusal cases, 32 A3 routes, 55 anchors; every scorer module). The
+meta-analysis is covered by the acceptance kit (case X180), not by a new ATA case. New: the runtime rule
+`CANDIDATE_INVENTORY_1.8.0` = historical lock + `Approved_R_Package_Additions_1.8.0.csv` (the 19 rows of 1.7.0 + metafor 5.2-1, metadat
+1.6-0, mathjaxr 2.0-0, pbapply 1.7-5, digest 0.6.39, OWN-180-05) + `Candidate_Runtime_Inventory_1.8.0.json` (168 packages).
+
+The inventory is **PROVISIONAL** (`INVENTORY_BOUND_180 = False`): it comes from an emulated runtime (`reference/runtime/emulate_180.py`).
+Bind it to the real build with `build_inventory.py`; `launcher/build_kit.py` refuses until then.
+
+Adapter **0.12.1** archives (v1.7.1 release ce067660) keep `1.7.1` and `CANDIDATE_INVENTORY_1.7.0` and replay with `--legacy` (controller
+digest `413cdf03...`). Tests: `tests/test_v0130.py`; `test_v0121.py` keeps 0.12.1 as history. While the source still reports 1.7.1, the
+tests that need the candidate version skip with that reason.
+
+Kit build: `StatExplore-1.8.0-ATA-Pilot-Kit`; the QA program is `StatExplore-1.8.0-portable.zip`.
+
 # StatExplore Application Testing Adapter v0.12.1 (ATA-CONTRACT-1.11.0)
 
 **v0.12.1 (2026-12-25, v1.7.1 corrective private candidate).** Candidate: v1.7.1, which reports `1.7.1`
