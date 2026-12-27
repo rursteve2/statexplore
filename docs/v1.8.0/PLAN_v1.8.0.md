@@ -1,13 +1,13 @@
 # StatExplore v1.8.0: work plan, estimates and test schedule
 
-27 December 2026. **Planning only; implementation has not started and is not authorized (OWN-171-04, OWN-180-04).** Design: approved handoff, decisions D1 to D8. Translation into this code base:
+27 December 2026. **Implementation authorized by the owner on the same day (OWN-180-11).** Design: approved handoff, decisions D1 to D8. Translation into this code base:
 [SPEC_v1.8.0.md](SPEC_v1.8.0.md). All 69 checks with planned cases, reference and tolerance: [validation_plan_v1.8.0.csv](validation_plan_v1.8.0.csv).
 
 ## 1. Conditions before the start
 
-1. The corrective milestone v1.7.1 is resolved: real Excel and timing are done and reviewed, or the owner decides otherwise.
-2. The owner gives a separate authorization to implement.
-3. The owner answers T1 to T5 (specification, section 6).
+1. Decided otherwise by the owner (OWN-180-11): the real Excel and timing checks of v1.7.1 stay open and run separately; the start does not wait for them.
+2. Done: authorization to implement (OWN-180-11).
+3. Done: the owner decided T1 to T5 on 27 December 2026 (OWN-180-06 to OWN-180-10).
 4. No new significant defect of v1.7.1 is open. If one appears, it goes to the owner first.
 
 ## 2. Corrections carried into v1.8.0
@@ -93,7 +93,7 @@ The development and the timing for v1.7.1 use the **same computer**. **No agent 
 - **Two sources for every number:** the program is compared with the handoff values and separate Python calculations. Generated R code tests replay only, because it uses the same engine.
 - **Fixed now:** 1e-10 absolute for direct algebra; 1e-6 × max(1, |reference|) for fitted values; exact for memberships, k, N, df, labels and refusals; small tails compared on the log scale. Engine: threshold 1e-10, 2,000 iterations. τ² is zero when the
   restricted likelihood is highest at zero. Non-convergence or an engine error withholds the result. Any engine warning withholds the result, except a fixed list of `rma.mh` messages about single studies without a finite estimate; those appear as study notes. No tolerance is widened later.
-- **Performance** at 10, 100, 1,000 and 10,000 studies: limits for time and memory are agreed before the run (depends on T2). The existing tests with a million rows stay.
+- **Performance** at 10, 100, 1,000 and 10,000 studies: limits for time and memory are agreed before the run (fits up to 1,000; at 10,000 import, check, table, plots and the refusal of the fit, OWN-180-07). The existing tests with a million rows stay.
 - **Fable reviews**, by a reviewer who did not write the work, after each package, after corrections and on the frozen build. End state: no open P0 to P2, no unapproved P3, every failed attempt kept, no pass taken over from another build. Publication needs its own authorization.
 
 ## 7. Review of these documents

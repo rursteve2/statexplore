@@ -43,7 +43,7 @@ The pinned engine was installed in a private test library and run offline with t
 2. metafor reports I² = 32.82 % for the restraint example, the approved definition gives 31.77 %. The program calculates I² from Q.
 3. The default stopping rule of metafor leaves τ² about 1e-6 away from the solution in some cases. Fixed settings: threshold 1e-10, at most 2,000 iterations.
 4. The modified Knapp-Hartung method is `test="adhoc"`. The plain method gives an interval of width zero when all effects are equal; it is then withheld.
-5. **Large syntheses are slow**, because metafor builds matrices of k × k: see choice T2. The run with 4,000 studies was stopped at its limit of 100 seconds.
+5. **Large syntheses are slow**, because metafor builds matrices of k × k: see decision T2 (section 6). The run with 4,000 studies was stopped at its limit of 100 seconds.
 
    | Studies | One REML fit | Extra memory | Leave-one-out |
    |---:|---:|---:|---:|
@@ -100,14 +100,14 @@ The pinned engine was installed in a private test library and run offline with t
 
 The teaching example changes as well: the approved example has twelve invented studies of patients restrained at least once in 30 days.
 
-## 6. Unresolved technical choices
+## 6. Technical choices T1 to T5 (decided)
 
-With the recommendations none departs from D1 to D8; T2 narrows one acceptance check.
+The owner accepted all five recommendations on 27 December 2026 (OWN-180-06 to OWN-180-10). None departs from D1 to D8; T2 narrows one acceptance check.
 
-| # | Question | Why it is open | Recommendation |
+| # | Question | Background | Decision |
 |---|---|---|---|
 | T1 | Mantel-Haenszel **risk ratio** and a study in which every patient of both arms has the event: keep or leave out? | The result depends on it. Fixture Z03: RR 0.730 without the study, 0.805 with it, and the SE falls from 0.091 to 0.062. The odds ratio is not affected. The handoff asks to document structural exclusions. Its R script drops such studies, but no fixture gives a target | **Leave out**, name the study and the reason, and show the result with it as a labelled comparison. Its risk ratio is exactly 1 with a variance of zero, so it pulls the ratio toward 1 and shrinks the SE |
-| T2 | How many studies must be fitted? The checks name 10,000 | metafor needs an estimated 30–50 minutes and 8 GB for one fit. A faster own calculation is possible, but it would be a second engine and so a departure from D7 | **Fit up to 1,000 studies.** Import, check, table and plots work up to 10,000; above 1,000 the fit is refused with the reason. Leave-one-out asks for confirmation above 100 studies. **This limit narrows the approved check MA-035 and needs explicit approval** |
+| T2 | How many studies must be fitted? The checks name 10,000 | metafor needs an estimated 30–50 minutes and 8 GB for one fit. A faster own calculation is possible, but it would be a second engine and so a departure from D7 | **Fit up to 1,000 studies.** Import, check, table and plots work up to 10,000; above 1,000 the fit is refused with the reason. Leave-one-out asks for confirmation above 100 studies. **This limit narrows the check MA-035; approved with OWN-180-07** |
 | T3 | **Risk difference or inverse-variance risk ratio** with a sampling variance of zero. RD: each arm has no events or only events, also all against none. RR: only events in both arms | Inverse variance cannot weight such a study. Correction is ruled out when both arms have no events or both have only events, and Mantel-Haenszel is approved for RR and OR only | **Pause, then exclude after the user confirms**, and say that leaving out studies with a difference of 0 can move the pooled difference away from zero. For all against none, the labelled 0.5 sensitivity stays available |
 | T4 | Subgroup test when the user chose the common-effect model | The approved test has a shared τ², that is, a random-effects model | **Offer it only with random effects.** With a common effect: subgroup estimates, no test |
 | T5 | How far may a rounded confidence interval be off center? | The handoff asks to disclose and review, without a limit | **Accept if rounding of the entered digits can explain it**, and show the difference; otherwise refuse |

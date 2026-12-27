@@ -5,8 +5,17 @@
 - [x] Draft specification, estimates, reference values; independent review applied
 - [ ] Owner: real Excel C1-C6, timing B0-B5 (offline G4 deferred)
 - [x] Approved handoff D1-D8 taken over; engine, licenses and reference gaps checked; estimates A-H; validation plan (69 checks)
-- [ ] Owner: technical choices T1-T5, authorization to implement
-- [ ] v1.8.0 implementation (NOT authorized yet)
+- [x] Owner: technical choices T1-T5 decided as recommended (OWN-180-06 to -10)
+- [x] Owner: authorization to implement (OWN-180-11)
+- [ ] References and inspection rules for the 23 open checks (separate agent, before the code they test)
+- [ ] A study table, ids, provenance, duplicate checks
+- [ ] B effects, sparse data, generic input, intervals
+- [ ] C packages, common/random effects, Mantel-Haenszel, failure rules
+- [ ] D subgroups, meta-regression, leave-one-out, Egger
+- [ ] E page, plots, teaching, exports, project format 6, R views
+- [ ] F AUD171-001, CR-1, PRE items, test corrections
+- [ ] G scaling, accessibility, installer/upgrade, rollback
+- [ ] H build, qualification, completion review, records
 
 # v1.7.0 CFA/SEM + v1.6.4 corrections (plan: docs/v1.7.0/PLAN.md)
 - [ ] CP1 v164/fix AUD163-001/002 + time matrix
