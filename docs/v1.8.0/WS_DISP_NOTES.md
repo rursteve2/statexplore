@@ -38,6 +38,12 @@ Tools for other tests: `tests/v180_layout.py` (`layout_findings(widget)`) and `t
 - **Dark Windows 11 theme:** the program stays light.
 - No result, stored value, export or statistical text changed.
 
+## Inherited GUI tests
+
+63 GUI test files ran on this code: 1,624 tests passed, 1 was skipped (screenshots for an evidence run). Two tests in
+`tests/test_w1_08_missing.py` failed first, because they recognize an R comment by its color. **Successor edit:** the
+expected comment color is `#6b6b6b` instead of `#808080` (3.9:1 on white). What the tests check is unchanged.
+
 ## Not proven
 
 - Real Windows scaling, the Windows style, Narrator, high contrast and the text size setting: `DISPLAY_CHECKLIST_v1.8.0.md`, NOT RUN.
