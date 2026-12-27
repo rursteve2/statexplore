@@ -1,6 +1,6 @@
 {
  "note": "THE ONE PLACE to record outcomes of v1.7.1 (defects, closure tracker, new refusal ids). Edit this file, run make_registers.py and make_capability_register.py, commit the regenerated CSV files. A row stays OPEN / PENDING until its evidence exists; the generator refuses a closed row without a fix commit, tests, evidence with digest and reviewer.",
- "frozen": null,
+ "frozen": "ce067660949b6f176dba1c6e7307e3dbba4a9e8f",
  "new_refusal_ids": [
   "sem.data.item_not_observed",
   "sem.data.item_not_observed_constrained",
@@ -684,8 +684,186 @@
   }
  },
  "tracker": {
+  "V171-01": {
+   "build": "ce067660",
+   "test_ids": "X171.coverage.*, X171.recovery.*; tests/test_v171_pre_preflight.py; test_v171_pre_fits.py; test_v171_pre_gui.py",
+   "before": "v1.7.0: clean data check, then an unclear engine failure",
+   "after": "X171 passes on the built program; preflight 73, fits 143 and page 4 tests pass; Q2 stage q2_v171_pre 228 pass; native R confirms that the refusals are justified",
+   "evidence": "StatExplore_v1.7.1_Acceptance_Results_20261226_162359_860.zip sha256 e8c6619a7082ed231b4b5cca282e42e4ed2e79d4cf97afba7f73d3ad1e588fbc; suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4; native_v171.json sha256 32573308d04633f11d72828ebb5f3383ea82b89cc45cd28c5100eef1877ccaf4",
+   "reviewer": "review of group pre: coverage sound in round 1; F4, F5, F7 closed in round 2; GO in round 5",
+   "disposition": "PASS"
+  },
+  "V171-02": {
+   "build": "ce067660",
+   "test_ids": "X171.magnitude.*; tests/test_v171_pre_preflight.py; test_v171_pre_fits.py; test_v171_pre_stored.py",
+   "before": "v1.7.0: LinAlgError at 1e200, false singularity at 1e-200, wrong results in some units",
+   "after": "X171 passes on the built program; the same test files pass (73, 143, 8); four known limits documented and accepted by the owner (OWN-171-19)",
+   "evidence": "StatExplore_v1.7.1_Acceptance_Results_20261226_162359_860.zip sha256 e8c6619a7082ed231b4b5cca282e42e4ed2e79d4cf97afba7f73d3ad1e588fbc; suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4; native_v171.json sha256 32573308d04633f11d72828ebb5f3383ea82b89cc45cd28c5100eef1877ccaf4",
+   "reviewer": "review of group pre: GO in rounds 4 and 5",
+   "disposition": "PASS"
+  },
+  "V171-03": {
+   "build": "ce067660",
+   "test_ids": "X171.stop.*; tests/test_v171_stop_lifecycle.py; test_v171_stop_r.py",
+   "before": "v1.7.0: a Stop outside an active R request was ignored",
+   "after": "8 checks pass in a real window of the built program; 48 and 5 tests pass (5 with real R)",
+   "evidence": "StatExplore_v1.7.1_Acceptance_Results_20261226_162359_860.zip sha256 e8c6619a7082ed231b4b5cca282e42e4ed2e79d4cf97afba7f73d3ad1e588fbc; suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4",
+   "reviewer": "review of group stop: GO in rounds 2 to 4",
+   "disposition": "PASS"
+  },
+  "V171-04": {
+   "build": "ce067660",
+   "test_ids": "X171.diagram.*; tests/test_v171_stop_diagram.py",
+   "before": "v1.7.0: labels of 6 x 6 models not readable at the default view",
+   "after": "4 checks pass in a real window of the built program; 95 tests pass; poster-size pages and 5 crowded drawings accepted by the owner (OWN-171-13, OWN-171-17)",
+   "evidence": "StatExplore_v1.7.1_Acceptance_Results_20261226_162359_860.zip sha256 e8c6619a7082ed231b4b5cca282e42e4ed2e79d4cf97afba7f73d3ad1e588fbc; suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4",
+   "reviewer": "review of group stop: GO in rounds 3 and 4",
+   "disposition": "PASS"
+  },
+  "V171-05": {
+   "build": "ce067660",
+   "test_ids": "tests/test_v171_rec_runner_history.py",
+   "before": "14 red tests, 12 of them only because a module was missing",
+   "after": "14 tests classified: 6 reproduce a defect, 4 controls, 4 new functions; 25 tests pass",
+   "evidence": "docs/v1.7.1/R164_05.md; suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba",
+   "reviewer": "review of group rec: 14 of 14 as classified (round 1), GO in round 3",
+   "disposition": "PASS"
+  },
+  "V171-06": {
+   "build": "ce067660",
+   "test_ids": "tests/test_v171_num_ml.py; test_v171_num_stop.py",
+   "before": "v1.7.0: no independent comparison",
+   "after": "within tolerance except some RMSEA confidence limits (NUM-3); 21 and 13 tests pass, 2 open deviations; accepted by the owner (OWN-171-11)",
+   "evidence": "suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4; native_v171.json sha256 32573308d04633f11d72828ebb5f3383ea82b89cc45cd28c5100eef1877ccaf4",
+   "reviewer": "review of group num: GO, rounds 1 to 4; merged method: review of group pre",
+   "disposition": "PASS_WITH_ACCEPTED_DEVIATION"
+  },
+  "V171-07": {
+   "build": "ce067660",
+   "test_ids": "tests/test_v171_num_ml.py; test_v171_num_ordinal.py; test_v171_num_withhold.py",
+   "before": "v1.7.0: no independent comparison",
+   "after": "within tolerance; WLSMV with several groups: four robust indices withheld (OWN-171-10); 21, 37 and 3 tests pass, 2 open deviations (NUM-3)",
+   "evidence": "suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4",
+   "reviewer": "review of group num: GO, rounds 1 to 4; merged method: review of group pre",
+   "disposition": "PASS_WITH_ACCEPTED_DEVIATION"
+  },
+  "V171-08": {
+   "build": "ce067660",
+   "test_ids": "tests/test_v171_num_ml.py; test_v171_num_constraints.py; test_v171_num_bound.py",
+   "before": "v1.7.0: no independent comparison",
+   "after": "within tolerance except NUM-3 and NUM-7: 80 pass and 2 open deviations (constraints), 21 pass and 2 open deviations (ML / MLR), 12 pass (stored results); accepted by the owner (OWN-171-11, OWN-171-18)",
+   "evidence": "suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4; native_v171.json sha256 32573308d04633f11d72828ebb5f3383ea82b89cc45cd28c5100eef1877ccaf4",
+   "reviewer": "review of group num: GO, rounds 1 to 4; merged method: review of group pre",
+   "disposition": "PASS_WITH_ACCEPTED_DEVIATION"
+  },
+  "V171-09": {
+   "build": "ce067660",
+   "test_ids": "tests/test_v171_num_ordinal.py",
+   "before": "v1.7.0: no independent comparison",
+   "after": "37 tests pass",
+   "evidence": "suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4; native_v171.json sha256 32573308d04633f11d72828ebb5f3383ea82b89cc45cd28c5100eef1877ccaf4",
+   "reviewer": "review of group num: GO, round 3",
+   "disposition": "PASS"
+  },
+  "V171-10": {
+   "build": "ce067660",
+   "test_ids": "tests/test_v171_num_ordinal.py::test_V171_10_*",
+   "before": "v1.7.0: untested",
+   "after": "37 tests of the file pass",
+   "evidence": "suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4",
+   "reviewer": "review of group num: GO, round 3",
+   "disposition": "PASS"
+  },
+  "V171-11": {
+   "build": "ce067660",
+   "test_ids": "tests/test_v171_rec_ledger.py",
+   "before": "v1.7.0: no map from the sealed archives to the public copies",
+   "after": "2,520 and 2,165 members mapped, none unexplained; 5 tests pass",
+   "evidence": "docs/v1.7.1/Q_LEDGER_v1.7.0.md; private ledger SHA256SUMS.txt sha256 a43a01ccad735d00de24286413dc66cd68057c661b9a54e890899940f25dd0b9; suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba",
+   "reviewer": "review of group rec: recomputed independently, round 1",
+   "disposition": "PASS"
+  },
+  "V171-12": {
+   "build": "ce067660",
+   "test_ids": "tests/test_v164_aud163.py",
+   "before": "corrected in v1.7.0",
+   "after": "55 tests pass in the suite of record, in Q1 (v164_aud163) and in Q2 (q2_v164_aud163)",
+   "evidence": "suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; SX_F171_Q1_20261227_023616_264dff06.zip sha256 864b414542db707d932b0b63995001508663e603d1720baf901872e5405d37f0; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4",
+   "reviewer": "rerun only, no code change; completion review: open",
+   "disposition": "PENDING"
+  },
+  "V171-13": {
+   "build": "ce067660",
+   "test_ids": "suite of record; kit; ATA; Q1; Q2; native R; interruption test",
+   "before": "-",
+   "after": "all runs finished on this build; the completion review is open",
+   "evidence": "suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; StatExplore_v1.7.1_Acceptance_Results_20261226_162359_860.zip sha256 e8c6619a7082ed231b4b5cca282e42e4ed2e79d4cf97afba7f73d3ad1e588fbc; SX_F171_Q1_20261227_023616_264dff06.zip sha256 864b414542db707d932b0b63995001508663e603d1720baf901872e5405d37f0; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4; native_v171.json sha256 32573308d04633f11d72828ebb5f3383ea82b89cc45cd28c5100eef1877ccaf4",
+   "reviewer": "completion review: open",
+   "disposition": "PENDING"
+  },
+  "V171-14": {
+   "build": "ce067660",
+   "test_ids": "candidate hashes; owner bundle preflight",
+   "before": "-",
+   "after": "files hashed; owner bundle SX171OB built, 32 of 32 files verified, relocated preflight READY; the delivery folder is not finished",
+   "evidence": "candidate_SHA256SUMS.txt sha256 12848d8e8c21233da77705a5c8b95b8b3afebca7be35328101e37dba43086549; SX171OB SHA256SUMS.txt sha256 f210ece88232b2b18934af7d72695ba3f4c103ef3d80566060ef65a0f19ab445",
+   "reviewer": "completion review: open",
+   "disposition": "PENDING"
+  },
+  "V171-15": {
+   "build": "ce067660",
+   "after": "not yet done (owner)",
+   "disposition": "PENDING"
+  },
   "V171-16": {
    "disposition": "OWNER_DEFERRED"
+  },
+  "V171-17": {
+   "build": "ce067660",
+   "after": "OWN-171-20: publication authorized once the completion review is clean",
+   "disposition": "PENDING"
+  }
+ },
+ "gates": {
+  "G0": {
+   "scope": "identity of the build ce067660: portable, program, source, kits, runtime inventory, difference to v1.7.0",
+   "raw_status": "EVIDENCE_RECORDED",
+   "evidence": "candidate_SHA256SUMS.txt sha256 12848d8e8c21233da77705a5c8b95b8b3afebca7be35328101e37dba43086549"
+  },
+  "G1": {
+   "scope": "corrections and numerical references of v1.7.1; regressions of earlier versions",
+   "raw_status": "EVIDENCE_RECORDED",
+   "evidence": "suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; native_v171.json sha256 32573308d04633f11d72828ebb5f3383ea82b89cc45cd28c5100eef1877ccaf4"
+  },
+  "G2": {
+   "scope": "acceptance kit SX-ACC-1.7.1-1 on the real display (551 of 551) and ATA adapter 0.12.1 (pilots; configured suite 500 of 500)",
+   "raw_status": "EVIDENCE_RECORDED",
+   "evidence": "StatExplore_v1.7.1_Acceptance_Results_20261226_162359_860.zip sha256 e8c6619a7082ed231b4b5cca282e42e4ed2e79d4cf97afba7f73d3ad1e588fbc"
+  },
+  "G3": {
+   "scope": "suite of record: 11,418 passed, 0 failed, 271 declared skips, 4 open deviations of 11,693; stress, memory, cancellation, recovery",
+   "raw_status": "EVIDENCE_RECORDED",
+   "evidence": "suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba"
+  },
+  "G4": {
+   "scope": "owner checks: offline test, real Excel checklist, matched timing",
+   "raw_status": "PENDING_OWNER",
+   "evidence": "PENDING"
+  },
+  "G5": {
+   "scope": "Q1 (76 pass, 21 for review) and the repeated Q2 (38 pass, 10 for review), 0 failed",
+   "raw_status": "EVIDENCE_RECORDED",
+   "evidence": "SX_F171_Q1_20261227_023616_264dff06.zip sha256 864b414542db707d932b0b63995001508663e603d1720baf901872e5405d37f0; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4"
+  },
+  "G6": {
+   "scope": "completion review, privacy gates of the delivery, authorization",
+   "raw_status": "NOT_RUN",
+   "evidence": "PENDING"
+  },
+  "G08": {
+   "scope": "roadmap and platform boundary: display scaling, accessibility, installer, upgrade, clean computer (deferred to v1.8)",
+   "raw_status": "SCOPE_ONLY",
+   "evidence": "README"
   }
  }
 }

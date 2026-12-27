@@ -35,7 +35,7 @@ VERSION, DATE, PENDING = "1.7.1", "2026-12-25", "PENDING"
 STATUSES = {"OPEN", "CORRECTED", "CORRECTED_PENDING_REVIEW", "PARTLY_CORRECTED", "VERIFIED", "DISCLOSED", "RESTRICTION_PROPOSED", "OWNER_DECISION"}
 # accepted by the owner in a decision of its own (DECISIONS_v1.7.1.md, section of 27 December 2026): still a deviation / limit / restriction, never a pass
 ACCEPTED = {"OPEN_DEVIATION_ACCEPTED_BY_OWNER", "LIMIT_ACCEPTED_BY_OWNER", "RESTRICTION_ACCEPTED_BY_OWNER"}
-DISPOSITIONS = {"PENDING", "PASS", "FAIL", "BLOCKED", "OWNER_DEFERRED", "RESTRICTION_PROPOSED"}
+DISPOSITIONS = {"PENDING", "PASS", "PASS_WITH_ACCEPTED_DEVIATION", "FAIL", "BLOCKED", "OWNER_DEFERRED", "RESTRICTION_PROPOSED"}
 TRACKER_FIELDS = ["ID", "Check", "Build", "Test IDs", "Before", "After", "Evidence and digest", "Reviewer", "Disposition"]
 
 
@@ -755,8 +755,25 @@ def tracker(out_data=None) -> list[list[str]]:
     return out
 
 
+def gates(out_data=None) -> list[list[str]]:
+    """Gate_Register (layout of v1.6.3, needed by tools/trace161; v1.7.0 had none): what was run on the frozen build. It never says PASS: the
+    verdict is the reviewer's and the owner's."""
+    o = out_data or OUT
+    out = [["gate", "scope", "candidate_commit", "artifact_sha256", "evidence", "raw_status", "reviewer_disposition", "qualification_pending"]]
+    for g, x in o["gates"].items():
+        s = x["raw_status"]
+        if s not in ("EVIDENCE_RECORDED", "PENDING_OWNER", "NOT_RUN", "SCOPE_ONLY") or (g == "G4" and s != "PENDING_OWNER") or \
+                (s == "EVIDENCE_RECORDED" and (not o["frozen"] or "sha256" not in x["evidence"])):
+            raise SystemExit(f"{g}: {s} needs a frozen build and evidence with its digest; G4 stays PENDING_OWNER")
+        who = {"PENDING_OWNER": "PENDING_OWNER: not yet done, never reported as a pass", "SCOPE_ONLY": "no gate: a scope statement"}
+        out.append([g, x["scope"], "-" if s == "SCOPE_ONLY" else o["frozen"] or "PENDING", "-", x["evidence"], s,
+                    who.get(s, "PENDING_REVIEW (completion review)"), "PENDING_OWNER:G4" if g == "G4" else "-" if s == "SCOPE_ONLY" else f"PENDING:{g}"])
+    return out
+
+
 FILES = {f"decision_register_v{VERSION}.csv": lambda: G.q(decisions()), f"defect_register_v{VERSION}.csv": lambda: G.q(defects()),
-         f"requirements_traceability_v{VERSION}.csv": lambda: G.q(traceability()), f"closure_tracker_v{VERSION}.csv": lambda: G.q(tracker())}
+         f"requirements_traceability_v{VERSION}.csv": lambda: G.q(traceability()), f"closure_tracker_v{VERSION}.csv": lambda: G.q(tracker()),
+         f"Gate_Register_v{VERSION}.csv": lambda: G.q(gates())}
 
 
 def main(argv: list[str]) -> int:

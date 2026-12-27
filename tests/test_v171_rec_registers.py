@@ -103,7 +103,23 @@ def test_REC171_closure_tracker_is_the_owners_file_plus_recorded_outcomes():
             assert r["Disposition"] == "OWNER_DEFERRED"
         elif r["Disposition"] != "PENDING":
             assert r["ID"] in done and all(r[k] for k in ("Build", "Test IDs", "After", "Evidence and digest", "Reviewer")), r
-    assert {r["ID"]: r["Disposition"] for r in now}["V171-17"] == "PENDING"            # owner acceptance is never set by the developer
+    disp = {r["ID"]: r["Disposition"] for r in now}
+    assert disp["V171-17"] == disp["V171-15"] == "PENDING"                             # owner acceptance and owner checks are never set by the developer
+    assert {i for i, x in disp.items() if x == "PASS_WITH_ACCEPTED_DEVIATION"} <= {"V171-06", "V171-07", "V171-08"}         # NUM-3 and NUM-7
+    for r in now:
+        if r["Disposition"].startswith("PASS"):
+            assert r["Build"] == "ce067660" and "sha256 " in r["Evidence and digest"], r["ID"]
+
+
+def test_REC171_gate_register_never_passes_a_gate():
+    g = _gen()
+    rows = {r["gate"]: r for r in _rows(D / "Gate_Register_v1.7.1.csv")}
+    assert set(rows) == {"G0", "G1", "G2", "G3", "G4", "G5", "G6", "G08"} and not [r for r in rows.values() if r["raw_status"].startswith("PASS")]
+    assert rows["G4"]["raw_status"] == "PENDING_OWNER" and rows["G4"]["evidence"] == "PENDING"
+    for gate, change in (("G4", {"raw_status": "EVIDENCE_RECORDED"}), ("G1", {"raw_status": "PASS"}), ("G1", {"evidence": "a log"})):
+        d = json.loads(json.dumps(g.OUT)); d["gates"][gate].update(change)
+        with pytest.raises(SystemExit):
+            g.gates(d)
 
 
 def test_REC171_red_controls_nothing_closes_without_evidence():

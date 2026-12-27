@@ -1,6 +1,6 @@
 # StatExplore 1.7.1 — the owner-run checks (G4: real Excel §2.23, offline, matched performance)
 
-**DRAFT until the freeze.** The `@@…@@` values are filled from the frozen build and the owner bundle built from it
+**FINAL for the frozen v1.7.1 candidate `ce067660`.** The values come from the frozen build and the owner bundle built from it
 (`tools/fq171/mk_owner_bundle_f171.py`); this page then travels with the bundle. The owner runs these checks personally on the **final Windows portable**
 (integrated candidate item 4; OWN-170-08). Until they exist and are reviewed, every check below is **PENDING** (G4
 PENDING_OWNER; never PASS from the bundle alone), except the offline round A, which the owner deferred (OWN-170-10,
@@ -23,12 +23,12 @@ path below is relative to the bundle root; the bundle never assumes a drive lett
 
 | Item | Value |
 |---|---|
-| Build commit | `@@BUILD_COMMIT@@` |
-| `StatExplore-1.7.1-portable.zip` | `@@PORTABLE_SHA256@@` |
-| `StatExplore.exe` | `@@EXE_SHA256@@` |
-| `StatExplore-1.7.1-Acceptance-Kit.zip` | `@@KIT_SHA256@@` (kit SX-ACC-1.7.1-1 = SX-ACC-1.7.0-1 532 / 12 + X171) |
-| Bound runner | `StatExplore-1.7.1-Qualification-Runner` 1.0.0-F171.0 (bound and sealed; bundle copy `inputs\runner\runner_bound_raw.zip` `@@RUNNER_ZIP_SHA256@@`) |
-| Owner bundle `SHA256SUMS.txt` | `@@BUNDLE_SUMS_SHA256@@` (compare with the delivery note before anything else) |
+| Build commit | `ce067660949b6f176dba1c6e7307e3dbba4a9e8f` |
+| `StatExplore-1.7.1-portable.zip` | `bd150adcc73e69fc8eb80e1be84d55662b2b9d33d8ccc2848816ce1af4df683c` |
+| `StatExplore.exe` | `87e5f199cd6b68420e68c7ab15d1a5fd8d079fd871ca963b7829f7c91a00727d` |
+| `StatExplore-1.7.1-Acceptance-Kit.zip` | `086f6afa54ce3088185355b4410f590f4069e271e99ca5bcc11bd6c95e71f81f` (kit SX-ACC-1.7.1-1 = SX-ACC-1.7.0-1 532 / 12 + X171) |
+| Bound runner | `StatExplore-1.7.1-Qualification-Runner` 1.0.0-F171.0 (bound and sealed; bundle copy `inputs\runner\runner_bound_raw.zip` `ed4d41c1735cbf6b51754ba487ee0f78b55e5336a8543b4d49195cad20eb6730`) |
+| Owner bundle `SHA256SUMS.txt` | `f210ece88232b2b18934af7d72695ba3f4c103ef3d80566060ef65a0f19ab445` (compare with the delivery note before anything else) |
 | Protocol | PERF171-REV-1 `tools/perf_protocol_v171_rev1.json` (`ee5e5e07ee64312966cca353aa7214b1e1660ba8c9e43901ed46a05da6b1c01d`); optional v1.6.3 block `tools/perf_protocol_v171_rev1_opt_v163.json` (`005c96d1df353b7191246e27cd817a6dba5f186c420add9cdab77f13b2bbe800`) |
 | Excel checklist | `docs/v1.7.1/EXCEL_CHECKLIST_v1.7.1.md` (in the bundle as `inputs\excel\EXCEL_CHECKLIST_v1.7.1.md`) |
 

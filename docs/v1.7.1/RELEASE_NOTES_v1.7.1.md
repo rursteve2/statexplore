@@ -130,9 +130,11 @@ Build `ce067660`, tested by the developer with automated suites and reviewed ind
 | Certification adapter 0.12.1, pilots | source and built program: 55 passed and 2 expected refusals each, 0 failed. A third pilot kills its worker on purpose; there 31 cases passed |
 | Certification adapter, configured suite | 500 of 500 test cases passed |
 | Q1 (97 stages) | 76 passed, 21 marked for review for reasons listed in advance, 0 failed |
-| Q2 (48 stages), repeated | @@Q2 |
-| Network monitor, developer side | Q1: no external connection seen; one sample per second, so a shorter connection can be missed. Q2: @@Q2 |
-| Native R, interruption test, fixture history | @@POST |
+| Q2 (48 stages), repeated | 38 passed, 10 marked for review for reasons listed in advance, 0 failed |
+| Network monitor, developer side | No external connection seen in Q1 and in the repeated Q2 (two monitors, largest gap 1.7 seconds). One sample per second, so a shorter connection can be missed |
+| Native R with the bundled packages | The worked example gives the same values; the inputs behind the two data-check corrections and the new numerical references pass |
+| Interruption test of the qualification tool | 14 of 14 checks passed |
+| History of the test data | No test data file of 1.7.0 or older was changed; 23 new files |
 | Independent completion review | @@REVIEW |
 | Owner: offline test (G4) | **Not yet done** (OWNER_DEFERRED, OWN-170-10) |
 | Owner: real Excel checklist, section 2.23 | **Not yet done** |

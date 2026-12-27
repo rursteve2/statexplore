@@ -258,8 +258,9 @@ Merged: dev/v171 7837570c (stop 03adb5e1, pre 668c93fe, num 22860d7e). `PENDING_
 ## 12. Freeze attempt 2 (build commit ce067660) and the owner's decisions
 
 **Results so far.** Early kit 42 of 42; real-display kit 551 of 551 and native dialogs 9 of 9; configured ATA 500 of 500; suite of record RECONCILED: 11,693 tests, 11,418 PASS,
-271 declared skips, 4 open deviations, 0 FAIL. Q1: 76 stages pass, 21 REVIEW_REQUIRED as listed. The repeated Q2, `post.sh` and steps 16 to 21 were not finished when
-this was written.
+271 declared skips, 4 open deviations, 0 FAIL. Q1: 76 stages pass, 21 REVIEW_REQUIRED as listed. Repeated Q2: 38 pass, 10 REVIEW_REQUIRED as listed. `post.sh`: interruption demonstration 14 of 14,
+native R (worked example equal; AUD170 cases and new references pass), fixture history PASS (23 files, 13 commits). Root check: 5 characters accepted, 9 and 10 refused.
+Owner bundle: 32 of 32 files verified, relocated preflight READY. The delivery, the evidence index and the completion review were not finished when this was written.
 
 - **Q1, network check read too early.** The check read the monitor file 0.6 s before the monitor wrote its END line, so it said REVIEW ("not complete"). The same file was
   checked again after the END line: complete, 7,958 samples with processes, no external endpoint. Q1 was not rerun. The first check result is kept. The gate script now waits
@@ -268,7 +269,9 @@ this was written.
   863 s. So the file cannot show by itself that the monitor ran in these pauses; its last line says that it took 12,891 samples in all. It is developer-side evidence, not the owner's G4.
 - **Q2 repeated.** The first Q2 met its review gate (38 pass, 10 REVIEW_REQUIRED). Its monitor process was ended from outside at 02:59:35; the cause is not established. About
   1 h 52 min were not monitored. The round is kept but is not the round of record. Q2 runs again in full with two monitors, a heartbeat line per sample and a limit
-  that was fixed before the run: no gap over 30 s in the merged record.
+  that was fixed before the run: no gap over 30 s in the merged record. Result (04:54 to 06:59, `SX_F171_Q2_20261227_065908_de3ee7a7.zip`): same stage numbers as the first round; both
+  monitors complete, 11,660 samples with processes, no external endpoint, largest gap 1.7 s. This is the round of record. The archive of the first round
+  (`SX_F171_Q2_20261227_045109_5bd8daef.zip`) is kept beside it.
 - **Memory.** The wait for 11 GB of free commit memory before Q1 was dropped on the owner's request. The lowest free commit memory measured up to 04:57 was 2.3 GB (at 04:02, during the
   first Q2; one reading every 30 s).
 - **Killed-worker pilot:** 31 cases pass, by design fewer than the 55 of the other two pilots.
@@ -287,4 +290,13 @@ to -05, PERF171-C1, PERF171-C2 and every older carried item stay open.
 **From the private delivery to a release.** The files in `assets/` and their `SHA256SUMS.txt` can be published byte for byte, as for v1.7.0. `PRIVATE_DELIVERY.txt`, `RELEASE_MANIFEST.json` and the ledgers stay
 private; v1.7.0 did not publish them either. The delivery must be assembled without the owner bundle, because `SHA256SUMS.txt` lists every asset.
 
-**Still to fill:** `@@Q2`, `@@POST` and `@@REVIEW` in the release notes, the closure tracker, and `OWNER_ATTENDED_STEPS_v1.7.1.md`.
+**Trace.** `Gate_Register_v1.7.1.csv` is new: the trace tool needs a gate register, and v1.7.0 had none, so no trace was made for that version. It records what was run and never says PASS.
+Result: `qualification/trace_v171`, 769 rows. No row has failing evidence or an undeclared skip. 754 rows have passing evidence or a verified refusal, 7 have partial evidence (6 declared skips
+or older history, V171-08 the open deviations), 8 rest on gate records. 25 rows are marked as gaps, for these reasons:
+- 23 rows: words, not evidence. The tool was written for v1.6.1 and does not know the text "v1.7.0 trace: ..." (and "REFUSE_WITH_REASON") that the capability register has used for refusal
+  ids since v1.7.0. All tests of these rows pass or their refusal is verified.
+- `I04.refuse.reiter_domain` and `G08.gate`: the same gaps as in v1.6.3.
+- One named item, a CSV file of v1.6.4, is not a test and so is not in the suite. The 275 "declared skips" that the tool counts are 271 skips and 4 open deviations. In `run.json` the folder of the suite
+  is written as `<suite of record>`.
+
+**Still to fill after the completion review:** `@@REVIEW` in the release notes; tracker rows V171-12, -13, -14 and gate G6; the digest of the evidence index. V171-15 to -17 belong to the owner.
