@@ -9,3 +9,4 @@ tests/fixtures/v170/inputs/** -text
 tests/fixtures/v170/res/** -text
 tests/fixtures/v180/inputs/** -text
 tests/fixtures/v180/reference/** -text
+tests/fixtures/v180/teach/** -text

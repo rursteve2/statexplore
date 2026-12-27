@@ -18,6 +18,10 @@ from ...core import numfmt
 
 LEVELS = ("beginner", "intermediate", "advanced")
 DEFAULT_LEVEL = "intermediate"
+# short sentences: two significant digits for estimates and limits, three for the rest; numfmt adds digits when a rounded
+# number would cross the null value or merge different numbers
+SHORT, FINE = numfmt.Policy(sig=2, floor_decimals=2), numfmt.Policy(sig=3, floor_decimals=2)
+PERCENT = numfmt.Policy(sig=3, floor_decimals=1)
 NOT_ADVICE = "These numbers describe the studies. They do not show why the results differ, and they are not advice for care."
 
 
@@ -95,7 +99,7 @@ class _C:
 
     def num(self, path: str, kind: str = "estimate", refs: tuple[float, ...] = ()) -> Slot:
         v = self.raw(path)
-        return Slot(numfmt.fmt_num(v, kind=kind, refs=refs), path, v)
+        return Slot(numfmt.fmt_num(v, kind=kind, refs=refs, policy=PERCENT if kind == "percent" else FINE), path, v)
 
     def count(self, path: str) -> Slot:
         v = int(self.raw(path))
@@ -124,7 +128,7 @@ class _C:
         d = self.raw(base)
         vals = [d.get(k) for k in keys]
         finite = [v for v in vals if v is not None]
-        texts = iter(numfmt.fmt_many(finite, refs=(float(self.c["null"]),)) if finite else [])
+        texts = iter(numfmt.fmt_many(finite, refs=(float(self.c["null"]),), policy=SHORT) if finite else [])
         out = {}
         for name, k, r in zip(("est", "lo", "hi"), keys, raw):
             if d.get(k) is not None:
@@ -173,8 +177,9 @@ def _covers_null(d: dict[str, Any]) -> bool:
 
 def _null_sentence(c: _C, d: dict[str, Any], level: str) -> Sentence:
     if _covers_null(d):
-        tail = ("So these studies fit a result in either direction. This is not proof of no difference."
-                if level == "beginner" else "This is not evidence that there is no difference.")
+        tail = "So the data are compatible with no difference, and also with other values in the interval. "
+        tail += ("This does not mean that there is no difference." if level == "beginner" else
+                 "They do not show that the effect is absent.")
         return say("The interval includes {null}, the value for no difference. " + tail, null=c.null())
     return say("The interval does not include {null}, the value for no difference.", null=c.null())
 
@@ -215,6 +220,14 @@ def _cautions(c: _C, level: str) -> list[Sentence]:
         tail = " This can move the pooled difference away from zero." if s["measure"] == "RD" else ""
         out.append(say("{n} " + ("study has" if n == 1 else "studies have") + " a sampling variance of zero and "
                        + ("was" if n == 1 else "were") + " left out." + tail, n=c.count(path)))
+    inc = [x for x in c.c["studies"] if x["state"] == "included"]
+    if any(x.get("se_range") and (x["se_range"][1] is None or x["se_range"][1] - x["se_range"][0] > 0.2 * x["se"])
+           for x in inc):
+        out.append(Sentence("For at least one study the entered limits have few digits. Its standard error is therefore "
+                            "uncertain."))
+    if any(i["id"] == "meta.dep.adjusted" for i in c.c.get("issues") or []):
+        out.append(Sentence("At least one estimate is declared as adjusted for its study design. The program cannot check "
+                            "this."))
     if c.raw("counts.excluded"):
         n = c.raw("counts.excluded")
         out.append(say("{n} " + ("row was" if n == 1 else "rows were") + " excluded by the user. The reasons are listed "
@@ -340,10 +353,12 @@ def _beginner(c: _C) -> list[Sentence]:
                lv=c.level(), lo=x["lo"], hi=x["hi"]),
            _null_sentence(c, c.raw("main"), "beginner")]
     if c.syn["measure"] == "RR":
-        out.append(Sentence("Risk is the share of all persons who had the event. A risk ratio compares two such shares."))
+        out.append(Sentence("Risk is the share of all persons who had the event. A risk ratio compares two such shares. "
+                            "Odds are something else: they compare persons with the event to persons without it."))
     elif c.syn["measure"] == "OR":
-        out.append(Sentence("Odds are not the same as risk. Odds compare persons with the event to persons without it. When "
-                            "the event is common, do not read an odds ratio as a risk ratio."))
+        out.append(Sentence("Odds compare persons with the event to persons without it. They are not the share of all persons "
+                            "who had the event. An odds ratio is often further from the value for no difference than a "
+                            "ratio of such shares."))
     elif c.syn["measure"] == "RD":
         out.append(Sentence("Risk is the share of all persons who had the event. The risk difference is one share minus the "
                             "other."))
@@ -388,14 +403,15 @@ def _advanced(c: _C) -> list[Sentence]:
                b=c.num("main.estimate"), se=c.num("main.se_used", "se")),
            _null_sentence(c, c.raw("main"), "advanced"),
            Sentence("Method: " + _method_words(c) + ", " + _interval_words(c) + ".")]
-    out.append(Sentence({"RR": "The variance of each log risk ratio comes from the four counts of the study.",
-                         "OR": "The variance of each log odds ratio is the sum of the inverse cell counts.",
-                         "RD": "The variance of each risk difference is the sum of the two binomial variances.",
-                         "MD": "The variance of each mean difference uses the separate standard deviation of each arm.",
-                         "SMD": "Each Hedges g has the exact small-sample correction. Its variance uses the total sample "
-                                "size and g itself.",
-                         "GEN": "The study variances come from the entered standard errors, variances or limits. The program "
-                                "cannot check how they were obtained."}[s["measure"]]))
+    if s["model"] != "mh":
+        out.append(Sentence({"RR": "The variance of each log risk ratio comes from the four counts of the study.",
+                             "OR": "The variance of each log odds ratio is the sum of the inverse cell counts.",
+                             "RD": "The variance of each risk difference is the sum of the two binomial variances.",
+                             "MD": "The variance of each mean difference uses the separate standard deviation of each arm.",
+                             "SMD": "Each Hedges g has the exact small-sample correction. Its variance uses the total sample "
+                                    "size and g itself.",
+                             "GEN": "The study variances come from the entered standard errors, variances or limits. The program "
+                                    "cannot check how they were obtained."}[s["measure"]]))
     if s["model"] == "mh":
         out.append(Sentence("The counts are pooled without a correction. The standard error of the log ratio uses the "
                             + ("Greenland-Robins" if s["measure"] == "RR" else "Robins-Breslow-Greenland") + " formula."))
@@ -403,11 +419,12 @@ def _advanced(c: _C) -> list[Sentence]:
         out.append(Sentence("The weight of a study is the inverse of its variance" + (
             " plus τ²" if s["model"] == "random" else "") + ". The weights are treated as known."))
     if s["model"] == "random":
-        out.append(say("τ² is {t} with a standard error of {se}. The confidence interval of the mean does not include the "
+        on = " on the log scale" if c.ratio else ""
+        out.append(say("τ² is {t}" + on + " with a standard error of {se}. The confidence interval of the mean does not include the "
                        "uncertainty in τ².", t=c.num("main.tau2"), se=c.num("main.se_tau2", "se"))
-                   if c.raw("main.se_tau2") is not None else say("τ² is {t}.", t=c.num("main.tau2")))
+                   if c.raw("main.se_tau2") is not None else say("τ² is {t}" + on + ".", t=c.num("main.tau2")))
         if s["test"] != "z":
-            floor = (" It is below one, so one was used." if c.raw("main.floor_used") else "") if s["test"] == "adhoc" else \
+            floor = (" It is below the lower limit of 1, so 1 was used." if c.raw("main.floor_used") else "") if s["test"] == "adhoc" else \
                 " It is used without a lower limit."
             out.append(say("The Knapp-Hartung factor is {f}, with a t distribution on {df} degrees of freedom." + floor,
                            f=c.num("main.factor", "stat"), df=c.num("main.df", "df")))

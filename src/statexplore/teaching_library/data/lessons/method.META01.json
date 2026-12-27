@@ -1,0 +1,313 @@
+{
+  "id": "method.META01",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Meta-analysis: combining the results of several studies",
+  "summary": "How to pool one estimate per study with a common-effect or random-effects model, and how to read heterogeneity, the prediction interval, subgroups and small-study effects (page Meta-analysis, metafor).",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": "T18",
+  "routes": [
+    "meta:binary",
+    "meta:continuous",
+    "meta:generic",
+    "meta:mh",
+    "meta:moderator",
+    "meta:small_study"
+  ],
+  "options": {},
+  "synonyms": [
+    "meta-analysis",
+    "evidence synthesis",
+    "pooled estimate",
+    "fixed-effect model",
+    "common-effect model",
+    "random-effects model",
+    "REML tau-squared",
+    "DerSimonian-Laird",
+    "Knapp-Hartung",
+    "heterogeneity",
+    "I-squared",
+    "Cochran's Q",
+    "tau-squared",
+    "prediction interval",
+    "forest plot",
+    "funnel plot",
+    "Egger test",
+    "small-study effects",
+    "publication bias",
+    "Mantel-Haenszel",
+    "inverse-variance weighting",
+    "meta-regression",
+    "subgroup analysis",
+    "leave-one-out"
+  ],
+  "browse": {
+    "objective": [
+      "compare_means",
+      "compare_proportions",
+      "association"
+    ],
+    "variables": [
+      "any"
+    ],
+    "design": [
+      "experimental",
+      "observational",
+      "any"
+    ],
+    "family": "Meta-analysis"
+  },
+  "facts": {
+    "estimand": "Random effects: the mean of the true study effects. Common effect: one weighted average of the included studies. The effect is a risk ratio, odds ratio, risk difference, mean difference, Hedges g or a published estimate.",
+    "null": "Pooled effect: no difference (1 for a ratio, 0 for a difference). Q: all true study effects are equal.",
+    "statistic": "Inverse-variance weighted mean with a t statistic on k - 1 degrees of freedom (modified Knapp-Hartung) or a z statistic. Q is the weighted sum of squared deviations.",
+    "interval": "The confidence interval is for the mean effect. The prediction interval is for the true effect of a new, similar study; it uses t with k - 2 degrees of freedom and needs at least five studies."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "idea",
+        "heading": "The idea",
+        "text": "A meta-analysis combines the results of several studies of the same question. Each study gives one result. Precise studies count more than imprecise ones."
+      },
+      {
+        "id": "example",
+        "heading": "An invented example",
+        "text": "Twelve **invented** ward studies compare staff training with usual care. The event is: a patient was restrained at least once in 30 days. The pooled risk ratio is {{rr}}. A value of 1 means no difference. In these invented studies the risk was lower with training on average."
+      },
+      {
+        "id": "risk_odds",
+        "heading": "Risk and odds",
+        "text": "Risk is the share of all patients who had the event. Odds compare patients with the event to patients without it. When the event is common, an odds ratio is further from 1 than the risk ratio. Do not read one as the other."
+      },
+      {
+        "id": "limits",
+        "heading": "What the result does not say",
+        "text": "The pooled result is an average. A single setting can differ. The numbers do not show why studies differ, and they do not decide what should be done."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Choosing a model",
+        "text": "Choose the model from the question before you see results. **Random effects**: the true effects may differ, and you want their mean. **Common effect**: you want one weighted average of these studies. Do not choose by Q, I² or a p value."
+      },
+      {
+        "id": "reading",
+        "heading": "Reading the example",
+        "text": "Across {{k}} invented studies the pooled risk ratio is {{rr}} (95% confidence interval {{lo}} to {{hi}}). The prediction interval is {{pilo}} to {{pihi}}. It includes 1, so a new, similar study could have a true effect in either direction."
+      },
+      {
+        "id": "heterogeneity",
+        "heading": "Differences between studies",
+        "text": "I² is {{I2}} percent here. It is the share of the observed variation beyond chance, not the size of the differences. τ is the size: the standard deviation of the true effects. A Q test that is not significant does not show equal effects."
+      },
+      {
+        "id": "independent",
+        "heading": "One result per study",
+        "text": "Every study may count once. Several rows with the same patients, a shared control group, or several time points are not independent. The page stops and asks you to choose one row."
+      },
+      {
+        "id": "small",
+        "heading": "Small-study effects",
+        "text": "A funnel plot shows effect against precision. An uneven plot can have many causes: real differences between small and large studies, the measure, chance or selective reporting. The plot does not tell which one."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "few",
+        "heading": "Few studies",
+        "text": "With two studies the between-study variance is hardly known, and the interval can be extremely wide. The modified Knapp-Hartung method never gives a smaller standard error than the usual one."
+      },
+      {
+        "id": "zero",
+        "heading": "Zero cells",
+        "text": "A study with a zero cell may have no log ratio or no variance. The page never adds 0.5 by itself. You choose: Mantel-Haenszel, a labelled sensitivity with 0.5 in all four cells, or exclusion with a reason."
+      },
+      {
+        "id": "mh",
+        "heading": "Mantel-Haenszel",
+        "text": "The method pools the counts of all studies and is useful with few events. It is a common-effect method, so it gives no between-study variance and no prediction interval. A study without events in both arms gives no information on a ratio."
+      },
+      {
+        "id": "moderators",
+        "heading": "Subgroups and meta-regression",
+        "text": "The joint test compares subgroups in one model with one shared τ². It needs ten studies per coefficient and at least two studies per group. The result is an association between studies. It does not apply to single persons."
+      },
+      {
+        "id": "sensitivity",
+        "heading": "Sensitivity analyses",
+        "text": "Other estimators, leave-one-out and planned exclusions show how much the result depends on one choice. They do not replace the main analysis. An exclusion made after seeing results must be labelled."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Studies i = 1..k with estimate y_i (log scale for ratios) and sampling variance v_i, treated as known. θ_i is the true effect of study i."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "Random effects: θ_i ~ N(μ, τ²); the target is μ. Common effect: the weighted mean of the study effects with weights 1/v_i."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "- Weights: w_i = 1/(v_i + τ²); common effect: τ² = 0.\n- Mean: μ̂ = Σ w_i y_i / Σ w_i.\n- REML: τ² solves Σ w_i² (y_i - μ̂)² = Σ w_i - Σ w_i² / Σ w_i, or is 0.\n- Modified Knapp-Hartung: SE² = max(1, q) / Σ w_i with q = Σ w_i (y_i - μ̂)² / (k - 1); t with k - 1 degrees of freedom.\n- Q = Σ (y_i - μ̂_CE)² / v_i; I² = 100 max(0, 1 - (k - 1)/Q).\n- Prediction interval: μ̂ ± t(k - 2) sqrt(τ² + SE²)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Invented studies: Q = {{Q}}, I² = {{I2}} percent, τ² = {{tau2}}, risk ratio {{rr}} ({{lo}} to {{hi}}), prediction interval {{pilo}} to {{pihi}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "The twelve INVENTED studies of the worked example ex.META01 (event counts and group sizes; nothing real).",
+    "r_check": "a <- c(12, 18, 7, 23, 11, 16, 8, 28, 14, 9, 31, 11); n1 <- c(90, 110, 80, 125, 101, 94, 75, 150, 98, 88, 165, 95)\nc0 <- c(21, 24, 16, 21, 25, 18, 20, 27, 16, 20, 30, 25); n2 <- c(95, 112, 86, 120, 100, 92, 80, 149, 103, 89, 161, 96)\ny <- log(a / n1) - log(c0 / n2); v <- 1 / a - 1 / n1 + 1 / c0 - 1 / n2; k <- length(y)\nscore <- function(t) { w <- 1 / (v + t); m <- sum(w * y) / sum(w); sum(w^2 * (y - m)^2) - sum(w) + sum(w^2) / sum(w) }\ntau2 <- uniroot(score, c(0, 1), tol = 1e-15)$root; w <- 1 / (v + tau2); m <- sum(w * y) / sum(w)\nse <- sqrt(max(1, sum(w * (y - m)^2) / (k - 1)) / sum(w)); h <- qt(0.975, k - 1) * se\ng <- qt(0.975, k - 2) * sqrt(tau2 + se^2); w0 <- 1 / v; Q <- sum(w0 * (y - sum(w0 * y) / sum(w0))^2)\nc(k = k, rr = exp(m), lo = exp(m - h), hi = exp(m + h), pilo = exp(m - g), pihi = exp(m + g), Q = Q,\n  I2 = 100 * max(0, 1 - (k - 1) / Q), tau2 = tau2)",
+    "values": {
+      "k": 12,
+      "rr": 0.7093297946174038,
+      "lo": 0.5570142302708545,
+      "hi": 0.9032960563454661,
+      "pilo": 0.41354358388394824,
+      "pihi": 1.2166764934579801,
+      "Q": 16.122346539601807,
+      "I2": 31.771718384911484,
+      "tau2": 0.04657744216249677
+    },
+    "text": "Invented studies: k = {{k}}, risk ratio {{rr}} (95% CI {{lo}} to {{hi}}), prediction interval {{pilo}} to {{pihi}}.",
+    "kinds": {
+      "k": "count"
+    }
+  },
+  "assumptions": [
+    "One independent estimate per study and synthesis.",
+    "The studies ask the same question with comparable outcomes and time windows.",
+    "The study variances are correct and treated as known.",
+    "Random effects: the true effects follow a normal distribution.",
+    "The included studies represent the question; the analysis cannot check this."
+  ],
+  "alternatives": [
+    {
+      "lesson": "concept.effect_sizes",
+      "when": "One study: choose and report its effect measure."
+    },
+    {
+      "lesson": "method.C27",
+      "when": "One 2 x 2 table from one study."
+    },
+    {
+      "lesson": "unsupported.meta_analysis",
+      "when": "Network, multilevel, multivariate or individual participant data synthesis (not available)."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Q was not significant (p = .30), so the studies are homogeneous and a common-effect model is justified.",
+      "right": "The model was chosen in advance; τ² and a prediction interval are reported.",
+      "why": "A Q test with few studies often misses real differences (Higgins & Thompson 2002)."
+    },
+    {
+      "wrong": "I² = 75%, so the true effects vary a lot in absolute terms.",
+      "right": "I² = 75% is the share of variation beyond chance; τ gives the size of the variation.",
+      "why": "I² depends on the precision of the studies."
+    },
+    {
+      "wrong": "Egger's test was significant, which proves publication bias.",
+      "right": "Small studies gave different results from large ones; this can have several causes.",
+      "why": "Asymmetry has causes other than selective publication (Egger et al. 1997)."
+    },
+    {
+      "wrong": "The 95% confidence interval shows where 95% of study effects lie.",
+      "right": "The confidence interval is for the mean effect; the prediction interval describes a new, similar study.",
+      "why": "With τ² > 0 the prediction interval is wider (Riley et al. 2011)."
+    },
+    {
+      "wrong": "One subgroup was significant and the other was not, so the groups differ.",
+      "right": "Report the joint test of the difference between the subgroups.",
+      "why": "Two separate tests do not test a difference."
+    }
+  ],
+  "limitations": [
+    "Fits up to 1,000 studies; tables and plots up to 10,000.",
+    "A prediction interval needs a random-effects model and at least five studies.",
+    "The asymmetry test is offered only for mean differences from ten studies.",
+    "One moderator at a time.",
+    "Network, multilevel, multivariate and individual participant data synthesis, screening and GRADE are not available.",
+    "The worked example uses INVENTED studies; it is not evidence about training or restraint."
+  ],
+  "inputs": [
+    "One row per study: event counts and totals, or means, SDs and sizes, or a published estimate with its standard error, variance or symmetric normal limits",
+    "Study name; if present: cohort, report, arm, outcome and time identifiers"
+  ],
+  "outputs": [
+    "Pooled result with confidence and prediction interval",
+    "Heterogeneity table (Q, I² from Q, τ², τ)",
+    "Study effects, weights and rows not in the analysis",
+    "Comparison analyses and leave-one-out",
+    "Forest and funnel plot",
+    "Five R views, manuscript paragraph and methods text"
+  ],
+  "code": {
+    "method_id": null
+  },
+  "examples": [
+    "ex.META01"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.meta_analysis.quiz",
+    "exr.meta01.subgroups",
+    "exr.meta01.weight"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Question, number of studies, and every excluded row with its reason",
+      "Effect measure, direction, model, estimator of τ² and interval method, with software versions",
+      "Pooled estimate with confidence interval; prediction interval; τ or τ², Q with df and p, and I² with its definition",
+      "Zero-cell handling, moderators and sensitivity analyses; which were planned",
+      "Study effects and weights"
+    ],
+    "examples": {
+      "apa7": "Across {{k}} invented studies, the pooled risk ratio was {{rr}}, 95% CI [{{lo}}, {{hi}}], with a 95% prediction interval of [{{pilo}}, {{pihi}}] and I² = {{I2}}% (REML, modified Knapp-Hartung interval).",
+      "clinical": "In {{k}} invented studies the pooled risk ratio was {{rr}} (95% CI {{lo}} to {{hi}}); 95% prediction interval {{pilo}} to {{pihi}}; I² {{I2}}% (random effects, REML, modified Knapp-Hartung).",
+      "general": "Pooled risk ratio of {{k}} invented studies: {{rr}} (95% CI {{lo}} to {{hi}}). A new, similar study could have a true risk ratio from {{pilo}} to {{pihi}}. I² was {{I2}}% (random effects, REML)."
+    },
+    "not_to_write": [
+      "'There was no heterogeneity (p = .30).'",
+      "'The funnel plot proves publication bias.'",
+      "'Training reduces restraint.' - the example studies are invented, and an average does not show a cause."
+    ]
+  },
+  "valid_cases": [
+    "Independent two-arm studies with event counts",
+    "Independent two-arm studies with means, SDs and sizes",
+    "Published log ratios or differences with a standard error",
+    "Few events, pooled with Mantel-Haenszel"
+  ],
+  "invalid_cases": [
+    "Several rows with the same patients",
+    "One row per participant instead of per study",
+    "Cluster or paired studies entered as independent arms",
+    "Adjusted and unadjusted estimates mixed without a reason"
+  ],
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.META01]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.META01]",
+    "tests/test_v180_meta_teaching.py::test_MA030_every_number_is_traced"
+  ],
+  "references": [
+    "borenstein_2009",
+    "higgins_thompson_2002",
+    "riley_2011",
+    "viechtbauer_2010",
+    "dersimonian_laird_1986",
+    "egger_1997",
+    "mantel_haenszel_1959"
+  ],
+  "reviewed": "2026-12-27"
+}
