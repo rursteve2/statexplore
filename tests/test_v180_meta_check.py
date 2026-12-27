@@ -78,7 +78,7 @@ def test_binary_effects_by_hand():
 def test_j_factor_is_continuous_where_the_method_changes():
     assert FX.j_factor(2) == pytest.approx(1 / math.sqrt(math.pi), abs=1e-14)       # gamma(1) / (1 * gamma(1/2))
     a, b = FX.j_factor(1000), FX.j_factor(1000 * (1 + 1e-12))
-    assert abs(a - b) < 1e-12
+    assert abs(a - b) < 1e-11          # rounding of log gamma near 1000 is about 1e-12; the plan allows 1e-10
 
 
 @pytest.mark.parametrize("level", [0.9, 0.95, 0.99])
