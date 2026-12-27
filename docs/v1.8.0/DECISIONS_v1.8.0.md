@@ -15,10 +15,23 @@
 | OWN-180-09 | **T4, subgroup test:** offered only with random effects. With a common effect: subgroup estimates, no test. |
 | OWN-180-10 | **T5, off-center confidence interval:** accepted only if rounding of the entered digits can explain it, and the difference is shown; otherwise refused. |
 | OWN-180-11 | **Implementation authorized:** work packages A to H may be built now. This releases the hold of OWN-171-04 and OWN-180-04. The v1.7.1 owner checks (real Excel, timing) stay open and run separately on the frozen v1.7.1; they no longer have to be finished before the start. |
+| OWN-180-12 | **Pace:** agents may be used widely, also for independent reviews, as long as the work stays efficient. |
 
 T1 to T5 are the choices of [SPEC_v1.8.0.md](SPEC_v1.8.0.md), section 6. The owner accepted all five recommendations.
 
 The handoff replaces the first draft specification, including its choices C1 to C12. These decisions do not accept v1.7.1 as a whole and do not ratify INT-171-01 to INT-171-05 or older carried items.
+
+## Choices made during the work, to be confirmed by the owner
+
+| Id | Choice |
+|---|---|
+| INT-180-01 | Stored results with the CR-1 chi-square show a notice with the right value; the record stays unchanged. |
+| INT-180-02 | FIX180-1 is a new defect of 1.7.x, found in this work. Correct results were withheld; shown results were at most 0.0004 standard errors off in the tests. It is corrected here and described in the release notes. No separate 1.7.2 and no notice for the published 1.7.1. |
+| INT-180-03 | Under a dark Windows 11 theme the program asks for light colors. In the R Console the Tab key leaves the editor. |
+| INT-180-04 | Export for a publication: study names, moderator, question and reasons are selected at first; identifiers and notes are not. Without consent to export the entered numbers no R code file is written. |
+| INT-180-05 | Studies without events in both arms are listed with a note for risk and odds ratios, without a separate confirmation. A changed moderator makes the whole result out of date. |
+| INT-180-06 | When the engine warns about a second peak of the likelihood, the result is withheld, also when its value is right. |
+| INT-180-07 | The installer stays private. Timing and the offline test of 1.8.0 are not authorized and stay open. |
 
 ## Open
 

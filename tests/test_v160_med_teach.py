@@ -213,8 +213,8 @@ def test_T03_dataset_structure_matches_the_declared_design():
 
 def test_T03_worked_examples_expected_equal_PF127_reference():
     ref = json.loads((PF127 / "examples_expected.json").read_text(encoding="utf-8"))
-    mine = {k: v for k, v in X.expected().items() if k.startswith("ex.M")}
-    assert mine == ref and set(ref) == {k for k in X.EXAMPLES if k.startswith("ex.M")} == {"ex.M01", "ex.M05"}
+    mine = {k: v for k, v in X.expected().items() if k.startswith("ex.M0")}   # v1.8.0 successor: ex.META01 is the meta-analysis example
+    assert mine == ref and set(ref) == {k for k in X.EXAMPLES if k.startswith("ex.M0")} == {"ex.M01", "ex.M05"}
     for eid in ref:
         e = X.EXAMPLES[eid]
         assert e.lesson in LESSONS and e.surface == "registry" and X.checks(eid)

@@ -59,7 +59,21 @@ is written only if you agree to export them.
 
 ## 3. Corrections on the CFA / SEM page
 
-PENDING: final wording after the review of the corrections (AUD171-001, CR-1, PRE-R3-5, PRE-R4-1 to -3, FIX180-1).
+The five known limits of 1.7.1 are gone. Ordinary models give the same results as before: in 460 random models the estimates were identical.
+
+| Item | 1.7.1 | 1.8.0 |
+|---|---|---|
+| CR-1 | With a factor on a predictor and group means far apart, the chi-square could be too high, by at most 0.0005 in the measurements. Estimates and standard errors were right. | The chi-square belongs to the reported solution. Such a model that took 194 seconds now takes 2 to 3. |
+| PRE-R4-1 | A correct result was withheld with a predictor about 1,300 or more standard deviations from zero and equal loadings and intercepts. | Fitted up to the published limit of 2,000. |
+| PRE-R4-2 | Comparing two models was refused when the units of their variables differed very much. | Compared. |
+| PRE-R4-3 | A limit such as `l2 > 0.2` beside an equality between very different units was slightly inaccurate. | Accurate. |
+| PRE-R3-5 | `l2 == 0.8` was reported as not interpretable. | Gives the same result as writing `0.8*a2`. |
+| AUD171-001 | A predictor mean of exactly 2,000 standard deviations was refused for some sample sizes and accepted for others. | Always refused. An outcome mean of 1,000,000 and a standard deviation of 0.0001 or 10,000,000, exactly on the limit, are always accepted. |
+| FIX180-1 (new) | Correct results could be withheld as not interpretable. This needs all of: missing data handled with full information (FIML), groups of unequal size, shared parameters, and a factor on a predictor more than about 10 standard deviations from zero. Estimates that were shown were at most 0.0004 standard errors off in the tests. The check of 1.7.1 refuses anything above about 0.001. | Corrected; agrees with an independent calculation in 53 difficult cases. |
+| FIX180-2 (new) | - | When the check of a solution itself fails, the result is not interpretable and says so. |
+
+**Saved results.** A saved result whose chi-square is slightly too high (CR-1) shows a notice with the right value. The saved record is not changed. Saved invariance steps and model
+comparisons do not hold the numbers needed for this, so nothing is said about them; run them again if the last digits matter.
 
 ## 4. Screens, keyboard and stability
 

@@ -11,11 +11,14 @@
    "source": "docs/v1.8.0/PLAN_v1.8.0.md, section 3 (126 and 49 cases)",
    "decisions": "OWN-180-03",
    "origin": "independent audit of v1.7.1",
-   "status": "OPEN",
-   "fix_commit": "-",
-   "tests": [],
-   "evidence": "-",
-   "reviewer": "-"
+   "status": "CORRECTED",
+   "fix_commit": "2da0b895",
+   "tests": [
+    "tests/test_v180_fix_limits.py::test_MA036_predictor_mean_follows_the_published_limit",
+    "tests/test_v180_fix_limits.py::test_MA036_included_limits_accept_data_exactly_on_them"
+   ],
+   "evidence": "docs/v1.8.0/WS_FIX_NOTES.md",
+   "reviewer": "independent review of the corrections, two rounds: mergeable"
   },
   "CR-1": {
    "kind": "REVIEW_FINDING",
@@ -25,11 +28,14 @@
    "source": "docs/v1.8.0/PLAN_v1.8.0.md, section 2",
    "decisions": "OWN-180-03; OWN-171-21",
    "origin": "completion review of v1.7.1",
-   "status": "OPEN",
-   "fix_commit": "-",
-   "tests": [],
-   "evidence": "-",
-   "reviewer": "-"
+   "status": "CORRECTED",
+   "fix_commit": "e49b8741; 492d940d",
+   "tests": [
+    "tests/test_v180_fix_sem.py::test_MA037_chi_square_of_the_shifted_model",
+    "tests/test_v180_fix_stored.py::test_MA037_affected_v171_record_shows_both_values_and_stays_unchanged"
+   ],
+   "evidence": "docs/v1.8.0/WS_FIX_NOTES.md, cause found",
+   "reviewer": "independent review of the corrections, two rounds: mergeable"
   },
   "PRE-R4-1": {
    "kind": "REVIEW_FINDING",
@@ -39,11 +45,14 @@
    "source": "docs/v1.8.0/PLAN_v1.8.0.md, section 2",
    "decisions": "OWN-180-03; OWN-171-19",
    "origin": "v1.7.1",
-   "status": "OPEN",
-   "fix_commit": "-",
-   "tests": [],
-   "evidence": "-",
-   "reviewer": "-"
+   "status": "CORRECTED",
+   "fix_commit": "d27fcd32",
+   "tests": [
+    "tests/test_v180_fix_sem.py::test_PRE_R4_1_equal_intercepts_with_a_far_predictor",
+    "tests/test_v180_fix_sem.py::test_PRE_R4_1_singular_models_stay_refused"
+   ],
+   "evidence": "docs/v1.8.0/WS_FIX_NOTES.md",
+   "reviewer": "independent review of the corrections, two rounds: mergeable"
   },
   "PRE-R4-2": {
    "kind": "REVIEW_FINDING",
@@ -53,11 +62,13 @@
    "source": "docs/v1.8.0/PLAN_v1.8.0.md, section 2",
    "decisions": "OWN-180-03; OWN-171-19",
    "origin": "inherited from the engine",
-   "status": "OPEN",
-   "fix_commit": "-",
-   "tests": [],
-   "evidence": "-",
-   "reviewer": "-"
+   "status": "CORRECTED",
+   "fix_commit": "73c479f7",
+   "tests": [
+    "tests/test_v180_fix_sem.py::test_PRE_R4_2_nested_comparison_in_any_units"
+   ],
+   "evidence": "docs/v1.8.0/WS_FIX_NOTES.md",
+   "reviewer": "independent review of the corrections, two rounds: mergeable"
   },
   "PRE-R4-3": {
    "kind": "REVIEW_FINDING",
@@ -67,11 +78,14 @@
    "source": "docs/v1.8.0/PLAN_v1.8.0.md, section 2",
    "decisions": "OWN-180-03; OWN-171-19",
    "origin": "v1.7.1",
-   "status": "OPEN",
-   "fix_commit": "-",
-   "tests": [],
-   "evidence": "-",
-   "reviewer": "-"
+   "status": "CORRECTED",
+   "fix_commit": "c79bd543; d279f00c",
+   "tests": [
+    "tests/test_v180_fix_sem.py::test_PRE_R4_3_limit_with_an_equality_between_units",
+    "tests/test_v180_fix_sem.py::test_PRE_R4_3_a_limit_beside_equal_labels_reaches_the_maximum"
+   ],
+   "evidence": "docs/v1.8.0/WS_FIX_NOTES.md",
+   "reviewer": "independent review of the corrections, two rounds: mergeable"
   },
   "PRE-R3-5": {
    "kind": "REVIEW_FINDING",
@@ -81,11 +95,13 @@
    "source": "docs/v1.8.0/PLAN_v1.8.0.md, section 2",
    "decisions": "OWN-180-03; OWN-171-19",
    "origin": "inherited from v1.7.0",
-   "status": "OPEN",
-   "fix_commit": "-",
-   "tests": [],
-   "evidence": "-",
-   "reviewer": "-"
+   "status": "CORRECTED",
+   "fix_commit": "753bc9e5",
+   "tests": [
+    "tests/test_v180_fix_sem.py::test_PRE_R3_5_a_constraint_that_fixes_a_parameter_equals_the_fixed_value"
+   ],
+   "evidence": "docs/v1.8.0/WS_FIX_NOTES.md",
+   "reviewer": "independent review of the corrections, two rounds: mergeable"
   },
   "TEST-180-01": {
    "kind": "REVIEW_FINDING",
@@ -116,6 +132,137 @@
    ],
    "evidence": "docs/v1.8.0/WS_KIT_NOTES.md",
    "reviewer": "pending"
+  },
+  "FIX180-1": {
+   "kind": "REVIEW_FINDING",
+   "severity": "P2 (proposed)",
+   "area": "ML and MLR with FIML, groups of unequal size, shared parameters, factor on a predictor more than about 10 SD from zero",
+   "summary": "the closing Newton steps weighted the groups twice: correct models were withheld as not interpretable; shown estimates were at most 0.0004 standard errors off in the tests",
+   "source": "work package F and its independent review",
+   "decisions": "OWN-180-03; INT-180-02 to be confirmed",
+   "origin": "inherited from v1.7.1",
+   "status": "CORRECTED",
+   "fix_commit": "9e1a2096",
+   "tests": [
+    "tests/test_v180_fix_sem.py::test_FIX180_1_unequal_groups_with_a_predictor_away_from_zero"
+   ],
+   "evidence": "docs/v1.8.0/WS_FIX_NOTES.md",
+   "reviewer": "independent review of the corrections, two rounds: mergeable; no larger shown error found in 38 further fits"
+  },
+  "FIX180-2": {
+   "kind": "REVIEW_FINDING",
+   "severity": "P3",
+   "area": "information check when the solution check itself fails",
+   "summary": "a missing spectrum counted as full rank; the result stayed not interpretable by another check",
+   "source": "independent review of the corrections",
+   "decisions": "OWN-180-03",
+   "origin": "introduced in this round",
+   "status": "CORRECTED",
+   "fix_commit": "02946ba1",
+   "tests": [
+    "tests/test_v180_fix_sem.py::test_FIX180_2_information_is_judged_when_the_solution_check_fails",
+    "tests/test_v180_fix_sem.py::test_FIX180_2_missing_spectrum_is_no_full_rank"
+   ],
+   "evidence": "docs/v1.8.0/WS_FIX_NOTES.md",
+   "reviewer": "independent review of the corrections, two rounds: mergeable"
+  },
+  "META180-01": {
+   "kind": "REVIEW_FINDING",
+   "severity": "P2",
+   "area": "meta-analysis: units of the data",
+   "summary": "the stopping rule of the engine is absolute: tiny or huge units gave an inaccurate between-study variance or a refusal",
+   "source": "independent review of the statistical core, finding 1",
+   "decisions": "OWN-180-11",
+   "origin": "introduced in this round",
+   "status": "CORRECTED",
+   "fix_commit": "416c5969",
+   "tests": [
+    "tests/test_v180_meta_engine.py::test_units_of_the_data_do_not_change_the_result"
+   ],
+   "evidence": "docs/v1.8.0/WS_REVIEW_NOTES.md",
+   "reviewer": "found it; the correction was exercised by the second review"
+  },
+  "META180-02": {
+   "kind": "REVIEW_FINDING",
+   "severity": "P3",
+   "area": "meta-analysis core, fourteen further findings",
+   "summary": "decimals per row, words for unadjusted designs, holdout and filters, left-out studies, moved exclusions, unclear comparisons",
+   "source": "independent review of the statistical core, findings 2 to 15",
+   "decisions": "OWN-180-11",
+   "origin": "introduced in this round",
+   "status": "CORRECTED",
+   "fix_commit": "39327133; 1cc76960; 416c5969",
+   "tests": [
+    "tests/test_v180_meta_check.py::test_filters_are_listed_and_a_holdout_blocks",
+    "tests/test_v180_meta_check.py::test_saved_exclusions_notice_a_changed_table",
+    "tests/test_v180_meta_engine.py::test_comparisons_say_what_they_are"
+   ],
+   "evidence": "docs/v1.8.0/WS_REVIEW_NOTES.md",
+   "reviewer": "found them; the corrections were exercised by the second review"
+  },
+  "META180-03": {
+   "kind": "REVIEW_FINDING",
+   "severity": "P2",
+   "area": "project with an unreadable synthesis",
+   "summary": "one damaged or edited synthesis kept the whole project from opening",
+   "source": "independent review of the page, P2-1",
+   "decisions": "OWN-180-11",
+   "origin": "introduced in this round",
+   "status": "CORRECTED",
+   "fix_commit": "6c951dd6",
+   "tests": [
+    "tests/test_v180_infra.py::test_one_unreadable_synthesis_never_locks_the_project"
+   ],
+   "evidence": "docs/v1.8.0/WS_REVIEW_NOTES.md",
+   "reviewer": "found it; the correction has tests, no second review"
+  },
+  "META180-04": {
+   "kind": "REVIEW_FINDING",
+   "severity": "P2",
+   "area": "reversed published effects",
+   "summary": "results, plots and texts did not say that the published effects were turned around",
+   "source": "independent review of the page, P2-2",
+   "decisions": "OWN-180-11",
+   "origin": "introduced in this round",
+   "status": "CORRECTED",
+   "fix_commit": "6c951dd6",
+   "tests": [
+    "tests/test_v180_meta_engine.py::test_turned_around_published_effects_are_named_everywhere"
+   ],
+   "evidence": "docs/v1.8.0/WS_REVIEW_NOTES.md",
+   "reviewer": "found it; the correction has tests, no second review"
+  },
+  "META180-05": {
+   "kind": "REVIEW_FINDING",
+   "severity": "P3",
+   "area": "meta-analysis page and Reports, nine further findings",
+   "summary": "damaged stored results, blurred plots, missing out-of-date mark in Reports, internal names, number formats",
+   "source": "independent review of the page, P3 and P4",
+   "decisions": "OWN-180-11",
+   "origin": "introduced in this round",
+   "status": "CORRECTED",
+   "fix_commit": "50ee889e; 6c951dd6",
+   "tests": [
+    "tests/test_v180_meta_engine.py::test_damaged_stored_results_have_a_reason"
+   ],
+   "evidence": "docs/v1.8.0/WS_REVIEW_NOTES.md",
+   "reviewer": "found them; the corrections have tests, no second review"
+  },
+  "GC180-01": {
+   "kind": "TEST_FINDING",
+   "severity": "P2 (proposed)",
+   "area": "memory cleanup on background threads, whole program",
+   "summary": "the cleanup of Python could destroy window objects on a background thread and end the program (seen once on the new page; not reproduced elsewhere)",
+   "source": "test of the new page",
+   "decisions": "OWN-180-11",
+   "origin": "inherited mechanism",
+   "status": "CORRECTED",
+   "fix_commit": "50ee889e",
+   "tests": [
+    "tests/test_v180_meta_gui_gc.py"
+   ],
+   "evidence": "docs/v1.8.0/WS_GUI_NOTES.md",
+   "reviewer": "the review of the page confirmed the mechanism; the final correction has tests, no second review"
   }
  },
  "checks": {},

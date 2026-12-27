@@ -7,14 +7,14 @@
 - [x] Approved handoff D1-D8 taken over; engine, licenses and reference gaps checked; estimates A-H; validation plan (69 checks)
 - [x] Owner: technical choices T1-T5 decided as recommended (OWN-180-06 to -10)
 - [x] Owner: authorization to implement (OWN-180-11)
-- [ ] References and inspection rules for the 23 open checks (separate agent, before the code they test)
-- [ ] A study table, ids, provenance, duplicate checks
-- [ ] B effects, sparse data, generic input, intervals
-- [ ] C packages, common/random effects, Mantel-Haenszel, failure rules
-- [ ] D subgroups, meta-regression, leave-one-out, Egger
-- [ ] E page, plots, teaching, exports, project format 6, R views
-- [ ] F AUD171-001, CR-1, PRE items, test corrections
-- [ ] G scaling, accessibility, installer/upgrade, rollback
+- [x] References and inspection rules for the 23 open checks (separate agent, before the code they test)
+- [x] A study table, ids, provenance, duplicate checks
+- [x] B effects, sparse data, generic input, intervals
+- [x] C packages, common/random effects, Mantel-Haenszel, failure rules
+- [x] D subgroups, meta-regression, leave-one-out, Egger
+- [x] E page, plots, teaching, exports, project format 6, R views
+- [x] F AUD171-001, CR-1, PRE items, test corrections
+- [x] G scaling, accessibility, installer/upgrade, rollback (attended Windows checks still open)
 - [ ] H build, qualification, completion review, records
 
 # v1.7.0 CFA/SEM + v1.6.4 corrections (plan: docs/v1.7.0/PLAN.md)

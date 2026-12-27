@@ -17,10 +17,20 @@ matched timing comparison and the owner's own offline test. The test results are
 [release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md), the state of every item in the
 [defect register](docs/v1.7.1/defect_register_v1.7.1.csv).
 
-**Next: 1.8.0 (meta-analysis), in development.** The design and the technical choices are approved; the [specification](docs/v1.8.0/SPEC_v1.8.0.md) and the [plan](docs/v1.8.0/PLAN_v1.8.0.md) are ready,
-and the work is authorized. Nothing of it is in the published program yet. The evidence of 1.7.1 is reconciled in [this page](docs/v1.7.1/RECONCILIATION_2026-12-27.md). It also confirms a small
-inconsistency: a predictor whose mean is exactly 2,000 standard deviations from zero is refused for some sample sizes and accepted for others.
-No wrong result was found. Center a predictor that lies near this limit.
+**New in 1.8.0** (private candidate, qualification pending; the published version is 1.7.1). **Download (1.8.0):** not available yet.
+
+- **Meta-analysis:** combine the results of several studies that ask the same question. A new page leads through six steps, from the question to the result.
+  It takes event counts, means and standard deviations, or published effects. It offers random effects, common effect and Mantel-Haenszel, with prediction
+  interval, leave-one-out, subgroups, one moderator, and forest, funnel and bubble plots. You decide about zero cells and left-out studies; nothing is
+  corrected or dropped silently. All five R code views, three explanation levels and an export for a publication are included.
+- **CFA / SEM:** the five known limits of 1.7.1 are corrected, also the small rounding inconsistency for a predictor exactly 2,000 standard deviations from zero.
+- **Screens and keyboard:** pages fit scaled screens (125 % and 150 %); every control has a name for screen readers and a visible focus.
+- **Stability:** memory is cleaned up only on the main window's thread; before, this could end the program while it was drawing or calculating.
+- **Projects** with a meta-analysis use format 6, which older versions refuse to open. A backup of the older file is kept.
+- Details: [release notes](docs/v1.8.0/RELEASE_NOTES_v1.8.0.md), [specification](docs/v1.8.0/SPEC_v1.8.0.md), [decisions](docs/v1.8.0/DECISIONS_v1.8.0.md). The evidence of 1.7.1 is
+  reconciled in [this page](docs/v1.7.1/RECONCILIATION_2026-12-27.md).
+
+**Main points of 1.7.1:**
 
 - **Units of the variables (ML and MLR).** In 1.7.0, estimates, chi-square and standard errors of a CFA / SEM model could be
   wrong without a warning when a variable was on a large, very small or very different scale. 1.7.1 uses a method that
