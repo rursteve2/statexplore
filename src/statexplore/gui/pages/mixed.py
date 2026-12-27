@@ -693,7 +693,7 @@ class MixedPage(QWidget):
         if self.fitted_spec is not None:
             pending = mixed.spec_diff(self.fitted_spec, cur) + (
                 ["plot settings"] if cur.n_trajectories != self.fitted_spec.n_trajectories else [])
-            lines.append("<span style='color:#8d6e00'>⚠ Settings differ from the displayed results ("
+            lines.append("<span style='color:#7a5c00'>⚠ Settings differ from the displayed results ("
                          + _html.escape("; ".join(pending)) + "): click <b>Fit model</b> to refit.</span>" if pending else
                          "Results shown belong to these settings.")
         self.lineage.setText("<br>".join(lines))
@@ -835,7 +835,7 @@ class MixedPage(QWidget):
             parts.append(f"<p>Nested design: <b>{rep.n_clusters:,}</b> clusters, {sizes} participants per cluster; "
                          f"{rep.n_cluster_missing:,} rows excluded for a missing cluster; IDs in 2+ clusters: "
                          f"{rep.n_crossing:,}.</p>")
-        parts += [f"<p style='color:#8d6e00'>⚠ {_html.escape(w)}</p>" for w in rep.warnings]
+        parts += [f"<p style='color:#7a5c00'>⚠ {_html.escape(w)}</p>" for w in rep.warnings]
         parts += [f"<p class='note'>{_html.escape(n)}</p>" for n in rep.notes]
         from ..result_view import table_html
 

@@ -61,9 +61,12 @@ class PowerCurve(QWidget):
         self.target = 0.8
         self.mark: int | None = None
         self.setMinimumHeight(220)
+        self.setAccessibleName("Power curve")
 
     def set_data(self, points, target, mark) -> None:
         self.points, self.target, self.mark = list(points), target, mark
+        self.setAccessibleDescription(f"Target power {target}. " + "; ".join(f"n {n}: {v:.3f}" for n, v in self.points[::
+                                      max(1, len(self.points) // 20)]) if self.points else "No curve yet")
         self.update()
 
     def paintEvent(self, _e) -> None:  # noqa: N802
@@ -72,6 +75,7 @@ class PowerCurve(QWidget):
         r = QRectF(48, 12, max(10, self.width() - 64), max(10, self.height() - 44))
         p.setPen(QPen(QColor("#888"), 1))
         p.drawRect(r)
+        p.setPen(QColor("#444"))
         if len(self.points) < 2:
             p.drawText(r, Qt.AlignCenter, "Calculate to see the power curve")
             return

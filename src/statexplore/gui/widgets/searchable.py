@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QComboBox, QCompleter
+from shiboken6 import isValid
 
 
 def make_searchable(combo: QComboBox) -> QComboBox:
@@ -21,6 +22,8 @@ def make_searchable(combo: QComboBox) -> QComboBox:
     line.setPlaceholderText("type to search…")
 
     def restore() -> None:
+        if not isValid(line) or not isValid(combo):     # the window closes with the focus in this field
+            return
         if combo.findText(line.text()) < 0:
             line.setText(combo.itemText(combo.currentIndex()))
 

@@ -36,6 +36,7 @@ from .pages.survey import SurveyPage
 from .pages.studio import StudioPage
 from .pages.validation import ValidationPage
 from .state import AppState
+from .widgets.a11y import FOCUS_STYLE, order_focus
 from .widgets.layout import PanelSplit, main_splitter, wrap_words_only
 
 SECTIONS = [
@@ -132,7 +133,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"StatExplore {__version__}")
         self.resize(1360, 860)
         self.setAcceptDrops(True)
-        self.setStyleSheet(STYLE)
+        self.setStyleSheet(STYLE + FOCUS_STYLE)
 
         self.sidebar = QListWidget()
         self.sidebar.setObjectName("sidebar")
@@ -322,6 +323,7 @@ class MainWindow(QMainWindow):
         cl.insertWidget(0, self.options_note)
         self.view_corner = corner        # kept referenced: PySide does not take ownership of a corner widget
         self.menuBar().setCornerWidget(corner, Qt.TopRightCorner)
+        order_focus(corner)
         self._sync_view_actions()
 
     def current_panels(self) -> PanelSplit | None:
@@ -350,6 +352,10 @@ class MainWindow(QMainWindow):
                                      self.toggle_buttons["options"])
         else:
             self.options_note.allow(self.toggle_buttons["options"], description="")
+        if self.view_corner.width() != self.view_corner.sizeHint().width():
+            # the menu bar places its corner widget only on a resize: after one on a page without this note, the note
+            # and the toggle buttons were cut off on the next page (44C)
+            self.menuBar().setCornerWidget(self.view_corner, Qt.TopRightCorner)
 
     def _set_sidebar(self, on: bool) -> None:
         self.sidebar.setVisible(on)
@@ -400,6 +406,13 @@ class MainWindow(QMainWindow):
         for p in self.panels.values():
             p.reset()
         self._sync_view_actions()
+
+    def focusNextPrevChild(self, forward: bool) -> bool:  # noqa: N802 - Qt API
+        """Tab / Shift+Tab: pages rebuild parts of themselves, so the reading order is checked at every step (44D)."""
+        page = self.stack.currentWidget()
+        if page is not None:
+            order_focus(page)
+        return super().focusNextPrevChild(forward)
 
     def resizeEvent(self, e) -> None:  # noqa: N802 - Qt API
         width = SIDEBAR_WIDE if e.size().width() >= SIDEBAR_COMPACT_BELOW else SIDEBAR_COMPACT

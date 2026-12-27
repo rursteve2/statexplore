@@ -38,6 +38,7 @@ class PlotCanvas(QWidget):
 
     def set_panel(self, panel: dict[str, Any] | None) -> None:
         self.panel = panel
+        self.setAccessibleName(f"Plot: {panel['title']}" if panel else "Plot")
         self.update()
 
     # ---- coordinates ------------------------------------------------------------------------------------------------------

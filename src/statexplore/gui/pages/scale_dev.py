@@ -44,6 +44,7 @@ class ScaleDevelopmentPage(QWidget):
         sl.addWidget(QLabel("Items:"))
         sl.addWidget(self.pool)
         self.reverse = VariableSelector(max_height=120)
+        self.reverse.setAccessibleName("Declared reverse items")
         sl.addWidget(QLabel("Reverse-worded items (declared; never inferred):"))
         sl.addWidget(self.reverse)
         self.start_btn = QPushButton("Start scale development")

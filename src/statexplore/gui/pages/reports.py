@@ -67,6 +67,7 @@ class ReportsPage(QWidget):
         go.clicked.connect(self._export)
         lay.addWidget(go)
         self.log = QPlainTextEdit()
+        self.log.setAccessibleName("Export log")
         self.log.setReadOnly(True)
         self.log.setMaximumHeight(160)
         lay.addWidget(self.log)

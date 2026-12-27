@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...core.dataset import Dataset
+from .a11y import PART
 
 ALL_LEVELS = "All measurement levels"
 PIN = "★ "
@@ -78,7 +79,8 @@ class VariableSelector(QWidget):
             self.level.addItem(m, m)
         self.level.setToolTip("Show only variables with this project measurement level")
         self.level.currentIndexChanged.connect(self._apply_filter)
-        self.level.setVisible(show_level_filter)
+        if not show_level_filter:         # (setVisible(True) here would show it as a window of its own for a moment)
+            self.level.hide()
         top.addWidget(self.level)
         lay.addLayout(top)
         self.list = QListWidget()
@@ -142,6 +144,8 @@ class VariableSelector(QWidget):
         self.count = QLabel()          # own line (UI-33): beside the buttons it forced a ~390 px minimum width
         self.count.setWordWrap(True)
         lay.addWidget(self.count)
+        for w, part in ((self.search, "search"), (self.level, "level filter"), (self.list, "variables")):
+            w.setProperty(PART, part)     # the name a screen reader is given: "<section>: search", ... (44D)
         self._levels: dict[str, str] = {}
         self._update_count()
 

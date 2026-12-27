@@ -10,12 +10,14 @@ from typing import Any
 
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QCheckBox, QComboBox, QHBoxLayout, QLabel, QMenu, QSpinBox, QTextBrowser,
+    QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QMenu, QSpinBox, QTextBrowser,
     QVBoxLayout, QWidget,
 )
 
 from ...core import numfmt
 from .. import preferences
+from .a11y import on_show
+from .layout import fit_window
 
 MODE_LABELS = (("adaptive", "Adaptive (recommended)"), ("significant", "Significant digits"),
                ("fixed", "Fixed decimals"))
@@ -188,7 +190,13 @@ class ExactViewMenus(QObject):
     with their own context menu (a custom policy) are left alone."""
 
     def eventFilter(self, obj: QObject, event: QEvent) -> bool:  # noqa: N802 (Qt override)
-        if event.type() != QEvent.ContextMenu:
+        kind = event.type()
+        if kind == QEvent.Show and isinstance(obj, QWidget):
+            on_show(obj)                      # v1.8.0 44D: keyboard and screen-reader defaults
+            if isinstance(obj, QDialog):
+                fit_window(obj)               # v1.8.0 44C
+            return False
+        if kind != QEvent.ContextMenu:
             return False
         view = obj.parent() if isinstance(obj, QWidget) else None
         if view is None or view.contextMenuPolicy() != Qt.DefaultContextMenu:
