@@ -5,6 +5,8 @@ import hashlib
 import importlib.util
 import json
 import os
+import shutil
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -91,3 +93,121 @@ def test_worker_fits_reml_without_version_check():
                   " v = as.character(utils::packageVersion('metafor')))", packages=["metafor"], isolate=True)
     assert abs(r.result["mu"] - 0.45) < 1e-8 and abs(r.result["tau2"] - (0.35 / 3 - 0.01)) < 1e-6
     assert r.result["i"] is False and r.result["v"] == "5.2.1" and r.warnings == []
+
+
+# ---- project format 6 ------------------------------------------------------------------------------------------------
+FORMAT3 = ROOT / "tests/fixtures/v151/store_v150_format3/project.sxp"
+FORMAT5 = ROOT / "tests/fixtures/v171/stored_v170/stored_v170_wlsmv_bound.sxp"
+
+
+def _dataset(tmp_path):
+    from statexplore.core.importers import import_file
+
+    p = tmp_path / "studies.csv"
+    p.write_text("study,e1,n1,e2,n2\nA,5,50,9,50\nB,8,60,12,61\nC,3,40,7,42\n", encoding="utf-8")
+    return import_file(p)
+
+
+def _tables(path: Path) -> dict:
+    con = sqlite3.connect(path)
+    try:
+        names = [n for (n,) in con.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")]
+        return {n: con.execute(f"SELECT * FROM {n}").fetchall() for n in names}
+    finally:
+        con.close()
+
+
+def _set_meta(path: Path, key: str, value) -> None:
+    con = sqlite3.connect(path)
+    con.execute("UPDATE meta SET value = ? WHERE key = ?", (json.dumps(value), key))
+    con.commit()
+    con.close()
+
+
+def _add_synthesis(project):
+    from statexplore.analysis.meta.model import Synthesis
+    from statexplore.analysis.meta.state import MetaSlot
+
+    return project.meta.add(MetaSlot(Synthesis(
+        columns={"study": "study", "event_t": "e1", "total_t": "n1", "event_c": "e2", "total_c": "n2"}), "Main"))
+
+
+@pytest.mark.parametrize("version", [2, 3, 4, 5])
+def test_project_without_synthesis_keeps_its_format(version, tmp_path):
+    from statexplore.core import persistence
+    from statexplore.core.derive import DerivedSpec
+    from statexplore.core.project import Project
+
+    src, out = tmp_path / "src.sxp", tmp_path / "out.sxp"
+    if version in (3, 5):
+        shutil.copy2(FORMAT3 if version == 3 else FORMAT5, src)          # written by v1.5.0 / v1.7.0
+    else:
+        ds = _dataset(tmp_path)
+        if version == 4:
+            ds.add_derived(DerivedSpec("z", "zscore", ["e1"]))
+        Project(ds).save(src)
+    assert persistence.file_version(src) == version
+    project = Project.open(src)
+    project.save(out)
+    assert persistence.file_version(out) == version and project.backup_path is None
+    before, after = _tables(src), _tables(out)
+    assert after["meta"] == before["meta"] and "v180" not in dict(after["meta"])
+    assert after == before
+
+
+def test_format6_round_trip_and_back(tmp_path):
+    from statexplore.core import persistence
+    from statexplore.core.project import PROJECT_VERSION_V180, Project
+
+    project = Project(_dataset(tmp_path))
+    slot = _add_synthesis(project)
+    p = tmp_path / "p.sxp"
+    project.save(p)
+    assert persistence.file_version(p) == PROJECT_VERSION_V180 == 6
+    again = Project.open(p)
+    assert again.loaded_version == 6 and again.meta.to_payload() == project.meta.to_payload()
+    assert again.meta.slots[0].to_dict() == slot.to_dict()
+    again.save(tmp_path / "q.sxp")
+    assert _tables(tmp_path / "q.sxp") == _tables(p)
+    again.meta.remove(slot.id)                                       # no synthesis left: format 2 again
+    again.save(tmp_path / "r.sxp")
+    assert persistence.file_version(tmp_path / "r.sxp") == 2 and "v180" not in dict(_tables(tmp_path / "r.sxp")["meta"])
+
+
+def test_unreadable_synthesis_or_version_7_refuses_the_project(tmp_path):
+    from statexplore.core.project import Project, ProjectError
+
+    project = Project(_dataset(tmp_path))
+    _add_synthesis(project)
+    p, q = tmp_path / "p.sxp", tmp_path / "q.sxp"
+    project.save(p)
+    good = project.meta.to_payload()
+    for bad in ({**good, "schema": "sx-project-v180/9"}, [], {**good, "syntheses": [{}]}, {**good, "syntheses": 5}):
+        shutil.copy2(p, q)
+        _set_meta(q, "v180", bad)
+        with pytest.raises(ProjectError, match="syntheses"):
+            Project.open(q)
+    shutil.copy2(p, q)
+    _set_meta(q, "version", 7)
+    raw = q.read_bytes()
+    with pytest.raises(ProjectError, match="newer"):
+        Project.open(q)
+    assert q.read_bytes() == raw
+
+
+@pytest.mark.parametrize("src,old", [(FORMAT3, 3), (FORMAT5, 5)], ids=["format3", "format5"])
+def test_adding_a_synthesis_backs_up_the_older_file(src, old, tmp_path):
+    from statexplore.core import persistence
+    from statexplore.core.project import Project
+
+    p = tmp_path / "old.sxp"
+    shutil.copy2(src, p)
+    raw = p.read_bytes()
+    project = Project.open(p)
+    _add_synthesis(project)
+    project.save(p)
+    assert persistence.file_version(p) == 6
+    assert project.backup_path == tmp_path / f"old.v{old}-backup.sxp" and project.backup_path.read_bytes() == raw
+    again = Project.open(p)
+    assert len(again.meta) == 1 and again.sem.to_payload() == project.sem.to_payload()
+    assert len(again.imputation_sets) == len(project.imputation_sets) and len(again.results) == len(project.results)

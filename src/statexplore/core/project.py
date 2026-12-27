@@ -41,6 +41,10 @@ V160_SCHEMA = "sx-project-v160/1"
 # project keeps its format 2 / 3 / 4 bytes; v1.6.x refuses a format-5 file ("newer version") instead of dropping the
 # models on its next save. Overwriting an older file keeps a `.v<old>-backup` copy first (save()).
 PROJECT_VERSION_V170 = 5
+# v1.8.0 (meta-analysis): a project that holds a synthesis (analysis.meta.state.MetaStore) is written as format 6
+# (additive meta key "v180"). Every other project keeps its format 2 - 5 bytes; v1.7.x refuses a format-6 file ("newer
+# version") instead of dropping the syntheses. Overwriting an older file keeps a `.v<old>-backup` copy first (save()).
+PROJECT_VERSION_V180 = 6
 
 _DDL = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -141,9 +145,23 @@ class Project:
         from ..analysis.sem.state import SemStore
 
         self.sem = SemStore()                        # v1.7.0: SEM model slots (model, undo, fitted-state binding)
+        self._meta = None                            # v1.8.0: MetaStore, created on first use (property meta)
+
+    @property
+    def meta(self):
+        """The syntheses of this project (v1.8.0, analysis.meta.state.MetaStore)."""
+        if self._meta is None:
+            self._meta = restore_v180(None)
+        return self._meta
+
+    @meta.setter
+    def meta(self, store) -> None:
+        self._meta = store
 
     def format_version(self) -> int:
-        """The format this project is written in: 3 when it holds imputation sets, else 2 (unchanged)."""
+        """The format this project is written in: the lowest one that can hold its content (2 to 6)."""
+        if self._meta is not None and len(self._meta):
+            return PROJECT_VERSION_V180
         if len(getattr(self, "sem", ())):
             return PROJECT_VERSION_V170
         if v160_payload(self.dataset) is not None:
@@ -308,6 +326,8 @@ class Project:
             meta["v160"] = extra
         if len(getattr(self, "sem", ())):
             meta["v170"] = self.sem.to_payload()
+        if self._meta is not None and len(self._meta):
+            meta["v180"] = self._meta.to_payload()
         con.executemany("INSERT INTO meta VALUES (?, ?)", [(k, json.dumps(v)) for k, v in meta.items()])
         con.executemany(
             "INSERT INTO variables VALUES (?, ?, ?)",
@@ -353,7 +373,7 @@ class Project:
             meta = {k: json.loads(v) for k, v in con.execute("SELECT key, value FROM meta")}
             if meta.get("format") != PROJECT_FORMAT:
                 raise ProjectError("Not a StatExplore project file.")
-            if meta.get("version", 0) > PROJECT_VERSION_V170:
+            if meta.get("version", 0) > PROJECT_VERSION_V180:
                 raise ProjectError("Project was saved by a newer StatExplore version.")
             variables = [VariableMeta.from_dict(json.loads(m)) for (m,) in
                          con.execute("SELECT meta FROM variables ORDER BY position")]
@@ -391,6 +411,8 @@ class Project:
             project.models = [ModelSpec.from_dict(m) for m in meta.get("models", [])]
             project.settings = dict(meta.get("settings") or {})
             project.sem = restore_v170(meta.get("v170"))
+            if meta.get("v180") is not None:
+                project.meta = restore_v180(meta["v180"])
         except sqlite3.DatabaseError as e:
             raise ProjectError(f"Project file is damaged or unreadable: {e}") from e
         finally:
@@ -409,6 +431,17 @@ def restore_v170(payload: Any):
         return SemStore.from_payload(payload)
     except (SemRefused, KeyError, TypeError, ValueError) as e:
         raise ProjectError(f"Project holds SEM models this version cannot read: {e}") from None
+
+
+def restore_v180(payload: Any):
+    """The syntheses of a format-6 file; a payload this version cannot read refuses the whole project."""
+    from ..analysis.meta.refusals import MetaRefused
+    from ..analysis.meta.state import MetaStore
+
+    try:
+        return MetaStore.from_payload(payload)
+    except (MetaRefused, KeyError, TypeError, ValueError) as e:
+        raise ProjectError(f"Project holds syntheses this version cannot read: {e}") from None
 
 
 def v160_payload(ds: Dataset) -> dict[str, Any] | None:
