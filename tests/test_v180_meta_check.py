@@ -77,8 +77,8 @@ def test_binary_effects_by_hand():
 
 def test_j_factor_is_continuous_where_the_method_changes():
     assert FX.j_factor(2) == pytest.approx(1 / math.sqrt(math.pi), abs=1e-14)       # gamma(1) / (1 * gamma(1/2))
-    a, b = FX.j_factor(1e5), FX.j_factor(1e5 * (1 + 1e-9))
-    assert abs(a - b) < 1e-10
+    a, b = FX.j_factor(1000), FX.j_factor(1000 * (1 + 1e-12))
+    assert abs(a - b) < 1e-12
 
 
 @pytest.mark.parametrize("level", [0.9, 0.95, 0.99])
@@ -87,16 +87,16 @@ def test_symmetric_interval_gives_back_its_se(level, ratio):
     y, se = 0.4, 0.13
     z = FX.z_value(level)
     f = math.exp if ratio else float
-    c = FX.from_interval(f(y), f(y - z * se), f(y + z * se), level, ratio, 15)
+    c = FX.from_interval(f(y), f(y - z * se), f(y + z * se), level, ratio, (15, 15, 15))
     assert c.yi == pytest.approx(y, abs=1e-12) and c.se == pytest.approx(se, abs=1e-12)
 
 
 def test_interval_rounding_rule():
-    assert FX.from_interval(0.8, 0.56, 1.13, 0.95, True, 2).se > 0          # log middle 0.7955: rounding explains it
+    assert FX.from_interval(0.8, 0.56, 1.13, 0.95, True, (1, 2, 2)).se > 0  # log middle 0.7955: rounding explains it
     for est, lo, hi, rid in ((0.8, 0.6, 1.4, "meta.row.ci_asymmetric"), (0.8, 0.9, 1.4, "meta.row.ci_order"),
                              (0.8, 1.1, 0.6, "meta.row.ci_order"), (0.8, 0.0, 1.4, "meta.row.ratio")):
         with pytest.raises(MetaRefused) as e:
-            FX.from_interval(est, lo, hi, 0.95, True, 2)
+            FX.from_interval(est, lo, hi, 0.95, True, (2, 2, 2))
         assert e.value.rid == rid
 
 

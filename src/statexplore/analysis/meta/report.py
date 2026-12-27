@@ -90,7 +90,7 @@ def tables(c: dict[str, Any]) -> list[Table]:
             out.append(Table("Prediction interval", ["low", "high", "df"],
                              [[p["low_shown"], p["high_shown"], p["df"]]] if "low" in p else [],
                              notes=("Range in which the true effect of a new, similar study is expected; t with k - 2 "
-                                    "degrees of freedom." + log) if "low" in p else _why(p)))
+                                    "degrees of freedom, including the uncertainty of the mean." + log) if "low" in p else _why(p)))
         if s.model != "mh":
             rows = [["Q", main["Q"]], ["df", main["Q_df"]], ["p of Q", main["Q_p"]], ["I2 from Q (percent)", main["I2"]]]
             if s.model == "random":
@@ -111,10 +111,12 @@ def tables(c: dict[str, Any]) -> list[Table]:
     if rest:
         out.append(Table("Rows not in the analysis", ["row", "study", "state", "reason"], rest))
     if c["compare"]:
-        out.append(Table("Comparison analyses", ["analysis", "k", "estimate", "ci_low", "ci_high", "tau2", "reason"],
+        out.append(Table("Comparison analyses", ["analysis", "k", "estimate", "ci_low", "ci_high", "tau2", "pi_low", "pi_high",
+                                               "reason"],
                          [[x["name"], x["fit"].get("k"), *_est(x["fit"]), x["fit"].get("tau2"),
+                           *((x["fit"].get("prediction") or {}).get(q) for q in ("low_shown", "high_shown")),
                            _why(x["fit"]) if "withheld" in x["fit"] else x["reason"]] for x in c["compare"]],
-                         notes="They do not replace the main analysis." + log))
+                         notes="Sensitivity analyses. They do not replace the main analysis. pi: prediction interval." + log))
     loo = c.get("leave_one_out")
     if loo:
         out.append(Table("Leave-one-out", ["row", "study left out", "k", "estimate", "ci_low", "ci_high", "tau2", "I2",

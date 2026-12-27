@@ -61,6 +61,10 @@ sx_iv <- function(y, v, model, test, level, X = NULL) sx_call({     # inverse va
               Q = m$QE, Q_df = df, Q_p = stats::pchisq(m$QE, df, lower.tail = FALSE),
               Q_log10p = stats::pchisq(m$QE, df, lower.tail = FALSE, log.p = TRUE) / log(10),
               factor = sum(w * r^2) / df, weights = I(w / sum(w)))
+  if (model != "FE" && is.null(X) && length(y) >= 5) {               # prediction interval: t with k - 2 df
+    h <- stats::qt(0.5 + level / 2, length(y) - 2) * sqrt(m$tau2 + m$se^2)
+    out$pi <- list(lb = as.numeric(m$beta - h), ub = as.numeric(m$beta + h))
+  }
   if (model == "REML") out$gain <- sx_highest(m$tau2, y, v, Xm)
   if (!is.null(X)) out$vcov <- unname(as.matrix(stats::vcov(m)))
   if (!is.null(X)) out$omnibus <- list(stat = as.numeric(m$QM), df1 = m$QMdf[1], df2 = m$QMdf[2], p = m$QMp)
@@ -199,12 +203,6 @@ def build_body(ds: Any, ck: CK.Check) -> str:
                   "sx_out$single <- list(b = sx_d$yi, se = sqrt(sx_d$vi), lb = sx_d$yi - sx_h, ub = sx_d$yi + sx_h)"]
     else:
         L += ["", "# Main analysis", f"sx_out$main <- {_fit_r(s, 'sx_d')}"]
-        if s.model == "random" and k >= 5:
-            L += ["# Prediction interval: t with k - 2 df, squared half-width from tau^2 + SE^2",
-                  "if (is.null(sx_out$main$error)) { sx_h <- stats::qt(0.5 + sx_level / 2, nrow(sx_d) - 2) *",
-                  "    sqrt(sx_out$main$tau2 + sx_out$main$se^2)",
-                  "  sx_out$pi <- list(lb = as.numeric(sx_out$main$b) - as.numeric(sx_h), "
-                  "ub = as.numeric(sx_out$main$b) + as.numeric(sx_h)) }"]
         cmp_ = comparisons(ck)
         if cmp_:
             L += ["", "# Comparison analyses", "sx_out$compare <- list()"]
@@ -304,6 +302,9 @@ def _fit(raw: Any, ratio: bool, *, mh: bool = False) -> dict[str, Any]:
                  I2=(100 * max(0.0, 1 - df / q) if q else 0.0) if q is not None and df else None,
                  H=math.sqrt(max(1.0, q / df)) if q is not None and df else None,
                  factor=factor, floor_used=factor is not None and factor < 1)
+    p = raw.get("pi")
+    f["prediction"] = {"low": p["lb"], "high": p["ub"], "df": raw["k"] - 2, "low_shown": FX.display(p["lb"], ratio),
+                       "high_shown": FX.display(p["ub"], ratio)} if p else None
     if raw.get("omnibus"):
         f["omnibus"] = dict(raw["omnibus"])
         f["vcov"] = raw.get("vcov")
@@ -449,7 +450,7 @@ def read_answer(result: AnalysisResult, c: dict[str, Any], ck: CK.Check, raw: di
             return _withhold(result, c, MetaRefused("meta.fit.mismatch", "study weights"))
         by_row[r.row].update(weight=w, weight_raw=x)
     c["state"] = "fitted"
-    c["prediction"] = _prediction(raw, s, ck, main, ratio)
+    c["prediction"] = _prediction(s, ck, main)
     out = raw.get("compare") or {}
     for d in comparisons(ck):
         f = _fit(out[d["id"]], ratio, mh=d["engine"] == "mh" or (d["engine"] == "main" and mh)) if d["id"] in out else \
@@ -482,13 +483,11 @@ def read_answer(result: AnalysisResult, c: dict[str, Any], ck: CK.Check, raw: di
     return None
 
 
-def _prediction(raw: dict[str, Any], s: Synthesis, ck: CK.Check, main: dict[str, Any], ratio: bool) -> dict[str, Any]:
-    p = raw.get("pi")
-    if s.model != "random" or ck.k < 5 or not p:
+def _prediction(s: Synthesis, ck: CK.Check, main: dict[str, Any]) -> dict[str, Any]:
+    if not main["prediction"]:
         why = "no random-effects model" if s.model != "random" else f"{ck.k} studies"
         return {"withheld": MetaRefused("meta.pi.unavailable", why).as_dict()}
-    return {"low": p["lb"], "high": p["ub"], "df": ck.k - 2, "low_shown": FX.display(p["lb"], ratio),
-            "high_shown": FX.display(p["ub"], ratio)}
+    return dict(main["prediction"])
 
 
 def _loo(raw: dict[str, Any], s: Synthesis, ck: CK.Check, ratio: bool, mh: bool) -> dict[str, Any] | None:

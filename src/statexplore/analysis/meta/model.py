@@ -68,7 +68,7 @@ class Synthesis:
     ci_level: float = 0.95
     ci_normal_confirmed: bool = False
     generic_mean_difference: bool = False                             # declared: the estimates are raw mean differences
-    ci_decimals: int | None = None                                    # None = the most decimals found in the limits
+    ci_decimals: int | None = None                                    # None = taken from the entries
     # documented decisions
     decisions: tuple[Decision, ...] = ()
     design_classes: Mapping[str, str] = field(default_factory=dict)   # design text -> DESIGN_CLASSES
