@@ -12,7 +12,7 @@ Start menu, so it is tried by a person in a separate Windows account (docs/v1.8.
 Isolation: every program start gets its own profile (settings, recovery, log, user packages), TEMP, LOCALAPPDATA, APPDATA and
 USERPROFILE below --work, no R or Python variable of the caller, and the offscreen display. The user's own StatExplore settings
 are only read, before and after, to prove that nothing changed. --previous is never written; its files are hashed before and after.
-No mouse or keyboard input is sent. Only processes started here are ended.
+No mouse or keyboard input is sent. Only processes started here are ended; they all end with this script (winproc.contain), also when it is stopped from outside.
 
 A rehearsal (an older version as candidate) proves the tool, not the release: its verdict can never be PASS.
 Exit code: 0 = every check passed, 1 = a check failed, 2 = refused before anything was started.
@@ -202,8 +202,9 @@ def main(argv=None) -> int:
     ap.add_argument("--expect-version", default="1.8.0")
     ap.add_argument("--previous-exe-sha256", default=PREVIOUS_EXE)
     ap.add_argument("--new-format-project", type=Path, help="rehearsal only: a file in a format --previous does not know")
-    ap.add_argument("--acceptance", default="X180", help="kit case(s) without external fixtures; empty = none")
+    ap.add_argument("--acceptance", default="X180,P180", help="kit case(s) without external fixtures; empty = none")
     ap.add_argument("--rehearsal", action="store_true")
+    ap.add_argument("--max-minutes", type=float, default=40, help="the trial ends itself and everything it started after this time")
     a = ap.parse_args(argv)
     work, prev = a.work.resolve(), a.previous.resolve()
     if os.name != "nt":
@@ -223,6 +224,7 @@ def main(argv=None) -> int:
         return refuse(f"only {W.free_commit_mb()} MB of memory can still be committed; close other programs first (2,500 MB needed)")
     if shutil.disk_usage(work.anchor).free < 5 * 2**30:
         return refuse("less than 5 GB free")
+    W.contain(60 * a.max_minutes)
     work.mkdir(parents=True, exist_ok=True)
     T = Trial(work)
     owner, prev_before = owner_state(), tree(prev)

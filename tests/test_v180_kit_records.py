@@ -103,7 +103,7 @@ def test_REC180_owner_documents_say_what_is_open():
     assert "UNRESOLVED SCOPE" in t and "Never a pass" in t and "NOT AUTHORIZED" in t and "separate Windows account" in t
     assert ("**DRAFT.**" in t) == bool(re.search(r"@@[A-Z0-9_]+@@", t))                    # no hash is missing once the draft mark is gone
     m = (D / "manual_acceptance_v1.8.0.md").read_text(encoding="utf-8")
-    assert "SX-ACC-1.8.0-1" in m and "571" in m and "unresolved scope, never a pass" in m
+    assert "SX-ACC-1.8.0-1" in m and "581" in m and "unresolved scope, never a pass" in m
     plan = _load(D / "make_registers.py").plan()
     assert {r["id"] for r in plan if r["id"] in ("MA-039", "MA-040", "MA-041", "MA-042")} == {x for x in re.findall(r"MA-0\d\d", t)}
 

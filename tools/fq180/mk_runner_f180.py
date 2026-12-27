@@ -37,8 +37,8 @@ OVERLAY_CONTRACTS = {'contracts/offline_f180.json': 'contracts/offline_f180.json
                      'inherited/acceptance_f171.json': R.INHERITED_ACCEPTANCE_FILE}
 
 REBOUND_F180 = {
-    'frozen_acceptance': 'SX-ACC-1.8.0-1 (the sealed SX-ACC-1.7.1-1 551 checks / 12 measurements + the meta-analysis case X180; real display; '
-                         'N1 + V16 + W16 + X161 + X162 + X163 + S170 + X171 + X180)',
+    'frozen_acceptance': 'SX-ACC-1.8.0-1 (the sealed SX-ACC-1.7.1-1 551 checks / 12 measurements + the meta-analysis cases X180 and P180; real display; '
+                         'N1 + V16 + W16 + X161 + X162 + X163 + S170 + X171 + X180 + P180)',
     'ata': f'adapter {R.ATA_REFERENCE["adapter"]} (candidate 1.8.0), {R.ATA_REFERENCE["contract"]} unchanged, runtime rule '
            f'{R.ATA_REFERENCE["runtime_rule"]} (+ metafor and its four dependencies)',
     'ata_configured': 'configured adapter suite incl. the successor adapter tests (test_v0130); at least '

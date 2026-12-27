@@ -25,7 +25,7 @@ ACC_162_1_DIGEST = "441eed6be9c7bfb5efc09210d3ce66d73b3ea3a112fa1c55c831f3413c20
 OLD = V170_FIX / "contract_SX-ACC-1.6.3-1.py"   # = git show 45b4b87:src/statexplore/acceptance/contract.py
 OLD_SHA256 = "154f3747bdfc71da9939b2548b83fd0c8abbb6ddb1c57fb04696be0f0afdcdf3"
 V170 = ("S170",)
-V171 = ("X171", "X180")   # v1.8.0: + X180 (tests/test_v180_kit.py); v1.7.1 successor rule: SX-ACC-1.7.1-1 = SX-ACC-1.7.0-1 unchanged + X171 (tests/test_v171_kit.py); left out here
+V171 = ("X171", "X180", "P180")   # v1.8.0: + X180 (tests/test_v180_kit.py); v1.7.1 successor rule: SX-ACC-1.7.1-1 = SX-ACC-1.7.0-1 unchanged + X171 (tests/test_v171_kit.py); left out here
 ITEMS = ("a1", "a2", "a3", "b1", "b2", "b3")
 ROWS = ["A01", "A02", "A03", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "C05", "C06", "C07", "C08",
         "D01", "D02", "D03", "D04", "E01", "E02", "E03"]

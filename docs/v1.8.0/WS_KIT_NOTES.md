@@ -30,8 +30,10 @@ connections are sampled once per second); closing the window by hand. These are 
 R script in a new session, packages from the program's own library only, project format 6. Expected numbers come from `tests/fixtures/v180/reference` (no metafor), embedded by `tools/make_v180_kit_data.py`. All 20 pass
 from source; two red controls (wrong method, missed refusal) fail as they should.
 
-**Missing: a kit case for the page in a real window** (import to result, Stop in three phases, plots, out-of-date results: MA-027, MA-028, MA-031, MA-034). It needs the merged page. Until it exists, `PENDING_WS180` in `tools/fq180/f180_rules.py`
-contains `page_case`, and the runner refuses to bind anything.
+Case **P180** (10 checks, about 40 s, `cases_v180_gui.py`) drives the Meta-analysis page in two real main windows without sending input to the desktop: worked example from suggested columns to the
+reference result; a zero cell with its choice; forest, leave-one-out and funnel plot with a selected study; out-of-date marking and undo; export refused while out of date, without a file; reopening; Stop while waiting, while R
+calculates (its process ends) and after the answer, and the reference result after each Stop. Green from source, offscreen. Red control: a page that calls every result current fails exactly the out-of-date check. Together
+**581 checks**. The publication export dialog is not driven, because it is not in the page yet; P180 checks the export function and the page's own refusal.
 
 ## 3. ATA adapter 0.13.0
 
@@ -53,7 +55,8 @@ capability register and the refusal roster from the live code. `make_excel_check
 1. Merge all groups. New SEM refusal ids: `new_sem_refusal_ids` in `outcomes_v180.json`. Then `make_registers.py`, `make_code_registers.py`, `make_excel_checklist_v180.py` and their tests. The two v1.7.1 tests of the live refusal ids
    (`test_v171_rec_registers.py`) then need the same successor rule that v1.7.0 got.
 2. A changed teaching library: the kit pin `TEACHING_LIBRARY_MANIFEST` (contract.py) is derived again, and `test_v171_kit.py` / `test_v180_kit.py` get that one exception.
-3. Write the page case and add it to `contract.py`, `f180_rules.NEW_CASE_IDS` and the counts (571). Then `PENDING_WS180 = ()`.
+3. Steps 1 and 2 in one script: `python tools/fq180/rederive_v180.py` lists every change and puts the files back; with `--write` it keeps them. It derives the teaching pin, new SEM refusal ids, the groups still pending in the runner,
+   the ATA digest and every generated file, and refuses to keep anything while a generator fails. The older tests already accept the derived values.
 4. README: section "New in 1.8.0 (private candidate ...)" and "Download (1.8.0): not available yet"; "Current version" stays 1.7.1 until publication. Release notes. Older
    README tests (`test_v161_records.py`, `test_v170_register_records.py`, `test_v171_rec_registers.py`) read the words "private candidate" and need one more successor branch then.
 5. `python tools/fq180/version_step.py --write`. One place, eight replacements; it refuses when a text is not found. Tried here and taken back: 292 version, kit,
@@ -61,6 +64,11 @@ capability register and the refusal roster from the live code. `make_excel_check
 6. Every `--check`: `port_f180.py`, `mk_offline_f180.py`, `mk_perf_protocol_f180.py`, `make_v180_kit_data.py`.
 7. Build commit. Then the freeze scripts (private; `port_freeze.py` fills commit, date and worktree).
 
-## 7. Refusal ids that no v1.8.0 test on this branch names
+## 7. Refusal ids
 
-20 of the ids in `analysis/meta/refusals.py`, listed by `make_code_registers.py`. Tests of the page, plots and exports may cover some; look again after the merge.
+Every id in `analysis/meta/refusals.py` is reachable and named by a test. 14 ids that no test of the merged tree named have a direct test in `test_v180_meta_ids.py`; a guard there fails for a new id without one.
+
+## 8. Ending what was started
+
+A `timeout` in WSL ends only its Linux side; the Windows program goes on. `trial.py` and `installer_trial.py` therefore put themselves into a Windows job object: everything they start ends with them, also after a kill from outside, and
+`--max-minutes` (40 and 30) ends the tool itself. Tested with a program that ignores its parent. The runner already does this for every stage (`f170_proc.run_tree`, job object, own time limit). The freeze scripts use no WSL `timeout`.

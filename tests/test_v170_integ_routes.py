@@ -42,7 +42,8 @@ def _v171_ids() -> set:
     (tests/test_v171_rec_registers.py)."""
     import json
 
-    return set(json.loads((ROOT / "docs/v1.7.1/outcomes_v171.json").read_text(encoding="utf-8"))["new_refusal_ids"])
+    return set(json.loads((ROOT / "docs/v1.7.1/outcomes_v171.json").read_text(encoding="utf-8"))["new_refusal_ids"]) | set(
+        json.loads((ROOT / "docs/v1.8.0/outcomes_v180.json").read_text(encoding="utf-8"))["new_sem_refusal_ids"])          # v1.8.0 successor
 
 
 def test_INTEG_R_roster_is_the_generator_output():

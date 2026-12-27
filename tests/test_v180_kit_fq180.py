@@ -62,6 +62,7 @@ def _inherited() -> dict:
 def _new(inh: dict) -> dict:
     n = {k: copy.deepcopy(v) for k, v in inh.items() if k != "status"}
     n["contract"], n["inventory"]["X180"], n["case_fixtures"]["X180"] = "SX-ACC-1.8.0-1", list(R.X180_IDS), []
+    n["inventory"]["P180"], n["case_fixtures"]["P180"] = list(R.P180_IDS), []
     return n
 
 
@@ -113,10 +114,10 @@ def test_F180_ata_reference_is_the_adapter_of_this_tree():
 
 def test_F180_acceptance_rule_positive_live_and_red():
     inh = _inherited()
-    want = {"checks": 571, "measurements": 12, "inherited_checks": 551, "new": {"X180": 20}}
+    want = {"checks": 581, "measurements": 12, "inherited_checks": 551, "new": {"X180": 20, "P180": 10}}
     assert R.check_acceptance_contract(_new(inh), inh) == want
-    from statexplore.acceptance import cases_v180, contract as C
-    assert cases_v180.CHECK_IDS["X180"] == R.X180_IDS and R.check_acceptance_contract(R.contract_from_module(C), inh) == want
+    from statexplore.acceptance import cases_v180, cases_v180_gui, contract as C
+    assert cases_v180.CHECK_IDS["X180"] == R.X180_IDS and cases_v180_gui.CHECK_IDS["P180"] == R.P180_IDS and R.check_acceptance_contract(R.contract_from_module(C), inh) == want
     reds = [lambda n: n["inventory"]["X171"].__setitem__(0, "X171.changed"), lambda n: n["inventory"]["X180"].pop(),
             lambda n: n["measurements"].__setitem__("X180", ["X180.t_s"]), lambda n: n["inventory"].__setitem__("Y180", ["Y180.a"]),
             lambda n: n["fixtures"].__setitem__("StatExplore_Test48D_GEE.csv", "0" * 64), lambda n: n.__setitem__("contract", "SX-ACC-1.7.1-1")]
@@ -127,9 +128,9 @@ def test_F180_acceptance_rule_positive_live_and_red():
 
 
 def test_F180_nothing_is_bound_while_work_is_pending(monkeypatch):
-    assert set(R.PENDING_WS180) <= {"disp", "fix", "page_case"}
-    monkeypatch.setattr(R, "PENDING_WS180", ("page_case",))
-    with pytest.raises(R.Refused, match="page_case"):
+    assert set(R.PENDING_WS180) <= {"disp", "fix"}
+    monkeypatch.setattr(R, "PENDING_WS180", ("disp",))
+    with pytest.raises(R.Refused, match="disp"):
         R.require_merged("roster freeze")
     monkeypatch.setattr(R, "PENDING_WS180", ())
     R.require_merged("roster freeze")
@@ -242,7 +243,7 @@ def test_F180_assembled_runner_wiring_and_depth(runner):
     p = subprocess.run([sys.executable, "-B", "-c", code], cwd=runner, capture_output=True, text=True, timeout=300)
     assert p.returncode == 0, p.stderr[-2000:]
     o = json.loads(p.stdout.strip().splitlines()[-1])
-    assert o[:11] == ["1.0.0-F180.0", "1.0.0-F171.0", True, True, "SX_F180", ["X180"], "STOP_F180", True, True, True, "SX-ACC-1.8.0-1"]
+    assert o[:11] == ["1.0.0-F180.0", "1.0.0-F171.0", True, True, "SX_F180", ["P180", "X180"], "STOP_F180", True, True, True, "SX-ACC-1.8.0-1"]
     assert o[11:15] == ["UNBOUND_PLACEHOLDER"] * 4 and o[15] is None and o[16] >= 170
     combined = (runner / "combined.py").read_text(encoding="utf-8")
     assert "f180.stage_loop(" in combined and "v1.8.0 candidate" in combined and not re.search(r"(?<!\w)f171\.", combined)
@@ -262,7 +263,7 @@ def test_F180_binding_layout_and_acceptance(runner, tmp_path):
     assert (b["runner"], b["binding_status"], c["version"]) == (R.VERSION, "UNBOUND", "1.8.0") and c["baseline_build_commit"].startswith("ce067660")
     assert [x[:7] for x in c["additional_ancestors"]] == ["3d2316f", "45b4b87", "dc386fb", "e23cff2", "3b4309b", "2d8f5fd", "241076d", "fa919a9"]
     assert set(R.SOURCE_PINS_NEW.items()) <= set(c["source_pins"].items()) and b["v171_reference"] == R.V171_REFERENCE
-    assert (K["contract"], K["new_cases"], K["expected_checks"]) == ("SX-ACC-1.8.0-1", ["X180"], 571)
+    assert (K["contract"], K["new_cases"], K["expected_checks"]) == ("SX-ACC-1.8.0-1", ["X180", "P180"], 581)
     assert (b["ata"]["adapter"], b["runtime_inventory"]["rule"]) == ("0.13.0", "CANDIDATE_INVENTORY_1.8.0") and b["host_path"]["q1_root_limit"] == 6
     left = [x for x in re.findall(r"[\w./]*(?:f171|F171)[\w./]*", json.dumps({k: v for k, v in b.items() if k not in ("v171_reference", "revision_note", "predecessor_runner")}))
             if x not in ("contracts/acceptance_f171.json", "RUNNER_SHA256SUMS_F171.txt", "F171")]

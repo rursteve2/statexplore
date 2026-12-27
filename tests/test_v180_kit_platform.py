@@ -132,3 +132,25 @@ def test_snapshot_script_only_reads_and_finds_changes(tmp_path):
     assert r.returncode == 1 and "gone: StatExplore.exe" in r.stdout and "changed: study.sxp" in r.stdout
     snap = json.loads(one.read_text(encoding="utf-8"))
     assert snap["documents"]["study.sxp"] == trial.hashlib.sha256(b"1").hexdigest()
+
+
+@pytest.mark.parametrize("end", ["deadline", "killed"])
+def test_everything_started_ends_with_the_tool(tmp_path, end):
+    """A program that ignores its parent (ping) must not survive the tool: neither at the time limit nor when the tool is killed."""
+    import shutil
+    import time
+
+    exe = tmp_path / "program" / "tool.exe"
+    exe.parent.mkdir()
+    shutil.copy2(Path(os.environ["SystemRoot"]) / "System32" / "ping.exe", exe)
+    code = (f"import sys, subprocess, time; sys.path.insert(0, {str(PF)!r}); import winproc as W\nW.contain({3 if end == 'deadline' else 100})\n"
+            f"subprocess.Popen([{str(exe)!r}, '-n', '90', '127.0.0.1'], stdout=subprocess.DEVNULL, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)\n"
+            "print('started', flush=True); time.sleep(90)")
+    p = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
+    assert p.stdout.readline().strip() == "started" and winproc.processes(exe.parent)
+    t = time.monotonic()
+    if end == "killed":
+        p.kill()
+    rc = p.wait(30)
+    assert winproc.wait_gone(exe.parent, 5) == {} and time.monotonic() - t < 20
+    assert end == "killed" or (rc == 124 and "STOPPED" in p.stdout.read())

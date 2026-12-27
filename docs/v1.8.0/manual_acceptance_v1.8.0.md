@@ -17,8 +17,8 @@ If any of these differ, stop.
 
 ## 1. Automated parts
 
-1. **Kit `SX-ACC-1.8.0-1`**: `Run_Acceptance.cmd "<folder>\StatExplore\StatExplore.exe" -RealDisplay`. **571 checks and 12 measurements** = the 551 and 12 of
-   `SX-ACC-1.7.1-1` unchanged + the 20 checks of case X180 (meta-analysis against independent references). Pass: exit code 0, 571 of 571, 0 Qt widget dialog
+1. **Kit `SX-ACC-1.8.0-1`**: `Run_Acceptance.cmd "<folder>\StatExplore\StatExplore.exe" -RealDisplay`. **581 checks and 12 measurements** = the 551 and 12 of
+   `SX-ACC-1.7.1-1` unchanged + the 20 checks of case X180 (meta-analysis against independent references) + the 10 checks of case P180 (its page in a real window). Pass: exit code 0, 581 of 581, 0 Qt widget dialog
    interactions. Then once with `-NativeDialogs` (9 of 9).
 2. **ATA adapter 0.13.0**, `ATA-CONTRACT-1.11.0` unchanged (57 cases), runtime rule `CANDIDATE_INVENTORY_1.8.0`: frozen, source and killed pilot; configured suite with at
    least 508 testcases.
@@ -48,7 +48,7 @@ reviewed they are NOT RUN. **A clean computer is not available: unresolved scope
 | Item | Status (PASS / FAIL / NOT RUN) | Evidence file | Notes |
 |---|---|---|---|
 | 0 identity | | | |
-| 1.1 kit 571 of 571, native dialogs 9 of 9 | | | |
+| 1.1 kit 581 of 581, native dialogs 9 of 9 | | | |
 | 1.2 ATA | | | |
 | 1.3 Q1, suite of record, Q2 | | | |
 | 1.4 portable trial, installer logic | | | |

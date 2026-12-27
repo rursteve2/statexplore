@@ -25,8 +25,8 @@ StatExplore is published as a **portable ZIP only**. For it: install = extract i
 (never over the old one) and start it; return = start the old folder again; uninstall = delete the folder. Settings and projects are not in that folder.
 This path is tested by script in isolated folders (`tools/platform180/trial.py`), without a person.
 
-An installer exists, but it is kept private (decision 45A-07). Part A is needed only for it. If the owner decides that it stays private, part A may be recorded as
-not run; it must not be recorded as passed.
+An installer exists, but it is kept private (decision 45A-07). Part A is needed only for it. It stays private for 1.8.0, so part A may stay NOT RUN; it is
+never recorded as passed.
 
 ## A. Installer, in a separate Windows account
 
