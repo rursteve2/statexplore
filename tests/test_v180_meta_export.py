@@ -199,7 +199,7 @@ def test_export_writes_what_the_preview_lists(lab, tmp_path):
     pre = MX.preview(p, r, include_data=True)
     paths = MX.export_publication(p, r.id, tmp_path, include_data=True)
     root = next(x for x in paths if x.name == INVENTORY).parent
-    have = {x.relative_to(root).as_posix() for x in root.rglob("*") if x.is_file()} - {INVENTORY}
+    have = {x.relative_to(root).as_posix() for x in root.rglob("*") if x.is_file()}
     assert have == {x["file"] for x in pre["files"]} and "R/complete.R" in have
     assert pre["excluded_rows"] == [{"row": 3, "study": "Ward-03", "reason": "other outcome"}]
     c = r.values["meta"]
@@ -213,7 +213,7 @@ def test_export_writes_what_the_preview_lists(lab, tmp_path):
     assert sens[1]["analysis"] == "Without two wards" and sens[1]["rows_left_out"] == "1 2" and len(sens) == 2 + 11
     man = json.loads((root / "versions.json").read_text(encoding="utf-8"))
     assert man["versions"]["packages"]["metafor"].startswith("5.2") and "4.6.2" in man["versions"]["r"]
-    assert set(man["files"]) == have - {"versions.json"}
+    assert set(man["files"]) == have - {"versions.json", INVENTORY}
     m = (root / "methods.md").read_text(encoding="utf-8")
     assert "modified Knapp-Hartung" in m and "metafor 5.2" in m and "none were made up" in m
     para = (root / "manuscript.md").read_text(encoding="utf-8")
@@ -236,7 +236,7 @@ def test_figures_come_from_the_plot_module_with_the_redacted_contract(lab, monke
         def render(self, fmt, page=0):
             return f"{self.kind}-{fmt}-{page}".encode()
 
-        def render_pdf(self):
+        def render_pdf(self, progress=None):
             return f"{self.kind}-pdf-{self.pages}".encode()
 
     def make(kind, pages):
@@ -265,6 +265,11 @@ def test_export_without_consent_holds_no_entered_numbers_and_no_code(lab, tmp_pa
     assert "events_intervention" not in data["effects.csv"].decode() and "events_intervention" in MX.files(
         p, r, include_data=True)["effects.csv"].decode()
     MX.export_publication(p, r.id, tmp_path, include_data=False)
+    for name, shown in (("excluded", "12 / 90"), ("md", "20 (4), 42")):              # the arm columns of the forest plot
+        p2, r2 = lab.case(name)
+        assert f">{shown}<" in MX.files(p2, r2, include_data=True, formats=("svg",))["forest.svg"].decode()
+        t = MX.files(p2, r2, include_data=False, formats=("svg",))["forest.svg"].decode()
+        assert not re.search(r">\d+ / \d+<|\d \([\d.]+\), \d+<|entered counts are shown", t), name
     with pytest.raises(ExportError, match="consent"):
         MX.files(p, r, include_data=None)
 

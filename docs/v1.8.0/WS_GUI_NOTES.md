@@ -9,6 +9,7 @@ Code `src/statexplore/gui/meta/`, registered by `extensions/ws_meta.py`; tests `
 | `define.py`, `map_step.py`, `check_step.py`, `specify.py`, `run_step.py`, `results.py`, `plots.py` | one panel per step, and the plot tab |
 | `decisions.py` | the choices for each finding and their consequence (no Qt) |
 | `wording.py` | texts, formulas of one row, column suggestions (no Qt) |
+| `export_dialog.py` | "Export for a publication…": fields, consent, preview, folder, progress and Stop |
 | `adapters.py` | the only link to `viz.meta_plots` and `analysis.meta.teaching`; says so while a part is missing |
 | `tables.py`, `parts.py` | tables (model / view), labels, focus frame |
 
@@ -33,5 +34,4 @@ Code `src/statexplore/gui/meta/`, registered by `extensions/ws_meta.py`; tests `
 
 - Real display, Narrator, Windows high contrast and text size 150 % (MA-039, MA-040) are not checked; only offscreen pictures.
 - MA-035 limits need the frozen build on an idle computer.
-- Export here is the general result export. The publication export with its choice of fields has to be connected when it is merged.
 - Stop discards a whole run, also leave-one-out refits that were ready (MA-034 row 3 allows this).
