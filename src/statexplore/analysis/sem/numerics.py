@@ -345,6 +345,43 @@ sx_num_est <- function(lavmodel = NULL, lavpartable = NULL, lavh1 = NULL, lavsam
     x <- sx_num_polish(x, lavmodel, lavsamplestats, lavdata, lavoptions, list(...)$lavcache)
   x
 }
+# Inequalities together with linear equalities (v1.8.0, PRE-R4-3): lavaan holds both by a penalty with an absolute tolerance
+# in the units of the constraint as it is written, so coefficients of very different size leave the equality broken. Here
+# the search runs on the points that satisfy the equalities exactly (basis Z), and only the inequalities, each divided by the
+# length of its gradient, go to lavaan's function. Models without such a linear equality are passed on unchanged.
+# (lavaan passes a bound such as `l2 > 0.5` twice, as a limit of the search and in the list of inequalities: the list is enough)
+sx_num_listed <- function(x, lower, upper, cin, cin_jac) {
+  G <- cin_jac(x); r <- sqrt(rowSums(G^2)); s <- cin(x) / r
+  has <- function(j, side, slack) any(abs(side * G[, j] / r - 1) < 1e-6 & abs(s - slack) < 1e-6 * (1 + abs(x[j]) + abs(slack)))
+  lo <- which(is.finite(lower)); up <- which(is.finite(upper))
+  all(vapply(lo, function(j) has(j, 1, x[j] - lower[j]), NA), vapply(up, function(j) has(j, -1, upper[j] - x[j]), NA))
+}
+sx_num_constr <- function(start, objective, gradient = NULL, ..., scale = 1, control = list(), lower = -Inf, upper = Inf,
+                          ceq = NULL, ceq_jac = NULL, cin = NULL, cin_jac = NULL, control_outer = list()) {
+  p <- length(start); d <- sin(seq_len(p))                       # (central differences: exact for a linear function)
+  J <- if (is.null(ceq) || is.null(cin)) NULL else matrix(vapply(seq_len(p), function(j) { e <- replace(numeric(p), j, 1)
+    (ceq(start + e) - ceq(start - e)) / 2 }, ceq(start)), ncol = p)
+  if (is.null(cin_jac)) cin_jac <- function(x, ...) numDeriv::jacobian(func = cin, x = x)               # as lavaan does
+  if (is.null(J) || !nrow(J) || !sx_num_listed(start, rep_len(lower, p), rep_len(upper, p), cin, cin_jac) ||
+      any(abs(ceq(start + d) - ceq(start) - J %*% d) > 1e-9 * (abs(J) %*% (abs(start) + abs(d)))))
+    return(sx_num_old$nlminb_constr(start = start, objective = objective, gradient = gradient, ..., scale = scale,
+      control = control, lower = lower, upper = upper, ceq = ceq, ceq_jac = ceq_jac, cin = cin, cin_jac = cin_jac,
+      control_outer = control_outer))
+  Z <- sx_num_null(J); r <- sqrt(rowSums(J^2)); q <- svd(J / r); ok <- q$d > 1e-8 * max(q$d)
+  x0 <- start - as.numeric(q$v[, ok, drop = FALSE] %*% (crossprod(q$u[, ok, drop = FALSE], ceq(start) / r) / q$d[ok]))
+  at <- function(z) x0 + as.numeric(Z %*% z)
+  k <- sqrt(rowSums((cin_jac(x0) %*% Z)^2)); k[k == 0] <- 1
+  o <- sx_num_old$nlminb_constr(start = numeric(ncol(Z)), objective = function(z, ...) objective(at(z), ...),
+    gradient = function(z, ...) as.numeric(crossprod(Z, gradient(at(z), ...))), ..., control = control,
+    cin = function(z, ...) cin(at(z)) / k, cin_jac = function(z, ...) (cin_jac(at(z)) %*% Z) / k, control_outer = control_outer)
+  o$par <- at(o$par); G <- cin_jac(o$par); l <- as.numeric(o$lambda) / k
+  jac <- rbind(J, G); n <- nrow(J)
+  attr(jac, "inactive.idx") <- n + attr(o$con.jac, "inactive.idx")
+  attr(jac, "cin.idx") <- n + seq_len(nrow(G)); attr(jac, "ceq.idx") <- seq_len(n)
+  e <- qr.coef(qr(t(J)), gradient(o$par) - as.numeric(crossprod(G, l))); e[is.na(e)] <- 0
+  o$con.jac <- jac; o$lambda <- c(e, l)
+  o
+}
 # With a curved map the information matrix at a point that is d standard errors from the maximum is wrong by about d times
 # the predictor's mean in standard deviations: one or two Newton steps (kept only while they shorten the distance).
 sx_num_polish <- function(x, m, ss, data, opt, cache) {
@@ -457,7 +494,7 @@ sx_num_old <- mget(c("lav_model_hessian", "lav_mvn_mi_h1_est_moments", "lav_func
   "lav_mat_sym_inverse", "lav_start", "lav_model_est",
   "lav_model_est_parscale", "lav_model_est_parscale_pack",
   "lavParameterEstimates",
-  "lav_test_net_implied", "lav_test_net_refit",
+  "lav_test_net_implied", "lav_test_net_refit", "nlminb_constr",
   "lav_model_info_augment_invert", "lav_model_h1_acov", "lav_residuals", "lav_residuals_rescale", "modindices"), envir = asNamespace("lavaan"))
 sx_num_new <- local({
   u <- bquote(.(sx_num_scale)(object, type, b, a_1))
@@ -471,6 +508,7 @@ sx_num_new <- local({
     lav_model_est = sx_num_est,
     lav_model_est_parscale = sx_num_parscale, lav_model_est_parscale_pack = sx_num_pack, lav_func_jacobian_complex = sx_num_jacobian,
     lavParameterEstimates = sx_num_replace(sx_num_old$lavParameterEstimates, se),
+    nlminb_constr = sx_num_constr,
     # nesting check (v1.8.0, PRE-R4-2): lavaan judges the implied covariance matrix in raw units (too different units look
     # singular) and refits with its default optimizer; here the correlation matrix, and the settings of the model itself
     lav_test_net_implied = sx_num_replace(sx_num_old$lav_test_net_implied, list(quote(implied$cov[[g]]),

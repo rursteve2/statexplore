@@ -8,7 +8,7 @@ import pytest
 
 from statexplore.analysis.sem import SemOptions, parse
 from statexplore.analysis.sem import engine as E
-from tests.test_v171_pre_fits import (CFA, FAR, _far_data, _same_solution, fit, frame,  # noqa: F401
+from tests.test_v171_pre_fits import (CFA, FAR, _far_data, _same_solution, _unit, fit, frame,  # noqa: F401
                                       sess)  # noqa: F401  (sess: the R session fixture)
 
 pytestmark = pytest.mark.r
@@ -190,3 +190,42 @@ def test_PRE_R4_2_a_check_that_cannot_run_is_still_unverified(sess, tmp_path, mo
     out = N.compare(sess, ds, scalar, metric)[0]
     assert out.values["refusal"]["id"] == "sem.nested.nesting_unverified" and out.tables == [], out.messages
     assert "does not mean that they are not nested" in out.messages[0] and "similar units" in out.messages[0]
+
+
+# ---- PRE-R4-3: a limit together with a linear equality between very different units ----------------------------------------
+
+BOUNDED = "A =~ a1 + l2*a2 + a3\nB =~ b1 + m2*b2 + b3\na2 ~~ c(t1,t2)*a2\nb2 ~~ c(u1,u2)*b2\n"
+
+
+@pytest.mark.parametrize("estimator", ["ML", "MLR"])
+@pytest.mark.parametrize("a, b", [(1.0, 1.0), (30.0, 0.03), (1e3, 1e-3), (1e6, 1e-3), (1e-3, 1e4)],
+                         ids=["1", "1e6", "1e12", "1e18", "1e-14"])
+def test_PRE_R4_3_limit_with_an_equality_between_units(a, b, estimator, sess, tmp_path):  # noqa: F811
+    """The limit is inactive, so the reference is the model without it (another optimizer, unit scale)."""
+    opt, key = {"estimator": estimator, "group_equal": ("loadings",)}, ("bounded", estimator)
+    if key not in _REFERENCE:
+        _REFERENCE[key] = fit(sess, tmp_path, frame("missing.csv"), BOUNDED + "t1 == 2*u2\n", **opt)[1]
+    base, df = _REFERENCE[key], frame("missing.csv")
+    df["a2"] *= a
+    df["b2"] *= b
+    c = fit(sess, tmp_path, df, BOUNDED + f"t1/{a ** 2!r} == 2*u2/{b ** 2!r}\nl2 > {0.01 * a!r}\n", **opt)[1]
+    assert c["lavaan_options"]["optim.method"] == "nlminb"
+    _same_solution(c, base, {"a2": a, "b2": b})
+    for p, q in zip(c["parameters"], base["parameters"]):
+        if q["free"]:
+            assert p["est"] / _unit(p, {"a2": a, "b2": b}, {}) == pytest.approx(q["est"], rel=REL, abs=REL), (p["lhs"], p["op"], p["rhs"])
+    label = {p["label"]: p["est"] for p in c["parameters"]}
+    assert label["t1"] / a ** 2 == pytest.approx(2 * label["u2"] / b ** 2, rel=1e-12)          # the equality holds exactly
+    m = c["blocks"]["fit_full"]["measures"]
+    assert m["chisq"] == pytest.approx(2 * (m["unrestricted.logl"] - m["logl"]), rel=REL)
+
+
+@pytest.mark.parametrize("a, b", [(1.0, 1.0), (1e3, 1e-3)], ids=["1", "1e12"])
+def test_PRE_R4_3_an_active_limit_is_held_and_not_interpretable(a, b, sess, tmp_path):  # noqa: F811
+    df = frame("missing.csv")
+    df["a2"] *= a
+    df["b2"] *= b
+    c = fit(sess, tmp_path, df, BOUNDED + f"t1/{a ** 2!r} == 2*u2/{b ** 2!r}\nl2 > {0.9 * a!r}\n", group_equal=("loadings",))[1]
+    assert next(p["est"] for p in c["parameters"] if p["label"] == "l2") / a == pytest.approx(0.9, rel=1e-6)
+    assert c["fit"]["chisq"] == pytest.approx(51.036164867, rel=1e-6) and c["admissibility"]["interpretable"] is False
+    assert "is active" in " ".join(c["admissibility"]["explanations"])
