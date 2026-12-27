@@ -633,6 +633,26 @@
    "evidence": "REVIEW of group pre, round 4 (private); docs/v1.7.1/WS_PRE_NOTES.md",
    "reviewer": "review of group pre: found in round 4"
   },
+  "CR-1": {
+   "status": "OPEN",
+   "fix_commit": "-",
+   "tests": [
+    "-"
+   ],
+   "evidence": "-",
+   "reviewer": "completion review: found, no correction asked for this build"
+  },
+  "CR-P4": {
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "de8b4241 (sanitizer); this record commit",
+   "tests": [
+    "tests/test_v171_rec_sanitizer.py::test_every_exempt_token_is_code_of_the_application",
+    "tests/test_v171_rec_sanitizer.py::test_near_misses_stay_hits",
+    "tests/test_v171_rec_sanitizer.py::test_identity_is_still_found_beside_an_exempt_token"
+   ],
+   "evidence": "docs/v1.7.1/WS_REC_NOTES.md, section 13",
+   "reviewer": "completion review: found; CR-5 judged as not weakening the privacy gate; the new wording is not reviewed"
+  },
   "V171-06": {
    "status": "VERIFIED",
    "fix_commit": "cc4e0b1e (references); 493f8b37",
@@ -697,7 +717,7 @@
    "build": "ce067660",
    "test_ids": "X171.magnitude.*; tests/test_v171_pre_preflight.py; test_v171_pre_fits.py; test_v171_pre_stored.py",
    "before": "v1.7.0: LinAlgError at 1e200, false singularity at 1e-200, wrong results in some units",
-   "after": "X171 passes on the built program; the same test files pass (73, 143, 8); four known limits documented and accepted by the owner (OWN-171-19)",
+   "after": "X171 passes on the built program; the same test files pass (73, 143, 8); four known limits documented and accepted by the owner (OWN-171-19); one further limit, CR-1, waits for the owner (OWN-171-21)",
    "evidence": "StatExplore_v1.7.1_Acceptance_Results_20261226_162359_860.zip sha256 e8c6619a7082ed231b4b5cca282e42e4ed2e79d4cf97afba7f73d3ad1e588fbc; suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4; native_v171.json sha256 32573308d04633f11d72828ebb5f3383ea82b89cc45cd28c5100eef1877ccaf4",
    "reviewer": "review of group pre: GO in rounds 4 and 5",
    "disposition": "PASS"

@@ -300,3 +300,26 @@ or older history, V171-08 the open deviations), 8 rest on gate records. 25 rows 
   is written as `<suite of record>`.
 
 **Still to fill after the completion review:** `@@REVIEW` in the release notes; tracker rows V171-12, -13, -14 and gate G6; the digest of the evidence index. V171-15 to -17 belong to the owner.
+
+## 13. Completion review: interim findings
+
+- **CR-1 (proposed P3).** A wrong chi-square is shown as interpretable for one family of models: two groups, a factor that depends on a predictor, equal regressions, group means of the predictor very
+  far apart. Row CR-1 is OPEN. OWN-171-21 is PROPOSED: the owner's answer of 27 December came before this finding and does not cover it. The measurements are the reviewer's. Errors above the tolerance
+  were seen from 900 SD apart (that fit was withheld for another reason) to 1,900 SD; at 600 SD apart the value was right; the distances between were not measured. The error does not
+  grow evenly with the distance. One constant for both groups cannot bring both means near zero, so the release notes give no such advice. The earlier grids added one constant to the whole
+  column, so their groups had about the same mean. The range table now says so.
+- **CR-2.** The release notes say that the README inside the two ZIP files still calls 1.7.1 a private candidate.
+- **CR-3.** The network row now separates Q1 (one monitor, no heartbeat) from the repeated Q2 (two monitors with a heartbeat). The reviewer's count for Q1: the monitor cannot have stood
+  still for more than about two minutes in total.
+- **CR-4.** The 271 declared rows are 266 skipped tests and 5 strict expected failures of v1.7.0 history (DEV-170-03, DEV-170-D01). They ran and failed as expected. The declared list and the runner count
+  them as skips, as in v1.7.0.
+- **CR-5, evidence sanitizer.** The first sanitizing run after `post.sh` refused both raw archives with "e-mail address"; the log is kept (`priv.first_refused.txt`). The matches were R code: the
+  fitting method of 1.7.1 writes slot expressions (object, at sign, slot) into the recorded R scripts. The runner archive was refused because its test roster holds the names of the
+  sanitizer's own red tests. The exceptions, added after the build in de8b4241:
+  - 17 exact, case-sensitive expressions. Slots of `lavmodel`: ceq.JAC, ceq.nonlinear.idx, ceq.simple.only, cin.linear.idx, cin.nonlinear.idx, cin.simple.only, eq.constraints, m.free.idx, nx.free,
+    x.free.idx. Slots of `m`: ceq.JAC, ceq.function, ceq.nonlinear.idx, ceq.rhs, cin.function, eq.constraints. Slot of `ss`: missing.flag. A test checks that each is in the source.
+  - an address-like text inside the brackets of the test name `test_FRZ170_real_looking_addresses_stay_hits[...]`, at most 40 characters after the bracket.
+  - Reviewer's judgement: this does not weaken the privacy gate. The search for the real identity values runs first and separately, near misses stay hits, and the reviewer's own scan of both raw
+    archives found no real address. What remains: an address-like text of at most 40 characters inside that one test name would pass.
+- **CR-6 (observation).** The last keyboard or mouse input was at 03:34:06, inside the first Q2 (02:38 to 04:51), a round with real windows. That round is not the round of record. There was no input
+  during Q1 and none during the repeated Q2. This does not explain why the first monitor ended at 02:59:35; that cause stays not established.

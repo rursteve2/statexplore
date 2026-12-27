@@ -35,7 +35,7 @@ matched timing comparison and the owner's own offline test. The test results are
 - **Path diagrams.** Large models open at a readable size with zoom, fit and reset. Exports are not cut off, but very
   large diagrams need a poster-size page.
 - **Numerical references.** More CFA / SEM routes are compared with independent calculations. Known differences that are
-  still open are listed in the release notes as open deviations, together with four known limits.
+  still open are listed in the release notes as open deviations, together with the known limits.
 - **Testing:** acceptance kit `SX-ACC-1.7.1-1` (551 checks = the 532 of 1.7.0 + 19 of case X171), testing adapter 0.12.1
   (contract unchanged), qualification runner F171.
 

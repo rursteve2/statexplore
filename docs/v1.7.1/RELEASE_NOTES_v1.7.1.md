@@ -49,16 +49,18 @@ appears when the predictor's mean is more than 1,000 standard deviations from ze
 ### Qualified range of units (ML and MLR)
 
 This is the only place that states the numbers. "Tested" says for which models the numbers were measured: the results agreed with the same data in
-ordinary units within the predeclared limits (estimates 0.001 standard errors, standard errors 0.01 %, chi-square and fit indices 1e-6). Other models and
-data can behave differently; the check of every fit then decides.
+ordinary units within the predeclared limits (estimates 0.001 standard errors, standard errors 0.01 %, chi-square and fit indices 1e-6), apart from the
+exceptions under "Known limits". Other models and data can behave differently. The check of every fit finds a solution that is not at the maximum; it does not check the
+chi-square itself.
 
 | Quantity | Accepted by the data check | Tested |
 |---|---|---|
 | Standard deviation of an outcome or indicator | 0.0001 to 10,000,000; refused by name outside | the whole range for one- and two-group factor models, invariance steps and path models; 0.0001 to 1,000,000 for second-order models |
 | Distance of its mean from zero | up to 1,000,000 standard deviations; refused by name beyond | at that limit for factor models |
-| Distance of the mean of an observed predictor from zero | below 2,000 standard deviations; refused by name from there | 0 to 1,900 for path models and for factors that depend on a predictor; single cases up to 1,999 |
+| Distance of the mean of an observed predictor from zero | below 2,000 standard deviations; refused by name from there | 0 to 1,900 for path models and for factors that depend on a predictor, with about the same mean in every group; single cases up to 1,999. For groups whose means are far apart see "Known limits" |
 
-**Known limits (accepted by the owner for 1.7.1, OWN-171-19; their correction is planned for the next release):**
+**Known limits.** The owner accepted the first four for 1.7.1 (OWN-171-19); their correction is planned for the next release. The fifth was found by the completion review; the
+owner has not decided on it yet (OWN-171-21).
 
 - **Predictor far from zero, equal loadings and intercepts across groups** (PRE-R4-1): when a factor depends on a predictor whose mean is about 1,300
   standard deviations or more from zero, a correct result is withheld as "nearly singular". *What to do:* center the predictor (for example years since
@@ -71,6 +73,10 @@ data can behave differently; the check of every fit then decides.
   converged. *What to do:* bring the variables to similar units.
 - **A constraint that fixes one parameter, such as `l2 == 0.8`** (PRE-R3-5): the result is reported as not interpretable, as in 1.7.0. *What to do:* write the
   value in the model as `0.8*a2`.
+- **Two groups whose predictor means are very far apart** (CR-1): this concerns a factor that depends on a predictor, with the regressions set equal in both groups. When the two
+  group means of the predictor were about 900 to 1,900 standard deviations apart, the chi-square could be slightly too high: at most 0.0005 (0.0035 %) in the measurements. The
+  estimates and standard errors were right. *What to do:* the result can be used; the error is far too small to change a conclusion. Subtracting one constant from the predictor
+  does not remove it, because the distance between the groups stays the same. When the group means are close to each other the chi-square was right, also far from zero.
 - The check of a fit cannot see that another, better solution exists (a second local maximum). The result and the R script say so.
 
 ### Other corrections
@@ -102,9 +108,10 @@ separately and is not an independent check.
 - OWN-171-18 (NUM-7, OPEN_DEVIATION): with a limit on a loading, two groups and full-information ML, 5 of 42 estimates differ by up to 2.6e-6; the
   tolerance is 1e-6. These solutions are not interpretable anyway.
 - The owner accepted these two deviations for 1.7.1. Their four tests stay in the category OPEN_DEVIATION: they are not a pass and not a skip.
+- Not decided yet: the fifth known limit in section 2 (OWN-171-21).
 - Also accepted: the four robust indices stay withheld (OWN-171-10); the recorded deviations DEV-171-N1 to DEV-171-N4 of the references (OWN-171-12); the page
   size of very large diagrams (OWN-171-13); the numerical method (OWN-171-14); fitting models with an identified gap without a fit test (OWN-171-15);
-  a line through another path's number in 5 of 34 tested drawings (OWN-171-17); the four known limits in section 2 (OWN-171-19).
+  a line through another path's number in 5 of 34 tested drawings (OWN-171-17); the first four known limits in section 2 (OWN-171-19).
 
 ## 4. Traceability
 
@@ -124,14 +131,14 @@ Build `ce067660`, tested by the developer with automated suites and reviewed ind
 
 | Check | Result |
 |---|---|
-| Files of the program folder | 11,097 files, the same names as in 1.7.0; 5 differ (`README.md`, the program file, its base library and two build records) |
-| Full regression (suite of record) | 11,693 tests: 11,418 passed, 0 failed, 271 skips declared in advance, 4 open deviations (not a pass and not a skip) |
+| Files of the program folder | 11,097 files, the same names as in 1.7.0; 5 differ (`README.md`, the program file, its base library and two build records). The README inside the portable and source ZIPs was written before the publication and still calls 1.7.1 a private candidate |
+| Full regression (suite of record) | 11,693 tests: 11,418 passed, 0 failed, 4 open deviations (not a pass and not a skip). The other 271 were declared in advance: 266 skipped tests, and 5 older tests of 1.7.0 that are kept as history and failed as expected |
 | Acceptance kit `SX-ACC-1.7.1-1`, real display | 551 of 551 checks passed; native file dialogs 9 of 9 |
 | Certification adapter 0.12.1, pilots | source and built program: 55 passed and 2 expected refusals each, 0 failed. A third pilot kills its worker on purpose; there 31 cases passed |
 | Certification adapter, configured suite | 500 of 500 test cases passed |
 | Q1 (97 stages) | 76 passed, 21 marked for review for reasons listed in advance, 0 failed |
 | Q2 (48 stages), repeated | 38 passed, 10 marked for review for reasons listed in advance, 0 failed |
-| Network monitor, developer side | No external connection seen in Q1 and in the repeated Q2 (two monitors, largest gap 1.7 seconds). One sample per second, so a shorter connection can be missed |
+| Network monitor, developer side | No external connection seen in Q1 (one monitor, which wrote nothing while neither the program nor R was running) and in the repeated Q2 (two monitors that wrote a line for every sample; largest gap 1.7 seconds). One sample per second, so a shorter connection can be missed |
 | Native R with the bundled packages | The worked example gives the same values; the inputs behind the two data-check corrections and the new numerical references pass |
 | Interruption test of the qualification tool | 14 of 14 checks passed |
 | History of the test data | No test data file of 1.7.0 or older was changed; 23 new files |
@@ -155,4 +162,4 @@ The limitations of v1.7.0 continue ([release notes of 1.7.0](../v1.7.0/RELEASE_N
 BCa bootstrap; no bootstrap for multigroup or ordered models; standardized indirect and total effects without standard errors; diagram
 positions are kept for the session only; latent interactions are refused. New in 1.7.1: variables outside the
 qualified range of units (section 2) are refused; a model with a limit on a parameter and variables far from
-zero may not converge and is then reported so. The four known limits of CFA / SEM fits are in section 2.
+zero may not converge and is then reported so. The known limits of CFA / SEM fits are in section 2.
