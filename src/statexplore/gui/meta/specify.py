@@ -176,8 +176,8 @@ class SpecifyPanel(Panel):
         R.addWidget(label("Not available here: several study features at once, several effects per study, network "
                           "meta-analysis, and automatic correction for missing studies.", "guide"))
         R.addStretch()
-        split.addWidget(section_scroll(left, 400))
-        split.addWidget(section_scroll(right, 400))
+        split.addWidget(section_scroll(left, 300))
+        split.addWidget(section_scroll(right, 300))
         split.setSizes([600, 600])
 
     # ---- edits ---------------------------------------------------------------------------------------------------------------

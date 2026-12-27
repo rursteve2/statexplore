@@ -651,8 +651,8 @@ def test_every_control_has_a_name_and_no_page_is_wider_than_the_window(make):
     p = make(data("Z01"), columns={**BIN, "moderator": "setting"}, moderator_type="subgroup")
     for s in W.STEPS:
         p.go(s)
-        assert p.minimumSizeHint().width() <= 1230, (s, p.minimumSizeHint())
-        assert p.minimumSizeHint().height() <= 740, (s, p.minimumSizeHint())
+        assert p.minimumSizeHint().width() <= 800, (s, p.minimumSizeHint())
+        assert p.minimumSizeHint().height() <= 560, (s, p.minimumSizeHint())
     for cls in (QPushButton, QComboBox, QCheckBox, QRadioButton, QLineEdit, QAbstractSpinBox, QAbstractItemView):
         for w in p.findChildren(cls):
             inner = w.parent()

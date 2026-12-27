@@ -273,7 +273,7 @@ class CheckPanel(Panel):
         top.addWidget(self.tabs)
         self.box = DecisionBox(ctl)
         self.box.go_to.connect(self.go_to)
-        top.addWidget(section_scroll(self.box, 380))
+        top.addWidget(section_scroll(self.box, 300))
         top.setStretchFactor(0, 1)
         top.setStretchFactor(1, 1)
         top.setSizes([600, 600])

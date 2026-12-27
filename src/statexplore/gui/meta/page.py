@@ -78,7 +78,8 @@ class MetaPage(QWidget):
         guided = QWidget()
         G = QVBoxLayout(guided)
         G.setContentsMargins(0, 0, 0, 0)
-        steps = QHBoxLayout()
+        step_bar = QWidget()
+        steps = FlowLayout(step_bar)             # a second line instead of a wider window
         self.steps: dict[str, QPushButton] = {}
         group = QButtonGroup(self)
         for name in W.STEPS:
@@ -87,9 +88,9 @@ class MetaPage(QWidget):
             b.setCheckable(True)
             b.clicked.connect(lambda _c=False, n=name: self.go(n))
             group.addButton(b)
-            steps.addWidget(b, 1)
+            steps.addWidget(b)
             self.steps[name] = b
-        G.addLayout(steps)
+        G.addWidget(step_bar)
         self.stack = QStackedWidget()
         G.addWidget(self.stack, 1)
         self.hosts: dict[str, QVBoxLayout] = {}

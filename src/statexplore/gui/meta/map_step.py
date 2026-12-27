@@ -83,7 +83,7 @@ class MapPanel(Panel):
         L.addWidget(label("They let the program find studies that must not be counted twice or combined.", "guide"))
         L.addLayout(self._grid(W.OPTIONAL_ROLES))
         L.addStretch()
-        self.split.addWidget(section_scroll(left, 430))
+        self.split.addWidget(section_scroll(left, 300))
         # ---- right: direction, rows, calculation ----
         right = QWidget()
         R = QVBoxLayout(right)
