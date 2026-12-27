@@ -58,6 +58,18 @@ def test_ma040_page(window, qapp, name):
     A.assert_accessible(_open(window, qapp, name))
 
 
+def test_ma040_a_page_on_its_own_can_be_audited(qtbot):
+    """How the tests of a new page use the helper without a main window."""
+    from statexplore.gui.pages.reliability import ReliabilityPage
+    from statexplore.gui.state import AppState
+
+    page = ReliabilityPage(AppState())
+    qtbot.addWidget(page)
+    page.resize(1200, 700)
+    A.assert_accessible(A.prepare(page))
+    page.state.shutdown_r()
+
+
 def test_ma040_window_frame(window, qapp):
     _open(window, qapp, "Dashboard")
     A.assert_accessible(window, tabs=False)

@@ -1,7 +1,9 @@
 """Reusable accessibility audit for any page widget (v1.8.0 44D, MA-040). Offscreen Qt; no R, no project needed.
 
     from v180_a11y import assert_accessible, audit
-    assert_accessible(page)                  # page: any QWidget, shown or not; every tab of it is visited
+    assert_accessible(page)                  # page: a page of an open MainWindow (its stack's current widget), or
+    assert_accessible(prepare(page))         # a page on its own: gives it what the main window gives its pages first
+Every tab of the page is visited. Fill the page first: an empty table has nothing to check.
 
 Rules (id: what is reported)
   NAME      an interactive widget has no name for a screen reader (own name, own text, bound label, or the title of a
@@ -535,6 +537,18 @@ def contrast_findings(root: QWidget) -> list[Finding]:
 # ---- the audit ---------------------------------------------------------------------------------------------------------------
 
 RULES = (name_findings, keyboard_findings, focus_ring_findings, table_findings, contrast_findings)
+
+
+def prepare(page: QWidget) -> QWidget:
+    """A page without the main window gets the main window's keyboard defaults, focus frame and Tab order."""
+    from statexplore.gui.widgets import a11y, precision
+
+    precision.install(QApplication.instance())
+    page.setStyleSheet(page.styleSheet() + a11y.FOCUS_STYLE)
+    page.show()
+    QApplication.processEvents()
+    a11y.order_focus(page)
+    return page
 
 
 def audit(page: QWidget, rules=RULES, tabs: bool = True) -> list[Finding]:
