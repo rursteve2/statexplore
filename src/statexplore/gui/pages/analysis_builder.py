@@ -587,7 +587,7 @@ class AnalysisBuilderPage(QWidget):
         elif self.status_note.text().startswith((self.TYPED_DEFECT_MARK, self.TYPED_REFUSAL_MARK)):
             self.status_note.setText("")        # that note belonged to another result
 
-    _DEFECT_SPAN, _REFUSAL_SPAN = "<span style='color:#b26a00'>", "<span style='color:#555'>"
+    _DEFECT_SPAN, _REFUSAL_SPAN = "<span style='color:#8a5300'>", "<span style='color:#555'>"
     TYPED_DEFECT_MARK = _DEFECT_SPAN + "Typed record unavailable"
     TYPED_REFUSAL_MARK = _REFUSAL_SPAN + "Typed record unavailable"
 

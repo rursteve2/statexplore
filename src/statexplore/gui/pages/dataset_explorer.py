@@ -149,6 +149,7 @@ class DatasetExplorerPage(QWidget):
         rl.addLayout(btns)
         rl.addWidget(QLabel("Change log (original data is never modified):"))
         self.log_view = QPlainTextEdit()
+        self.log_view.setAccessibleName("Variable change log")
         self.log_view.setReadOnly(True)
         rl.addWidget(self.log_view)
         split.addWidget(right)
@@ -162,6 +163,7 @@ class DatasetExplorerPage(QWidget):
         lay.addWidget(QLabel("<b>Derived variables</b> — computed from source variables; the original data "
                              "is unchanged. They are recomputed in R (shown in View Code)."))
         self.derived_list = QListWidget()
+        self.derived_list.setAccessibleName("Derived variables")
         lay.addWidget(self.derived_list)
         row = QHBoxLayout()
         add = QPushButton("New derived variable…")
@@ -185,6 +187,7 @@ class DatasetExplorerPage(QWidget):
         ctx.setObjectName("hint")
         lay.addWidget(ctx)
         self.filter_list = QListWidget()
+        self.filter_list.setAccessibleName("Row filters")
         lay.addWidget(self.filter_list)
         row = QHBoxLayout()
         addf = QPushButton("Add filter…")

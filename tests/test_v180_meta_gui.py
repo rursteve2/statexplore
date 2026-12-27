@@ -787,16 +787,34 @@ def test_keyboard_only(make, qtbot):
     assert p.specify.test in seen and p.specify.add in seen and p.next in seen
 
 
-def test_focus_ring_follows_the_focus(make, qtbot):
-    p = make(data("restraints"), columns=BIN)
-    p.activateWindow()
-    p.btn["new"].setFocus()
-    qtbot.waitUntil(lambda: p.ring.widget() is p.btn["new"], timeout=2000)
-    assert p.ring.isVisible()
-    p.go("Map")                                                            # a pane of a splitter: the ring is no extra pane
-    n = p.map.split.count()
-    p.map.split.widget(0).setFocus()
-    assert p.map.split.count() == n and p.ring.isVisible()
+@pytest.mark.parametrize("advanced", [False, True])
+def test_MA040_page_in_use_is_accessible_and_fits(make, qtbot, advanced):
+    """The shared audits (44C, 44D) on the page with findings, choices and a finished result, not only when it is empty."""
+    from tests.v180_a11y import assert_accessible, prepare
+    from tests.v180_layout import layout_findings
+
+    need_meta_r()
+    p = make(data("Z01"), columns={**BIN, "moderator": "setting"}, moderator_type="subgroup", leave_one_out=True)
+    p.set_view(advanced)
+    prepare(p)
+    p.go("Check")
+    assert p.check.select_issue("meta.sparse.pause")
+
+    def look():
+        assert_accessible(p)
+        found = layout_findings(p)
+        assert not found, "\n".join(map(str, found))
+
+    for step in W.STEPS if not advanced else ("Check",):
+        p.go(step)
+        qtbot.wait(30)
+        look()
+    choose(p, "meta.sparse.pause", D.choices(p.check.box.issue, p.check.box.ck)[1].id)
+    p.ctl.run()
+    wait_run(qtbot, p)
+    p.go("Interpret")
+    qtbot.wait(300)
+    look()
 
 
 def test_every_control_has_a_name_and_no_page_is_wider_than_the_window(make):

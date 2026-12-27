@@ -1,4 +1,4 @@
-"""Small shared parts: panel base, labels, focus frame, controls that ignore the wheel without focus."""
+"""Small shared parts: panel base, labels, controls that ignore the wheel without focus."""
 from __future__ import annotations
 
 import gc
@@ -7,9 +7,8 @@ from contextlib import contextmanager
 from typing import Any, Iterator
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAccessible, QAccessibleEvent, QColor, QPainter, QPen
-from PySide6.QtWidgets import (QAbstractScrollArea, QApplication, QComboBox, QDoubleSpinBox, QFocusFrame, QLabel, QLineEdit,
-                               QSpinBox, QSplitter, QStackedWidget, QWidget)
+from PySide6.QtGui import QAccessible, QAccessibleEvent
+from PySide6.QtWidgets import QComboBox, QDoubleSpinBox, QLabel, QLineEdit, QSpinBox, QWidget
 
 # Qt objects without a parent belong to Python. If they are in a reference cycle, the garbage collector destroys them on the
 # thread it happens to run on, and Qt then crashes. So every model of this page has a parent, and a long job of a
@@ -120,35 +119,6 @@ def pick(c: QComboBox, value: Any) -> None:
 def fill(w: QLineEdit, text: str) -> None:
     if w.text() != text:
         w.setText(text)
-
-
-class FocusRing(QFocusFrame):
-    """A clear ring around the control that has the keyboard focus, for every control of the page."""
-
-    def __init__(self, page: QWidget):
-        super().__init__(page)
-        self.page = page
-        self.setAttribute(Qt.WA_TransparentForMouseEvents)
-        QApplication.instance().focusChanged.connect(self._moved)
-
-    def _moved(self, _old: Any, new: Any) -> None:
-        try:
-            inside = isinstance(new, QWidget) and self.page.isAncestorOf(new)
-            if inside and isinstance(new.parentWidget(), (QSplitter, QStackedWidget)):
-                # these take every child as a pane, so the ring goes around the content instead
-                new = new.viewport() if isinstance(new, QAbstractScrollArea) else None
-            self.setWidget(new if inside else None)
-            if not inside:
-                self.hide()
-        except RuntimeError:                     # the page is being closed
-            pass
-
-    def paintEvent(self, _e: Any) -> None:  # noqa: N802
-        p = QPainter(self)
-        p.setPen(QPen(QColor("#c04a00"), 2))
-        seen = self.rect().translated(self.pos()) & self.parentWidget().rect()        # never outside the parent
-        p.drawRect(seen.translated(-self.pos()).adjusted(1, 1, -1, -1))
-        p.end()
 
 
 class Panel(QWidget):

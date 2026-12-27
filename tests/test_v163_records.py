@@ -43,7 +43,7 @@ def test_REL163_version_and_stable_label():
     import statexplore
 
     v = statexplore.__version__        # v1.7.0 successor rule: 1.7.0 (pinned exactly by tests/test_v170_kit.py)
-    assert v in ("1.6.3", "1.7.0", "1.7.1") and statexplore.__candidate__ is None
+    assert v in ("1.6.3", "1.7.0", "1.7.1", "1.8.0") and statexplore.__candidate__ is None
     assert f'version = "{v}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 
 

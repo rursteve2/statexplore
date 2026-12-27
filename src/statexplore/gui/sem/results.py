@@ -178,7 +178,7 @@ def header_html(contract: dict[str, Any]) -> str:
     from ...analysis.sem.stored_notices import text as stored_text
 
     if stored_text(contract):              # v1.7.1: a stored v1.7.0 result, unchanged
-        out.insert(0, f"<p style='color:#8d6e00; font-weight:700'>{html.escape(stored_text(contract))}</p>")
+        out.insert(0, f"<p style='color:#7a5c00; font-weight:700'>{html.escape(stored_text(contract))}</p>")
     conv = contract.get("convergence")
     if conv:
         out.append(f"<p><b>Converged</b> {conv.get('converged')} · iterations {conv.get('iterations')} · lavaan "

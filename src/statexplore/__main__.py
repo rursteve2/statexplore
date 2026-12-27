@@ -322,6 +322,7 @@ def main() -> int:
         from .acceptance import main as acceptance_main
 
         return acceptance_main(sys.argv)
+    from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication
 
     from .gui.main_window import MainWindow
@@ -336,6 +337,9 @@ def main() -> int:
     )
     app = QApplication(sys.argv)
     app.setApplicationName("StatExplore")
+    # v1.8.0 44D: every color of the program is chosen for a light page. With a dark Windows 11 theme Qt would put the
+    # same dark titles and status texts on a dark page (1.1:1). Windows high contrast is not affected by this.
+    app.styleHints().setColorScheme(Qt.ColorScheme.Light)
     win = MainWindow()
     win.show_fitted()
     if len(sys.argv) > 1:

@@ -1,0 +1,164 @@
+{
+ "note": "THE ONE PLACE to record outcomes of v1.8.0. Edit this file, run make_registers.py and make_code_registers.py, commit the regenerated CSV files. Nothing here is a result until it has evidence of the frozen build; the generator refuses it.",
+ "frozen": null,
+ "new_sem_refusal_ids": [],
+ "defects": {
+  "AUD171-001": {
+   "kind": "AUDIT_FINDING",
+   "severity": "P3",
+   "area": "SEM data preflight: limit on the mean of a predictor",
+   "summary": "data exactly on the published limit (2,000 SD) are accepted for 2 of 7 sample sizes and refused for the others; the same rounding refuses some data on limits that are published as included. No wrong result was found",
+   "source": "docs/v1.8.0/PLAN_v1.8.0.md, section 3 (126 and 49 cases)",
+   "decisions": "OWN-180-03",
+   "origin": "independent audit of v1.7.1",
+   "status": "OPEN",
+   "fix_commit": "-",
+   "tests": [],
+   "evidence": "-",
+   "reviewer": "-"
+  },
+  "CR-1": {
+   "kind": "REVIEW_FINDING",
+   "severity": "P3",
+   "area": "chi-square with equal regressions and group means of a predictor far apart",
+   "summary": "taken up again from v1.7.1 (LIMIT_ACCEPTED_BY_OWNER there): chi-square up to 0.0005 too high; cause unknown. Without an established cause after 8 hours it returns to the owner as a documented limit",
+   "source": "docs/v1.8.0/PLAN_v1.8.0.md, section 2",
+   "decisions": "OWN-180-03; OWN-171-21",
+   "origin": "completion review of v1.7.1",
+   "status": "OPEN",
+   "fix_commit": "-",
+   "tests": [],
+   "evidence": "-",
+   "reviewer": "-"
+  },
+  "PRE-R4-1": {
+   "kind": "REVIEW_FINDING",
+   "severity": "P3",
+   "area": "factor regressed on a predictor far from zero",
+   "summary": "taken up again from v1.7.1: a correct result is withheld with a predictor from about 1,300 SD and equal loadings and intercepts",
+   "source": "docs/v1.8.0/PLAN_v1.8.0.md, section 2",
+   "decisions": "OWN-180-03; OWN-171-19",
+   "origin": "v1.7.1",
+   "status": "OPEN",
+   "fix_commit": "-",
+   "tests": [],
+   "evidence": "-",
+   "reviewer": "-"
+  },
+  "PRE-R4-2": {
+   "kind": "REVIEW_FINDING",
+   "severity": "P3",
+   "area": "nested comparison of models with very different units",
+   "summary": "taken up again from v1.7.1: refused when units differ by a factor of about 100,000 to 1,000,000",
+   "source": "docs/v1.8.0/PLAN_v1.8.0.md, section 2",
+   "decisions": "OWN-180-03; OWN-171-19",
+   "origin": "inherited from the engine",
+   "status": "OPEN",
+   "fix_commit": "-",
+   "tests": [],
+   "evidence": "-",
+   "reviewer": "-"
+  },
+  "PRE-R4-3": {
+   "kind": "REVIEW_FINDING",
+   "severity": "P3",
+   "area": "limit on a parameter together with an equality, mixed units",
+   "summary": "taken up again from v1.7.1: 0.0003 standard errors from the maximum at a unit ratio of 1,000,000",
+   "source": "docs/v1.8.0/PLAN_v1.8.0.md, section 2",
+   "decisions": "OWN-180-03; OWN-171-19",
+   "origin": "v1.7.1",
+   "status": "OPEN",
+   "fix_commit": "-",
+   "tests": [],
+   "evidence": "-",
+   "reviewer": "-"
+  },
+  "PRE-R3-5": {
+   "kind": "REVIEW_FINDING",
+   "severity": "P4",
+   "area": "constraint that fixes one parameter",
+   "summary": "taken up again from v1.7.1: l2 == 0.8 is reported as not interpretable without the reason or the way out",
+   "source": "docs/v1.8.0/PLAN_v1.8.0.md, section 2",
+   "decisions": "OWN-180-03; OWN-171-19",
+   "origin": "inherited from v1.7.0",
+   "status": "OPEN",
+   "fix_commit": "-",
+   "tests": [],
+   "evidence": "-",
+   "reviewer": "-"
+  },
+  "TEST-180-01": {
+   "kind": "REVIEW_FINDING",
+   "severity": "P4",
+   "area": "tests that depend on the platform",
+   "summary": "the diagram test expects exactly one crossed number of the pinned Windows renderer; the short-folder test needs a Windows path",
+   "source": "docs/v1.8.0/PLAN_v1.8.0.md, section 2",
+   "decisions": "OWN-180-03",
+   "origin": "independent audit of v1.7.1",
+   "status": "OPEN",
+   "fix_commit": "-",
+   "tests": [],
+   "evidence": "-",
+   "reviewer": "-"
+  },
+  "INST-180-01": {
+   "kind": "TEST_FINDING",
+   "severity": "P3 (installer is private, not published)",
+   "area": "installer script (packaging/statexplore.iss)",
+   "summary": "while StatExplore was running, an upgrade replaced files, and an uninstall removed files and left StatExplore.exe behind. Now both stop before the first change and say so",
+   "source": "trial of the setup script in a temporary folder with stand-in programs",
+   "decisions": "OWN-180-05",
+   "origin": "every earlier version of the script",
+   "status": "CORRECTED_PENDING_REVIEW",
+   "fix_commit": "7e95f916",
+   "tests": [
+    "tests/test_v180_kit_build.py::test_MA041_MA042_installer_logic_in_a_temporary_folder"
+   ],
+   "evidence": "docs/v1.8.0/WS_KIT_NOTES.md",
+   "reviewer": "pending"
+  }
+ },
+ "checks": {},
+ "gates": {
+  "G0": {
+   "scope": "identity of the build: commit, portable, installer (private), program, source, kits, runtime inventory, difference to v1.7.1 (MA-043)",
+   "evidence": "PENDING",
+   "raw_status": "NOT_RUN"
+  },
+  "G1": {
+   "scope": "meta-analysis against the independent references, corrections, regressions of earlier versions",
+   "evidence": "PENDING",
+   "raw_status": "NOT_RUN"
+  },
+  "G2": {
+   "scope": "acceptance kit SX-ACC-1.8.0-1 on the real display and ATA adapter 0.13.0",
+   "evidence": "PENDING",
+   "raw_status": "NOT_RUN"
+  },
+  "G3": {
+   "scope": "suite of record: totals of PASS, SKIP and OPEN_DEVIATION kept apart; stress, memory, cancellation, recovery",
+   "evidence": "PENDING",
+   "raw_status": "NOT_RUN"
+  },
+  "G4": {
+   "scope": "owner checks of v1.8.0: real Excel, timing, offline test (none authorized yet)",
+   "evidence": "PENDING",
+   "raw_status": "PENDING_OWNER"
+  },
+  "G5": {
+   "scope": "Q1 and Q2 with review gate and network record",
+   "evidence": "PENDING",
+   "raw_status": "NOT_RUN"
+  },
+  "G6": {
+   "scope": "completion review, privacy gates of the delivery, authorization",
+   "evidence": "PENDING",
+   "raw_status": "NOT_RUN"
+  },
+  "G08": {
+   "scope": "platform: display scaling, accessibility, install, upgrade, return, uninstall (MA-039 to MA-042); a clean computer stays unresolved scope",
+   "evidence": "PENDING",
+   "raw_status": "NOT_RUN"
+  }
+ }
+}
