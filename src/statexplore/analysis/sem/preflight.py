@@ -27,11 +27,13 @@ MAX_PATTERNS = 25
 MAX_NAMED = 8               # names listed in one message
 LOW_COVERAGE = 0.10         # lavaan's own coverage warning level
 # v171/pre: units for which the numerical method (numerics.py) was qualified (PRE_NUMERICS_PROTOCOL.md, WS_PRE_NOTES.md):
-# standard deviation, and distance of the mean from 0 in standard deviations. Outside, the fit is refused.
+# standard deviation, and distance of the mean from 0 in standard deviations. Outside, the fit is refused. A value on the
+# limit is accepted for the first two and refused for a predictor's mean, as published (`beside` decides what is "on").
 SD_RANGE = (1e-4, 1e7)
 MEAN_LIMIT = 1e6
 PREDICTOR_MEAN_LIMIT = 2e3  # observed predictors: farther away intercept and slopes are nearly collinear (accurate to
 #                             1e4, but from about 5e3 the admissibility check calls the information nearly singular)
+LIMIT_TOL = 1e-9            # relative; v1.8.0 (AUD171-001): the last digits of an SD depend on the rows, not on the data
 NEAR_DEPENDENT = 0.05       # smallest eigenvalue of pairwise correlations (their sampling error is about 1 / sqrt(rows))
 NEAR_MIN_ROWS = 30
 SINGULAR_TOL = 1e-10        # smallest / largest eigenvalue of a correlation matrix
@@ -179,6 +181,13 @@ def std_dev(v: np.ndarray) -> float:
         return 0.0
     with np.errstate(over="ignore", under="ignore"):
         return float(np.float64(np.std(v / top, ddof=1)) * np.float64(top))
+
+
+def beside(value: float, limit: float) -> int:
+    """-1 below, 0 on, 1 above a limit: the only comparison with the limits above."""
+    if abs(value - limit) <= LIMIT_TOL * limit:
+        return 0
+    return 1 if value > limit else -1
 
 
 def rows_sha256(rows: list[int]) -> str:
@@ -538,7 +547,9 @@ def _scales(b: Binding, obs: list[str], disp: Any, glabels: list[str], groups: p
     """Standard deviation of every continuous variable per group, and the range the engine was verified for."""
     lo, hi = SD_RANGE
     predictors = {p.rhs for p in b.model.params if p.op == "~"}
-    far = lambda n: PREDICTOR_MEAN_LIMIT if n in predictors else MEAN_LIMIT  # noqa: E731
+    sd_ok = lambda sd: beside(sd, lo) >= 0 and beside(sd, hi) <= 0  # noqa: E731
+    mean_ok = lambda n, rel: (beside(rel, PREDICTOR_MEAN_LIMIT) < 0 if n in predictors else  # noqa: E731
+                              beside(rel, MEAN_LIMIT) <= 0)
     out = []
     for n in obs:
         if b.kinds[n] != "continuous":
@@ -557,15 +568,17 @@ def _scales(b: Binding, obs: list[str], disp: Any, glabels: list[str], groups: p
             rel = m / float(np.std(v / top, ddof=1))
             out.append({"group": lab, "variable": n, "display": disp(n), "largest": top,
                         "sd": sd if np.isfinite(sd) else None, "mean_in_sd": rel,
-                        "supported": bool(lo <= sd <= hi and rel <= far(n))})
+                        "supported": sd_ok(sd) and mean_ok(n, rel)})
     for n in obs:
         bad = [s for s in out if s["variable"] == n and not s["supported"]]
         if bad:
             s = bad[0]
             sd = "above the number range" if s["sd"] is None else f"{s['sd']:.3g}"
-            if s["sd"] is not None and lo <= s["sd"] <= hi:
-                why = (f"the mean is {s['mean_in_sd']:.3g} standard deviations away from 0; supported: "
-                       f"{far(n):,.0f}{' for a predictor' if n in predictors else ''}; subtract a constant")
+            if s["sd"] is not None and sd_ok(s["sd"]):
+                why = (f"the mean is {s['mean_in_sd']:,.7g} standard deviations away from 0; supported: "
+                       + (f"below {PREDICTOR_MEAN_LIMIT:,.0f} for a predictor" if n in predictors else
+                          f"up to {MEAN_LIMIT:,.0f}")
+                       + "; subtract a constant, for example the overall mean, the same in every group")
             else:
                 why = (f"standard deviation {sd}, largest absolute value {s['largest']:.3g}; supported standard "
                        f"deviations {lo:g} to {hi:,.0f}")
