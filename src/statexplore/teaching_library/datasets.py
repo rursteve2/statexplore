@@ -483,3 +483,6 @@ for _s in _MED_SPECS:
 # byte-pinned at tests/fixtures/v170/res/ds.sem_nursing_attitudes.csv)
 # (datasets_sem registers its SEM_DATASETS into DATASETS at its own end, so either import order works)
 from . import datasets_sem as _datasets_sem  # noqa: E402,F401
+
+# v1.8.0: the invented study table of the meta-analysis lesson (teaching_library/datasets_meta.py; registers itself)
+from . import datasets_meta as _datasets_meta  # noqa: E402,F401
