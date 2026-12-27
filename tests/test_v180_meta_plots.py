@@ -196,8 +196,17 @@ def test_MA027_sorting_moves_rows_with_their_texts_only():
 def test_MA027_directions():
     c = C.from_reference("restraints|RR|REML")[0]
     z = C.from_reference("Z24|RR|REML")[0]
-    a, b = P.forest(c).data["directions"], P.forest(z).data["directions"]
-    assert a == ["Favors training", "Favors usual care"] and b == a[::-1]
+    # the question names the analysed arms: swap_arms reverses the effect and the counts, never the names
+    assert z["synthesis"]["swap_arms"] and z["synthesis"]["question"] == c["synthesis"]["question"]
+    pc, pz = P.forest(c), P.forest(z)
+    a = pc.data["directions"]
+    assert a == ["Favors training", "Favors usual care"] == pz.data["directions"]
+    assert pc.data["arms"] == pz.data["arms"] == ["training", "usual care"] and pc.data["columns"] == pz.data["columns"]
+    for r, q in zip(pc.data["rows"], pz.data["rows"]):
+        assert r["y"] == pytest.approx(-q["y"], abs=1e-12) and r["arms"] == q["arms"][::-1]
+    # an analysis of the other question names the arms the other way round, and the labels change sides
+    z["synthesis"]["question"].update(intervention="usual care", comparator="training")
+    assert P.forest(z).data["directions"] == a[::-1]
     c["synthesis"]["question"]["better"] = "higher"
     assert P.forest(c).data["directions"] == a[::-1]
     c["synthesis"]["question"]["better"] = ""
@@ -383,6 +392,105 @@ def test_MA028_funnel_groups_differ_by_marker():
     assert len(m) == 3 == len(set(m.values())) and {"A", "B", "C"} <= set(texts(p.draw()))
     many = P.funnel(C.subgroups(30, tuple("ABCDEFGH")))
     assert {x["marker"] for x in many.data["points"]} == {"o"} and "too many" in " ".join(many.notes)
+
+
+# ---- leave-one-out -----------------------------------------------------------------------------------------------------
+
+def test_leave_one_out_positions_against_the_reference():
+    c, ref = C.loo_reference()
+    p = P.leave_one_out(c)
+    fig = p.draw()
+    ax = axes(fig)
+    seg, pts = artists(fig, "sx-intervals")[0].get_segments(), points(fig, "sx-estimates")
+    assert len(seg) == len(pts) == 12
+    for (x, y), g, s in zip(pts, seg, c["studies"]):
+        r = ref[s["label"]]
+        m = r["modified_kh"]
+        assert (x, g[0][0], g[1][0]) == pytest.approx((r["estimate"], m["ci_lower"], m["ci_upper"]), abs=1e-12)
+        row = [t for t in fig.texts if t.get_text() == s["label"]][0].get_position()[1] * fig.bbox.height
+        assert abs(ax.transData.transform((0, y))[1] - row) < 0.5
+        want = "{:.2f} [{:.2f}, {:.2f}]".format(r["ratio_estimate"], m["ratio_ci_lower"], m["ratio_ci_upper"])
+        assert want in texts(fig) and want in [q[6] for q in p.table.rows]
+    main, line = c["main"], artists(fig, "sx-reference")[0].get_xdata()
+    assert set(line) == {main["estimate"]} and set(artists(fig, "sx-null")[0].get_xdata()) == {0}
+    band = artists(fig, "sx-reference-band")[0].get_paths()[0].vertices[:, 0]
+    assert (band.min(), band.max()) == (main["low"], main["high"])
+    assert [artists(fig, "sx-pooled")[0].get_xy()[i][0] for i in (0, 1, 2)] == [main[k] for k in ("low", "estimate", "high")]
+    assert "0.71 [0.56, 0.90]" in p.alt and "k = 12" in p.alt and "nothing was removed" in " ".join(p.notes)
+    assert "Study left out" in texts(fig) and p.table.rows[0][2] == 11 and p.table.rows[-1][2] == 12
+
+
+def test_MA027_18_leave_one_out_selects_the_study_and_removes_nothing():
+    import copy
+
+    c = C.leave_one_out(40)
+    before = copy.deepcopy(c)
+    p = P.leave_one_out(c, {"sort": "effect"})
+    est = {x["row"]: x["fit"]["estimate"] for x in c["leave_one_out"]["fits"]}
+    assert p.order == sorted(est, key=est.get) and set(p.order) == {s["row"] for s in c["studies"] if s["state"] == "included"}
+    for row in p.order:
+        page, (l, t, r, b) = p.locate(row)
+        assert p.pick(page, (l + r) / 2, (t + b) / 2) == row
+        assert p.tooltip(row).startswith(f"Without Study {row}\n") and p.tooltip(row).endswith(f"data row {row}")
+    assert c == before
+    w = P.leave_one_out(c, {"sort": "weight", "descending": True})
+    weight = {s["row"]: s["weight"] for s in c["studies"]}
+    assert [weight[r] for r in w.order] == sorted((weight[r] for r in w.order), reverse=True)
+
+
+def test_leave_one_out_withheld_refits_and_states():
+    c = C.leave_one_out(12)
+    c["leave_one_out"]["fits"][3]["fit"] = C.withheld("meta.fit.warning", "The statistics package gave a warning")
+    p = P.leave_one_out(c)
+    fig = p.draw()
+    assert len(points(fig, "sx-estimates")) == 11 and len(p.data["rows"]) == 12 and p.pick(0, 0.5, 0.5)
+    assert "Not shown: The statistics package gave a warning" in texts(fig) and "1 analysis has no result" in p.alt
+    assert p.table.rows[3][3:6] == [None] * 3 and "warning" in p.table.rows[3][7]
+    assert_clean(fig)
+    c["leave_one_out"] = C.withheld("meta.fit.loo_small", "Leave-one-out needs at least three studies")
+    assert "at least three studies" in P.leave_one_out(c).reason
+    c["leave_one_out"] = None
+    assert "not requested" in P.leave_one_out(c).reason
+    single = C.contract([C.study(1, -0.4, 0.3)], state="single")
+    for q in (P.leave_one_out(c), P.leave_one_out(single), P.leave_one_out(C.too_many(1001)), P.leave_one_out({})):
+        assert not q.ok and q.reason
+        with pytest.raises(P.PlotUnavailable):
+            q.draw()
+    assert "only study" in P.leave_one_out(single).reason and "up to 1,000 studies" in P.leave_one_out(C.too_many(1001)).reason
+
+
+@pytest.mark.parametrize("n, measure", [(3, "GEN"), (12, "MD"), (40, "RR"), (200, "RR")])
+def test_leave_one_out_pages_and_overlap(n, measure):
+    c = C.leave_one_out(n, measure=measure, long=True)
+    p = P.leave_one_out(c)
+    kinds = [[r["type"] for r in pg] for pg in p.data["pages"]]
+    assert sum(k.count("study") for k in kinds) == len(c["leave_one_out"]["fits"])
+    assert [k.count("pooled") for k in kinds] == [0] * (p.pages - 1) + [1]
+    for i in range(p.pages) if p.pages <= 8 else (0, p.pages // 2, p.pages - 1):
+        fig = p.draw(i)
+        assert_clean(fig)
+        assert artists(fig, "sx-reference") and artists(fig, "sx-reference-band") and "Study left out" in texts(fig)
+    ET.fromstring(p.render("svg"))
+    assert p.render("pdf") == p.render("pdf")
+    z = P.leave_one_out(c, {"xlim": (0.8, 0.9)})
+    assert artists(z.draw(), "sx-arrow-left") and [r["text"] for r in z.data["rows"]] == [r["text"] for r in p.data["rows"]]
+
+
+def test_filtered_rows_are_counted_not_listed():
+    c = C.many(30)
+    for s in c["studies"][10:28]:
+        C.no_effect(s, "excluded", "Rows are left out by the project's filters")
+        s["reason_id"] = "meta.row.filtered"
+    C.no_effect(c["studies"][29], "excluded", "Wrong population")
+    for o, extra in (({}, 0), ({"show_excluded": True}, 1)):
+        p = P.forest(c, o)
+        s = " ".join(p.notes)
+        assert not {r["row"] for r in p.data["rows"]} & set(range(11, 29)) and "18 rows are left out by the project's filters" in s
+        assert len(p.data["rows"]) == 11 + extra and ("1 excluded or held row is" in s) == (not extra)
+    for s in c["studies"][10:26]:
+        s.update(reason_id="", state="held")
+    p = P.forest(c, {"show_excluded": True})                                            # two filtered rows: listed
+    assert {27, 28} <= set(p.order) and "filters" not in " ".join(p.notes)
 
 
 # ---- MA-028: names, overlap, pages, accessibility ---------------------------------------------------------------------

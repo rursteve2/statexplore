@@ -169,3 +169,27 @@ def from_reference(case):
         "and at least five studies")
     return contract(out, measure, main=main, prediction=pred,
                     syn={"model": "common" if method == "CE" else "random", "swap_arms": swap}), ref
+
+
+def leave_one_out(n=12, **kw):
+    """Refits with invented but fixed numbers; `many` has rows without contribution above 12 studies."""
+    c = many(n, **kw)
+    c["leave_one_out"] = {"fits": [
+        {"row": s["row"], "label": s["label"], "fit": fit(-0.34 + 0.05 * math.sin(s["row"]), -0.60 + 0.05 * math.sin(s["row"]),
+                                                          -0.08 + 0.05 * math.sin(s["row"]), c["ratio"], c["counts"]["k"] - 1)}
+        for s in c["studies"] if s["state"] == "included"]}
+    return c
+
+
+def loo_reference(case="restraints|RR|REML"):
+    """The reference contract with the stored leave-one-out results of that case."""
+    c, _ref = from_reference(case)
+    ref = json.loads((FX / "reference/leave_one_out.json").read_text(encoding="utf-8"))["cases"][case]
+    out = []
+    for s in c["studies"]:
+        r = ref[s["label"]]
+        q = r["modified_kh"]
+        out.append({"row": s["row"], "label": s["label"], "fit": fit(r["estimate"], q["ci_lower"], q["ci_upper"], c["ratio"],
+                                                                     r["k"])})
+    c["leave_one_out"] = {"fits": out}
+    return c, ref

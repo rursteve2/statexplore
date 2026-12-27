@@ -1,4 +1,5 @@
-"""Forest, funnel and bubble plots of a meta-analysis (v1.8.0 package E), drawn ONLY from the contract `sx-meta-result/1`.
+"""Forest, leave-one-out, funnel and bubble plots of a meta-analysis (v1.8.0 package E), drawn ONLY from the
+contract `sx-meta-result/1`.
 
 No statistic is calculated here. The only derived numbers are positions: page coordinates, the sampling limits of the
 funnel (center +- z SE) and the line and band of the bubble plot from the stored coefficients and their covariance.
@@ -42,6 +43,7 @@ NAMES = {"RR": "Risk ratio", "OR": "Odds ratio", "RD": "Risk difference", "MD": 
 SHORT = {"RR": "RR", "OR": "OR", "RD": "RD", "MD": "MD", "SMD": "g", "GEN": "Estimate"}
 MODEL_TEXT = {"random": "Random effects", "common": "Common effect", "mh": "Common effect, Mantel-Haenszel"}
 TEST_TEXT = {"adhoc": "Modified Knapp-Hartung", "knha": "Plain Knapp-Hartung", "z": "Normal limits"}
+FILTERED, FEW_FILTERED = "meta.row.filtered", 5   # rows removed by the project's filters: listed only if there are few
 # Refusals of the POOLED result whose own text offers the studies without pooling (OWN-180-07; Mantel-Haenszel). The
 # studies are then shown as description, with the reason and without a pooled value.
 DESCRIPTIVE = ("meta.fit.too_many", "meta.mh.not_estimable")
@@ -76,13 +78,10 @@ class _Common:
 
 
 @dataclass(frozen=True)
-class ForestOptions(_Common):
-    """`xlim` is on the reported scale (ratio units for ratios)."""
+class LeaveOneOutOptions(_Common):
+    """`xlim` is on the reported scale (ratio units for ratios). `weight`: weight of the omitted study in the full result."""
     sort: str = "entered"                         # entered | effect | weight | label
     descending: bool = False
-    group: bool | None = None                     # by subgroup; None = when the moderator is a subgroup
-    group_prediction: bool = False                # also the prediction interval of each subgroup that has one
-    show_excluded: bool = False                   # also list excluded and held rows with their reasons
     page_height: float = 11.0
 
     def __post_init__(self) -> None:
@@ -91,6 +90,14 @@ class ForestOptions(_Common):
             raise ValueError(f"unknown order {self.sort!r}")
         if not 8 <= self.page_height <= 40:
             raise ValueError("page_height must be between 8 and 40 inches")
+
+
+@dataclass(frozen=True)
+class ForestOptions(LeaveOneOutOptions):
+    """As above; `weight` is the weight in the pooled result."""
+    group: bool | None = None                     # by subgroup; None = when the moderator is a subgroup
+    group_prediction: bool = False                # also the prediction interval of each subgroup that has one
+    show_excluded: bool = False                   # also list excluded and held rows with their reasons
 
 
 @dataclass(frozen=True)
@@ -373,12 +380,11 @@ def _log_name(c: dict[str, Any]) -> str:
 
 
 def arm_names(c: dict[str, Any], given: tuple[str, str] | None = None) -> tuple[str, str]:
-    """Names of the first and second arm as analysed. A reversed comparison (swap_arms) changes the names with the arms."""
+    """Names of the analysed arms T and C. The question names the arms after `swap_arms`, so nothing is exchanged here."""
     if given:
         return _clean(given[0]) or "intervention", _clean(given[1]) or "comparator"
     q = _syn(c, "question", {})
-    t, k = _clean(q.get("intervention")) or "intervention", _clean(q.get("comparator")) or "comparator"
-    return (k, t) if _syn(c, "swap_arms", False) else (t, k)
+    return _clean(q.get("intervention")) or "intervention", _clean(q.get("comparator")) or "comparator"
 
 
 def _directions(c: dict[str, Any], arms: tuple[str, str]) -> tuple[str, str]:
@@ -418,7 +424,7 @@ def _key(s: str) -> list[Any]:
 
 @dataclass
 class MetaPlot:
-    kind: str                                             # forest | funnel | bubble
+    kind: str                                             # forest | leave_one_out | funnel | bubble
     reason: str = ""                                      # why there is no plot (then `pages` is 0)
     data: dict[str, Any] = field(default_factory=dict)    # exactly what is drawn
     table: Table | None = None
@@ -658,6 +664,28 @@ def _pad(lo: float, hi: float, f: float) -> tuple[float, float]:
     return lo - f * d, hi + f * d
 
 
+def _analysis_limits(o: LeaveOneOutOptions, ratio: bool) -> tuple[float, float] | None:
+    """The chosen axis on the analysis scale; None = automatic."""
+    if o.xlim is None or not ratio:
+        return o.xlim
+    if o.xlim[0] <= 0:
+        raise ValueError("xlim: the limits of a ratio axis must be above zero")
+    return math.log(o.xlim[0]), math.log(o.xlim[1])
+
+
+def _mark_clipped(items: list[dict[str, Any]], xlim: tuple[float, float]) -> str:
+    """Records what leaves the axis; returns the note about the arrows, if there are any."""
+    for r in items:
+        r["clipped"] = [r.get("low") is not None and r["low"] < xlim[0], r.get("high") is not None and r["high"] > xlim[1]]
+        mid = r.get("y") if r["type"] == "study" else r.get("estimate")
+        r["inside"] = mid is not None and xlim[0] <= mid <= xlim[1]
+    off = any(r["y"] is not None and not r["inside"] for r in items if r["type"] == "study")
+    if not off and not any(any(r["clipped"]) for r in items):
+        return ""
+    return ("Arrow: the interval" + (" or the effect" if off else "") + " continues outside the axis; the numbers on the "
+            "right are complete.")
+
+
 def _arm_text(c: dict[str, Any], x: dict[str, Any], arm: str) -> str:
     cells = x.get("cells") or {}
     if _syn(c, "kind") == "binary":
@@ -667,7 +695,7 @@ def _arm_text(c: dict[str, Any], x: dict[str, Any], arm: str) -> str:
     return f"{_value(m)} ({_value(s)}), {_value(n)}" if any(_ok(v) for v in (m, s, n)) else numfmt.MISSING
 
 
-def _sorted(rows: list[dict[str, Any]], o: ForestOptions) -> list[dict[str, Any]]:
+def _sorted(rows: list[dict[str, Any]], o: LeaveOneOutOptions) -> list[dict[str, Any]]:
     if o.sort == "entered":
         return rows[::-1] if o.descending else rows
     if o.sort == "label":
@@ -689,6 +717,201 @@ def _prediction_item(f: Callable, p: dict[str, Any], name: str, **kw: Any) -> di
             **{k: p.get(k) for k in _FIT_KEYS[1:3] + _FIT_KEYS[4:]}, **kw}
 
 
+def _row_plot(kind: str, o: LeaveOneOutOptions, items: list[dict[str, Any]], xlim: tuple[float, float], *, ratio: bool,
+              first: str, name: str, ci_head: str, sides: tuple[str, str], foot: list[tuple[str, bool]], title: str, sub: str,
+              arms: tuple[str, ...] = (), unit: str = "", weights: bool = False, marker: str = "s",
+              reference: dict[str, Any] | None = None) -> MetaPlot:
+    """Pages of a table with one interval per line: the layout of the forest and of the leave-one-out plot. `arms`: names
+    of the count columns. `reference`: a fit drawn as line and band behind all rows."""
+    rows = [r for r in items if r["type"] == "study"]
+    # -- columns (the same on all pages)
+    eff_w = max(1.2, text_width(ci_head, BODY, True), *(text_width(r["text"], BODY, r["type"] != "study")
+                                                        for r in items if r.get("text")))
+    wt_w = max(text_width("Weight", BODY, True), text_width("100.0%")) if weights else 0.0
+    arm_w = [max(max(text_width(r["arms"][i]) for r in rows), min(1.35, text_width(a[0].upper() + a[1:], BODY, True)),
+                 text_width(unit, SMALL))
+             for i, a in enumerate(arms)]
+    want = min(3.2, max(1.2, text_width(first, BODY, True), max(text_width(r["name"]) for r in rows),
+                        *(text_width(r["name"], BODY, True) for r in items if not arms and r["type"] in (
+                            "summary", "pooled", "prediction"))))
+    other = sum(arm_w) + eff_w + wt_w + GAP * (len(arm_w) + 2 + bool(weights)) + 0.05
+    W = max(12.0, 2 * MARGIN + other + min(want, 2.4) + 3.0)
+    label_w = min(want, W - 2 * MARGIN - other - 3.0)
+    x, arm_x = MARGIN + label_w, []
+    for w in arm_w:
+        x += GAP + w
+        arm_x.append(x)                                                   # right edge
+    plot_x = x + GAP + 0.05
+    wt_x = W - MARGIN
+    eff_x = wt_x - (wt_w + GAP if weights else 0) - eff_w
+    plot_w = eff_x - GAP - plot_x
+    span_w = x - MARGIN                                                   # summary names may use the arm columns
+
+    # -- line breaks and heights
+    cut = False
+    for r in items:
+        study = r["type"] == "study"
+        r["lines"], a = wrap(r["name"], label_w if study else span_w if r["type"] != "group" else W - 2 * MARGIN,
+                             BODY, not study, 4, keep_end=True)
+        r["why_lines"], b = wrap(r["reason"], W - MARGIN - plot_x - 0.1 - (wt_w + GAP if weights else 0), SMALL, False, 4
+                                 ) if r.get("reason") else ([], False)
+        cut = cut or a or b
+        n = max(len(r["lines"]) * _lh(BODY), len(r["why_lines"]) * _lh(SMALL))
+        r["h"] = max(ROW_H + (0.08 if r["type"] in ("pooled", "prediction") else 0), n + 0.12)
+
+    if cut:
+        foot.append(("\u2026: shortened; the full text is in the table.", False))
+
+    fr = _Frame(W, title, sub, o, foot)
+
+    # -- header, axis and direction labels
+    heads = [wrap(a[0].upper() + a[1:], w, BODY, True, 3)[0] for a, w in zip(arms, arm_w)]
+    name_lines = wrap(name, plot_w, BODY, True, 2)[0]
+    head_h = max(len(name_lines), 1, *(len(h) + 1 for h in heads)) * _lh(BODY) + 0.16
+    tick = ticks(*xlim, ratio, plot_w)
+    dirs = [wrap(t, plot_w / 2 - 0.35, SMALL, False, 4)[0] for t in sides]
+    axis_h = 0.34 + max(map(len, dirs)) * _lh(SMALL) + 0.26
+
+    # -- pages
+    room = max(o.page_height - fr.head_h - fr.foot_h - head_h - axis_h, 2.5, 2.2 * max(r["h"] for r in items))
+    pages: list[list[dict[str, Any]]] = [[]]
+    used, i = 0.0, 0
+    while i < len(items):
+        n = 2 if items[i]["type"] == "group" else 1                       # rows that stay together
+        while i + n < len(items) and items[i + n]["type"] in ("summary", "pooled", "prediction"):
+            n += 1
+        block = items[i:i + n]
+        h = sum(r["h"] for r in block)
+        if used and used + h > room:
+            pages.append([])
+            used = 0.0
+            if block[0].get("group") and block[0]["type"] != "group":     # repeat the heading of the subgroup
+                t = f"{block[0]['group']} (continued)"
+                pages[-1].append({"type": "group", "group": block[0]["group"], "name": t, "h": ROW_H, "why_lines": [],
+                                  "clipped": [False, False], "inside": False,
+                                  "lines": wrap(t, W - 2 * MARGIN, BODY, True, 1)[0]})
+                used = ROW_H
+        pages[-1] += block
+        used += h
+        i += n
+
+    hits, sizes, placed = [], [], []
+    for pg in pages:
+        H = fr.head_h + head_h + sum(r["h"] for r in pg) + axis_h + fr.foot_h
+        y, geo, hit = H - fr.head_h - head_h, [], []
+        for r in pg:
+            geo.append(y - r["h"] / 2)
+            if r["type"] == "study":
+                hit.append((r["row"], MARGIN - 0.1, H - y, W - MARGIN + 0.1, H - y + r["h"]))
+            y -= r["h"]
+        sizes.append((W, H))
+        placed.append(geo)
+        hits.append(hit)
+
+    def draw(p: int):
+        from matplotlib.collections import LineCollection
+        from matplotlib.lines import Line2D
+        from matplotlib.patches import Polygon
+
+        H, pg, geo, col = sizes[p][1], pages[p], placed[p], fr.col
+        fig = fr.figure(H, p, len(pages), [*(r["name"] for r in pg), *(r.get("reason") or "" for r in pg), *arms])
+        yt, yb = H - fr.head_h - head_h, fr.foot_h + axis_h
+        base = yt + 0.1 + _lh(BODY) / 2
+        fr.text(MARGIN, base, first, BODY, True)
+        for h, ax_x in zip(heads, arm_x):
+            fr.text(ax_x, base, unit, SMALL, False, "grey", "right")
+            for j, s in enumerate(reversed(h)):
+                fr.text(ax_x, base + _lh(BODY) * (j + 1), s, BODY, True, "ink", "right")
+        for j, s in enumerate(reversed(name_lines)):
+            fr.text(plot_x + plot_w / 2, base + _lh(BODY) * j, s, BODY, True, "ink", "center")
+        fr.text(eff_x, base, ci_head, BODY, True)
+        if weights:
+            fr.text(wt_x, base, "Weight", BODY, True, "ink", "right")
+        fig.add_artist(Line2D([MARGIN / W, 1 - MARGIN / W], [yt / H, yt / H], color=col["rule"], lw=0.8))
+
+        ax = fr.axes(plot_x, yb, plot_w, yt - yb, xlim, (yb, yt))
+        ax.set_gid("sx-forest-axes")
+        ax.spines["left"].set_visible(False)
+        ax.set_yticks([])
+        _set_ticks(ax, "x", tick)
+        if reference:
+            ax.fill_betweenx([yb, yt], reference["low"], reference["high"], color=col["band"], lw=0, zorder=0,
+                             gid="sx-reference-band")
+            ax.plot([reference["estimate"]] * 2, [yb, yt], color=col["mark"], lw=1.3, zorder=1, gid="sx-reference")
+        if xlim[0] <= 0 <= xlim[1]:
+            ax.plot([0, 0], [yb, yt], ls="--", lw=1, color=col["grey"], zorder=1, gid="sx-null")
+        lines, over, sq, arrows = [], [], [], {"<": [], ">": []}
+        px = 72 * plot_w / (xlim[1] - xlim[0])                            # points per unit
+        for r, yc in zip(pg, geo):
+            study = r["type"] == "study"
+            color = "mark" if r["type"] == "pooled" else "ink"
+            for j, s in enumerate(r["lines"]):
+                fr.text(MARGIN, yc + _lh(BODY) * ((len(r["lines"]) - 1) / 2 - j), s, BODY, not study, color)
+            for t, ax_x in zip(r.get("arms") or (), arm_x):
+                if t:
+                    fr.text(ax_x, yc, t, ha="right")
+            for j, s in enumerate(r["why_lines"]):
+                fr.text(plot_x + 0.05, yc + _lh(SMALL) * ((len(r["why_lines"]) - 1) / 2 - j), s, SMALL, color="grey",
+                        box=True)
+            if r.get("text"):
+                fr.text(eff_x, yc, r["text"], BODY, not study, color)
+            a = b = None
+            if r.get("low") is not None:
+                a, b = max(r["low"], xlim[0]), min(r["high"], xlim[1])
+                for side, v, hit_ in (("<", xlim[0], r["clipped"][0]), (">", xlim[1], r["clipped"][1])):
+                    if hit_:
+                        arrows[side].append((v, yc))
+            if study:
+                if weights and r["weight"] is not None:
+                    fr.text(wt_x, yc, _percent(r["weight"]), ha="right")
+                if a is not None and a <= b:
+                    lines.append([(a, yc), (b, yc)])
+                if r["inside"]:
+                    sq.append((r["y"], yc, r["side_pt"] ** 2))
+                    if a is not None and (r["high"] - r["low"]) * px < r["side_pt"] * 1.15:
+                        over.append([(r["low"], yc), (r["high"], yc)])    # the square would hide this interval
+                elif r["y"] is not None and a is None:
+                    arrows["<" if r["y"] < xlim[0] else ">"].append((xlim[0] if r["y"] < xlim[0] else xlim[1], yc))
+            elif r["type"] in ("pooled", "summary") and r["text"]:
+                hh, main = (0.13, True) if r["type"] == "pooled" else (0.1, False)
+                ax.add_patch(Polygon([(r["low"], yc), (r["estimate"], yc + hh), (r["high"], yc), (r["estimate"], yc - hh)],
+                                     closed=True, fc=col["mark"] if main else "white", ec=col["mark"],
+                                     lw=0.8 if main else 1.3, zorder=4, gid=f"sx-{r['type']}"))
+            elif r["type"] == "prediction" and a <= b:
+                ax.plot([a, b], [yc, yc], lw=2, color=col["line"], zorder=3, solid_capstyle="butt", gid="sx-prediction")
+                caps = [v for v, cl in ((a, r["clipped"][0]), (b, r["clipped"][1])) if not cl]
+                if caps:
+                    ax.scatter(caps, [yc] * len(caps), marker="|", s=110, color=col["line"], linewidths=1.8, zorder=3,
+                               clip_on=False, gid="sx-prediction-caps")
+        ax.add_collection(LineCollection(lines, colors=col["line"], linewidths=1.4, zorder=2, gid="sx-intervals"),
+                          autolim=False)
+        if sq:
+            ax.scatter([s[0] for s in sq], [s[1] for s in sq], s=[s[2] for s in sq], marker=marker, color=col["mark"],
+                       linewidths=0, zorder=3, clip_on=False, gid="sx-squares" if marker == "s" else "sx-estimates")
+        if over:
+            ax.add_collection(LineCollection(over, colors="white", linewidths=1.0, zorder=5, gid="sx-intervals-over"),
+                              autolim=False)
+        for side, pts in arrows.items():
+            if pts:
+                ax.scatter([q[0] for q in pts], [q[1] for q in pts], marker=side, s=34, color=col["line"], linewidths=0,
+                           zorder=4, clip_on=False, gid=f"sx-arrow-{'left' if side == '<' else 'right'}")
+        y0 = yb - 0.4 - _lh(SMALL) / 2
+        for lns, x_, ha in ((dirs[0], plot_x, "left"), (dirs[1], plot_x + plot_w, "right")):
+            for j, s in enumerate(lns):
+                s = f"\u2190 {s}" if ha == "left" and j == 0 else f"{s} \u2192" if ha == "right" and s is lns[-1] else s
+                fr.text(x_, y0 - _lh(SMALL) * j, s, SMALL, False, "ink", ha)
+        return fig
+
+    out = MetaPlot(kind, title=title, notes=[t for t, _b in foot], sizes=sizes, _draw=draw, _hits=hits)
+    out.order = [r["row"] for r in rows]
+    out.data = {"ratio": ratio, "xlim": list(xlim), "ticks": tick, "null": 0.0, "rows": rows, "axis_text": name,
+                "directions": list(sides), "plot_area": [plot_x, plot_w],
+                "columns": [first, *arms, name, ci_head, *(["Weight"] if weights else [])],
+                "pages": [[{"type": r["type"], "row": r.get("row"), "name": r["name"], "y": yc}
+                           for r, yc in zip(pg, geo)] for pg, geo in zip(pages, placed)]}
+    return out
+
+
 def forest(contract: dict[str, Any], options: ForestOptions | dict[str, Any] | None = None) -> MetaPlot:
     o, c = _options(ForestOptions, options), contract
     state, why = _gate(c)
@@ -700,10 +923,13 @@ def forest(contract: dict[str, Any], options: ForestOptions | dict[str, Any] | N
 
     # -- the rows
     rows, hidden = [], 0
+    filtered = sum(1 for x in c["studies"] if x.get("reason_id") == FILTERED)
     for x in c["studies"]:
         inc = x["state"] == "included"
+        if x.get("reason_id") == FILTERED and filtered > FEW_FILTERED:
+            continue
         if not (inc or x["state"] == "not contributing" or o.show_excluded):
-            hidden += 1
+            hidden += x.get("reason_id") != FILTERED
             continue
         y = x.get("yi") if inc and _ok(x.get("yi")) else None
         lim = y is not None and _ok(x.get("low")) and _ok(x.get("high"))
@@ -776,52 +1002,8 @@ def forest(contract: dict[str, Any], options: ForestOptions | dict[str, Any] | N
             items.append(pred)
             preds.append(pred)
     drawn = [s for s in summaries if s["text"]]
-    if o.xlim is None:
-        xlim = _forest_limits(rows, drawn + ([pooled] if pooled else []), preds)
-    elif ratio:
-        if o.xlim[0] <= 0:
-            raise ValueError("xlim: the limits of a ratio axis must be above zero")
-        xlim = (math.log(o.xlim[0]), math.log(o.xlim[1]))
-    else:
-        xlim = o.xlim
-    for r in items:
-        r["clipped"] = [r.get("low") is not None and r["low"] < xlim[0], r.get("high") is not None and r["high"] > xlim[1]]
-        mid = r.get("y") if r["type"] == "study" else r.get("estimate")
-        r["inside"] = mid is not None and xlim[0] <= mid <= xlim[1]
-
-    # -- columns (the same on all pages)
-    ci_head = f"{short} [{lev} CI]"
-    eff_w = max(1.2, text_width(ci_head, BODY, True), *(text_width(r["text"], BODY, r["type"] != "study")
-                                                        for r in items if r.get("text")))
-    wt_w = max(text_width("Weight", BODY, True), text_width("100.0%")) if weights else 0.0
-    unit = "mean (SD), n" if kind == "continuous" else "events / total"
-    arm_w = [max(max(text_width(r["arms"][i]) for r in rows), min(1.35, text_width(a[0].upper() + a[1:], BODY, True)), text_width(unit, SMALL))
-             for i, a in enumerate(arms if has_arms else ())]
-    want = min(3.2, max(1.2, max(text_width(r["name"]) for r in rows)))
-    other = sum(arm_w) + eff_w + wt_w + GAP * (len(arm_w) + 2 + bool(weights)) + 0.05
-    W = max(12.0, 2 * MARGIN + other + min(want, 2.4) + 3.0)
-    label_w = min(want, W - 2 * MARGIN - other - 3.0)
-    x, arm_x = MARGIN + label_w, []
-    for w in arm_w:
-        x += GAP + w
-        arm_x.append(x)                                                   # right edge
-    plot_x = x + GAP + 0.05
-    wt_x = W - MARGIN
-    eff_x = wt_x - (wt_w + GAP if weights else 0) - eff_w
-    plot_w = eff_x - GAP - plot_x
-    span_w = x - MARGIN                                                   # summary names may use the arm columns
-
-    # -- line breaks and heights
-    cut = False
-    for r in items:
-        study = r["type"] == "study"
-        r["lines"], a = wrap(r["name"], label_w if study else span_w if r["type"] != "group" else W - 2 * MARGIN,
-                             BODY, not study, 4, keep_end=True)
-        r["why_lines"], b = wrap(r["reason"], W - MARGIN - plot_x - 0.1 - (wt_w + GAP if weights else 0), SMALL, False, 4
-                                 ) if r.get("reason") else ([], False)
-        cut = cut or a or b
-        n = max(len(r["lines"]) * _lh(BODY), len(r["why_lines"]) * _lh(SMALL))
-        r["h"] = max(ROW_H + (0.08 if r["type"] in ("pooled", "prediction") else 0), n + 0.12)
+    xlim = _analysis_limits(o, ratio) or _forest_limits(rows, drawn + ([pooled] if pooled else []), preds)
+    arrow_note = _mark_clipped(items, xlim)
 
     # -- footer
     foot: list[tuple[str, bool]] = []
@@ -844,10 +1026,8 @@ def forest(contract: dict[str, Any], options: ForestOptions | dict[str, Any] | N
     held = (c.get("prediction") or {}).get("withheld")
     if pooled and held and _syn(c, "model") == "random":
         foot.append((f"{_refusal_text(held)}. {_clean(held.get('alternative')).capitalize()}.", False))
-    off = any(r["y"] is not None and not r["inside"] for r in items if r["type"] == "study")
-    if off or any(any(r["clipped"]) for r in items):
-        foot.append(("Arrow: the interval" + (" or the effect" if off else "") + " continues outside the axis; the numbers "
-                     "on the right are complete.", False))
+    if arrow_note:
+        foot.append((arrow_note, False))
     if any(r["corrected"] for r in rows):
         foot.append(("\u2020 0.5 was added to all four cells for this calculation; the entered counts are shown.", False))
     if ratio and any("too " in (r.get("text") or "") for r in items):
@@ -861,159 +1041,18 @@ def forest(contract: dict[str, Any], options: ForestOptions | dict[str, Any] | N
     if hidden:
         foot.append((f"{hidden} excluded or held {'row is' if hidden == 1 else 'rows are'} not shown; see the list of "
                      "rows that are not in the analysis.", False))
-    if cut:
-        foot.append(("\u2026: shortened; the full text is in the table.", False))
-
+    if filtered and (filtered > FEW_FILTERED or not o.show_excluded):
+        foot.append((f"{filtered} {'row is' if filtered == 1 else 'rows are'} left out by the project's filters.", False))
     title = _title(c, o, "Forest plot")
     sub = f"{name}{f' ({short})' if short in ('RR', 'OR', 'RD', 'MD') else ''}, {arms[0]} versus {arms[1]}."
-    fr = _Frame(W, title, sub, o, foot)
-
-    # -- header, axis and direction labels
-    heads = [wrap(a[0].upper() + a[1:], w, BODY, True, 3)[0] for a, w in zip(arms, arm_w)] if has_arms else []
-    name_lines = wrap(name, plot_w, BODY, True, 2)[0]
-    head_h = max(len(name_lines), 1, *(len(h) + 1 for h in heads)) * _lh(BODY) + 0.16
-    tick = ticks(*xlim, ratio, plot_w)
-    sides = _directions(c, arms)
-    dirs = [wrap(t, plot_w / 2 - 0.35, SMALL, False, 4)[0] for t in sides]
-    axis_h = 0.34 + max(map(len, dirs)) * _lh(SMALL) + 0.26
-
-    # -- pages
-    room = max(o.page_height - fr.head_h - fr.foot_h - head_h - axis_h, 2.5, 2.2 * max(r["h"] for r in items))
-    pages: list[list[dict[str, Any]]] = [[]]
-    used, i = 0.0, 0
-    while i < len(items):
-        n = 2 if items[i]["type"] == "group" else 1                       # rows that stay together
-        while i + n < len(items) and items[i + n]["type"] in ("summary", "pooled", "prediction"):
-            n += 1
-        block = items[i:i + n]
-        h = sum(r["h"] for r in block)
-        if used and used + h > room:
-            pages.append([])
-            used = 0.0
-            if block[0].get("group") and block[0]["type"] != "group":     # repeat the heading of the subgroup
-                t = f"{block[0]['group']} (continued)"
-                pages[-1].append({"type": "group", "group": block[0]["group"], "name": t, "h": ROW_H, "why_lines": [],
-                                  "clipped": [False, False], "inside": False,
-                                  "lines": wrap(t, W - 2 * MARGIN, BODY, True, 1)[0]})
-                used = ROW_H
-        pages[-1] += block
-        used += h
-        i += n
-
-    hits, sizes, placed = [], [], []
-    for pg in pages:
-        H = fr.head_h + head_h + sum(r["h"] for r in pg) + axis_h + fr.foot_h
-        y, geo, hit = H - fr.head_h - head_h, [], []
-        for r in pg:
-            geo.append(y - r["h"] / 2)
-            if r["type"] == "study":
-                hit.append((r["row"], MARGIN - 0.1, H - y, W - MARGIN + 0.1, H - y + r["h"]))
-            y -= r["h"]
-        sizes.append((W, H))
-        placed.append(geo)
-        hits.append(hit)
-
-    def draw(p: int):
-        from matplotlib.collections import LineCollection
-        from matplotlib.lines import Line2D
-        from matplotlib.patches import Polygon
-
-        H, pg, geo, col = sizes[p][1], pages[p], placed[p], fr.col
-        fig = fr.figure(H, p, len(pages), [*(r["name"] for r in pg), *(r.get("reason") or "" for r in pg), *arms])
-        yt, yb = H - fr.head_h - head_h, fr.foot_h + axis_h
-        base = yt + 0.1 + _lh(BODY) / 2
-        fr.text(MARGIN, base, "Study", BODY, True)
-        for h, ax_x in zip(heads, arm_x):
-            fr.text(ax_x, base, unit, SMALL, False, "grey", "right")
-            for j, s in enumerate(reversed(h)):
-                fr.text(ax_x, base + _lh(BODY) * (j + 1), s, BODY, True, "ink", "right")
-        for j, s in enumerate(reversed(name_lines)):
-            fr.text(plot_x + plot_w / 2, base + _lh(BODY) * j, s, BODY, True, "ink", "center")
-        fr.text(eff_x, base, ci_head, BODY, True)
-        if weights:
-            fr.text(wt_x, base, "Weight", BODY, True, "ink", "right")
-        fig.add_artist(Line2D([MARGIN / W, 1 - MARGIN / W], [yt / H, yt / H], color=col["rule"], lw=0.8))
-
-        ax = fr.axes(plot_x, yb, plot_w, yt - yb, xlim, (yb, yt))
-        ax.set_gid("sx-forest-axes")
-        ax.spines["left"].set_visible(False)
-        ax.set_yticks([])
-        _set_ticks(ax, "x", tick)
-        if xlim[0] <= 0 <= xlim[1]:
-            ax.plot([0, 0], [yb, yt], ls="--", lw=1, color=col["grey"], zorder=1, gid="sx-null")
-        lines, over, sq, arrows = [], [], [], {"<": [], ">": []}
-        px = 72 * plot_w / (xlim[1] - xlim[0])                            # points per unit
-        for r, yc in zip(pg, geo):
-            study = r["type"] == "study"
-            color = "mark" if r["type"] == "pooled" else "ink"
-            for j, s in enumerate(r["lines"]):
-                fr.text(MARGIN, yc + _lh(BODY) * ((len(r["lines"]) - 1) / 2 - j), s, BODY, not study, color)
-            for t, ax_x in zip(r.get("arms") or (), arm_x):
-                if t:
-                    fr.text(ax_x, yc, t, ha="right")
-            for j, s in enumerate(r["why_lines"]):
-                fr.text(plot_x + 0.05, yc + _lh(SMALL) * ((len(r["why_lines"]) - 1) / 2 - j), s, SMALL, color="grey",
-                        box=True)
-            if r.get("text"):
-                fr.text(eff_x, yc, r["text"], BODY, not study, color)
-            a = b = None
-            if r.get("low") is not None:
-                a, b = max(r["low"], xlim[0]), min(r["high"], xlim[1])
-                for side, v, hit_ in (("<", xlim[0], r["clipped"][0]), (">", xlim[1], r["clipped"][1])):
-                    if hit_:
-                        arrows[side].append((v, yc))
-            if study:
-                if weights and r["weight"] is not None:
-                    fr.text(wt_x, yc, _percent(r["weight"]), ha="right")
-                if a is not None and a <= b:
-                    lines.append([(a, yc), (b, yc)])
-                if r["inside"]:
-                    sq.append((r["y"], yc, r["side_pt"] ** 2))
-                    if a is not None and (r["high"] - r["low"]) * px < r["side_pt"] * 1.15:
-                        over.append([(r["low"], yc), (r["high"], yc)])    # the square would hide this interval
-                elif r["y"] is not None and a is None:
-                    arrows["<" if r["y"] < xlim[0] else ">"].append((xlim[0] if r["y"] < xlim[0] else xlim[1], yc))
-            elif r["type"] in ("pooled", "summary") and r["text"]:
-                hh, main = (0.13, True) if r["type"] == "pooled" else (0.1, False)
-                ax.add_patch(Polygon([(r["low"], yc), (r["estimate"], yc + hh), (r["high"], yc), (r["estimate"], yc - hh)],
-                                     closed=True, fc=col["mark"] if main else "white", ec=col["mark"],
-                                     lw=0.8 if main else 1.3, zorder=4, gid=f"sx-{r['type']}"))
-            elif r["type"] == "prediction" and a <= b:
-                ax.plot([a, b], [yc, yc], lw=2, color=col["line"], zorder=3, solid_capstyle="butt", gid="sx-prediction")
-                caps = [v for v, cl in ((a, r["clipped"][0]), (b, r["clipped"][1])) if not cl]
-                if caps:
-                    ax.scatter(caps, [yc] * len(caps), marker="|", s=110, color=col["line"], linewidths=1.8, zorder=3,
-                               clip_on=False, gid="sx-prediction-caps")
-        ax.add_collection(LineCollection(lines, colors=col["line"], linewidths=1.4, zorder=2, gid="sx-intervals"),
-                          autolim=False)
-        if sq:
-            ax.scatter([s[0] for s in sq], [s[1] for s in sq], s=[s[2] for s in sq], marker="s", color=col["mark"],
-                       linewidths=0, zorder=3, clip_on=False, gid="sx-squares")
-        if over:
-            ax.add_collection(LineCollection(over, colors="white", linewidths=1.0, zorder=5, gid="sx-intervals-over"),
-                              autolim=False)
-        for side, pts in arrows.items():
-            if pts:
-                ax.scatter([q[0] for q in pts], [q[1] for q in pts], marker=side, s=34, color=col["line"], linewidths=0,
-                           zorder=4, clip_on=False, gid=f"sx-arrow-{'left' if side == '<' else 'right'}")
-        y0 = yb - 0.4 - _lh(SMALL) / 2
-        for lns, x_, ha in ((dirs[0], plot_x, "left"), (dirs[1], plot_x + plot_w, "right")):
-            for j, s in enumerate(lns):
-                s = f"\u2190 {s}" if ha == "left" and j == 0 else f"{s} \u2192" if ha == "right" and s is lns[-1] else s
-                fr.text(x_, y0 - _lh(SMALL) * j, s, SMALL, False, "ink", ha)
-        return fig
-
-    out = MetaPlot("forest", title=title, notes=[t for t, _b in foot], sizes=sizes, _draw=draw, _hits=hits)
-    studies = [r for r in items if r["type"] == "study"]
-    out.order = [r["row"] for r in studies]
+    unit = "mean (SD), n" if kind == "continuous" else "events / total"
+    out = _row_plot("forest", o, items, xlim, ratio=ratio, first="Study", name=name, ci_head=f"{short} [{lev} CI]",
+                    sides=_directions(c, arms), foot=foot, title=title, sub=sub, arms=arms if has_arms else (), unit=unit,
+                    weights=weights)
     out._tips = {r["row"]: _tip(r["label"], r["row"], [f"{short} {r['text']}" if r["text"] else r["reason"]]
                                 + ([f"weight {_percent(r['weight'])}"] if r["weight"] is not None else [])) for r in rows}
-    out.data = {"state": state, "ratio": ratio, "xlim": list(xlim), "ticks": tick, "null": 0.0, "null_label": c["null"],
-                "rows": studies, "groups": summaries, "pooled": pooled, "prediction": pred, "directions": list(sides),
-                "arms": list(arms), "axis_text": name, "plot_area": [plot_x, plot_w],
-                "columns": ["Study", *(arms if has_arms else ()), name, ci_head, *(["Weight"] if weights else [])],
-                "pages": [[{"type": r["type"], "row": r.get("row"), "name": r["name"], "y": yc}
-                           for r, yc in zip(pg, geo)] for pg, geo in zip(pages, placed)]}
+    out.data |= {"state": state, "null_label": c["null"], "groups": summaries, "pooled": pooled, "prediction": pred,
+                 "arms": list(arms)}
     cols = ["row", "study", *([f"{arms[0]}: {unit}", f"{arms[1]}: {unit}"] if has_arms else []), "estimate", "ci_low",
             "ci_high", "weight_percent", "shown", "remark"]
     pad, body = [None] * (2 if has_arms else 0), []
@@ -1028,7 +1067,7 @@ def forest(contract: dict[str, Any], options: ForestOptions | dict[str, Any] | N
             body.append([None, r["name"], *pad, r.get("estimate_shown"), r.get("low_shown"), r.get("high_shown"), None,
                          r["text"], r["reason"]])
     out.table = Table(f"Forest plot: {name}", cols, body, notes=" ".join(out.notes))
-    out.alt = _forest_alt(c, state, rows, pooled, pred, summaries, name, arms, why, len(pages))
+    out.alt = _forest_alt(c, state, rows, pooled, pred, summaries, name, arms, why, out.pages)
     return out
 
 
@@ -1069,6 +1108,79 @@ def _forest_alt(c, state, rows, pooled, pred, summaries, name, arms, why, pages)
     if pages > 1:
         t.append(f"{pages} pages.")
     return " ".join(t)
+
+
+# ---- leave-one-out plot ----------------------------------------------------------------------------------------------
+
+def leave_one_out(contract: dict[str, Any], options: LeaveOneOutOptions | dict[str, Any] | None = None) -> MetaPlot:
+    """One row per omitted study with the result of the remaining studies; the full result as line and band. Pointing at a
+    row selects the study; nothing is removed."""
+    o, c, kind = _options(LeaveOneOutOptions, options), contract, "leave_one_out"
+    state, why = _gate(c)
+    if state == "single":
+        return MetaPlot(kind, "No plot: leaving out the only study leaves nothing to analyse.")
+    if state != "fitted":
+        return MetaPlot(kind, f"No plot: {why}." if state else why)
+    loo = c.get("leave_one_out")
+    if loo and "withheld" in loo:
+        return MetaPlot(kind, f"No plot: {_refusal_text(loo['withheld'])}.")
+    if not loo or not loo.get("fits"):
+        return MetaPlot(kind, "No plot: the leave-one-out analysis was not requested.")
+    f, lev, (name, short), ratio = _texts(c), _pct(c["level"]), _measure(c), c["ratio"]
+    arms, by = arm_names(c, o.arms), {x["row"]: x for x in c["studies"]}
+    rows = []
+    for x in loo["fits"]:
+        fit, row = x["fit"], x["row"]
+        ok = _usable(fit) and _ok(fit.get("estimate"))
+        label = _clean(x["label"]) or f"row {row}"
+        rows.append({"type": "study", "row": row, "label": label, "name": label, "arms": [], "corrected": False,
+                     "y": fit["estimate"] if ok else None, "low": fit["low"] if ok else None,
+                     "high": fit["high"] if ok else None, "text": _interval(f, fit) if ok else "",
+                     "shown": fit.get("estimate_shown") if ok else None, "low_shown": fit.get("low_shown") if ok else None,
+                     "high_shown": fit.get("high_shown") if ok else None, "k": fit.get("k"),
+                     "weight": by.get(row, {}).get("weight"), "side_pt": 7.5,
+                     "reason": "" if ok else "Not shown: " + (_refusal_text(fit.get("withheld") or {}) or "no result")})
+    m, k, model = c["main"], c["counts"]["k"], MODEL_TEXT.get(_syn(c, "model"), "")
+    full = {"type": "pooled", "name": f"All {k} studies  \u00b7  {model}", "text": _interval(f, m), "reason": "",
+            **{q: m.get(q) for q in _FIT_KEYS}}
+    items = [*_sorted(rows, o), full]
+    xlim = _analysis_limits(o, ratio) or _forest_limits(rows, [full], [])
+    arrow_note = _mark_clipped(items, xlim)
+    foot = [(_summary_line(c), True),
+            (f"Circle and line: pooled effect and {lev} confidence interval without the named study. Diamond, solid line and "
+             "shading: the same for all studies. Dashed line: no difference.", False),
+            ("Every row is a complete new analysis. A study that changes the result is not wrong for that reason, and nothing "
+             "was removed.", False)]
+    if arrow_note:
+        foot.append((arrow_note, False))
+    if ratio and any("too " in r["text"] for r in items):
+        foot.append(("\u201ctoo small\u201d or \u201ctoo large\u201d: this ratio cannot be written as a number.", False))
+    if o.sort != "entered" or o.descending:
+        what = {"entered": "as entered", "weight": "by weight in the full result"}.get(o.sort, f"by {o.sort}")
+        foot.append((f"Order: {what}{'' if not o.descending else ', reversed' if o.sort == 'entered' else ', descending'}.",
+                     False))
+    out = _row_plot(kind, o, items, xlim, ratio=ratio, first="Study left out", name=name, ci_head=f"{short} [{lev} CI]",
+                    sides=_directions(c, arms), foot=foot, title=_title(c, o, "Leave-one-out"),
+                    sub=f"Leave-one-out: {_low1(name)} without one study at a time, {arms[0]} versus {arms[1]}.",
+                    marker="o", reference=full)
+    out.data |= {"state": state, "null_label": c["null"], "pooled": full, "arms": list(arms)}
+    out._tips = {r["row"]: _tip(f"Without {r['label']}", r["row"], [f"{short} {r['text']}" if r["text"] else r["reason"]])
+                 for r in rows}
+    out.table = Table(f"Leave-one-out: {name}", ["row", "study left out", "k", "estimate", "ci_low", "ci_high", "shown",
+                                                 "remark"],
+                      [[r.get("row"), r.get("label", r["name"]), r.get("k", k), r.get("shown", r.get("estimate_shown")),
+                        r["low_shown"], r["high_shown"], r["text"], r["reason"]] for r in items], notes=" ".join(out.notes))
+    used = [r for r in rows if r["y"] is not None]
+    out.alt = (f"Leave-one-out plot of {_count(len(rows), 'analysis', 'analyses')}. {name}, {arms[0]} versus {arms[1]}; no "
+               f"difference is {c['null']:g}. All k = {k} studies: {full['text']}. ")
+    if used:
+        a, b = min(used, key=lambda r: r["y"]), max(used, key=lambda r: r["y"])
+        out.alt += (f"Lowest estimate {f(dict(a, estimate=a['y'], estimate_shown=a['shown']), 'estimate')} without "
+                    f"{a['label']}, highest {f(dict(b, estimate=b['y'], estimate_shown=b['shown']), 'estimate')} without "
+                    f"{b['label']}.")
+    if len(used) < len(rows):
+        out.alt += f" {_count(len(rows) - len(used), 'analysis has', 'analyses have')} no result."
+    return out
 
 
 # ---- funnel plot ------------------------------------------------------------------------------------------------------
