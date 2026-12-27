@@ -249,3 +249,11 @@ def test_FIX180_1_unequal_groups_with_a_predictor_away_from_zero(mean, equal, es
     c = fit(sess, tmp_path, d, FAR, **opt)[1]
     _same_solution(_free_of_intercepts(c), _free_of_intercepts(base), {})
     assert c["blocks"]["admissibility"]["solution"]["distance"] < 1e-6
+
+
+def test_PRE_R4_3_a_limit_beside_equal_labels_reaches_the_maximum(sess, tmp_path):  # noqa: F811
+    """Equal labels in two groups are linear equalities too. The limit is inactive: same solution as without it."""
+    text = "A =~ a1 + l2*a2 + l3*a3\nB =~ b1 + m2*b2 + b3\n"
+    c, base = (fit(sess, tmp_path, frame("missing.csv"), text + rule)[1] for rule in ("l3 > l2 - 5\n", ""))
+    assert c["blocks"]["admissibility"]["solution"]["distance"] < 1e-6
+    _same_solution(c, base, {})

@@ -343,6 +343,14 @@ sx_num_est <- function(lavmodel = NULL, lavpartable = NULL, lavh1 = NULL, lavsam
                                 lavdata = lavdata, lavoptions = lavoptions, ..., start = start)
   if (curved && isTRUE(attr(x, "converged")))
     x <- sx_num_polish(x, lavmodel, lavsamplestats, lavdata, lavoptions, list(...)$lavcache)
+  # after sx_num_constr with no limit active: the same steps along the equalities, kept only when every limit still holds
+  k <- attr(x, "con.jac")
+  if (isTRUE(attr(k, "sx")) && isTRUE(attr(x, "converged")) && setequal(attr(k, "inactive.idx"), attr(k, "cin.idx"))) {
+    u <- sx_num_unit(lavmodel, lavsamplestats)
+    y <- sx_num_polish(x, lavmodel, lavsamplestats, lavdata, lavoptions, list(...)$lavcache,
+                       u * sx_num_null(sweep(lavmodel@ceq.JAC, 2, u, "*")))
+    if (all(lavmodel@cin.function(as.numeric(y)) >= 0)) x <- y
+  }
   x
 }
 # Inequalities together with linear equalities (v1.8.0, PRE-R4-3): lavaan holds both by a penalty with an absolute tolerance
@@ -358,34 +366,36 @@ sx_num_listed <- function(x, lower, upper, cin, cin_jac) {
 }
 sx_num_constr <- function(start, objective, gradient = NULL, ..., scale = 1, control = list(), lower = -Inf, upper = Inf,
                           ceq = NULL, ceq_jac = NULL, cin = NULL, cin_jac = NULL, control_outer = list()) {
+  as_it_is <- function() sx_num_old$nlminb_constr(start = start, objective = objective, gradient = gradient, ..., scale = scale,
+    control = control, lower = lower, upper = upper, ceq = ceq, ceq_jac = ceq_jac, cin = cin, cin_jac = cin_jac,
+    control_outer = control_outer)
+  if (is.null(ceq) || is.null(cin)) return(as_it_is())
   p <- length(start); d <- sin(seq_len(p))                       # (central differences: exact for a linear function)
-  J <- if (is.null(ceq) || is.null(cin)) NULL else matrix(vapply(seq_len(p), function(j) { e <- replace(numeric(p), j, 1)
+  J <- matrix(vapply(seq_len(p), function(j) { e <- replace(numeric(p), j, 1)
     (ceq(start + e) - ceq(start - e)) / 2 }, ceq(start)), ncol = p)
-  if (is.null(cin_jac)) cin_jac <- function(x, ...) numDeriv::jacobian(func = cin, x = x)               # as lavaan does
-  if (is.null(J) || !nrow(J) || !sx_num_listed(start, rep_len(lower, p), rep_len(upper, p), cin, cin_jac) ||
-      any(abs(ceq(start + d) - ceq(start) - J %*% d) > 1e-9 * (abs(J) %*% (abs(start) + abs(d)))))
-    return(sx_num_old$nlminb_constr(start = start, objective = objective, gradient = gradient, ..., scale = scale,
-      control = control, lower = lower, upper = upper, ceq = ceq, ceq_jac = ceq_jac, cin = cin, cin_jac = cin_jac,
-      control_outer = control_outer))
+  G <- if (is.null(cin_jac)) function(x) numDeriv::jacobian(func = cin, x = x) else cin_jac              # as lavaan does
+  if (!nrow(J) || !sx_num_listed(start, rep_len(lower, p), rep_len(upper, p), cin, G) ||
+      any(abs(ceq(start + d) - ceq(start) - J %*% d) > 1e-9 * (abs(J) %*% (abs(start) + abs(d))))) return(as_it_is())
   Z <- sx_num_null(J); r <- sqrt(rowSums(J^2)); q <- svd(J / r); ok <- q$d > 1e-8 * max(q$d)
   x0 <- start - as.numeric(q$v[, ok, drop = FALSE] %*% (crossprod(q$u[, ok, drop = FALSE], ceq(start) / r) / q$d[ok]))
   at <- function(z) x0 + as.numeric(Z %*% z)
-  k <- sqrt(rowSums((cin_jac(x0) %*% Z)^2)); k[k == 0] <- 1
+  k <- sqrt(rowSums((G(x0) %*% Z)^2)); k[k == 0] <- 1
   o <- sx_num_old$nlminb_constr(start = numeric(ncol(Z)), objective = function(z, ...) objective(at(z), ...),
     gradient = function(z, ...) as.numeric(crossprod(Z, gradient(at(z), ...))), ..., control = control,
-    cin = function(z, ...) cin(at(z)) / k, cin_jac = function(z, ...) (cin_jac(at(z)) %*% Z) / k, control_outer = control_outer)
-  o$par <- at(o$par); G <- cin_jac(o$par); l <- as.numeric(o$lambda) / k
-  jac <- rbind(J, G); n <- nrow(J)
+    cin = function(z, ...) cin(at(z)) / k, cin_jac = function(z, ...) (G(at(z)) %*% Z) / k, control_outer = control_outer)
+  o$par <- at(o$par); A <- G(o$par); l <- as.numeric(o$lambda) / k
+  jac <- rbind(J, A); n <- nrow(J)
   attr(jac, "inactive.idx") <- n + attr(o$con.jac, "inactive.idx")
-  attr(jac, "cin.idx") <- n + seq_len(nrow(G)); attr(jac, "ceq.idx") <- seq_len(n)
-  e <- qr.coef(qr(t(J)), gradient(o$par) - as.numeric(crossprod(G, l))); e[is.na(e)] <- 0
+  attr(jac, "cin.idx") <- n + seq_len(nrow(A)); attr(jac, "ceq.idx") <- seq_len(n)
+  attr(jac, "sx") <- TRUE
+  e <- qr.coef(qr(t(J)), gradient(o$par) - as.numeric(crossprod(A, l))); e[is.na(e)] <- 0
   o$con.jac <- jac; o$lambda <- c(e, l)
   o
 }
 # With a curved map the information matrix at a point that is d standard errors from the maximum is wrong by about d times
 # the predictor's mean in standard deviations: one or two Newton steps (kept only while they shorten the distance).
-sx_num_polish <- function(x, m, ss, data, opt, cache) {
-  K <- m@eq.constraints.K; far <- Inf; y <- as.numeric(x)
+sx_num_polish <- function(x, m, ss, data, opt, cache, K = m@eq.constraints.K) {
+  far <- Inf; y <- as.numeric(x)
   gw <- sx_num_group_weight(ss)      # v1.8.0 (FIX180-1): under FIML the groups carry their sizes already; weighting them again
                                      # moved the solution of groups of unequal size that share parameters
   for (i in 1:3) {
