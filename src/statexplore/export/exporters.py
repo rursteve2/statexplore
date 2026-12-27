@@ -358,6 +358,9 @@ def write_portable(script: str, folder: Path, ds: Dataset, name: str = "analysis
     `portable_into`."""
     from .bundle import export_transaction
 
+    if kind == "meta_analysis":   # v1.8.0: one place applies the selection of fields
+        raise ValueError("use Export on the Meta-analysis page. It writes the code with its study numbers and leaves out the "
+                         "fields you did not select")
     why = code_refusal(kind) if kind else ""
     if why:   # W1-AUD-06: the registry governs this surface too (nothing is written)
         raise ValueError(f"No reproducibility bundle: {why}.")
@@ -837,10 +840,19 @@ def export(project: Project, result_ids: Iterable[str], folder: Path, formats: s
         export_guard(project, results)
     except SemRefused as e:
         raise ExportError("Not exported: " + e.text()) from None
+    from ..analysis.meta.refusals import MetaRefused       # v1.8.0: the same rule for meta-analysis results
+    from ..analysis.meta.state import export_guard as meta_guard
+    from .meta_export import for_export
+
+    try:
+        meta_guard(project, results)
+    except MetaRefused as e:
+        raise ExportError("Not exported: " + e.text()) from None
     verdicts = [(r, verify_result(r)) for r in results]
     bad = [f"{r.id} ({r.title}): {v.text()}" for r, v in verdicts if v.status == "mismatch"]
     if bad:
         raise ExportError("Not exported: " + " | ".join(bad))
+    results = [for_export(project, r, include_data) for r in results]      # v1.8.0: selected fields only
     planned = planned_paths(project, results, formats, search_ids, include_history,   # EXT-A5-06: refused before
                             include_data=include_data)                                # anything is written
     with export_transaction(folder, "statexplore_export", include_data, planned=planned) as tx:
@@ -861,6 +873,9 @@ def planned_paths(project: Project, results: list[AnalysisResult], formats: set[
     if formats & {"R", "py"}:
         for r in results:
             sub = f"{slug(r.title)}_{r.id}"
+            if r.kind == "meta_analysis":
+                rels += [f"{sub}/{x}" for x in ("NOT_AVAILABLE.txt", "visualization.R", "sensitivity.R", "study_data.csv")]
+                continue
             rels += [f"{sub}/REPRODUCTION_UNAVAILABLE.txt", f"{sub}/recorded_code_not_runnable.R"]
             if not code_refusal(r.kind):     # a runnable bundle is possible: its files too
                 rels += [f"{sub}/{x}" for x in ("README.txt", f"{sub}.R", f"{sub}.py", f"{sub}_manifest.json",
@@ -927,6 +942,12 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
         runnable = 0
         for r in results:
             sub = f"{slug(r.title)}_{r.id}"
+            if r.kind == "meta_analysis":             # v1.8.0: self-contained code from the original result
+                from .meta_export import code_into
+
+                written += code_into(tx, sub, project, next(x for x in project.results if x.id == r.id))
+                runnable += tx.include_data
+                continue
             try:
                 why = code_refusal(r.kind)
                 if why:
@@ -974,17 +995,25 @@ def _export_into(tx: Any, project: Project, results: list[AnalysisResult], forma
                 written.append(rel)
     if include_history:
         typed = getattr(project, "typed_history_label", None)     # AUD21-02: truthful typed-record provenance
+        from .meta_export import for_export, hidden_columns
+
         hist = pd.DataFrame([{"id": r.id, "run": r.created_at, "kind": r.kind, "title": r.title,
                               "status": r.status.value, "n_used": r.n_used, "engine": r.engine.version,
                               "messages": " | ".join(r.messages),
-                              "typed_record": typed(r) if typed else ""} for r in project.results])
+                              "typed_record": typed(r) if typed else ""}
+                             for r in (for_export(project, x, code=False) for x in project.results)])
         from .safe_text import NOTE, cell_text
 
         txt = lambda col: col.dtype == object or pd.api.types.is_string_dtype(col)  # noqa: E731 (pandas 2 / 3)
         neutralize = lambda v: cell_text(v) if isinstance(v, str) else v  # noqa: E731 (EXT-A3-02: shared protection)
         hist = hist.apply(lambda col: col.map(neutralize) if txt(col) else col)
         hist.to_csv(tx.path("analysis_history.csv", "metadata"), index=False)
-        changes = pd.DataFrame([c.to_dict() for c in project.dataset.changes])
+        hidden = hidden_columns(project)               # v1.8.0: columns of fields left out of meta-analysis exports
+        log = [c.to_dict() for c in project.dataset.changes]
+        kept = [c for c in log if not hidden & {str(c.get(k)) for k in ("variable", "old", "new")}]
+        if len(kept) < len(log):
+            tx.notes.append(f"{len(log) - len(kept)} variable change(s) of columns left out of the export are not listed")
+        changes = pd.DataFrame(kept)
         changes = changes.apply(lambda col: col.map(neutralize) if txt(col) else col)
         changes.to_csv(tx.path("variable_changes.csv", "metadata"), index=False)
         written += ["analysis_history.csv", "variable_changes.csv"]

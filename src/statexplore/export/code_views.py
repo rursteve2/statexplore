@@ -141,6 +141,10 @@ def result_views(result, dataset=None, project=None, educational: str | None = N
         from ..analysis.sem.rviews import views as sem_views
 
         return sem_views(result, dataset, project)
+    if result.kind == "meta_analysis":         # v1.8.0: self-contained code with the fields selected for export
+        from ..analysis.meta.rviews import views as meta_views
+
+        return meta_views(result, project)
     if result.kind == "approach_comparison":   # AUD9-05: no R code of its own; the fits' scripts are the sensitivity view
         why = ("a comparison runs no R code of its own: each approach is a separate result with its own exact script "
                "(see the Sensitivity view, or open each fit)")

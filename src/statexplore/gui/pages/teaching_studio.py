@@ -692,7 +692,8 @@ class TeachingStudio2Page(QWidget):
         ec = None
         try:
             if res is not None:
-                ec = edu_code.for_result(res)
+                ec = edu_code.for_result(res, project=getattr(self.state, "project", None)
+                                         if res.kind == "meta_analysis" else None)      # v1.8.0: selected fields
             elif mid:
                 ec = edu_code.template_for_method(mid)
         except Exception as e:                  # never a crash because of a code route; the reason is shown
