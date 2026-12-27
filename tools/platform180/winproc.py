@@ -31,6 +31,17 @@ def processes(folder: Path) -> dict[int, str]:
     return out
 
 
+def free_commit_mb() -> int:
+    """Memory that Windows can still promise to programs. Starts fail without a clear reason when it runs out."""
+    class Status(ctypes.Structure):
+        _fields_ = [("length", wintypes.DWORD), ("load", wintypes.DWORD)] + [(n, ctypes.c_ulonglong) for n in (
+            "phys", "phys_free", "commit", "commit_free", "virtual", "virtual_free", "extended")]
+    s = Status()
+    s.length = ctypes.sizeof(s)
+    ctypes.WinDLL("kernel32").GlobalMemoryStatusEx(ctypes.byref(s))
+    return s.commit_free >> 20
+
+
 def external(pids: set[int], netstat: str | None = None) -> list[str]:
     """Lines of `netstat -ano` of these processes whose remote address is not this computer."""
     if netstat is None:

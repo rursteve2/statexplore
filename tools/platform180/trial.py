@@ -219,6 +219,8 @@ def main(argv=None) -> int:
         return refuse("a trial of a build needs --build-commit and makes its own new-format project; use --rehearsal otherwise")
     if W.processes(prev):
         return refuse(f"the previous version is running: {W.processes(prev)}")
+    if W.free_commit_mb() < 2500:
+        return refuse(f"only {W.free_commit_mb()} MB of memory can still be committed; close other programs first (2,500 MB needed)")
     if shutil.disk_usage(work.anchor).free < 5 * 2**30:
         return refuse("less than 5 GB free")
     work.mkdir(parents=True, exist_ok=True)
