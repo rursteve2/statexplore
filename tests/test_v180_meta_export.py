@@ -218,6 +218,42 @@ def test_export_writes_what_the_preview_lists(lab, tmp_path):
     assert "Agrees with the stored result" in run(root / "R", (root / "R" / "educational.R").read_text(encoding="utf-8"), "again.R")
 
 
+def test_figures_come_from_the_plot_module_with_the_redacted_contract(lab, monkeypatch):
+    import sys
+    import types
+
+    import statexplore.viz as viz
+
+    seen = []
+
+    class Plot:
+        def __init__(self, kind, pages):
+            self.kind, self.pages, self.ok = kind, pages, bool(pages)
+
+        def render(self, fmt, page=0):
+            return f"{self.kind}-{fmt}-{page}".encode()
+
+        def render_pdf(self):
+            return f"{self.kind}-pdf-{self.pages}".encode()
+
+    def make(kind, pages):
+        return lambda c, options=None: seen.append(c) or Plot(kind, pages)
+
+    fake = types.ModuleType("statexplore.viz.meta_plots")
+    for kind, n in (("forest", 2), ("funnel", 1), ("bubble", 0), ("leave_one_out", 1)):
+        setattr(fake, kind, make(kind, n))
+    monkeypatch.setitem(sys.modules, fake.__name__, fake)
+    monkeypatch.setattr(viz, "meta_plots", fake, raising=False)
+    p, r = lab.case("rr_reml")
+    data = MX.files(p, r, fields=(), include_data=False)
+    assert {k for k in data if k.startswith(("forest", "funnel", "bubble", "leave"))} == {
+        "forest_1.svg", "forest_2.svg", "forest.pdf", "forest_1.png", "forest_2.png", "funnel.svg", "funnel.pdf", "funnel.png",
+        "leave_one_out.svg", "leave_one_out.pdf", "leave_one_out.png"}
+    assert data["forest_2.svg"] == b"forest-svg-1" and data["forest.pdf"] == b"forest-pdf-2"
+    assert len(seen) == 4 and all(x["studies"][0]["label"] == "Row 1" for x in seen)
+    assert "forest.pdf" in json.loads(data["versions.json"])["figures"]
+
+
 def test_export_without_consent_holds_no_entered_numbers_and_no_code(lab, tmp_path):
     p, r = lab.case("rr_reml")
     data = MX.files(p, r, include_data=False)

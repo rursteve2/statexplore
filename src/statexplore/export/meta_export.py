@@ -40,6 +40,7 @@ from .sem_export import _csv
 KIND = "meta_analysis"
 MANIFEST, MANIFEST_SCHEMA = "versions.json", "sx-meta-publication/1"
 FIGURE_FORMATS = ("svg", "pdf", "png")
+FIGURES = ("forest", "funnel", "bubble", "leave_one_out")
 NO_DATA = "the code holds the entered numbers of the studies, and you chose not to export them"
 NO_SOURCES = ("The program knows no sources of the studies. Add their references yourself; none were made up.")
 _ROLE = {"event_t": "events_intervention", "total_t": "total_intervention", "event_c": "events_comparison",
@@ -232,13 +233,24 @@ def study_data_csv(c: dict[str, Any]) -> str:
 # ---- figures: the one place that knows viz.meta_plots ----------------------------------------------------------------
 
 def figures(c: dict[str, Any], formats: Iterable[str] = FIGURE_FORMATS) -> dict[str, bytes]:
-    """{file name: bytes} from `statexplore.viz.meta_plots.export_files(contract, formats)`. The function gets the redacted
-    contract, so names and notes that were left out cannot appear. Without the module: no figures."""
+    """{file name: bytes} of the plots that this result has. viz.meta_plots has one function per plot; it returns an object
+    with `ok`, `pages`, `render(format, page)` and `render_pdf()`. It gets the redacted contract, so names and notes that
+    were left out cannot appear. Without the module: no figures."""
     try:
         from ..viz import meta_plots
     except ImportError:
         return {}
-    return dict(meta_plots.export_files(c, tuple(formats)))
+    out: dict[str, bytes] = {}
+    for kind in FIGURES:
+        p = getattr(meta_plots, kind)(c)
+        if not p.ok:
+            continue
+        for f in formats:
+            if f == "pdf":
+                out[f"{kind}.pdf"] = p.render_pdf()
+            else:
+                out |= {f"{kind}{f'_{i + 1}' if p.pages > 1 else ''}.{f}": p.render(f, i) for i in range(p.pages)}
+    return out
 
 
 # ---- all files -------------------------------------------------------------------------------------------------------
