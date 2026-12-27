@@ -6,6 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from statexplore.analysis.sem import SemOptions, parse
+from statexplore.analysis.sem import engine as E
 from tests.test_v171_pre_fits import (CFA, FAR, _far_data, _same_solution, fit, frame,  # noqa: F401
                                       sess)  # noqa: F401  (sess: the R session fixture)
 
@@ -146,3 +148,45 @@ def test_PRE_R4_1_singular_models_stay_refused(case, mean, sess, tmp_path):  # n
     df["x1"] += mean * min(df[df.group == g]["x1"].std() for g in "AB")
     ad = fit(sess, tmp_path, df, UNIDENTIFIED[case], missing="listwise", group_equal=("loadings", "intercepts"))[1]["admissibility"]
     assert ad["interpretable"] is False, (ad["information"], ad["checks"])
+
+
+# ---- PRE-R4-2: nested comparison of models with very different units --------------------------------------------------------
+
+MIXED = {"1e6": {"a1": 1e3, "a2": 1e3, "b2": 1e-3}, "1e11": {"a1": 9e6, "b2": 2e-4}}
+
+
+@pytest.mark.parametrize("estimator", ["ML", "MLR"])
+@pytest.mark.parametrize("units", [{}, *MIXED.values()], ids=["same", *MIXED])
+def test_PRE_R4_2_nested_comparison_in_any_units(units, estimator, sess, tmp_path):  # noqa: F811
+    from statexplore.analysis.sem import nested as N
+
+    df = frame("missing.csv").assign(**{k: frame("missing.csv")[k] * v for k, v in units.items()})
+    metric, ds = fit(sess, tmp_path, df, estimator=estimator, group_equal=("loadings",))[::2]
+    model = lambda *eq: E.fit(sess, ds, parse(CFA, SemOptions(missing="fiml", group="group", estimator=estimator,  # noqa: E731
+                                                              group_equal=eq)))[0]
+    out = N.compare(sess, ds, model("loadings", "intercepts"), metric)[0]
+    c = out.values[N.KIND]
+    assert c["state"] == "computed", out.messages
+    assert c["nesting"]["net"]["nested"] is True and c["nesting"]["net"]["method"] == "net"            # lavaan's own check ran
+    # the statistic: that of the unit scale; ML also from the independent definition 2 (l1 - l0)
+    ref = _REFERENCE.setdefault(("nested", estimator), (c["lavaan"]["diff"], c["lavaan"]["pvalue"])) if not units else \
+        _REFERENCE.get(("nested", estimator))
+    if ref is None:
+        pytest.skip("needs the unit-scale case of the same run")
+    assert (c["lavaan"]["diff"], c["lavaan"]["pvalue"]) == pytest.approx(ref, rel=REL)
+    # not nested (more degrees of freedom, but intercepts free): still refused as such, not as unverified
+    bad = N.compare(sess, ds, model("loadings", "residuals"), model("loadings", "intercepts"))[0]
+    assert bad.values["refusal"]["id"] == "sem.nested.not_nested" and bad.tables == [], bad.messages
+
+
+def test_PRE_R4_2_a_check_that_cannot_run_is_still_unverified(sess, tmp_path, monkeypatch):  # noqa: F811
+    from statexplore.analysis.sem import nested as N
+    from statexplore.analysis.sem import numerics
+
+    metric, ds = fit(sess, tmp_path, frame("missing.csv"), group_equal=("loadings",))[::2]
+    scalar = E.fit(sess, ds, parse(CFA, SemOptions(missing="fiml", group="group", group_equal=("loadings", "intercepts"))))[0]
+    monkeypatch.setattr(numerics, "_R", numerics._R.replace("    lav_test_net_implied = sx_num_replace(sx_num_old$lav_test_net_implied, ",
+                                                            "    lav_test_net_implied = (function(...) function(...) NULL)("))
+    out = N.compare(sess, ds, scalar, metric)[0]
+    assert out.values["refusal"]["id"] == "sem.nested.nesting_unverified" and out.tables == [], out.messages
+    assert "does not mean that they are not nested" in out.messages[0] and "similar units" in out.messages[0]

@@ -853,7 +853,9 @@ def test_PRE_far_predictor_does_not_hide_a_singularity(case, mean, group, sess, 
 # ---- review round 4: a message must not give a wrong reason ----------------------------------------------------------
 
 def test_PRE_nested_comparison_that_cannot_be_verified_does_not_say_not_nested(sess, tmp_path):
-    """R4-2: scalar against metric. In very different units lavaan cannot run its nesting check; the models are nested."""
+    """R4-2: scalar against metric. v1.8.0 successor edit: v1.7.1 refused the comparison in mixed units, because lavaan could not
+    run its nesting check there. It runs now and the comparison is computed; the message for a check that cannot run is tested in
+    test_v180_fix_sem.py."""
     from statexplore.analysis.sem import nested as N
 
     out = {}
@@ -866,10 +868,9 @@ def test_PRE_nested_comparison_that_cannot_be_verified_does_not_say_not_nested(s
         out[name] = N.compare(sess, ds, r0, r1)[0]
     assert out["same"].values[N.KIND]["state"] == "computed", out["same"].messages
     res = out["mixed"]
-    assert res.status.value == "invalid" and res.tables == []
-    assert res.values["refusal"]["id"] == "sem.nested.nesting_unverified", res.messages
-    assert res.values[N.KIND]["nesting"]["net"]["nested"] is None
-    assert "does not mean that they are not nested" in res.messages[0] and "similar units" in res.messages[0]
+    assert res.values[N.KIND]["state"] == "computed" and res.values[N.KIND]["nesting"]["net"]["nested"] is True, res.messages
+    a, b = (out[k].values[N.KIND]["lavaan"] for k in ("mixed", "same"))
+    assert (a["diff"], a["pvalue"]) == pytest.approx((b["diff"], b["pvalue"]), rel=1e-6)
 
 
 @pytest.mark.parametrize("mean", [0.0, 1990.0])

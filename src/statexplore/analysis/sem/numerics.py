@@ -457,6 +457,7 @@ sx_num_old <- mget(c("lav_model_hessian", "lav_mvn_mi_h1_est_moments", "lav_func
   "lav_mat_sym_inverse", "lav_start", "lav_model_est",
   "lav_model_est_parscale", "lav_model_est_parscale_pack",
   "lavParameterEstimates",
+  "lav_test_net_implied", "lav_test_net_refit",
   "lav_model_info_augment_invert", "lav_model_h1_acov", "lav_residuals", "lav_residuals_rescale", "modindices"), envir = asNamespace("lavaan"))
 sx_num_new <- local({
   u <- bquote(.(sx_num_scale)(object, type, b, a_1))
@@ -470,6 +471,13 @@ sx_num_new <- local({
     lav_model_est = sx_num_est,
     lav_model_est_parscale = sx_num_parscale, lav_model_est_parscale_pack = sx_num_pack, lav_func_jacobian_complex = sx_num_jacobian,
     lavParameterEstimates = sx_num_replace(sx_num_old$lavParameterEstimates, se),
+    # nesting check (v1.8.0, PRE-R4-2): lavaan judges the implied covariance matrix in raw units (too different units look
+    # singular) and refits with its default optimizer; here the correlation matrix, and the settings of the model itself
+    lav_test_net_implied = sx_num_replace(sx_num_old$lav_test_net_implied, list(quote(implied$cov[[g]]),
+      quote({ s <- as.matrix(implied$cov[[g]]); d <- sqrt(abs(diag(s))); s / outer(d, d) }), 1L)),
+    lav_test_net_refit = sx_num_replace(sx_num_old$lav_test_net_refit, list(quote(do.call(lavaan, args)),
+      quote(do.call(lavaan, c(args, if (!categorical) m1@Options[c("optim.method", "optim.parscale", "control",
+        "rescale.data", "check.vcov")]))), 1L)),
     lav_model_info_augment_invert = sx_num_replace(sx_num_old$lav_model_info_augment_invert,     # always in units u_j
       list(quote(precondition <- (max(d_pre)/min(d_pre)) > 1e+06), quote(precondition <- TRUE), 1L),
       list(quote(d_pre < .Machine$double.eps), quote(d_pre == 0), 1L)),
