@@ -146,10 +146,11 @@ def classify_design(text: str, syn: Synthesis) -> str | None:
     if text in syn.design_classes:
         return syn.design_classes[text]
     t = re.sub(r"[^a-z]+", " ", text.casefold())
+    adjusted = bool(re.search(r"\badjusted\b", t)) and not re.search(r"\b(not|never|without|un|non)\b.*\badjust|unadjust", t)
     if re.search(r"\b(paired|crossover|cross over|matched)\b", t):
-        return "adjusted" if re.search(r"\badjusted\b", t) else "paired"
+        return "adjusted" if adjusted else "paired"
     if "cluster" in t:
-        return "adjusted" if re.search(r"\badjusted\b", t) and "unadjusted" not in t else "cluster_unadjusted"
+        return "adjusted" if adjusted else "cluster_unadjusted"
     if re.search(r"\b(parallel|independent|individual|individually|rct)\b", t):
         return "independent"
     return None
@@ -169,7 +170,8 @@ def _read(ds: Any, syn: Synthesis) -> list[Row]:
     unknown = sorted({c for c in roles.values() if c not in ds.variables})
     if unknown:
         raise MetaRefused("meta.map.unknown", ", ".join(unknown), columns=unknown)
-    frame = ds.analysis_frame(list(dict.fromkeys(roles.values())))
+    frame = ds.analysis_frame(list(dict.fromkeys(roles.values())), filtered=False)
+    kept = list(ds.row_mask("all")) if ds.filters else [True] * len(frame)
     cols = {r: list(frame[c]) for r, c in roles.items()}
     out = []
     for i, idx in enumerate(frame.index):
@@ -177,6 +179,8 @@ def _read(ds: Any, syn: Synthesis) -> list[Row]:
         out.append(Row(row=int(idx) + 1, label=ids.get("study") or f"Row {int(idx) + 1}", ids=ids,
                        raw={r: _number(cols[r][i]) for r in _numeric_roles(syn)},
                        moderator=cols["moderator"][i] if "moderator" in cols else None))
+        if not kept[i]:
+            _drop(out[-1], EXCLUDED, "meta.row.filtered")
         if "ci_low" in cols:
             # text keeps "0.10"; a number has lost the last zero, so the row's longest entry counts for all three
             cells = {k: cols[k][i] for k in ("yi", "ci_low", "ci_high")}
@@ -406,15 +410,28 @@ def run(ds: Any, syn: Synthesis) -> Check:
     rows = _read(ds, syn)
     issues: list[Issue] = []
     n_rows = len(getattr(ds, "raw", rows))
-    if len(rows) > MAX_ROWS:
-        raise MetaRefused("meta.fit.import_limit", f"{len(rows)} rows")
+    filtered = tuple(r.row for r in rows if r.state == EXCLUDED)
+    if len(rows) - len(filtered) > MAX_ROWS:
+        raise MetaRefused("meta.fit.import_limit", f"{len(rows) - len(filtered)} rows")
+    if getattr(ds, "holdout", None):
+        issues.append(Issue("meta.map.holdout", "block"))
+    if filtered:
+        issues.append(Issue("meta.row.filtered", "note", f"{len(filtered)} rows", filtered))
     if not syn.direction_confirmed:
         issues.append(Issue("meta.map.direction", "block"))
     if not syn.rows_are_studies and _participant_level(rows, syn):
         issues.append(Issue("meta.map.participants", "block"))
     decided = {d.row: d for d in syn.decisions}
+    label = {r.row: r.label for r in rows}
+    for row, said in [(d.row, d.label) for d in syn.decisions] + [
+            x for s in syn.exclusion_sets for x in zip(s.rows, s.labels or ("",) * len(s.rows))]:
+        if row not in label or (said and _norm(said) != _norm(label[row])):
+            issues.append(Issue("meta.decision.unknown", "block", f"row {row}" + (f" ({said})" if said else "") + (
+                f" is now {label[row]}" if row in label else " does not exist"), (row,) if row in label else ()))
+    if syn.model == "mh" and syn.sensitivities:
+        issues.append(Issue("meta.mh.no_comparison", "note", ", ".join(syn.sensitivities)))
     for r in rows:
-        if r.row in decided:
+        if r.row in decided and r.state == INCLUDED:
             d = decided[r.row]
             r.state, r.reason_id, r.reason = EXCLUDED, "user", d.reason + (" (decided after seeing results)" if d.post_hoc
                                                                          else "")
@@ -449,27 +466,24 @@ def run(ds: Any, syn: Synthesis) -> Check:
         for rid, rs in pend.items():
             _hold(rs, rid, issues, ", ".join(x.label for x in rs[:5]))
     inc = [r for r in rows if r.state == INCLUDED]
-    known = {r.row for r in inc}
-    for s in syn.exclusion_sets:
-        if set(s.rows) - known:
-            issues.append(Issue("meta.model.invalid", "note", f"comparison set {s.name!r} names studies that are not in the "
-                                "main analysis"))
     if not inc and not any(i.level == "block" for i in issues):
         issues.append(Issue("meta.fit.no_study", "block"))
     if len(inc) == 1 and not any(i.level == "block" for i in issues):
         issues.append(Issue("meta.fit.one_study", "note"))
     if len(inc) > MAX_FIT:
         issues.append(Issue("meta.fit.too_many", "block", f"{len(inc)} studies"))
-    elif syn.leave_one_out and len(inc) > LOO_CONFIRM and not syn.leave_one_out_confirmed and syn.model != "mh":
+    elif syn.leave_one_out and len(inc) > LOO_CONFIRM and not syn.leave_one_out_confirmed:
         issues.append(Issue("meta.fit.loo_confirm", "block", f"{len(inc)} studies"))
     if syn.model == "mh" and len(inc) > 1 and not FX.mh_estimable(
             syn.measure, [tuple(r.cells[k] for k in BINARY_ROLES) for r in inc]):
         issues.append(Issue("meta.mh.not_estimable", "block"))
     plan = _moderator(inc, syn)
+    if len({_norm(g) for g in plan.groups}) < len(plan.groups):
+        issues.append(Issue("meta.mod.similar", "note", ", ".join(plan.groups[:6])))
     if plan.left_out:
         issues.append(Issue("meta.mod.missing", "note", f"{len(plan.left_out)} studies", plan.left_out))
     reports = {_norm(r.ids["report"]) for r in rows if r.ids.get("report")}
-    counts = {"imported_rows": n_rows, "rows_after_filters": len(rows), "reports": len(reports) or len(rows),
+    counts = {"imported_rows": n_rows, "rows_after_filters": len(rows) - len(filtered), "reports": len(reports) or len(rows),
               "cohorts": len(_groups(rows, lambda r: r.ids.get("cohort") or r.label)),
               EXCLUDED: sum(r.state == EXCLUDED for r in rows), HELD: sum(r.state == HELD for r in rows),
               NO_CONTRIBUTION: sum(r.state == NO_CONTRIBUTION for r in rows), "k": len(inc)}

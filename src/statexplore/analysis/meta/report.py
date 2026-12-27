@@ -40,8 +40,9 @@ def warnings_of(c: dict[str, Any]) -> list[str]:
     zero = [x["label"] for x in c["studies"] if x["reason_id"] == "meta.sparse.zero_variance"]
     if zero:
         text = "Left out because the sampling variance is zero: " + ", ".join(zero[:5]) + "."
-        if s.measure == "RD":
-            text += " Leaving out studies with a difference of 0 can move the pooled difference away from zero."
+        text += (" Leaving out studies with a difference of 0 can move the pooled difference away from zero."
+                 if s.measure == "RD" else
+                 " Their ratio is exactly 1, so leaving them out can move the pooled ratio away from 1.")
         out.append(text)
     if s.model == "mh":
         every = [x["label"] for x in c["studies"] if x["reason_id"] == "meta.sparse.double_all"]
@@ -50,6 +51,11 @@ def warnings_of(c: dict[str, Any]) -> list[str]:
         if m.get("study_notes"):
             out.append("Studies with a zero cell contribute to the Mantel-Haenszel estimate, but have no interval of "
                        "their own.")
+    left = c["moderator"]["left_out"]
+    if left:
+        name = {x["row"]: x["label"] for x in c["studies"]}
+        out.append(f"The moderator analysis uses {len(c['moderator']['rows'])} of {k} studies. Without a moderator value: "
+                   + ", ".join(name[r] for r in left[:5]) + (" and more." if len(left) > 5 else "."))
     off = [x for x in c["studies"] if x["state"] == "included" and x.get("off_center") and abs(x["off_center"]) > 1e-12]
     if off:
         out.append(f"{len(off)} entered intervals are slightly off center; rounding of the entered digits explains it.")
@@ -113,6 +119,12 @@ def tables(c: dict[str, Any]) -> list[Table]:
                        100 * x["weight"] if x["weight"] is not None else None, "0.5 added" if x["corrected"] else ""]
                       for x in c["studies"] if x["state"] == "included"],
                      notes=f"{pct} of each study: normal limits. yi and vi: analysis scale." + log))
+    conv = [[x["row"], x["label"], x["off_center"], x["se"], *x["se_range"]] for x in c["studies"]
+            if x["state"] == "included" and x.get("se_range")]
+    if conv:
+        out.append(Table("Standard errors from intervals", ["row", "study", "off_center", "se", "se_lowest", "se_highest"], conv,
+                         notes="Analysis scale. off_center: estimate minus the middle of the entered limits. Lowest and highest: "
+                               "what rounding of the entered limits allows."))
     rest = [[x["row"], x["label"], x["state"], x["reason"]] for x in c["studies"] if x["state"] != "included"]
     if rest:
         out.append(Table("Rows not in the analysis", ["row", "study", "state", "reason"], rest))
@@ -160,7 +172,7 @@ def tables(c: dict[str, Any]) -> list[Table]:
             o = r["omnibus"]
             test = (f"F({o['df1']:g}, {o['df2']:g}) = {o['stat']:.4g}" if o.get("df2") is not None
                     else f"chi-square({o['df1']:g}) = {o['stat']:.4g}")
-            out.append(Table(title, cols, rows, notes=f"Joint test: {test}, p = {o['p']:.4g}. One shared between-study "
+            out.append(Table(title, cols, rows, notes=f"{r['k']} studies. Joint test: {test}, p = {o['p']:.4g}. One shared between-study "
                              f"variance, tau2 = {r['tau2']:.4g}. Coefficients are on the analysis scale"
                              + (" (log ratio)" if c["ratio"] else "") + "."
                              + (f" Moderator centered at {s.moderator_center:g}." if mod["kind"] == "continuous" else "")))
@@ -172,6 +184,10 @@ def tables(c: dict[str, Any]) -> list[Table]:
         out.append(Table("Small-study effects (Egger)", cols, rows, notes=_why(e) if "withheld" in e else
                          "Asymmetry can have many causes, for example real differences between small and large studies. It "
                          "does not prove selective publication, and nothing was corrected."))
+    notes = [[i["reason"], i["detail"], ", ".join(map(str, i["rows"][:20])) + (" ..." if len(i["rows"]) > 20 else ""),
+              i["alternative"]] for i in c["issues"] if i["level"] == "note"]
+    if notes:
+        out.append(Table("Notes from the check", ["note", "detail", "rows", "what you can do"], notes))
     n = c["counts"]
     out.append(Table("Study counts", ["quantity", "count"], [[a.replace("_", " "), b] for a, b in n.items()]))
     return out

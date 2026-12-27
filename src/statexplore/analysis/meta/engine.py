@@ -15,13 +15,13 @@ from ...core.schema import AnalysisResult, EngineInfo, Status
 from ...rbridge.codegen import r_num, r_str, r_vec
 from . import check as CK
 from . import effects as FX
-from .model import BINARY_ROLES, ENGINE_PIN, Synthesis
+from .model import BINARY_ROLES, ENGINE_PIN, TESTS, Synthesis
 from .refusals import MetaRefused
 
 KIND = "meta_analysis"
 RESULT_SCHEMA = "sx-meta-result/1"
 PACKAGES = ["metafor"]
-MATCH_TOL = 1e-10                    # study effects, R against Python (absolute, relative above 1)
+MATCH_TOL = 1e-10                    # study effects, R against Python, relative to the value or its standard error
 # rma.mh about single studies with a zero cell: they have no estimate of their own, the pooled estimate uses their counts
 MH_STUDY_NOTES = ("Some yi/vi values are NA.", "Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.")
 
@@ -47,6 +47,9 @@ sx_highest <- function(tau2, y, v, D) {                              # gain of t
   max(l[i], o$objective) - sx_ll(tau2, y, v, D)
 }
 sx_iv <- function(y, v, model, test, level, X = NULL) sx_call({     # inverse variance: "FE", "REML" or "DL"
+  # The engine's stopping rule is absolute, so the fit runs in units of a typical standard error and is scaled back. A
+  # power of two makes both steps exact.
+  u <- 2^round(log2(stats::median(v)) / 2); y <- y / u; v <- v / u^2
   a <- list(yi = y, vi = v, method = model, test = if (model == "FE") "z" else test, level = 100 * level,
             control = list(threshold = 1e-10, maxiter = 2000))
   if (!is.null(X)) a$mods <- X
@@ -56,17 +59,19 @@ sx_iv <- function(y, v, model, test, level, X = NULL) sx_call({     # inverse va
   tz <- as.numeric(m$beta) / m$se
   lp <- if (m$test == "z") stats::pnorm(abs(tz), lower.tail = FALSE, log.p = TRUE) else
     stats::pt(abs(tz), df, lower.tail = FALSE, log.p = TRUE)
-  out <- list(b = I(as.numeric(m$beta)), se = I(m$se), lb = I(m$ci.lb), ub = I(m$ci.ub), stat = I(tz), p = I(m$pval),
-              log10p = I(sx_l10(lp)), k = m$k, coefs = ncol(Xm), df = df, tau2 = m$tau2, se_tau2 = m$se.tau2,
+  out <- list(b = I(u * as.numeric(m$beta)), se = I(u * m$se), lb = I(u * m$ci.lb), ub = I(u * m$ci.ub),
+              stat = I(tz), p = I(m$pval),
+              log10p = I(sx_l10(lp)), k = m$k, coefs = ncol(Xm), df = df, tau2 = u^2 * m$tau2, se_tau2 = u^2 * m$se.tau2,
               Q = m$QE, Q_df = df, Q_p = stats::pchisq(m$QE, df, lower.tail = FALSE),
               Q_log10p = stats::pchisq(m$QE, df, lower.tail = FALSE, log.p = TRUE) / log(10),
               factor = sum(w * r^2) / df, weights = I(w / sum(w)))
+  out$no_spread <- m$test == "knha" && out$factor <= max(1e-20, (1e-14 * max(abs(y)))^2)   # width zero
   if (model != "FE" && is.null(X) && length(y) >= 5) {               # prediction interval: t with k - 2 df
     h <- stats::qt(0.5 + level / 2, length(y) - 2) * sqrt(m$tau2 + m$se^2)
-    out$pi <- list(lb = as.numeric(m$beta - h), ub = as.numeric(m$beta + h))
+    out$pi <- list(lb = u * as.numeric(m$beta - h), ub = u * as.numeric(m$beta + h))
   }
   if (model == "REML") out$gain <- sx_highest(m$tau2, y, v, Xm)
-  if (!is.null(X)) out$vcov <- unname(as.matrix(stats::vcov(m)))
+  if (!is.null(X)) out$vcov <- u^2 * unname(as.matrix(stats::vcov(m)))
   if (!is.null(X)) out$omnibus <- list(stat = as.numeric(m$QM), df1 = m$QMdf[1], df2 = m$QMdf[2], p = m$QMp)
   out
 })
@@ -87,13 +92,13 @@ sx_mh <- function(d, measure, level) sx_call({                       # Mantel-Ha
 
 # ---- code generation -------------------------------------------------------------------------------------------------
 
-def _column(ds: Any, name: str) -> str:
+def _column(ds: Any, name: str, rows: str = "sx_rows") -> str:
     v = ds.var(name)
     if ds.is_derived(name):
         if v.is_categorical:
             raise MetaRefused("meta.model.invalid", f"set the measurement level of {name} to continuous")
-        return f"as.numeric(dat[[{r_str(v.alias)}]][match(sx_rows, as.integer(rownames(dat)))])"
-    return f"as.numeric(sx_raw[[{r_str(v.alias)}]][sx_rows])"
+        return f"as.numeric(dat[[{r_str(v.alias)}]][match({rows}, as.integer(rownames(dat)))])"
+    return f"as.numeric(sx_raw[[{r_str(v.alias)}]][{rows}])"
 
 
 def _data_lines(ds: Any, ck: CK.Check) -> list[str]:
@@ -164,8 +169,8 @@ def comparisons(ck: CK.Check) -> list[dict[str, Any]]:
             want.discard(s.test)
         if len(rows) == 2 and s.model == "random":
             want.add("common")
-        name = {"DL": "Random effects, DerSimonian-Laird", "knha": "Random effects, plain Knapp-Hartung",
-                "z": "Random effects, normal limits", "common": "Common effect"}
+        name = {"DL": f"Random effects, DerSimonian-Laird, {TESTS[s.test]}", "common": "Common effect, normal limits",
+                **{t: f"Random effects, REML, {TESTS[t]}" for t in ("knha", "z")}}
         for x in ("DL", "knha", "z", "common"):
             if x in want:
                 out.append({"id": x, "name": name[x], "engine": "iv",
@@ -186,8 +191,10 @@ def comparisons(ck: CK.Check) -> list[dict[str, Any]]:
                         "reason": "these studies are left out of the main result"})
     known = {r.row for r in rows}
     for i, x in enumerate(s.exclusion_sets):
+        gone = len(set(x.rows) - known)
         out.append({"id": f"set{i + 1}", "name": x.name, "engine": "main", "rows": sorted(known - set(x.rows)),
-                    "reason": x.reason + (" (decided after seeing results)" if x.post_hoc else "")})
+                    "no_change": not known & set(x.rows), "reason": x.reason + (
+                        f" ({gone} of these studies are not in the main analysis anyway)" if gone else "") + (" (decided after seeing results)" if x.post_hoc else "")})
     return out
 
 
@@ -227,7 +234,7 @@ def build_body(ds: Any, ck: CK.Check) -> str:
                          f"a = {vals[0]}, n1 = {vals[1]}, c = {vals[2]}, n2 = {vals[3]}))")
                 d = "sx_x"
             elif c["rows"] is not None:
-                if len(c["rows"]) < 2:
+                if len(c["rows"]) < 2 or c.get("no_change"):
                     continue
                 L.append(f"sx_x <- sx_d[sx_d$row %in% {_r_rows(c['rows'])}, , drop = FALSE]")
                 d = "sx_x"
@@ -266,7 +273,7 @@ def _moderator_lines(ds: Any, ck: CK.Check) -> list[str]:
                   "sx_X <- stats::model.matrix(~ sx_m$group)[, -1, drop = FALSE]; colnames(sx_X) <- NULL",
                   f"sx_out$regression <- sx_iv(sx_m$yi, sx_m$vi, \"REML\", {r_str(s.test)}, sx_level, sx_X)"]
     elif p.test:
-        L += [f"sx_m$x <- {_column(ds, s.columns['moderator'])}[match(sx_m$row, sx_rows)] - {r_num(s.moderator_center)}",
+        L += [f"sx_m$x <- {_column(ds, s.columns['moderator'], 'sx_m$row')} - {r_num(s.moderator_center)}",
               f"sx_out$regression <- sx_iv(sx_m$yi, sx_m$vi, \"REML\", {r_str(s.test)}, sx_level, matrix(sx_m$x, ncol = 1))"]
     return L
 
@@ -293,7 +300,7 @@ def _fit(raw: Any, ratio: bool, *, mh: bool = False) -> dict[str, Any]:
         return no("meta.fit.warning", "; ".join(warn))
     vec = {k: _list(raw.get(k)) for k in ("b", "se", "lb", "ub", "stat", "p", "log10p")}
     # a zero SE first: its limits and statistic are not usable either
-    if any(x is not None and x <= 1e-12 * max(1.0, abs(b or 0)) for x, b in zip(vec["se"], vec["b"])):
+    if raw.get("no_spread") or any(x is not None and x <= 0 for x in vec["se"]):
         return no("meta.fit.degenerate")
     if any(x is None or not math.isfinite(x) for k in ("b", "se", "lb", "ub") for x in vec[k]):
         return no("meta.fit.failed", "the result is not a finite number")
@@ -323,8 +330,8 @@ def _fit(raw: Any, ratio: bool, *, mh: bool = False) -> dict[str, Any]:
     return f
 
 
-def _agree(a: Any, b: Any) -> bool:
-    return a is not None and b is not None and abs(a - b) <= MATCH_TOL * max(1.0, abs(b))
+def _agree(a: Any, b: Any, scale: float = 0.0) -> bool:
+    return a is not None and b is not None and abs(a - b) <= MATCH_TOL * max(scale, abs(b))
 
 
 def contract_base(ds: Any, ck: CK.Check) -> dict[str, Any]:
@@ -357,7 +364,8 @@ def _not_run(ds: Any, syn: Synthesis, title: str, ref: MetaRefused, ck: CK.Check
 
 
 def timeout_for(ck: CK.Check) -> float:
-    """Seconds R may need: one fit takes about 3.5 s at 1,000 studies and grows a little faster than k squared."""
+    """Seconds R may need. One fit of 1,000 studies takes 2 to 16 s, depending on the load, and the time grows a little
+    faster than k squared."""
     k, s = ck.k, ck.synthesis
     one = 0.05 + 7.0 * (k / 1000) ** 2.2
     fits = 6 + len(s.exclusion_sets) + len(s.sensitivities) + len(ck.moderator.groups) + (
@@ -384,15 +392,14 @@ def fit(session: Any, ds: Any, syn: Synthesis, *, title: str | None = None) -> t
         return _not_run(ds, syn, title, MetaRefused(b.rid, b.detail, rows=list(b.rows)), ck), {}
     if ck.k == 1 and not ck.included[0].vi:             # Mantel-Haenszel, one study with a zero cell
         return _not_run(ds, syn, title, MetaRefused("meta.mh.not_estimable"), ck), {}
-    if ck.k == 1 and syn.model == "mh":                 # the study's own interval, original counts
-        ck.synthesis = syn.with_(model="common")
+    try:
+        if ck.k == 1 and syn.model == "mh":             # the study's own interval, original counts
+            ck.synthesis = syn.with_(model="common")
         body = build_body(ds, ck)
+    except MetaRefused as e:
+        return _not_run(ds, syn, title, e, ck), {}
+    finally:
         ck.synthesis = syn
-    else:
-        try:
-            body = build_body(ds, ck)
-        except MetaRefused as e:
-            return _not_run(ds, syn, title, e, ck), {}
     from ..sem.engine import input_check
 
     body = input_check(session, ds).replace("this SEM result", "this result") + body
@@ -430,7 +437,7 @@ def read_answer(result: AnalysisResult, c: dict[str, Any], ck: CK.Check, raw: di
         return _withhold(result, c, MetaRefused("meta.fit.warning", "; ".join(stray)))
     ok = [int(r) for r in _list(raw.get("rows"))] == [r.row for r in inc]
     if ok and "yi" in raw:
-        ok = all(_agree(y, r.yi) and _agree(v, r.vi) for y, v, r in zip(_list(raw["yi"]), _list(raw["vi"]), inc))
+        ok = all(_agree(y, r.yi, r.se) and _agree(v, r.vi) for y, v, r in zip(_list(raw["yi"]), _list(raw["vi"]), inc))
     if not ok:
         return _withhold(result, c, MetaRefused("meta.fit.mismatch"))
     if ck.k == 1:
@@ -466,7 +473,9 @@ def read_answer(result: AnalysisResult, c: dict[str, Any], ck: CK.Check, raw: di
     out = raw.get("compare") or {}
     for d in comparisons(ck):
         f = _fit(out[d["id"]], ratio, mh=d["engine"] == "mh" or (d["engine"] == "main" and mh)) if d["id"] in out else \
-            {"withheld": MetaRefused("meta.fit.one_study").as_dict(), "warnings": []}
+            {
+            "withheld": MetaRefused("meta.set.no_change" if d.get("no_change") else "meta.fit.one_study").as_dict(),
+            "warnings": []}
         f.pop("weights", None)
         c["compare"].append({k: d.get(k) for k in ("id", "name", "reason", "rows", "extra")} | {"fit": f})
     c["leave_one_out"] = _loo(raw, s, ck, ratio, mh)
