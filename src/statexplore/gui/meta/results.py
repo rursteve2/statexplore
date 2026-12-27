@@ -26,29 +26,47 @@ def study_row(d: dict[str, Any]) -> CK.Row:
     return CK.Row(**{k: d[k] for k in CK.Row.__dataclass_fields__ if k in d})
 
 
+def tau2_text(t: float) -> str:
+    """As below the forest plot."""
+    return f"{t:.1e}" if 0 < t < 0.0005 or t >= 1e6 else f"{t:.4f}"
+
+
+def table_words(c: dict[str, Any], s: Synthesis) -> str:
+    """What the table holds. Reports and groups of participants are counted only if columns name them."""
+    n, rows = c["counts"], c["studies"]
+    out = f"The table has {len(rows)} rows"
+    named = [f"{n[key]} {text}" for role, key, text in (("report", "reports", "reports"), ("cohort", "cohorts",
+                                                        "groups of participants")) if s.columns.get(role)]
+    out += (" from " + " and ".join(named) if named else "") + "."
+    for role, text in (("arm_c", "comparison group"), ("arm_t", "intervention group")):
+        ids = [x["ids"].get(role, "").casefold() for x in rows]
+        shared = sum(1 for i in ids if i and ids.count(i) > 1)
+        if shared:
+            out += f" {shared} rows share a {text} with another row."
+    return out
+
+
 def summary(c: dict[str, Any]) -> list[str]:
     """The main result in sentences."""
     s = Synthesis.from_dict(c["synthesis"])
     name, pct = MEASURE_NAMES[s.measure], f"{100 * s.level:g}%"
     x = c["single"] if c["state"] == "single" else c["main"]
-    e, lo, hi = W.interval(x["estimate_shown"], x["low_shown"], x["high_shown"])
-    out = [f"{name[0].upper()}{name[1:]}: {e} ({pct} confidence interval {lo} to {hi})"]
+    f = W.result_texts(c)
+    out = [f"{name[0].upper()}{name[1:]}: {f(x, 'estimate')} [{f(x, 'low')}, {f(x, 'high')}], {pct} confidence interval"]
     if c["state"] == "single":
         return out + ["This is the result of one study. Nothing was pooled.", W.estimand(s)]
     inside = x["low"] <= 0 <= x["high"]
     out.append(f"The interval {'includes' if inside else 'does not include'} {c['null']:g}, the value for no difference.")
     out.append(W.estimand(s))
-    n = c["counts"]
-    out.append(f"Studies in the analysis: {n['k']}. The table has {n['reports']} reports of {n['cohorts']} groups of participants. "
+    out.append(f"Studies in the analysis: {c['counts']['k']}. {table_words(c, s)} "
                f"Model: {W.low(W.MODEL_TEXT[s.model][0])}. Interval: "
                + (W.low(W.TEST_TEXT[s.test]) if s.model == "random" else "normal limits") + ".")
     p = c.get("prediction") or {}
     if "low" in p:
-        a, b, d = W.interval(x["estimate_shown"], p["low_shown"], p["high_shown"])
-        out.append(f"Prediction interval: {b} to {d}. The true effect of a new, similar study is expected in this range.")
+        out.append(f"Prediction interval: [{f(p, 'low')}, {f(p, 'high')}]. The true effect of a new, similar study is expected in this range.")
     if x.get("I2") is not None:
         out.append(f"Differences between studies: I² = {x['I2']:.1f}%"
-                   + (f", τ² = {W.num(x['tau2'])}" if s.model == "random" else "") + ".")
+                   + (f", τ² = {tau2_text(x['tau2'])}" if s.model == "random" else "") + ".")
     return out
 
 
@@ -121,7 +139,8 @@ class ResultPanel(Panel):
         self.which.clear()
         for r in old:
             st = self.ctl.status(r)
-            text = {"current": "current", "stale": "out of date", "unfitted": "no result"}[st.state]
+            text = "cannot be read" if self.ctl.damaged(r) else {"current": "current", "stale": "out of date",
+                                                                 "unfitted": "no result"}[st.state]
             self.which.addItem(f"{str(r.created_at)[:16].replace('T', ' ')}, {text}", r.id)
         for w in (self.which, self.which_head):
             w.setVisible(len(old) > 1)
@@ -146,6 +165,8 @@ class ResultPanel(Panel):
             elif st.state == "stale":
                 kind = "metaStale"
                 text = f"OUT OF DATE: {why}. These numbers are from an earlier analysis. Run it again for a current result."
+            elif self.ctl.damaged(r):
+                kind, text = "metaStale", f"This stored result cannot be read: {why}"
             else:
                 ref = (self.contract or {}).get("refusal") or {}
                 kind = "metaStale"
@@ -169,8 +190,10 @@ class ResultPanel(Panel):
         if r is not None:
             self.which.setCurrentIndex(max(0, self.which.findData(r.id)))
         ck, _ref = self.ctl.check()
-        self.contract = (r.values or {}).get("meta") if r is not None else self._unpooled(ck)
+        bad = r is not None and bool(self.ctl.damaged(r))
+        self.contract = None if bad else (r.values or {}).get("meta") if r is not None else self._unpooled(ck)
         self._banner(r)
+        self.tabs.setVisible(not bad)            # nothing of a damaged result is shown
         current = r is not None and self.ctl.status(r).current
         why = "" if current or r is None else "Export is not possible: " + "; ".join(self.ctl.status(r).reasons) + "."
         for b in (self.export, self.publish):

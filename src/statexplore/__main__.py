@@ -340,6 +340,9 @@ def main() -> int:
     # v1.8.0 44D: every color of the program is chosen for a light page. With a dark Windows 11 theme Qt would put the
     # same dark titles and status texts on a dark page (1.1:1). Windows high contrast is not affected by this.
     app.styleHints().setColorScheme(Qt.ColorScheme.Light)
+    from .gui import gui_gc
+
+    gui_gc.install(app)                     # before any page: no garbage collection on a background thread
     win = MainWindow()
     win.show_fitted()
     if len(sys.argv) > 1:

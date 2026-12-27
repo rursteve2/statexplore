@@ -134,6 +134,12 @@ class MetaPage(QWidget):
         self.adv.addWidget(right)
         self.adv.setSizes([640, 640])
         self.views.addWidget(self.adv)
+        self.unread = status_label("Synthesis that cannot be read", "metaStale")
+        holder3 = QWidget()
+        U = QVBoxLayout(holder3)
+        U.addWidget(self.unread)
+        U.addStretch()
+        self.views.addWidget(holder3)
         self.advanced = False
         self.step = "Define"
         self._place(self.hosts)
@@ -159,7 +165,6 @@ class MetaPage(QWidget):
         if advanced != self.advanced:
             self.advanced = advanced
             self._place(self.adv_hosts if advanced else self.hosts)
-            self.views.setCurrentIndex(int(advanced))
             self.view_btn.setText("Show the guided steps" if advanced else "Show all settings at once")
             self.run.plan.setVisible(not advanced)
             self.run.plan_head.setVisible(not advanced)
@@ -234,6 +239,17 @@ class MetaPage(QWidget):
         if not self.isVisible():
             return
         ctl = self.ctl
+        x = ctl.broken
+        self.views.setCurrentIndex(2 if x is not None else int(self.advanced))
+        self.view_btn.setEnabled(x is None)
+        if x is not None:
+            self.head.setText("Read-only")
+            self.unread.setText(f"The saved synthesis \"{x.name}\" cannot be read: {x.reason}\n\nIt stays in the project as it is. "
+                                "You can delete it, or open the project with the version that saved it.")
+            for key, b in self.btn.items():
+                b.setEnabled(key in ("new", "delete", "save") and ctl.running is None)
+            self.slots.setEnabled(ctl.running is None)
+            return
         ck, ref = ctl.check()
         has, busy, ds = ctl.slot is not None, ctl.running is not None, ctl.dataset is not None
         if not ds:
@@ -255,16 +271,21 @@ class MetaPage(QWidget):
         for key, on in (("new", ds), ("copy", has), ("rename", has), ("delete", has), ("undo", ctl.can_undo()),
                         ("save", ds)):
             self.btn[key].setEnabled(on and not (busy and key not in ("save", "rename")))
-        self.slots.setEnabled(has and not busy)
+        self.slots.setEnabled((has or bool(ctl.unreadable())) and not busy)
 
     def _slots(self) -> None:
         self.slots.clear()
         st = self.ctl.store
         for s in st.slots if st else []:
             self.slots.addItem(s.name, s.id)
-        if self.ctl.slot is not None:
+        for i, x in enumerate(self.ctl.unreadable()):
+            self.slots.addItem(f"{x.name or 'Synthesis'} (cannot be read)", i)       # a number, not an id
+        if self.ctl.broken is not None:
+            self.slots.setCurrentIndex(self.slots.findData(self.ctl.unreadable().index(self.ctl.broken)))
+        elif self.ctl.slot is not None:
             self.slots.setCurrentIndex(self.slots.findData(self.ctl.slot.id))
         else:
+            self.slots.setCurrentIndex(-1)
             self.slots.setPlaceholderText("No synthesis yet")
 
     def _ready(self, _result: Any) -> None:
@@ -276,7 +297,8 @@ class MetaPage(QWidget):
     # ---- actions --------------------------------------------------------------------------------------------------------------------
     def _select(self, _i: int) -> None:
         self.flush()
-        self.ctl.select(self.slots.currentData())
+        data = self.slots.currentData()
+        self.ctl.select_broken(data) if isinstance(data, int) else self.ctl.select(data)
 
     def _new(self) -> None:
         self.flush()
@@ -300,6 +322,14 @@ class MetaPage(QWidget):
 
     def _delete(self) -> None:
         slot, ctx = self.ctl.slot, capture(self.state)
+        if self.ctl.broken is not None:
+            gone = self.ctl.broken
+            a = QMessageBox.question(self, "Delete synthesis", f"Delete \"{gone.name}\"?\n\nThis version cannot read it, but "
+                                     "another version may be able to. You cannot take this back.",
+                                     QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel)
+            if a == QMessageBox.Yes and still(self.state, ctx) and self.ctl.broken is gone:
+                self.ctl.delete_broken()
+            return
         a = QMessageBox.question(self, "Delete synthesis", f"Delete \"{slot.name}\" with its definition and choices?\n\nResults that "
                                  "were calculated stay in the project. You can take this back with Undo until the next change.",
                                  QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel)

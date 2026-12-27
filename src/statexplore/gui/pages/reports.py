@@ -98,7 +98,7 @@ class ReportsPage(QWidget):
         if p is None:
             return
         for r in reversed(p.results):
-            it = QListWidgetItem(f"{r.created_at} — {r.title} [{r.status.value}]" + _sem_mark(p, r))
+            it = QListWidgetItem(f"{r.created_at} — {r.title} [{r.status.value}]" + _sem_mark(p, r) + _meta_mark(p, r))
             it.setData(Qt.UserRole, r.id)
             it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
             it.setCheckState(Qt.Checked if r.id in keep_r else Qt.Unchecked)
@@ -151,6 +151,21 @@ class ReportsPage(QWidget):
                                 + (f"\n\n{len(refused)} analysis(es) got no runnable reproduction: the data they analysed "
                                    "cannot be proven (see REPRODUCTION_UNAVAILABLE.txt in their folders)." if refused else ""))
         self.last_export = target
+
+
+def _meta_mark(project, r) -> str:
+    """v1.8.0: the same mark for a meta-analysis, by the rule that also guards its export."""
+    from ...analysis.meta import state as S
+
+    c = r.values.get("meta") if isinstance(getattr(r, "values", None), dict) else None
+    if c is None:
+        return ""
+    if S.readable(r):
+        return " — CANNOT BE READ (damaged; not exportable)"
+    if c.get("state") not in ("fitted", "single"):
+        return ""
+    st = S.result_status(r, getattr(project, "meta", None) or S.MetaStore(), project.dataset)
+    return " — current" if st.current else " — PREVIOUS result (" + "; ".join(st.reasons) + "; not exportable as current)"
 
 
 def _sem_mark(project, r) -> str:

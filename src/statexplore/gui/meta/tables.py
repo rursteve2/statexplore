@@ -11,7 +11,7 @@ from ...analysis.meta import check as CK
 from ...analysis.meta import effects as FX
 from ...core.schema import Table
 from ..models import ResultFrameModel
-from .wording import ROLE_TEXT, state_text
+from .wording import ROLE_TEXT, finding, reason, state_text
 
 HEAD = {"ci_low": "CI low", "ci_high": "CI high", "yi": "effect (analysis scale)", "vi": "variance", "tau2": "tau²",
         "I2": "I² (%)", "pi_low": "prediction low", "pi_high": "prediction high", "off_center": "off center",
@@ -62,7 +62,7 @@ def study_frame(ck: CK.Check) -> pd.DataFrame:
         data[role] = [r.raw.get(role) for r in ck.rows]
     data["effect"] = [FX.display(r.yi, s.is_ratio) for r in ck.rows]
     data["se"] = [r.se if r.yi is not None else None for r in ck.rows]
-    data["remark"] = [r.reason or ("0.5 added to all cells" if r.corrected else "") for r in ck.rows]
+    data["remark"] = [reason(r, s) or ("0.5 added to all cells" if r.corrected else "") for r in ck.rows]
     df = pd.DataFrame(data)
     df["state"], df["study"], df["remark"] = (df[c].astype(object) for c in ("state", "study", "remark"))
     return df
@@ -207,12 +207,13 @@ class FindingsModel(QAbstractTableModel):
         super().__init__(parent)
         self.all: list[CK.Issue] = []
         self.shown: list[CK.Issue] = []
+        self.syn: Any = None
 
-    def set_issues(self, issues: list[CK.Issue], kind: str = "all", query: str = "") -> None:
+    def set_issues(self, issues: list[CK.Issue], syn: Any, kind: str = "all", query: str = "") -> None:
         self.beginResetModel()
-        self.all = issues
+        self.all, self.syn = issues, syn
         q = query.strip().casefold()
-        self.shown = [i for i in issues if (kind == "all" or i.level == kind) and (not q or q in i.text().casefold())]
+        self.shown = [i for i in issues if (kind == "all" or i.level == kind) and (not q or q in finding(i, syn).casefold())]
         self.shown.sort(key=lambda i: i.level != "block")
         self.endResetModel()
 
@@ -230,15 +231,13 @@ class FindingsModel(QAbstractTableModel):
             return None
         i = self.shown[index.row()]
         if role == Qt.ToolTipRole:
-            return i.text()
+            return finding(i, self.syn)
         if role != Qt.DisplayRole:
             return None
         if index.column() == 0:
             return "Needs a choice" if i.level == "block" else "Note"
         if index.column() == 1:
-            from ...analysis.meta.refusals import lookup
-
-            return lookup(i.rid).reason + (f": {i.detail}" if i.detail else "")
+            return finding(i, self.syn, advice=False)
         return ", ".join(map(str, i.rows[:8])) + (f" and {len(i.rows) - 8} more" if len(i.rows) > 8 else "")
 
 
