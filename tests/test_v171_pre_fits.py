@@ -874,10 +874,11 @@ def test_PRE_nested_comparison_that_cannot_be_verified_does_not_say_not_nested(s
 
 @pytest.mark.parametrize("mean", [0.0, 1990.0])
 def test_PRE_far_predictor_of_a_factor_under_equal_intercepts_names_the_way_out(mean, sess, tmp_path):
-    """R4-1: the result far from 0 is still withheld (register row PRE-R4-1); the reason must name centering."""
+    """R4-1. v1.8.0 successor edit: v1.7.1 withheld the result at 1,990 SD and named centering as the way out; since the
+    correction of PRE-R4-1 the result is interpretable there, so nothing has to be named (values: test_v180_fix_sem.py)."""
     df = _far_data()
     df["x1"] += mean * min(df[df.group == g]["x1"].std() for g in ("A", "B"))
     c = fit(sess, tmp_path, df, FAR, group_equal=("loadings", "intercepts"))[1]
     ad = c["admissibility"]
-    assert ad["interpretable"] is (mean == 0), ad
-    assert ("center the predictor" in " ".join(ad["reasons"])) is (mean != 0)
+    assert ad["interpretable"] is True, ad
+    assert "center the predictor" not in " ".join(ad["reasons"])

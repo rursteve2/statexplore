@@ -85,28 +85,16 @@ def admissibility_r(ctx: Any) -> list[str]:
         # of the parameters' units) before their eigenvalues are taken.
         "sx_iexp <- tryCatch(lavaan::lavInspect(sx_fit, \"information.expected\"), error = function(e) NULL)",
         "sx_ceq <- tryCatch(sx_fit@Model@ceq.JAC, error = function(e) NULL)",
-        # v171/pre: the units are removed BEFORE the projection (a constraint basis mixes parameters of different units);
-        # a covariance matrix is put in units of the model-based standard errors, so a robust variance that is zero
-        # up to rounding shows as zero
-        # `keep` (the N of sx_solution): M is taken in coordinates in which a parameter moves together with the intercepts
-        # that keep the implied means, so that a predictor far from 0 is not mistaken for missing information.
+        # v171/pre: M is judged in the coordinates of sx_solution (`B`, numerics.py: sx_num_basis), in which the equality
+        # constraints hold and a parameter moves together with the intercepts that keep the implied means, so that neither
+        # units nor a predictor far from 0 are mistaken for missing information. A covariance matrix is put in units of
+        # the model-based standard errors, so a robust variance that is zero up to rounding shows as zero.
         # An invertible change of coordinates cannot hide a singularity, and the limits stay the same.
-        "sx_eqev <- function(M, unit = NULL, keep = NULL, cov = FALSE) {",
-        "  if (is.null(M) || length(M) == 0L || any(!is.finite(M))) return(NULL)",
-        "  M <- as.matrix(M); proj <- FALSE; J <- sx_ceq",
-        "  if (!is.null(keep) && ncol(keep) == ncol(M) && any(keep != 0)) {",
-        "    E <- diag(ncol(M)); M <- if (cov) (E - keep) %*% M %*% t(E - keep) else crossprod(E + keep, M %*% (E + keep))",
-        "    M <- (M + t(M)) / 2; if (!is.null(J) && NROW(J) > 0L && NCOL(J) == ncol(M)) J <- J %*% (E + keep)",
-        "  }",
-        "  if (is.null(unit)) { u <- 1 / sqrt(abs(diag(M))); u[!is.finite(u)] <- 1; M <- M * outer(u, u) } else {",
-        "    u <- if (length(unit) == ncol(M)) unit else rep(1, ncol(M)); M <- M / outer(u, u) }",
-        "  if (!is.null(J) && NROW(J) > 0L && NCOL(J) == ncol(M)) {",
-        "    J <- sweep(J, 2, u, \"*\"); J <- J / sqrt(rowSums(J^2))",
-        "    q <- qr(t(J)); Z <- qr.Q(q, complete = TRUE)",
-        "    Z <- Z[, setdiff(seq_len(ncol(M)), seq_len(q$rank)), drop = FALSE]",
-        "    M <- crossprod(Z, M %*% Z); proj <- TRUE",
-        "  }",
-        "  d <- diag(M)",
+        "sx_eqev <- function(M, B, unit = NULL) {",
+        "  if (is.null(M) || length(M) == 0L || any(!is.finite(M)) || is.null(B) || ncol(M) != nrow(B$W)) return(NULL)",
+        "  M <- if (is.null(unit)) crossprod(B$W, as.matrix(M) %*% B$W) else",
+        "    B$V %*% as.matrix(M) %*% t(B$V) / outer(unit, unit)",
+        "  M <- (M + t(M)) / 2; d <- diag(M); proj <- nrow(B$W) > ncol(B$W)",
         "  if (length(d) == 0L || any(d <= 0)) return(list(ev = I(numeric(0)), nonpos = sum(d <= 0), dim = nrow(M),",
         "    projected = proj))",
         "  s <- if (is.null(unit)) 1 / sqrt(d) else rep(1, length(d))",
@@ -135,11 +123,9 @@ def admissibility_r(ctx: Any) -> list[str]:
         "  n_eq_constraints = tryCatch(NROW(sx_fit@Model@ceq.JAC), error = function(e) NA_integer_),",
         "  info_dim = if (is.null(sx_info)) NA_integer_ else nrow(sx_info),",
         "  info_eigen = I(if (is.null(sx_ev)) numeric(0) else sx_ev), vcov_ok = sx_vc_ok,",
-        "  info_expected_eq = sx_eqev(sx_iexp, keep = sx_sol$directions),",
-        "  info_observed_eq = sx_eqev(sx_info, keep = sx_sol$directions),",
+        "  info_expected_eq = sx_eqev(sx_iexp, sx_sol$basis), info_observed_eq = sx_eqev(sx_info, sx_sol$basis),",
         # v170/fix2 (re-review F-13): the estimates' (robust) covariance matrix itself, same scale-free spectrum
-        "  vcov_eq = if (is.null(sx_vc) || length(sx_vc) == 0L) NULL else sx_eqev(sx_vc, sx_sol$unit,",
-        "    sx_sol$directions, TRUE),",
+        "  vcov_eq = sx_eqev(sx_vc, sx_sol$basis, sx_sol$unit),",
         "  vcov_finite = !is.null(sx_vc) && length(sx_vc) > 0L && all(is.finite(sx_vc)),",
         "  theta = lapply(sx_th, sx_mat), cov_lv = if (is.null(sx_cl)) list() else lapply(sx_cl, sx_mat),",
         "  cor_lv = if (is.null(sx_rl)) list() else lapply(sx_rl, sx_mat))",

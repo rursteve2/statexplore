@@ -58,22 +58,47 @@ sx_num_unit <- function(lavmodel, lavsamplestats) {
   }
   s
 }
+sx_num_intercepts <- function(lavmodel) unlist(lavmodel@x.free.idx[names(lavmodel@GLIST) %in% c("nu", "alpha")])
+# Derivatives of the implied means with every parameter in its unit u; NULL when there is no mean structure to keep
+sx_num_dmean <- function(lavmodel, u) {
+  at <- sx_num_intercepts(lavmodel)
+  if (!lavmodel@meanstructure || lavmodel@categorical || !length(at)) return(NULL)
+  D <- tryCatch(lavaan:::lav_model_delta(lavmodel = lavmodel), error = function(e) NULL)
+  if (is.null(D)) return(NULL)
+  M <- do.call(rbind, lapply(seq_along(D), function(b) D[[b]][seq_len(lavmodel@nvar[b]), , drop = FALSE]))
+  M <- M / pmax(apply(abs(sweep(M[, at, drop = FALSE], 2, u[at], "*")), 1, max), 1e-300)
+  M <- sweep(M, 2, u, "*")
+  if (all(is.finite(M))) M else NULL
+}
+# Coordinates in which a fit is judged: x = x0 + W z covers exactly the points that satisfy the equalities (J: their
+# Jacobian in units u), and every column moves the free intercepts along so that the implied means stay, WITHIN those
+# equalities (v1.8.0, PRE-R4-1: item intercepts that are equal across groups cannot move in one group only). V: z of a given
+# x - x0. An invertible change of coordinates cannot hide a singularity; when the intercepts themselves are not determined,
+# nothing is moved.
+sx_num_basis <- function(lavmodel, J, u) {
+  Z <- if (nrow(J)) sx_num_null(J) else diag(length(u))
+  N <- matrix(0, ncol(Z), ncol(Z)); M <- sx_num_dmean(lavmodel, u)
+  if (!is.null(M)) {
+    at <- which(colSums(abs(Z[-sx_num_intercepts(lavmodel), , drop = FALSE])) == 0)
+    M <- M %*% Z; q <- qr(M[, at, drop = FALSE])
+    if (length(at) && length(at) < ncol(Z) && q$rank == length(at)) N[at, -at] <- -qr.coef(q, M[, -at, drop = FALSE])
+  }
+  E <- diag(ncol(Z))
+  list(W = u * (Z %*% (E + N)), V = (E - N) %*% sweep(t(Z), 2, u, "/"))
+}
 # Directions for the derivatives: column j moves parameter j and, with it, the free intercepts so that the implied means stay
 # (else a predictor far from 0 costs its squared mean in digits). Only the intercept rows differ from the identity matrix;
 # their entries have 20 bits, so a step along a column is exact in floating point.
 sx_num_directions <- function(lavmodel, u) {
-  p <- length(u); N <- matrix(0, p, p); at <- unlist(lavmodel@x.free.idx[names(lavmodel@GLIST) %in% c("nu", "alpha")])
-  if (!lavmodel@meanstructure || lavmodel@categorical || !length(at) || length(at) == p) return(N)
-  D <- tryCatch(lavaan:::lav_model_delta(lavmodel = lavmodel), error = function(e) NULL)
-  if (is.null(D)) return(N)
-  M <- do.call(rbind, lapply(seq_along(D), function(b) D[[b]][seq_len(lavmodel@nvar[b]), , drop = FALSE]))
-  M <- M / pmax(apply(abs(sweep(M[, at, drop = FALSE], 2, u[at], "*")), 1, max), 1e-300)
-  M <- sweep(M, 2, u, "*"); q <- qr(M[, at, drop = FALSE])
-  if (!all(is.finite(M)) || q$rank < length(at)) return(N)
-  B <- -qr.coef(q, M[, -at, drop = FALSE]) * outer(u[at], 1 / u[-at])
+  p <- length(u); N <- matrix(0, p, p); at <- sx_num_intercepts(lavmodel); M <- sx_num_dmean(lavmodel, u)
+  if (is.null(M)) return(N)
+  move <- setdiff(seq_len(p), at); if (!length(move)) return(N)
+  # (an intercept that the others make redundant, like a factor's mean beside free item intercepts, stays as it is)
+  q <- qr(M[, at, drop = FALSE]); at <- at[q$pivot[seq_len(q$rank)]]; q <- qr(M[, at, drop = FALSE])
+  B <- -qr.coef(q, M[, move, drop = FALSE]) * outer(u[at], 1 / u[move])
   k <- 2^(floor(log2(abs(B) + 1e-300)) - 20); B <- round(B / k) * k
-  B[abs(B) < 1e-6 * outer(u[at], 1 / u[-at])] <- 0
-  N[at, -at] <- B
+  B[abs(B) < 1e-6 * outer(u[at], 1 / u[move])] <- 0
+  N[at, move] <- B
   N
 }
 # Hessian of the discrepancy function: lavaan's five-point formula on its analytic gradient, along the directions above.
@@ -504,11 +529,11 @@ sx_solution <- function(fit, H = NULL) {
   g <- sx_num_grad(m, ss, fit@Data, fit@Cache, gw, x)
   if (is.null(H)) H <- sx_num_hessian(m, ss, fit@Data, fit@Options, fit@Cache, group_weight = gw)
   n <- if (m@estimator == "ML") ss@ntotal else ss@ntotal - ss@ngroups
-  bad <- list(distance = NA_real_, min_eigen = NA_real_, asymmetry = NA_real_, n = n, unit = rep(1, length(x)),
-              directions = matrix(0, length(x), length(x)))
+  un <- sx_num_unit(m, ss); B <- sx_num_basis(m, sx_num_constraints(m, x, un)$eq, un)
+  bad <- list(distance = NA_real_, min_eigen = NA_real_, asymmetry = NA_real_, n = n, unit = rep(1, ncol(B$W)), basis = B)
   if (!all(is.finite(g)) || !all(is.finite(H))) return(bad)
   u <- 1 / sqrt(abs(diag(H))); u[!is.finite(u)] <- 1
-  A <- H * outer(u, u); r <- g * u
+  r <- g * u
   k <- sx_num_constraints(m, x, u)
   s <- k$slack * sqrt(n)                                     # distance to each bound in standard errors
   on <- which(s <= @LIMIT@)
@@ -525,12 +550,13 @@ sx_solution <- function(fit, H = NULL) {
     off <- max(off, v * sqrt(n))
   }
   # the rest in coordinates that keep the implied means: a predictor far from 0 would look like missing curvature
-  N <- sx_num_directions(m, sx_num_unit(m, ss)); P <- diag(length(x)) + N
-  um <- 1 / sqrt(abs(colSums(P * (H %*% P)))); um[!is.finite(um)] <- 1
-  W <- sweep(P / u, 2, um, "*"); A <- crossprod(W, A %*% W); r <- as.numeric(crossprod(W, r)); J <- J %*% W
+  A <- crossprod(B$W, H %*% B$W); um <- 1 / sqrt(abs(diag(A))); um[!is.finite(um)] <- 1
+  A <- A * outer(um, um); r <- as.numeric(crossprod(B$W, g)) * um
+  J <- sweep(k$ineq[on, , drop = FALSE], 2, u, "/") %*% sweep(B$W, 2, um, "*")
+  if (!length(r)) return(list(distance = off, min_eigen = 1, asymmetry = 0, n = n, unit = um, basis = B))
   if (nrow(J) > 0L) {
     q <- qr(t(J / sqrt(rowSums(J^2))))
-    Z <- qr.Q(q, complete = TRUE)[, setdiff(seq_along(x), seq_len(q$rank)), drop = FALSE]
+    Z <- qr.Q(q, complete = TRUE)[, setdiff(seq_along(r), seq_len(q$rank)), drop = FALSE]
     A <- crossprod(Z, A %*% Z); r <- crossprod(Z, r)
   }
   ev <- eigen((A + t(A)) / 2, symmetric = TRUE)
@@ -539,7 +565,7 @@ sx_solution <- function(fit, H = NULL) {
   # directions without curvature (a parameter combination the data do not determine) enter with their gradient only
   list(distance = max(off, sqrt(n * sum(w^2 / ifelse(flat, top, ev$values)))), min_eigen = k,
        asymmetry = if (is.null(attr(H, "sx_asymmetry"))) NA_real_ else attr(H, "sx_asymmetry"), n = n,
-       unit = um / sqrt(n), directions = N)
+       unit = um / sqrt(n), basis = B)
 }
 '''
 

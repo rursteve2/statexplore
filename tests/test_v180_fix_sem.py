@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tests.test_v171_pre_fits import CFA, _same_solution, fit, frame, sess  # noqa: F401  (sess: the R session fixture)
+from tests.test_v171_pre_fits import (CFA, FAR, _far_data, _same_solution, fit, frame,  # noqa: F401
+                                      sess)  # noqa: F401  (sess: the R session fixture)
 
 pytestmark = pytest.mark.r
 
@@ -107,3 +108,41 @@ def test_MA037_chi_square_of_the_shifted_model(a, b, scale, equal, missing, esti
     assert m["chisq"] == pytest.approx(2 * (m["unrestricted.logl"] - m["logl"]), rel=REL)
     used = d if missing == "fiml" else d.dropna()
     assert m["chisq"] == pytest.approx(2 * (saturated_loglik(used) - m["logl"]), rel=REL)
+
+
+# ---- PRE-R4-1: equal loadings and intercepts with a predictor far from zero ------------------------------------------------
+
+def _free_of_intercepts(c):
+    c["parameters"] = [p for p in c["parameters"] if p["op"] != "~1"]            # they move with the predictor's origin
+    return c
+
+
+@pytest.mark.parametrize("missing", ["fiml", "listwise"])
+@pytest.mark.parametrize("estimator", ["ML", "MLR"])
+@pytest.mark.parametrize("mean", [1000, 1300, 1990, -1990])
+def test_PRE_R4_1_equal_intercepts_with_a_far_predictor(mean, estimator, missing, sess, tmp_path):  # noqa: F811
+    df = _far_data()
+    df.loc[np.random.default_rng(5).choice(len(df), 90, replace=False), "y2"] = np.nan
+    shift = mean * min(x[x.group == g]["x1"].std() for g in "AB" for x in (df, df.dropna()))       # below 2,000 either way
+    d = df.assign(x1=df["x1"] + shift)
+    opt = {"estimator": estimator, "missing": missing, "group_equal": ("loadings", "intercepts")}
+    base = fit(sess, tmp_path, df.assign(x1=d["x1"] - shift), FAR, **opt)[1]
+    c = fit(sess, tmp_path, d, FAR, **opt)[1]
+    a, b = (x["admissibility"]["information"] for x in (c, base))
+    for k in ("observed_ratio", "expected_ratio"):               # the information does not depend on the origin of x1
+        assert a[k] == pytest.approx(b[k], rel=1e-3), k
+    _same_solution(_free_of_intercepts(c), _free_of_intercepts(base), {})
+
+
+UNIDENTIFIED = {                     # equal loadings and intercepts; each has one direction the data do not determine
+    "factor means free": FAR + "F ~ c(m1,m2)*1\n", "tied": FAR + "F ~ c(m,m)*1\n",
+    "slopes": FAR + "".join(f"y{i} ~ x1\n" for i in range(1, 5)), "factor": FAR + "H =~ w1 + w2\nH ~~ 0*F\n"}
+
+
+@pytest.mark.parametrize("mean", [0, 1990])
+@pytest.mark.parametrize("case", UNIDENTIFIED)
+def test_PRE_R4_1_singular_models_stay_refused(case, mean, sess, tmp_path):  # noqa: F811
+    df = _far_data()
+    df["x1"] += mean * min(df[df.group == g]["x1"].std() for g in "AB")
+    ad = fit(sess, tmp_path, df, UNIDENTIFIED[case], missing="listwise", group_equal=("loadings", "intercepts"))[1]["admissibility"]
+    assert ad["interpretable"] is False, (ad["information"], ad["checks"])
