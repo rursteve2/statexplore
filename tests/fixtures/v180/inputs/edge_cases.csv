@@ -1,0 +1,25 @@
+id,base_csv_stem,change_first_row_unless_stated,expected_behavior
+Z01,restraints,event_T=0,No silent correction. Require explicit sparse policy.
+Z02,restraints,event_T=0;event_C=0,Retain row and reason. No log RR or OR contribution.
+Z03,restraints,event_T=total_T;event_C=total_C,No information for OR. Flag zero sampling variance for RD/RR.
+Z04,restraints,event_T=total_T+1,Block invalid count.
+Z05,restraints,event_T=2.5,Block fractional count.
+Z06,restraints,total_T=0,Block invalid denominator.
+Z07,restraints,event_T=missing,Flag incomplete row. Require an explicit disposition.
+Z08,restraints,cohort=cohort[2],Block dependent contrasts until resolved.
+Z09,restraints,days=90,Separate time windows or document prespecified harmonization.
+Z10,restraints,outcome=episodes_per_patient_day,Block risk pooling across unlike denominators.
+Z11,restraints,control_arm_id=control_arm_id[2],Block shared controls.
+Z12,restraints,design=cluster_unadjusted,Require a design-adjusted estimate and SE.
+Z13,generic,se=0,Block infinite-weight input.
+Z14,generic,se=-0.1,Refuse before squaring.
+Z15,generic,yi=Inf,Block nonfinite input.
+Z16,generic,moderator=1 for all studies,Reject rank-deficient regression.
+Z17,generic,use first 9 studies,Withhold formal asymmetry test and standard meta-regression route.
+Z18,generic,se=0.1 for all studies,Refuse asymmetry regression with no precision range.
+Z19,continuous,sd_T=-1,Reject invalid SD.
+Z20,continuous,sd_T=0;sd_C=0,Refuse undefined standardized difference.
+Z21,continuous,n_T=1,Block variance-based arm route.
+Z22,two_equal,keep row 1 only,Individual CI only. No pooled summary or heterogeneity.
+Z23,two_equal,keep zero rows,Refuse and clear current output.
+Z24,restraints,swap arms in every row,RR and OR reciprocate with reversed confidence limits. RD changes sign.

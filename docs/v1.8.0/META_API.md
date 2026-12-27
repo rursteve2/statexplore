@@ -25,13 +25,14 @@ Saved syntheses: `project.meta` (`state.MetaStore` of `MetaSlot`): `set`, `undo`
 - Analysis: `model` random | common | mh; `test` adhoc | knha | z; `level`; `moderator_type` none | subgroup | continuous,
   `moderator_reference`, `moderator_center`; `sensitivities` ⊂ DL knha z common; `exclusion_sets` (`ExclusionSet(name, rows, reason, post_hoc)`);
   `leave_one_out`, `leave_one_out_confirmed` (above 100 studies); `egger`.
-- `question` (population, intervention, comparator, outcome, design, time_window, unit, better = lower | higher) and `notes`: saved, not hashed.
+- `question` (population, intervention, comparator, outcome, design, time_window, unit, better = lower | higher): part of the hash, so a changed question makes a result
+  out of date. `notes`: saved, not hashed.
 - Change with `syn.with_(...)` (validates). `MetaRefused` has `rid`, `reason`, `alternative`, `detail`, `text()`.
 
 ## Check
 
 `rows`: `row` (1-based imported row), `label`, `ids`, `raw`, `cells` (after direction), `state` included | excluded | held | not contributing,
-`reason`, `yi`, `vi`, `se` (analysis scale; log for ratios), `corrected`, `off_center`, `moderator`. `issues`: `rid`, `level` block | note, `rows`,
+`reason`, `yi`, `vi`, `se` (analysis scale; log for ratios), `corrected`, `off_center`, `se_range`, `moderator`. `issues`: `rid`, `level` block | note, `rows`,
 `detail`, `text()`. `blocked`, `k`, `counts`, `moderator` (`groups`, `group_k`, `needed`, `test`, `withheld`), `egger_withheld`.
 
 ## Contract `sx-meta-result/1`
@@ -42,9 +43,10 @@ Saved syntheses: `project.meta` (`state.MetaStore` of `MetaSlot`): `set`, `undo`
   `reason`, `cells`, `corrected`. `ratio`, `null` (1 or 0), `level`, `counts`, `issues`, `input_digest`, `model_hash`, `data_identity`.
 - `main`: `estimate se_used low high` (analysis scale), `*_shown`, `stat p log10p` (lists), `df`, `tau2 tau se_tau2 Q Q_df Q_p I2 H factor floor_used`
   (None for Mantel-Haenszel), `study_notes`. `prediction`: `low high df *_shown` or `withheld`.
+- Every random-effects fit without moderators from 5 studies has its own `prediction` (or None).
 - `compare`: list of `{id, name, reason, rows, extra, fit}`; ids DL knha z common uncorrected mh mh_double_all set1...
 - `leave_one_out`: `{fits: [{row, label, fit}]}`, `withheld`, or None. `groups`: `{group, k, rows, fit}` where `fit` may be `{single: row}`.
-- `regression`: coefficient lists `b se lb ub stat p`, `df`, `tau2`, `omnibus {stat df1 df2 p}`; first coefficient = intercept, then the groups
+- `regression`: coefficient lists `b se lb ub stat p`, `df`, `tau2`, `omnibus {stat df1 df2 p}`, `vcov` (matrix as rows, already with the interval factor); first coefficient = intercept, then the groups
   in the order of `moderator.groups[1:]`, or the slope. `egger`: lists for intercept and slope.
 - **Every fit is either numbers or `{withheld: {id, reason, detail, alternative}}`.** A `*_shown` value of None with a finite estimate means the ratio
   cannot be written as a number: say "too large / too small to show", never 0 or infinity.

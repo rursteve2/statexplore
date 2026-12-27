@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..sem.binding import data_identity
-from .model import Synthesis
+from .model import ENGINE_PIN, Synthesis
 from .refusals import MetaRefused
 
 SLOT_SCHEMA, STORE_SCHEMA, MAX_UNDO = "sx-meta-slot/1", "sx-project-v180/1", 50
@@ -31,9 +31,12 @@ class Status:
         return self.state == "current"
 
 
-def _changes(model_hash: str, ident: dict[str, str], syn: Synthesis, ds: Any) -> tuple[str, ...]:
-    out, now = [], data_identity(ds)
-    if model_hash != syn.model_hash():
+def _changes(c: dict[str, Any], syn: Synthesis, ds: Any) -> tuple[str, ...]:
+    """`c`: a contract or the stored link to a fit."""
+    out, now, ident = [], data_identity(ds), c["data_identity"]
+    if c["engine_pin"] != ENGINE_PIN:
+        out.append(f"it was calculated with {c['engine_pin']}, this version uses {ENGINE_PIN}")
+    if c["model_hash"] != syn.model_hash():
         out.append("the definition changed after the analysis")
     if ident.get("content_id") != now["content_id"]:
         out.append("the data changed after the analysis")
@@ -47,7 +50,7 @@ class MetaSlot:
     synthesis: Synthesis
     name: str = "Synthesis"
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
-    fitted: dict[str, Any] | None = None             # result_id, model_hash, data_identity
+    fitted: dict[str, Any] | None = None             # result_id, model_hash, engine_pin, data_identity
     undo_stack: list[Synthesis] = field(default_factory=list)
 
     def set(self, syn: Synthesis) -> Synthesis:
@@ -71,7 +74,7 @@ class MetaSlot:
     def status(self, ds: Any) -> Status:
         if self.fitted is None:
             return Status("unfitted")
-        why = _changes(self.fitted["model_hash"], self.fitted["data_identity"], self.synthesis, ds)
+        why = _changes(self.fitted, self.synthesis, ds)
         return Status("stale", why) if why else Status("current")
 
     def record_fit(self, result: Any, ds: Any) -> bool:
@@ -81,9 +84,10 @@ class MetaSlot:
             raise MetaRefused("meta.state.mismatch", "another definition")
         if c["state"] not in ("fitted", "single") or result.status.value not in ("ok", "warning"):
             return False
-        if _changes(c["model_hash"], c["data_identity"], self.synthesis, ds):
+        if _changes(c, self.synthesis, ds):
             raise MetaRefused("meta.state.mismatch", "other data")
-        self.fitted = {"result_id": result.id, "model_hash": c["model_hash"], "data_identity": dict(c["data_identity"])}
+        self.fitted = {"result_id": result.id, "model_hash": c["model_hash"], "engine_pin": c["engine_pin"],
+                       "data_identity": dict(c["data_identity"])}
         return True
 
     def to_dict(self) -> dict[str, Any]:
@@ -97,6 +101,7 @@ class MetaSlot:
         try:
             f = d.get("fitted")
             f = {"result_id": str(f["result_id"]), "model_hash": str(f["model_hash"]),
+                 "engine_pin": str(f["engine_pin"]),
                  "data_identity": dict(f["data_identity"])} if f else None
             name = re.sub(r"[\x00-\x1f\x7f\u0085\u2028\u2029]+", " ", str(d.get("name", ""))).strip() or "Synthesis"
             return cls(Synthesis.from_dict(d["synthesis"]), name, str(d["id"]), f,
@@ -147,7 +152,7 @@ def result_status(result: Any, store: MetaStore, ds: Any) -> Status:
     slot = next((s for s in store.slots if s.fitted and s.fitted["result_id"] == result.id), None)
     if slot is None:
         return Status("stale", ("an earlier result: no synthesis has it as its current result",))
-    why = _changes(c["model_hash"], c["data_identity"], slot.synthesis, ds)
+    why = _changes(c, slot.synthesis, ds)
     return Status("stale", why) if why else Status("current")
 
 

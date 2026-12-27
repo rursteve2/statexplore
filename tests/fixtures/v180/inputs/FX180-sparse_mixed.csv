@@ -1,0 +1,11 @@
+study,cohort,setting,event_T,total_T,event_C,total_C,days
+Unit-01,K1,Acute,0,40,5,42,30
+Unit-02,K2,General,6,55,0,50,30
+Unit-03,K3,Acute,0,30,0,31,30
+Unit-04,K4,General,25,25,24,24,30
+Unit-05,K5,Acute,20,20,0,21,30
+Unit-06,K6,General,18,18,12,19,30
+Unit-07,K7,Acute,9,60,15,61,30
+Unit-08,K8,General,14,75,16,74,30
+Unit-09,K9,Acute,7,48,13,50,30
+Unit-10,K10,General,21,90,26,88,30

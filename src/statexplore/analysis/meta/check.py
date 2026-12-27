@@ -52,6 +52,8 @@ class Row:
     vi: float | None = None
     corrected: bool = False
     off_center: float | None = None               # entered interval: distance of the estimate from its middle
+    se_range: tuple[float, float | None] | None = None    # entered interval: SE values that its rounding allows
+    digits: dict[str, int] = field(default_factory=dict)  # decimals of the entered interval
     moderator: Any = None                         # subgroup text or number; None = missing
 
     @property
@@ -60,7 +62,7 @@ class Row:
 
     def to_dict(self) -> dict[str, Any]:
         return {k: getattr(self, k) for k in ("row", "label", "ids", "raw", "cells", "state", "reason", "reason_id", "yi",
-                                             "vi", "corrected", "off_center", "moderator")}
+                                             "vi", "corrected", "off_center", "se_range", "moderator")}
 
 
 @dataclass
@@ -175,6 +177,15 @@ def _read(ds: Any, syn: Synthesis) -> list[Row]:
         out.append(Row(row=int(idx) + 1, label=ids.get("study") or f"Row {int(idx) + 1}", ids=ids,
                        raw={r: _number(cols[r][i]) for r in _numeric_roles(syn)},
                        moderator=cols["moderator"][i] if "moderator" in cols else None))
+        if "ci_low" in cols:
+            # text keeps "0.10"; a number has lost the last zero, so the row's longest entry counts for all three
+            cells = {k: cols[k][i] for k in ("yi", "ci_low", "ci_high")}
+            n = {k: FX.decimals(x) if _number(x) is not None and math.isfinite(_number(x)) else 0 for k, x in cells.items()}
+            if syn.ci_decimals is not None:
+                n = dict.fromkeys(n, syn.ci_decimals)
+            elif not all(isinstance(x, str) for x in cells.values()):
+                n = dict.fromkeys(n, max(n.values()))
+            out[-1].digits = n
     return out
 
 
@@ -189,7 +200,7 @@ def _cells(r: Row, syn: Synthesis) -> dict[str, float]:
     return v
 
 
-def _row_effect(r: Row, syn: Synthesis, digits: tuple[int, int]) -> None:
+def _row_effect(r: Row, syn: Synthesis) -> None:
     """Fill cells, yi, vi or raise the row's refusal."""
     gaps = [k for k, v in r.raw.items() if v is None]
     if gaps:
@@ -227,8 +238,9 @@ def _row_effect(r: Row, syn: Synthesis, digits: tuple[int, int]) -> None:
             raise MetaRefused("meta.row.ratio")
         y = math.log(v["yi"]) if ratio else v["yi"]
         if syn.uncertainty == "ci":
-            conv = FX.from_interval(v["yi"], v["ci_low"], v["ci_high"], syn.ci_level, ratio, digits[0], digits[1])
-            r.off_center, se = conv.off_center, conv.se
+            conv = FX.from_interval(v["yi"], v["ci_low"], v["ci_high"], syn.ci_level, ratio,
+                                    tuple(r.digits[k] for k in ("yi", "ci_low", "ci_high")))
+            r.off_center, r.se_range, se = conv.off_center, conv.se_range, conv.se
             var = se * se
         else:
             u = v[UNCERTAINTY[syn.uncertainty][0]]
@@ -314,7 +326,9 @@ def _dependence(rows: list[Row], syn: Synthesis, issues: list[Issue]) -> None:
                 _hold(rs, "meta.dep.control", issues, labels(rs) + ("" if role == "arm_c" else " (intervention arm)"))
     if not syn.reports_independent.strip():
         for rs in _groups(rows, lambda r: r.ids.get("report", "")).values():
-            if len(rs) > 1:
+            if len(rs) > 1 and all(r.ids.get("cohort") for r in rs):      # different cohorts are recorded: linked, not held
+                issues.append(Issue("meta.dep.report_linked", "note", labels(rs), tuple(r.row for r in rs)))
+            elif len(rs) > 1:
                 _hold(rs, "meta.dep.report", issues, labels(rs))
     for text, rs in _groups(rows, lambda r: r.ids.get("design", "")).items():
         cls = classify_design(rs[0].ids["design"], syn)
@@ -324,6 +338,8 @@ def _dependence(rows: list[Row], syn: Synthesis, issues: list[Issue]) -> None:
             _hold(rs, "meta.dep.paired", issues, labels(rs))
         elif cls == "cluster_unadjusted" or (cls == "adjusted" and syn.kind != "generic"):
             _hold(rs, "meta.dep.cluster", issues, labels(rs))
+        elif cls == "adjusted":
+            issues.append(Issue("meta.dep.adjusted", "note", labels(rs), tuple(r.row for r in rs)))
     for role, rid, ok in (("outcome", "meta.cmp.outcome", ""), ("time", "meta.cmp.time", syn.time_reason),
                           ("adjustment", "meta.cmp.adjustment", syn.adjustment_reason)):
         if role not in syn.columns or ok.strip():
@@ -402,16 +418,12 @@ def run(ds: Any, syn: Synthesis) -> Check:
             d = decided[r.row]
             r.state, r.reason_id, r.reason = EXCLUDED, "user", d.reason + (" (decided after seeing results)" if d.post_hoc
                                                                          else "")
-    lim = [x for r in rows for k in ("ci_low", "ci_high") for x in [r.raw.get(k)] if x is not None and math.isfinite(x)]
-    est = [x for r in rows for x in [r.raw.get("yi")] if x is not None and math.isfinite(x)]
-    digits = (syn.ci_decimals if syn.ci_decimals is not None else max(map(FX.decimals, lim), default=0),
-              syn.ci_decimals if syn.ci_decimals is not None else max(map(FX.decimals, est), default=0))
     if syn.kind == "generic" and syn.uncertainty == "ci" and not syn.ci_normal_confirmed:
         issues.append(Issue("meta.row.ci_unconfirmed", "block"))
     found: dict[tuple[str, str], list[Row]] = {}
     for r in rows:
         try:
-            _row_effect(r, syn, digits)
+            _row_effect(r, syn)
         except MetaRefused as e:
             r.yi = r.vi = None
             if r.state == INCLUDED:

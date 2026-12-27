@@ -70,6 +70,10 @@ def test_R05_tested_package_versions_match_the_pinned_library():
     # educational route) is pinned by its own lock; every earlier package is still checked exactly as before
     lock = {**json.loads((REPO / "r" / "packages_v170_additions.lock.json").read_text(encoding="utf-8"))["packages"],
             **lock}
+    # v1.8.0 (successor edit, workstream infra): the approved v1.8.0 additions library (OWN-180-05, metafor) is pinned
+    # by its own lock; every earlier package is still checked exactly as before
+    lock = {**json.loads((REPO / "r" / "packages_v180_additions.lock.json").read_text(encoding="utf-8"))["packages"],
+            **lock}
     for p, v in TESTED.items():
         if p in ("stats", "graphics", "utils"):
             continue

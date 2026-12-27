@@ -1,0 +1,38 @@
+{
+  "R": "R version 4.6.2 (2026-10-29 ucrt)",
+  "packages": {
+    "digest": "0.6.39",
+    "mathjaxr": "2.0-0",
+    "metadat": "1.6-0",
+    "metafor": "5.2-1",
+    "pbapply": "1.7-5"
+  },
+  "sha256": {
+    "digest": "f5f20228e3e75ab39b62018e9d8acfa2075c49fbbd346e9c5eb1ac3f82be4ef6",
+    "mathjaxr": "77da8c606e16300aa88c88b7ff037036b68f403a1e6805efcf4ec27b5427f935",
+    "metadat": "328cf00f640b0e789e70814b62acccff244f0bd9c04264804705dde1f4225710",
+    "metafor": "a245333e4fa3c548625b40cf759e7f62416b837130a02855b2ba8e32fb26cda3",
+    "pbapply": "80d68b04bf3327bf9bd5e7b9598813a29912ccf6493ad5216037b6e5b4ce1ada"
+  },
+  "license": {
+    "digest": "GPL (>= 2)",
+    "mathjaxr": "GPL-3",
+    "metadat": "GPL (>= 2)",
+    "metafor": "GPL (>= 2)",
+    "pbapply": "GPL (>= 2)"
+  },
+  "source": {
+    "digest": "CRAN Windows binary digest_0.6.39.zip (R 4.6 contrib), archived copy (private v1.8.0 package archive)",
+    "mathjaxr": "CRAN Windows binary mathjaxr_2.0-0.zip (R 4.6 contrib), archived copy (private v1.8.0 package archive)",
+    "metadat": "CRAN Windows binary metadat_1.6-0.zip (R 4.6 contrib), archived copy (private v1.8.0 package archive)",
+    "metafor": "CRAN Windows binary metafor_5.2-1.zip (R 4.6 contrib), archived copy (private v1.8.0 package archive)",
+    "pbapply": "CRAN Windows binary pbapply_1.7-5.zip (R 4.6 contrib), archived copy (private v1.8.0 package archive)"
+  },
+  "archive_required": "CRAN rebuilt binaries under unchanged version numbers on 2026-12-24, so a new download may have other bytes; the build must use the archived files with the SHA-256 values above.",
+  "decision": "OWN-180-05",
+  "dependencies_already_bundled": [
+    "Matrix, nlme, lattice (R recommended)",
+    "numDeriv (r/library)",
+    "methods, parallel, stats, utils, tools, graphics, grDevices (base R)"
+  ]
+}

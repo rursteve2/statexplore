@@ -1,7 +1,7 @@
 """The synthesis definition: one immutable, hashed object behind the guided and the advanced view.
 
-`Synthesis.model_hash()` is the identity of everything that can change a result (mapping, decisions, options).
-`question` texts and `notes` are saved but do not change the hash.
+`Synthesis.model_hash()` is the identity of the question, mapping, decisions and options: a result belongs to one defined
+question. Only free `notes` are saved without changing the hash.
 """
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ CONTINUOUS_ROLES = ("mean_t", "sd_t", "n_t", "mean_c", "sd_c", "n_c")
 UNCERTAINTY = {"se": ("se",), "variance": ("vi",), "ci": ("ci_low", "ci_high")}
 ID_ROLES = ("study", "cohort", "report", "arm_t", "arm_c", "outcome", "time", "design", "adjustment", "moderator",
             "note", "risk_of_bias")
+ENGINE_PIN = "metafor 5.2-1"            # r/packages_v180_additions.lock.json; another version makes stored results out of date
 MAX_FIT, MAX_ROWS, LOO_CONFIRM = 1000, 10000, 100     # OWN-180-07
 
 
@@ -68,7 +69,7 @@ class Synthesis:
     ci_level: float = 0.95
     ci_normal_confirmed: bool = False
     generic_mean_difference: bool = False                             # declared: the estimates are raw mean differences
-    ci_decimals: int | None = None                                    # None = the most decimals found in the limits
+    ci_decimals: int | None = None                                    # None = taken from the entries
     # documented decisions
     decisions: tuple[Decision, ...] = ()
     design_classes: Mapping[str, str] = field(default_factory=dict)   # design text -> DESIGN_CLASSES
@@ -89,9 +90,8 @@ class Synthesis:
     leave_one_out: bool = True
     leave_one_out_confirmed: bool = False
     egger: bool = False
-    # not part of the hash
     question: Mapping[str, str] = field(default_factory=dict)
-    notes: str = ""
+    notes: str = ""                                                   # not part of the hash
 
     # ---- derived -----------------------------------------------------------------------------------------------------
     @property
@@ -176,7 +176,7 @@ class Synthesis:
         return {"schema": SCHEMA, **d}
 
     def canonical_json(self) -> str:
-        d = {k: v for k, v in self.to_dict().items() if k not in ("question", "notes")}
+        d = {k: v for k, v in self.to_dict().items() if k != "notes"}
         return json.dumps(d, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
     def model_hash(self) -> str:

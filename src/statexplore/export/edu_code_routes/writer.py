@@ -23,6 +23,8 @@ TESTED = {
     # v1.7.0 (workstream res): the SEM educational route (export/sem_edu.py) uses lavaan from the approved v1.7.0
     # additions library (r/packages_v170_additions.lock.json, OWN-170-05)
     "lavaan": "0.7-4",
+    # v1.8.0: meta-analysis, from the approved v1.8.0 additions library (r/packages_v180_additions.lock.json, OWN-180-05)
+    "metafor": "5.2-1",
 }
 BASE = ("stats", "graphics", "utils", "grDevices", "methods", "base")
 DATA_FILE = "analysis_data.csv"

@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+from fractions import Fraction
 from statistics import NormalDist
+from typing import Any
 
 from .refusals import MetaRefused
 
@@ -36,11 +38,11 @@ def binary(measure: str, a: float, n1: float, c: float, n2: float, add: float = 
 
 
 def j_factor(df: float) -> float:
-    """Exact small-sample factor of Hedges g. Above df = 1e5 the difference of two huge log gammas loses digits, so the
-    asymptotic series is used there (its first omitted term is below 1e-20)."""
-    if df > 1e5:
+    """Exact small-sample factor of Hedges g. Above df = 1000 the difference of two large log gammas loses digits, so
+    the asymptotic series is used there (its first omitted term is below 1e-13)."""
+    if df > 1000:
         x = 1.0 / df
-        return 1 - 0.75 * x - 7 / 32 * x * x + 9 / 128 * x ** 3
+        return 1 - 0.75 * x - 7 / 32 * x * x - 9 / 128 * x ** 3
     return math.exp(math.lgamma(df / 2) - 0.5 * math.log(df / 2) - math.lgamma((df - 1) / 2))
 
 
@@ -55,45 +57,51 @@ def continuous(measure: str, m1: float, s1: float, n1: float, m2: float, s2: flo
     return g, 1 / n1 + 1 / n2 + g * g / (2 * (n1 + n2))
 
 
-def decimals(x: float) -> int:
-    """Decimals of the shortest text that gives this number (trailing zeros of the source are not stored)."""
-    return max(0, -Decimal(repr(float(x))).normalize().as_tuple().exponent)
+def decimals(x: Any) -> int:
+    """Decimals of an entered text ("0.10" has two), or of the shortest text that gives this number."""
+    try:
+        d = Decimal(x.strip() if isinstance(x, str) else repr(float(x)))
+    except InvalidOperation:
+        return 0
+    return max(0, -(d if isinstance(x, str) else d.normalize()).as_tuple().exponent)
 
 
 @dataclass(frozen=True)
 class Converted:
     yi: float
     se: float
-    off_center: float            # estimate minus the middle of the limits, analysis scale
-    allowed: float               # largest off-center value that rounding of the entered digits can explain
+    off_center: float                       # estimate minus the middle of the limits, analysis scale
+    se_range: tuple[float, float | None]    # range of the SE that rounding of the entered limits allows
 
 
-def from_interval(est: float, low: float, high: float, level: float, ratio: bool, digits: int,
-                  est_digits: int | None = None) -> Converted:
-    """SE = (upper - lower) / (2 z) of a two-sided normal interval. Each entered number may differ from the true one by
-    half a unit of its last decimal; the interval is accepted only if some values inside those ranges are exactly
-    symmetric (OWN-180-10)."""
+def from_interval(est: float, low: float, high: float, level: float, ratio: bool, digits: tuple[int, int, int]) -> Converted:
+    """SE = (upper - lower) / (2 z) of a two-sided normal interval. An entry with d decimals stands for every value within
+    half a unit of its last decimal. The interval is accepted only if values inside these ranges are exactly symmetric on
+    the analysis scale (OWN-180-10); compared with exact fractions, so a case on the limit is always accepted.
+    `digits`: decimals of the estimate, the lower and the upper limit."""
     if ratio and min(est, low, high) <= 0:
         raise MetaRefused("meta.row.ratio")
     if not (low < high and low <= est <= high):
         raise MetaRefused("meta.row.ci_order", f"{low:g} to {high:g}, estimate {est:g}")
-    f = math.log if ratio else float
-    y, lo, hi = f(est), f(low), f(high)
-    off = y - (lo + hi) / 2
-    h, he = 0.5 * 10.0 ** -digits, 0.5 * 10.0 ** -(digits if est_digits is None else est_digits)
-
-    def shift(x: float, d: float) -> float:
-        return f(x + d) if (not ratio or x + d > 0) else -math.inf
-
-    if off >= 0:                 # lower the estimate, raise both limits
-        gap = shift(est, -he) - (shift(low, h) + shift(high, h)) / 2
+    e, lo, hi = (Fraction(repr(float(x))) for x in (est, low, high))
+    top = max(abs(e), abs(lo), abs(hi))
+    # limits calculated by a computer carry rounding errors of their own
+    he, hl, hu = (max(Fraction(1, 2 * 10 ** d), Fraction(1, 10 ** 14) * (abs(x) if ratio else top))
+                  for d, x in zip(digits, (e, lo, hi)))
+    if ratio:
+        ok = (max(Fraction(0), lo - hl) * (hi - hu) <= (e + he) ** 2
+              and (lo + hl) * (hi + hu) >= max(Fraction(0), e - he) ** 2)
     else:
-        gap = (shift(low, -h) + shift(high, -h)) / 2 - shift(est, he)
-    tiny = 1e-12 * max(1.0, abs(y), abs(lo), abs(hi))
-    if gap > tiny:
-        raise MetaRefused("meta.row.ci_asymmetric", f"off center by {abs(off):.4g} on the analysis scale",
-                          off_center=off, allowed=abs(off) - gap)
-    return Converted(y, (hi - lo) / (2 * z_value(level)), off, abs(off) - gap)
+        ok = (lo - hl) + (hi - hu) <= 2 * (e + he) and (lo + hl) + (hi + hu) >= 2 * (e - he)
+    f = (lambda x: math.log(x) if x > 0 else -math.inf) if ratio else float
+    y, a, b, z = f(est), f(low), f(high), z_value(level)
+    off = y - (a + b) / 2
+    if not ok:
+        raise MetaRefused("meta.row.ci_asymmetric", f"{est:g} ({low:g} to {high:g}) is off center by {abs(off):.4g} on the "
+                          "analysis scale", off_center=off)
+    widest = (f(hi + hu) - f(lo - hl)) / (2 * z)
+    return Converted(y, (b - a) / (2 * z), off, (max(0.0, (f(hi - hu) - f(lo + hl)) / (2 * z)) if hi - hu > 0 or not ratio
+                                                 else 0.0, widest if math.isfinite(widest) else None))
 
 
 def mh_contributes(measure: str, a: float, n1: float, c: float, n2: float) -> bool:
