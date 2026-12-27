@@ -7,7 +7,7 @@ import logging
 from typing import Any
 
 log = logging.getLogger(__name__)
-PLOTS = {"forest": "Forest plot", "funnel": "Funnel plot", "bubble": "Bubble plot"}
+PLOTS = {"forest": "Forest plot", "leave_one_out": "Leave-one-out plot", "funnel": "Funnel plot", "bubble": "Bubble plot"}
 LEVELS = (("beginner", "Beginner"), ("intermediate", "Intermediate"), ("advanced", "Advanced"))
 
 

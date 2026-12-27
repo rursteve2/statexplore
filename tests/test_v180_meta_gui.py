@@ -2,6 +2,7 @@
 tables, keyboard and names. Expected behavior: tests/fixtures/v180/rules (MA-002, 004, 005, 009, 023, 031, 032, 034, 035)."""
 from __future__ import annotations
 
+import gc
 import json
 import os
 import threading
@@ -60,9 +61,13 @@ def make(qtbot):
         return p
 
     yield build
-    for st, _p in made:
+    for st, p in made:
+        st.wait_idle()
         st.dirty = False
         st.cleanup()
+        p.close()
+    made.clear()
+    gc.collect()                                                           # old Qt objects go here, on the GUI thread
 
 
 def choose(page, rid, cid, rows=None, reason="", option=None):
@@ -550,6 +555,14 @@ def test_fit_history_and_out_of_date(make, qtbot, tmp_path):
     p.run.run.click()
     wait_run(qtbot, p)
     r1 = p.results.result
+    for kind in ("forest", "leave_one_out", "funnel"):                     # the real plots
+        tab = p.results.plots[kind]
+        p.results.tabs.setCurrentWidget(tab)
+        qtbot.waitUntil(lambda t=tab: not t.waiting, timeout=30000)
+        assert tab.view.has_image() and tab.note.text() == "", (kind, tab.note.text())
+        qtbot.keyClick(tab.view, Qt.Key_Down)
+        assert tab.row in tab.plot.order and tab.view.mark is not None and p.ctl.syn.decisions == ()
+    assert not p.results.tabs.isTabVisible(p.results.tabs.indexOf(p.results.plots["bubble"]))
     ref = reference("pools", "restraints|RR|none|REML")
     assert r1.values["meta"]["main"]["estimate"] == pytest.approx(ref["estimate"], abs=1e-6)
     assert "Current result" in p.results.banner.text() and "Interpret (current)" in p.steps["Interpret"].text()
@@ -597,9 +610,12 @@ def test_stop_a_real_calculation_then_the_next_fit_works(make, qtbot):
     assert p.ctl.run()
     qtbot.waitUntil(lambda: p.ctl.stage == "Calculating in R" and p.state._worker is not None, timeout=60000)
     qtbot.wait(1500)
+    p.go("Run")
     t = time.monotonic()
-    p.ctl.stop()
-    assert time.monotonic() - t < 1 and p.state.project.results == []
+    p.run.stop.click()
+    assert time.monotonic() - t < 1 and p.state.project.results == [] and "Stopped" in p.run.message.text()
+    qtbot.wait(1)                                                          # now AppState ends the R process
+    print("ending R took", round(time.monotonic() - t, 2), "s")
     qtbot.waitUntil(lambda: not p.state._r_tasks, timeout=10000)
     p.state.set_project(Project(data("Z01")))
     p.ctl.set(Synthesis(columns=BIN, direction_confirmed=True, sparse="add_half", leave_one_out=False))
@@ -656,21 +672,26 @@ def test_MA028_plot_and_table_share_one_selection(held, qtbot, monkeypatch):
     wait_run(qtbot, p, 20000)
     tab = p.results.plots["forest"]
     assert made == []                                                      # drawn only when looked at
+    ready = lambda t=tab: qtbot.waitUntil(lambda: not t.waiting, timeout=10000)      # noqa: E731
     p.results.tabs.setCurrentWidget(tab)
+    assert tab.note.text() == "Drawing…"                                   # in the background; the window stays free
+    ready()
     assert len(made) == 1 and tab.view.has_image() and tab.where.text() == "Page 1 of 2"
     v = tab.view
     qtbot.keyClick(v, Qt.Key_Down)
     assert tab.row == 1 and v.mark is not None and "row 1" in tab.selected.text()
     assert tab.table.selectionModel().selectedRows()[0].row() == 0
     tab.table.selectRow(8)
-    assert tab.row == 9 and tab.page == 1 and tab.where.text() == "Page 2 of 2"
-    qtbot.keyClick(v, Qt.Key_PageUp)
-    assert tab.page == 0
+    ready()
+    assert tab.row == 9 and tab.page == 1 and tab.where.text() == "Page 2 of 2" and v.mark is not None
     qtbot.keyClick(v, Qt.Key_Return)
     assert p.results.tabs.currentIndex() == 1 and "Ward-09" in p.results.calc["studies"].text()
     p.results.tabs.setCurrentWidget(tab)
     qtbot.keyClick(v, Qt.Key_Escape)
     assert tab.row is None and p.ctl.syn.decisions == ()                   # selecting removes nothing
+    qtbot.keyClick(v, Qt.Key_PageUp)
+    ready()
+    assert tab.page == 0 and not tab.buttons["prev"].isEnabled()
     before = v.zoom
     tab.buttons["in"].click()
     assert v.zoom > before
@@ -680,10 +701,13 @@ def test_MA028_plot_and_table_share_one_selection(held, qtbot, monkeypatch):
     assert v.zoom == pytest.approx(before)
     tab.sort.setCurrentIndex(tab.sort.findData("weight"))
     tab.sort.activated.emit(tab.sort.currentIndex())
+    ready()
     assert made[-1].options["sort"] == "weight" and made[-1].options["stale_reasons"] == ()
     p.ctl.change(level=0.9)
+    ready()
     assert made[-1].options["stale_reasons"] == ("the definition changed after the analysis",)
     p.results.tabs.setCurrentWidget(p.results.plots["funnel"])             # a part that fails says so
+    ready(p.results.plots["funnel"])
     assert "could not be drawn" in p.results.plots["funnel"].note.text()
     assert adapters.plot("bubble", {}, {})[1].endswith("The numbers are in the tables.")
 
@@ -696,7 +720,7 @@ def big_table(path, n):
     return import_file(path)
 
 
-def test_MA035_ten_thousand_rows(make, tmp_path):
+def test_MA035_ten_thousand_rows(make, qtbot, tmp_path):
     p = make(big_table(tmp_path / "b.csv", 10000), kind="generic", measure="GEN", columns=GEN)
     widgets = len(p.findChildren(QPushButton))
     slow = {}
@@ -717,9 +741,16 @@ def test_MA035_ten_thousand_rows(make, tmp_path):
     assert "1,000 studies" in p.ctl.why_not_run() and not p.ctl.run()
     p.go("Interpret")
     assert p.results.tabs.isTabVisible(1) and p.results.contract["state"] == "refused"       # studies without a fit
+    for kind in ("forest", "funnel"):                                      # drawn in the background, page by page
+        tab, t = p.results.plots[kind], time.monotonic()
+        p.results.tabs.setCurrentWidget(tab)
+        slow[f"{kind}, window blocked"] = time.monotonic() - t
+        qtbot.waitUntil(lambda t=tab: not t.waiting, timeout=60000)
+        slow[f"{kind}, shown"] = time.monotonic() - t
+        assert tab.view.has_image() and (kind == "funnel" or tab.plot.pages > 100)
     assert len(p.findChildren(QPushButton)) <= widgets + 5
     print(slow)
-    assert all(v < 5 for v in slow.values()), slow
+    assert all(v < 5 for k, v in slow.items() if "shown" not in k), slow
 
 
 def test_keyboard_only(make, qtbot):
@@ -762,6 +793,10 @@ def test_focus_ring_follows_the_focus(make, qtbot):
     p.btn["new"].setFocus()
     qtbot.waitUntil(lambda: p.ring.widget() is p.btn["new"], timeout=2000)
     assert p.ring.isVisible()
+    p.go("Map")                                                            # a pane of a splitter: the ring is no extra pane
+    n = p.map.split.count()
+    p.map.split.widget(0).setFocus()
+    assert p.map.split.count() == n and p.ring.isVisible()
 
 
 def test_every_control_has_a_name_and_no_page_is_wider_than_the_window(make):
@@ -778,6 +813,24 @@ def test_every_control_has_a_name_and_no_page_is_wider_than_the_window(make):
                 continue
             text = w.text() if hasattr(w, "text") and not isinstance(w, QLineEdit) else ""
             assert w.accessibleName() or text or not w.isVisible(), (type(w).__name__, type(inner).__name__)
+
+
+def test_no_garbage_collection_while_a_plot_is_drawn():
+    """A collection on the drawing thread destroyed Qt objects there (crash of 27 December 2026)."""
+    from statexplore.gui.meta.parts import no_collection
+
+    with no_collection():
+        with no_collection():
+            assert not gc.isenabled()
+        assert not gc.isenabled()                                          # two plots at once: the last one ends it
+    assert gc.isenabled()
+
+
+def test_every_qt_model_of_the_page_has_a_parent(make):
+    p = make(data("restraints"), columns=BIN)
+    for m in (p.ctl, p.map.columns, p.map.table.model_, p.check.model, p.check.table.model_, p.check.box.picker,
+              *(t.model for t in p.results.plots.values())):
+        assert m.parent() is not None, m
 
 
 def test_page_is_registered():

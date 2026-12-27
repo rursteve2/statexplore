@@ -91,7 +91,7 @@ class ResultPanel(Panel):
             sc.setWidgetResizable(True)
             self.pages[key] = sc
             self.tabs.addTab(sc, title)
-        self.plots = {k: PlotTab(k) for k in A.PLOTS}
+        self.plots = {k: PlotTab(k, ctl.state) for k in A.PLOTS}
         for k, w in self.plots.items():
             self.tabs.addTab(w, A.PLOTS[k])
             w.study_opened.connect(self._open_study)
@@ -196,11 +196,13 @@ class ResultPanel(Panel):
                                 "choose them in the Specify step.")], cmp_, "Leave-one-out", button=True)
         for i, key in enumerate(("summary", "studies", "compare")):
             self.tabs.setTabVisible(i, full if key == "studies" else has or (key == "summary" and r is not None))
-        cont = full and c["synthesis"]["moderator_type"] == "continuous"
+        hidden = set() if full and c["synthesis"]["moderator_type"] == "continuous" else {"bubble"}
+        if not (full and (c.get("leave_one_out") or {}).get("fits")):
+            hidden.add("leave_one_out")
         st = self.ctl.status(r) if r is not None else None
         for k, w in self.plots.items():
             i = self.tabs.indexOf(w)
-            self.tabs.setTabVisible(i, full and c["state"] != "not_run" and (k != "bubble" or cont))
+            self.tabs.setTabVisible(i, full and c["state"] != "not_run" and k not in hidden)
             w.set_contract(c if full else None, st.reasons if st is not None and st.state == "stale" else ())
         self.tabs.setTabVisible(self.tabs.count() - 1, has)
         self._explain()

@@ -11,7 +11,7 @@ import time
 from dataclasses import replace
 from typing import Any
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 
 from ...analysis.meta import check as CK
 from ...analysis.meta import engine as E
@@ -35,8 +35,8 @@ class MetaController(QObject):
     result_ready = Signal(object)      # a run of the selected synthesis gave an answer
     run_message = Signal(str)
 
-    def __init__(self, state: Any):
-        super().__init__()
+    def __init__(self, state: Any, parent: Any = None):
+        super().__init__(parent)
         self.state = state
         self.slot: S.MetaSlot | None = None
         self._last: dict[str, Any] = {}          # slot id -> last answer of this session (also a withheld one)
@@ -252,9 +252,9 @@ class MetaController(QObject):
     def _end_run(self, cancel: bool = False) -> None:
         task, self._task, self.running, self.stage = self._task, None, None, ""
         self._run += 1                           # whatever still arrives from the ended run is not ours any more
-        if cancel and task is not None:
-            self.state.cancel_r(task)
         self.run_changed.emit()
+        if cancel and task is not None:          # the page shows the stop first: ending R can take a moment
+            QTimer.singleShot(0, self, lambda: self.state.cancel_r(task))
 
     def _finished(self, slot: S.MetaSlot, syn: Synthesis, result: Any, artifacts: dict[str, bytes]) -> None:
         result.values[SLOT_KEY] = slot.id        # the history of a synthesis: its own results only

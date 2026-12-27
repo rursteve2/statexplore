@@ -75,6 +75,7 @@ class StudyTable(QTableView):
         super().__init__()
         setup_table(self, name, multi=True)
         self.model_ = NamedFrameModel(pd.DataFrame())
+        self.model_.setParent(self)
         self.names = {**{k: v for k, v in ROLE_TEXT.items() if k != "study"}, "effect": "Effect", "state": "State",
                              "study": "Study", "row": "Row", "remark": "Remark"}
         self.model_.heads = self.names
@@ -126,8 +127,8 @@ class RowPicker(QAbstractTableModel):
     """Rows with a tick box in the first column (Space ticks the current row)."""
     picked = Signal()
 
-    def __init__(self, columns: tuple[str, ...] = ("Leave out", "Row", "Study")):
-        super().__init__()
+    def __init__(self, parent: Any = None, columns: tuple[str, ...] = ("Leave out", "Row", "Study")):
+        super().__init__(parent)
         self.columns = columns
         self.items: list[tuple[int, list[str]]] = []          # (imported row, texts)
         self.on: set[int] = set()
@@ -202,8 +203,8 @@ class FindingsModel(QAbstractTableModel):
     """The findings of a check: what kind, what, which rows."""
     COLUMNS = ("Kind", "Finding", "Rows")
 
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(self, parent: Any = None) -> None:
+        super().__init__(parent)
         self.all: list[CK.Issue] = []
         self.shown: list[CK.Issue] = []
 
@@ -255,6 +256,7 @@ class ResultTable(QWidget):
         lay.addWidget(head)
         self.view = setup_table(QTableView(), t.name)
         self.model_ = NamedFrameModel(pd.DataFrame(t.rows, columns=t.columns), p_columns=("p",))
+        self.model_.setParent(self)
         self.model_.set_frame(self.model_.frame)
         self.view.setModel(self.model_)
         self.view.setSortingEnabled(len(t.rows) > 1)

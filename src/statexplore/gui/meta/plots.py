@@ -12,7 +12,7 @@ from ..models import table_to_frame
 from ..widgets.layout import FlowLayout
 from ..widgets.plot_preview import PlotView
 from . import adapters as A
-from .parts import combo, label, say, status_label
+from .parts import combo, label, no_collection, say, status_label
 from .tables import NamedFrameModel, fit_columns, setup_table
 
 DPI = 130
@@ -89,12 +89,14 @@ class StudyPlot(PlotView):
 
 
 class PlotTab(QWidget):
-    """Drawn when it is first looked at. Selecting a study never removes it."""
+    """Drawn when it is first looked at, in the background; only the last request is shown. Selecting a study never removes
+    it."""
     study_opened = Signal(int)
 
-    def __init__(self, kind: str):
+    def __init__(self, kind: str, state: Any):
         super().__init__()
-        self.kind = kind
+        self.kind, self.state = kind, state
+        self.request, self.waiting = 0, False
         self.contract: dict[str, Any] | None = None
         self.stale: tuple[str, ...] = ()
         self.plot: Any = None
@@ -115,6 +117,7 @@ class PlotTab(QWidget):
             self.buttons[key] = b
         self.where = label("", "", "Page of the plot")
         self.where.setWordWrap(False)
+        self.where.setMinimumHeight(self.buttons["in"].sizeHint().height())
         bar.addWidget(self.where)
         self.sort = combo("Order of the studies", (("entered", "As entered"), ("effect", "By effect"), ("weight", "By weight"),
                                                    ("label", "By name")))
@@ -123,7 +126,8 @@ class PlotTab(QWidget):
         self.sort_head.setWordWrap(False)
         self.sort_head.setBuddy(self.sort)
         for w in (self.sort_head, self.sort):
-            w.setVisible(kind == "forest")
+            w.setMinimumHeight(self.sort.sizeHint().height())
+            w.setVisible(kind in ("forest", "leave_one_out"))
             bar.addWidget(w)
         lay.addWidget(holder)
         self.note = status_label("Note on the plot")
@@ -132,6 +136,7 @@ class PlotTab(QWidget):
         self.split.addWidget(self.view)
         self.table = setup_table(QTableView(), f"{A.PLOTS[kind]} as a table")
         self.model = NamedFrameModel()
+        self.model.setParent(self)
         self.table.setModel(self.model)
         self.table.selectionModel().currentRowChanged.connect(self._from_table)
         self.table.doubleClicked.connect(lambda _i: self._open())
@@ -153,6 +158,7 @@ class PlotTab(QWidget):
 
     def _again(self) -> None:
         self.done = False
+        self.request += 1                        # an answer on its way is not wanted any more
         if self.isVisible():
             self.draw()
 
@@ -163,48 +169,91 @@ class PlotTab(QWidget):
     def draw(self) -> None:
         if self.done:
             return
-        self.done, self.page = True, 0
-        options: dict[str, Any] = {"stale_reasons": self.stale}
-        if self.kind == "forest":
-            options["sort"] = self.sort.currentData()
-        self.plot, why = A.plot(self.kind, self.contract, options) if self.contract else (None, "There are no studies to draw.")
-        has = self.plot is not None
-        say(self.note, why)
-        self.split.setVisible(has)
-        for w in (*self.buttons.values(), self.sort):
-            w.setEnabled(has)
-        t = self.plot.table if has else None
-        self.model.set_frame(table_to_frame(t or Table("", ["row"], [])))
-        fit_columns(self.table, 220)
-        self._picture()
-        self.select(self.row)
-
-    def _picture(self) -> None:
-        p = self.plot
-        if p is None:
-            self.view.clear()
-            self.where.setText("")
+        self.done, self.page, self.plot = True, 0, None
+        self._update()
+        if self.contract is None:
+            say(self.note, "There are no studies to draw.")
             return
-        try:
-            png = p.render("png", self.page, DPI)
-        except Exception as e:  # noqa: BLE001
-            self.view.clear()
-            say(self.note, f"This page could not be drawn: {e}")
+        options: dict[str, Any] = {"stale_reasons": self.stale}
+        if self.kind in ("forest", "leave_one_out"):
+            options["sort"] = self.sort.currentData()
+        contract, kind = self.contract, self.kind
+
+        def work() -> Any:
+            plot, why = A.plot(kind, contract, options)
+            return plot, why, plot.render("png", 0, DPI) if plot is not None else b""
+
+        self._ask(work)
+
+    def _ask(self, work: Any) -> None:
+        """Draw in the background. `work` gives (plot, note, picture)."""
+        self.request += 1
+        no, self.waiting = self.request, True
+        say(self.note, "Drawing…")
+
+        def done(out: Any) -> None:
+            if no == self.request:
+                self.waiting = False
+                self._show(*out)
+
+        def failed(msg: str) -> None:
+            if no == self.request:
+                self.waiting = False
+                say(self.note, f"This page could not be drawn: {msg}. The numbers are in the tables.", announce=True)
+
+        def quiet() -> Any:
+            with no_collection():
+                return work()
+
+        self.state.run_io(quiet, done, failed)
+
+    def _show(self, plot: Any, why: str, png: bytes) -> None:
+        new, self.plot = plot is not self.plot, plot
+        say(self.note, why)
+        if new:
+            self._update()
+        if plot is None:
             return
         pix = QPixmap()
         pix.loadFromData(png)
         self.view.set_image(pix)
-        self.view.setAccessibleDescription(p.alt + " Keys: up and down select a study, Enter shows its calculation, Escape clears "
-                                           "the selection, page up and page down turn the page, plus and minus zoom, 0 shows the "
-                                           "whole page.")
-        self.where.setText(f"Page {self.page + 1} of {p.pages}")
+        self.view.setAccessibleDescription(plot.alt + " Keys: up and down select a study, Enter shows its calculation, Escape "
+                                           "clears the selection, page up and page down turn the page, plus and minus zoom, 0 "
+                                           "resets the view.")
+        self._pages()
+        self.select(self.row)
+
+    def _update(self) -> None:
+        """Controls and table for the present plot, or for none."""
+        has = self.plot is not None
+        self.split.setVisible(has)
+        for w in (*self.buttons.values(), self.sort):
+            w.setEnabled(has)
+        self.model.set_frame(table_to_frame(self.plot.table if has else Table("", ["row"], [])))
+        fit_columns(self.table, 220)
+        if not has:
+            self.view.clear()
+            self.where.setText("")
+            say(self.selected, "")
+        else:
+            self._pages()
+
+    def _pages(self) -> None:
+        n = self.plot.pages
+        self.where.setText(f"Page {self.page + 1} of {n}")
         self.buttons["prev"].setEnabled(self.page > 0)
-        self.buttons["next"].setEnabled(self.page + 1 < p.pages)
+        self.buttons["next"].setEnabled(self.page + 1 < n)
+
+    def _to_page(self, page: int) -> None:
+        self.page, plot = page, self.plot
+        self.view.set_mark(None)
+        self._pages()
+        self._ask(lambda: (plot, "", plot.render("png", page, DPI)))
 
     def turn(self, d: int) -> None:
         if self.plot is not None and 0 <= self.page + d < self.plot.pages:
-            self.page += d
-            self._picture()
+            self.row, self.view.chosen = None, False       # the selected study is on the page that is left
+            self._to_page(self.page + d)
 
     # ---- selection ---------------------------------------------------------------------------------------------------------
     def select(self, row: int | None, from_table: bool = False) -> None:
@@ -217,9 +266,9 @@ class PlotTab(QWidget):
                 self.table.clearSelection()
             return
         if at[0] != self.page:
-            self.page = at[0]
-            self._picture()
-        self.view.set_mark(at[1])
+            self._to_page(at[0])                 # its frame is drawn when the page arrives
+        elif not self.waiting:
+            self.view.set_mark(at[1])
         say(self.selected, self.plot.tooltip(row).replace("\n", "; "), announce=True)
         if not from_table and "row" in self.model.frame.columns:
             hit = self.model.frame.index[self.model.frame["row"] == row]
@@ -227,6 +276,7 @@ class PlotTab(QWidget):
                 self.table.selectionModel().blockSignals(True)
                 self.table.selectRow(self.model.view_row(int(hit[0])))
                 self.table.selectionModel().blockSignals(False)
+                self.table.scrollTo(self.table.currentIndex())
                 self.table.viewport().update()
 
     def step(self, d: int) -> None:

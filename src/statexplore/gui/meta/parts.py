@@ -1,11 +1,36 @@
 """Small shared parts: panel base, labels, focus frame, controls that ignore the wheel without focus."""
 from __future__ import annotations
 
-from typing import Any
+import gc
+import threading
+from contextlib import contextmanager
+from typing import Any, Iterator
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAccessible, QAccessibleEvent, QColor, QPainter, QPen
-from PySide6.QtWidgets import QApplication, QComboBox, QDoubleSpinBox, QFocusFrame, QLabel, QLineEdit, QSpinBox, QWidget
+from PySide6.QtWidgets import (QAbstractScrollArea, QApplication, QComboBox, QDoubleSpinBox, QFocusFrame, QLabel, QLineEdit,
+                               QSpinBox, QSplitter, QStackedWidget, QWidget)
+
+# Qt objects without a parent belong to Python. If they are in a reference cycle, the garbage collector destroys them on the
+# thread it happens to run on, and Qt then crashes. So every model of this page has a parent, and a long job of a
+# background thread runs inside `no_collection`.
+_GC, _HOLD = threading.Lock(), [0]
+
+
+@contextmanager
+def no_collection() -> Iterator[None]:
+    """No garbage collection while a short background job creates many objects (it is caught up afterwards)."""
+    with _GC:
+        _HOLD[0] += 1
+        gc.disable()
+    try:
+        yield
+    finally:
+        with _GC:
+            _HOLD[0] -= 1
+            if not _HOLD[0]:
+                gc.enable()
+
 
 STYLE = """
 QLabel#metaHead { font-size: 14px; font-weight: 600; color: #12263f; padding-top: 4px; }
@@ -109,6 +134,9 @@ class FocusRing(QFocusFrame):
     def _moved(self, _old: Any, new: Any) -> None:
         try:
             inside = isinstance(new, QWidget) and self.page.isAncestorOf(new)
+            if inside and isinstance(new.parentWidget(), (QSplitter, QStackedWidget)):
+                # these take every child as a pane, so the ring goes around the content instead
+                new = new.viewport() if isinstance(new, QAbstractScrollArea) else None
             self.setWidget(new if inside else None)
             if not inside:
                 self.hide()
@@ -118,7 +146,8 @@ class FocusRing(QFocusFrame):
     def paintEvent(self, _e: Any) -> None:  # noqa: N802
         p = QPainter(self)
         p.setPen(QPen(QColor("#c04a00"), 2))
-        p.drawRect(self.rect().adjusted(1, 1, -1, -1))
+        seen = self.rect().translated(self.pos()) & self.parentWidget().rect()        # never outside the parent
+        p.drawRect(seen.translated(-self.pos()).adjusted(1, 1, -1, -1))
         p.end()
 
 

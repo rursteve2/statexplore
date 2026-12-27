@@ -73,7 +73,7 @@ class MapPanel(Panel):
             self.rows[key] = (head, w)
         L.addLayout(opts)
         # ---- roles ----
-        self.columns = QStringListModel([NONE])
+        self.columns = QStringListModel([NONE], self)
         self.combos: dict[str, Any] = {}
         self.detected: dict[str, Any] = {}
         self.role_rows: dict[str, tuple[QWidget, ...]] = {}

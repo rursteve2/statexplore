@@ -34,7 +34,7 @@ class SetDialog(QDialog):
         form.addRow("Name", self.name)
         form.addRow("Reason", self.reason)
         lay.addLayout(form)
-        self.picker = RowPicker()
+        self.picker = RowPicker(self)
         self.picker.set_items([(r.row, [str(r.row), r.label]) for r in ck.included], ("Leave out", "Row", "Study"))
         self.picker.picked.connect(self._check)
         lay.addWidget(PickerView(self.picker, "Studies to leave out"), 1)
@@ -212,6 +212,7 @@ class SpecifyPanel(Panel):
         d = SetDialog(self, ck, {x.name for x in self.ctl.syn.exclusion_sets}, self.ctl.seen_results())
         if d.exec() == QDialog.Accepted and self.ctl.check()[0] is ck:
             self.change(exclusion_sets=(*self.ctl.syn.exclusion_sets, d.value()))
+        d.deleteLater()
 
     def _drop_set(self) -> None:
         i = self.sets.currentRow()

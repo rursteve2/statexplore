@@ -28,7 +28,7 @@ class MetaPage(QWidget):
     def __init__(self, state: Any):
         super().__init__()
         self.state = state
-        self.ctl = MetaController(state)
+        self.ctl = MetaController(state, self)
         self.setStyleSheet(STYLE)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(4, 0, 4, 0)
