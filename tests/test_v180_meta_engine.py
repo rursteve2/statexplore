@@ -378,6 +378,14 @@ def test_comparisons_say_what_they_are(session):
     assert "meta.mh.no_comparison" in [i["id"] for i in c["issues"]]
 
 
+@pytest.mark.parametrize("name,text", [("FX180-overflow_ratio", "too large to show"), ("FX180-underflow_ratio", "too small to show")])
+def test_ratio_outside_the_number_range_is_said_in_words(session, name, text):
+    res, _ = E.fit(session, data(name), definition(name, "GENLOG", sensitivities=("DL",)))
+    by = {t.name: t for t in res.tables}
+    assert by["Pooled result"].rows[0][3] == text and by["Study effects"].rows[0][2] == text
+    assert by["Comparison analyses"].rows[0][2] == text
+
+
 def test_row_order_does_not_change_anything(session, tmp_path):
     import pandas as pd
 

@@ -76,8 +76,17 @@ def warnings_of(c: dict[str, Any]) -> list[str]:
     return out
 
 
+def _shown(value: Any, shown: Any) -> Any:
+    """A ratio outside the range of numbers is said in words, never left empty, 0 or infinite."""
+    return ("too large to show" if value > 0 else "too small to show") if shown is None and value is not None else shown
+
+
 def _est(f: dict[str, Any]) -> list[Any]:
-    return [f.get("estimate_shown"), f.get("low_shown"), f.get("high_shown")]
+    return [_shown(f.get(a), f.get(a + "_shown")) for a in ("estimate", "low", "high")]
+
+
+def _study(x: dict[str, Any]) -> list[Any]:
+    return [_shown(x["yi"], x["shown"]), _shown(x["low"], x["low_shown"]), _shown(x["high"], x["high_shown"])]
 
 
 def tables(c: dict[str, Any]) -> list[Table]:
@@ -100,7 +109,7 @@ def tables(c: dict[str, Any]) -> list[Table]:
         p = c.get("prediction") or {}
         if s.model == "random":
             out.append(Table("Prediction interval", ["low", "high", "df"],
-                             [[p["low_shown"], p["high_shown"], p["df"]]] if "low" in p else [],
+                             [[_shown(p["low"], p["low_shown"]), _shown(p["high"], p["high_shown"]), p["df"]]] if "low" in p else [],
                              notes=("Range in which the true effect of a new, similar study is expected; t with k - 2 "
                                     "degrees of freedom, including the uncertainty of the mean." + log) if "low" in p else _why(p)))
         if s.model != "mh":
@@ -115,7 +124,7 @@ def tables(c: dict[str, Any]) -> list[Table]:
                                                                       and main["floor_used"] else "")))
     out.append(Table("Study effects", ["row", "study", "estimate", "ci_low", "ci_high", "yi", "vi", "weight_percent",
                                       "correction"],
-                     [[x["row"], x["label"], x["shown"], x["low_shown"], x["high_shown"], x["yi"], x["vi"],
+                     [[x["row"], x["label"], *_study(x), x["yi"], x["vi"],
                        100 * x["weight"] if x["weight"] is not None else None, "0.5 added" if x["corrected"] else ""]
                       for x in c["studies"] if x["state"] == "included"],
                      notes=f"{pct} of each study: normal limits. yi and vi: analysis scale." + log))
@@ -132,7 +141,7 @@ def tables(c: dict[str, Any]) -> list[Table]:
         out.append(Table("Comparison analyses", ["analysis", "k", "estimate", "ci_low", "ci_high", "tau2", "pi_low", "pi_high",
                                                "reason"],
                          [[x["name"], x["fit"].get("k"), *_est(x["fit"]), x["fit"].get("tau2"),
-                           *((x["fit"].get("prediction") or {}).get(q) for q in ("low_shown", "high_shown")),
+                           *(_shown(*((x["fit"].get("prediction") or {}).get(q) for q in (e, e + "_shown"))) for e in ("low", "high")),
                            _why(x["fit"]) if "withheld" in x["fit"] else x["reason"]] for x in c["compare"]],
                          notes="Sensitivity analyses. They do not replace the main analysis. pi: prediction interval." + log))
     loo = c.get("leave_one_out")
@@ -151,7 +160,7 @@ def tables(c: dict[str, Any]) -> list[Table]:
             f = g["fit"]
             if "single" in f:
                 x = by[f["single"]]
-                rows.append([g["group"], 1, x["shown"], x["low_shown"], x["high_shown"], None, "one study, not pooled"])
+                rows.append([g["group"], 1, *_study(x), None, "one study, not pooled"])
             else:
                 rows.append([g["group"], g["k"], *_est(f), f.get("tau2"), _why(f) if "withheld" in f else ""])
         out.append(Table("Subgroups", ["group", "k", "estimate", "ci_low", "ci_high", "tau2", "remark"], rows,
