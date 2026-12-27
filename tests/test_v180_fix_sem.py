@@ -229,3 +229,23 @@ def test_PRE_R4_3_an_active_limit_is_held_and_not_interpretable(a, b, sess, tmp_
     assert next(p["est"] for p in c["parameters"] if p["label"] == "l2") / a == pytest.approx(0.9, rel=1e-6)
     assert c["fit"]["chisq"] == pytest.approx(51.036164867, rel=1e-6) and c["admissibility"]["interpretable"] is False
     assert "is active" in " ".join(c["admissibility"]["explanations"])
+
+
+# ---- FIX180-1: groups of unequal size, FIML, parameters shared by the groups, a factor on a predictor away from zero ------
+
+@pytest.mark.parametrize("estimator", ["ML", "MLR"])
+@pytest.mark.parametrize("equal", [("loadings",), ("loadings", "intercepts"), ("loadings", "regressions")], ids="+".join)
+@pytest.mark.parametrize("mean", [12, 400, 1900])
+def test_FIX180_1_unequal_groups_with_a_predictor_away_from_zero(mean, equal, estimator, sess, tmp_path):  # noqa: F811
+    """v1.7.1 withheld the right solution ("0.25 standard errors away from a maximum"): its last steps weighted the groups by
+    their size twice. Every earlier test had groups of equal size, where that has no effect."""
+    df = _far_data()
+    df = df[(df["group"] == "A") | (df.index % 6 == 0)].reset_index(drop=True)
+    df.loc[np.random.default_rng(5).choice(len(df), 60, replace=False), "y2"] = np.nan
+    assert df["group"].value_counts().to_dict() == {"A": 300, "B": 100}
+    shift = mean * min(df[df["group"] == g]["x1"].std() for g in "AB")
+    d, opt = df.assign(x1=df["x1"] + shift), {"estimator": estimator, "group_equal": equal}
+    base = fit(sess, tmp_path, df.assign(x1=d["x1"] - shift), FAR, **opt)[1]
+    c = fit(sess, tmp_path, d, FAR, **opt)[1]
+    _same_solution(_free_of_intercepts(c), _free_of_intercepts(base), {})
+    assert c["blocks"]["admissibility"]["solution"]["distance"] < 1e-6

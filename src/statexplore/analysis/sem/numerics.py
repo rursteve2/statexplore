@@ -323,7 +323,7 @@ sx_num_est <- function(lavmodel = NULL, lavpartable = NULL, lavh1 = NULL, lavsam
       far <- sx_num_far(lavmodel, lavpartable, lavsamplestats, unit, f, m0,
         function(x) lavaan:::lav_model_objective(lavmodel = lavmodel, glist = state(x)@GLIST, lavsamplestats = lavsamplestats,
                                                  lavdata = lavdata, lavcache = args$lavcache),
-        function(x) sx_num_grad(lavmodel, lavsamplestats, lavdata, args$lavcache, TRUE, x))
+        function(x) sx_num_grad(lavmodel, lavsamplestats, lavdata, args$lavcache, sx_num_group_weight(lavsamplestats), x))
       if (!is.null(far)) { m0 <- far; x0 <- f(m0) }
     }
     tied <- sx_num_tied(lavmodel@ceq.JAC); x0 <- x0[tied]
@@ -386,9 +386,11 @@ sx_num_constr <- function(start, objective, gradient = NULL, ..., scale = 1, con
 # the predictor's mean in standard deviations: one or two Newton steps (kept only while they shorten the distance).
 sx_num_polish <- function(x, m, ss, data, opt, cache) {
   K <- m@eq.constraints.K; far <- Inf; y <- as.numeric(x)
+  gw <- sx_num_group_weight(ss)      # v1.8.0 (FIX180-1): under FIML the groups carry their sizes already; weighting them again
+                                     # moved the solution of groups of unequal size that share parameters
   for (i in 1:3) {
-    g <- crossprod(K, sx_num_grad(m, ss, data, cache, TRUE, y))
-    H <- crossprod(K, sx_num_hessian(lavaan:::lav_model_set_parameters(m, x = y), ss, data, opt, cache) %*% K)
+    g <- crossprod(K, sx_num_grad(m, ss, data, cache, gw, y))
+    H <- crossprod(K, sx_num_hessian(lavaan:::lav_model_set_parameters(m, x = y), ss, data, opt, cache, group_weight = gw) %*% K)
     d <- tryCatch(solve(H, g), error = function(e) NA)
     now <- sum(g * d)
     if (!is.finite(now) || now < 0 || now >= far) break
