@@ -57,7 +57,7 @@ def contract(studies, measure="RR", state="fitted", main=None, prediction=None, 
     if state == "fitted":
         raw = [1 / (s["vi"] + 0.0466) if s["vi"] else 5.0 for s in inc]
         for s, w in zip(inc, raw):
-            s["weight"] = w / math.fsum(raw) if s["weight"] is None else s["weight"]
+            s["weight"] = w / (math.fsum(raw) or 1.0) if s["weight"] is None else s["weight"]
         main = main or fit(-0.34, -0.58, -0.10, ratio, len(inc))
         prediction = prediction or interval(-0.89, 0.2, ratio)
     syn = {"schema": "sx-meta-model/1", "kind": kind, "measure": measure, "model": "random", "test": "adhoc",
@@ -146,8 +146,9 @@ def from_reference(case):
     f = math.log if ratio else float
     lo, hi = (f(v) for v in ref["axis"])
     at = lambda x: lo + x * (hi - lo)                                                               # noqa: E731
-    raw = {r["study"]: r for r in csv.DictReader((FX / f"inputs/{file}.csv").open(encoding="utf-8"))}
-    swap = file == "Z24"
+    swap = file == "Z24"                                  # restraints with the comparison reversed (swap_arms)
+    raw = {r["study"]: r for r in csv.DictReader((FX / f"inputs/{'restraints' if swap else file}.csv").open(
+        encoding="utf-8"))}
     out = []
     for i, r in enumerate(ref["studies"]):
         cells = {f"{k}_{a}": float(raw[r["study"]][f"{k}_{b}"]) for k in
@@ -155,6 +156,9 @@ def from_reference(case):
                  for a, b in (("t", "C" if swap else "T"), ("c", "T" if swap else "C"))}
         s = study(i + 1, r["funnel_x"], r["funnel_y"], ratio, label=r["study"], cells=cells,
                   weight=r["weight_percent"] / 100)
+        if measure == "RR":                               # the counts belong to the estimate, also when reversed
+            risk = [cells[f"event_{a}"] / cells[f"total_{a}"] for a in "tc"]
+            assert abs(risk[0] / risk[1] - r["estimate"]) < 1e-9
         assert abs(s["low_shown"] - r["lower"]) < 1e-9 and abs(s["high_shown"] - r["upper"]) < 1e-9
         out.append(s)
     d, p = ref["diamond"], ref["prediction_bar"]

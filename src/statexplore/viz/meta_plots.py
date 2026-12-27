@@ -175,8 +175,10 @@ def _families(texts: list[str]) -> list[str]:
     return [FONT, *(x for x in FALLBACK if x in have)]
 
 
-def wrap(s: str, width: float, size: float = BODY, bold: bool = False, lines: int = 6) -> tuple[list[str], bool]:
-    """Lines that fit into `width` inches, and whether text was cut (it then ends with an ellipsis)."""
+def wrap(s: str, width: float, size: float = BODY, bold: bool = False, lines: int = 6, keep_end: bool = False
+         ) -> tuple[list[str], bool]:
+    """Lines that fit into `width` inches, and whether text was cut. The ellipsis stands at the end, or with `keep_end` in
+    the last line before the last words, because long study names often differ only there."""
     out, cur = [], ""
     for word in s.split(" "):
         trial = f"{cur} {word}" if cur else word
@@ -201,6 +203,11 @@ def wrap(s: str, width: float, size: float = BODY, bold: bool = False, lines: in
     out.append(cur)
     if len(out) <= lines:
         return out, False
+    if keep_end:
+        tail = s[-200:]
+        while len(tail) > 1 and text_width("\u2026" + tail, size, bold) > width:
+            tail = tail[1:]
+        return [*out[:lines - 1], "\u2026" + tail.lstrip()], True
     last = out[lines - 1]
     while last and text_width(last + "\u2026", size, bold) > width:
         last = last[:-1]
@@ -304,21 +311,22 @@ def ticks(lo: float, hi: float, ratio: bool, length: float, size: float = SMALL)
         sets.append([(k * math.log(2), f"{2.0 ** k:g}") for k in range(-6, 7) if inside(k * math.log(2))])
     e0, e1 = math.floor(lo / t10), math.ceil(hi / t10)
     if e1 - e0 <= 12 and max(abs(e0), abs(e1)) < 300:
-        sets.append([(e * t10 + math.log(m), f"{m * 10.0 ** e:g}") for e in range(e0, e1 + 1) for m in (1, 2, 5)
-                     if inside(e * t10 + math.log(m))])
+        sets += [[(e * t10 + math.log(m), f"{m * 10.0 ** e:g}") for e in range(e0, e1 + 1) for m in steps
+                  if inside(e * t10 + math.log(m))] for steps in ((1, 2, 5), (1, 3))]
     for k in (1, 2, 3, 5, 10, 20, 50, 100, 200, 500):
         if (e1 - e0) / k < 40:
             sets.append([(e * t10, f"{10.0 ** e:g}" if abs(e) <= 4 else f"1e{e:+d}")
                          for e in range(math.ceil(e0 / k) * k, e1 + 1, k) if inside(e * t10)])
-    for t in sets:
-        if len(t) >= 3 and _fits(t, scale, size):
+    good = [t for t in sets if len(t) >= 2 and _fits(t, scale, size)]
+    for t in good:
+        if len(t) >= 3:
             return t
     if max(abs(lo), abs(hi)) < 600:                          # a narrow axis: even steps of the ratio
         for n in range(6, 0, -1):
             t = [(math.log(v), s) for v, s in _linear(math.exp(lo), math.exp(hi), n) if v > 0]
             if t and _fits(t, scale, size) and (not inside(0.0) or any(float(s) == 1 for _v, s in t)):
                 return t
-    return [(0.0, "1")] if inside(0.0) else []
+    return good[0] if good else [(0.0, "1")] if inside(0.0) else []
 
 
 # ---- reading the contract ---------------------------------------------------------------------------------------------
@@ -631,8 +639,8 @@ def _forest_limits(rows: list[dict[str, Any]], pooled: list[dict[str, Any]], pre
     w = statistics.median(b - a for a, b in lims) if lims else 0.0
     if est:
         q = [est[int(f * (len(est) - 1))] for f in (0.25, 0.75)]
-        room = 4 * (q[1] - q[0] + w)
-        lo, hi = min(lo, max(est[0], q[0] - room)), max(hi, min(est[-1], q[1] + room))
+        near = [y for y in est if q[0] - 3 * (q[1] - q[0] + w) <= y <= q[1] + 3 * (q[1] - q[0] + w)]
+        lo, hi = min([lo, *near]), max([hi, *near])
     if lims:
         lo = min(lo, max(min(a for a, _b in lims), lo - 1.2 * w))
         hi = max(hi, min(max(b for _a, b in lims), hi + 1.2 * w))
@@ -787,7 +795,7 @@ def forest(contract: dict[str, Any], options: ForestOptions | dict[str, Any] | N
                                                         for r in items if r.get("text")))
     wt_w = max(text_width("Weight", BODY, True), text_width("100.0%")) if weights else 0.0
     unit = "mean (SD), n" if kind == "continuous" else "events / total"
-    arm_w = [max(max(text_width(r["arms"][i]) for r in rows), min(1.35, text_width(a, BODY, True)), text_width(unit, SMALL))
+    arm_w = [max(max(text_width(r["arms"][i]) for r in rows), min(1.35, text_width(a[0].upper() + a[1:], BODY, True)), text_width(unit, SMALL))
              for i, a in enumerate(arms if has_arms else ())]
     want = min(3.2, max(1.2, max(text_width(r["name"]) for r in rows)))
     other = sum(arm_w) + eff_w + wt_w + GAP * (len(arm_w) + 2 + bool(weights)) + 0.05
@@ -808,7 +816,7 @@ def forest(contract: dict[str, Any], options: ForestOptions | dict[str, Any] | N
     for r in items:
         study = r["type"] == "study"
         r["lines"], a = wrap(r["name"], label_w if study else span_w if r["type"] != "group" else W - 2 * MARGIN,
-                             BODY, not study, 4)
+                             BODY, not study, 4, keep_end=True)
         r["why_lines"], b = wrap(r["reason"], W - MARGIN - plot_x - 0.1 - (wt_w + GAP if weights else 0), SMALL, False, 4
                                  ) if r.get("reason") else ([], False)
         cut = cut or a or b
@@ -861,7 +869,7 @@ def forest(contract: dict[str, Any], options: ForestOptions | dict[str, Any] | N
     fr = _Frame(W, title, sub, o, foot)
 
     # -- header, axis and direction labels
-    heads = [wrap(a, w, BODY, True, 3)[0] for a, w in zip(arms, arm_w)] if has_arms else []
+    heads = [wrap(a[0].upper() + a[1:], w, BODY, True, 3)[0] for a, w in zip(arms, arm_w)] if has_arms else []
     name_lines = wrap(name, plot_w, BODY, True, 2)[0]
     head_h = max(len(name_lines), 1, *(len(h) + 1 for h in heads)) * _lh(BODY) + 0.16
     tick = ticks(*xlim, ratio, plot_w)
@@ -991,7 +999,7 @@ def forest(contract: dict[str, Any], options: ForestOptions | dict[str, Any] | N
         y0 = yb - 0.4 - _lh(SMALL) / 2
         for lns, x_, ha in ((dirs[0], plot_x, "left"), (dirs[1], plot_x + plot_w, "right")):
             for j, s in enumerate(lns):
-                s = f"\u2190 {s}" if ha == "left" and j == 0 else f"{s} \u2192" if ha == "right" and j == 0 else s
+                s = f"\u2190 {s}" if ha == "left" and j == 0 else f"{s} \u2192" if ha == "right" and s is lns[-1] else s
                 fr.text(x_, y0 - _lh(SMALL) * j, s, SMALL, False, "ink", ha)
         return fig
 
@@ -1263,13 +1271,13 @@ def _band(c: dict[str, Any], line: dict[str, Any], center: float) -> str:
     return ""
 
 
-def _legend_weights(top: float) -> list[float]:
-    """Up to three round weights not above the largest one."""
+def _legend_weights(top: float, least: float) -> list[float]:
+    """Up to three round weights in the range of the studies."""
     out: list[float] = []
     for t in (top, top / 4, top / 16):
         m = 10.0 ** math.floor(math.log10(t))
         v = next(k * m for k in (5, 2, 1) if k * m <= t * (1 + 1e-9))
-        if not out or v < out[-1] * 0.7:
+        if not out or least * 0.5 < v < out[-1] * 0.7:
             out.append(v)
     return out[::-1]
 
@@ -1347,7 +1355,7 @@ def bubble(contract: dict[str, Any], options: BubbleOptions | dict[str, Any] | N
     fr = _Frame(11.0, title, f"Bubble plot: {_low1(name)} by {label}" + (", log-spaced axis." if ratio else "."), o, foot)
     x_lab = wrap(label, 8.0, BODY, True, 2)[0]
     x0, w, h = 1.45, 11.0 - 1.45 - MARGIN, 4.7
-    leg = _legend_weights(heavy) if heavy else []
+    leg = _legend_weights(heavy, min(p["weight"] or 0 for p in pts)) if heavy else []
     leg_h = 0.55 if leg else 0.0
     yb = fr.foot_h + 0.6 + _lh(BODY) * len(x_lab) + leg_h
     H = fr.head_h + h + yb
