@@ -1,0 +1,13 @@
+study,cohort,setting,event_T,total_T,event_C,total_C,days
+Ward-01,C1,Acute,0,90,0,95,30
+Ward-02,C2,General,18,110,24,112,30
+Ward-03,C3,Acute,7,80,16,86,30
+Ward-04,C4,General,23,125,21,120,30
+Ward-05,C5,Acute,11,101,25,100,30
+Ward-06,C6,General,16,94,18,92,30
+Ward-07,C7,Acute,8,75,20,80,30
+Ward-08,C8,General,28,150,27,149,30
+Ward-09,C9,Acute,14,98,16,103,30
+Ward-10,C10,General,9,88,20,89,30
+Ward-11,C11,Acute,31,165,30,161,30
+Ward-12,C12,General,11,95,25,96,30
