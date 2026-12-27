@@ -66,7 +66,7 @@ capability register and the refusal roster from the live code. `make_excel_check
 
 ## 7. Refusal ids
 
-Every id in `analysis/meta/refusals.py` is reachable and named by a test. 14 ids that no test of the merged tree named have a direct test in `test_v180_meta_ids.py`; a guard there fails for a new id without one.
+Every id in `analysis/meta/refusals.py` is reachable and named by a test. 15 ids that no test of the merged tree named have a direct test in `test_v180_meta_ids.py`; a guard there fails for a new id without one.
 
 ## 8. Ending what was started
 
