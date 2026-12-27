@@ -301,7 +301,7 @@ or older history, V171-08 the open deviations), 8 rest on gate records. 25 rows 
 - One named item, a CSV file of v1.6.4, is not a test and so is not in the suite. The 275 "declared skips" that the tool counts are 271 skips and 4 open deviations. In `run.json` the folder of the suite
   is written as `<suite of record>`.
 
-**Still to fill after the completion review:** `@@REVIEW` in the release notes; tracker rows V171-12, -13, -14 and gate G6; the digest of the evidence index. V171-15 to -17 belong to the owner.
+**Filled after the completion review:** `@@REVIEW` in the release notes; tracker rows V171-12, -13, -14 and gate G6; the digest of the evidence index. V171-15 to -17 belong to the owner.
 
 ## 13. Completion review: interim findings
 
@@ -310,6 +310,7 @@ or older history, V171-08 the open deviations), 8 rest on gate records. 25 rows 
   were seen from 900 SD apart (that fit was withheld for another reason) to 1,900 SD; at 600 SD apart the value was right; the distances between were not measured. The error does not
   grow evenly with the distance. One constant for both groups cannot bring both means near zero, so the release notes give no such advice. The earlier grids added one constant to the whole
   column, so their groups had about the same mean. The range table now says so.
+  **Decided later the same day:** the owner accepted CR-1 as a documented limit (OWN-171-21). The row is now LIMIT_ACCEPTED_BY_OWNER, and the review verdict changed from HOLD to GO.
 - **CR-2.** The release notes say that the README inside the two ZIP files still calls 1.7.1 a private candidate.
 - **CR-3.** The network row now separates Q1 (one monitor, no heartbeat) from the repeated Q2 (two monitors with a heartbeat). The reviewer's count for Q1: the monitor cannot have stood
   still for more than about two minutes in total.

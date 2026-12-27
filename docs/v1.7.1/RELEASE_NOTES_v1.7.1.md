@@ -59,8 +59,8 @@ chi-square itself.
 | Distance of its mean from zero | up to 1,000,000 standard deviations; refused by name beyond | at that limit for factor models |
 | Distance of the mean of an observed predictor from zero | below 2,000 standard deviations; refused by name from there | 0 to 1,900 for path models and for factors that depend on a predictor, with about the same mean in every group; single cases up to 1,999. For groups whose means are far apart see "Known limits" |
 
-**Known limits.** The owner accepted the first four for 1.7.1 (OWN-171-19); their correction is planned for the next release. The fifth was found by the completion review; the
-owner has not decided on it yet (OWN-171-21).
+**Known limits.** The owner accepted all five for 1.7.1 (the first four in OWN-171-19, the fifth, found by the completion review, in OWN-171-21); their
+correction is planned for the next release.
 
 - **Predictor far from zero, equal loadings and intercepts across groups** (PRE-R4-1): when a factor depends on a predictor whose mean is about 1,300
   standard deviations or more from zero, a correct result is withheld as "nearly singular". *What to do:* center the predictor (for example years since
@@ -108,10 +108,9 @@ separately and is not an independent check.
 - OWN-171-18 (NUM-7, OPEN_DEVIATION): with a limit on a loading, two groups and full-information ML, 5 of 42 estimates differ by up to 2.6e-6; the
   tolerance is 1e-6. These solutions are not interpretable anyway.
 - The owner accepted these two deviations for 1.7.1. Their four tests stay in the category OPEN_DEVIATION: they are not a pass and not a skip.
-- Not decided yet: the fifth known limit in section 2 (OWN-171-21).
 - Also accepted: the four robust indices stay withheld (OWN-171-10); the recorded deviations DEV-171-N1 to DEV-171-N4 of the references (OWN-171-12); the page
   size of very large diagrams (OWN-171-13); the numerical method (OWN-171-14); fitting models with an identified gap without a fit test (OWN-171-15);
-  a line through another path's number in 5 of 34 tested drawings (OWN-171-17); the first four known limits in section 2 (OWN-171-19).
+  a line through another path's number in 5 of 34 tested drawings (OWN-171-17); the five known limits in section 2 (OWN-171-19 and OWN-171-21).
 
 ## 4. Traceability
 
@@ -142,7 +141,7 @@ Build `ce067660`, tested by the developer with automated suites and reviewed ind
 | Native R with the bundled packages | The worked example gives the same values; the inputs behind the two data-check corrections and the new numerical references pass |
 | Interruption test of the qualification tool | 14 of 14 checks passed |
 | History of the test data | No test data file of 1.7.0 or older was changed; 23 new files |
-| Independent completion review | @@REVIEW |
+| Independent completion review | GO on 27 December 2026 after the owner's decision OWN-171-21 (first verdict: HOLD, for this decision only). No open P0, P1 or P2, and every P3 is corrected or accepted by the owner. The review compared the results with the raw files and repeated single tests; it did not repeat the long runs |
 | Owner: offline test (G4) | **Not yet done** (OWNER_DEFERRED, OWN-170-10) |
 | Owner: real Excel checklist, section 2.23 | **Not yet done** |
 | Owner: matched timing comparison PERF171-REV-1 | **Not yet done** |

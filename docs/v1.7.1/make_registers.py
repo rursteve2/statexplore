@@ -616,7 +616,7 @@ DEFECTS = [
      "V171-05"),
     ("CR-1",
      "REVIEW_FINDING",
-     "P3 (proposed)",
+     "P3",
      "chi-square with equal regressions and group means of a predictor far apart",
      "two groups, a factor regressed on a predictor, regressions equal across groups: the chi-square is slightly too high and shown as interpretable when the group means of the predictor are about 900 to 1,900 SD apart. Largest measured error 5.0e-4 (3.5e-5 relative; tolerance 1e-6), with full-information ML; 2.2e-5 (1.6e-6) listwise; the scaled MLR statistic moves by the same relative amount. Estimates, standard errors and the log-likelihood of the model are right. Right within the tolerance at 600 SD apart, with close group means, and in path models without a factor. Cause not established",
      "completion review, CR-1 (reference: the equivalent model with the predictor at zero, plain lavaan and an independent SciPy calculation)",

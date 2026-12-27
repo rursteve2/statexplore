@@ -634,16 +634,16 @@
    "reviewer": "review of group pre: found in round 4"
   },
   "CR-1": {
-   "status": "OPEN",
+   "status": "LIMIT_ACCEPTED_BY_OWNER",
    "fix_commit": "-",
    "tests": [
     "-"
    ],
-   "evidence": "-",
+   "evidence": "completion review, CR-1 (private); docs/v1.7.1/WS_REC_NOTES.md, section 13",
    "reviewer": "completion review: found, no correction asked for this build"
   },
   "CR-P4": {
-   "status": "CORRECTED_PENDING_REVIEW",
+   "status": "VERIFIED",
    "fix_commit": "de8b4241 (sanitizer); this record commit",
    "tests": [
     "tests/test_v171_rec_sanitizer.py::test_every_exempt_token_is_code_of_the_application",
@@ -651,7 +651,7 @@
     "tests/test_v171_rec_sanitizer.py::test_identity_is_still_found_beside_an_exempt_token"
    ],
    "evidence": "docs/v1.7.1/WS_REC_NOTES.md, section 13",
-   "reviewer": "completion review: found; CR-5 judged as not weakening the privacy gate; the new wording is not reviewed"
+   "reviewer": "completion review: found; the new wording of CR-2 to CR-4 was read; CR-5 judged as not weakening the privacy gate"
   },
   "V171-06": {
    "status": "VERIFIED",
@@ -717,7 +717,7 @@
    "build": "ce067660",
    "test_ids": "X171.magnitude.*; tests/test_v171_pre_preflight.py; test_v171_pre_fits.py; test_v171_pre_stored.py",
    "before": "v1.7.0: LinAlgError at 1e200, false singularity at 1e-200, wrong results in some units",
-   "after": "X171 passes on the built program; the same test files pass (73, 143, 8); four known limits documented and accepted by the owner (OWN-171-19); one further limit, CR-1, waits for the owner (OWN-171-21)",
+   "after": "X171 passes on the built program; the same test files pass (73, 143, 8); four known limits documented and accepted by the owner (OWN-171-19); one further limit, CR-1, documented and accepted by the owner (OWN-171-21)",
    "evidence": "StatExplore_v1.7.1_Acceptance_Results_20261226_162359_860.zip sha256 e8c6619a7082ed231b4b5cca282e42e4ed2e79d4cf97afba7f73d3ad1e588fbc; suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4; native_v171.json sha256 32573308d04633f11d72828ebb5f3383ea82b89cc45cd28c5100eef1877ccaf4",
    "reviewer": "review of group pre: GO in rounds 4 and 5",
    "disposition": "PASS"
@@ -809,26 +809,26 @@
    "before": "corrected in v1.7.0",
    "after": "55 tests pass in the suite of record, in Q1 (v164_aud163) and in Q2 (q2_v164_aud163)",
    "evidence": "suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; SX_F171_Q1_20261227_023616_264dff06.zip sha256 864b414542db707d932b0b63995001508663e603d1720baf901872e5405d37f0; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4",
-   "reviewer": "rerun only, no code change; completion review: open",
-   "disposition": "PENDING"
+   "reviewer": "rerun only, no code change; completion review: GO on 27 December 2026 after the owner's decision OWN-171-21 (first verdict: HOLD, for this decision only)",
+   "disposition": "PASS"
   },
   "V171-13": {
    "build": "ce067660",
    "test_ids": "suite of record; kit; ATA; Q1; Q2; native R; interruption test",
    "before": "-",
-   "after": "all runs finished on this build; the completion review is open",
+   "after": "all runs finished on this build; no failed stage; completion review GO; one declared failed check, Q2-POWER-ENV (OWN-163-04)",
    "evidence": "suite of record, reconciliation.json sha256 cadab872262e56f01d40e341efab64c349e590ac19b126527045f58d65ea3dba; StatExplore_v1.7.1_Acceptance_Results_20261226_162359_860.zip sha256 e8c6619a7082ed231b4b5cca282e42e4ed2e79d4cf97afba7f73d3ad1e588fbc; SX_F171_Q1_20261227_023616_264dff06.zip sha256 864b414542db707d932b0b63995001508663e603d1720baf901872e5405d37f0; SX_F171_Q2_20261227_065908_de3ee7a7.zip sha256 f94928b7d6d2617c416fcbd5a89ba031190a9a220eca527bb2c6ab9ef4b72ed4; native_v171.json sha256 32573308d04633f11d72828ebb5f3383ea82b89cc45cd28c5100eef1877ccaf4",
-   "reviewer": "completion review: open",
-   "disposition": "PENDING"
+   "reviewer": "completion review: GO on 27 December 2026 after the owner's decision OWN-171-21 (first verdict: HOLD, for this decision only)",
+   "disposition": "PASS"
   },
   "V171-14": {
    "build": "ce067660",
    "test_ids": "candidate hashes; owner bundle preflight",
    "before": "-",
-   "after": "files hashed; owner bundle SX171OB built, 32 of 32 files verified, relocated preflight READY; the delivery folder is not finished",
-   "evidence": "candidate_SHA256SUMS.txt sha256 12848d8e8c21233da77705a5c8b95b8b3afebca7be35328101e37dba43086549; SX171OB SHA256SUMS.txt sha256 f210ece88232b2b18934af7d72695ba3f4c103ef3d80566060ef65a0f19ab445",
-   "reviewer": "completion review: open",
-   "disposition": "PENDING"
+   "after": "files hashed; owner bundle SX171OB built, 32 of 32 files verified, relocated preflight READY; delivery folder assembled: 8 files, checksums and privacy gates in order",
+   "evidence": "candidate_SHA256SUMS.txt sha256 12848d8e8c21233da77705a5c8b95b8b3afebca7be35328101e37dba43086549; SX171OB SHA256SUMS.txt sha256 f210ece88232b2b18934af7d72695ba3f4c103ef3d80566060ef65a0f19ab445; delivery SHA256SUMS.txt sha256 44e54fa53813259b3a3184b9aa544200360908c5720195e3cca7bf049a651c00",
+   "reviewer": "completion review: GO on 27 December 2026 after the owner's decision OWN-171-21 (first verdict: HOLD, for this decision only)",
+   "disposition": "PASS"
   },
   "V171-15": {
    "build": "ce067660",
@@ -840,7 +840,7 @@
   },
   "V171-17": {
    "build": "ce067660",
-   "after": "OWN-171-20: publication authorized once the completion review is clean",
+   "after": "publication authorized (OWN-171-20) and its condition met: completion review GO; the overall acceptance by the owner is open",
    "disposition": "PENDING"
   }
  },
@@ -877,8 +877,8 @@
   },
   "G6": {
    "scope": "completion review, privacy gates of the delivery, authorization",
-   "raw_status": "NOT_RUN",
-   "evidence": "PENDING"
+   "raw_status": "EVIDENCE_RECORDED",
+   "evidence": "REVIEW_COMPLETION.md sha256 3e54d272f852dee58b4639819d18de10b4948fdc8f4658ea208e04214bda31d5; delivery SHA256SUMS.txt sha256 44e54fa53813259b3a3184b9aa544200360908c5720195e3cca7bf049a651c00"
   },
   "G08": {
    "scope": "roadmap and platform boundary: display scaling, accessibility, installer, upgrade, clean computer (deferred to v1.8)",
