@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QHBoxLayout,
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
                                QLineEdit, QListWidget, QPushButton, QRadioButton, QSplitter, QVBoxLayout, QWidget)
 
 from ...analysis.meta.model import LOO_CONFIRM, SENSITIVITIES, ExclusionSet
@@ -13,7 +13,7 @@ from ..widgets.layout import section_scroll
 from . import wording as W
 from .decisions import loo_time
 from .map_step import NONE
-from .parts import Panel, combo, fill, label, pick, quiet, say, status_label
+from .parts import DoubleSpin, Panel, combo, fill, label, pick, say, status_label
 from .tables import PickerView, RowPicker
 
 
@@ -62,8 +62,9 @@ class SetDialog(QDialog):
         self.box.button(QDialogButtonBox.Ok).setEnabled(not why)
 
     def value(self) -> ExclusionSet:
-        return ExclusionSet(self.name.text().strip(), tuple(sorted(self.picker.on)), self.reason.text().strip(),
-                            self.post_hoc.isChecked())
+        picked = [(row, texts[1]) for row, texts in self.picker.items if row in self.picker.on]
+        return ExclusionSet(self.name.text().strip(), tuple(r for r, _t in picked), self.reason.text().strip(),
+                            self.post_hoc.isChecked(), tuple(t for _r, t in picked))
 
 
 class SpecifyPanel(Panel):
@@ -96,7 +97,7 @@ class SpecifyPanel(Panel):
         self.test = combo("Interval method", W.TEST_TEXT.items())
         self.test.activated.connect(lambda _i: self.change(test=self.test.currentData()))
         form.addRow("Method", self.test)
-        self.level = quiet(QDoubleSpinBox())
+        self.level = DoubleSpin()
         self.level.setRange(50, 99.9)
         self.level.setDecimals(1)
         self.level.setSuffix(" %")
@@ -240,7 +241,7 @@ class SpecifyPanel(Panel):
                                "The method of the main analysis is not offered again.")
         self.sets.clear()
         labels = {r.row: r.label for r in ck.rows} if ck else {}
-        self.sets.addItems([f"{x.name}: without {W_list([labels.get(r, f'row {r}') for r in x.rows])}. Reason: {x.reason}"
+        self.sets.addItems([f"{x.name}: without {W_list(list(x.labels) or [labels.get(r, f'row {r}') for r in x.rows])}. Reason: {x.reason}"
                             + (" (after seeing results)" if x.post_hoc else "") for x in s.exclusion_sets])
         self.sets.setVisible(bool(s.exclusion_sets))
         self.drop.setVisible(bool(s.exclusion_sets))
@@ -249,7 +250,7 @@ class SpecifyPanel(Panel):
         k = ck.k if ck else 0
         self.loo.setChecked(s.leave_one_out)
         self.loo.setText("Repeat the analysis without each study in turn" + ("" if k >= 3 else " (needs three studies)"))
-        self.loo_ok.setVisible(s.leave_one_out and k > LOO_CONFIRM and s.model != "mh")
+        self.loo_ok.setVisible(s.leave_one_out and k > LOO_CONFIRM)
         self.loo_ok.setText(f"Yes, repeat it {k} times. This takes about {loo_time(k)}")
         self.loo_ok.setChecked(s.leave_one_out_confirmed)
         why = [i.text() for i in ck.egger_withheld] if ck else ["Finish the Map step first."]

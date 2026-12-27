@@ -3,23 +3,22 @@ from __future__ import annotations
 
 from typing import Any
 
-from PySide6.QtCore import QStringListModel, Qt, Signal
-from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QListView, QPushButton, QScrollArea, QSplitter, QTabWidget, QVBoxLayout,
-                               QWidget)
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget)
 
 from ...analysis.meta import check as CK
 from ...analysis.meta import engine as E
 from ...analysis.meta import report as R
 from ...analysis.meta import state as S
 from ...analysis.meta.model import MEASURE_NAMES, Synthesis
-from ..widgets.plot_preview import PlotView
 from . import adapters as A
 from . import wording as W
 from .parts import Panel, combo, label, say, status_label
+from .plots import PlotTab
 from .tables import ResultTable
 
-STUDY_TABLES = ("Study effects", "Rows not in the analysis", "Study counts")
+STUDY_TABLES = ("Study effects", "Standard errors from intervals", "Rows not in the analysis",
+                "Notes from the check", "Study counts")
 COMPARE_TABLES = ("Comparison analyses", "Leave-one-out")
 
 
@@ -51,66 +50,6 @@ def summary(c: dict[str, Any]) -> list[str]:
         out.append(f"Differences between studies: I² = {x['I2']:.1f}%"
                    + (f", τ² = {W.num(x['tau2'])}" if s.model == "random" else "") + ".")
     return out
-
-
-class PlotTab(QWidget):
-    """One plot with zoom and the same numbers as text. Drawn when it is first looked at."""
-
-    def __init__(self, kind: str):
-        super().__init__()
-        self.kind, self.contract, self.drawn = kind, None, False
-        lay = QVBoxLayout(self)
-        bar = QHBoxLayout()
-        self.view = PlotView(A.PLOTS[kind])
-        for text, fn in (("Larger", self.view.zoom_in), ("Smaller", self.view.zoom_out), ("Whole plot", self.view.fit)):
-            b = QPushButton(text)
-            b.clicked.connect(lambda _c=False, f=fn: f())
-            bar.addWidget(b)
-        bar.addStretch()
-        lay.addLayout(bar)
-        self.note = status_label("Note on the plot")
-        lay.addWidget(self.note)
-        split = QSplitter(Qt.Horizontal)
-        split.addWidget(self.view)
-        side = QWidget()
-        sl = QVBoxLayout(side)
-        sl.setContentsMargins(0, 0, 0, 0)
-        sl.addWidget(label("The plot in words", "metaHead"))
-        self.rows = QListView()
-        self.rows.setUniformItemSizes(False)
-        self.rows.setWordWrap(True)
-        self.rows.setAccessibleName(f"{A.PLOTS[kind]} in words")
-        self.text = QStringListModel()
-        self.rows.setModel(self.text)
-        self.rows.setEditTriggers(QListView.NoEditTriggers)
-        sl.addWidget(self.rows)
-        split.addWidget(side)
-        split.setSizes([720, 340])
-        lay.addWidget(split, 1)
-
-    def set_contract(self, c: dict[str, Any] | None) -> None:
-        self.contract, self.drawn = c, False
-        if self.isVisible():
-            self.draw()
-
-    def draw(self) -> None:
-        if self.drawn:
-            return
-        self.drawn = True
-        d = A.draw(self.kind, self.contract) if self.contract is not None else A.Drawn(note="There are no studies to draw.")
-        self.view.clear()
-        if d.png:
-            pix = QPixmap()
-            pix.loadFromData(d.png)
-            self.view.set_image(pix)
-            self.view.setAccessibleDescription(f"{A.PLOTS[self.kind]}. " + " ".join(d.rows[:3]) + " Plus and minus zoom, 0 shows "
-                                               "the whole plot, the arrow keys move it. The numbers are in the list beside it.")
-        self.text.setStringList(d.rows)
-        say(self.note, d.note)
-
-    def showEvent(self, e: Any) -> None:  # noqa: N802
-        super().showEvent(e)
-        self.draw()
 
 
 class ResultPanel(Panel):
@@ -155,6 +94,7 @@ class ResultPanel(Panel):
         self.plots = {k: PlotTab(k) for k in A.PLOTS}
         for k, w in self.plots.items():
             self.tabs.addTab(w, A.PLOTS[k])
+            w.study_opened.connect(self._open_study)
         ew = QWidget()
         el = QVBoxLayout(ew)
         self.level = combo("Level of the explanation", A.LEVELS)
@@ -212,13 +152,20 @@ class ResultPanel(Panel):
         self.banner.style().polish(self.banner)
         say(self.banner, text, announce=True)
 
+    def _unpooled(self, ck: Any) -> dict[str, Any] | None:
+        """The studies without a result: from the same check, without R."""
+        if ck is None:
+            return None
+        if ck.blocked:                           # the engine refuses before it needs a session
+            return E.fit(None, self.ctl.dataset, self.ctl.syn)[0].values["meta"]
+        return E.contract_base(self.ctl.dataset, ck)
+
     def _render(self, r: Any) -> None:
         self.result = r
         if r is not None:
             self.which.setCurrentIndex(max(0, self.which.findData(r.id)))
         ck, _ref = self.ctl.check()
-        self.contract = ((r.values or {}).get("meta") if r is not None else
-                         E.contract_base(self.ctl.dataset, ck) if ck is not None else None)
+        self.contract = (r.values or {}).get("meta") if r is not None else self._unpooled(ck)
         self._banner(r)
         current = r is not None and self.ctl.status(r).current
         self.export.setVisible(r is not None)
@@ -250,10 +197,11 @@ class ResultPanel(Panel):
         for i, key in enumerate(("summary", "studies", "compare")):
             self.tabs.setTabVisible(i, full if key == "studies" else has or (key == "summary" and r is not None))
         cont = full and c["synthesis"]["moderator_type"] == "continuous"
+        st = self.ctl.status(r) if r is not None else None
         for k, w in self.plots.items():
             i = self.tabs.indexOf(w)
-            self.tabs.setTabVisible(i, full and bool(c["counts"]["k"]) and (k != "bubble" or cont))
-            w.set_contract(c if full else None)
+            self.tabs.setTabVisible(i, full and c["state"] != "not_run" and (k != "bubble" or cont))
+            w.set_contract(c if full else None, st.reasons if st is not None and st.state == "stale" else ())
         self.tabs.setTabVisible(self.tabs.count() - 1, has)
         self._explain()
 
@@ -302,10 +250,18 @@ class ResultPanel(Panel):
         for w in self.calc.values():
             say(w, "\n".join(lines))
 
+    def _open_study(self, row: int) -> None:
+        self.tabs.setCurrentIndex(1)
+        self.show_study(row)
+        w = self.calc.get("studies")
+        if w is not None:
+            w.setFocus()
+            self.pages["studies"].ensureWidgetVisible(w)
+
     def _explain(self) -> None:
         c = self.contract
         if c is not None and c["state"] in ("fitted", "single"):
-            self.explained.setText("\n\n".join(A.explain(c, self.level.currentData())))
+            self.explained.setText("\n\n".join(A.explain(c, self.level.currentData(), self.ctl.status(self.result))))
         else:
             self.explained.setText("")
 

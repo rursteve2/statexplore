@@ -18,7 +18,7 @@ from .wording import ROLE_TEXT
 
 ROW_FILTERS = (("all", "All rows", None), ("included", "Included", (CK.INCLUDED,)), ("held", "Needs a choice", (CK.HELD,)),
                ("out", "Not in the analysis", (CK.EXCLUDED, CK.NO_CONTRIBUTION, CK.HELD)),
-               ("excluded", "Left out by you", (CK.EXCLUDED,)))
+               ("excluded", "Left out", (CK.EXCLUDED,)))
 
 
 class DecisionBox(QWidget):
@@ -37,7 +37,7 @@ class DecisionBox(QWidget):
         self.advice = label("", "guide")
         lay.addWidget(self.advice)
         self.go = QPushButton("")
-        self.go.clicked.connect(lambda: self.go_to.emit(self.go.property("step")))
+        self.go.clicked.connect(self._go)
         lay.addWidget(self.go, 0, Qt.AlignLeft)
         self.radios = QVBoxLayout()
         lay.addLayout(self.radios)
@@ -78,6 +78,13 @@ class DecisionBox(QWidget):
         self.timer.timeout.connect(self.preview)
         self.previewed: Any = None               # the proposal whose consequence is shown
 
+    def _go(self) -> None:
+        if self.go.property("step"):
+            self.go_to.emit(self.go.property("step"))
+        else:
+            page = self.go.property("page")
+            self.ctl.state.open_preconfigured.emit(page, {"page": page, "key": "", "estimator": ""})
+
     # ---- subject ---------------------------------------------------------------------------------------------------------
     def show(self, issue: CK.Issue | None, ck: CK.Check | None, rows: tuple[int, ...] = ()) -> None:  # noqa: A003
         self.issue, self.ck, self.choice, self.previewed = issue, ck, None, None
@@ -102,10 +109,11 @@ class DecisionBox(QWidget):
             d = lookup(issue.rid)
             say(self.head, d.reason + (f": {issue.detail}" if issue.detail else ""))
             self.advice.setText(f"You can: {d.alternative}.")
-            step = D.GO_TO.get(issue.rid)
-            if step:
-                self.go.setText(f"Go to {step}")
+            step, page = D.GO_TO.get(issue.rid, ""), D.OTHER_PAGE.get(issue.rid, "")
+            if step or page:
+                self.go.setText(f"Go to {step or page}".replace("&", "&&"))
                 self.go.setProperty("step", step)
+                self.go.setProperty("page", page)
                 self.go.setVisible(True)
         found = D.choices(issue, ck) if issue is None or issue.level == "block" else []
         for c in found:
@@ -123,7 +131,7 @@ class DecisionBox(QWidget):
         preset = want if issue is None or issue.rid.startswith(("meta.row.", "meta.sparse.")) else ()
         self.picker.set_items(items, ("Leave out", "Row", "Study", *extra), preset)
         self.pick_view.resizeColumnsToContents()
-        self.pick_view.setFixedHeight(self.pick_view.horizontalHeader().sizeHint().height() + 24 * max(2, min(len(items), 6)) + 4)
+        self.pick_view.setFixedHeight(self.pick_view.horizontalHeader().sizeHint().height() + 24 * max(1, min(len(items), 6)) + 4)
         self.keep.clear()
         if issue and issue.rid in D.VALUE_ROLE:
             values = list(dict.fromkeys(r.ids.get(role, "") for r in hit))
@@ -311,7 +319,7 @@ class CheckPanel(Panel):
         self.split.addWidget(bw)
         self.split.setStretchFactor(0, 3)
         self.split.setStretchFactor(1, 2)
-        self.split.setSizes([380, 240])
+        self.split.setSizes([430, 170])
 
     # ---- loading -------------------------------------------------------------------------------------------------------------
     def load(self) -> None:
@@ -321,13 +329,11 @@ class CheckPanel(Panel):
                 f"The table cannot be checked yet. {ref.reason}: {names_of(ref)}. Go back to the Map step.")
         else:
             c = ck.counts
-            parts = [f"{c['rows_after_filters']} rows", f"{ck.k} included"]
-            for key, text in ((CK.HELD, "waiting for your choice"), (CK.EXCLUDED, "left out by you"),
-                              (CK.NO_CONTRIBUTION, "without information for this measure")):
-                if c[key]:
-                    parts.append(f"{c[key]} {text}")
-            if c["rows_after_filters"] != c["imported_rows"]:
-                parts.append(f"{c['imported_rows'] - c['rows_after_filters']} removed by data filters")
+            filtered = c["imported_rows"] - c["rows_after_filters"]
+            parts = [f"{c['imported_rows']} rows", f"{ck.k} included"]
+            parts += [f"{n} {text}" for n, text in (
+                (c[CK.HELD], "waiting for your choice"), (c[CK.EXCLUDED] - filtered, "left out by you"),
+                (filtered, "left out by a filter"), (c[CK.NO_CONTRIBUTION], "without information for this measure")) if n]
             n = len(ck.blockers())
             say(self.summary, ", ".join(parts) + ". " + (
                 "All findings are solved. The analysis can run." if not n else
@@ -385,8 +391,9 @@ class CheckPanel(Panel):
     def _row_buttons(self) -> None:
         ck, rows = self.table.check, set(self.table.rows())
         state = {r.row: r.state for r in ck.rows if r.row in rows} if ck and rows else {}
+        mine = {d.row for d in self.ctl.syn.decisions}
         self.leave.setEnabled(any(s != CK.EXCLUDED for s in state.values()))
-        self.again.setEnabled(any(s == CK.EXCLUDED for s in state.values()))
+        self.again.setEnabled(bool(rows & mine))
 
     def _leave_out(self) -> None:
         self.box.show(None, self.table.check, self.table.rows())

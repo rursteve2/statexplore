@@ -5,14 +5,14 @@ from typing import Any
 
 import pandas as pd
 from PySide6.QtCore import QStringListModel, Qt
-from PySide6.QtWidgets import (QCheckBox, QDoubleSpinBox, QFormLayout, QGridLayout, QHBoxLayout, QPushButton, QSpinBox, QSplitter,
+from PySide6.QtWidgets import (QCheckBox, QFormLayout, QGridLayout, QHBoxLayout, QPushButton, QSplitter,
                                QVBoxLayout, QWidget)
 
 from ...analysis.meta.model import BINARY_ROLES, CONTINUOUS_ROLES
 from ..widgets.layout import section_scroll
 from . import wording as W
 from .controller import names_of
-from .parts import Panel, combo, label, pick, quiet, say, status_label
+from .parts import DoubleSpin, Panel, Spin, combo, label, pick, say, status_label
 from .tables import StudyTable
 
 NONE = "(not assigned)"
@@ -48,14 +48,14 @@ class MapPanel(Panel):
         self.unc = combo("Kind of uncertainty", (("se", "Standard error"), ("variance", "Variance"),
                                                  ("ci", "Confidence limits")))
         self.unc.activated.connect(lambda _i: self.change(uncertainty=self.unc.currentData()))
-        self.ci_level = quiet(QDoubleSpinBox())
+        self.ci_level = DoubleSpin()
         self.ci_level.setRange(50, 99.9)
         self.ci_level.setDecimals(1)
         self.ci_level.setSuffix(" %")
         self.ci_level.setKeyboardTracking(False)
         self.ci_level.setAccessibleName("Level of the published limits")
         self.ci_level.valueChanged.connect(lambda v: self.change(ci_level=round(v / 100, 6)))
-        self.decimals = quiet(QSpinBox())
+        self.decimals = Spin()
         self.decimals.setRange(-1, 15)
         self.decimals.setSpecialValueText("As in the data")
         self.decimals.setKeyboardTracking(False)

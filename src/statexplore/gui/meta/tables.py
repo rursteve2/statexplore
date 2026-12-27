@@ -11,10 +11,11 @@ from ...analysis.meta import check as CK
 from ...analysis.meta import effects as FX
 from ...core.schema import Table
 from ..models import ResultFrameModel
-from .wording import ROLE_TEXT, STATE_TEXT
+from .wording import ROLE_TEXT, state_text
 
 HEAD = {"ci_low": "CI low", "ci_high": "CI high", "yi": "effect (analysis scale)", "vi": "variance", "tau2": "tau²",
-        "I2": "I² (%)", "weight_percent": "weight (%)", "row": "row", "p": "p", "low": "low", "high": "high"}
+        "I2": "I² (%)", "pi_low": "prediction low", "pi_high": "prediction high", "off_center": "off center",
+        "se_lowest": "lowest SE", "se_highest": "highest SE", "standard_error": "standard error", "weight_percent": "weight (%)", "row": "row", "p": "p", "low": "low", "high": "high"}
 
 
 def setup_table(v: QTableView, name: str, *, multi: bool = False) -> QTableView:
@@ -56,7 +57,7 @@ def study_frame(ck: CK.Check) -> pd.DataFrame:
     s = ck.synthesis
     raw = [r for r in s.required_roles() if r != "study"]
     data: dict[str, list[Any]] = {"row": [r.row for r in ck.rows], "study": [r.label for r in ck.rows],
-                                  "state": [STATE_TEXT[r.state] for r in ck.rows]}
+                                  "state": [state_text(r) for r in ck.rows]}
     for role in raw:
         data[role] = [r.raw.get(role) for r in ck.rows]
     data["effect"] = [FX.display(r.yi, s.is_ratio) for r in ck.rows]

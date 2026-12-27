@@ -26,10 +26,11 @@ class Choice:
     confirm: str = "Confirm this choice"
 
 
-def exclude(s: Synthesis, rows: tuple[int, ...], reason: str, _o: str = "", post_hoc: bool = False) -> Synthesis:
+def exclude(s: Synthesis, rows: tuple[int, ...], reason: str, labels: dict[int, str], post_hoc: bool = False) -> Synthesis:
+    """`labels`: row -> study name, stored with the exclusion so that a changed table is noticed."""
     drop = set(rows)
     kept = tuple(d for d in s.decisions if d.row not in drop)
-    return s.with_(decisions=kept + tuple(Decision(r, "exclude", reason or PENDING, post_hoc) for r in rows))
+    return s.with_(decisions=kept + tuple(Decision(r, "exclude", reason or PENDING, post_hoc, labels.get(r, "")) for r in rows))
 
 
 def include_again(s: Synthesis, rows: Any) -> Synthesis:
@@ -37,8 +38,66 @@ def include_again(s: Synthesis, rows: Any) -> Synthesis:
     return s.with_(decisions=tuple(d for d in s.decisions if d.row not in drop))
 
 
-EXCLUDE = Choice("exclude", "Leave out rows, with a reason", exclude, "Why are these rows left out?", rows=True,
-                 confirm="Leave out these rows")
+def _exclusion(ck: CK.Check) -> Choice:
+    labels = {r.row: r.label for r in ck.rows}
+    return Choice("exclude", "Leave out rows, with a reason", lambda s, rows, reason, _o, p: exclude(s, rows, reason, labels, p),
+                  "Why are these rows left out?", rows=True, confirm="Leave out these rows")
+
+
+# ---- saved exclusions whose row holds another study now --------------------------------------------------------------
+
+def _moved(s: Synthesis, ck: CK.Check) -> dict[tuple[int, str], int | None]:
+    """(saved row, saved study) -> the only row that holds this study now, or None."""
+    now: dict[str, list[int]] = {}
+    label = {r.row: r.label for r in ck.rows}
+    for r in ck.rows:
+        now.setdefault(r.label.casefold(), []).append(r.row)
+    out: dict[tuple[int, str], int | None] = {}
+    for row, said in [(d.row, d.label) for d in s.decisions] + [
+            x for e in s.exclusion_sets for x in zip(e.rows, e.labels or ("",) * len(e.rows))]:
+        if row not in label or (said and said.casefold() != label[row].casefold()):
+            hit = now.get(said.casefold(), []) if said else []
+            out[row, said] = hit[0] if len(hit) == 1 else None
+    return out
+
+
+def _reassign(s: Synthesis, to: dict[tuple[int, str], tuple[int, str] | None]) -> Synthesis:
+    """Move saved exclusions to other rows (None: delete them), in the main analysis and in the comparisons."""
+    decisions: dict[int, Decision] = {}
+    for d in s.decisions:
+        new = to.get((d.row, d.label), (d.row, d.label))
+        if new is not None:
+            decisions.setdefault(new[0], replace(d, row=new[0], label=new[1]))
+    sets = []
+    for e in s.exclusion_sets:
+        pairs = [to.get(x, x) for x in zip(e.rows, e.labels or ("",) * len(e.rows))]
+        kept = dict(x for x in pairs if x is not None)
+        if kept:
+            sets.append(replace(e, rows=tuple(kept), labels=tuple(kept.values()) if any(kept.values()) else ()))
+    return s.with_(decisions=tuple(decisions.values()), exclusion_sets=tuple(sets))
+
+
+def _unknown_choices(issue: CK.Issue, ck: CK.Check) -> list[Choice]:
+    moved, label = _moved(ck.synthesis, ck), {r.row: r.label for r in ck.rows}
+    key = next((k for k in moved if issue.detail.startswith(f"row {k[0]}" + (f" ({k[1]})" if k[1] else "") + " ")), None)
+    if key is None:
+        return []
+
+    def act(to: dict[tuple[int, str], tuple[int, str] | None]) -> Callable[..., Synthesis]:
+        return lambda s, _r, _reason, _o, _p: _reassign(s, to)
+
+    row, said = key
+    out = []
+    if moved[key]:
+        out.append(Choice("move", f"Move it to row {moved[key]}, where {said} is now", act({key: (moved[key], said)})))
+    if len(moved) > 1 and all(moved.values()):
+        out.append(Choice("move_all", f"Move all {len(moved)} saved exclusions to the rows where their studies are now",
+                          act({k: (v, k[1]) for k, v in moved.items() if v})))
+    if row in label:
+        out.append(Choice("keep_row", f"Leave out {label[row]}, which is in row {row} now, for the same reason",
+                          act({key: (row, label[row])})))
+    out.append(Choice("forget", "Delete this saved exclusion", act({key: None})))
+    return out
 
 
 def _set(**kw: Any) -> Callable[..., Synthesis]:
@@ -55,9 +114,12 @@ def _design(texts: tuple[str, ...]) -> Callable[..., Synthesis]:
 
 def choices(issue: CK.Issue | None, ck: CK.Check) -> list[Choice]:
     """The allowed choices, without a recommendation. An empty list: the finding is solved in another step, or is a note."""
+    leave_out = _exclusion(ck)
     if issue is None:
-        return [EXCLUDE]
+        return [leave_out]
     rid, s = issue.rid, ck.synthesis
+    if rid == "meta.decision.unknown":
+        return _unknown_choices(issue, ck)
     rows = set(issue.rows)
     if rid == "meta.map.participants":
         return [Choice("rows_are_studies", "Every row is a study, not a participant", _set(rows_are_studies=True))]
@@ -66,15 +128,15 @@ def choices(issue: CK.Issue | None, ck: CK.Check) -> list[Choice]:
                        "distribution", _set(ci_normal_confirmed=True))]
     if rid == "meta.dep.report":
         return [Choice("independent", "The rows describe different participants; keep them",
-                       _text("reports_independent"), "How do you know that the participants differ?"), EXCLUDE]
+                       _text("reports_independent"), "How do you know that the participants differ?"), leave_out]
     if rid in ("meta.dep.design", "meta.dep.cluster", "meta.dep.paired"):
         texts = tuple(dict.fromkeys(r.ids.get("design", "") for r in ck.rows if r.row in rows and r.ids.get("design")))
         lead = "State what this design means" if rid == "meta.dep.design" else "The design was read wrongly; state what it means"
-        return [Choice("design", lead, _design(texts), options=DESIGN_TEXT), EXCLUDE]
+        return [Choice("design", lead, _design(texts), options=DESIGN_TEXT), leave_out]
     if rid in ("meta.cmp.time", "meta.cmp.adjustment"):
         name, q = (("time_reason", "Why can these time points be combined?") if rid.endswith("time") else
                    ("adjustment_reason", "Why can adjusted and unadjusted effects be combined?"))
-        return [Choice("combine", "Combine them, with a reason", _text(name), q), EXCLUDE]
+        return [Choice("combine", "Combine them, with a reason", _text(name), q), leave_out]
     if rid in ("meta.sparse.pause", "meta.sparse.zero_variance"):
         out = []
         if s.measure in ("RR", "OR"):
@@ -84,12 +146,12 @@ def choices(issue: CK.Issue | None, ck: CK.Check) -> list[Choice]:
                               _set(sparse="add_half")))
         if rid == "meta.sparse.zero_variance":
             out.append(Choice("zero_variance", "Leave out studies whose variance is zero", _set(zero_variance_excluded=True)))
-        return [*out, EXCLUDE]
+        return [*out, leave_out]
     if rid == "meta.fit.loo_confirm":
         return [Choice("loo_run", f"Run it for all {ck.k} studies. This takes about {loo_time(ck.k)}", _set(leave_one_out_confirmed=True)),
                 Choice("loo_off", "Do not repeat the analysis without each study", _set(leave_one_out=False))]
     if rid.startswith(("meta.row.", "meta.dep.", "meta.cmp.")):
-        return [EXCLUDE]
+        return [leave_out]
     return []
 
 
@@ -101,7 +163,9 @@ def _correctable(r: CK.Row) -> bool:
 
 
 GO_TO = {"meta.map.direction": "Map", "meta.fit.no_study": "Map", "meta.mh.not_estimable": "Specify",
-         "meta.model.invalid": "Specify", "meta.mod.missing": "Specify", "meta.map.missing": "Map", "meta.map.unknown": "Map"}
+         "meta.mod.missing": "Specify", "meta.mod.similar": "Specify", "meta.mh.no_comparison": "Specify", "meta.map.missing": "Map", "meta.map.unknown": "Map"}
+# solved on another page of the program
+OTHER_PAGE = {"meta.map.holdout": "Validation & Uncertainty", "meta.row.filtered": "Dataset Explorer"}
 # a value column that tells the rows of a finding apart: "keep only this value"
 VALUE_ROLE = {"meta.cmp.outcome": "outcome", "meta.cmp.time": "time", "meta.cmp.adjustment": "adjustment"}
 
@@ -139,8 +203,10 @@ def consequence(ds: Any, before: CK.Check, proposed: Synthesis) -> list[str]:
     if s1.model != s0.model and s1.model == "mh":
         out.append("The whole analysis changes to one common ratio. There is no between-study variance and no prediction "
                    "interval, and subgroups are not available.")
-    if s1.zero_variance_excluded and not s0.zero_variance_excluded and s1.measure == "RD":
-        out.append("Leaving out studies with a difference of 0 can move the pooled difference away from zero.")
+    if s1.zero_variance_excluded and not s0.zero_variance_excluded and s1.measure in ("RD", "RR"):
+        out.append("Leaving out studies with a difference of 0 can move the pooled difference away from zero."
+                   if s1.measure == "RD" else
+                   "The ratio of these studies is exactly 1. Leaving them out can move the pooled ratio away from 1.")
     if s1.leave_one_out_confirmed and not s0.leave_one_out_confirmed:
         out.append(f"This takes about {loo_time(after.k)}. You can stop it at any time.")
     left, was = len(after.blockers()), len(before.blockers())

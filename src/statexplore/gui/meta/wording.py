@@ -51,6 +51,10 @@ OPTIONAL_ROLES = ("cohort", "report", "arm_t", "arm_c", "outcome", "time", "desi
 TOO_LARGE = "too large or too small to show"
 
 
+def state_text(r: Any) -> str:
+    return "Left out by a filter" if r.reason_id == "meta.row.filtered" else STATE_TEXT[r.state]
+
+
 def low(text: str) -> str:
     """For use inside a sentence: "Random effects (REML)" -> "random effects (REML)"; the remark "(default)" goes."""
     return text[:1].lower() + text[1:].replace(" (default)", "")
@@ -122,7 +126,8 @@ def direction(s: Synthesis, row: Any | None) -> str:
 def formula(s: Synthesis, r: Any) -> list[str]:
     """From the entered cells of one checked row to its effect, line by line."""
     if r.state == "excluded":
-        head = [f"{r.label}: left out by you. Reason: {r.reason}"]
+        head = [f"{r.label}: {low(state_text(r))}. {r.reason}" if r.reason_id == "meta.row.filtered" else
+                f"{r.label}: left out by you. Reason: {r.reason}"]
     elif r.state != "included":
         head = [f"{r.label}: {low(STATE_TEXT[r.state])}. {r.reason}."]
     else:

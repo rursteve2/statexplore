@@ -18,7 +18,7 @@ from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtWidgets import (QAbstractItemView, QAbstractSpinBox, QCheckBox, QComboBox, QLineEdit, QMessageBox,  # noqa: E402
                                QPushButton, QRadioButton)
 
-from statexplore.analysis.meta.model import ExclusionSet, Synthesis  # noqa: E402
+from statexplore.analysis.meta.model import Decision, ExclusionSet, Synthesis  # noqa: E402
 from statexplore.core.importers import import_file  # noqa: E402
 from statexplore.core.project import Project  # noqa: E402
 from statexplore.gui.meta import controller as C  # noqa: E402
@@ -263,7 +263,7 @@ def test_MA002_repeat_reports(make):
                                                                        "other report of the same cohort"]
     p.check.table.go_to(2)
     p.check.again.click()
-    assert [d.row for d in p.ctl.syn.decisions] == [4]
+    assert [(d.row, d.label) for d in p.ctl.syn.decisions] == [(4, "Elm follow-up")]
 
 
 def test_a_reason_is_required_and_typing_does_not_run_the_check(make, monkeypatch):
@@ -309,6 +309,44 @@ def test_unknown_design_gets_its_meaning(make, tmp_path):
     p = make(import_file(tmp_path / "d.csv"), columns={**BIN, "design": "design"})
     shown = choose(p, "meta.dep.design", "design", option="cluster_unadjusted")
     assert "need a choice: 1 now, 1 afterwards" in shown and p.ctl.syn.design_classes == {"stepped wedge": "cluster_unadjusted"}
+
+
+@pytest.mark.parametrize("cid,rows", [("move", [(3, "Ward-02")]), ("keep_row", [(2, "New")]), ("forget", [])])
+def test_a_saved_exclusion_follows_its_study_only_by_choice(make, tmp_path, cid, rows):
+    df = pd.read_csv(FIX / "inputs" / "restraints.csv")
+    new = pd.concat([df.iloc[:1], df.iloc[:1].assign(study="New", cohort="C99"), df.iloc[1:]])       # every row moves by one
+    new.to_csv(tmp_path / "moved.csv", index=False)
+    p = make(import_file(tmp_path / "moved.csv"), columns=BIN, decisions=(Decision(2, "exclude", "why", False, "Ward-02"),),
+             exclusion_sets=(ExclusionSet("s", (4,), "r", True, ("Ward-04",)),))      # row 4 holds Ward-03 now
+    p.go("Check")
+    assert [i.rid for i in p.check.model.shown] == ["meta.decision.unknown"] * 2 and p.ctl.why_not_run()
+    assert [c.id for c in D.choices(p.check.box.issue, p.check.box.ck)] == ["move", "move_all", "keep_row", "forget"]
+    choose(p, "meta.decision.unknown", cid)
+    assert [(d.row, d.label) for d in p.ctl.syn.decisions] == rows
+    choose(p, "meta.decision.unknown", "move")
+    assert p.ctl.syn.exclusion_sets[0].rows == (5,) and p.ctl.syn.exclusion_sets[0].labels == ("Ward-04",)
+    assert p.ctl.why_not_run() == ""
+
+
+def test_filtered_rows_and_a_holdout_are_explained(make, qtbot):
+    from statexplore.core.dataset import HoldoutSpec
+    from statexplore.core.derive import FilterSpec
+
+    ds = data("restraints")
+    p = make(ds, columns=BIN)
+    ds.add_filter(FilterSpec(variable="study", op="!=", value="Ward-01"))
+    p.state.notify_metadata_changed()
+    p.go("Check")
+    assert "left out by a filter" in p.check.summary.text() and "left out by you" not in p.check.summary.text()
+    p.check.table.go_to(1)
+    assert not p.check.again.isEnabled() and p.check.select_issue("meta.row.filtered")
+    with qtbot.waitSignal(p.state.open_preconfigured) as s:
+        p.check.box.go.click()
+    assert s.args[0] == "Dataset Explorer"
+    ds.remove_filter(0)
+    ds.set_holdout(HoldoutSpec(0.2, 1))
+    p.state.notify_metadata_changed()
+    assert "holdout" in p.ctl.why_not_run() and p.check.select_issue("meta.map.holdout") and p.check.box.go.isVisible()
 
 
 def test_findings_filter_and_links(make):
@@ -365,7 +403,7 @@ def test_comparison_without_studies_dialog(make, qtbot):
     d.name.setText("without large")
     d.picker.set_on([11])
     d.reason.setText("largest study")
-    assert ok.isEnabled() and d.value() == ExclusionSet("without large", (11,), "largest study", True)
+    assert ok.isEnabled() and d.value() == ExclusionSet("without large", (11,), "largest study", True, ("Ward-11",))
 
 
 # ---- saved syntheses, undo -----------------------------------------------------------------------------------------------------------
@@ -571,6 +609,85 @@ def test_stop_a_real_calculation_then_the_next_fit_works(make, qtbot):
     assert p.ctl.result().values["meta"]["main"]["estimate"] == pytest.approx(ref["estimate"], abs=1e-6)
 
 
+# ---- plots (the interface of viz.meta_plots, without its drawing) ----------------------------------------------------------------------------
+
+class FakePlot:
+    """Two pages of studies in equal lines; the shape of viz.meta_plots.MetaPlot."""
+    ok, reason, pages, alt = True, "", 2, "Forest plot of 12 studies."
+
+    def __init__(self, c, options):
+        from statexplore.core.schema import Table
+
+        self.options = options
+        self.order = [x["row"] for x in c["studies"]]
+        self.table = Table("Forest plot", ["row", "study"], [[x["row"], x["label"]] for x in c["studies"]])
+
+    def render(self, fmt, page, dpi):
+        from PySide6.QtCore import QBuffer
+        from PySide6.QtGui import QImage
+
+        img, b = QImage(300, 600, QImage.Format_RGB32), QBuffer()
+        img.fill(Qt.white)
+        img.save(b, "PNG")
+        return bytes(b.data())
+
+    def locate(self, row):
+        i = self.order.index(row)
+        return i // 6, (0.0, (i % 6) / 6, 1.0, (i % 6 + 1) / 6)
+
+    def pick(self, page, fx, fy):
+        return self.order[page * 6 + min(5, int(fy * 6))]
+
+    def tooltip(self, row):
+        return f"study in row {row}"
+
+
+def test_MA028_plot_and_table_share_one_selection(held, qtbot, monkeypatch):
+    import types
+
+    from statexplore.gui.meta import adapters
+
+    p = held
+    made = []
+    monkeypatch.setitem(__import__("sys").modules, "statexplore.viz.meta_plots", types.SimpleNamespace(
+        forest=lambda c, o: made.append(FakePlot(c, o)) or made[-1], funnel=lambda c, o: 1 / 0))
+    p.gate.set()
+    assert p.ctl.run()
+    wait_run(qtbot, p, 20000)
+    tab = p.results.plots["forest"]
+    assert made == []                                                      # drawn only when looked at
+    p.results.tabs.setCurrentWidget(tab)
+    assert len(made) == 1 and tab.view.has_image() and tab.where.text() == "Page 1 of 2"
+    v = tab.view
+    qtbot.keyClick(v, Qt.Key_Down)
+    assert tab.row == 1 and v.mark is not None and "row 1" in tab.selected.text()
+    assert tab.table.selectionModel().selectedRows()[0].row() == 0
+    tab.table.selectRow(8)
+    assert tab.row == 9 and tab.page == 1 and tab.where.text() == "Page 2 of 2"
+    qtbot.keyClick(v, Qt.Key_PageUp)
+    assert tab.page == 0
+    qtbot.keyClick(v, Qt.Key_Return)
+    assert p.results.tabs.currentIndex() == 1 and "Ward-09" in p.results.calc["studies"].text()
+    p.results.tabs.setCurrentWidget(tab)
+    qtbot.keyClick(v, Qt.Key_Escape)
+    assert tab.row is None and p.ctl.syn.decisions == ()                   # selecting removes nothing
+    before = v.zoom
+    tab.buttons["in"].click()
+    assert v.zoom > before
+    tab.buttons["fit"].click()
+    assert v.zoom != before and not v.wide
+    tab.buttons["wide"].click()
+    assert v.zoom == pytest.approx(before)
+    tab.sort.setCurrentIndex(tab.sort.findData("weight"))
+    tab.sort.activated.emit(tab.sort.currentIndex())
+    assert made[-1].options["sort"] == "weight" and made[-1].options["stale_reasons"] == ()
+    p.ctl.change(level=0.9)
+    assert made[-1].options["stale_reasons"] == ("the definition changed after the analysis",)
+    p.results.tabs.setCurrentWidget(p.results.plots["funnel"])             # a part that fails says so
+    assert "could not be drawn" in p.results.plots["funnel"].note.text()
+    assert adapters.plot("bubble", {}, {})[1].endswith("The numbers are in the tables.")
+
+
 # ---- size, keyboard, names -----------------------------------------------------------------------------------------------------------------------
 
 def big_table(path, n):
@@ -599,7 +716,7 @@ def test_MA035_ten_thousand_rows(make, tmp_path):
     assert p.check.table.model_.rowCount() == 10
     assert "1,000 studies" in p.ctl.why_not_run() and not p.ctl.run()
     p.go("Interpret")
-    assert p.results.tabs.isTabVisible(1) and p.results.contract["state"] == "not_run"       # studies without a fit
+    assert p.results.tabs.isTabVisible(1) and p.results.contract["state"] == "refused"       # studies without a fit
     assert len(p.findChildren(QPushButton)) <= widgets + 5
     print(slow)
     assert all(v < 5 for v in slow.values()), slow

@@ -1,11 +1,11 @@
-"""Small shared parts: panel base, labels, focus frame, wheel guard."""
+"""Small shared parts: panel base, labels, focus frame, controls that ignore the wheel without focus."""
 from __future__ import annotations
 
 from typing import Any
 
-from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QAccessible, QAccessibleEvent, QColor, QPainter, QPen
-from PySide6.QtWidgets import QApplication, QComboBox, QFocusFrame, QLabel, QLineEdit, QWidget
+from PySide6.QtWidgets import QApplication, QComboBox, QDoubleSpinBox, QFocusFrame, QLabel, QLineEdit, QSpinBox, QWidget
 
 STYLE = """
 QLabel#metaHead { font-size: 14px; font-weight: 600; color: #12263f; padding-top: 4px; }
@@ -16,8 +16,8 @@ QLabel#metaStale { background: #fff4d6; color: #4a3500; border: 2px solid #8d6e0
 QLabel#metaCurrent { background: #e8f3e9; color: #12381a; border: 1px solid #3b7a45; padding: 6px; font-weight: 600; }
 QLabel#metaRefused { color: #8a1212; font-weight: 600; }
 QPushButton#step { padding: 6px 10px; border: 1px solid #8796a8; border-radius: 4px; background: #f6f8fb; color: #12263f;
-                   text-align: left; }
-QPushButton#step:checked { background: #1f4e7c; color: white; font-weight: 600; }
+                   text-align: left; font-weight: 600; }
+QPushButton#step:checked { background: #1f4e7c; color: white; }
 QPushButton#primary { padding: 7px 18px; border: 1px solid #12263f; border-radius: 4px; background: #1f4e7c; color: white;
                       font-weight: 600; }
 QPushButton#primary:disabled { background: #e3e8ef; color: #55606d; border: 1px solid #8796a8; }
@@ -55,30 +55,31 @@ def say(w: QLabel, text: str, announce: bool = False) -> None:
         QAccessible.updateAccessibility(QAccessibleEvent(w, QAccessible.Event.Alert))
 
 
-class _Wheel(QObject):
+class _Quiet:
     """The wheel scrolls the page; it does not change a setting under the pointer that has no focus."""
 
-    def eventFilter(self, w: QObject, e: QEvent) -> bool:  # noqa: N802
-        if e.type() == QEvent.Wheel and isinstance(w, QWidget) and not w.hasFocus():
+    def wheelEvent(self, e: Any) -> None:  # noqa: N802
+        if self.hasFocus():
+            super().wheelEvent(e)
+        else:
             e.ignore()
-            return True
-        return False
 
 
-_WHEEL: _Wheel | None = None
+class Combo(_Quiet, QComboBox):
+    pass
 
 
-def quiet(w: QWidget) -> Any:
-    global _WHEEL
-    if _WHEEL is None:
-        _WHEEL = _Wheel(QApplication.instance())
-    w.setFocusPolicy(Qt.StrongFocus)
-    w.installEventFilter(_WHEEL)
-    return w
+class Spin(_Quiet, QSpinBox):
+    pass
+
+
+class DoubleSpin(_Quiet, QDoubleSpinBox):
+    pass
 
 
 def combo(name: str, items: Any = ()) -> QComboBox:
-    c = quiet(QComboBox())
+    c = Combo()
+    c.setFocusPolicy(Qt.StrongFocus)
     c.setAccessibleName(name)
     c.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
     c.setMinimumContentsLength(12)
