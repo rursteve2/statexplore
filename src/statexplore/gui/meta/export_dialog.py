@@ -21,7 +21,7 @@ from ...export import meta_fields as MF
 from ..isolation import capture, still
 from ..widgets.layout import section_scroll
 from ..widgets.plot_preview import PlotView
-from .parts import STYLE, FocusRing, label, no_collection, say, status_label
+from .parts import STYLE, label, no_collection, say, status_label
 
 DPI, COLLECT = 110, 8
 WITHOUT = "Without these numbers no R code file is written, because the code contains them."
@@ -159,7 +159,6 @@ class PublicationDialog(QDialog):
         self.timer.setSingleShot(True)
         self.timer.setInterval(250)
         self.timer.timeout.connect(self._prepare)
-        self.ring = FocusRing(self)
         room = self.screen().availableGeometry()
         self.resize(min(1180, room.width() - 40), min(740, room.height() - 60))
         say(self.note, "")

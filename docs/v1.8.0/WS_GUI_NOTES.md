@@ -11,7 +11,7 @@ Code `src/statexplore/gui/meta/`, registered by `extensions/ws_meta.py`; tests `
 | `wording.py` | texts, formulas of one row, column suggestions (no Qt) |
 | `export_dialog.py` | "Export for a publication…": fields, consent, preview, folder, progress and Stop |
 | `adapters.py` | the only link to `viz.meta_plots` and `analysis.meta.teaching`; says so while a part is missing |
-| `tables.py`, `parts.py` | tables (model / view), labels, focus frame |
+| `tables.py`, `parts.py` | tables (model / view), labels |
 
 ## Decisions
 
