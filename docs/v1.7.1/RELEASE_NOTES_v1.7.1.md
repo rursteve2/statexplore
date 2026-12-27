@@ -76,7 +76,7 @@ owner has not decided on it yet (OWN-171-21).
 - **Two groups whose predictor means are very far apart** (CR-1): this concerns a factor that depends on a predictor, with the regressions set equal in both groups. When the two
   group means of the predictor were about 900 to 1,900 standard deviations apart, the chi-square could be slightly too high: at most 0.0005 (0.0035 %) in the measurements. The
   estimates and standard errors were right. *What to do:* the result can be used; the error is far too small to change a conclusion. Subtracting one constant from the predictor
-  does not remove it, because the distance between the groups stays the same. When the group means are close to each other the chi-square was right, also far from zero.
+  did not reliably remove it. When the group means are close to each other the chi-square was right, also far from zero.
 - The check of a fit cannot see that another, better solution exists (a second local maximum). The result and the R script say so.
 
 ### Other corrections
