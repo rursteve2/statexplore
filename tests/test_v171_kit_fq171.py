@@ -56,6 +56,7 @@ F151_ZIP = os.environ.get("SX_F151_RUNNER_ZIP", r"E:\sx_v160_work\in\References\
 F163_OFFLINE = os.environ.get("SX_F163_OFFLINE_SEALED", r"E:\q3\contracts\offline_f163.json")
 EVIDENCE_BINDING = ROOT / R.EVIDENCE_V170_BINDING
 EVIDENCE_MANIFEST = ROOT / R.EVIDENCE_V170_MANIFEST
+V171_CONTRACT_COPY = ROOT / "tests" / "fixtures" / "v180" / "contract_SX-ACC-1.7.1-1.py"     # v1.8.0 successor: byte copy of ce067660
 V170_CONTRACT_COPY = ROOT / "tests" / "fixtures" / "v171" / "contract_SX-ACC-1.7.0-1.py"     # byte copy of 3d2316f9
 
 
@@ -113,7 +114,8 @@ def test_F171_identity_ancestry_pins_and_dispositions():
     assert (A["inherited_configured_inventory"], A["configured_inventory_min"], A["pilot_kit_dir"]) == (492, 500, "StatExplore-1.7.1-ATA-Pilot-Kit")
     n = len(re.findall(r"^    def test_", (ROOT / "qa/ata_adapter/tests/test_v0121.py").read_text(encoding="utf-8"), re.M))
     assert n == R.ATA_V0121_TESTCASES                                                    # the minimum counts exactly the new file
-    code = ("import sys; sys.path.insert(0, sys.argv[1]); from controller import adapter as A; print(A.controller_digest(), A.ADAPTER_VERSION)")
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); from controller import adapter as A; from controller import review as V; L = V.LEGACY.get('0.12.1'); "
+            "print(*((L['controller_digest'], '0.12.1') if L else (A.controller_digest(), A.ADAPTER_VERSION)))")   # v1.8.0 successor: 0.12.1 is a legacy adapter, its digest is pinned there
     p = subprocess.run([sys.executable, "-B", "-c", code, str(ROOT / "qa/ata_adapter")], capture_output=True, text=True, timeout=120)
     assert p.stdout.split() == [A["controller_source_digest"], "0.12.1"], p.stdout + p.stderr[-500:]
     assert (R.PF0191_SHA256, R.PF130_V162_SHA256, R.PF0192_PENDING) == (R170.PF0191_SHA256, None, R170.PF0192_PENDING)
@@ -177,7 +179,8 @@ def test_F171_acceptance_rule_positive_and_red(monkeypatch):
 
 
 def test_F171_acceptance_rule_against_the_kit_case_and_contract():
-    from statexplore.acceptance import cases_v171, contract as C
+    from statexplore.acceptance import cases_v171
+    C = _load(V171_CONTRACT_COPY, "sx_contract_171")                                     # v1.8.0 successor: the live contract is SX-ACC-1.8.0-1
     assert list(cases_v171.CHECK_IDS["X171"]) == R.X171_IDS and C.CONTRACT_VERSION == "SX-ACC-1.7.1-1"
     res = R.check_acceptance_contract(R.contract_from_module(C), _inherited())
     assert (res["checks"], res["measurements"]) == (551, 12)
@@ -528,12 +531,12 @@ def test_F171_runner_binding_layout_coverage_and_acceptance(runner):
     p = _bind(runner, "coverage")
     assert p.returncode == 0 and "0 without an owning subcommand" in p.stdout, p.stdout[-800:]
     if R.PENDING_WS171:                                                                # nothing is bound before the integration
-        p = _bind(runner, "acceptance", "--contract", str(ROOT / "src/statexplore/acceptance/contract.py"))
+        p = _bind(runner, "acceptance", "--contract", str(V171_CONTRACT_COPY))
         assert p.returncode == 1 and "not merged" in p.stdout
         _merged(runner)
     p = _bind(runner, "acceptance", "--contract", str(V170_CONTRACT_COPY))              # the v1.7.0 contract is refused
     assert p.returncode == 1 and "CONTRACT_MISMATCH" in p.stdout
-    p = _bind(runner, "acceptance", "--contract", str(ROOT / "src/statexplore/acceptance/contract.py"))
+    p = _bind(runner, "acceptance", "--contract", str(V171_CONTRACT_COPY))
     assert p.returncode == 0, p.stdout + p.stderr
     b2 = json.loads((runner / "BINDING_F171.json").read_text(encoding="utf-8"))
     assert (b2["acceptance_kit"]["checks"], b2["acceptance_kit"]["measurements"]) == (551, 12)
