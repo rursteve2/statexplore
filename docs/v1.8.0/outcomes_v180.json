@@ -263,6 +263,23 @@
    ],
    "evidence": "docs/v1.8.0/WS_GUI_NOTES.md",
    "reviewer": "the review of the page confirmed the mechanism; the final correction has tests, no second review"
+  },
+  "GC180-02": {
+   "kind": "TEST_FINDING",
+   "severity": "P3 (proposed)",
+   "area": "acceptance mode and page tests, not the normal program",
+   "summary": "the acceptance case P180 and the tests of the page opened it without the collector guard of main(); one run of the suite of record on build a9be27f6 ended with an access violation; that build was withdrawn before publication",
+   "source": "suite of record of the first frozen build, 28 December 2026",
+   "decisions": "OWN-180-11",
+   "origin": "introduced in this round",
+   "status": "CORRECTED",
+   "fix_commit": "aa424044",
+   "tests": [
+    "tests/test_v180_meta_gui_gc.py::test_the_acceptance_case_and_the_page_tests_run_with_it",
+    "tests/test_v180_meta_gui_gc.py::test_a_drawing_thread_finds_the_collector_off"
+   ],
+   "evidence": "docs/v1.8.0/WS_GUI_NOTES.md",
+   "reviewer": "reproduced twice without the guard, twice without a failure with it; no second review"
   }
  },
  "checks": {},
