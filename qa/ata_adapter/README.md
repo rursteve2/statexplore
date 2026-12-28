@@ -6,7 +6,7 @@ meta-analysis is covered by the acceptance kit (case X180), not by a new ATA cas
 `CANDIDATE_INVENTORY_1.8.0` = historical lock + `Approved_R_Package_Additions_1.8.0.csv` (the 19 rows of 1.7.0 + metafor 5.2-1, metadat
 1.6-0, mathjaxr 2.0-0, pbapply 1.7-5, digest 0.6.39, OWN-180-05) + `Candidate_Runtime_Inventory_1.8.0.json` (168 packages).
 
-The inventory is **PROVISIONAL** (`INVENTORY_BOUND_180 = False`): it comes from an emulated runtime (`reference/runtime/emulate_180.py`).
+The inventory is **bound** (`INVENTORY_BOUND_180 = True`): it was first made from an emulated runtime (`reference/runtime/emulate_180.py`), and the first real build gave the same digest.
 Bind it to the real build with `build_inventory.py`; `launcher/build_kit.py` refuses until then.
 
 Adapter **0.12.1** archives (v1.7.1 release ce067660) keep `1.7.1` and `CANDIDATE_INVENTORY_1.7.0` and replay with `--legacy` (controller

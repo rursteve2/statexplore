@@ -114,7 +114,7 @@ unchanged; the v1.8.0 build additionally merges the pinned additions library r/l
 mathjaxr 2.0-0, pbapply 1.7-5, digest 0.6.39; lock r/packages_v180_additions.lock.json) into rlib/ after r/library_v170, so
 the portable bundles 168 packages. The rule = historical lock + Approved_R_Package_Additions_1.8.0.csv (the 19 rows of 1.7.0
 unchanged + 5) + Candidate_Runtime_Inventory_1.8.0.json, under the names *_180. Every older rule, file and pin is unchanged.
-    PROVISIONAL BINDING (INVENTORY_BOUND_180 = False): the committed inventory is built from an EMULATED v1.8.0 runtime
+    BOUND (INVENTORY_BOUND_180 = True): the first real build gave the digest INVENTORY_PIN_180. Before, the committed inventory was built from an EMULATED v1.8.0 runtime
     (reference/runtime/emulate_180.py, the method of emulate_170.py on the v1.7.1 portable).
     INTEGRATOR TODO (freeze, before building the ATA kit; launcher/build_kit.py refuses while INVENTORY_BOUND_180 is False):
         python reference/runtime/build_inventory.py <dist>/StatExplore
@@ -166,7 +166,7 @@ INVENTORY_PIN_170 = 'cfffa71779f8850b52ff76ce8d6b86a69a4c11596139d36492c3f391322
 INVENTORY_BOUND_170 = True                                                               # INTEGRATOR: True once bound to the real build (freeze)
 ADDITIONS_PIN_180 = '0e14c1f68c825da754219db77dabf32311a5c3b527b6702a6e4ba39af8796f6d'  # 1.8.0 additions (24 rows)
 INVENTORY_PIN_180 = '6e8390f8eb5b20c13171dd80b570f3025174a11822d536287ca6fcfea90fb2d6'  # 1.8.0 PROVISIONAL: emulated v1.8.0 runtime (reference/runtime/emulate_180.py)
-INVENTORY_BOUND_180 = False                                                              # INTEGRATOR: True once bound to the real build (freeze)
+INVENTORY_BOUND_180 = True                                                               # bound: build 22169958 gives the same digest as the emulated runtime
 RULE_ACCEPTED = 'ACCEPTED_ALPHA2_PORTABLE'
 RULE_CANDIDATE = 'CANDIDATE_INVENTORY_' + CANDIDATE
 RULE_CANDIDATE_A6 = 'CANDIDATE_INVENTORY_' + CANDIDATE_A6
