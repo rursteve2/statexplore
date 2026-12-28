@@ -265,6 +265,7 @@ def test_F180_binding_layout_and_acceptance(runner, tmp_path):
     assert set(R.SOURCE_PINS_NEW.items()) <= set(c["source_pins"].items()) and b["v171_reference"] == R.V171_REFERENCE
     assert (K["contract"], K["new_cases"], K["expected_checks"]) == ("SX-ACC-1.8.0-1", ["X180", "P180"], 581)
     assert (b["ata"]["adapter"], b["runtime_inventory"]["rule"]) == ("0.13.0", "CANDIDATE_INVENTORY_1.8.0") and b["host_path"]["q1_root_limit"] == 6
+    assert b["runtime_inventory"]["packages"] == R.ATA_REFERENCE["packages"] == R.V171_REFERENCE["runtime_inventory"]["packages"] + len(R.RUNTIME_ADDITION_V180)
     left = [x for x in re.findall(r"[\w./]*(?:f171|F171)[\w./]*", json.dumps({k: v for k, v in b.items() if k not in ("v171_reference", "revision_note", "predecessor_runner")}))
             if x not in ("contracts/acceptance_f171.json", "RUNNER_SHA256SUMS_F171.txt", "F171")]
     assert not left, left

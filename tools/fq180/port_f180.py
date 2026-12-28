@@ -218,7 +218,7 @@ def make_binding(b171: dict) -> dict:
         fixture_substitution_note='OWN-160-14 substitution is part of the inherited SX-ACC-1.7.1-1 pins (no new substitution)')
     b['ata'].update(adapter=R.ATA_REFERENCE['adapter'], contract=R.ATA_REFERENCE['contract'], pilot_kit_dir=R.ATA_REFERENCE['pilot_kit_dir'],
                     runtime_rule=R.ATA_REFERENCE['runtime_rule'], runtime_files_verified=U + ': ata')
-    b['runtime_inventory']['rule'] = R.ATA_REFERENCE['runtime_rule']
+    b['runtime_inventory'].update(rule=R.ATA_REFERENCE['runtime_rule'], packages=R.ATA_REFERENCE['packages'])
     S = b['source_suites']
     for k in [k for k in S if k.endswith('_f171_sha256')]:
         S[k.replace('_f171_', '_f180_')] = S.pop(k)

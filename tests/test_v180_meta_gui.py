@@ -25,6 +25,7 @@ from statexplore.core.project import Project  # noqa: E402
 from statexplore.gui.meta import controller as C  # noqa: E402
 from statexplore.gui.meta import decisions as D  # noqa: E402
 from statexplore.gui.meta import wording as W  # noqa: E402
+from tests.v180_gc import collector_guard  # noqa: E402, F401
 from tests.v180_rlib import need_meta_r  # noqa: E402
 
 FIX = Path(__file__).resolve().parent / "fixtures" / "v180"

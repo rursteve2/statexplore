@@ -18,6 +18,7 @@ from PySide6.QtWidgets import QAbstractButton, QFileDialog, QListWidget, QPlainT
 from statexplore.export import meta_export as MX  # noqa: E402
 from statexplore.export import meta_fields as MF  # noqa: E402
 from tests import v180_meta_cases as C  # noqa: E402
+from tests.v180_gc import collector_guard  # noqa: E402, F401
 from tests.v180_rlib import need_meta_r  # noqa: E402
 
 pytestmark = pytest.mark.r

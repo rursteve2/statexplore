@@ -101,6 +101,30 @@ def test_the_program_installs_it_before_the_first_window():
     assert s.index("gui_gc.install(app)") < s.index("MainWindow()")
 
 
+def test_the_acceptance_case_and_the_page_tests_run_with_it(monkeypatch, qapp):
+    from statexplore.acceptance import cases_b2, cases_v180_gui as P
+
+    seen = []
+    monkeypatch.setattr(cases_b2, "_with_window", lambda ctx, name, checks, run: run(None, None))
+    monkeypatch.setattr(P, "_page", lambda ctx, g, check: seen.append(("page", gc.isenabled(), gui_gc._ACTIVE is not None)))
+    monkeypatch.setattr(P, "_stop", lambda ctx, g, check: seen.append(("stop", gc.isenabled(), gui_gc._ACTIVE is not None)))
+    P.case_p180(None)
+    assert seen == [("page", False, True), ("stop", False, True)] and gc.isenabled() and gui_gc._ACTIVE is None
+    for name in ("test_v180_meta_gui", "test_v180_meta_gui_export", "test_v180_disp_a11y", "test_v180_disp_layout"):
+        assert "import collector_guard" in (Path(__file__).parent / f"{name}.py").read_text(encoding="utf-8"), name
+
+
+def test_a_drawing_thread_finds_the_collector_off(collector, qtbot):
+    """The collection that ended the suite of record: a drawing thread that finds Python's collector on may run it."""
+    from statexplore.gui.state import AppState
+
+    st, seen = AppState(), []
+    st.run_io(lambda: gc.isenabled(), seen.append, seen.append)
+    qtbot.waitUntil(lambda: bool(seen), timeout=20000)
+    assert seen == [False]
+    st.cleanup()
+
+
 def test_fit_and_plots_collect_on_the_gui_thread_and_memory_stays(collector, threads, qtbot):
     need_meta_r()
     from statexplore.gui.meta.page import MetaPage

@@ -15,6 +15,7 @@ import pytest  # noqa: E402
 
 import v180_a11y as A  # noqa: E402
 import v180_layout as L  # noqa: E402
+from tests.v180_gc import collector_guard  # noqa: E402, F401
 
 FX = Path(__file__).parent / "fixtures"
 GUI = Path(__file__).parents[1] / "src" / "statexplore" / "gui"

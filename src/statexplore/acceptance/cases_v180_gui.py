@@ -305,10 +305,18 @@ def _stop(ctx, g, check) -> None:
 
 
 def case_p180(ctx) -> None:
+    from PySide6.QtWidgets import QApplication
+
+    from ..gui import gui_gc
     from .cases_b2 import _with_window
 
-    _with_window(ctx, "meta_page", PAGE_CHECKS, lambda g, check: _page(ctx, g, check))
-    _with_window(ctx, "meta_stop", STOP_CHECKS, lambda g, check: _stop(ctx, g, check))
+    app = QApplication.instance() or QApplication([])
+    gui_gc.install(app)                     # as main() does: no garbage collection on a drawing thread
+    try:
+        _with_window(ctx, "meta_page", PAGE_CHECKS, lambda g, check: _page(ctx, g, check))
+        _with_window(ctx, "meta_stop", STOP_CHECKS, lambda g, check: _stop(ctx, g, check))
+    finally:
+        gui_gc.uninstall()
 
 
 CASES = [("P180", case_p180)]

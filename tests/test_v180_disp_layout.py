@@ -17,6 +17,7 @@ os.environ.setdefault("QT_QPA_FONTDIR", r"C:\Windows\Fonts")
 import pytest  # noqa: E402
 
 import v180_layout as L  # noqa: E402
+from tests.v180_gc import collector_guard  # noqa: E402, F401
 
 FX = Path(__file__).parent / "fixtures"
 # physical screen, scale -> logical size: 1920 x 1080, 1536 x 864, 1280 x 720; and a real 1536 x 864 screen
