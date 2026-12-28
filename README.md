@@ -9,14 +9,6 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**New in 1.7.1** (published December 2026). A corrective release of 1.7.0 after an independent review; it adds no analysis. The application
-reports version **1.7.1** (window title `StatExplore 1.7.1`). Download it from the
-[release v1.7.1](https://github.com/rursteve2/statexplore/releases/tag/v1.7.1); the previous release is
-[v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0). Three checks are not yet done: the real Excel checklist, the
-matched timing comparison and the owner's own offline test. The test results are in the
-[release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md), the state of every item in the
-[defect register](docs/v1.7.1/defect_register_v1.7.1.csv).
-
 **New in 1.8.0** (private candidate, qualification pending; the published version is 1.7.1). **Download (1.8.0):** not available yet.
 
 - **Meta-analysis:** combine the results of several studies that ask the same question. A new page leads through six steps, from the question to the result.
@@ -30,7 +22,13 @@ matched timing comparison and the owner's own offline test. The test results are
 - Details: [release notes](docs/v1.8.0/RELEASE_NOTES_v1.8.0.md), [specification](docs/v1.8.0/SPEC_v1.8.0.md), [decisions](docs/v1.8.0/DECISIONS_v1.8.0.md). The evidence of 1.7.1 is
   reconciled in [this page](docs/v1.7.1/RECONCILIATION_2026-12-27.md).
 
-**Main points of 1.7.1:**
+**New in 1.7.1** (published December 2026). A corrective release of 1.7.0 after an independent review; it adds no analysis. The application
+reports version **1.7.1** (window title `StatExplore 1.7.1`). Download it from the
+[release v1.7.1](https://github.com/rursteve2/statexplore/releases/tag/v1.7.1); the previous release is
+[v1.7.0](https://github.com/rursteve2/statexplore/releases/tag/v1.7.0). Three checks are not yet done: the real Excel checklist, the
+matched timing comparison and the owner's own offline test. The test results are in the
+[release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md), the state of every item in the
+[defect register](docs/v1.7.1/defect_register_v1.7.1.csv).
 
 - **Units of the variables (ML and MLR).** In 1.7.0, estimates, chi-square and standard errors of a CFA / SEM model could be
   wrong without a warning when a variable was on a large, very small or very different scale. 1.7.1 uses a method that

@@ -55,7 +55,8 @@ def test_R164_05_classes_cover_exactly_the_14_recorded_tests_and_the_document():
     ids = [t for _k, t in MX.EXPECTED.values()]
     assert len(ids) == len(set(ids)) == 14
     later = {"test_FREEZE163_03_unrecorded_retry_folder_under_sealed_attempt_is_reported_R164_06",
-             "test_FREEZE163_03_stale_partial_is_recorded_and_does_not_block_sealing_R164_07"}     # added after the recorded run
+             "test_FREEZE163_03_stale_partial_is_recorded_and_does_not_block_sealing_R164_07",     # added after the recorded run
+             "test_FREEZE163_02_short_workspace_rule_on_any_system"}                                   # v1.8.0 successor
     names = {re.sub(r"\[.*", "", t.split("::")[1]) for t in ids}
     assert names | later == set(re.findall(r"^def (test_\w+)\(", src, re.M))
     count = {c: sum(k == c for k, _t in MX.EXPECTED.values()) for c in MX.OUTCOME}

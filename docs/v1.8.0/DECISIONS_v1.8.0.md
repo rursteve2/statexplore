@@ -15,7 +15,6 @@
 | OWN-180-09 | **T4, subgroup test:** offered only with random effects. With a common effect: subgroup estimates, no test. |
 | OWN-180-10 | **T5, off-center confidence interval:** accepted only if rounding of the entered digits can explain it, and the difference is shown; otherwise refused. |
 | OWN-180-11 | **Implementation authorized:** work packages A to H may be built now. This releases the hold of OWN-171-04 and OWN-180-04. The v1.7.1 owner checks (real Excel, timing) stay open and run separately on the frozen v1.7.1; they no longer have to be finished before the start. |
-| OWN-180-12 | **Pace:** agents may be used widely, also for independent reviews, as long as the work stays efficient. |
 
 T1 to T5 are the choices of [SPEC_v1.8.0.md](SPEC_v1.8.0.md), section 6. The owner accepted all five recommendations.
 
