@@ -1,6 +1,6 @@
 {
  "note": "THE ONE PLACE to record outcomes of v1.8.0. Edit this file, run make_registers.py and make_code_registers.py, commit the regenerated CSV files. Nothing here is a result until it has evidence of the frozen build; the generator refuses it.",
- "frozen": null,
+ "frozen": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
  "new_sem_refusal_ids": [],
  "defects": {
   "AUD171-001": {
@@ -282,27 +282,649 @@
    "reviewer": "reproduced twice without the guard, twice without a failure with it; no second review"
   }
  },
- "checks": {},
+ "checks": {
+  "MA-001": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_check.py::test_every_row_has_a_state_and_nothing_starts_without_direction; tests/test_v180_meta_check.py::test_event_free_totals_and_swapped_arms; tests/test_v180_meta_ids.py::test_mapping_is_refused_by_name; tests/test_v180_meta_engine.py::test_refused_before_r_starts[Z06-OR-kw4-meta.row.denominator]; tests/test_v180_meta_engine.py::test_refused_before_r_starts[Z04-RR-kw2-meta.row.count]",
+   "value": "5 pytest node(s) pass, 0 fail, 0 skip: direction required before anything starts; totals taken as non-events give identical effects; swapped arms change the sign at 1e-14; mapping, denominator and count refusals by id",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); own small tables and Z04/Z06, not a separate handoff mapping fixture"
+  },
+  "MA-002": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_gui.py::test_MA002_repeat_reports; tests/test_v180_meta_gui.py::test_time_points_can_be_combined_with_a_reason_or_reduced_to_one; tests/test_v180_meta_check.py::test_dependence_blocks_until_resolved",
+   "value": "10 pytest node(s) pass, 0 fail, 0 skip: FX180-repeat_reports: linked reports and same cohort found, no row preselected, included rows 1,3,5,6,7 after the choices",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); states only; the numbers of reference/exclusion_set.json for this fixture are compared by no test"
+  },
+  "MA-003": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "round 2 (test_MA003_*, 2 nodes pass in the supplementary run): ratio 2 as ratio and as logarithm give the same study at 1e-10. \"Double log refused\" holds only for a value that no ratio can have (<= 0, meta.row.ratio); logarithms that are all positive and entered as ratios are accepted (row A of the test, 0.693, is). Whether the planned case means this is not decided; until then not a PASS"
+  },
+  "MA-004": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_interval_conversion; tests/test_v180_meta_check.py::test_symmetric_interval_gives_back_its_se; tests/test_v180_meta_check.py::test_interval_rounding_rule",
+   "value": "8 pytest node(s) pass, 0 fail, 0 skip: 30 reference rows of ci_conversion.json at 1e-10 (incl. refused rows); levels 90/95/99 recover SE at 1e-12; asymmetric and wrong order refused",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build)"
+  },
+  "MA-005": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; tests/test_v180_meta_engine.py::test_pooled_results[FX180-cluster_adjusted|GEN|none|95]; tests/test_v180_meta_engine.py::test_pooled_results[FX180-paired_adjusted|GEN|none|95]; tests/test_v180_meta_gui.py::test_MA005_cluster_design; tests/test_v180_meta_check.py::test_design_words",
+   "value": "12 pytest node(s) pass, 0 fail, 0 skip: Z12 and FX180-paired blocked by id before R; adjusted fixtures fitted and equal to pools.json",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build)"
+  },
+  "MA-006": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_study_effects; X180.effects.direct",
+   "value": "49 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: 49 reference sets of effects.json at 1e-10 (restraints RR, OR, RD = 36 pairs); portable: 88 comparisons, largest 6.77e-05 of the tolerance",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee"
+  },
+  "MA-007": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_study_effects[continuous|MD|none]; tests/test_v180_meta_engine.py::test_study_effects[continuous|SMD|none]; tests/test_v180_meta_engine.py::test_study_effects[FX180-smd_df|SMD|none]; tests/test_v180_meta_engine.py::test_hedges_factor; tests/test_v180_meta_check.py::test_j_factor_on_both_sides_of_the_method_change",
+   "value": "5 pytest node(s) pass, 0 fail, 0 skip: 8 pairs at 1e-10; J at 14 df values from 2 to 999,998 within 1e-12",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build)"
+  },
+  "MA-008": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA008_reversed_and_reversed_twice",
+   "value": "5 pytest node(s) pass, 0 fail, 0 skip: 5 measures: study effects, variances and limits and the pooled estimate, SE and limits change sign / places at 1e-10 absolute; reversed twice gives the identical record",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed; \"twice\" is the switch set and set back, not a second exchange of the data columns"
+  },
+  "MA-009": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_check.py::test_single_zero_cell; tests/test_v180_meta_check.py::test_double_zero_and_double_all_are_never_corrected; tests/test_v180_meta_engine.py::test_study_effects[Z01|RR|half]; tests/test_v180_meta_gui.py::test_MA009_zero_cell_choices_show_their_consequence_first; P180.page.zero_cell",
+   "value": "17 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: one study corrected, raw cells kept, double zero and double all never corrected; corrected effects at 1e-10",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; WS_REVIEW_NOTES records one accepted difference from rules/MA-009 (double-zero studies listed with a note, no separate confirmation); no owner decision id is cited for it"
+  },
+  "MA-010": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_mantel_haenszel; X180.mh.estimates",
+   "value": "30 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: 30 cases of mantel_haenszel.json: estimate, SE, limits, weights at 1e-10, Z03 with and without the all-event study, not estimable refused before R; portable 41 comparisons",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee"
+  },
+  "MA-011": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA011_all_61_stored_values_with_their_old_conventions",
+   "value": "1 pytest node(s) pass, 0 fail, 0 skip: all 61 values of PF068 to PF072 at 1e-10 absolute; DerSimonian-Laird comparison named with its normal limits",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed; the 5 Egger values of PF072 (odds ratios, 9 studies) come from the program's unchanged R code with the eligibility rule switched off inside the test: the program itself withholds that test"
+  },
+  "MA-012": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA012_MA016_MA017_hand_values_at_the_planned_tolerance",
+   "value": "1 pytest node(s) pass, 0 fail, 0 skip: two_equal: mean and Q at 1e-10 absolute, tau2 at 1e-6, no prediction interval (meta.pi.unavailable), message \"Only two studies\"",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed; reference is pools.json (independent 60-digit calculation)"
+  },
+  "MA-013": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA013_MA015_common_effect_weights_and_the_label_of_the_comparison",
+   "value": "5 pytest node(s) pass, 0 fail, 0 skip: common effect for 5 measures: weights and both normal limits equal pools.json at 1e-6 x max(1,|ref|); estimate, SE, lower limit at 1e-10 in the suite of record (test_pooled_results)",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-014": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_pooled_results[restraints|RR|none|95]; tests/test_v180_meta_engine.py::test_pooled_results[restraints|OR|none|95]; tests/test_v180_meta_engine.py::test_pooled_results[restraints|RD|none|95]; tests/test_v180_meta_engine.py::test_pooled_results[continuous|MD|none|95]; tests/test_v180_meta_engine.py::test_pooled_results[continuous|SMD|none|95]; X180.pool.random",
+   "value": "5 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: estimate, tau2, Q, I2, weights, modified Knapp-Hartung limits at 1e-6 x max(1,|ref|); floor applied (restraints) and not applied (continuous MD); portable 132 comparisons, largest 2.6e-06 of the tolerance",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee"
+  },
+  "MA-015": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA013_MA015_common_effect_weights_and_the_label_of_the_comparison",
+   "value": "5 pytest node(s) pass, 0 fail, 0 skip: 5 measures: comparison named DerSimonian-Laird; table note \"Sensitivity analyses. They do not replace the main analysis.\"; numbers in the suite of record (test_pooled_results); a failed fit is withheld, no fallback (test_failed_or_warned_fit_is_withheld_and_the_next_one_works)",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-016": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "round 2 (2 nodes pass in the supplementary run): FX180-same and FX180-null: mean, Q and both limits at 1e-10 absolute, I2 = 0, plain Knapp-Hartung withheld. tau2 is asserted at 1e-6, the plan says 1e-10 absolute for this row (the kit asserts tau2 = 0 exactly for FX180-same only). One tolerance in the test away from a PASS"
+  },
+  "MA-017": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA012_MA016_MA017_hand_values_at_the_planned_tolerance",
+   "value": "1 pytest node(s) pass, 0 fail, 0 skip: FX180-cancel: mean 0 and Q 8 at 1e-10 absolute",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-018": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA018_prediction_interval_rules",
+   "value": "1 pytest node(s) pass, 0 fail, 0 skip: k = 4 none (REML and DL), k = 5 equal to the reference with 3 df and a note, common effect none, 5 studies minus one none, tau2 = 0 given with the warning",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-019": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA019_extreme_tails_in_the_r_of_the_program",
+   "value": "1 pytest node(s) pass, 0 fail, 0 skip: 18 tails of tails.json at 1e-6 relative on the log scale in the R of the frozen program; states (overflow, score at zero, four peak inputs, non-convergence, engine warning) in the suite of record",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed; normal and t through the engine's sx_l10, chi-square through pchisq on the log scale; the F tails only through R's pf, because the program reports the p value of an F test not on the log scale. The R lines are put together by the test, not by a fit"
+  },
+  "MA-020": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "round 2 (5 nodes pass in the supplementary run): all 6 and 24 orders of FX180-k3 and -k4, 5 + 5 + 2 random orders of restraints, generic and FX180-scale_1000; estimate, SE, limits, tau2, Q, I2, weights and comparisons compared with near(\u2026, 1e-10) = 1e-10 x max(1, |value|). For values above 1 (Q, I2) that is looser than the planned 1e-10 absolute. One tolerance in the test away from a PASS"
+  },
+  "MA-021": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_leave_one_out; X180.leave_one_out; tests/test_v180_meta_plots.py::test_leave_one_out_withheld_refits_and_states",
+   "value": "9 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: 12 refits of restraints (RR REML, RR CE, OR) and 4 further sets equal leave_one_out.json; a failed refit stays listed with its reason and empty numbers",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; the failed refit is a constructed result record, not a real failed R fit; rule file rows not checked one by one"
+  },
+  "MA-022": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA022_reversed_and_rescaled_moderator",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip: moderator x (-1) and x 1000: tau2, QE, F, p and all coefficients equal moderators.json; slope, SE, df, p, centering in the suite of record (test_moderators)",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-023": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_moderators; tests/test_v180_meta_check.py::test_ten_studies_per_coefficient; X180.moderators",
+   "value": "14 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: two groups, three groups, changed reference level: coefficients, F, df, p equal moderators.json; test withheld below 10 studies per coefficient and with a common effect (T4)",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; F = t2 is not asserted as an identity; both values equal the independent matrix calculation"
+  },
+  "MA-024": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_egger; X180.egger; tests/test_v180_meta_plots.py::test_funnel_options_and_wording; tests/test_v180_meta_teaching.py::test_MA030_no_forbidden_wording_and_no_model_choice_by_a_test",
+   "value": "3 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: intercept, slope, both SE, p and limits equal egger.json in 3 cases; portable 13 comparisons",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; wording tests taken by name, their text lists were not read"
+  },
+  "MA-025": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA025_no_asymmetry_test_but_the_funnel_plot_stays",
+   "value": "6 pytest node(s) pass, 0 fail, 0 skip: withheld with meta.egger.measure for RR, OR, RD and Hedges g (2 sets) and with meta.egger.few for 9 studies; the funnel plot is drawn in all 6",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-026": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA026_the_threshold_is_checked_again_after_missing_values",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip: FX180-moderator_missing_3: X02, X05, X10 shown as left out, test withheld (meta.mod.few); FX180-moderator_constant_after: X01 left out, test withheld (one level); pooled model with 12 studies both times; missing_1 and two_groups_missing in the suite of record",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-027": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plots.py::test_MA027_forest_positions_and_texts; tests/test_v180_meta_plots.py::test_MA027_clipped_ends_get_an_arrow_and_keep_the_numbers; tests/test_v180_meta_plots.py::test_MA027_axis_scale_null_and_back_transformation; tests/test_v180_meta_plots.py::test_MA027_sorting_moves_rows_with_their_texts_only; tests/test_v180_meta_plots.py::test_MA027_directions; tests/test_v180_meta_plots.py::test_MA027_rows_without_contribution; tests/test_v180_meta_plots.py::test_MA027_single_study; tests/test_v180_meta_plots.py::test_MA027_mantel_haenszel; tests/test_v180_meta_plots.py::test_MA027_corrected_studies_are_marked; tests/test_v180_meta_plots.py::test_MA027_funnel; tests/test_v180_meta_plots.py::test_MA027_bubble_line_and_band; tests/test_v180_meta_plots.py::test_MA027_18_leave_one_out_selects_the_study_and_removes_nothing; P180.plots.drawn",
+   "value": "28 pytest node(s) pass on the Windows display platform, 0 fail, 0 skip (the same nodes pass offscreen in the suite of record); 1 kit check PASS: positions, labels, null and back transformation equal forest_funnel.json",
+   "evidence_sha256": "1eaf451f026c8fcd3325a6b97f71bf7e4264ae20f68199de000abf83e97e5351",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_realdisplay.xml, frozen source, QT_QPA_PLATFORM=windows taken from run_rd.bat (the junit file does not record the platform); automated, no person looked at the plots; rule row 10 (direction labels) differs by INT-180-08, to be confirmed by the owner"
+  },
+  "MA-028": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "round 2: 17 MA028 nodes pass on the Windows display platform (supplementary/junit/test_v180_realdisplay.xml): long names, 40 and 200 studies, contrast and shapes, pages, zoom, export, text equivalent. Not run on the display: the keyboard row of the rule (Tab, arrows, Enter, Esc, visible focus); no person looked at anything"
+  },
+  "MA-029": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_export.py::test_MA029_complete_view_replays_with_identical_numbers; tests/test_v180_meta_export.py::test_MA029_short_code_agrees_with_the_stored_result; tests/test_v180_meta_export.py::test_MA029_visualization_draws_from_the_same_fit; tests/test_v180_meta_export.py::test_MA029_sensitivity_lists_every_selected_fit_with_names; tests/test_v180_meta_export.py::test_MA029_design_and_unavailable_views_give_reasons; tests/test_v180_meta_export.py::test_MA029_code_has_no_path_installation_or_attached_package; X180.script.replays",
+   "value": "39 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: complete view replayed with Rscript --vanilla gives identical digits; portable: identical 17 digits in a new R session",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; suite of record: Rscript of the frozen portable, library search includes the developer folder rlib_v180 beside the bundled rlib; the portable case loads from the program only (X180.packages.bundled); network not switched off"
+  },
+  "MA-030": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_teaching.py::test_MA030_every_number_is_traced; tests/test_v180_meta_teaching.py::test_MA030_reference_example_at_each_level; tests/test_v180_meta_teaching.py::test_MA030_no_forbidden_wording_and_no_model_choice_by_a_test; tests/test_v180_meta_teaching.py::test_MA030_direction_reverses_with_the_arms_and_odds_are_not_risk; tests/test_v180_meta_teaching.py::test_MA030_special_states_have_their_own_text_at_each_level; tests/test_v180_meta_teaching.py::test_MA030_withheld_parts_never_show_their_number",
+   "value": "21 pytest node(s) pass, 0 fail, 0 skip: three levels, every number traced (16 cases), forbidden phrases",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); taken by test name and outcome; texts not read"
+  },
+  "MA-031": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "round 2 (test_MA031_state_table passes in the supplementary run): 15 changes of the definition and 4 of the data mark the result out of date, undo makes it current, a free note does not. Not covered: filter, a cell in an unused column, a value changed and changed back in the data, and the rows that must NOT mark it (sorting, zoom, colors, plot size, teaching level, view); SE source and centering only as a different definition hash. The moderator row differs from the rule by INT-180-05 (to be confirmed by the owner)"
+  },
+  "MA-032": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "source: format 6 round trip, older formats kept, backup, draft. Portable: X180.project.format6, P180.project.reopen; platform trial U1, U5, R1 to R5, R7 with projects of 1.0, 1.4, 1.5, 1.6 and 1.7 (PROJECTS in tools/platform180/trial.py; my round 1 note missed this). Still not covered in the portable: recovery"
+  },
+  "MA-033": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "environment \"portable\" not covered for the export scan: left-out notes and identifiers are tested in the source only (3 tests MA033). Network: monitors of Q1, Q1 retry, Q2 and the platform trial show no external endpoint at one sample per second, which is no offline proof"
+  },
+  "MA-034": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "P180.stop.queued; P180.stop.active; P180.stop.finished; P180.stop.next_fit; tests/test_v180_meta_gui.py::test_MA034_stop_returns_to_the_draft_and_the_late_answer_is_dropped; tests/test_v180_meta_gui.py::test_stop_a_real_calculation_then_the_next_fit_works",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 4 kit check(s) PASS: portable on the real display: Stop while queued, running (R ended 0.5 s after Stop) and after R answered; 4 next fits equal the reference",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee"
+  },
+  "MA-035": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "limits are proposals, never agreed; no timing or memory run on an idle computer. Covered in the source: refusal above 1,000, leave-one-out question above 100, 10,000 rows in table and plots"
+  },
+  "MA-036": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "environment \"portable\" not covered. Source: 7 test functions MA036, 44 nodes pass; that they span the 126 and 49 planned cases was not counted"
+  },
+  "MA-037": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_fix_sem.py::test_MA037_chi_square_of_the_shifted_model; tests/test_v180_fix_stored.py::test_MA037_affected_v171_record_shows_both_values_and_stays_unchanged; tests/test_v180_fix_stored.py::test_MA037_rule_limits",
+   "value": "22 pytest node(s) pass, 0 fail, 0 skip: 20 cases (ML and MLR) against the shifted model at rel 1e-6; stored 1.7.1 record keeps its bytes and shows both values",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); that the 10 parameter sets are exactly the measured cases of the 1.7.1 completion review was not compared"
+  },
+  "MA-038": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "round 2 (the run of the original tests): 13 changed test files of 1.7.0 / 1.7.1 in their ce067660 version against the frozen source (file hashes checked): 5 files pass whole; failures are version, kit, register and library-list identities and 2 limits that 1.8.0 removes on purpose (PRE-R4-1 at 1,990 SD, PRE-R4-2). 10 errors in the two runner files are path-length errors of that run, so these two files are not shown. test_v171_rec_sanitizer.py is new in 1.8.0 (absent in ce067660). 29 further changed test files of older versions were not examined. The 4 open deviations are not a pass"
+  },
+  "MA-039": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "attended check not done (real Windows scaling). Offscreen layout tests MA039 pass (11 nodes)"
+  },
+  "MA-040": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "attended check not done (Narrator). Offscreen accessibility tests MA040 pass (55 nodes)"
+  },
+  "MA-041": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "attended check not done; the installer was not installed. Portable trial in isolated folders: 27 of 27 (trial_report.json, finished 2026-12-29 03:03)"
+  },
+  "MA-042": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "attended check not done. The portable trial covers return to 1.7.1 and removal of the folder only"
+  },
+  "MA-043": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "build_integrity.json (SHA-256 586237f7..., read 2026-12-29 03:14): rows 1 to 10 PASS. Not complete against rules/MA-043: row 10 lists two files with other bytes (StatExplore.exe, _internal/base_library.zip) as \"to be explained\", and row 1 leaves the installer content to the attended installation. Hashes of the three candidate files and the identity of the source ZIP with the tree of e94dbf2e were recomputed in this review and are equal"
+  },
+  "MA-044": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "rows 2, 6, 7 and 9 are not met or not shown: no offline round, attended parts missing, the computer was not idle during Q1 (memory), open findings of this review"
+  },
+  "MA-045": {
+   "status": "NOT RUN",
+   "build": "",
+   "test_ids": "",
+   "value": "",
+   "evidence_sha256": "",
+   "reviewer": "independent completion review",
+   "note": "the owner's decision; not recorded here"
+  },
+  "MA-046": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; tests/test_v180_meta_engine.py::test_pooled_results[Z01|RR|half|95]; tests/test_v180_meta_engine.py::test_pooled_results[Z01|RR|none|95]; tests/test_v180_meta_engine.py::test_mantel_haenszel[Z01|RR|primary]; X180.sparse.pause; P180.page.zero_cell",
+   "value": "4 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: paused with meta.sparse.pause before R, data unchanged; 0.5 result, exclusion result and Mantel-Haenszel equal the references; portable 58 comparisons, choices mh / add_half / exclude each labelled",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee"
+  },
+  "MA-047": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA047_MA061_MA062_MA063_only_the_affected_part_is_withheld; X180.edge.zero_variance",
+   "value": "1 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: Z02 for RR, OR, RD: fitted with 11 studies, Ward-01 kept in the table with a reason id, pooled values equal the reference, data unchanged; portable: kit X180.edge.zero_variance (RD)",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-048": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; tests/test_v180_meta_gui.py::test_MA009_zero_variance[Z03-RR-ids1]; tests/test_v180_meta_engine.py::test_mantel_haenszel[Z03|RR|primary]; tests/test_v180_meta_engine.py::test_mantel_haenszel[Z03|RR|with_all_event_studies]; X180.edge.zero_variance",
+   "value": "4 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: Z03 pauses with meta.sparse.zero_variance, data unchanged; after confirmation 11 studies, Ward-01 left out; MH with the T1 rule equals the reference",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee"
+  },
+  "MA-049": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z04 refused by id before R in source and portable; round 2: 1 node(s) with Z04: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-050": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z05 refused by id before R in source and portable; round 2: 1 node(s) with Z05: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-051": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z06 refused by id before R in source and portable; round 2: 1 node(s) with Z06: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-052": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z07 refused by id before R in source and portable; round 2: 1 node(s) with Z07: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-053": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z08 refused by id before R in source and portable; round 2: 1 node(s) with Z08: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-054": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z09 refused by id before R in source and portable; round 2: 1 node(s) with Z09: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-055": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z10 refused by id before R in source and portable; round 2: 1 node(s) with Z10: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-056": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z11 refused by id before R in source and portable; round 2: 1 node(s) with Z11: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-057": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z12 refused by id before R in source and portable; round 2: 1 node(s) with Z12: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-058": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z13 refused by id before R in source and portable; round 2: 1 node(s) with Z13: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-059": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z14 refused by id before R in source and portable; round 2: 1 node(s) with Z14: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-060": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z15 refused by id before R in source and portable; round 2: 1 node(s) with Z15: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-061": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA047_MA061_MA062_MA063_only_the_affected_part_is_withheld; X180.withheld_tests",
+   "value": "1 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: Z16: pooled model fitted with 12 studies and equal to the reference, regression withheld with a reason id, data unchanged; portable: kit X180.withheld_tests",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed; the wording of the plan row (\"no R started\") does not fit Z16; the rule file (pooled model still runs) was followed"
+  },
+  "MA-062": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA047_MA061_MA062_MA063_only_the_affected_part_is_withheld; X180.withheld_tests",
+   "value": "1 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: Z17: fitted with 9 studies, Egger withheld (meta.egger.few), regression withheld (meta.mod.few), data unchanged; portable: kit X180.withheld_tests",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed; no pooled reference for Z17: the REML condition is checked from the reported numbers"
+  },
+  "MA-063": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_plan.py::test_MA047_MA061_MA062_MA063_only_the_affected_part_is_withheld; X180.withheld_tests",
+   "value": "1 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: Z18: fitted with 12 studies, Egger withheld (meta.egger.precision), regression given, data unchanged; portable: kit X180.withheld_tests",
+   "evidence_sha256": "68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "reviewer": "independent completion review",
+   "note": "round 2: supplementary/junit/test_v180_meta_plan.xml; supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed; no pooled reference for Z18: the REML condition is checked from the reported numbers"
+  },
+  "MA-064": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z19 refused by id before R in source and portable; round 2: 2 node(s) with Z19: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-065": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "3 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z20 refused by id before R in source and portable; round 2: 2 node(s) with Z20: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-066": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z21 refused by id before R in source and portable; round 2: 2 node(s) with Z21: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed"
+  },
+  "MA-067": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_single_study_has_no_pooled_output; tests/test_v180_meta_engine.py::test_study_effects[Z22|GEN|none]; X180.edge.single_study",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: state single, no pooled row, prediction or comparison; limits at 1e-10; portable 4 comparisons",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee"
+  },
+  "MA-068": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_refused_before_r_starts; X180.edge.refused; tests/test_v180_meta_ids.py::test_results_of_other_data_or_an_older_definition; P180.state.out_of_date; tests/test_v180_meta_plan.py::test_MA049_to_MA068_a_refusal_never_leaves_the_earlier_result_as_current",
+   "value": "2 pytest node(s) pass, 0 fail, 0 skip; 2 kit check(s) PASS: Z23 refused by id before R in source and portable; round 2: 1 node(s) with Z23: after a valid fit the refusal is not recorded, the slot is out of date and the earlier result is not current",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; all five clauses are now asserted with this fixture: four in the suite of record and the kit, the fifth in supplementary/junit/test_v180_meta_plan.xml (SHA-256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65); supplementary run after the freeze on the extracted frozen source ZIP (the supplementary run, tree = e94dbf2e + this one test file, checked by blob hash), R and rlib of the frozen portable only; test file SHA-256 c9f5ee0c7c4c2e3b\u2026, not in the frozen source ZIP and not yet committed; the action \"load the empty table after a valid fit\" is played on the stored state, not on the page"
+  },
+  "MA-069": {
+   "status": "PASS",
+   "build": "e94dbf2e511112e0f571900303e607ea3c8c30d4",
+   "test_ids": "tests/test_v180_meta_engine.py::test_study_effects[Z24|RR|none]; tests/test_v180_meta_engine.py::test_study_effects[Z24|OR|none]; tests/test_v180_meta_engine.py::test_study_effects[Z24|RD|none]; tests/test_v180_meta_engine.py::test_pooled_results[Z24|RR|none|95]; X180.edge.reversed; tests/test_v180_meta_plots.py::test_MA027_directions",
+   "value": "5 pytest node(s) pass, 0 fail, 0 skip; 1 kit check(s) PASS: study values of Z24 at 1e-10; portable 92 comparisons with restraints (reciprocal ratios, limits change places, same Q and tau2), largest 1.63e-06 of 1e-6",
+   "evidence_sha256": "4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "reviewer": "independent completion review",
+   "note": "suite of record suite of record, reconciliation.json (junit of this build); kit results ZIP SHA-256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee; pooled values are asserted at 1e-6 x max(1,|ref|) in pytest; the 1e-10 of the plan is shown for them only by the measured kit value"
+  }
+ },
  "gates": {
   "G0": {
-   "scope": "identity of the build: commit, portable, installer (private), program, source, kits, runtime inventory, difference to v1.7.1 (MA-043)",
-   "evidence": "PENDING",
-   "raw_status": "NOT_RUN"
+   "scope": "identity of the build: commit, portable, installer (private), program, source, kits, runtime inventory, difference to v1.7.1; 10 of 10 integrity rows (MA-043 itself stays NOT RUN: installer content, two files with other bytes in a second build)",
+   "evidence": "candidate_SHA256SUMS.txt sha256 dd0d32ad56034f6e6c0c9de679a3ff6e77788112e5adb93b993e54ff70758bb3; build_integrity.json sha256 586237f7675eade2789b263c4e82890b4e6c306b89c3d03dcb39e29fc93c2900",
+   "raw_status": "EVIDENCE_RECORDED"
   },
   "G1": {
-   "scope": "meta-analysis against the independent references, corrections, regressions of earlier versions",
-   "evidence": "PENDING",
-   "raw_status": "NOT_RUN"
+   "scope": "meta-analysis against the independent references, corrections, regressions of earlier versions; 56 supplementary checks after the build on the same build",
+   "evidence": "suite of record, reconciliation.json sha256 4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4; test_v180_meta_plan.xml sha256 68d1b94f8a01a10a2a73e5757b184fe86b396dbffabcfc6a48db5274b62bac65",
+   "raw_status": "EVIDENCE_RECORDED"
   },
   "G2": {
-   "scope": "acceptance kit SX-ACC-1.8.0-1 on the real display and ATA adapter 0.13.0",
-   "evidence": "PENDING",
-   "raw_status": "NOT_RUN"
+   "scope": "acceptance kit SX-ACC-1.8.0-1 on the real display (581 of 581) and ATA adapter 0.13.0 (configured suite 508 of 508)",
+   "evidence": "StatExplore_v1.8.0_Acceptance_Results_20261228_033404_061.zip sha256 eb88c7d26e2630aad8e71841722f5478f29be8f36da8b94fbea69054d84675ee",
+   "raw_status": "EVIDENCE_RECORDED"
   },
   "G3": {
-   "scope": "suite of record: totals of PASS, SKIP and OPEN_DEVIATION kept apart; stress, memory, cancellation, recovery",
-   "evidence": "PENDING",
-   "raw_status": "NOT_RUN"
+   "scope": "suite of record: 12,277 passed, 0 failed, 272 declared skips, 4 open deviations of 12,553; stress, memory, cancellation, recovery",
+   "evidence": "suite of record, reconciliation.json sha256 4267152636f8477396adb874ddc47e43eaeca6886b86915b8d3f2af38015efb4",
+   "raw_status": "EVIDENCE_RECORDED"
   },
   "G4": {
    "scope": "owner checks of v1.8.0: real Excel, timing, offline test (none authorized yet)",
@@ -310,19 +932,19 @@
    "raw_status": "PENDING_OWNER"
   },
   "G5": {
-   "scope": "Q1 and Q2 with review gate and network record",
-   "evidence": "PENDING",
-   "raw_status": "NOT_RUN"
+   "scope": "Q1 (81 stages pass, 22 for review of 103; one stage repeated after the computer ran out of memory) and Q2 (40 pass, 10 for review of 50); no failed stage; in both rounds one failed check, Q2-POWER-ENV in matched_power (declared, OWN-163-04)",
+   "evidence": "SX_F180_Q1_20261229_003240_e659229d.zip sha256 f068f5237b2ec79158cc4375c1e9672fbd4dea24fe45d74f496250f5a85c3ec1; first attempt SX_F180_Q1_20261228_135844_0b06e283.zip sha256 a103751a03d4502d040f50e2b4a42ef66aa7560b9645d5836a659881249df537; SX_F180_Q2_20261229_025744_1b0d179d.zip sha256 3222418174123c822ceb057a7eea86c96a8c53e08ed92f5e821d7c9aaadf4f22",
+   "raw_status": "EVIDENCE_RECORDED"
   },
   "G6": {
-   "scope": "completion review, privacy gates of the delivery, authorization",
-   "evidence": "PENDING",
-   "raw_status": "NOT_RUN"
+   "scope": "completion review: HOLD in round 1 (planned checks without a test), GO in round 2 with conditions; privacy gate of the delivery",
+   "evidence": "REVIEW_COMPLETION.md sha256 8f88672546f3a7c4bd33c0692b6526028740608f53df10f8bc49cae88c990593; checks_v180.json sha256 d6934275a3609d515a22fd696be08967c20db8bb0d6784111f873a0cf23dd906",
+   "raw_status": "EVIDENCE_RECORDED"
   },
   "G08": {
-   "scope": "platform: display scaling, accessibility, install, upgrade, return, uninstall (MA-039 to MA-042); a clean computer stays unresolved scope",
-   "evidence": "PENDING",
-   "raw_status": "NOT_RUN"
+   "scope": "platform: portable install, upgrade, return and removal in isolated folders, 27 of 27; display scaling, accessibility and installer need a person (MA-039 to MA-042 NOT RUN); a clean computer stays unresolved scope",
+   "evidence": "trial_report.json sha256 d4783b59a8c6ef500d66caa6cd73cf9543e61e2b01888272cb0ef330bd3501cc",
+   "raw_status": "EVIDENCE_RECORDED"
   }
  }
 }

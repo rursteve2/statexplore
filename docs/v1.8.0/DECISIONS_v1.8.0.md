@@ -31,6 +31,8 @@ The handoff replaces the first draft specification, including its choices C1 to 
 | INT-180-05 | Studies without events in both arms are listed with a note for risk and odds ratios, without a separate confirmation. A changed moderator makes the whole result out of date. |
 | INT-180-06 | When the engine warns about a second peak of the likelihood, the result is withheld, also when its value is right. |
 | INT-180-07 | The installer stays private. Timing and the offline test of 1.8.0 are not authorized and stay open. |
+| INT-180-08 | The names in the question always mean the analysed arms, so the direction labels of a plot change sides only when the question itself is turned around (differs from row 10 of the predeclared rule for MA-027). |
+| INT-180-09 | Qualification round Q1: one skipped test, declared before the run, was missing in the list of accepted review stages. The list was supplemented after Q1 by exactly this one entry; the first verdict is kept. The skipped test passed in the build tree of the frozen commit. |
 
 ## Open
 

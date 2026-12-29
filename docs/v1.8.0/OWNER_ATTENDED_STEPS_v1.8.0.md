@@ -1,6 +1,6 @@
 # StatExplore 1.8.0: steps that need a person
 
-**DRAFT.** Values in `@@...@@` are filled in after the build. Nothing here is done yet, and nothing in this file is a pass. A result counts only for
+Nothing here is done yet, and nothing in this file is a pass. A result counts only for
 the build whose hashes stand below. The Excel and timing checks of 1.7.1 are separate; none of their results is carried over.
 
 | Part | What | Who | Length | State |
@@ -14,10 +14,10 @@ the build whose hashes stand below. The Excel and timing checks of 1.7.1 are sep
 
 | Item | Value |
 |---|---|
-| Build commit | `@@BUILD_COMMIT@@` |
-| `StatExplore-1.8.0-portable.zip` | `@@PORTABLE_SHA256@@` |
-| `StatExplore.exe` | `@@EXE_SHA256@@` |
-| `StatExplore-1.8.0-Setup.exe` (private, not published) | `@@SETUP_SHA256@@` |
+| Build commit | `e94dbf2e511112e0f571900303e607ea3c8c30d4` |
+| `StatExplore-1.8.0-portable.zip` | `74d5e809c9957295e4c57957624126f8611c721132ede6fde44fc33c0c67b5f4` |
+| `StatExplore.exe` | `fa87218befd774ce419acdbf26d71677f7c6fde577c44e622f9591ee0c41f0ca` |
+| `StatExplore-1.8.0-Setup.exe` (private, not published) | `3ed4bc95a7f1b2c094d1405a42510f01fa7b0914a9f69aa1beb45793971b3503` |
 
 ## What is installed how
 

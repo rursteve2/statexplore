@@ -9,14 +9,18 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**New in 1.8.0** (private candidate, qualification pending; the published version is 1.7.1). **Download (1.8.0):** not available yet.
+**New in 1.8.0** (published December 2026). Meta-analysis, and corrections of the known limits of 1.7.1. The application reports version **1.8.0** (window title
+`StatExplore 1.8.0`). Download it from the [release v1.8.0](https://github.com/rursteve2/statexplore/releases/tag/v1.8.0); the previous release is
+[v1.7.1](https://github.com/rursteve2/statexplore/releases/tag/v1.7.1). Not yet done, because they need a person: the real Excel checklist, real Windows scaling and
+Narrator, and timing. There was no offline round for 1.8.0. Every planned check and its result is in the [acceptance tracker](docs/v1.8.0/acceptance_tracker_v1.8.0.csv).
 
 - **Meta-analysis:** combine the results of several studies that ask the same question. A new page leads through six steps, from the question to the result.
   It takes event counts, means and standard deviations, or published effects. It offers random effects, common effect and Mantel-Haenszel, with prediction
   interval, leave-one-out, subgroups, one moderator, and forest, funnel and bubble plots. You decide about zero cells and left-out studies; nothing is
   corrected or dropped silently. All five R code views, three explanation levels and an export for a publication are included.
 - **CFA / SEM:** the five known limits of 1.7.1 are corrected, also the small rounding inconsistency for a predictor exactly 2,000 standard deviations from zero.
-- **Screens and keyboard:** pages fit scaled screens (125 % and 150 %); every control has a name for screen readers and a visible focus.
+- **Screens and keyboard:** pages are laid out for scaled screens (125 % and 150 %); every control has a name for screen readers and a visible focus. Tested automatically,
+  not yet by a person.
 - **Stability:** memory is cleaned up only on the main window's thread; before, this could end the program while it was drawing or calculating.
 - **Projects** with a meta-analysis use format 6, which older versions refuse to open. A backup of the older file is kept.
 - Details: [release notes](docs/v1.8.0/RELEASE_NOTES_v1.8.0.md), [specification](docs/v1.8.0/SPEC_v1.8.0.md), [decisions](docs/v1.8.0/DECISIONS_v1.8.0.md). The evidence of 1.7.1 is
@@ -242,8 +246,9 @@ application reports version **1.5.1** (window title `StatExplore 1.5.1`). Downlo
   decisions and the qualification); registers, workstream notes, superseded-test and historical test-binding records
   in `docs/v1.5.1/`. Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
 
-**Current version: 1.7.1** (December 2026), for Windows x64, distributed as a
-portable ZIP (no installer). 1.7.1 corrects 1.7.0 as listed under **New in 1.7.1** above
+**Current version: 1.8.0** (December 2026), for Windows x64, distributed as a
+portable ZIP (no installer). 1.8.0 adds meta-analysis to 1.7.1 as listed under **New in 1.8.0** above
+([release notes](docs/v1.8.0/RELEASE_NOTES_v1.8.0.md)); 1.7.1 corrects 1.7.0 as listed under **New in 1.7.1**
 ([release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md)); 1.7.0 added CFA / SEM to 1.6.3 as listed under **New in 1.7.0**
 ([release notes](docs/v1.7.0/RELEASE_NOTES_v1.7.0.md)); the 1.6.3 corrections
 ([release notes](docs/v1.6.3/RELEASE_NOTES_v1.6.3.md)) and every earlier release below are included.
@@ -253,12 +258,12 @@ portable ZIP (no installer). 1.7.1 corrects 1.7.0 as listed under **New in 1.7.1
 - [Registers, workstream notes and the manual acceptance plan](docs/v1.5.0/)
   ([manual_acceptance_v1.5.0.md](docs/v1.5.0/manual_acceptance_v1.5.0.md)).
 
-The program reports version **1.7.1** (window title `StatExplore 1.7.1`); its build metadata carries no candidate label
-(`_build.json`: `"candidate": null`). The `README.md` inside the 1.7.1 download was written before the publication and does not call 1.7.1
+The program reports version **1.8.0** (window title `StatExplore 1.8.0`); its build metadata carries no candidate label
+(`_build.json`: `"candidate": null`). The `README.md` inside the 1.8.0 download was written before the publication and does not call 1.8.0
 a published version yet.
 Since 1.5, StatExplore is distributed **portable-only**; the installer is not published.
-Display scaling, accessibility, installer, upgrade, rollback / uninstall and clean-machine qualification are deferred
-to v1.8 (owner-approved).
+Upgrade, return to the previous version and removal are tested by script for the portable program. Display scaling and accessibility are tested automatically only; the check by a
+person, the installer (not published) and a clean computer are open.
 
 **New in 1.5.0.** One consolidated feature release: missing data and multiple imputation, Teaching Studio 2.0,
 practical R code you can run in RStudio, adaptive number display and the corrections carried over from 1.4.0.
@@ -379,6 +384,14 @@ features.
   registry metadata is corrected.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
   deterministically inside the program, and testing adapter 0.9.0.
+
+**Download (1.8.0):** the [release v1.8.0](https://github.com/rursteve2/statexplore/releases/tag/v1.8.0):
+`StatExplore-1.8.0-portable.zip`
+(unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source `statexplore-1.8.0-source.zip`, the
+acceptance kit `StatExplore-1.8.0-Acceptance-Kit.zip`, the ATA pilot kit `StatExplore-1.8.0-ATA-Pilot-Kit.zip`, the
+qualification runner `StatExplore-1.8.0-Qualification-Runner.zip`, the evidence bundle `StatExplore-1.8.0-Evidence.zip`
+and the public Permanent Fixtures archives
+`StatExplore_Permanent_Fixtures_v0.19.0.public-1.zip` / `StatExplore_Permanent_Fixtures_v0.19.1.public-1.zip`.
 
 **Download (1.7.1):** the [release v1.7.1](https://github.com/rursteve2/statexplore/releases/tag/v1.7.1):
 `StatExplore-1.7.1-portable.zip`
