@@ -11,7 +11,7 @@ OWN = b"tests/test_v170_register_sanitizer.py::test_FRZ170_real_looking_addresse
 
 def test_every_exempt_token_is_code_of_the_application(sev):  # noqa: F811
     src = b"\n".join(p.read_bytes() for p in sorted(SEM.rglob("*")) if p.suffix in (".py", ".R"))
-    assert len(sev.R_CODE_TOKENS) == len(set(sev.R_CODE_TOKENS)) == 17
+    assert len(sev.R_CODE_TOKENS) == len(set(sev.R_CODE_TOKENS)) == 18          # 17 of v1.7.1 + lavmodel@cin.function (v1.8.0)
     assert [t for t in sev.R_CODE_TOKENS if t not in src] == []
 
 

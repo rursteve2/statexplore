@@ -102,7 +102,8 @@ R_CODE_TOKENS = (b"lavmodel@ceq.JAC", b"lavmodel@ceq.nonlinear.idx", b"lavmodel@
                  b"lavmodel@cin.linear.idx", b"lavmodel@cin.nonlinear.idx", b"lavmodel@cin.simple.only",
                  b"lavmodel@eq.constraints", b"lavmodel@m.free.idx", b"lavmodel@nx.free", b"lavmodel@x.free.idx",
                  b"m@ceq.JAC", b"m@ceq.function", b"m@ceq.nonlinear.idx", b"m@ceq.rhs", b"m@cin.function",
-                 b"m@eq.constraints", b"ss@missing.flag")
+                 b"m@eq.constraints", b"ss@missing.flag",
+                 b"lavmodel@cin.function")           # v1.8.0 (after the build): one more expression of the same method
 # the node ids of the sanitizer's own red cases (tests/test_v170_register_sanitizer.py) stand in every test roster: exempt only inside such an id
 _OWN_RED_CASE = re.compile(rb"test_FRZ170_real_looking_addresses_stay_hits\[[^\]\r\n]{0,40}\Z")
 ALLOWED_EMAIL_DOMAINS = (b"example.com", b"example.org", b"example.net", b"noreply.github.com", b"users.noreply.github.com")
