@@ -211,7 +211,8 @@ def test_REC171_documents_of_the_release_state_what_is_open():
         assert "**Download (1.7.1):** not available yet" in readme and "releases/tag/v1.7.1" not in readme
         assert "**Current version: 1.7.0**" in readme and "**Current version: 1.7.1**" not in readme and "not a result" in readme
     else:
-        assert ("**Current version: 1.8.0**" if "releases/tag/v1.8.0" in readme else "**Current version: 1.7.1**") in readme      # v1.8.0 publication successor
+        cur = next(v for v in ("1.8.1", "1.8.0", "1.7.1") if f"releases/tag/v{v}" in readme)                     # v1.8.0 / v1.8.1 publication successors
+        assert f"**Current version: {cur}**" in readme
     assert "releases/tag/v1.7.0" in readme and "StatExplore-1.7.0-portable.zip" in readme
     assert not re.search(r"1\.7\.1 (?:stable )?(?:is|has been) published|not published yet", readme, re.I)
     for text, base in ((notes, D), (readme, ROOT)):

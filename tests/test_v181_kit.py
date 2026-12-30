@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import os
+import re
 from pathlib import Path
 
 import statexplore
@@ -57,3 +59,15 @@ def test_KIT181_version():
     from statexplore.core import project
 
     assert max(v for k, v in vars(project).items() if k.startswith("PROJECT_VERSION")) == 6        # a corrective release: the file format of 1.8.0
+
+
+def test_KIT181_new_public_files_have_no_host_paths_or_names():
+    pat = re.compile(r"(?<![A-Za-z])[A-Za-z]:[\\/]+(?:Users|sx)|/mnt/|\\Users\\|/home/|sx_v1\d\d_work|@(?:yahoo|gmail|outlook)", re.I)
+    who = [t for t in (os.environ.get("USERNAME"), os.environ.get("COMPUTERNAME")) if t and len(t) >= 5]
+    files = [p for d in ("tools/fq181", "tests/fixtures/v181/bound_v1.8.0-e94dbf2e") for p in (ROOT / d).rglob("*") if p.is_file() and "__pycache__" not in p.parts]
+    files += [*(ROOT / "tests").glob("test_v181_kit*.py"), ROOT / "tools/release/mk_release_v181.py", *(ROOT / "tools").glob("perf_protocol_v181_*.json"),
+              ROOT / "src/statexplore/acceptance/cases_v181.py", ROOT / "qa/ata_adapter/tests/test_v0131.py"]
+    for p in files:
+        t = p.read_text(encoding="utf-8", errors="replace")
+        assert not any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", t, re.I) for w in who), (p.name, "identifier")
+        assert p.suffix != ".json" or not pat.search(t), (p.name, pat.search(t))

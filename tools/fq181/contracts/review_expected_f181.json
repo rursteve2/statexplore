@@ -1,0 +1,558 @@
+{
+ "version": "F181-REVIEW-EXPECTED/1",
+ "note": "Stages that end REVIEW_REQUIRED for a known reason. Basis: the list of runner F180 and its supplement, met exactly by the sealed Q1 and Q2 sessions of v1.8.0 (22 and 10 stages). The declared skip of v180_infra (INT-180-09) is on the list from the start. v1.8.1 adds no entry of its own: a v181_* or q2_v181_* stage must pass without a skip. Any other stage that is not PASS_WITHIN_SCOPE, or a listed stage with other numbers, stops the round for review. A listed stage is not a pass.",
+ "Q1": {
+  "matched_power": {
+   "rule": "EXACT",
+   "not_pass": {
+    "FAIL": 1
+   },
+   "fail_ids": [
+    "Q2-POWER-ENV"
+   ],
+   "reason": "diagnostic stage: the platform text differs from the historical reference computer (Q2-POWER-ENV only); the 12 numerical checks must pass"
+  },
+  "suite_g1": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 6
+   },
+   "fields": {
+    "actual_skips": 6
+   },
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED",
+   "skip_ids": "suite_g1"
+  },
+  "suite_g3": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 1
+   },
+   "fields": {
+    "actual_skips": 1
+   },
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED",
+   "skip_ids": "suite_g3"
+  },
+  "suite_g4": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 12
+   },
+   "fields": {
+    "actual_skips": 12
+   },
+   "reason": "1 predeclared skip and 11 tests that need the private ATA evidence variables; they run in the stage ata_configured",
+   "skip_ids": "suite_g4"
+  },
+  "suite_g6": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 234
+   },
+   "fields": {
+    "actual_skips": 234
+   },
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED",
+   "skip_ids": "suite_g6"
+  },
+  "suite_g7": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 4
+   },
+   "fields": {
+    "actual_skips": 4
+   },
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED",
+   "skip_ids": "suite_g7"
+  },
+  "pf017": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 6,
+    "REVIEW": 2
+   },
+   "fields": {
+    "not_run": {
+     "declared_not_run": [
+      "PF094",
+      "PF100",
+      "PF101",
+      "PF102",
+      "PF103",
+      "PF104"
+     ],
+     "actual_not_run": [
+      "PF094",
+      "PF100",
+      "PF101",
+      "PF102",
+      "PF103",
+      "PF104"
+     ],
+     "reconciled": true
+    }
+   },
+   "reason": "PF v0.17.0: six families have no reference script to run again, two need the reviewer's comparison (unchanged since v1.6.0)"
+  },
+  "pf019": {
+   "rule": "EXACT",
+   "not_pass": {},
+   "contains": [
+    "{'REFERENCE_PASS': 31, 'NO_REFERENCE_SCRIPT': 6, 'REFERENCE_PASS_WITH_DEFERRALS': 1}",
+    "PF130 PENDING_CANDIDATE"
+   ],
+   "reason": "PF v0.19.0 is reference evidence only: PF130 has no candidate and reference re-runs are not an application pass"
+  },
+  "v150_rcode": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v150_carry": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v150_migui": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v150_other": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v151_other": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v160_infra": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v160_infra2": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v160_prefreeze": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v161_pf019": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v170_cfa": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v170_meas": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v170_sem": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "v171_num": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "open deviations NUM-3 and NUM-7 (2 strict expected failures each), owner decisions OWN-171-11 and OWN-171-18 pending: not a pass and not approved",
+   "open_deviations": {
+    "NUM-3": 2,
+    "NUM-7": 2
+   }
+  },
+  "v180_infra": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 1
+   },
+   "fields": {
+    "actual_skips": 1,
+    "declared_skips": 1,
+    "skips_reconciled": true,
+    "undeclared_skips": []
+   },
+   "reason": "one predeclared skip (the source ZIP has no r/library_v180); same reason as v160_infra; the runner marks every stage with a skip REVIEW_REQUIRED"
+  }
+ },
+ "Q2": {
+  "path_long": {
+   "rule": "EXACT",
+   "not_pass": {},
+   "fields": {
+    "temp_length": 147
+   },
+   "contains": [
+    "Not exported: the destination folder path is too long for Windows",
+    "FAIL: []"
+   ],
+   "reason": "the export of the self-test is refused with the documented message below a 147-character TEMP folder; no other failure"
+  },
+  "matched_power": {
+   "rule": "EXACT",
+   "not_pass": {
+    "FAIL": 1
+   },
+   "fail_ids": [
+    "Q2-POWER-ENV"
+   ],
+   "reason": "diagnostic stage: the platform text differs from the historical reference computer (Q2-POWER-ENV only); the 12 numerical checks must pass"
+  },
+  "suite_g1": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 6
+   },
+   "fields": {
+    "actual_skips": 6
+   },
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED",
+   "skip_ids": "suite_g1"
+  },
+  "suite_g4": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 12
+   },
+   "fields": {
+    "actual_skips": 12
+   },
+   "reason": "1 predeclared skip and 11 tests that need the private ATA evidence variables; they run in the stage ata_configured",
+   "skip_ids": "suite_g4"
+  },
+  "suite_g6": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 234
+   },
+   "fields": {
+    "actual_skips": 234
+   },
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED",
+   "skip_ids": "suite_g6"
+  },
+  "pf017": {
+   "rule": "EXACT",
+   "not_pass": {
+    "NOT_RUN": 6,
+    "REVIEW": 2
+   },
+   "fields": {
+    "not_run": {
+     "declared_not_run": [
+      "PF094",
+      "PF100",
+      "PF101",
+      "PF102",
+      "PF103",
+      "PF104"
+     ],
+     "actual_not_run": [
+      "PF094",
+      "PF100",
+      "PF101",
+      "PF102",
+      "PF103",
+      "PF104"
+     ],
+     "reconciled": true
+    }
+   },
+   "reason": "PF v0.17.0: six families have no reference script to run again, two need the reviewer's comparison (unchanged since v1.6.0)"
+  },
+  "pf019": {
+   "rule": "EXACT",
+   "not_pass": {},
+   "contains": [
+    "{'REFERENCE_PASS': 31, 'NO_REFERENCE_SCRIPT': 6, 'REFERENCE_PASS_WITH_DEFERRALS': 1}",
+    "PF130 PENDING_CANDIDATE"
+   ],
+   "reason": "PF v0.19.0 is reference evidence only: PF130 has no candidate and reference re-runs are not an application pass"
+  },
+  "q2_v160_adversarial": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "q2_v170_oracle": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "predeclared skips of the frozen roster; the runner marks every stage with a skip REVIEW_REQUIRED"
+  },
+  "q2_v171_num": {
+   "rule": "SKIPS_RECONCILED",
+   "reason": "open deviations NUM-3 and NUM-7 (2 strict expected failures each), owner decisions OWN-171-11 and OWN-171-18 pending: not a pass and not approved",
+   "open_deviations": {
+    "NUM-3": 2,
+    "NUM-7": 2
+   }
+  }
+ },
+ "skip_ids": {
+  "suite_g1": [
+   "tests.test_w1_01_contracts::test_option_perturbation_refused_by_builder_and_registry_alike[bad6-t_independent]",
+   "tests.test_w1_01_contracts::test_option_perturbation_refused_by_builder_and_registry_alike[bad6-t_paired]",
+   "tests.test_w1_01_contracts::test_option_perturbation_refused_by_builder_and_registry_alike[bad6-t_welch]",
+   "tests.test_w1_01_contracts::test_option_perturbation_refused_by_builder_and_registry_alike[bad7-t_independent]",
+   "tests.test_w1_01_contracts::test_option_perturbation_refused_by_builder_and_registry_alike[bad7-t_paired]",
+   "tests.test_w1_01_contracts::test_option_perturbation_refused_by_builder_and_registry_alike[bad7-t_welch]"
+  ],
+  "suite_g3": [
+   "tests.test_b3_docs::test_b3_docs_registers_are_reproducible"
+  ],
+  "suite_g4": [
+   "tests.test_eda_categorical::test_E_check_and_clear_visible_only",
+   "tests.test_eda_categorical::test_E_check_order_and_level_filter",
+   "tests.test_eda_categorical::test_E_search_never_changes_selection_and_count_includes_hidden",
+   "tests.test_eda_categorical::test_E_single_mode",
+   "tests.test_eda_categorical::test_F_crosstab_matches_scipy",
+   "tests.test_eda_categorical::test_F_frequencies_match_pandas",
+   "tests.test_eda_categorical::test_F_plot_validation",
+   "tests.test_measurement::test_A_acknowledgement_and_nominal_confirmation",
+   "tests.test_measurement::test_A_source_preserved_and_suggestion_not_applied",
+   "tests.test_measurement::test_A_suggestion_rules_on_hrs",
+   "tests.test_measurement::test_A_treatment_view_leaves_dataset_untouched",
+   "tests.test_v132_gui::test_cd12_screenshots"
+  ],
+  "suite_g6": [
+   "tests.test_v140a2::test_aud140a1_01_alias_made_before_install_cannot_reach_dataset[cow-off]",
+   "tests.test_v140a2::test_aud140a1_01_auditor_probe_numpy_alias[cow-off]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-at]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-block_values]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-column_assign]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-iat]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-iloc]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-loc]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-replace_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-series_array]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-series_values]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-cnt-sort_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-at]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-block_values]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-column_assign]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-iat]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-iloc]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-loc]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-replace_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-series_array]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-series_values]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-num-sort_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-at]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-block_values]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-column_assign]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-iat]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-iloc]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-loc]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-replace_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-series_array]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-series_values]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-off-txt-sort_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-cnt-series_values]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-num-series_values]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_imported_frame_edit_refused_or_reidentified[cow-on-txt-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_index_and_columns_are_private_and_frozen[cow-off]",
+   "tests.test_v140a2::test_aud140a1_01_installed_buffers_are_owned_and_read_only[cow-off]",
+   "tests.test_v140a2::test_aud140a1_01_replacing_raw_is_reidentified[cow-off]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-at]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-block_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-column_assign]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-iat]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-loc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-replace_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-series_array]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-series_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-cat-sort_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-at]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-block_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-column_assign]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-iat]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-loc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-replace_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-series_array]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-series_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-flag-sort_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-at]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-block_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-column_assign]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-iat]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-loc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-replace_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-series_array]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-series_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-nint-sort_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-at]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-block_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-column_assign]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-iat]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-loc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-replace_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-series_array]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-series_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-num-sort_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-at]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-block_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-column_assign]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-iat]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-loc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-replace_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-series_array]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-series_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-txt-sort_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-at]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-block_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-column_assign]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-iat]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-loc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-replace_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-series_array]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-series_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-off-when-sort_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-cat-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-flag-series_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-nint-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-num-series_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-txt-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-chained_item]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-fillna_inplace]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-frame_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-frame_values]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-np_asarray]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_typed_storage_edit_refused_or_reidentified[cow-on-when-series_values]",
+   "tests.test_v140a2::test_aud140a1_01_unrecognised_storage_is_never_cached[cow-off]",
+   "tests.test_v140a2::test_aud140a1_01_valid_cache_reuse_preserved[cow-off]",
+   "tests.test_v140a2::test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-off-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-off-column_assign]",
+   "tests.test_v140a2::test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-off-iloc]",
+   "tests.test_v140a2::test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-off-series_to_numpy]",
+   "tests.test_v140a2::test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-on-chained_iloc]",
+   "tests.test_v140a2::test_aud140a1_01_worker_reloads_exactly_when_values_change[cow-on-series_to_numpy]"
+  ],
+  "suite_g7": [
+   "tests.test_f140_docs::test_f140_docs_gate_row_is_derived_from_the_registers",
+   "tests.test_f140_docs::test_f140_docs_kit_import_is_bound_to_the_build",
+   "tests.test_f140_docs::test_f140_docs_no_row_is_covered_before_its_final_evidence",
+   "tests.test_f140_docs::test_f140_docs_registers_are_reproducible"
+  ]
+ }
+}
