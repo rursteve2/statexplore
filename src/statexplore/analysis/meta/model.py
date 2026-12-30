@@ -33,7 +33,7 @@ UNCERTAINTY = {"se": ("se",), "variance": ("vi",), "ci": ("ci_low", "ci_high")}
 ID_ROLES = ("study", "cohort", "report", "arm_t", "arm_c", "outcome", "time", "design", "adjustment", "moderator",
             "note", "risk_of_bias")
 ENGINE_PIN = "metafor 5.2-1"            # r/packages_v180_additions.lock.json; another version makes stored results out of date
-ADDED_181 = ("ci_decimals_confirmed", "local_arm_ids")
+ADDED_181 = ("ci_decimals_confirmed", "local_arms")
 MAX_FIT, MAX_ROWS, LOO_CONFIRM = 1000, 10000, 100     # OWN-180-07
 
 
@@ -45,6 +45,14 @@ class Decision:
     reason: str
     post_hoc: bool = False
     label: str = ""                                   # study label at that time: a row that moved is noticed
+
+
+@dataclass(frozen=True)
+class LocalArm:
+    """The user's statement that the named studies use this arm name for different participants."""
+    name: str                                         # check.arm_key
+    reason: str
+    studies: tuple[str, ...]                          # study labels at that time: a study added later is asked about
 
 
 @dataclass(frozen=True)
@@ -77,7 +85,7 @@ class Synthesis:
     # documented decisions
     decisions: tuple[Decision, ...] = ()
     design_classes: Mapping[str, str] = field(default_factory=dict)   # design text -> DESIGN_CLASSES
-    local_arm_ids: Mapping[str, str] = field(default_factory=dict)    # arm id (check.arm_key) -> reason: only a local label
+    local_arms: tuple[LocalArm, ...] = ()                             # arm names that are only labels inside each study
     reports_independent: str = ""                                     # reason, or "" = not confirmed
     time_reason: str = ""
     adjustment_reason: str = ""
@@ -173,9 +181,10 @@ class Synthesis:
                 bad("a comparison set needs a name, at least one study and a reason")
             if s.labels and len(s.labels) != len(s.rows):
                 bad(f"comparison set {s.name}: labels and rows do not match")
-        if any(not (isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip())
-               for k, v in self.local_arm_ids.items()):
-            bad("an arm name that is only a local label needs a reason")
+        if any(not (x.name.strip() and x.reason.strip() and x.studies) for x in self.local_arms):
+            bad("an arm name that is only a local label needs a reason and its studies")
+        if len({x.name for x in self.local_arms}) != len(self.local_arms):
+            bad("two statements for one arm name")
         if set(self.design_classes.values()) - set(DESIGN_CLASSES):
             bad("unknown design class")
         used = [c for r, c in self.columns.items() if r in (*BINARY_ROLES, *CONTINUOUS_ROLES, "yi", "se", "vi", "ci_low",
@@ -193,7 +202,7 @@ class Synthesis:
         d["decisions"] = [asdict(x) for x in sorted(self.decisions, key=lambda x: x.row)]
         d["exclusion_sets"] = [dict(asdict(x), rows=list(x.rows), labels=list(x.labels)) for x in self.exclusion_sets]
         d["sensitivities"] = [s for s in SENSITIVITIES if s in self.sensitivities]
-        d["local_arm_ids"] = dict(sorted(self.local_arm_ids.items()))
+        d["local_arms"] = [dict(asdict(x), studies=list(x.studies)) for x in sorted(self.local_arms, key=lambda x: x.name)]
         for k in ADDED_181:                              # only when used: definitions of 1.8.0 keep their text and hash
             if not d[k]:
                 del d[k]
@@ -218,7 +227,8 @@ class Synthesis:
             kw["decisions"] = tuple(Decision(**x) for x in kw.get("decisions") or ())
             kw["exclusion_sets"] = tuple(ExclusionSet(**dict(x, rows=tuple(x["rows"]), labels=tuple(x.get("labels") or ())))
                                          for x in kw.get("exclusion_sets") or ())
+            kw["local_arms"] = tuple(LocalArm(**dict(x, studies=tuple(x["studies"]))) for x in kw.get("local_arms") or ())
             kw["sensitivities"] = tuple(kw.get("sensitivities") or ())
             return cls(**kw).validate()
-        except (TypeError, KeyError) as e:
+        except (TypeError, KeyError, AttributeError) as e:
             raise MetaRefused("meta.model.layout", str(e)) from None

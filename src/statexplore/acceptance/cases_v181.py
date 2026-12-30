@@ -72,12 +72,12 @@ def _arms_refused(S, check) -> None:
 
 
 def _arms_allowed(S, check) -> None:
-    from ..analysis.meta.model import Decision
+    from ..analysis.meta.model import Decision, LocalArm
 
     cross = [("A", "usual care"), ("Usual Care", "D"), ("E", "F")]
     got = {"separate": _outcome(_arms(S, "a0", [("A", "B"), ("C", "D"), ("E", "F")]), define("RR", ARMS)),
            "blank": _outcome(_arms(S, "a1", [("A", ""), ("", "B"), (" ", "")]), define("RR", ARMS)),
-           "local label": _outcome(_arms(S, "a2", cross), define("RR", ARMS, local_arm_ids={"usual care": "own patients"})),
+           "local label": _outcome(_arms(S, "a2", cross), define("RR", ARMS, local_arms=(LocalArm("usual care", "own patients", ("S1", "S2")),))),
            "row excluded": _outcome(_arms(S, "a3", cross), define("RR", ARMS, decisions=(Decision(2, "exclude", "same patients", label="S2"),)))}
     c = S.run("own", "RR", ARMS, ds=_arms(S, "a4", [("A", "B"), ("C", "D"), ("E", "F")]))
     got["fitted in R"] = [c["state"], c["counts"]["k"]]
@@ -87,7 +87,7 @@ def _arms_allowed(S, check) -> None:
 
 def _csv(S, check) -> None:
     held, runs = ["refused", "meta.row.ci_asymmetric"], ["runs", 2]
-    want = {"2.00,1.00,4.00": held, "2.00e0,1.00e0,4.00e0": held, "2,1.00,4": held, "2.50,1.00,4.00": runs, "2.51,1.00,4.00": runs, "2,1,4": runs}
+    want = {"2.00,1.00,4.00": held, "2.00e0,1.00e0,4.00e0": held, "2,1.00,4": ["refused", "meta.row.ci_precision"], "2.50,1.00,4.00": runs, "2.51,1.00,4.00": runs, "2,1,4": runs}
     got = {k: _outcome(_file(S, f"ci{i}.csv", f"study,yi,ci_low,ci_high\nA,{k}\nB,3.00,2.00,4.00\n"), _limits()) for i, k in enumerate(want)}
     check("X181.decimals.csv", NAME["X181.decimals.csv"], want, got)
 
@@ -190,7 +190,7 @@ def _export(S, check) -> None:
     import zipfile
 
     from ..analysis.meta import engine
-    from ..analysis.meta.model import Decision
+    from ..analysis.meta.model import Decision, LocalArm
     from ..analysis.meta.state import MetaSlot
     from ..core.project import Project
     from ..export import meta_export as MX
@@ -200,7 +200,7 @@ def _export(S, check) -> None:
     rows = "".join(",".join([*(f"MARK{m}{i:02d}" for m in marks), *map(str, CELLS[i % 3])]) + "\n" for i in range(4))
     ds = _file(S, "marked.csv", ",".join([*(f"C{m}" for m in marks), "event_T", "total_T", "event_C", "total_C"]) + "\n" + rows)
     syn = define("RR", {"study": "CSTUDY", "cohort": "CCOHORT", "report": "CREPORT", "arm_t": "CARMT", "arm_c": "CARMC", "risk_of_bias": "CROB",
-                        "note": "CNOTE"}, notes="MARKFREE", local_arm_ids={"markarmc00": "MARKLOCAL, as in MARKSTUDY01"},
+                        "note": "CNOTE"}, notes="MARKFREE", local_arms=(LocalArm("markarmc00", "MARKLOCAL, as in MARKSTUDY01", ("MARKSTUDY00",)),),
                  decisions=(Decision(4, "exclude", "MARKREASON of MARKSTUDY03", label="MARKSTUDY03"),))
     p = Project(ds)
     res, art = engine.fit(S.sess, ds, syn)

@@ -36,7 +36,8 @@ current. Solve the finding in the Check step and run the analysis again.
 - Results that you exported from 1.8.0 with published confidence limits from a CSV or Excel file, or with a group on both sides: open the project in 1.8.1 and look whether the result is marked.
 - Projects saved by 1.8.0 hold no written decimals. State them when the program asks, or import the CSV file again.
 
-1.8.0 can open a project of 1.8.1. A synthesis that uses one of the two new choices is listed there as unreadable and is kept unchanged in the file.
+1.8.0 can open a project of 1.8.1. A synthesis that uses one of the two new choices is listed there as unreadable and is kept unchanged in the file. Because 1.8.1 stores the written decimals
+with a CSV table, 1.8.0 may show results of such a project as out of date; no data are lost.
 
 ## 4. Display
 
@@ -46,7 +47,7 @@ Number fields of the settings forms are no longer narrower than their longest va
 
 - **Needs a person, not done:** real Excel, Windows scaling and Narrator, a look at the plots. Timing and the offline test are not authorized. A clean computer is not available.
 - A positive logarithm entered as a ratio cannot be recognized from the numbers.
-- Decimals are recorded for tables of up to 10,000 rows. A CSV written by a spreadsheet may itself have lost final zeros; state the published decimals then.
+- Decimals are recorded for tables of up to 10,000 rows and 250,000 cells; for larger ones the program asks when it matters. A CSV written by a spreadsheet may itself have lost final zeros; state the published decimals then.
 - The open deviations NUM-3 and NUM-7 are unchanged and are not counted as passes.
 
 ## 6. Qualification

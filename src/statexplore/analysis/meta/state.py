@@ -11,7 +11,7 @@ from typing import Any
 
 from ..sem.binding import data_identity
 from .model import ENGINE_PIN, Synthesis
-from .refusals import MetaRefused
+from .refusals import MetaRefused, lookup
 
 SLOT_SCHEMA, STORE_SCHEMA, MAX_UNDO = "sx-meta-slot/1", "sx-project-v180/1", 50
 
@@ -65,18 +65,19 @@ _HELD: OrderedDict[tuple[str, str, str], str] = OrderedDict()  # (definition, da
 
 def held_now(syn: Synthesis, ds: Any, view_id: str) -> str:
     """"" when the input check of this version lets the analysis run, else why not. A result of 1.8.0 can rest on input that is
-    held now (one group of participants in two rows, assumed decimals of an interval): it stays readable, but is not current."""
-    from ...core.cell_decimals import KEY
+    held now (one group of participants in two rows, assumed decimals of an interval): it stays readable, but is not current.
+    The text goes into code views and plots, so it holds no names of studies or groups."""
+    from ...core.cell_decimals import records
     from . import check
 
-    written = (getattr(ds.source, "options", None) or {}).get(KEY) or {}         # not part of the view identity
+    written = records(ds)                                                        # not part of the view identity
     key = (syn.model_hash(), view_id, repr([written.get(syn.columns.get(r, "")) for r in ("yi", "ci_low", "ci_high")]))
     if key not in _HELD:
         try:
             ck = check.run(ds, syn)
-            why = "; ".join(dict.fromkeys(i.text() for i in ck.blockers()[:3]))
+            why = "; ".join(dict.fromkeys(lookup(i.rid).reason for i in ck.blockers()))
         except MetaRefused as e:
-            why = e.text()
+            why = e.reason
         _HELD[key] = why
         while len(_HELD) > 64:
             _HELD.popitem(last=False)
@@ -97,7 +98,7 @@ def _changes(c: dict[str, Any], syn: Synthesis, ds: Any) -> tuple[str, ...]:
         out.append("the data view changed after the analysis (variables, derived variables, filters or holdout)")
     if not out and (why := held_now(syn, ds, now["view_id"])):
         out.append("the input check of this version stops this analysis. Its numbers may be affected. Solve the finding in the "
-                   f"Check step and run it again. {why}")
+                   f"Check step and run it again. {why}.")
     return tuple(out)
 
 

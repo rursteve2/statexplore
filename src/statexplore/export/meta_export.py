@@ -146,7 +146,7 @@ def methods(c: dict[str, Any], result: Any) -> str:
                     ("adjustment_reason", "Adjusted and unadjusted estimates were combined because")):
         if getattr(s, k).strip():
             L.append(f"- {text}: {getattr(s, k).strip()}")
-    L += [f"- The group name \"{k}\" was used by several studies for different participants: {v}" for k, v in s.local_arm_ids.items()]
+    L += [f"- The group name \"{k}\" was used by several studies for different participants: {v}" for k, v in ((x.name, x.reason) for x in s.local_arms)]
     if s.moderator_type != "none":
         L.append(f"- Moderator: {s.columns.get('moderator', '')} ({s.moderator_type}). A test needs ten studies per coefficient "
                  "and one shared between-study variance.")
@@ -402,7 +402,7 @@ def field_table(result: Any, chosen: Iterable[str]) -> list[dict[str, Any]]:
         s = c["synthesis"]
         return {"moderator": sum(x.get("moderator") is not None for x in c["studies"]),
                 "question": sum(bool(str(v).strip()) for v in s["question"].values()),
-                "reasons": len(s["decisions"]) + len(s["exclusion_sets"]) + len(s.get("local_arm_ids") or {}) + sum(
+                "reasons": len(s["decisions"]) + len(s["exclusion_sets"]) + len(s.get("local_arms") or ()) + sum(
                     bool(s[x].strip()) for x in ("reports_independent", "time_reason", "adjustment_reason")),
                 "free_notes": int(bool(s["notes"].strip()))}[k]
 

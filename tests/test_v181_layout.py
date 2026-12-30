@@ -39,6 +39,7 @@ def test_a_narrow_form_keeps_number_fields_readable(qtbot, size):
     qtbot.waitExposed(scroll)
     for s in spins:
         assert s.width() >= s.minimumSizeHint().width(), (s.size(), s.minimumSizeHint())
+        assert s.minimumWidth() >= s.minimumSizeHint().width()             # also where this style happens to leave room
 
 
 def test_a_fixed_maximum_is_respected(qtbot):

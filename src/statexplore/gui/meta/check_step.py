@@ -154,7 +154,7 @@ class DecisionBox(QWidget):
         self.choice = c
         self.option.clear()
         if c.options:
-            self.option.addItem("Choose the meaning", None)
+            self.option.addItem("Choose the number" if c.id == "decimals" else "Choose the meaning", None)
             for v, t in c.options:
                 self.option.addItem(t, v)
         self._parts()
@@ -195,7 +195,7 @@ class DecisionBox(QWidget):
         if c.rows and not rows:
             return "Tick the rows to leave out."
         if c.options and not self.option.currentData():
-            return "Choose the meaning."
+            return "Choose the number of decimals." if c.id == "decimals" else "Choose the meaning."
         try:
             return c.build(self.ctl.syn, rows, reason, self.option.currentData() or "", self.post_hoc.isChecked())
         except MetaRefused as e:

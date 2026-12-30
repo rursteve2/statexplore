@@ -43,11 +43,11 @@ def test_a_shared_group_is_named_and_a_local_label_needs_a_reason(make, tmp_path
     assert not box.ok.isEnabled()                                          # no reason yet
     shown = choose(p, "meta.dep.arm", "local_arm", reason="each hospital has its own patients")
     assert "0 now, 3 afterwards" in shown or "1 now, 3 afterwards" in shown
-    assert p.ctl.syn.local_arm_ids == {"usual care": "each hospital has its own patients"} and not p.ctl.check()[0].blocked
+    assert [(x.name, x.reason, x.studies) for x in p.ctl.syn.local_arms] == [("usual care", "each hospital has its own patients", ("S1", "S2"))] and not p.ctl.check()[0].blocked
     (text, back), = [x for x in D.made(p.ctl.syn) if "group name" in x[0]]
-    assert "usual care" in text and back == {"local_arm_ids": {}}
+    assert "usual care" in text and back == {"local_arms": ()}
     p.ctl.undo()
-    assert p.ctl.syn.local_arm_ids == {} and p.ctl.check()[0].blocked
+    assert p.ctl.syn.local_arms == () and p.ctl.check()[0].blocked
 
 
 def test_the_picker_shows_both_groups_of_each_row(make, tmp_path):  # noqa: F811
@@ -61,7 +61,7 @@ def test_unknown_decimals_are_shown_and_stated(make, tmp_path):  # noqa: F811
         tmp_path / "t.xlsx", index=False)
     p = make(import_file(tmp_path / "t.xlsx"), **LIMITS)
     p.go("Check")
-    assert p.check.select_issue("meta.row.ci_precision") and "0 decimals assumed" in p.check.box.head.text()
+    assert p.check.select_issue("meta.row.ci_precision") and "0 decimals visible" in p.check.box.head.text()
     shown = choose(p, "meta.row.ci_precision", "decimals", option="2")
     assert p.ctl.syn.ci_decimals == 2 and [i.rid for i in p.ctl.check()[0].blockers()] == ["meta.row.ci_asymmetric"], shown
     p.ctl.undo()
@@ -71,13 +71,14 @@ def test_unknown_decimals_are_shown_and_stated(make, tmp_path):  # noqa: F811
 
 
 def test_a_confirmation_ends_with_the_column_it_was_given_for():
-    from statexplore.analysis.meta.model import Synthesis
+    from statexplore.analysis.meta.model import LocalArm, Synthesis
 
-    s = Synthesis(columns=ARMS, local_arm_ids={"b": "r"})
-    assert D.changed(s, {"columns": {**ARMS, "arm_c": "other"}})["local_arm_ids"] == {}
-    assert "local_arm_ids" not in D.changed(s, {"level": 0.9})
+    s = Synthesis(columns=ARMS, local_arms=(LocalArm("b", "r", ("S1",)),))
+    assert D.changed(s, {"columns": {**ARMS, "arm_c": "other"}})["local_arms"] == ()
+    assert "local_arms" not in D.changed(s, {"level": 0.9})
     s = Synthesis(**LIMITS, ci_decimals_confirmed=True)
     assert D.changed(s, {"columns": {**LIMITS["columns"], "yi": "other"}})["ci_decimals_confirmed"] is False
+    assert D.changed(Synthesis(**LIMITS, ci_decimals=2), {"columns": {**LIMITS["columns"], "yi": "other"}})["ci_decimals"] is None
 
 
 def test_a_result_on_held_input_is_shown_as_out_of_date_and_not_exported(make, tmp_path, qtbot, monkeypatch):  # noqa: F811

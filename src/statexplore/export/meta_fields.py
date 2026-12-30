@@ -70,6 +70,7 @@ def _hidden(c: dict[str, Any], fields: tuple[str, ...]) -> list[str]:
     syn = c.get("synthesis") or {}                 # study names noted with a decision; the row may be gone
     noted = {d.get("label") for d in syn.get("decisions") or []}
     noted |= {x for s in syn.get("exclusion_sets") or [] for x in s.get("labels") or []}
+    noted |= {x for s in syn.get("local_arms") or [] for x in s.get("studies") or []}
     if "study" not in fields:
         out |= {v for v in noted if v and len(v) > 1 and not re.fullmatch(r"\d{1,3}", v)}
     return sorted(out - shown, key=lambda v: (-len(v), v))
@@ -125,10 +126,10 @@ def redact(contract: dict[str, Any], fields: Iterable[str]) -> dict[str, Any]:
     syn["notes"] = scrub(syn["notes"]) if "free_notes" in f else ""
     if "design" not in f:
         syn["design_classes"] = {}
-    if syn.get("local_arm_ids"):                    # the keys are arm identifiers
-        named = "arm_t" in f and "arm_c" in f
-        syn["local_arm_ids"] = {k if named else f"group {i}": scrub(v) if "reasons" in f else NOT_EXPORTED
-                                for i, (k, v) in enumerate(sorted(syn["local_arm_ids"].items()), 1)}
+    for i, x in enumerate(syn.get("local_arms") or [], 1):                   # named after an arm and studies
+        x["name"] = x["name"] if "arm_t" in f and "arm_c" in f else f"group {i}"
+        x["reason"] = scrub(x["reason"]) if "reasons" in f else NOT_EXPORTED
+        x["studies"] = list(x["studies"]) if "study" in f else ["not exported"]
     for k in ("reports_independent", "time_reason", "adjustment_reason"):
         if syn.get(k):
             syn[k] = scrub(syn[k]) if "reasons" in f else NOT_EXPORTED

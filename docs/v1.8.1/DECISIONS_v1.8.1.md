@@ -21,10 +21,10 @@ Technical completion is not approval: none of these is decided by a passed test.
 | INT-180-07 | Installer stays private; timing and offline test not authorized? | yes | authorize one of them for the 1.8.1 candidate | |
 | INT-180-08 | Direction labels of a plot follow the analysed arms, so they change sides only when the question itself is turned around (differs from row 10 of the rule for MA-027)? | yes | follow row 10 | |
 | INT-180-09 | Accept that one skipped test, declared before round Q1 of 1.8.0, was added to the review list after the round? The first verdict is kept. | recorded | the round counts as not clean | |
-| INT-181-01 | One shared arm name holds the rows until the user leaves one out or states, per name and with a reason, that it is a local label? | yes | no local labels: only leaving out a row helps | |
-| INT-181-02 | Number cells without written decimals: ask only when the answer decides whether the interval is accepted? | yes | ask for every table with confidence limits | |
+| INT-181-01 | One shared arm name holds the rows until the user leaves one out or states, per name, for the named studies and with a reason, that it is a local label? | yes | no local labels: only leaving out a row helps | |
+| INT-181-02 | Number cells without written decimals: ask only when the answer decides whether the interval is accepted? The same question is asked when one row has entries with different numbers of decimals. | yes | ask for every table with confidence limits | |
 | INT-181-03 | A saved 1.8.0 result whose input is held now is marked out of date instead of only getting a notice? | yes | notice only; export stays possible | |
-| INT-181-04 | Written decimals are recorded for tables up to 10,000 rows and 1,000,000 cells; larger tables count as "not known"? | yes | - | |
+| INT-181-04 | Written decimals are recorded for tables up to 10,000 rows and 250,000 cells; larger tables count as "not known"? | yes | - | |
 | MA-035 | Time and memory limits of `tests/fixtures/v180/rules/MA-035_scale.md` | proposals | agree or change them before a run | |
 | - | Matched timing and real Excel of **1.7.1** | open, separate | - | |
 

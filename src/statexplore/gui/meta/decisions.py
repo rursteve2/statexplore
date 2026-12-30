@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Callable
 
 from ...analysis.meta import check as CK
-from ...analysis.meta.model import BINARY_ROLES, Decision, Synthesis
+from ...analysis.meta.model import BINARY_ROLES, Decision, LocalArm, Synthesis
 from ...analysis.meta.refusals import MetaRefused
 from .wording import DESIGN_TEXT, STATE_TEXT, num
 
@@ -133,8 +133,10 @@ def choices(issue: CK.Issue | None, ck: CK.Check) -> list[Choice]:
                 Choice("as_shown", "The numbers show all published decimals; no zeros at the end are missing",
                        _set(ci_decimals_confirmed=True)), leave_out]
     if rid in ("meta.dep.control", "meta.dep.arm") and issue.key:
+        studies = tuple(dict.fromkeys(r.label for r in ck.rows if r.row in rows))
         return [Choice("local_arm", "This name is only a label that each study uses for its own group; the participants differ",
-                       lambda s, _r, reason, _o, _p: s.with_(local_arm_ids={**s.local_arm_ids, issue.key: reason or PENDING}),
+                       lambda s, _r, reason, _o, _p: s.with_(local_arms=(
+                           *(x for x in s.local_arms if x.name != issue.key), LocalArm(issue.key, reason or PENDING, studies))),
                        "How do you know that these are different participants?"), leave_out]
     if rid == "meta.dep.report":
         return [Choice("independent", "The rows describe different participants; keep them",
@@ -237,9 +239,9 @@ def made(s: Synthesis) -> list[tuple[str, dict[str, Any]]]:
             out.append((f"{lead}. Reason: {getattr(s, name)}", {name: ""}))
     if s.ci_decimals_confirmed and s.uncertainty == "ci":
         out.append(("The entered numbers show all published decimals.", {"ci_decimals_confirmed": False}))
-    for name, why in s.local_arm_ids.items():
-        out.append((f"The group name \"{name}\" is only a label inside each study. Reason: {why}",
-                    {"local_arm_ids": {k: v for k, v in s.local_arm_ids.items() if k != name}}))
+    for x in s.local_arms:
+        out.append((f"The group name \"{x.name}\" is only a label inside each study ({_list(list(x.studies))}). Reason: {x.reason}",
+                    {"local_arms": tuple(y for y in s.local_arms if y is not x)}))
     for text, cls in s.design_classes.items():
         out.append((f"Design \"{text}\": {dict(DESIGN_TEXT)[cls][0].lower()}{dict(DESIGN_TEXT)[cls][1:]}.",
                     {"design_classes": {k: v for k, v in s.design_classes.items() if k != text}}))
@@ -268,9 +270,9 @@ def changed(old: Synthesis, kw: dict[str, Any]) -> dict[str, Any]:
     if roles & {"yi", "ci_low", "ci_high"} or old.uncertainty != new.uncertainty or old.ci_level != new.ci_level:
         void.update(ci_normal_confirmed=False)
     if roles & {"yi", "ci_low", "ci_high"}:
-        void.update(ci_decimals_confirmed=False)
+        void.update(ci_decimals_confirmed=False, ci_decimals=None)
     if roles & {"arm_t", "arm_c"}:
-        void.update(local_arm_ids={})
+        void.update(local_arms=())
     for role, name, empty in (("report", "reports_independent", ""), ("time", "time_reason", ""),
                               ("adjustment", "adjustment_reason", ""), ("design", "design_classes", {}),
                               ("moderator", "moderator_reference", "")):

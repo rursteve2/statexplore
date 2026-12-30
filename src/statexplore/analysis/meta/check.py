@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import re
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any
@@ -21,7 +22,7 @@ from .refusals import MetaRefused, lookup
 INCLUDED, EXCLUDED, HELD, NO_CONTRIBUTION = "included", "excluded", "held", "not contributing"
 MAX_COUNT = 2.0 ** 53
 DIGITS_FROM = {"data": "the data", "stated": "stated by the user", "confirmed": "the data, confirmed by the user",
-               "assumed": "assumed, no effect on eligibility"}
+               "assumed": "assumed; the interval is centered, so they do not matter"}
 ARM_ROLES = {"arm_t": "intervention", "arm_c": "comparison"}
 
 
@@ -149,8 +150,16 @@ def _norm(s: str) -> str:
 
 
 def arm_key(text: str) -> str:
-    """The comparison form of an arm id: capital letters and spaces do not matter."""
-    return _norm(_text(text))
+    """The comparison form of an arm id: capital letters, spaces, invisible characters, kinds of hyphens and the way an accent is stored
+    do not matter."""
+    t = "".join(c for c in unicodedata.normalize("NFKC", _text(text)) if unicodedata.category(c) != "Cf")
+    return unicodedata.normalize("NFKC", _norm(_text(re.sub("[\u2010-\u2015\u2212]", "-", t))))
+
+
+def _arm_text(ds: Any, column: str, x: Any) -> str:
+    """The label of a coded arm: code 1 can be another group in each column."""
+    label = ds.var(column).value_labels.get(x) if _text(x) else None
+    return _text(label) or _text(x)
 
 
 def classify_design(text: str, syn: Synthesis) -> str | None:
@@ -186,53 +195,59 @@ def _read(ds: Any, syn: Synthesis) -> list[Row]:
     cols = {r: list(frame[c]) for r, c in roles.items()}
     ci = {k: roles[k] for k in ("yi", "ci_low", "ci_high")} if "ci_low" in cols else {}
     written = {k: cell_decimals.of(ds, c) for k, c in ci.items()}
+    as_text = cell_decimals.text_is_as_written(ds)
     place = {ix: p for p, ix in enumerate(ds.raw.index)} if any(written.values()) else {}
     out = []
     for i, idx in enumerate(frame.index):
-        ids = {r: _text(cols[r][i]) for r in roles if r in ID_ROLES and r != "moderator"}
+        ids = {r: _arm_text(ds, roles[r], cols[r][i]) if r in ARM_ROLES else _text(cols[r][i])
+               for r in roles if r in ID_ROLES and r != "moderator"}
         out.append(Row(row=int(idx) + 1, label=ids.get("study") or f"Row {int(idx) + 1}", ids=ids,
                        raw={r: _number(cols[r][i]) for r in _numeric_roles(syn)},
                        moderator=cols["moderator"][i] if "moderator" in cols else None))
         if not kept[i]:
             _drop(out[-1], EXCLUDED, "meta.row.filtered")
         if ci:
-            _digits(out[-1], syn, {k: cols[k][i] for k in ci}, {k: w[place[idx]] for k, w in written.items() if w})
+            _digits(out[-1], syn, {k: cols[k][i] for k in ci}, {k: w[place[idx]] for k, w in written.items() if w}, as_text)
     return out
 
 
-def _digits(r: Row, syn: Synthesis, cells: dict[str, Any], written: dict[str, int | None]) -> None:
-    """Decimals of the three entries and where they are known from. Text keeps "0.10"; for a number the decimals written in the
-    file count (`written`). Without them the last zeros may be missing: the shown decimals are the fewest possible ("assumed").
-    Unless all three are texts, the longest entry of the row counts for all three."""
+def _digits(r: Row, syn: Synthesis, cells: dict[str, Any], written: dict[str, int | None], as_text: bool) -> None:
+    """Decimals of the three entries and where they are known from: the text of the file (`written`, or the cell itself when it is the
+    text of the file). For any other number the last zeros may be missing: the shown decimals are the fewest possible ("assumed").
+    A number stated by the user can only add zeros; decimals that are visible stay."""
     n, known = {}, True
     for k, x in cells.items():
         v, w = _number(x), written.get(k)
         if v is None or not math.isfinite(v):
             n[k] = 0
-        elif isinstance(x, str) and w != cell_decimals.UNKNOWN:
-            n[k] = FX.decimals(x)
         elif w is not None and w >= 0:
             n[k] = w
+        elif isinstance(x, str) and w is None and as_text:
+            n[k] = FX.decimals(x)
         else:
             n[k], known = FX.decimals(v), False
-    r.digits_from = "data" if known else "confirmed" if syn.ci_decimals_confirmed else "assumed"
+    r.digits_from = "data" if known else "assumed"
     if syn.ci_decimals is not None:
-        n, r.digits_from = dict.fromkeys(n, syn.ci_decimals), "stated"
-    elif not known or not all(isinstance(x, str) for x in cells.values()):
-        n = dict.fromkeys(n, max(n.values()))
+        n, r.digits_from = {k: max(d, syn.ci_decimals) for k, d in n.items()}, "stated"
+    elif syn.ci_decimals_confirmed:
+        r.digits_from = "confirmed"
     r.digits = n
 
 
 def _interval(r: Row, syn: Synthesis, ratio: bool) -> FX.Converted:
-    v = [r.raw[k] for k in ("yi", "ci_low", "ci_high")]
-    conv = FX.from_interval(*v, syn.ci_level, ratio, tuple(r.digits[k] for k in ("yi", "ci_low", "ci_high")))
-    if r.digits_from == "assumed":
-        try:                                            # exactly centered: the number of decimals does not matter
-            FX.from_interval(*v, syn.ci_level, ratio, (cell_decimals.MAX_DECIMALS,) * 3)
+    """Each entry has its own rounding. The interval is refused when even the shown decimals do not explain that it is off center. When
+    zeros could be missing (decimals not known, or different within the row) and that decides, the user is asked."""
+    roles = ("yi", "ci_low", "ci_high")
+    v, d = [r.raw[k] for k in roles], [r.digits[k] for k in roles]
+    conv = FX.from_interval(*v, syn.ci_level, ratio, tuple(d))
+    if r.digits_from == "assumed" or (r.digits_from == "data" and len(set(d)) > 1):
+        try:
+            FX.from_interval(*v, syn.ci_level, ratio, (cell_decimals.MAX_DECIMALS if r.digits_from == "assumed" else max(d),) * 3)
         except MetaRefused:
-            d = r.digits["yi"]
-            raise MetaRefused("meta.row.ci_precision", f"{d} {'decimal' if d == 1 else 'decimals'} assumed from the "
-                              "entered numbers", off_center=conv.off_center) from None
+            seen = str(d[0]) if len(set(d)) == 1 else f"{min(d)} to {max(d)}"
+            raise MetaRefused("meta.row.ci_precision", f"{seen} {'decimal' if seen == '1' else 'decimals'} "
+                              + ("visible in the entered numbers" if r.digits_from == "assumed" else "written in one row"),
+                              off_center=conv.off_center) from None
     return conv
 
 
@@ -353,16 +368,19 @@ def _hold(rows: list[Row], rid: str, issues: list[Issue], detail: str = "", key:
 
 def _arms(rows: list[Row], syn: Synthesis, issues: list[Issue]) -> None:
     """One group of participants may enter once. One index of all arm ids over both arm columns finds it in two rows, on either
-    side, and on both sides of one row. An id declared as a local label (`local_arm_ids`) is compared inside its row only."""
+    side, and on both sides of one row. An id declared as a local label (`local_arms`) is compared inside its row only, for the studies
+    named in the statement."""
+    side = dict(zip(ARM_ROLES, reversed(ARM_ROLES.values()))) if syn.swap_arms else ARM_ROLES
     used: dict[str, list[tuple[Row, str]]] = defaultdict(list)
     for r in rows:
         for role in ARM_ROLES:
             if k := arm_key(r.ids.get(role, "")):
                 used[k].append((r, role))
+    local = {x.name: {arm_key(s) for s in x.studies} for x in syn.local_arms}
     for key, places in used.items():
         def detail(ps: list[tuple[Row, str]]) -> str:
             return f"{ps[0][0].ids[ps[0][1]]} in " + ", ".join(
-                f"{r.label} (row {r.row}, {ARM_ROLES[role]})" for r, role in ps[:6]) + (" and more" if len(ps) > 6 else "")
+                f"{r.label} (row {r.row}, {side[role]})" for r, role in ps[:6]) + (" and more" if len(ps) > 6 else "")
 
         by_row: dict[int, list[tuple[Row, str]]] = defaultdict(list)
         for p in places:
@@ -370,10 +388,20 @@ def _arms(rows: list[Row], syn: Synthesis, issues: list[Issue]) -> None:
         for ps in by_row.values():
             if len(ps) > 1:
                 _hold([ps[0][0]], "meta.dep.same_arm", issues, detail(ps), key)
-        if len(by_row) > 1 and key not in syn.local_arm_ids:
+        if len(by_row) > 1 and not (key in local and {arm_key(r.label) for r, _role in places} <= local[key]):
             one_side = len({role for _r, role in places}) == 1
             _hold([ps[0][0] for ps in by_row.values()], "meta.dep.control" if one_side else "meta.dep.arm", issues,
                   detail(places), key)
+    plain: dict[str, list[str]] = defaultdict(list)          # "01", "1" and "1.0" can be one group or three
+    for key in used:
+        if m := re.fullmatch(r"0*(\d+?)(?:\.0*)?", key):
+            plain[m[1]].append(key)
+    for keys in plain.values():
+        if len(keys) > 1:
+            issues.append(Issue("meta.dep.arm_similar", "note", ", ".join(used[k][0][0].ids[used[k][0][1]] for k in keys),
+                                tuple(sorted({r.row for k in keys for r, _role in used[k]}))))
+    if used and sum(bool(syn.columns.get(role)) for role in ARM_ROLES) == 1:
+        issues.append(Issue("meta.dep.arm_one_side", "note"))
 
 
 def _participant_level(rows: list[Row], syn: Synthesis) -> bool:

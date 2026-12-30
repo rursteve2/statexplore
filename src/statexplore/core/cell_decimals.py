@@ -8,6 +8,7 @@ part of the content identity (core.identity), and a column whose values are not 
 from __future__ import annotations
 
 import hashlib
+import re
 from typing import Any
 
 import numpy as np
@@ -16,19 +17,20 @@ import pandas as pd
 KEY = "cell_decimals"
 UNKNOWN = -1                       # the cell was a number in the file (Excel), not a text
 MAX_DECIMALS = 400
-MAX_ROWS, MAX_CELLS = 10_000, 1_000_000        # study tables; a larger table has no record, and its decimals are "not known"
-_NUMBER = r"^\s*[+-]?(?:\d+\.?|\d*\.(?P<frac>\d+)|\d+\.(?P<frac2>\d+))(?:[eE](?P<exp>[+-]?\d{1,6}))?\s*$"
+MAX_ROWS, MAX_CELLS = 10_000, 250_000          # study tables; a larger table has no record, and its decimals are "not known"
+_NUMBER = re.compile(r"\s*[+-]?(?:\d+(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d{1,6}))?\s*$")
+
+
+def _count(x: Any) -> int | None:
+    if x is None or x is pd.NA or x != x:
+        return None
+    m = _NUMBER.match(x)
+    return UNKNOWN if m is None else min(MAX_DECIMALS, max(0, len(m[1] or m[2] or "") - int(m[3] or 0)))
 
 
 def count(tokens: pd.Series) -> list[int | None]:
     """Decimals of number texts ("2.00" and "2.00e0": 2, "1.5e-3": 4); None for a missing cell, UNKNOWN for other text."""
-    s = tokens.astype("string")
-    x = s.str.extract(_NUMBER)
-    ok = s.str.match(_NUMBER).fillna(False).to_numpy(dtype=bool)
-    frac = x["frac"].fillna(x["frac2"]).str.len().fillna(0).to_numpy(dtype="int64")
-    exp = pd.to_numeric(x["exp"]).fillna(0).to_numpy(dtype="int64")
-    d = np.clip(frac - exp, 0, MAX_DECIMALS)
-    return [None if m else int(v) if k else UNKNOWN for m, k, v in zip(s.isna().to_numpy(dtype=bool), ok, d)]
+    return [_count(x) for x in tokens.astype("string").to_numpy(dtype=object)]
 
 
 def _digest(col: pd.Series) -> str:
@@ -54,8 +56,8 @@ def record(before: pd.DataFrame, typed: pd.DataFrame, is_text: list[Any] | None 
         numeric = pd.api.types.is_numeric_dtype(typed[c])
         if (is_text is not None and mask is None) or pd.api.types.is_datetime64_any_dtype(typed[c]):
             continue
-        if not numeric and (mask is None or bool(np.all(mask | before[c].isna().to_numpy(dtype=bool)))):
-            continue                                   # the texts themselves are kept
+        if not numeric and mask is None:
+            continue                                   # CSV: the texts themselves are kept
         d = count(before[c])
         if mask is not None:
             d = [x if x is None or m else UNKNOWN for x, m in zip(d, mask)]
@@ -65,9 +67,21 @@ def record(before: pd.DataFrame, typed: pd.DataFrame, is_text: list[Any] | None 
     return out
 
 
+def records(ds: Any) -> dict[str, Any]:
+    o = getattr(getattr(ds, "source", None), "options", None)
+    r = o.get(KEY) if isinstance(o, dict) else None
+    return r if isinstance(r, dict) else {}
+
+
+def text_is_as_written(ds: Any) -> bool:
+    """A workbook column with numbers and texts is stored as text, but its numbers never had a written form."""
+    f = str(getattr(getattr(ds, "source", None), "format", ""))
+    return not ("xlsx" in f or "console" in f)
+
+
 def of(ds: Any, name: str) -> list[int | None] | None:
     """The recorded decimals of a column by row position, or None: nothing is recorded, or the values were replaced."""
-    rec = ((getattr(getattr(ds, "source", None), "options", None) or {}).get(KEY) or {}).get(name)
+    rec = records(ds).get(name)
     if not isinstance(rec, dict) or name not in ds.raw.columns or ds.is_derived(name):
         return None
     d, n = rec.get("d"), len(ds.raw)

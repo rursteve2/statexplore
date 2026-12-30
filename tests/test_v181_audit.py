@@ -13,7 +13,7 @@ import pytest
 
 from statexplore.analysis.meta import check as CK
 from statexplore.analysis.meta import engine as E
-from statexplore.analysis.meta.model import Decision, Synthesis
+from statexplore.analysis.meta.model import Decision, LocalArm, Synthesis
 from statexplore.analysis.meta.refusals import MetaRefused
 from statexplore.analysis.meta.state import MetaSlot, MetaStore, export_guard, result_status
 from statexplore.core import cell_decimals as CD
@@ -125,7 +125,8 @@ def test_separate_groups_and_blank_ids_stay(tmp_path, pairs):
 
 def test_one_mapped_arm_column_is_enough_to_find_its_own_reuse(tmp_path):
     ds = arms(tmp_path, [("A", "B"), ("B", "D"), ("E", "F")])
-    assert not CK.run(ds, binary("arm_c")).blocked                                 # the other column was not named: nothing to compare
+    ck = CK.run(ds, binary("arm_c"))
+    assert not ck.blocked and [i.rid for i in ck.issues] == ["meta.dep.arm_one_side"]     # said, because nothing can be compared
 
 
 def test_an_excluded_row_frees_the_group_and_its_reason_is_kept(tmp_path):
@@ -137,14 +138,43 @@ def test_an_excluded_row_frees_the_group_and_its_reason_is_kept(tmp_path):
 def test_a_local_label_needs_a_reason_and_covers_only_that_name(tmp_path):
     ds, syn = arms(tmp_path, [("A", "Usual care"), ("usual  care", "D"), ("D", "F")]), binary("arm_t", "arm_c")
     assert blocks(CK.run(ds, syn)) == ["meta.dep.arm"] * 2                         # ambiguous: never presumed to be local
-    said = syn.with_(local_arm_ids={"usual care": "each trial recruited its own patients"})
+    said = syn.with_(local_arms=(LocalArm("usual care", "each trial recruited its own patients", ("S1", "S2")),))
     assert [i.key for i in CK.run(ds, said).blockers()] == ["d"]
-    both = said.with_(local_arm_ids={**said.local_arm_ids, "d": "two different drugs"})
+    both = said.with_(local_arms=(*said.local_arms, LocalArm("d", "two different drugs", ("S2", "S3"))))
     assert not CK.run(ds, both).blocked and both.model_hash() != said.model_hash() != syn.model_hash()
     with pytest.raises(MetaRefused):
-        syn.with_(local_arm_ids={"usual care": " "})
+        syn.with_(local_arms=(LocalArm("usual care", " ", ("S1",)),))
     same = arms(tmp_path, [("usual care", "usual care"), ("C", "D")], "same.csv")   # inside one row a label is one group
     assert blocks(CK.run(same, said)) == ["meta.dep.same_arm"]
+    more = arms(tmp_path, [("A", "Usual care"), ("usual  care", "D"), ("X", "F"), ("Usual care", "Y")], "more.csv")
+    assert blocks(CK.run(more, said)) == ["meta.dep.arm"]                            # a study that the statement does not name
+
+
+@pytest.mark.parametrize("a,b", [("caf\u00e9", "cafe\u0301"), ("B", "\uff22"), ("B1", "B\u200b1"), ("B-1", "B\u20111"), ("B 1", "b\u00a01")])
+def test_one_name_stored_in_two_ways_is_one_group(tmp_path, a, b):
+    assert blocks(CK.run(arms(tmp_path, [("A", a), (b, "D")]), binary("arm_t", "arm_c"))) == ["meta.dep.arm"]
+
+
+def test_names_that_differ_only_in_zeros_get_a_note(tmp_path):
+    ck = CK.run(arms(tmp_path, [("A", "01"), ("1", "D")]), binary("arm_t", "arm_c"))
+    assert not ck.blocked and [(i.rid, i.rows) for i in ck.issues] == [("meta.dep.arm_similar", (1, 2))]
+
+
+def test_coded_arms_are_compared_by_their_labels(tmp_path):
+    """An SPSS file: code 1 is another group in each column."""
+    import pyreadstat
+
+    df = pd.DataFrame([["S1", 5, 50, 8, 52, 1, 1], ["S2", 8, 52, 9, 61, 2, 2]], columns=[*CELLS, "arm_t", "arm_c"])
+    pyreadstat.write_sav(df, str(tmp_path / "a.sav"), variable_value_labels={
+        "arm_t": {1: "Drug A", 2: "Drug B"}, "arm_c": {1: "Placebo X", 2: "Drug A"}})
+    ds = import_file(tmp_path / "a.sav")
+    ck = CK.run(ds, binary("arm_t", "arm_c"))
+    assert blocks(ck) == ["meta.dep.arm"] and ck.blockers()[0].detail.startswith("Drug A in S1")
+
+
+def test_the_sides_are_named_as_analysed(tmp_path):
+    ck = CK.run(arms(tmp_path, [("A", "B"), ("B", "D")]), binary("arm_t", "arm_c", swap_arms=True))
+    assert ck.blockers()[0].detail == "B in S1 (row 1, intervention), S2 (row 2, comparison)"
 
 
 # ---- A180-02: decimals of the published interval ------------------------------------------------------------------------
@@ -161,7 +191,8 @@ BODY = "study,yi,ci_low,ci_high\nA,{}\nB,3.00,2.00,4.00\n"
 @pytest.mark.parametrize("row,rid", [
     ("2.00,1.00,4.00", "meta.row.ci_asymmetric"), ("2.00e0,1.00e0,4.00e0", "meta.row.ci_asymmetric"),
     ("20.0e-1,10.0e-1,40.0e-1", "meta.row.ci_asymmetric"),
-    ("2,1.00,4", "meta.row.ci_asymmetric"),                 # mixed decimals: the longest entry of the row counts
+    ("2,1.00,4", "meta.row.ci_precision"),                  # different decimals in one row: were zeros left out?
+    ("2,1.1,3.5", "meta.row.ci_precision"), ("2.3,1.10,3.50", None), ("9,1.10,3.50", "meta.row.ci_order"),
     ("2,1,4", None),                                        # written without decimals: rounding explains the distance
     ("2.51,1.00,4.00", None), ("2.52,1.00,4.00", "meta.row.ci_asymmetric"), ("2.50,1.00,4.00", None)])
 def test_numbers_of_a_csv_keep_their_written_decimals(tmp_path, row, rid):
@@ -187,7 +218,7 @@ def test_excel_numbers_need_a_confirmation_only_when_it_matters(tmp_path):
     ds, syn = excel(tmp_path, [["A", 2.0, 1.0, 4.0], ["B", 3.0, 2.0, 4.0]]), interval()
     ck = CK.run(ds, syn)
     assert blocks(ck) == ["meta.row.ci_precision"] and refused(ds, syn) == "meta.row.ci_precision"
-    assert ck.blockers()[0].detail == "0 decimals assumed from the entered numbers"
+    assert ck.blockers()[0].detail == "0 decimals visible in the entered numbers"
     assert ck.rows[1].state == CK.INCLUDED and ck.rows[1].digits_from == "assumed"     # centered: decimals do not matter
     assert blocks(CK.run(ds, syn.with_(ci_decimals=2))) == ["meta.row.ci_asymmetric"]
     for kw, said in (({"ci_decimals": 0}, "stated"), ({"ci_decimals_confirmed": True}, "confirmed")):
@@ -199,12 +230,30 @@ def test_excel_numbers_need_a_confirmation_only_when_it_matters(tmp_path):
     assert CK.run(ds, syn.with_(ci_decimals_confirmed=True)).rows[0].state == CK.INCLUDED
 
 
+def test_stated_decimals_never_hide_visible_ones(tmp_path):
+    ds = text(tmp_path, BODY.format("2.00,1.00,4.00"))
+    assert blocks(CK.run(ds, interval(ci_decimals=0))) == ["meta.row.ci_asymmetric"]
+    ds = excel(tmp_path, [["A", 2.0, 1.0, 4.0], ["B", 1.95, 1.02, 3.05], ["C", 3.0, 2.0, 4.0]], "two.xlsx")
+    assert [r.reason_id for r in CK.run(ds, interval(ci_decimals=0)).rows] == ["", "meta.row.ci_asymmetric", ""]
+
+
+def test_different_decimals_in_one_row_can_be_confirmed(tmp_path):
+    for note in ("", "C,NR,NR,NR\n"):
+        ds = text(tmp_path, BODY.format("2,1.1,3.5") + note)
+        assert CK.run(ds, interval()).rows[0].reason_id == "meta.row.ci_precision"
+        r = CK.run(ds, interval(ci_decimals_confirmed=True)).rows[0]
+        assert r.state == CK.INCLUDED and r.digits == {"yi": 0, "ci_low": 1, "ci_high": 1}
+
+
 def test_excel_texts_count_as_written_and_numbers_beside_them_do_not(tmp_path):
     ds = excel(tmp_path, [["A", "2.00", "1.00", "4.00"], ["B", "3.00", "2.00", "4.00"]])
     assert CK.run(ds, interval()).rows[0].reason_id == "meta.row.ci_asymmetric"
     ds = excel(tmp_path, [["A", 2, 1, 4], ["B", "NR", "NR", "NR"], ["C", "3.00", "2.00", "4.00"]], "mixed.xlsx")
     ck = CK.run(ds, interval())
     assert ck.rows[0].reason_id == "meta.row.ci_precision" and ck.rows[2].digits_from == "data"
+    ds.source.options.pop(CD.KEY)                                                       # saved by 1.8.0, or a large table
+    ck = CK.run(ds, interval())
+    assert ck.rows[0].reason_id == "meta.row.ci_precision" and ck.rows[2].digits_from == "assumed"
 
 
 def test_the_record_does_not_survive_other_values_or_damage(tmp_path):
@@ -217,6 +266,9 @@ def test_the_record_does_not_survive_other_values_or_damage(tmp_path):
     for bad in ([2], "2", [2, "2"], [2, -5], None):
         ds.source.options[CD.KEY]["ci_low"]["d"] = bad
         assert CD.of(ds, "ci_low") is None
+    for bad in ([], "x", 3, None):
+        ds.source.options[CD.KEY] = bad
+        assert CD.of(ds, "yi") is None and not CK.run(ds, interval()).rows[1].reason_id
 
 
 def test_large_tables_have_no_record_and_the_identity_does_not_change(tmp_path):
@@ -232,9 +284,9 @@ def test_large_tables_have_no_record_and_the_identity_does_not_change(tmp_path):
 
 def test_definitions_of_180_keep_their_text_and_hash():
     d = binary().to_dict()
-    assert "local_arm_ids" not in d and "ci_decimals_confirmed" not in d
+    assert "local_arms" not in d and "ci_decimals_confirmed" not in d
     x = interval(ci_decimals_confirmed=True)
-    y = binary("arm_t", local_arm_ids={"b": "r", "a": "q"})
+    y = binary("arm_t", local_arms=(LocalArm("b", "r", ("S1",)), LocalArm("a", "q", ("S2", "S1"))))
     for s in (x, y):
         t = Synthesis.from_dict(json.loads(json.dumps(s.to_dict())))
         assert t.model_hash() == s.model_hash() and t.to_dict() == s.to_dict()
@@ -251,10 +303,10 @@ def test_open_questions_and_choices_survive_save_and_reopen(tmp_path):
     a = arms(tmp_path, [("A", "B"), ("B", "D"), ("E", "F")])
     p = Project(a)
     slot = p.meta.add(MetaSlot(binary("arm_t", "arm_c"), "arms"))
-    slot.set(slot.synthesis.with_(local_arm_ids={"b": "local"}))
+    slot.set(slot.synthesis.with_(local_arms=(LocalArm("b", "local", ("S1", "S2")),)))
     p.save(tmp_path / "a.sxp")
     q = Project.open(tmp_path / "a.sxp").meta.slots[0]
-    assert q.synthesis.local_arm_ids == {"b": "local"} and q.undo().local_arm_ids == {}        # the step stays in the history
+    assert q.synthesis.local_arms[0].reason == "local" and q.undo().local_arms == ()        # the step stays in the history
 
 
 @pytest.mark.r
@@ -288,6 +340,11 @@ def test_a_result_of_180_stays_readable_but_is_not_current(tmp_path, session, mo
     st = result_status(r, q.meta, q.dataset)
     assert st.state == "stale" and "the input check of this version stops this analysis" in st.reasons[0]
     assert q.meta.slots[0].status(q.dataset).state == "stale"
+    assert "S1" not in st.reasons[0] and "(row" not in st.reasons[0]
+    from statexplore.export.code_views import result_views
+
+    for v in result_views(r, q.dataset, q).values():                       # the mark must not name what the export leaves out
+        assert "in S1 (row" not in (getattr(v, "text", "") or getattr(v, "code", "") or "")
     with pytest.raises(MetaRefused) as e:
         export_guard(q, [r])
     assert e.value.rid == "meta.state.stale"
