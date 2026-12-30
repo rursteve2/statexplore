@@ -82,17 +82,20 @@ def test_REC180_defects_and_gates_need_evidence():
 
 
 def test_REC180_code_registers_equal_the_live_code():
-    r = subprocess.run([sys.executable, str(D / "make_code_registers.py"), "--check"], capture_output=True, text=True, cwd=ROOT)
+    v181 = ROOT / "docs/v1.8.1"                       # v1.8.1 successor: the 1.8.0 list is published; its generator checks every carried row
+    new = v181 if (v181 / "make_code_registers.py").is_file() else D
+    r = subprocess.run([sys.executable, str(new / "make_code_registers.py"), "--check"], capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0, "run docs/v1.8.0/make_code_registers.py and review the diff: " + r.stdout + r.stderr
     from statexplore.analysis.meta.refusals import definitions
 
-    rows = _rows(D / "ROUTES_v1.8.0.csv")
+    rows = _rows(new / f"ROUTES_{new.name}.csv")
     i = rows[0].index("refusal_id")
     assert {r[i] for r in rows if r[i].startswith("meta.")} == set(definitions())
 
 
 def test_REC180_excel_checklist_is_generated():
-    r = subprocess.run([sys.executable, str(D / "make_excel_checklist_v180.py"), "--check"], capture_output=True, text=True, cwd=ROOT, timeout=300)
+    v181 = ROOT / "docs/v1.8.1/make_excel_checklist_v181.py"      # v1.8.1 successor: case M6 asks for the decimals first (A180-02)
+    r = subprocess.run([sys.executable, str(v181 if v181.is_file() else D / "make_excel_checklist_v180.py"), "--check"], capture_output=True, text=True, cwd=ROOT, timeout=300)
     assert r.returncode == 0, r.stdout + r.stderr
     t = (D / "EXCEL_CHECKLIST_v1.8.0.md").read_text(encoding="utf-8")
     assert t.startswith("# StatExplore 1.8.0 — real Excel checklist §2.23") and "1.7.1" not in t and all(f"| M{i} |" in t for i in range(1, 7))

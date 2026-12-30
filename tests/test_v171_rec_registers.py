@@ -158,7 +158,7 @@ def _live(name: str) -> Path:
     """v1.8.0 successor: once v1.8.0 adds SEM refusal ids (docs/v1.8.0/outcomes_v180.json), the v1.7.1 lists are history and the live code
     is checked by the v1.8.0 generator, which starts from this one."""
     new = json.loads((ROOT / "docs/v1.8.0/outcomes_v180.json").read_text(encoding="utf-8"))["new_sem_refusal_ids"]
-    return ROOT / "docs/v1.8.0/make_code_registers.py" if new else D / name
+    return ROOT / ("docs/v1.8.1/make_code_registers.py" if (ROOT / "docs/v1.8.1/make_code_registers.py").is_file() else "docs/v1.8.0/make_code_registers.py") if new else D / name      # v1.8.1 successor
 
 
 def test_REC171_capability_register_is_generated_from_the_live_code():

@@ -9,7 +9,9 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**1.8.1 is a candidate under independent review; it is not published.** A corrective release of 1.8.0, no new analysis. The download below is still 1.8.0.
+**New in 1.8.1** (private candidate under independent review, not published). A corrective release of 1.8.0, no new analysis. The current version is still 1.8.0.
+
+**Download (1.8.1):** not available yet.
 
 - **Meta-analysis, shared groups:** a group of patients that is the comparison in one study and the intervention in another, or stands on both sides of one row, now stops the
   analysis. 1.8.0 counted it twice.
