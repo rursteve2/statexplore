@@ -107,8 +107,9 @@ def fit_combo(combo: QComboBox, min_chars: int = 14) -> QComboBox:
 
 def make_responsive(widget: QWidget) -> None:
     """Width-aware settings (UI-33): every dropdown shrinks safely and shows its full text as a tooltip, long
-    explanatory labels wrap instead of clipping, and form rows put the field under its label when narrow."""
-    from PySide6.QtWidgets import QFormLayout, QLabel
+    explanatory labels wrap instead of clipping, number fields keep the width of their longest value, and form rows put the
+    field under its label when narrow."""
+    from PySide6.QtWidgets import QAbstractSpinBox, QFormLayout, QLabel
 
     for combo in widget.findChildren(QComboBox):
         if not combo.property("sx_fit"):
@@ -117,6 +118,10 @@ def make_responsive(widget: QWidget) -> None:
     for label in widget.findChildren(QLabel):
         if len(label.text()) > 60 and not label.wordWrap():
             label.setWordWrap(True)
+    for spin in widget.findChildren(QAbstractSpinBox):
+        # v1.8.1: a form row may squeeze a number field below its longest value; the need depends on style, font and scaling
+        spin.ensurePolished()
+        spin.setMinimumWidth(min(spin.maximumWidth(), max(spin.minimumWidth(), spin.minimumSizeHint().width())))
     for form in widget.findChildren(QFormLayout):
         form.setRowWrapPolicy(QFormLayout.WrapLongRows)
         form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)

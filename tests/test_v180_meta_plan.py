@@ -134,7 +134,7 @@ def test_MA012_MA016_MA017_hand_values_at_the_planned_tolerance(session, name):
     res, _ = E.fit(session, data(name), definition(name, "GEN", sensitivities=("knha",)))
     c = res.values["meta"]
     m = c["main"]
-    exact(m["estimate"], r["estimate"]), exact(m["Q"], r["Q"]), exact(m["tau2"], r["tau2"], 1e-6)
+    exact(m["estimate"], r["estimate"]), exact(m["Q"], r["Q"]), exact(m["tau2"], r["tau2"], 1e-10 if name in ("FX180-same", "FX180-null") else 1e-6)
     want = {"two_equal": None, "FX180-same": (None, 0), "FX180-null": (0, 0), "FX180-cancel": (0, 8)}[name]
     if want:
         exact(m["Q"], want[1]), (want[0] is None or exact(m["estimate"], want[0]))
@@ -218,11 +218,11 @@ def _same_after_reordering(session, tmp_path, df, s, orders):
     for n, o in enumerate(orders):
         c = fit(session, table(tmp_path, df.iloc[list(o)], f"o{n}"), s)
         for k in ("estimate", "se_used", "low", "high", "tau2", "Q", "I2"):
-            near(c["main"][k], base["main"][k], 1e-10)
+            exact(c["main"][k], base["main"][k])
         for x in c["studies"]:
-            near(x["weight"], w[x["label"]], 1e-10)
+            exact(x["weight"], w[x["label"]])
         for x, y in zip(c["compare"], base["compare"]):
-            near(x["fit"]["estimate"], y["fit"]["estimate"], 1e-10), near(x["fit"]["tau2"], y["fit"]["tau2"], 1e-10)
+            exact(x["fit"]["estimate"], y["fit"]["estimate"]), exact(x["fit"]["tau2"], y["fit"]["tau2"])
 
 
 @pytest.mark.parametrize("name", ["FX180-k3", "FX180-k4"])
