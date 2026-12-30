@@ -1,0 +1,31 @@
+# StatExplore 1.8.1: decisions
+
+## Given
+
+| Id | Decision |
+|---|---|
+| OWN-181-01 | 30 December 2026: v1.8.1 is a dedicated corrective patch for the findings of the independent audit of 1.8.0, its open qualification requirements and its evidence differences. Corrective only. The candidate and its complete evidence go to the independent reviewer **before publication**. 1.9.0 is separate and starts after the corrected baseline is verified. |
+
+## Decision sheet for the owner
+
+Technical completion is not approval: none of these is decided by a passed test. "Now" is what the program does in 1.8.0 and in the 1.8.1 candidate.
+
+| Id | Question | Now | If you decide otherwise | Your decision |
+|---|---|---|---|---|
+| INT-180-01 | Stored 1.7.x results with the slightly wrong chi-square (CR-1, at most 0.0005): show a notice with the right value and leave the record unchanged? | yes | hide the notice, or mark the results out of date | |
+| INT-180-02 | FIX180-1 (correct results of 1.7.x withheld; shown results at most 0.0004 standard errors off): is the description in the release notes enough, without a 1.7.2 and without a notice at the published 1.7.1? | yes | add a notice to the 1.7.1 release page | |
+| INT-180-03 | Light colors under a dark Windows theme; the Tab key leaves the editor of the R Console? | yes | - | |
+| INT-180-04 | Export for a publication: study names, moderator, question and reasons selected at first; identifiers and notes not; no R code file without consent to export the entered numbers? | yes | other first choices | |
+| INT-180-05 | Studies without events in both arms: listed with a note for risk and odds ratios, no separate confirmation; a changed moderator makes the whole result out of date? | yes | ask for a confirmation; keep the pooled result current | |
+| INT-180-06 | Withhold a result when the engine warns about a second peak of the likelihood, also when the value is right? | yes | show it with a warning | |
+| INT-180-07 | Installer stays private; timing and offline test not authorized? | yes | authorize one of them for the 1.8.1 candidate | |
+| INT-180-08 | Direction labels of a plot follow the analysed arms, so they change sides only when the question itself is turned around (differs from row 10 of the rule for MA-027)? | yes | follow row 10 | |
+| INT-180-09 | Accept that one skipped test, declared before round Q1 of 1.8.0, was added to the review list after the round? The first verdict is kept. | recorded | the round counts as not clean | |
+| INT-181-01 | One shared arm name holds the rows until the user leaves one out or states, per name and with a reason, that it is a local label? | yes | no local labels: only leaving out a row helps | |
+| INT-181-02 | Number cells without written decimals: ask only when the answer decides whether the interval is accepted? | yes | ask for every table with confidence limits | |
+| INT-181-03 | A saved 1.8.0 result whose input is held now is marked out of date instead of only getting a notice? | yes | notice only; export stays possible | |
+| INT-181-04 | Written decimals are recorded for tables up to 10,000 rows and 1,000,000 cells; larger tables count as "not known"? | yes | - | |
+| MA-035 | Time and memory limits of `tests/fixtures/v180/rules/MA-035_scale.md` | proposals | agree or change them before a run | |
+| - | Matched timing and real Excel of **1.7.1** | open, separate | - | |
+
+NUM-7 (four open deviations in the suite) and NUM-3 stay visible as deviations. Their acceptance for 1.7.1 is not an acceptance for 1.8.1.

@@ -9,6 +9,16 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
+**1.8.1 is a candidate under independent review; it is not published.** A corrective release of 1.8.0, no new analysis. The download below is still 1.8.0.
+
+- **Meta-analysis, shared groups:** a group of patients that is the comparison in one study and the intervention in another, or stands on both sides of one row, now stops the
+  analysis. 1.8.0 counted it twice.
+- **Meta-analysis, published confidence limits:** the decimals written in a CSV file are kept, so an interval that rounding cannot explain is no longer accepted. For Excel numbers the program
+  asks when it matters.
+- Saved results that rest on such input are marked out of date when the project is opened. Until 1.8.1 is published, check in 1.8.0 by hand that no group is used twice, and set the published
+  decimals in the Map step.
+- Details: [release notes](docs/v1.8.1/RELEASE_NOTES_v1.8.1.md), [plan](docs/v1.8.1/PLAN_v1.8.1.md), [decisions](docs/v1.8.1/DECISIONS_v1.8.1.md).
+
 **New in 1.8.0** (published December 2026). Meta-analysis, and corrections of the known limits of 1.7.1. The application reports version **1.8.0** (window title
 `StatExplore 1.8.0`). Download it from the [release v1.8.0](https://github.com/rursteve2/statexplore/releases/tag/v1.8.0); the previous release is
 [v1.7.1](https://github.com/rursteve2/statexplore/releases/tag/v1.7.1). Not yet done, because they need a person: the real Excel checklist, real Windows scaling and
