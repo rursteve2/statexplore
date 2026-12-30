@@ -106,10 +106,11 @@ def test_MA028_keyboard_row_on_the_real_forest_plot(make, qtbot):  # noqa: F811
     need_meta_r()
     p = make(data("restraints"), columns=BIN)
     p.setStyleSheet(FOCUS_STYLE)                                           # the main window gives it to every page
-    p.activateWindow()
     assert p.ctl.run()
     wait_run(qtbot, p)
     p.go("Interpret")
+    with qtbot.waitActive(p, timeout=5000):                                # :focus styles need an active window
+        p.activateWindow()
     tab = p.results.plots["forest"]
     p.results.tabs.setCurrentWidget(tab)
     qtbot.waitUntil(lambda: not tab.waiting and tab.view.has_image(), timeout=30000)
@@ -118,6 +119,7 @@ def test_MA028_keyboard_row_on_the_real_forest_plot(make, qtbot):  # noqa: F811
     tab.sort.setFocus()
     qtbot.keyClick(tab.sort, Qt.Key_Tab)
     assert p.window().focusWidget() is v and v.focusPolicy() & Qt.TabFocus
+    qtbot.waitUntil(v.hasFocus, timeout=5000)
     with_focus = v.grab().toImage()
     rows = []
     for _ in range(3):
