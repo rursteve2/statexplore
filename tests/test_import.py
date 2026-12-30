@@ -10,6 +10,8 @@ from statexplore.core.variables import Measure, Storage
 
 def test_csv_sniffs_delimiter_and_encoding(csv_semicolon_cp1252):
     ds = import_file(csv_semicolon_cp1252)
+    written = ds.source.options.pop("cell_decimals")                       # v1.8.1: decimals as written in the file
+    assert {k: v["d"] for k, v in written.items()} == {"id": 0, "score": [1, None, 2, 0]}
     assert ds.source.options == {"delimiter": ";", "encoding": "cp1252"}
     assert list(ds.raw.columns) == ["id", "city", "score", "group"]
     assert ds.raw["city"].tolist()[:2] == ["Montréal", "Zürich"]
