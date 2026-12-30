@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import re
 import uuid
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -59,6 +60,30 @@ class Status:
         return self.state == "current"
 
 
+_HELD: OrderedDict[tuple[str, str, str], str] = OrderedDict()  # (definition, data view, written decimals) -> held_now
+
+
+def held_now(syn: Synthesis, ds: Any, view_id: str) -> str:
+    """"" when the input check of this version lets the analysis run, else why not. A result of 1.8.0 can rest on input that is
+    held now (one group of participants in two rows, assumed decimals of an interval): it stays readable, but is not current."""
+    from ...core.cell_decimals import KEY
+    from . import check
+
+    written = (getattr(ds.source, "options", None) or {}).get(KEY) or {}         # not part of the view identity
+    key = (syn.model_hash(), view_id, repr([written.get(syn.columns.get(r, "")) for r in ("yi", "ci_low", "ci_high")]))
+    if key not in _HELD:
+        try:
+            ck = check.run(ds, syn)
+            why = "; ".join(dict.fromkeys(i.text() for i in ck.blockers()[:3]))
+        except MetaRefused as e:
+            why = e.text()
+        _HELD[key] = why
+        while len(_HELD) > 64:
+            _HELD.popitem(last=False)
+    _HELD.move_to_end(key)
+    return _HELD[key]
+
+
 def _changes(c: dict[str, Any], syn: Synthesis, ds: Any) -> tuple[str, ...]:
     """`c`: a contract or the stored link to a fit."""
     out, now, ident = [], data_identity(ds), c["data_identity"]
@@ -70,6 +95,9 @@ def _changes(c: dict[str, Any], syn: Synthesis, ds: Any) -> tuple[str, ...]:
         out.append("the data changed after the analysis")
     elif ident.get("view_id") != now["view_id"] or ident.get("identity_schema") != now["identity_schema"]:
         out.append("the data view changed after the analysis (variables, derived variables, filters or holdout)")
+    if not out and (why := held_now(syn, ds, now["view_id"])):
+        out.append("the input check of this version stops this analysis. Its numbers may be affected. Solve the finding in the "
+                   f"Check step and run it again. {why}")
     return tuple(out)
 
 

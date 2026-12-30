@@ -29,6 +29,7 @@ from typing import Any, Callable, Iterable
 from ..analysis.meta import report as RP
 from ..analysis.meta import rviews as RV
 from ..analysis.meta import teaching as T
+from ..analysis.meta.check import DIGITS_FROM
 from ..analysis.meta.model import MEASURE_NAMES, MODELS, Synthesis
 from ..analysis.meta.refusals import MetaRefused
 from ..analysis.meta.state import contract as contract_of
@@ -123,6 +124,11 @@ def methods(c: dict[str, Any], result: Any) -> str:
     if s.kind == "generic" and s.uncertainty == "ci":
         L.append(f"- Standard errors were calculated from {T.numfmt.fmt_level(s.ci_level)} confidence limits as symmetric "
                  "normal limits.")
+        how = {}
+        for x in c["studies"]:
+            if x["state"] == "included":
+                how.setdefault(DIGITS_FROM.get(x.get("digits_from"), "not recorded"), []).append(x["row"])
+        L.append("- Published decimals of the limits, by source: " + "; ".join(f"{k}: {len(v)} studies" for k, v in how.items()) + ".")
     if s.kind == "binary":
         L.append("- Zero cells: " + ("original counts, no correction." if s.model == "mh" else
                                      "0.5 was added to all four cells of studies without a usable estimate (sensitivity choice)."
@@ -140,6 +146,7 @@ def methods(c: dict[str, Any], result: Any) -> str:
                     ("adjustment_reason", "Adjusted and unadjusted estimates were combined because")):
         if getattr(s, k).strip():
             L.append(f"- {text}: {getattr(s, k).strip()}")
+    L += [f"- The group name \"{k}\" was used by several studies for different participants: {v}" for k, v in s.local_arm_ids.items()]
     if s.moderator_type != "none":
         L.append(f"- Moderator: {s.columns.get('moderator', '')} ({s.moderator_type}). A test needs ten studies per coefficient "
                  "and one shared between-study variance.")
@@ -395,7 +402,7 @@ def field_table(result: Any, chosen: Iterable[str]) -> list[dict[str, Any]]:
         s = c["synthesis"]
         return {"moderator": sum(x.get("moderator") is not None for x in c["studies"]),
                 "question": sum(bool(str(v).strip()) for v in s["question"].values()),
-                "reasons": len(s["decisions"]) + len(s["exclusion_sets"]) + sum(
+                "reasons": len(s["decisions"]) + len(s["exclusion_sets"]) + len(s.get("local_arm_ids") or {}) + sum(
                     bool(s[x].strip()) for x in ("reports_independent", "time_reason", "adjustment_reason")),
                 "free_notes": int(bool(s["notes"].strip()))}[k]
 

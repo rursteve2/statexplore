@@ -63,7 +63,8 @@ def decimals(x: Any) -> int:
         d = Decimal(x.strip() if isinstance(x, str) else repr(float(x)))
     except InvalidOperation:
         return 0
-    return max(0, -(d if isinstance(x, str) else d.normalize()).as_tuple().exponent)
+    e = (d if isinstance(x, str) else d.normalize()).as_tuple().exponent
+    return min(max(0, -e), 400) if isinstance(e, int) else 0
 
 
 @dataclass(frozen=True)

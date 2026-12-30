@@ -13,12 +13,16 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any
 
+from ...core import cell_decimals
 from . import effects as FX
 from .model import (BINARY_ROLES, CONTINUOUS_ROLES, ID_ROLES, LOO_CONFIRM, MAX_FIT, MAX_ROWS, UNCERTAINTY, Synthesis)
 from .refusals import MetaRefused, lookup
 
 INCLUDED, EXCLUDED, HELD, NO_CONTRIBUTION = "included", "excluded", "held", "not contributing"
 MAX_COUNT = 2.0 ** 53
+DIGITS_FROM = {"data": "the data", "stated": "stated by the user", "confirmed": "the data, confirmed by the user",
+               "assumed": "assumed, no effect on eligibility"}
+ARM_ROLES = {"arm_t": "intervention", "arm_c": "comparison"}
 
 
 @dataclass
@@ -27,6 +31,7 @@ class Issue:
     level: str                                    # block | note
     detail: str = ""
     rows: tuple[int, ...] = ()
+    key: str = ""                                 # the shared arm id; not stored, because it is an identifier
 
     def text(self) -> str:
         d = lookup(self.rid)
@@ -54,6 +59,7 @@ class Row:
     off_center: float | None = None               # entered interval: distance of the estimate from its middle
     se_range: tuple[float, float | None] | None = None    # entered interval: SE values that its rounding allows
     digits: dict[str, int] = field(default_factory=dict)  # decimals of the entered interval
+    digits_from: str = ""                         # DIGITS_FROM: who says so
     moderator: Any = None                         # subgroup text or number; None = missing
 
     @property
@@ -62,7 +68,7 @@ class Row:
 
     def to_dict(self) -> dict[str, Any]:
         return {k: getattr(self, k) for k in ("row", "label", "ids", "raw", "cells", "state", "reason", "reason_id", "yi",
-                                             "vi", "corrected", "off_center", "se_range", "moderator")}
+                                             "vi", "corrected", "off_center", "se_range", "digits", "digits_from", "moderator")}
 
 
 @dataclass
@@ -142,6 +148,11 @@ def _norm(s: str) -> str:
     return s.casefold()
 
 
+def arm_key(text: str) -> str:
+    """The comparison form of an arm id: capital letters and spaces do not matter."""
+    return _norm(_text(text))
+
+
 def classify_design(text: str, syn: Synthesis) -> str | None:
     if text in syn.design_classes:
         return syn.design_classes[text]
@@ -173,6 +184,9 @@ def _read(ds: Any, syn: Synthesis) -> list[Row]:
     frame = ds.analysis_frame(list(dict.fromkeys(roles.values())), filtered=False)
     kept = list(ds.row_mask("all")) if ds.filters else [True] * len(frame)
     cols = {r: list(frame[c]) for r, c in roles.items()}
+    ci = {k: roles[k] for k in ("yi", "ci_low", "ci_high")} if "ci_low" in cols else {}
+    written = {k: cell_decimals.of(ds, c) for k, c in ci.items()}
+    place = {ix: p for p, ix in enumerate(ds.raw.index)} if any(written.values()) else {}
     out = []
     for i, idx in enumerate(frame.index):
         ids = {r: _text(cols[r][i]) for r in roles if r in ID_ROLES and r != "moderator"}
@@ -181,16 +195,45 @@ def _read(ds: Any, syn: Synthesis) -> list[Row]:
                        moderator=cols["moderator"][i] if "moderator" in cols else None))
         if not kept[i]:
             _drop(out[-1], EXCLUDED, "meta.row.filtered")
-        if "ci_low" in cols:
-            # text keeps "0.10"; a number has lost the last zero, so the row's longest entry counts for all three
-            cells = {k: cols[k][i] for k in ("yi", "ci_low", "ci_high")}
-            n = {k: FX.decimals(x) if _number(x) is not None and math.isfinite(_number(x)) else 0 for k, x in cells.items()}
-            if syn.ci_decimals is not None:
-                n = dict.fromkeys(n, syn.ci_decimals)
-            elif not all(isinstance(x, str) for x in cells.values()):
-                n = dict.fromkeys(n, max(n.values()))
-            out[-1].digits = n
+        if ci:
+            _digits(out[-1], syn, {k: cols[k][i] for k in ci}, {k: w[place[idx]] for k, w in written.items() if w})
     return out
+
+
+def _digits(r: Row, syn: Synthesis, cells: dict[str, Any], written: dict[str, int | None]) -> None:
+    """Decimals of the three entries and where they are known from. Text keeps "0.10"; for a number the decimals written in the
+    file count (`written`). Without them the last zeros may be missing: the shown decimals are the fewest possible ("assumed").
+    Unless all three are texts, the longest entry of the row counts for all three."""
+    n, known = {}, True
+    for k, x in cells.items():
+        v, w = _number(x), written.get(k)
+        if v is None or not math.isfinite(v):
+            n[k] = 0
+        elif isinstance(x, str) and w != cell_decimals.UNKNOWN:
+            n[k] = FX.decimals(x)
+        elif w is not None and w >= 0:
+            n[k] = w
+        else:
+            n[k], known = FX.decimals(v), False
+    r.digits_from = "data" if known else "confirmed" if syn.ci_decimals_confirmed else "assumed"
+    if syn.ci_decimals is not None:
+        n, r.digits_from = dict.fromkeys(n, syn.ci_decimals), "stated"
+    elif not known or not all(isinstance(x, str) for x in cells.values()):
+        n = dict.fromkeys(n, max(n.values()))
+    r.digits = n
+
+
+def _interval(r: Row, syn: Synthesis, ratio: bool) -> FX.Converted:
+    v = [r.raw[k] for k in ("yi", "ci_low", "ci_high")]
+    conv = FX.from_interval(*v, syn.ci_level, ratio, tuple(r.digits[k] for k in ("yi", "ci_low", "ci_high")))
+    if r.digits_from == "assumed":
+        try:                                            # exactly centered: the number of decimals does not matter
+            FX.from_interval(*v, syn.ci_level, ratio, (cell_decimals.MAX_DECIMALS,) * 3)
+        except MetaRefused:
+            d = r.digits["yi"]
+            raise MetaRefused("meta.row.ci_precision", f"{d} {'decimal' if d == 1 else 'decimals'} assumed from the "
+                              "entered numbers", off_center=conv.off_center) from None
+    return conv
 
 
 # ---- one row ---------------------------------------------------------------------------------------------------------
@@ -242,8 +285,7 @@ def _row_effect(r: Row, syn: Synthesis) -> None:
             raise MetaRefused("meta.row.ratio")
         y = math.log(v["yi"]) if ratio else v["yi"]
         if syn.uncertainty == "ci":
-            conv = FX.from_interval(v["yi"], v["ci_low"], v["ci_high"], syn.ci_level, ratio,
-                                    tuple(r.digits[k] for k in ("yi", "ci_low", "ci_high")))
+            conv = _interval(r, syn, ratio)
             r.off_center, r.se_range, se = conv.off_center, conv.se_range, conv.se
             var = se * se
         else:
@@ -302,11 +344,36 @@ def _groups(rows: list[Row], key: Any) -> dict[str, list[Row]]:
     return g
 
 
-def _hold(rows: list[Row], rid: str, issues: list[Issue], detail: str = "") -> None:
+def _hold(rows: list[Row], rid: str, issues: list[Issue], detail: str = "", key: str = "") -> None:
     for r in rows:
         if r.state == INCLUDED:
             _drop(r, HELD, rid)
-    issues.append(Issue(rid, "block", detail, tuple(r.row for r in rows)))
+    issues.append(Issue(rid, "block", detail, tuple(r.row for r in rows), key))
+
+
+def _arms(rows: list[Row], syn: Synthesis, issues: list[Issue]) -> None:
+    """One group of participants may enter once. One index of all arm ids over both arm columns finds it in two rows, on either
+    side, and on both sides of one row. An id declared as a local label (`local_arm_ids`) is compared inside its row only."""
+    used: dict[str, list[tuple[Row, str]]] = defaultdict(list)
+    for r in rows:
+        for role in ARM_ROLES:
+            if k := arm_key(r.ids.get(role, "")):
+                used[k].append((r, role))
+    for key, places in used.items():
+        def detail(ps: list[tuple[Row, str]]) -> str:
+            return f"{ps[0][0].ids[ps[0][1]]} in " + ", ".join(
+                f"{r.label} (row {r.row}, {ARM_ROLES[role]})" for r, role in ps[:6]) + (" and more" if len(ps) > 6 else "")
+
+        by_row: dict[int, list[tuple[Row, str]]] = defaultdict(list)
+        for p in places:
+            by_row[p[0].row].append(p)
+        for ps in by_row.values():
+            if len(ps) > 1:
+                _hold([ps[0][0]], "meta.dep.same_arm", issues, detail(ps), key)
+        if len(by_row) > 1 and key not in syn.local_arm_ids:
+            one_side = len({role for _r, role in places}) == 1
+            _hold([ps[0][0] for ps in by_row.values()], "meta.dep.control" if one_side else "meta.dep.arm", issues,
+                  detail(places), key)
 
 
 def _participant_level(rows: list[Row], syn: Synthesis) -> bool:
@@ -324,10 +391,7 @@ def _dependence(rows: list[Row], syn: Synthesis, issues: list[Issue]) -> None:
     for rs in _groups(rows, lambda r: r.ids.get("cohort") or r.label).values():
         if len(rs) > 1:
             _hold(rs, "meta.dep.cohort", issues, labels(rs))
-    for role in ("arm_c", "arm_t"):
-        for rs in _groups(rows, lambda r: r.ids.get(role, "")).values():
-            if len(rs) > 1:
-                _hold(rs, "meta.dep.control", issues, labels(rs) + ("" if role == "arm_c" else " (intervention arm)"))
+    _arms(rows, syn, issues)
     if not syn.reports_independent.strip():
         for rs in _groups(rows, lambda r: r.ids.get("report", "")).values():
             if len(rs) > 1 and all(r.ids.get("cohort") for r in rs):      # different cohorts are recorded: linked, not held
@@ -421,6 +485,11 @@ def run(ds: Any, syn: Synthesis) -> Check:
         issues.append(Issue("meta.map.direction", "block"))
     if not syn.rows_are_studies and _participant_level(rows, syn):
         issues.append(Issue("meta.map.participants", "block"))
+    if syn.kind == "generic" and syn.scale == "ratio":
+        x = next((r for r in rows if r.state == INCLUDED and (r.raw["yi"] or 0) > 0 and math.isfinite(r.raw["yi"])), None)
+        if x is not None:
+            issues.append(Issue("meta.map.log_once", "note", f"{x.label}: {x.raw['yi']:.4g} becomes "
+                                f"{math.log(x.raw['yi']):.4g}", (x.row,)))
     decided = {d.row: d for d in syn.decisions}
     label = {r.row: r.label for r in rows}
     for row, said in [(d.row, d.label) for d in syn.decisions] + [

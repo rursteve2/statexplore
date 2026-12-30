@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...core.schema import Table
+from .check import DIGITS_FROM
 from .model import MEASURE_NAMES, MODELS, TESTS, Synthesis
 
 
@@ -80,6 +81,11 @@ def warnings_of(c: dict[str, Any]) -> list[str]:
     return out
 
 
+def _decimals(x: dict[str, Any]) -> str:
+    n = list((x.get("digits") or {}).values())
+    return "" if not n else str(n[0]) if len(set(n)) == 1 else ", ".join(str(v) for v in n)
+
+
 def _shown(value: Any, shown: Any) -> Any:
     """A ratio outside the range of numbers is said in words, never left empty, 0 or infinite."""
     return ("too large to show" if value > 0 else "too small to show") if shown is None and value is not None else shown
@@ -133,12 +139,14 @@ def tables(c: dict[str, Any]) -> list[Table]:
                       for x in c["studies"] if x["state"] == "included"],
                      notes=f"{pct} of each study: normal limits. yi and vi: analysis scale." + log
                      + (" " + s.reversed_text if s.reversed_text else "")))
-    conv = [[x["row"], x["label"], x["off_center"], x["se"], *x["se_range"]] for x in c["studies"]
+    conv = [[x["row"], x["label"], x["off_center"], x["se"], *x["se_range"], _decimals(x),
+             DIGITS_FROM.get(x.get("digits_from"), "not recorded")] for x in c["studies"]
             if x["state"] == "included" and x.get("se_range")]
     if conv:
-        out.append(Table("Standard errors from intervals", ["row", "study", "off_center", "se", "se_lowest", "se_highest"], conv,
+        out.append(Table("Standard errors from intervals", ["row", "study", "off_center", "se", "se_lowest", "se_highest", "decimals",
+                                                              "decimals_from"], conv,
                          notes="Analysis scale. off_center: estimate minus the middle of the entered limits. Lowest and highest: "
-                               "what rounding of the entered limits allows."))
+                               "what rounding of the entered limits allows. decimals: of the estimate and its limits."))
     rest = [[x["row"], x["label"], x["state"], x["reason"]] for x in c["studies"] if x["state"] != "included"]
     if rest:
         out.append(Table("Rows not in the analysis", ["row", "study", "state", "reason"], rest))

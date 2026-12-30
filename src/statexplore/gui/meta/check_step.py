@@ -125,9 +125,15 @@ class DecisionBox(QWidget):
         role = D.VALUE_ROLE.get(issue.rid if issue else "") or ("design" if issue and issue.rid in (
             "meta.dep.design", "meta.dep.cluster", "meta.dep.paired") else "report" if issue and issue.rid == "meta.dep.report"
             else "cohort" if issue and issue.rid == "meta.dep.cohort" else "")
+        if issue and issue.rid in ("meta.dep.control", "meta.dep.arm", "meta.dep.same_arm"):
+            extra_ids = {r.row: " / ".join(f"{r.ids[a]} ({text})" for a, text in CK.ARM_ROLES.items() if r.ids.get(a))
+                         for r in ck.rows}
+        else:
+            extra_ids = None
         hit = [r for r in ck.rows if r.row in want and r.state != CK.EXCLUDED]
-        extra = (ROLE_TEXT[role],) if role else ()
-        items = [(r.row, [str(r.row), r.label, *([r.ids.get(role, "")] if role else [])]) for r in hit]
+        extra = (ROLE_TEXT[role],) if role else ("Groups",) if extra_ids else ()
+        items = [(r.row, [str(r.row), r.label, *([r.ids.get(role, "")] if role else [extra_ids[r.row]] if extra_ids else [])])
+                 for r in hit]
         preset = want if issue is None or issue.rid.startswith(("meta.row.", "meta.sparse.")) else ()
         self.picker.set_items(items, ("Leave out", "Row", "Study", *extra), preset)
         self.pick_view.resizeColumnsToContents()

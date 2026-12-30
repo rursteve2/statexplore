@@ -15,7 +15,7 @@ from .wording import ROLE_TEXT, finding, reason, state_text
 
 HEAD = {"ci_low": "CI low", "ci_high": "CI high", "yi": "effect (analysis scale)", "vi": "variance", "tau2": "tau²",
         "I2": "I² (%)", "pi_low": "prediction low", "pi_high": "prediction high", "off_center": "off center",
-        "se_lowest": "lowest SE", "se_highest": "highest SE", "standard_error": "standard error", "weight_percent": "weight (%)", "row": "row", "p": "p", "low": "low", "high": "high"}
+        "se_lowest": "lowest SE", "se_highest": "highest SE", "decimals_from": "decimals known from", "standard_error": "standard error", "weight_percent": "weight (%)", "row": "row", "p": "p", "low": "low", "high": "high"}
 
 
 def setup_table(v: QTableView, name: str, *, multi: bool = False) -> QTableView:

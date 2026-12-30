@@ -40,9 +40,12 @@ def table_words(c: dict[str, Any], s: Synthesis) -> str:
     out += (" from " + " and ".join(named) if named else "") + "."
     for role, text in (("arm_c", "comparison group"), ("arm_t", "intervention group")):
         ids = [x["ids"].get(role, "").casefold() for x in rows]
-        shared = sum(1 for i in ids if i and ids.count(i) > 1)
+        shared = sum(1 for i in ids if i and i not in s.local_arm_ids and ids.count(i) > 1)
         if shared:
             out += f" {shared} rows share a {text} with another row."
+    t, u = ({x["ids"].get(role, "").casefold() for x in rows} - {"", *s.local_arm_ids} for role in ("arm_t", "arm_c"))
+    if t & u:
+        out += f" {len(t & u)} {'group is' if len(t & u) == 1 else 'groups are'} an intervention in one row and a comparison in another."
     return out
 
 

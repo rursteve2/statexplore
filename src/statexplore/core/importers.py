@@ -19,6 +19,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from . import cell_decimals
 from .dataset import Dataset, SourceInfo
 from .variables import Measure, Storage, VariableMeta, make_alias
 
@@ -109,9 +110,11 @@ def import_csv(path: str | os.PathLike, options: CsvOptions) -> Dataset:
     df = pd.read_csv(io.StringIO(text), sep=delimiter, dtype=str, low_memory=False)
     if df.shape[1] == 0:
         raise ImportError_("No columns found.")
-    df = _normalise_frame(df)
+    df = written = _normalise_frame(df)
     df, typing = _type_text_cells(df)
     decimal = set(typing.pop("_decimal", []))
+    if cells := cell_decimals.record(written, df):
+        typing[cell_decimals.KEY] = cells
     variables = [_infer_meta(i, name, df[name], codes_possible=name not in decimal) for i, name in enumerate(df.columns)]
     return _annotated(Dataset(df, variables, _source(path, "csv", {"delimiter": delimiter, "encoding": encoding,
                                                                    **typing})))
@@ -133,11 +136,20 @@ def import_xlsx(path: str | os.PathLike, sheet: str | int | None = None) -> Data
     if isinstance(sheet, str) and sheet not in sheets:
         raise ImportError_(f"Sheet {sheet!r} not found. Available: {sheets}")
     df = pd.read_excel(path, sheet_name=sheet, engine="openpyxl")
+    is_text = written = None
+    if 0 < len(df) <= cell_decimals.MAX_ROWS and df.size <= cell_decimals.MAX_CELLS:
+        # read_excel turns the text "2.00" into a number too; read once more as it is stored, for the written decimals only
+        written = pd.read_excel(path, sheet_name=sheet, engine="openpyxl", dtype=object)
+        is_text = [np.array([isinstance(x, str) for x in written.iloc[:, i]], dtype=bool) for i in range(written.shape[1])]
+        is_text = [m if m.any() else None for m in is_text]
+        written = _normalise_frame(written)
     df = _normalise_frame(df)
     if df.shape[1] == 0:
         raise ImportError_(f"Sheet {sheet!r} is empty.")
     df, typing = _type_text_cells(df)
     typing.pop("_decimal", None)
+    if written is not None and written.shape == df.shape and (cells := cell_decimals.record(written, df, is_text)):
+        typing[cell_decimals.KEY] = cells
     variables = [_infer_meta(i, name, df[name]) for i, name in enumerate(df.columns)]
     sheet_name = sheet if isinstance(sheet, str) else sheets[sheet]
     return _annotated(Dataset(df, variables, _source(path, "xlsx", {"sheet": sheet_name, **typing})))

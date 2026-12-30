@@ -291,9 +291,17 @@ _VOLATILE_SOURCE = ("path", "imported_at")
 
 
 def source_context(ds: Any) -> dict[str, Any]:
-    """The parse context that, with the values, defines the imported content (never the file path or time)."""
+    """The parse context that, with the values, defines the imported content (never the file path or time). The record of
+    written decimals (core.cell_decimals) is a note about the file: datasets of earlier versions keep their identity."""
     s = ds.source.to_dict()
-    return {k: v for k, v in s.items() if k not in _VOLATILE_SOURCE}
+    return {k: _without_decimals(v) if k == "options" else v for k, v in s.items() if k not in _VOLATILE_SOURCE}
+
+
+def _without_decimals(options: Any) -> Any:
+    """Also inside `original_options`, which a reshaped dataset keeps of its source."""
+    if not isinstance(options, dict):
+        return options
+    return {k: _without_decimals(v) if k == "original_options" else v for k, v in options.items() if k != "cell_decimals"}
 
 
 def content_id(ds: Any) -> str:

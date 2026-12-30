@@ -95,14 +95,23 @@ for _rid, _reason, _alt in (
      "correct the limits, or exclude the row with a reason"),
     ("meta.row.ci_asymmetric", "The interval is not symmetric on the analysis scale, and rounding of the entered digits "
      "does not explain it", "enter the standard error from the source, or exclude the row with a reason"),
+    ("meta.row.ci_precision", "The data do not show how many decimals were published, and the interval is accepted only if "
+     "rounding explains why it is off center",
+     "state the published decimals, confirm that the entries show all of them, or exclude the row with a reason"),
     ("meta.row.ci_unconfirmed", "Limits can be converted only if they are symmetric normal limits",
      "confirm the kind of interval in the Map step, or enter standard errors"),
+    ("meta.map.log_once", "The program takes the logarithm of each published ratio once",
+     "check the example; if the values already are logarithms, choose \"Logarithms of ratios\" in the Map step"),
     ("meta.row.overflow", "A value is too large or too small to calculate with",
      "check the units, or exclude the row with a reason"),
     # independence and comparability
     ("meta.dep.cohort", "The same participants appear in more than one included row",
      "keep one row per cohort and exclude the others with a reason"),
     ("meta.dep.control", "Rows share the same control arm", "keep one comparison, or combine the arms before import"),
+    ("meta.dep.arm", "The same group of participants is the intervention in one place and the comparison in another",
+     "keep one independent comparison and exclude the others with a reason, or state that the name is only a local label"),
+    ("meta.dep.same_arm", "A row names the same group as intervention and as comparison",
+     "correct the arm names, or exclude the row with a reason"),
     ("meta.dep.report", "Rows come from the same publication",
      "confirm that the cohorts are independent, or exclude rows with a reason"),
     ("meta.dep.report_linked", "Different cohorts come from the same publication",

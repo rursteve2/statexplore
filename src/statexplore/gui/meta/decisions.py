@@ -126,6 +126,16 @@ def choices(issue: CK.Issue | None, ck: CK.Check) -> list[Choice]:
     if rid == "meta.row.ci_unconfirmed":
         return [Choice("ci_normal", f"The limits are ordinary symmetric {100 * s.ci_level:g}% limits based on the normal "
                        "distribution", _set(ci_normal_confirmed=True))]
+    if rid == "meta.row.ci_precision":
+        return [Choice("decimals", "State how many decimals the source prints for the effect and its limits",
+                       lambda s, _r, _reason, option, _p: s.with_(ci_decimals=int(option)),
+                       options=tuple((str(n), f"{n} {'decimal' if n == 1 else 'decimals'}") for n in range(7))),
+                Choice("as_shown", "The numbers show all published decimals; no zeros at the end are missing",
+                       _set(ci_decimals_confirmed=True)), leave_out]
+    if rid in ("meta.dep.control", "meta.dep.arm") and issue.key:
+        return [Choice("local_arm", "This name is only a label that each study uses for its own group; the participants differ",
+                       lambda s, _r, reason, _o, _p: s.with_(local_arm_ids={**s.local_arm_ids, issue.key: reason or PENDING}),
+                       "How do you know that these are different participants?"), leave_out]
     if rid == "meta.dep.report":
         return [Choice("independent", "The rows describe different participants; keep them",
                        _text("reports_independent"), "How do you know that the participants differ?"), leave_out]
@@ -225,6 +235,11 @@ def made(s: Synthesis) -> list[tuple[str, dict[str, Any]]]:
                        ("adjustment_reason", "Adjusted and unadjusted effects are combined")):
         if getattr(s, name).strip():
             out.append((f"{lead}. Reason: {getattr(s, name)}", {name: ""}))
+    if s.ci_decimals_confirmed and s.uncertainty == "ci":
+        out.append(("The entered numbers show all published decimals.", {"ci_decimals_confirmed": False}))
+    for name, why in s.local_arm_ids.items():
+        out.append((f"The group name \"{name}\" is only a label inside each study. Reason: {why}",
+                    {"local_arm_ids": {k: v for k, v in s.local_arm_ids.items() if k != name}}))
     for text, cls in s.design_classes.items():
         out.append((f"Design \"{text}\": {dict(DESIGN_TEXT)[cls][0].lower()}{dict(DESIGN_TEXT)[cls][1:]}.",
                     {"design_classes": {k: v for k, v in s.design_classes.items() if k != text}}))
@@ -252,6 +267,10 @@ def changed(old: Synthesis, kw: dict[str, Any]) -> dict[str, Any]:
         void.update(rows_are_studies=False)
     if roles & {"yi", "ci_low", "ci_high"} or old.uncertainty != new.uncertainty or old.ci_level != new.ci_level:
         void.update(ci_normal_confirmed=False)
+    if roles & {"yi", "ci_low", "ci_high"}:
+        void.update(ci_decimals_confirmed=False)
+    if roles & {"arm_t", "arm_c"}:
+        void.update(local_arm_ids={})
     for role, name, empty in (("report", "reports_independent", ""), ("time", "time_reason", ""),
                               ("adjustment", "adjustment_reason", ""), ("design", "design_classes", {}),
                               ("moderator", "moderator_reference", "")):

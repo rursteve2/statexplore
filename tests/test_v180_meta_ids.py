@@ -118,5 +118,5 @@ def test_results_of_other_data_or_an_older_definition(tmp_path):
 
 
 def test_every_refusal_id_is_named_by_a_test():
-    text = "".join(p.read_text(encoding="utf-8") for p in Path(__file__).parent.glob("test_v180_meta*.py"))
+    text = "".join(p.read_text(encoding="utf-8") for p in Path(__file__).parent.glob("test_v18[01]_*.py"))
     assert sorted(i for i in definitions() if i not in text) == []

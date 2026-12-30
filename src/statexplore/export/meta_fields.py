@@ -125,6 +125,10 @@ def redact(contract: dict[str, Any], fields: Iterable[str]) -> dict[str, Any]:
     syn["notes"] = scrub(syn["notes"]) if "free_notes" in f else ""
     if "design" not in f:
         syn["design_classes"] = {}
+    if syn.get("local_arm_ids"):                    # the keys are arm identifiers
+        named = "arm_t" in f and "arm_c" in f
+        syn["local_arm_ids"] = {k if named else f"group {i}": scrub(v) if "reasons" in f else NOT_EXPORTED
+                                for i, (k, v) in enumerate(sorted(syn["local_arm_ids"].items()), 1)}
     for k in ("reports_independent", "time_reason", "adjustment_reason"):
         if syn.get(k):
             syn[k] = scrub(syn[k]) if "reasons" in f else NOT_EXPORTED

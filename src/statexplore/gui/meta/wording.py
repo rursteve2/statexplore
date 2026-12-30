@@ -7,6 +7,7 @@ import re
 from typing import Any
 
 from ...analysis.meta import effects as FX
+from ...analysis.meta.check import DIGITS_FROM
 from ...analysis.meta.model import BINARY_ROLES, CONTINUOUS_ROLES, Synthesis
 from ...core import numfmt
 
@@ -42,7 +43,7 @@ ROLE_TEXT = {
     "note": "Note", "risk_of_bias": "Risk of bias"}
 ROLE_WHY = {
     "cohort": "finds the same participants in two rows", "report": "finds two rows from one publication",
-    "arm_c": "finds a comparison group that is used twice", "arm_t": "finds an intervention group that is used twice",
+    "arm_c": "finds a group that is used twice, also as intervention", "arm_t": "finds a group that is used twice, also as comparison",
     "outcome": "finds different outcomes", "time": "finds different time points", "design": "finds cluster and paired designs",
     "adjustment": "finds adjusted and unadjusted effects together", "moderator": "for subgroups or meta-regression",
     "note": "shown with the study", "risk_of_bias": "shown with the study"}
@@ -202,6 +203,10 @@ def formula(s: Synthesis, r: Any) -> list[str]:
                      f"{n(FX.z_value(s.ci_level))}) = {n(r.se)}")
             if r.off_center and abs(r.off_center) > 1e-12:
                 L.append(f"The effect is {n(abs(r.off_center))} away from the middle of its limits; rounding explains this.")
+            if r.digits_from:
+                d = sorted(set(r.digits.values()))
+                L.append(f"Decimals of the effect and its limits: {', '.join(str(x) for x in d)} "
+                         f"({DIGITS_FROM[r.digits_from]}).")
             if r.se_range:
                 L.append(f"Rounding of the entered digits allows a standard error from {n(r.se_range[0])} to "
                          f"{'no upper limit' if r.se_range[1] is None else n(r.se_range[1])}.")
