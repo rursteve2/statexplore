@@ -203,10 +203,12 @@ def test_REC170_documents():
     # v1.7.1 successor: 1.7.1 is the private candidate; 1.7.0 stays the current (published) version until 1.7.1 is published
     v171 = "**New in 1.7.1** (private candidate" in live
     v180_out = "releases/tag/v1.8.0" in live                      # v1.8.0 publication successor
-    assert f"**Current version: {'1.8.0' if v180_out else '1.7.0' if v171 or '**New in 1.7.1**' not in live else '1.7.1'}**" in live and published != ("**Download (1.7.0):** not available yet" in live)
+    v181_out = "releases/tag/v1.8.1" in live                      # v1.8.1 publication successor
+    assert f"**Current version: {'1.8.1' if v181_out else '1.8.0' if v180_out else '1.7.0' if v171 or '**New in 1.7.1**' not in live else '1.7.1'}**" in live and published != ("**Download (1.7.0):** not available yet" in live)
     v180 = "**New in 1.8.0** (private candidate" in live          # v1.8.0 successor: the private candidate is 1.8.0
     assert published != ("private candidate" in live) or (v171 and "**Download (1.7.1):** not available yet" in live) \
-        or (v180 and "**Download (1.8.0):** not available yet" in live)
+        or (v180 and "**Download (1.8.0):** not available yet" in live) \
+        or ("**New in 1.8.1** (private candidate" in live and "**Download (1.8.1):** not available yet" in live)          # v1.8.1 successor
     assert "**New in 1.7.0**" in live and live.index("**New in 1.7.0**") < live.index("**New in 1.6.3**")
 
 

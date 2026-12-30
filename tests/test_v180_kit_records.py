@@ -113,6 +113,9 @@ def test_REC180_version_step_is_exact():
     import statexplore
 
     state, texts = v.plan()
+    if statexplore.__version__ == "1.8.1":            # v1.8.1 successor: the step is history and can never be applied again (test_v181_kit.py: the next one)
+        assert state.startswith("BLOCKED") and not texts
+        return
     assert state == ("DONE" if statexplore.__version__ == "1.8.0" else "READY"), state
     assert len(texts) == 4 and all("1.8.0" in t for t in texts.values())
 

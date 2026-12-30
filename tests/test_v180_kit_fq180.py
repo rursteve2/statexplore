@@ -49,6 +49,7 @@ def _put_back_preloaded_runner_modules():
 F151_ZIP = os.environ.get("SX_F151_RUNNER_ZIP", r"E:\sx_v160_work\in\References\StatExplore-1.5.1-Qualification-Runner.zip")
 BINDING, MANIFEST = ROOT / R.EVIDENCE_V171_BINDING, ROOT / R.EVIDENCE_V171_MANIFEST
 OLD_CONTRACT = ROOT / "tests/fixtures/v180/contract_SX-ACC-1.7.1-1.py"
+V180_CONTRACT_COPY = ROOT / "tests/fixtures/v181/contract_SX-ACC-1.8.0-1.py"     # v1.8.1 successor: byte copy of e94dbf2e
 
 
 def _sha(p) -> str:
@@ -105,9 +106,11 @@ def test_F180_identity_pins_and_the_sealed_v171_reference():
 def test_F180_ata_reference_is_the_adapter_of_this_tree():
     A = R.ATA_REFERENCE
     assert (A["adapter"], A["contract"], A["runtime_rule"], A["packages"]) == ("0.13.0", "ATA-CONTRACT-1.11.0", "CANDIDATE_INVENTORY_1.8.0", 168)
+    # v1.8.1 successor: 0.13.0 is a legacy adapter, its digest is pinned there
     n = len(re.findall(r"^    def test_", (ROOT / "qa/ata_adapter/tests/test_v0130.py").read_text(encoding="utf-8"), re.M))
     assert n == R.ATA_V0130_TESTCASES and A["configured_inventory_min"] == 500 + n
-    code = "import sys; sys.path.insert(0, sys.argv[1]); from controller import adapter as A; print(A.controller_digest(), A.ADAPTER_VERSION)"
+    code = "import sys; sys.path.insert(0, sys.argv[1]); from controller import adapter as A; from controller import review as V; L = V.LEGACY.get('0.13.0'); " \
+           "print(*((L['controller_digest'], '0.13.0') if L else (A.controller_digest(), A.ADAPTER_VERSION)))"
     p = subprocess.run([sys.executable, "-B", "-c", code, str(ROOT / "qa/ata_adapter")], capture_output=True, text=True, timeout=120)
     assert p.stdout.split() == [A["controller_source_digest"], "0.13.0"], p.stdout + p.stderr[-500:]
 
@@ -116,7 +119,8 @@ def test_F180_acceptance_rule_positive_live_and_red():
     inh = _inherited()
     want = {"checks": 581, "measurements": 12, "inherited_checks": 551, "new": {"X180": 20, "P180": 10}}
     assert R.check_acceptance_contract(_new(inh), inh) == want
-    from statexplore.acceptance import cases_v180, cases_v180_gui, contract as C
+    from statexplore.acceptance import cases_v180, cases_v180_gui
+    C = _load(V180_CONTRACT_COPY, "sx_contract_180")                                     # v1.8.1 successor: the live contract is SX-ACC-1.8.1-1
     assert cases_v180.CHECK_IDS["X180"] == R.X180_IDS and cases_v180_gui.CHECK_IDS["P180"] == R.P180_IDS and R.check_acceptance_contract(R.contract_from_module(C), inh) == want
     reds = [lambda n: n["inventory"]["X171"].__setitem__(0, "X171.changed"), lambda n: n["inventory"]["X180"].pop(),
             lambda n: n["measurements"].__setitem__("X180", ["X180.t_s"]), lambda n: n["inventory"].__setitem__("Y180", ["Y180.a"]),
@@ -271,7 +275,7 @@ def test_F180_binding_layout_and_acceptance(runner, tmp_path):
     assert not left, left
     p = _bind(r, "coverage")
     assert p.returncode == 0 and "0 without an owning subcommand" in p.stdout, p.stdout[-800:]
-    live = str(ROOT / "src/statexplore/acceptance/contract.py")
+    live = str(V180_CONTRACT_COPY)
     if R.PENDING_WS180:
         p = _bind(r, "acceptance", "--contract", live)
         assert p.returncode == 1 and "not merged" in p.stdout
