@@ -156,7 +156,12 @@ def test_F181_generated_files_equal_their_generators():
     assert same(rev) == same(base) and rev["matched"]["candidate"] == "v181" and rev["baselines_verified"] == base["baselines_verified"]
     assert all("TO BE CONFIRMED BY THE OWNER" in x["status"] for x in rev["pending_owner_confirmations"]) and len(rev["pending_owner_confirmations"]) == 2
     e = json.loads((FQ / "contracts/review_expected_f181.json").read_text(encoding="utf-8"))
-    e180 = json.loads((FQ180 / "contracts/review_expected_f180.json").read_text(encoding="utf-8"))
+    old = (FQ180 / "contracts/review_expected_f180.json").read_text(encoding="utf-8")
+    assert old.count('"NUM-7": 2') == 2                                                  # corrected in v1.8.1: no longer expected in Q1 and Q2
+    old = re.sub(r'"NUM-3": 2,\s*"NUM-7": 2', '"NUM-3": 2', old).replace(
+        "open deviations NUM-3 and NUM-7 (2 strict expected failures each), owner decisions OWN-171-11 and OWN-171-18 pending",
+        "open deviation NUM-3 (2 strict expected failures), owner decision OWN-171-11 pending")
+    e180 = json.loads(old)
     infra = e["Q1"].pop("v180_infra")                                                 # INT-180-09: a declared skip that the list of v1.8.0 did not name
     assert (infra["rule"], infra["not_pass"], infra["fields"]["undeclared_skips"]) == ("EXACT", {"NOT_RUN": 1}, [])
     assert {k: e[k] for k in ("Q1", "Q2", "skip_ids")} == {k: e180[k] for k in ("Q1", "Q2", "skip_ids")}     # v1.8.1 accepts nothing else
