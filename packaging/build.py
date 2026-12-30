@@ -21,6 +21,13 @@ OUT = Path(os.environ.get("STATEXPLORE_BUILD_DIR", str(ROOT)))
 DIST = OUT / "dist" / "StatExplore"
 
 
+def reproducible_env() -> dict[str, str]:
+    """v1.8.1 (MA-043): two builds of one commit differed in StatExplore.exe (link time) and base_library.zip (order of a Python set).
+    With a fixed hash seed and the time of the commit PyInstaller writes the same bytes again."""
+    when = subprocess.run(["git", "show", "-s", "--format=%ct", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    return {**os.environ, "PYTHONHASHSEED": "0", **({"SOURCE_DATE_EPOCH": when} if when.isdigit() else {})}
+
+
 def main() -> None:
     sys.path.insert(0, str(ROOT / "src"))
     if DIST.exists():
@@ -28,7 +35,7 @@ def main() -> None:
     from statexplore.rbridge.locate import ADDITION_LIBRARIES, DEFAULT_R_LIB, find_rscript
 
     subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--distpath", str(OUT / "dist"),
-                    "--workpath", str(OUT / "build"), str(ROOT / "packaging" / "statexplore.spec")], check=True)
+                    "--workpath", str(OUT / "build"), str(ROOT / "packaging" / "statexplore.spec")], check=True, env=reproducible_env())
     # build identity for export manifests (V133-EXP-02): the source commit, read by export.exporters.build_id()
     sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     # dirty = any modified, staged OR untracked (not ignored) build input: an untracked src file is compiled too

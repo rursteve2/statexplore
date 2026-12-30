@@ -343,13 +343,33 @@ sx_num_est <- function(lavmodel = NULL, lavpartable = NULL, lavh1 = NULL, lavsam
                                 lavdata = lavdata, lavoptions = lavoptions, ..., start = start)
   if (curved && isTRUE(attr(x, "converged")))
     x <- sx_num_polish(x, lavmodel, lavsamplestats, lavdata, lavoptions, list(...)$lavcache)
-  # after sx_num_constr with no limit active: the same steps along the equalities, kept only when every limit still holds
+  # after sx_num_constr: the same steps along the equalities, kept only when every limit still holds. v1.8.1 (NUM-7): the search
+  # may end a little beside a limit that holds the solution back, and lavaan then lists it as inactive. A limit within 1e-4 of
+  # the solution is put on exactly and the steps go along it; one that does not hold the solution back (negative multiplier) is
+  # released again
   k <- attr(x, "con.jac")
-  if (isTRUE(attr(k, "sx")) && isTRUE(attr(x, "converged")) && setequal(attr(k, "inactive.idx"), attr(k, "cin.idx"))) {
-    u <- sx_num_unit(lavmodel, lavsamplestats)
-    y <- sx_num_polish(x, lavmodel, lavsamplestats, lavdata, lavoptions, list(...)$lavcache,
-                       u * sx_num_null(sweep(lavmodel@ceq.JAC, 2, u, "*")))
-    if (all(lavmodel@cin.function(as.numeric(y)) >= 0)) x <- y
+  if (isTRUE(attr(k, "sx")) && isTRUE(attr(x, "converged"))) {
+    u <- sx_num_unit(lavmodel, lavsamplestats); n <- nrow(lavmodel@ceq.JAC)
+    B <- sweep(rbind(lavmodel@ceq.JAC, k[attr(k, "cin.idx"), , drop = FALSE]), 2, u, "*"); w <- sqrt(rowSums(B^2)); w[w == 0] <- 1
+    B <- B / w; v <- w[-seq_len(n)]; cin <- function(z) as.numeric(lavmodel@cin.function(as.numeric(z))) / v
+    on <- which(cin(x) < 1e-4)
+    for (i in 0:length(on)) {
+      S <- B[c(seq_len(n), n + on), , drop = FALSE]; N <- u * sx_num_null(S); y <- x
+      if (length(on)) {
+        q <- svd(S); ok <- q$d > 1e-8 * max(q$d)
+        y[] <- as.numeric(x) + u * as.numeric(q$v[, ok, drop = FALSE] %*% (crossprod(q$u[, ok, drop = FALSE],
+          c(numeric(n), -cin(x)[on])) / q$d[ok]))
+      }
+      if (ncol(N)) y <- sx_num_polish(y, lavmodel, lavsamplestats, lavdata, lavoptions, list(...)$lavcache, N)
+      l <- if (length(on)) qr.coef(qr(t(S)), u * sx_num_grad(lavmodel, lavsamplestats, lavdata, list(...)$lavcache,
+        sx_num_group_weight(lavsamplestats), as.numeric(y)))[n + seq_along(on)]
+      if (!any(l < 0, na.rm = TRUE)) {
+        now <- cin(y); held <- seq_along(now) %in% on
+        if (all(is.finite(now)) && all(now[!held] >= 0) && all(abs(now[held]) <= 1e-10)) x <- y
+        break
+      }
+      on <- on[is.na(l) | l >= 0]
+    }
   }
   x
 }

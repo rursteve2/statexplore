@@ -78,7 +78,9 @@ class Compare:
             self(lab + ".lo", p["ci_lower"], r["est"] - z * r[se], cls)
             self(lab + ".hi", p["ci_upper"], r["est"] + z * r[se], cls)
 
-    def finish(self):
+    def finish(self, accepted: float | None = None):
+        """`accepted`: the size of an open deviation, in units of the tolerance. A larger miss is another error than AssertionError, so an
+        expected failure cannot hide that a deviation grew (NUM-7 in 1.8.0)."""
         by: dict[str, tuple] = {}
         for w, a, v, c, d in self.rows:
             if c not in by or d > by[c][0]:
@@ -88,6 +90,8 @@ class Compare:
                              "misses": [r for r in self.rows if not r[4] <= 1]}
         assert self.rows
         bad = RECORD[self.name]["misses"]
+        if accepted is not None and any(not r[4] <= accepted for r in bad):
+            raise RuntimeError(f"{self.name}: a deviation is larger than accepted ({accepted} x tolerance): {bad[:12]}")
         assert not bad, f"{self.name}: {len(bad)} of {len(self.rows)} outside tolerance: {bad[:12]}"
 
 

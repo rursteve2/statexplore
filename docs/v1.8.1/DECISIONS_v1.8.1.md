@@ -27,5 +27,7 @@ Technical completion is not approval: none of these is decided by a passed test.
 | INT-181-04 | Written decimals are recorded for tables up to 10,000 rows and 250,000 cells; larger tables count as "not known"? | yes | - | |
 | MA-035 | Time and memory limits of `tests/fixtures/v180/rules/MA-035_scale.md` | proposals | agree or change them before a run | |
 | - | Matched timing and real Excel of **1.7.1** | open, separate | - | |
+| NUM-3 | RMSEA confidence limits up to 3.4e-6 relative from the reference (target 1e-6); accepted for 1.7.1 only (OWN-171-11) | open deviation, two tests, never a pass | correct it in a later version | |
 
-NUM-7 (four open deviations in the suite) and NUM-3 stay visible as deviations. Their acceptance for 1.7.1 is not an acceptance for 1.8.1.
+The audit names four NUM-7 deviations. They are two of NUM-7 and two of NUM-3. NUM-7 is corrected in 1.8.1 and needs no decision; 1.8.0 had made it larger than what the owner accepted
+(`qualification_reconciliation_v1.8.0.md`).

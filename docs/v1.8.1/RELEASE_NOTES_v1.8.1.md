@@ -43,13 +43,21 @@ with a CSV table, 1.8.0 may show results of such a project as out of date; no da
 
 Number fields of the settings forms are no longer narrower than their longest value. With the Windows style this happened in four analyses, by 1 to 6 pixels, at 100, 125 or 150 %.
 
-## 5. Known limits and open checks
+## 5. CFA / SEM: a solution exactly on a limit (NUM-7)
+
+When a limit such as `l2 > 1.2` holds the solution back, the estimates now lie exactly on the limit and agree with the independent reference. Before, with two groups and missing data handled by
+full information, they missed the target of one part per million.
+
+**Correction of the 1.8.0 release notes.** They say that this deviation was unchanged from 1.7.1. That is wrong: 1.8.0 made it larger (16 of 42 estimates outside the target instead of 3, largest
+difference 0.0000044 instead of 0.0000022). Such solutions were and are shown as not interpretable, without standard errors.
+
+## 6. Known limits and open checks
 
 - **Needs a person, not done:** real Excel, Windows scaling and Narrator, a look at the plots. Timing and the offline test are not authorized. A clean computer is not available.
 - A positive logarithm entered as a ratio cannot be recognized from the numbers.
 - Decimals are recorded for tables of up to 10,000 rows and 250,000 cells; for larger ones the program asks when it matters. A CSV written by a spreadsheet may itself have lost final zeros; state the published decimals then.
-- The open deviations NUM-3 and NUM-7 are unchanged and are not counted as passes.
+- The open deviation NUM-3 (RMSEA confidence limits, up to 3.4 parts per million from the reference, target 1) is unchanged and is not counted as a pass.
 
-## 6. Qualification
+## 7. Qualification
 
 @@QUALIFICATION@@

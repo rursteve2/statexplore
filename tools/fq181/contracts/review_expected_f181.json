@@ -155,10 +155,9 @@
   },
   "v171_num": {
    "rule": "SKIPS_RECONCILED",
-   "reason": "open deviations NUM-3 and NUM-7 (2 strict expected failures each), owner decisions OWN-171-11 and OWN-171-18 pending: not a pass and not approved",
+   "reason": "open deviation NUM-3 (2 strict expected failures), owner decision OWN-171-11 pending: not a pass and not approved",
    "open_deviations": {
-    "NUM-3": 2,
-    "NUM-7": 2
+    "NUM-3": 2
    }
   },
   "v180_infra": {
@@ -279,10 +278,9 @@
   },
   "q2_v171_num": {
    "rule": "SKIPS_RECONCILED",
-   "reason": "open deviations NUM-3 and NUM-7 (2 strict expected failures each), owner decisions OWN-171-11 and OWN-171-18 pending: not a pass and not approved",
+   "reason": "open deviation NUM-3 (2 strict expected failures), owner decision OWN-171-11 pending: not a pass and not approved",
    "open_deviations": {
-    "NUM-3": 2,
-    "NUM-7": 2
+    "NUM-3": 2
    }
   }
  },

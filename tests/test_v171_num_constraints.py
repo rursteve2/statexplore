@@ -57,11 +57,8 @@ def test_R2_1_and_2_constrained_models_vs_reference(app, name, est):
     cmp.finish()
 
 
-# NUM-7 (P4): an estimate is up to 2.6e-6 from the reference (limit 1e-6). An open deviation, never counted as a pass.
-NUM7 = pytest.mark.xfail(strict=True, reason="OPEN DEVIATION NUM-7, owner decision OWN-171-18 (not a pass): estimates up to 2.6e-6 "
-                                      "from the reference (1e-6 required)")
-R4_3 = [pytest.param(route, name, id=f"{route}-{name}",
-                     marks=[NUM7] if name == "active_bound" and route in ("ML-fiml-2", "MLR-fiml-2") else [])
+# NUM-7 (a limit in two groups with FIML missed the reference by up to 2.6e-6, in 1.8.0 by 4.4e-6) is corrected in v1.8.1.
+R4_3 = [pytest.param(route, name, id=f"{route}-{name}")
         for route in ("MLR-listwise-1", "ML-fiml-1", "MLR-fiml-1", "ML-fiml-2", "MLR-fiml-2") for name in LINES]
 
 
@@ -84,6 +81,8 @@ def test_R4_3_constrained_mlr_fiml_and_groups_vs_reference(app, route, name):
             g = "AB".index(r["group"]) + 1 if groups == "2" else 1
             p = ix.get((r["lhs"], r["op"], r["rhs"], g)) or ix[(r["rhs"], r["op"], r["lhs"], g)]
             cmp(f"{r['lhs']}{r['op']}{r['rhs']}.{g}", p["est"], r["est"], "E1")
+        if name == "active_bound":
+            assert all(abs(p["est"] - 1.2) <= 1e-9 for p in c["parameters"] if (p["op"], p["rhs"]) == ("=~", "a2"))     # on its limit
         cmp("interpretable", c["admissibility"]["interpretable"], False, "exact")
     else:
         cmp.params("p", c["parameters"], o["params"], "se_ml" if est == "ML" else "se_mlr", "E1")
