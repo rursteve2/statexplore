@@ -82,7 +82,7 @@ EVIDENCE_V180_MANIFEST = 'tests/fixtures/v181/bound_v1.8.0-e94dbf2e/RUNNER_SHA25
 # ---------------------------------------------------------------------------------------------- source-suite stages
 WS181 = ('audit', 'evidence', 'gui', 'kit', 'layout', 'plan')       # tests/test_v181_<ws>*.py (audit, gui, layout: corrections; plan: open checks of v1.8.0)
 # Nothing is bound, frozen or passed as clean while one of these is listed (branches not merged). The integrator sets ().
-PENDING_WS181 = ('evidence',)
+PENDING_WS181 = ()
 V181_STAGES = [f'v181_{w}' for w in WS181] + ['v181_other']
 SOURCE_STAGES = list(F180.SOURCE_STAGES) + V181_STAGES
 
