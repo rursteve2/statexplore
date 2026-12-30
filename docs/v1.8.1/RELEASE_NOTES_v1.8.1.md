@@ -45,8 +45,8 @@ Number fields of the settings forms are no longer narrower than their longest va
 
 ## 5. CFA / SEM: a solution exactly on a limit (NUM-7)
 
-When a limit such as `l2 > 1.2` holds the solution back, the estimates now lie exactly on the limit and agree with the independent reference. Before, with two groups and missing data handled by
-full information, they missed the target of one part per million.
+When a limit such as `l2 > 1.2` holds the solution back, the estimates now lie exactly on the limit and agree with the independent reference. Before, in some models with a limit beside a linear
+equality, they missed the target of one part per million: slightly in the tests of 1.8.0, by up to 9 parts in 10,000 in a constructed model with a variance held below 0.00001.
 
 **Correction of the 1.8.0 release notes.** They say that this deviation was unchanged from 1.7.1. That is wrong: 1.8.0 made it larger (16 of 42 estimates outside the target instead of 3, largest
 difference 0.0000044 instead of 0.0000022). Such solutions were and are shown as not interpretable, without standard errors.

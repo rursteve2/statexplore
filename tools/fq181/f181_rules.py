@@ -13,7 +13,7 @@ What F181 changes (and nothing else):
   * ATA adapter 0.13.1 (candidate 1.8.1), contract and runtime rule CANDIDATE_INVENTORY_1.8.0 (168 packages) unchanged.
   * Q1 = F180 Q1 + v181_*; Q2 = F180 Q2 + q2_v181_audit.
   * the review list names the one declared skip of the stage v180_infra from the start (for v1.8.0 it was added after Q1, INT-180-09).
-  * open deviation NUM-3 stays an open deviation (NUM-7 is corrected in v1.8.1) (strict xfails, counted apart, never a pass). Their decisions are read
+  * NUM-3 stays an open deviation, NUM-7 is corrected in v1.8.1 (strict xfails, counted apart, never a pass). Their decisions are read
     from the published v1.8.0 decision register (DECISION_REGISTER).
   * performance (PERF181-REV-1) and offline: REQUIRED, run by the owner; neither is authorized by this file.
 """

@@ -355,12 +355,13 @@ sx_num_est <- function(lavmodel = NULL, lavpartable = NULL, lavh1 = NULL, lavsam
     on <- which(cin(x) < 1e-4)
     for (i in 0:length(on)) {
       S <- B[c(seq_len(n), n + on), , drop = FALSE]; N <- u * sx_num_null(S); y <- x
+      if (!ncol(N)) break                                    # nothing is free to move: the solution stays as it is
       if (length(on)) {
         q <- svd(S); ok <- q$d > 1e-8 * max(q$d)
         y[] <- as.numeric(x) + u * as.numeric(q$v[, ok, drop = FALSE] %*% (crossprod(q$u[, ok, drop = FALSE],
           c(numeric(n), -cin(x)[on])) / q$d[ok]))
       }
-      if (ncol(N)) y <- sx_num_polish(y, lavmodel, lavsamplestats, lavdata, lavoptions, list(...)$lavcache, N)
+      y <- sx_num_polish(y, lavmodel, lavsamplestats, lavdata, lavoptions, list(...)$lavcache, N)
       l <- if (length(on)) qr.coef(qr(t(S)), u * sx_num_grad(lavmodel, lavsamplestats, lavdata, list(...)$lavcache,
         sx_num_group_weight(lavsamplestats), as.numeric(y)))[n + seq_along(on)]
       if (!any(l < 0, na.rm = TRUE)) {
