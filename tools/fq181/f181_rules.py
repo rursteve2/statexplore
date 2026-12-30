@@ -80,9 +80,9 @@ EVIDENCE_V180_BINDING = 'tests/fixtures/v181/bound_v1.8.0-e94dbf2e/BINDING_F180.
 EVIDENCE_V180_MANIFEST = 'tests/fixtures/v181/bound_v1.8.0-e94dbf2e/RUNNER_SHA256SUMS_F180.txt'
 
 # ---------------------------------------------------------------------------------------------- source-suite stages
-WS181 = ('audit', 'kit', 'plan')       # tests/test_v181_<ws>*.py (audit: the review findings; plan: planned v1.8.0 checks without a test)
+WS181 = ('audit', 'evidence', 'gui', 'kit', 'layout', 'plan')       # tests/test_v181_<ws>*.py (audit, gui, layout: corrections; plan: open checks of v1.8.0)
 # Nothing is bound, frozen or passed as clean while one of these is listed (branches not merged). The integrator sets ().
-PENDING_WS181 = ('plan',)
+PENDING_WS181 = ('evidence', 'gui', 'layout', 'plan')
 V181_STAGES = [f'v181_{w}' for w in WS181] + ['v181_other']
 SOURCE_STAGES = list(F180.SOURCE_STAGES) + V181_STAGES
 
@@ -155,7 +155,7 @@ DISPOSITIONS = {'perf': {'status': 'REQUIRED', 'basis': 'carried method (PERF-RE
 # --------------------------------------------------------------------------------------- Q1 / Q2 step lists
 Q1_NEW_F181 = list(V181_STAGES)
 Q2_NEW_F181 = ['q2_v181_audit']
-Q2_SUITES = {**F180.Q2_SUITES, 'q2_v181_audit': ('audit',)}
+Q2_SUITES = {**F180.Q2_SUITES, 'q2_v181_audit': ('audit', 'gui', 'layout')}
 Q2_SUITE_STAGES = {**F180.Q2_SUITE_STAGES, 'q2_v181_audit': V181_STAGES}
 
 # ------------------------------------------------------------------------------------------------ host path

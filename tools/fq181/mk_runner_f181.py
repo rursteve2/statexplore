@@ -45,7 +45,7 @@ REBOUND_F181 = {
     'matched_power': 'environment / roster unchanged; candidate identities from BINDING_F181.json',
 }
 NEW_STAGES_F181 = {
-    'q2_v181_audit': {'rounds': ['Q2'], 'what': 'the corrections of the independent review of v1.8.0 (tests/test_v181_audit*.py) re-run under Q2 conditions '
+    'q2_v181_audit': {'rounds': ['Q2'], 'what': 'the corrections of the independent review of v1.8.0 (tests/test_v181_audit, _gui, _layout) re-run under Q2 conditions '
                                                 '(contracts/source_suites_f181.json selection)'},
     **{s: {'rounds': ['Q1'], 'what': f'source suite of record, stage {s} (f181_rules.suite_stage)'
                                      + ('; may be empty until merged' if s[5:] in R.PENDING_WS181 else '')
