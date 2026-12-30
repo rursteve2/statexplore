@@ -1,0 +1,59 @@
+"""v1.8.1 KIT: acceptance kit SX-ACC-1.8.1-1 = SX-ACC-1.8.0-1 unchanged (581 checks, 12 measurements) + the case X181 (8 checks, cases_v181). The
+byte copy of the published v1.8.0 contract is tests/fixtures/v181/contract_SX-ACC-1.8.0-1.py. The case runs in test_v181_kit_cases.py."""
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+from pathlib import Path
+
+import statexplore
+
+ROOT = Path(__file__).resolve().parents[1]
+OLD = ROOT / "tests" / "fixtures" / "v181" / "contract_SX-ACC-1.8.0-1.py"       # = git show e94dbf2e:src/statexplore/acceptance/contract.py
+OLD_SHA256 = "bb3ae6accb0f03bfda3a4dea40609b8497bb3da45aa946c119d40ad73466d142"
+NEW = ("X181",)
+
+
+def old_contract():
+    assert hashlib.sha256(OLD.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == OLD_SHA256
+    spec = importlib.util.spec_from_file_location("contract_sx_acc_180_1", OLD)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_KIT181_inherited_581_unchanged():
+    from statexplore.acceptance import cases, cases_v181 as K, contract as C
+
+    old = old_contract()
+    assert old.CONTRACT_VERSION == "SX-ACC-1.8.0-1" and sum(map(len, old.INVENTORY.values())) == 581
+    assert C.CONTRACT_VERSION == "SX-ACC-1.8.1-1" and C.CASE_ORDER == old.CASE_ORDER + ["X181"] == [c for c, _f in cases.CASES]
+    assert {c: v for c, v in C.INVENTORY.items() if c not in NEW} == old.INVENTORY and sum(map(len, C.INVENTORY.values())) == 589
+    assert {c: v for c, v in C.CASE_FIXTURES.items() if c not in NEW} == old.CASE_FIXTURES and C.CASE_FIXTURES["X181"] == []
+    for n in ("MEASUREMENTS", "PINNED_FIXTURES", "GENERATED_FIXTURES", "MANUAL_FIXTURES", "FIXTURE_SET", "REAL_DISPLAY_CASES", "SIM_REPLAY_SHA256",
+              "PENDING_CASES"):
+        assert getattr(C, n) == getattr(old, n), n
+    assert C.INVENTORY["X181"] == K.CHECK_IDS["X181"] and len(set(C.INVENTORY["X181"])) == 8
+    assert C.verify(["X181"], [], [], ["X181"], ["X181"])                          # an empty run never satisfies the contract
+    assert old.__doc__.split("(581 checks, 12 measurements).")[0] in C.__doc__ and "(589 checks, 12 measurements)" in C.__doc__
+
+
+def test_KIT181_kit_texts_name_the_contract():
+    kit = ROOT / "packaging/acceptance_kit"
+    readme = (kit / "README.md").read_text(encoding="utf-8")
+    assert "SX-ACC-1.8.1-1" in readme.splitlines()[0] and "589 mandatory checks" in readme and "| X181 |" in readme
+    assert "`SX-ACC-1.8.0-1` = 581 mandatory checks" in readme and "| X180 |" in readme and "| P180 |" in readme
+    for f in ("Run_Acceptance.cmd", "Run_Acceptance.ps1"):
+        assert "SX-ACC-1.8.1-1 = SX-ACC-1.8.0-1 + " in (kit / f).read_text(encoding="utf-8"), f
+
+
+def test_KIT181_version():
+    assert statexplore.__version__ == "1.8.1" and statexplore.__candidate__ is None
+    spec = importlib.util.spec_from_file_location("_sx181_version_step", ROOT / "tools/fq181/version_step.py")
+    v = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(v)
+    state, texts = v.plan()
+    assert state == "DONE" and len(texts) == 4 and all("1.8.1" in t for t in texts.values())
+    from statexplore.core import project
+
+    assert max(v for k, v in vars(project).items() if k.startswith("PROJECT_VERSION")) == 6        # a corrective release: the file format of 1.8.0

@@ -1,3 +1,16 @@
+# StatExplore Application Testing Adapter v0.13.1 (ATA-CONTRACT-1.11.0)
+
+**v0.13.1 (2026-12-30, v1.8.1 corrective release).** Candidate: v1.8.1, which reports `1.8.1` (`adapter.CANDIDATE_APP_VERSION`). The
+contract is unchanged: ATA-CONTRACT-1.11.0 byte-identical (57 cases, 2 refusal cases, 32 A3 routes, 55 anchors; every scorer module). The
+corrections of v1.8.1 are covered by the acceptance kit (case X181). The runtime rule is unchanged: `CANDIDATE_INVENTORY_1.8.0` stays
+`runtime.RULE_CURRENT` with its inventory and pins (v1.8.1 changes no R package; `worker.R` and every `r/packages*.lock.json` are
+byte-identical to v1.8.0 e94dbf2e). The only reason for the new adapter version is the expected application version.
+
+Adapter **0.13.0** archives (v1.8.0 release e94dbf2e) keep `1.8.0` and replay with `--legacy` (controller digest `38f30eeb...`): source
+pilot `111065f4`, frozen pilot `25a03f7b`, killed-worker pilot `88db9f2d`. Tests: `tests/test_v0131.py`; `test_v0130.py` keeps 0.13.0 as history.
+
+Kit build: `StatExplore-1.8.1-ATA-Pilot-Kit`; the QA program is `StatExplore-1.8.1-portable.zip`.
+
 # StatExplore Application Testing Adapter v0.13.0 (ATA-CONTRACT-1.11.0)
 
 **v0.13.0 (2026-12-27, v1.8.0).** Candidate: v1.8.0, which reports `1.8.0` (`adapter.CANDIDATE_APP_VERSION`). The contract is

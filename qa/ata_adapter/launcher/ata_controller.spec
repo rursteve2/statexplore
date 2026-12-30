@@ -65,7 +65,7 @@ a = Analysis(
           + [(str(root / "reference" / "x20" / n), "reference/x20") for n in ("X20_Case_Map.csv", "X20_Checks.csv", "X20_References.csv")]
           + [(str(p), "reference/x20/fixtures") for p in sorted((root / "reference" / "x20" / "fixtures").glob("x20_*.json"))]
           + [(str(p), "reference/x20/refs") for p in sorted((root / "reference" / "x20" / "refs").iterdir())]
-          # ATA-CONTRACT-1.11.0 files (adapter 0.12.0, unchanged in 0.12.1 and 0.13.0; controller/x21.py): contract, case map, check table, inputs, pinned oracle references
+          # ATA-CONTRACT-1.11.0 files (adapter 0.12.0, unchanged in 0.12.1, 0.13.0 and 0.13.1; controller/x21.py): contract, case map, check table, inputs, pinned oracle references
           + [(str(root / "reference" / "contracts" / "ATA_Contract_v1_11_0.csv"), "reference/contracts")]
           + [(str(root / "reference" / "x21" / n), "reference/x21") for n in ("X21_Case_Map.csv", "X21_Checks.csv", "X21_References.csv")]
           + [(str(p), "reference/x21/fixtures") for p in sorted((root / "reference" / "x21" / "fixtures").glob("x21_*.json"))]
