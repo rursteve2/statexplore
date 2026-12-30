@@ -38,7 +38,7 @@ No tolerance was loosened in any of the 57 files. The weaker points:
 
 The v1.8.0 record speaks of 10 blocked cases. These are the 10 errors. **Two more failures of the same run had the same cause** (`test_F170_measured_assembly_depth_is_the_declared_depth`, `test_F171_root_rule_and_measured_depth`), so 12 cases were blocked by path length.
 
-Both files in their version of `ce067660` (SHA-256 `e620b65e…`, `5882af6a…`), frozen v1.8.0 source ZIP, R and R library of the frozen portable, root `E:\o17`, 30 Dec 2026:
+Both files in their version of `ce067660` (SHA-256 `e620b65e…`, `5882af6a…`), frozen v1.8.0 source ZIP, R and R library of the frozen portable, a folder with a three-letter name at the top of a drive, 30 Dec 2026:
 
 | File | Run of 28 Dec (long path) | Run from the short folder |
 |---|---|---|
