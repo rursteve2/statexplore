@@ -158,7 +158,10 @@ SX-ACC-1.7.1-1 unchanged (551 checks, 12 measurements; only the shipped-content 
 checks): the meta-analysis with the bundled metafor against independent reference values embedded in x180_data
 (tests/fixtures/v180/reference, made without metafor and without this program), its pauses and refusals, the R script and
 project format 6. P180 (module cases_v180_gui, 10 checks): the Meta-analysis page in two real main windows: worked example, zero cell, plots,
-out-of-date results and their export, reopening, Stop while waiting, calculating and finished (581 checks, 12 measurements).
+out-of-date results and their export, reopening, Stop while waiting, calculating and finished (581 checks, 12 measurements). v1.8.1
+(SX-ACC-1.8.1-1) is the contract of the v1.8.1 corrective candidate: every case, check id, measurement, threshold and pin of
+SX-ACC-1.8.0-1 unchanged (581 checks, 12 measurements) + one corrective case X181 (module cases_v181, 8 checks, no measurement,
+no fixture): the corrections of the independent review of v1.8.0 (589 checks, 12 measurements).
 
 - `PINNED_FIXTURES`: the release pin of the official fixture set (names and SHA-256). It is part of this package, so
   the digests cannot be replaced together with the fixtures they protect.
@@ -178,7 +181,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-CONTRACT_VERSION = "SX-ACC-1.8.0-1"     # v1.8.0: SX-ACC-1.7.1-1 unchanged (551) + X180 (20) + P180 (10); v1.7.1: SX-ACC-1.7.0-1 unchanged (532) + X171 (19); v1.7.0: SX-ACC-1.6.3-1 unchanged (509) + S170 (23); v1.6.3: SX-ACC-1.6.2-1 unchanged (502) + X163 (7); v1.6.2: SX-ACC-1.6.1-1 unchanged (495) + X162 (7); v1.6.1: SX-ACC-1.6.0-1 unchanged (483) + X161 (12); v1.6.0: SX-ACC-1.5.1-1 unchanged (408, fixture set 50 / 52D -> 50S / 52S, OWN-160-14) + V16 (31); v1.5.1: SX-ACC-1.5.0-1 unchanged (396) + X151 (12); v1.5.0: SX-ACC-1.4.0-1 (345) + C15 / P15 / R15 / T15 / M15 / G15 / N1 (51)
+CONTRACT_VERSION = "SX-ACC-1.8.1-1"     # v1.8.1: SX-ACC-1.8.0-1 unchanged (581) + X181 (8); v1.8.0: SX-ACC-1.7.1-1 unchanged (551) + X180 (20) + P180 (10); v1.7.1: SX-ACC-1.7.0-1 unchanged (532) + X171 (19); v1.7.0: SX-ACC-1.6.3-1 unchanged (509) + S170 (23); v1.6.3: SX-ACC-1.6.2-1 unchanged (502) + X163 (7); v1.6.2: SX-ACC-1.6.1-1 unchanged (495) + X162 (7); v1.6.1: SX-ACC-1.6.0-1 unchanged (483) + X161 (12); v1.6.0: SX-ACC-1.5.1-1 unchanged (408, fixture set 50 / 52D -> 50S / 52S, OWN-160-14) + V16 (31); v1.5.1: SX-ACC-1.5.0-1 unchanged (396) + X151 (12); v1.5.0: SX-ACC-1.4.0-1 (345) + C15 / P15 / R15 / T15 / M15 / G15 / N1 (51)
 FIXTURE_SET = "StatExplore acceptance fixtures 2026-12-15 (10 files; the v1.3.6 set with 50 / 52D replaced by the sanitized 50S / 52S, OWN-160-14)"
 
 PINNED_FIXTURES: dict[str, str] = {
@@ -442,6 +445,9 @@ INVENTORY: dict[str, list[str]] = {
     # ---- SX-ACC-1.8.0-1 (cases_v180_gui): the Meta-analysis page in a real main window ----
     "P180": ["P180.page.example", "P180.page.zero_cell", "P180.plots.drawn", "P180.state.out_of_date", "P180.export.current_only",
              "P180.project.reopen", "P180.stop.queued", "P180.stop.active", "P180.stop.finished", "P180.stop.next_fit"],
+    # ---- SX-ACC-1.8.1-1 (cases_v181): the corrections of the independent review of v1.8.0 on the frozen build ----
+    "X181": ["X181.arms.refused", "X181.arms.allowed", "X181.decimals.csv", "X181.decimals.excel", "X181.stored.flagged",
+             "X181.limits.grid", "X181.export.private", "X181.save.interrupted"],
 }
 # SX-ACC-1.6.0-1: cases reserved for workstreams not merged when the contract was written. NOT part of INVENTORY / CASE_ORDER
 # (a reserved case can never be required or pass); a later contract revision adds the case module, its data and its ids.
@@ -454,7 +460,7 @@ MEASUREMENTS: dict[str, list[str]] = {
 }
 CASE_ORDER = ["D", "I", "55", "56", "57", "58", "59", "60", "61", "A3", "A5", "A6", "A7", "B1", "B2", "B3", "F1",
               "C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16", "X161",
-              "X162", "X163", "S170", "X171", "X180", "P180"]
+              "X162", "X163", "S170", "X171", "X180", "P180", "X181"]
 # SX-ACC-1.5.0-1: cases that only a REAL Windows display can satisfy (offscreen: every check BLOCKED, never a PASS)
 REAL_DISPLAY_CASES = ["N1"]
 # SX-ACC-1.5.0-1 pins of shipped content (re-derived from the source tree by tests/test_v150_kit.py); SX-ACC-1.5.1-1:
@@ -511,6 +517,7 @@ CASE_FIXTURES: dict[str, list[str]] = {
     "X171": [],                                # continuous.csv regenerated in the case (s170_inputs, pinned in s170_data)
     "X180": [],                                # inputs and references embedded in x180_data
     "P180": [],                                # the same embedded data
+    "X181": [],                                # synthetic data built in the case
 }
 
 

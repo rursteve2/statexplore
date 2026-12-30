@@ -23,13 +23,14 @@ NEW = ('digest', 'mathjaxr', 'metadat', 'metafor', 'pbapply')
 
 class Pure0130(unittest.TestCase):
     def test_versions_contract_and_scorers(self):
-        self.assertEqual((A.ADAPTER_VERSION, A.CANDIDATE_APP_VERSION, review.CONTRACT_VERSION), ('0.13.0', '1.8.0', 'ATA-CONTRACT-1.11.0'))
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k.startswith(('0.12.', '0.13.'))}, {'0.12.0': '1.7.0', '0.12.1': '1.7.1', '0.13.0': '1.8.0'})
+        # adapter 0.13.1 (v1.8.1, test_v0131) moved 0.13.0 to --legacy: its candidate rule (1.8.0), contract, plan and runtime rule are kept
+        self.assertEqual((review.LEGACY['0.13.0']['contract'], review.CONTRACT_VERSION), ('ATA-CONTRACT-1.11.0',) * 2)
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k.startswith(('0.12.', '0.13.')) and k != A.ADAPTER_VERSION}, {'0.12.0': '1.7.0', '0.12.1': '1.7.1', '0.13.0': '1.8.0'})
         self.assertEqual({k: _lf(f) for k, f in x21.FILES.items()}, CONTRACT_111_PINS)
         self.assertEqual({f: _lf(ROOT / 'controller' / f)[:16] for f in SCORER_PINS}, SCORER_PINS)
         self.assertEqual((A.PLANNED, len(A.PLANNED), review._M0130), (A.IDS_111, 57, review._M0121))
         self.assertEqual(A.GUI_2XX, A.GUI_2XX_111)
-        self.assertEqual([c for c in A.PLANNED if A.gui_planned(c)], [c for c in A.PLANNED if A.gui_planned(c, '0.12.1')])
+        self.assertEqual([c for c in A.PLANNED if A.gui_planned(c, '0.13.0')], [c for c in A.PLANNED if A.gui_planned(c, '0.12.1')])
 
     def test_legacy_0121_declared(self):
         L = review.LEGACY['0.12.1']
@@ -82,15 +83,12 @@ class Pure0130(unittest.TestCase):
             review._check_runtime_fields(fields(runtime.RULE_CANDIDATE_170))
 
     def test_kit_texts_and_provisional_guard(self):
-        bk = (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8')
-        self.assertIn("KIT = 'StatExplore-1.8.0-ATA-Pilot-Kit'", bk); self.assertIn('if not runtime.INVENTORY_BOUND_180:', bk)
-        self.assertIn("$qaZip = 'StatExplore-1.8.0-portable'", (ROOT / 'launcher/Run_ATA_Pilot.ps1').read_text(encoding='utf-8'))
-        kit = (ROOT / 'launcher/README_KIT.txt').read_text(encoding='utf-8')
-        self.assertIn('Application Testing Adapter v0.13.0, ATA-CONTRACT-1.11.0', kit); self.assertIn('168 R packages', kit); self.assertNotIn('StatExplore-1.7.1-', kit)
+        # the kit names and texts of 0.13.0 are those of the released v1.8.0 kit; the current ones are pinned in test_v0131
+        self.assertIn('if not runtime.INVENTORY_BOUND_180:', (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8'))
         spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')
         for n in ('Candidate_Runtime_Inventory_1.8.0.json', 'Approved_R_Package_Additions_1.8.0.csv', 'Candidate_Runtime_Inventory_1.7.0.json'):
             self.assertIn(n, spec, n)
-        self.assertIn('v0.13.0', (ROOT / 'README.md').read_text(encoding='utf-8').splitlines()[0])
+        self.assertIn('# StatExplore Application Testing Adapter v0.13.0', (ROOT / 'README.md').read_text(encoding='utf-8'))       # its section is kept
 
 
 @unittest.skipUnless(LEG121 and FIXT, 'ATA_LEGACY121_ZIPS (the pinned v1.7.1 0.12.1 archives) / ATA_FIXTURES_ZIP not set')

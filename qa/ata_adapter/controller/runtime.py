@@ -120,6 +120,9 @@ unchanged + 5) + Candidate_Runtime_Inventory_1.8.0.json, under the names *_180. 
         python reference/runtime/build_inventory.py <dist>/StatExplore
     If the printed SHA-256 equals INVENTORY_PIN_180: set INVENTORY_BOUND_180 = True. Otherwise review the difference, commit the
     regenerated file, set INVENTORY_PIN_180 and INVENTORY_BOUND_180 = True; rerun qa/ata_adapter/tests/test_v0130.py.
+Adapter 0.13.1 (v1.8.1, candidate 1.8.1): no R package changed (every r/packages*.lock.json and worker.R byte-identical since
+v1.8.0 e94dbf2e), so the v1.8.1 portable bundles the same runtime: CANDIDATE_INVENTORY_1.8.0 stays RULE_CURRENT with its
+inventory and pins unchanged (the integrator re-checks the real v1.8.1 build with build_inventory.py).
 Standard library only.
 """
 import csv
@@ -135,7 +138,7 @@ CANDIDATE_A6 = '1.4.0-alpha.6'           # adapter 0.6.0 archives (legacy replay
 CANDIDATE_150 = '1.5.0'                  # adapter 0.10.0 / 0.10.1 runtime (v1.5.0: + mice 3.20.0)
 CANDIDATE_160 = '1.6.0'                  # adapter 0.11.0 - 0.11.3 runtime (v1.6.0: + GLMMadaptive 0.9-9, OWN-160-05)
 CANDIDATE_170 = '1.7.0'                  # adapter 0.12.0 / 0.12.1 runtime (v1.7.0: + lavaan, pbivnorm, quadprog, semTools, OWN-170-05)
-CANDIDATE_180 = '1.8.0'                  # adapter 0.13.0: the current candidate runtime (v1.8.0: + metafor and its dependencies, OWN-180-05)
+CANDIDATE_180 = '1.8.0'                  # adapter 0.13.0 / 0.13.1: the current candidate runtime (v1.8.0: + metafor and its dependencies, OWN-180-05)
 SCHEMA = 'sx-ata-runtime-inventory/1'
 INVENTORY = DIR / 'Candidate_Runtime_Inventory_1.4.0-alpha.7.json'
 INVENTORY_A6 = DIR / 'Candidate_Runtime_Inventory_1.4.0-alpha.6.json'
@@ -174,7 +177,7 @@ RULE_CANDIDATE_150 = 'CANDIDATE_INVENTORY_' + CANDIDATE_150
 RULE_CANDIDATE_160 = 'CANDIDATE_INVENTORY_' + CANDIDATE_160
 RULE_CANDIDATE_170 = 'CANDIDATE_INVENTORY_' + CANDIDATE_170
 RULE_CANDIDATE_180 = 'CANDIDATE_INVENTORY_' + CANDIDATE_180
-RULE_CURRENT = RULE_CANDIDATE_180        # the candidate rule current (0.13.0) runs write and the reviewer accepts (0.12.0 / 0.12.1: RULE_CANDIDATE_170)
+RULE_CURRENT = RULE_CANDIDATE_180        # the candidate rule current (0.13.0 / 0.13.1) runs write and the reviewer accepts (0.12.0 / 0.12.1: RULE_CANDIDATE_170)
 RULES = (RULE_ACCEPTED, RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150, RULE_CANDIDATE_160, RULE_CANDIDATE_170, RULE_CANDIDATE_180)
 CANDIDATE_RULES = (RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150, RULE_CANDIDATE_160, RULE_CANDIDATE_170, RULE_CANDIDATE_180)
 
@@ -415,7 +418,7 @@ def verify_candidate(portable, rscript, rlib, rule=None):
 
 
 def main(argv=None):
-    """Preflight (adapter 0.13.0: the current rule RULE_CURRENT = CANDIDATE_INVENTORY_1.8.0) for the integrator / reviewer: python controller/runtime.py <Alpha.2 portable ZIP> <candidate folder holding
+    """Preflight (adapter 0.13.0 / 0.13.1: the current rule RULE_CURRENT = CANDIDATE_INVENTORY_1.8.0) for the integrator / reviewer: python controller/runtime.py <Alpha.2 portable ZIP> <candidate folder holding
     R/ and rlib/>. Exit 0 = the runtime is exactly the pinned candidate inventory; 1 = refused (reason printed)."""
     import sys
     a = list(sys.argv[1:] if argv is None else argv)

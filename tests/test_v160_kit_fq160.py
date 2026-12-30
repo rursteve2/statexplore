@@ -94,8 +94,8 @@ def _contracts():
     from statexplore.acceptance import contract
 
     new = R.contract_from_module(contract)
-    succ = ("X161", "X162", "X163", "S170", "X171", "X180", "P180")     # v1.6.1 / v1.6.2 / v1.6.3 / v1.7.0 successor cases (not part of SX-ACC-1.6.0-1)
-    if new["contract"] in ("SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1", "SX-ACC-1.6.3-1", "SX-ACC-1.7.0-1", "SX-ACC-1.7.1-1", "SX-ACC-1.8.0-1"):   # v1.6.1 successor rule: SX-ACC-1.6.1-1 = SX-ACC-1.6.0-1 unchanged + X161; v1.6.2: + X162; v1.6.3: + X163; v1.7.0: + S170
+    succ = ("X161", "X162", "X163", "S170", "X171", "X180", "P180", "X181")     # v1.6.1 / v1.6.2 / v1.6.3 / v1.7.0 successor cases (not part of SX-ACC-1.6.0-1)
+    if new["contract"] in ("SX-ACC-1.6.1-1", "SX-ACC-1.6.2-1", "SX-ACC-1.6.3-1", "SX-ACC-1.7.0-1", "SX-ACC-1.7.1-1", "SX-ACC-1.8.0-1", "SX-ACC-1.8.1-1"):   # v1.6.1 successor rule: SX-ACC-1.6.1-1 = SX-ACC-1.6.0-1 unchanged + X161; v1.6.2: + X162; v1.6.3: + X163; v1.7.0: + S170
         # (identity of the SX-ACC-1.6.0-1 tables: tests/test_v161_kit.py; the F161 rule: tests/test_v161_kit_fq161.py);
         # the F160 rule is applied to the SX-ACC-1.6.0-1 tables, i.e. the live contract without X161 / X162
         new = {**new, "contract": "SX-ACC-1.6.0-1",
