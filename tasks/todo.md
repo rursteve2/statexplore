@@ -1460,3 +1460,21 @@ matched timing) stay pending until the final build.
       (PERF170-REV-1) PENDING
 - [ ] Owner ratification: DEV-170-01 / -02 / -03 / -B02, OWN-FX2-01, INT-170-01..12, OWN-164-01 / -02, OQ170-01 / -02,
       PERF170-C1 / -C2, RP-16 (records path / reviewer-name rule)
+
+# v1.8.1 — corrective (A180-01, A180-02, A180-03, LAY-181-01) — plan (2026-12-30)
+
+Input: independent audit of 1.8.0 (docs/v1.8.1/PLAN_v1.8.1.md). Baseline: published build e94dbf2e, main 4ed252f2. Branch dev/v181, worktree `E:\sx81_dev`.
+Owner: corrective only; the candidate goes back to the independent reviewer before publication; no 1.9.0 work.
+
+- [x] Reproduce both findings on the frozen source and on the code inside the published exe
+- [x] A180-01: one arm index over both sides, local labels per name with a reason, history, export, methods text
+- [x] A180-02: written decimals recorded on import (CSV, Excel text cells); question only when it decides
+- [x] Saved results on held input: out of date, not exported, readable
+- [x] LAY-181-01: number fields keep their width; every page measured at 100 / 125 / 150 % with the Windows style
+- [x] Open planned checks: MA-003, -016, -020, -028 (keyboard), -031, -032, -033, -036
+- [x] Kit case X181, page tests, save ended from outside
+- [ ] A180-03 crosswalk, MA-038, MA-043, MA-044 records
+- [ ] Version 1.8.1, kit SX-ACC-1.8.1-1, adapter 0.13.1, runner F181, freeze scripts
+- [ ] Full older suite on the corrected source; independent review; corrections; review of the corrections
+- [ ] Freeze: build, kit, ATA, suite of record, Q1 / Q2, native R, portable trials, second build
+- [ ] Records: acceptance tracker (69 rows + audit columns), release notes, gates; final review; private candidate for the reviewer

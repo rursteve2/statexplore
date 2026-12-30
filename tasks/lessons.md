@@ -431,3 +431,12 @@
 - Privacy tools must share placeholder tokens; a bare first-name pattern hits third-party authors. Allow a residual only
   by exact member + exact text, never by listing identity values.
 - Shared state accessors (AppState.r_session) need a lock: an unlocked lazy create raced and leaked an R worker.
+
+## v1.8.1 (independent audit of 1.8.0)
+- A duplicate check over several columns needs ONE index over all of them (row, column, value). Two loops, one per column, look complete and miss
+  every match between the columns and inside one row. For each "used twice" rule, write the table of role pairs first and test every cell.
+- A numeric value does not carry its written precision. A rule that depends on written digits must get them from the reader (pandas also turns the
+  Excel TEXT "2.00" into 2.0), and "not known" must be its own state, never a silent guess in the permissive direction.
+- The offscreen Qt style hides layout defects of the Windows style: run the layout audit also with QT_QPA_PLATFORM=windows at scale 1, 1.25 and 1.5.
+- `mkdir` as a lock is not reliable between WSL processes on a Windows drive (three lanes ran the same test file): use one scheduler process.
+- A page test without the main window has no application-wide style: check there before calling a missing focus frame a defect.
