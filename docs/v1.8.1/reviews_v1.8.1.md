@@ -9,6 +9,9 @@ Each review was made by a reviewer who had not written the change. They do not r
 | 3, the change for NUM-7 | GO | its points were corrected before the freeze |
 | 4, frozen candidate `d0d2b185` and its records | HOLD, for the records only | no finding in the program, no new build or test round needed. One P2 (failed tests of the first Q1 attempt left out) and seven P3; corrected as below |
 
+Check of these corrections: **GO** for the external review. No P0 to P2 is open. Left as P4: the tracker lists test names without their parameters; in round Q2 the free memory of the
+computer fell to 552 MB for a moment (3.5 GB could still be reserved), and no stage failed.
+
 **Corrections after review 4**
 
 | Finding | Done |
