@@ -440,3 +440,7 @@
 - The offscreen Qt style hides layout defects of the Windows style: run the layout audit also with QT_QPA_PLATFORM=windows at scale 1, 1.25 and 1.5.
 - `mkdir` as a lock is not reliable between WSL processes on a Windows drive (three lanes ran the same test file): use one scheduler process.
 - A page test without the main window has no application-wide style: check there before calling a missing focus frame a defect.
+- 10 GB of free commit memory at the start of Q1 is not enough: other programs grow during the 4.5 hours. Start Q1 and Q2 only with 13 GB or more, and log the free memory.
+- The runner calls a stage with FAILED tests "REVIEW_REQUIRED". Counting stage states does not show it; only the review gate does. Run the gate before calling a round "interrupted stages only".
+- When a completed stage had failed tests, repeat the whole round and keep the first one. Never repeat only the failed stage.
+- Rehearse the whole preparation chain on a throwaway build before the real freeze: a missing guide cost one build.

@@ -25,6 +25,7 @@ Technical completion is not approval: none of these is decided by a passed test.
 | INT-181-02 | Number cells without written decimals: ask only when the answer decides whether the interval is accepted? The same question is asked when one row has entries with different numbers of decimals. | yes | ask for every table with confidence limits | |
 | INT-181-03 | A saved 1.8.0 result whose input is held now is marked out of date instead of only getting a notice? | yes | notice only; export stays possible | |
 | INT-181-04 | Written decimals are recorded for tables up to 10,000 rows and 250,000 cells; larger tables count as "not known"? | yes | - | |
+| INT-181-05 | Accept that one number in the review list of round Q2 (path length 147, now 148, because the folder of the test runner has a longer name) was corrected after the round? The first verdict STOP is kept. | recorded | the round counts as not clean; repeat Q2 (about 2.5 hours) | |
 | MA-035 | Time and memory limits of `tests/fixtures/v180/rules/MA-035_scale.md` | proposals | agree or change them before a run | |
 | - | Matched timing and real Excel of **1.7.1** | open, separate | - | |
 | NUM-3 | RMSEA confidence limits up to 3.4e-6 relative from the reference (target 1e-6); accepted for 1.7.1 only (OWN-171-11) | open deviation, two tests, never a pass | correct it in a later version | |

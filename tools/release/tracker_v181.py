@@ -18,6 +18,7 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parents[2] / "docs" / "v1.8.1" / "acceptance_tracker_v1.8.1.csv"
 # rows of 1.8.0 whose tests do not carry the row id in their name, or that have new evidence
 MORE = {"MA-002": ["test_v181_audit"], "MA-004": ["test_v181_audit"], "MA-056": ["test_v181_audit"], "MA-003": ["test_ratio_input_shows"]}
+PREVIOUS = OUT.parents[1] / "v1.8.0" / "acceptance_tracker_v1.8.0.csv"          # names the tests of every row; each is looked up again in the results of the candidate
 KIT = {"MA-002": ["X181.arms.refused", "X181.arms.allowed"], "MA-004": ["X181.decimals.csv", "X181.decimals.excel"], "MA-056": ["X181.arms.refused"],
        "MA-032": ["X181.save.interrupted", "X180.project.format6"], "MA-033": ["X181.export.private"], "MA-036": ["X181.limits.grid"],
        "MA-031": ["X181.stored.flagged"]}
@@ -45,14 +46,19 @@ def main(argv: list[str]) -> int:
     with open(review, encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     assert len(rows) == 69
+    with open(PREVIOUS, encoding="utf-8-sig", newline="") as f:
+        before = {r["id"]: [t.strip().split("/")[-1].replace(".py::", "::") for t in r["test_ids"].split(";") if t.strip()] for r in csv.DictReader(f)}
     counts: dict[str, int] = {}
     for r in rows:
         rid = r["ID"]
         key = rid.replace("-", "")
         hit = {k: v for k, v in got.items() if re.search(rf"{key}(?!\d)", k, re.I) or re.search(rf"ma{rid[3:]}(?!\d)", k) or any(m in k for m in MORE.get(rid, ()))}
-        kit = {k: cand["kit"].get(k, "NOT RUN") for k in KIT.get(rid, ())}
+        listed = [t for t in before[rid] if "::" in t]
+        hit |= {k: v for k, v in got.items() if any(k == t or k.startswith(t + "[") for t in listed)}
+        lost = [t for t in listed if not any(k == t or k.startswith(t + "[") for k in got)]
+        kit = {k: cand["kit"].get(k, "NOT RUN") for k in dict.fromkeys([*KIT.get(rid, ()), *(t for t in before[rid] if "::" not in t)])}
         extra = cand.get("extra", {}).get(rid, {})
-        bad = [k for k, (s, _h) in hit.items() if s == "failed"] + [k for k, s in kit.items() if s != "PASS"]
+        bad = [k for k, (s, _h) in hit.items() if s == "failed"] + [k for k, s in kit.items() if s != "PASS"] + [f"{t} not found" for t in lost]
         done = sum(s == "passed" for s, _h in hit.values())
         status = extra.get("status") or ("FAIL" if bad else "NOT RUN" if rid in PERSON or not (done or kit) else "PASS")
         counts[status] = counts.get(status, 0) + 1

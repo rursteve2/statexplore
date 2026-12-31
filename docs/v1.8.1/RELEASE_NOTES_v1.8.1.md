@@ -7,7 +7,7 @@ A corrective release of 1.8.0 after an independent audit. It adds no analysis. R
 | Field | Value |
 |---|---|
 | Version | 1.8.1 |
-| Build commit | `@@BUILD@@` |
+| Build commit | `d0d2b185e13403be314f3ccc2cd767d976f616a4` |
 | Acceptance kit | `SX-ACC-1.8.1-1` = `SX-ACC-1.8.0-1` unchanged + case X181 (8 checks) |
 | Testing adapter | 0.13.1 |
 | R and R packages | unchanged |
@@ -60,4 +60,29 @@ difference 0.0000044 instead of 0.0000022). Such solutions were and are shown as
 
 ## 7. Qualification
 
-@@QUALIFICATION@@
+All results belong to build `d0d2b185`. A skipped test, a stage marked for review and an open deviation are never counted as passes.
+
+| Check | Result |
+|---|---|
+| Full test suite | 12,732 tests: 12,458 passed, 0 failed, 272 skips declared in advance, 2 open deviations (NUM-3) |
+| Acceptance kit `SX-ACC-1.8.1-1` on a real display | 589 of 589 passed |
+| Automated testing adapter 0.13.1 | 514 of 514 passed |
+| Qualification round Q1, second attempt | 88 of 110 stages passed, 22 for review, each as listed; no failed test |
+| Qualification round Q2 | 41 of 51 stages passed, 10 for review; no failed test. One listed value was corrected after the round (see below) |
+| Network monitor in Q1 and Q2 | No connection to another computer seen. One sample per second, so a shorter connection can be missed |
+| Portable program: install, upgrade from 1.7.1, return, removal | 27 of 27 passed, by script in isolated folders |
+| The same trial with 1.8.0 as the older version | 25 of 26. The failed check expects the older version to refuse the project; 1.8.0 and 1.8.1 use the same project format, so 1.8.0 opens it |
+| Program ended from outside while saving | 6 of 6 recovered |
+| Build integrity | 10 of 10 rows. A second build of the same commit on the same computer is identical in all 11,201 files |
+| The auditor's probe on the built program | the cross-side, same-row and precision cases stop before the calculation; the independent case runs |
+
+**The auditor's 69 planned checks:** 59 passed, 3 are open for the reviewer (MA-038, MA-043, MA-044) and 7 are not run because they need a person or an owner decision (MA-028, MA-035, MA-039 to
+MA-042, MA-045). See the [acceptance tracker](acceptance_tracker_v1.8.1.csv).
+
+**What did not go right the first time**
+
+- **First build (`e6f4491a`), withdrawn before any qualification.** A guide was missing from the source, so the acceptance kit could not be made. Only that document was added.
+- **First attempt of Q1: not passed and not used.** Windows ran out of memory several times. Four stages were cut off, and one stage ended with 3 failed tests of 423. The whole round was repeated on the
+  same build with more free memory and had no failed test. The first attempt is part of the evidence.
+- **Q2: one value of the review list was wrong.** The list expected a path of 147 characters, taken over from 1.8.0; the test folder of this round has a name that is one character longer, so the path had 148.
+  The first verdict (STOP) is kept; with the corrected number the gate is clean. The correction was made after the round and needs the agreement of the owner and the reviewer (INT-181-05).

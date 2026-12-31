@@ -1473,8 +1473,11 @@ Owner: corrective only; the candidate goes back to the independent reviewer befo
 - [x] LAY-181-01: number fields keep their width; every page measured at 100 / 125 / 150 % with the Windows style
 - [x] Open planned checks: MA-003, -016, -020, -028 (keyboard), -031, -032, -033, -036
 - [x] Kit case X181, page tests, save ended from outside
-- [ ] A180-03 crosswalk, MA-038, MA-043, MA-044 records
-- [ ] Version 1.8.1, kit SX-ACC-1.8.1-1, adapter 0.13.1, runner F181, freeze scripts
-- [ ] Full older suite on the corrected source; independent review; corrections; review of the corrections
-- [ ] Freeze: build, kit, ATA, suite of record, Q1 / Q2, native R, portable trials, second build
+- [x] A180-03 crosswalk, MA-038, MA-043, MA-044 records
+- [x] Version 1.8.1, kit SX-ACC-1.8.1-1, adapter 0.13.1, runner F181, freeze scripts
+- [x] Full older suite on the corrected source; independent review; corrections; review of the corrections
+- [x] Freeze: build, kit, ATA, suite of record, Q1 / Q2, native R, portable trials, second build
 - [ ] Records: acceptance tracker (69 rows + audit columns), release notes, gates; final review; private candidate for the reviewer
+
+Result (31 December 2026), build d0d2b185: suite 12,458 pass / 0 fail / 272 declared skips / 2 open deviations; kit 589 of 589; adapter 514 of 514; Q1 (attempt 2) and Q2 without a failed test;
+second build identical. Attempt 1 of Q1 failed for lack of memory and is kept. Open: independent review, owner decisions (DECISIONS_v1.8.1.md), owner checks, publication.
