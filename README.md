@@ -9,16 +9,17 @@ variables, runs standard statistical tests, searches automatically for interacti
 draws graphs with a short plain-English interpretation underneath. It also shows you the exact
 statistical code behind every result.
 
-**New in 1.8.1** (private candidate under independent review, not published). A corrective release of 1.8.0, no new analysis. The current version is still 1.8.0.
+**New in 1.8.1** (published 31 December 2026). A corrective release of 1.8.0, no new analysis. The application reports version **1.8.1**.
 
-**Download (1.8.1):** not available yet. The candidate (build `d0d2b185`) has finished the automatic test rounds. The independent review, owner decisions and checks by a person are open
+**Download (1.8.1):** [release v1.8.1](https://github.com/rursteve2/statexplore/releases/tag/v1.8.1) (build `d0d2b185`). The automatic test rounds are finished. It was published before the external
+independent review; that review, the owner decisions and the checks by a person are still open
 ([list](docs/v1.8.1/OWNER_CHECKLIST_v1.8.1.md), [results](docs/v1.8.1/acceptance_tracker_v1.8.1.csv)).
 
 - **Meta-analysis, shared groups:** a group of patients that is the comparison in one study and the intervention in another, or stands on both sides of one row, now stops the
   analysis. 1.8.0 counted it twice.
 - **Meta-analysis, published confidence limits:** the decimals written in a CSV file are kept, so an interval that rounding cannot explain is no longer accepted. For Excel numbers the program
   asks when it matters.
-- Saved results that rest on such input are marked out of date when the project is opened. Until 1.8.1 is published, check in 1.8.0 by hand that no group is used twice, and set the published
+- Saved results that rest on such input are marked out of date when the project is opened. If you stay on 1.8.0, check by hand that no group is used twice, and set the published
   decimals in the Map step.
 - Details: [release notes](docs/v1.8.1/RELEASE_NOTES_v1.8.1.md), [plan](docs/v1.8.1/PLAN_v1.8.1.md), [decisions](docs/v1.8.1/DECISIONS_v1.8.1.md).
 

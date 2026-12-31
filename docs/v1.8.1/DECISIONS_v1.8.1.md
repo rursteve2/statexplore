@@ -5,6 +5,7 @@
 | Id | Decision |
 |---|---|
 | OWN-181-01 | 30 December 2026: v1.8.1 is a dedicated corrective patch for the findings of the independent audit of 1.8.0, its open qualification requirements and its evidence differences. Corrective only. The candidate and its complete evidence go to the independent reviewer **before publication**. 1.9.0 is separate and starts after the corrected baseline is verified. |
+| OWN-181-02 | 31 December 2026: the owner instructed the release of the finished build `d0d2b185` ("If it's finished you can release"). This replaces the order in OWN-181-01: the external independent review was not done before publication and stays open. The instruction decides none of the questions below and passes no gate. |
 
 ## Decision sheet for the owner
 

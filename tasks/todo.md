@@ -1477,7 +1477,8 @@ Owner: corrective only; the candidate goes back to the independent reviewer befo
 - [x] Version 1.8.1, kit SX-ACC-1.8.1-1, adapter 0.13.1, runner F181, freeze scripts
 - [x] Full older suite on the corrected source; independent review; corrections; review of the corrections
 - [x] Freeze: build, kit, ATA, suite of record, Q1 / Q2, native R, portable trials, second build
-- [ ] Records: acceptance tracker (69 rows + audit columns), release notes, gates; final review; private candidate for the reviewer
+- [x] Records: acceptance tracker (69 rows + audit columns), release notes, gates; final review; private candidate for the reviewer
+- [x] Published as Latest on the owner's instruction (OWN-181-02), tag v1.8.1 on d0d2b185
 
 Result (31 December 2026), build d0d2b185: suite 12,458 pass / 0 fail / 272 declared skips / 2 open deviations; kit 589 of 589; adapter 514 of 514; Q1 (attempt 2) and Q2 without a failed test;
-second build identical. Attempt 1 of Q1 did not pass (4 crashes, 10 failed tests, very probably lack of memory) and is kept. Open: independent review, owner decisions (DECISIONS_v1.8.1.md), owner checks, publication.
+second build identical. Attempt 1 of Q1 did not pass (4 crashes, 10 failed tests, very probably lack of memory) and is kept. Open: external independent review, owner decisions (DECISIONS_v1.8.1.md), owner checks.

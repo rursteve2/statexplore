@@ -1,4 +1,6 @@
-# StatExplore 1.8.1: release notes (candidate for independent review, not published)
+# StatExplore 1.8.1: release notes
+
+Published 31 December 2026 on the owner's instruction, before the external independent review (OWN-181-02). That review is still open.
 
 A corrective release of 1.8.0 after an independent audit. It adds no analysis. Results below belong to the build named in section 1; no result of 1.8.0 is carried over.
 
