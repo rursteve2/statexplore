@@ -23,8 +23,7 @@ independent review; that review, the owner decisions and the checks by a person 
   decimals in the Map step.
 - Details: [release notes](docs/v1.8.1/RELEASE_NOTES_v1.8.1.md), [plan](docs/v1.8.1/PLAN_v1.8.1.md), [decisions](docs/v1.8.1/DECISIONS_v1.8.1.md).
 
-**New in 1.8.0** (published December 2026). Meta-analysis, and corrections of the known limits of 1.7.1. The application reports version **1.8.0** (window title
-`StatExplore 1.8.0`). Download it from the [release v1.8.0](https://github.com/rursteve2/statexplore/releases/tag/v1.8.0); the previous release is
+**New in 1.8.0** (published December 2026). Meta-analysis, and corrections of the known limits of 1.7.1. Download it from the [release v1.8.0](https://github.com/rursteve2/statexplore/releases/tag/v1.8.0); the previous release is
 [v1.7.1](https://github.com/rursteve2/statexplore/releases/tag/v1.7.1). Not yet done, because they need a person: the real Excel checklist, real Windows scaling and
 Narrator, and timing. There was no offline round for 1.8.0. Every planned check and its result is in the [acceptance tracker](docs/v1.8.0/acceptance_tracker_v1.8.0.csv).
 
@@ -260,8 +259,9 @@ application reports version **1.5.1** (window title `StatExplore 1.5.1`). Downlo
   decisions and the qualification); registers, workstream notes, superseded-test and historical test-binding records
   in `docs/v1.5.1/`. Acceptance kit contract `SX-ACC-1.5.1-1` (408 checks).
 
-**Current version: 1.8.0** (December 2026), for Windows x64, distributed as a
-portable ZIP (no installer). 1.8.0 adds meta-analysis to 1.7.1 as listed under **New in 1.8.0** above
+**Current version: 1.8.1** (December 2026), for Windows x64, distributed as a
+portable ZIP (no installer). 1.8.1 corrects 1.8.0 as listed under **New in 1.8.1** above
+([release notes](docs/v1.8.1/RELEASE_NOTES_v1.8.1.md)); 1.8.0 adds meta-analysis to 1.7.1 as listed under **New in 1.8.0** above
 ([release notes](docs/v1.8.0/RELEASE_NOTES_v1.8.0.md)); 1.7.1 corrects 1.7.0 as listed under **New in 1.7.1**
 ([release notes](docs/v1.7.1/RELEASE_NOTES_v1.7.1.md)); 1.7.0 added CFA / SEM to 1.6.3 as listed under **New in 1.7.0**
 ([release notes](docs/v1.7.0/RELEASE_NOTES_v1.7.0.md)); the 1.6.3 corrections
@@ -272,8 +272,8 @@ portable ZIP (no installer). 1.8.0 adds meta-analysis to 1.7.1 as listed under *
 - [Registers, workstream notes and the manual acceptance plan](docs/v1.5.0/)
   ([manual_acceptance_v1.5.0.md](docs/v1.5.0/manual_acceptance_v1.5.0.md)).
 
-The program reports version **1.8.0** (window title `StatExplore 1.8.0`); its build metadata carries no candidate label
-(`_build.json`: `"candidate": null`). The `README.md` inside the 1.8.0 download was written before the publication and does not call 1.8.0
+The program reports version **1.8.1** (window title `StatExplore 1.8.1`); its build metadata carries no candidate label
+(`_build.json`: `"candidate": null`). The `README.md` inside the 1.8.1 download was written before the publication and does not call 1.8.1
 a published version yet.
 Since 1.5, StatExplore is distributed **portable-only**; the installer is not published.
 Upgrade, return to the previous version and removal are tested by script for the portable program. Display scaling and accessibility are tested automatically only; the check by a
@@ -398,6 +398,14 @@ features.
   registry metadata is corrected.
 - **Testing:** acceptance kit `SX-ACC-1.4.0b2-1` (307 checks), with case B2 replaying the race findings
   deterministically inside the program, and testing adapter 0.9.0.
+
+**Download (1.8.1):** the [release v1.8.1](https://github.com/rursteve2/statexplore/releases/tag/v1.8.1):
+`StatExplore-1.8.1-portable.zip`
+(unzip it and run `StatExplore\StatExplore.exe`), with `SHA256SUMS.txt`, the source `statexplore-1.8.1-source.zip`, the
+acceptance kit `StatExplore-1.8.1-Acceptance-Kit.zip`, the ATA pilot kit `StatExplore-1.8.1-ATA-Pilot-Kit.zip`, the
+qualification runner `StatExplore-1.8.1-Qualification-Runner.zip`, the evidence bundle `StatExplore-1.8.1-Evidence.zip`
+and the public Permanent Fixtures archives
+`StatExplore_Permanent_Fixtures_v0.19.0.public-1.zip` / `StatExplore_Permanent_Fixtures_v0.19.1.public-1.zip`.
 
 **Download (1.8.0):** the [release v1.8.0](https://github.com/rursteve2/statexplore/releases/tag/v1.8.0):
 `StatExplore-1.8.0-portable.zip`
