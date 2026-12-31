@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 VERSION = "1.8.1"
 DELIVERY = "PRIVATE_CANDIDATE"
 NOTE = ("StatExplore 1.8.1: PRIVATE candidate for independent review.\n"
-        "Not published: no tag, no release, no draft, Latest unchanged. Publication needs a separate owner authorization.\n"
+        "Not published: no tag and no public release (at most an unpublished draft), Latest unchanged. Publication needs a separate owner authorization.\n"
         "Owner checks of this version: real Excel, installer in a separate account, scaling and accessibility NOT RUN; offline test and timing not\n"
         "authorized. No clean computer was available: unresolved scope, not a pass.\n")
 

@@ -1480,4 +1480,4 @@ Owner: corrective only; the candidate goes back to the independent reviewer befo
 - [ ] Records: acceptance tracker (69 rows + audit columns), release notes, gates; final review; private candidate for the reviewer
 
 Result (31 December 2026), build d0d2b185: suite 12,458 pass / 0 fail / 272 declared skips / 2 open deviations; kit 589 of 589; adapter 514 of 514; Q1 (attempt 2) and Q2 without a failed test;
-second build identical. Attempt 1 of Q1 failed for lack of memory and is kept. Open: independent review, owner decisions (DECISIONS_v1.8.1.md), owner checks, publication.
+second build identical. Attempt 1 of Q1 did not pass (4 crashes, 10 failed tests, very probably lack of memory) and is kept. Open: independent review, owner decisions (DECISIONS_v1.8.1.md), owner checks, publication.
