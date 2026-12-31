@@ -17,7 +17,11 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[2] / "docs" / "v1.8.1" / "acceptance_tracker_v1.8.1.csv"
 # rows of 1.8.0 whose tests do not carry the row id in their name, or that have new evidence
-MORE = {"MA-002": ["test_v181_audit"], "MA-004": ["test_v181_audit"], "MA-056": ["test_v181_audit"], "MA-003": ["test_ratio_input_shows"]}
+GROUPS = ["test_audit_hold_unresolved[cross", "test_audit_hold_unresolved[same", "test_a_group_used_twice", "test_the_message_names_group", "test_separate_groups", "test_one_mapped_arm", "test_an_excluded_row_frees",
+          "test_a_local_label", "test_one_name_stored", "test_names_that_differ_only", "test_coded_arms", "test_the_sides_are_named"]
+DECIMALS = ["test_audit_two_decimal", "test_decimals_of_a_number", "test_numbers_of_a_csv", "test_text_columns_and_ratios", "test_excel_", "test_stated_decimals", "test_different_decimals", "test_the_record_does_not_survive",
+            "test_large_tables_have_no_record"]
+MORE = {"MA-002": GROUPS, "MA-004": DECIMALS, "MA-056": GROUPS, "MA-003": ["test_ratio_input_shows"]}
 PREVIOUS = OUT.parents[1] / "v1.8.0" / "acceptance_tracker_v1.8.0.csv"          # names the tests of every row; each is looked up again in the results of the candidate
 KIT = {"MA-002": ["X181.arms.refused", "X181.arms.allowed"], "MA-004": ["X181.decimals.csv", "X181.decimals.excel"], "MA-056": ["X181.arms.refused"],
        "MA-032": ["X181.save.interrupted", "X180.project.format6"], "MA-033": ["X181.export.private"], "MA-036": ["X181.limits.grid"],
@@ -52,7 +56,7 @@ def main(argv: list[str]) -> int:
     for r in rows:
         rid = r["ID"]
         key = rid.replace("-", "")
-        hit = {k: v for k, v in got.items() if re.search(rf"{key}(?!\d)", k, re.I) or re.search(rf"ma{rid[3:]}(?!\d)", k) or any(m in k for m in MORE.get(rid, ()))}
+        hit = {k: v for k, v in got.items() if re.search(rf"(?<![a-z]){key}(?!\d)", k, re.I) or re.search(rf"ma{rid[3:]}(?!\d)", k) or any(k.split("::")[1].startswith(m) and k.startswith("test_v181_audit::") for m in MORE.get(rid, ()))}
         listed = [t for t in before[rid] if "::" in t]
         hit |= {k: v for k, v in got.items() if any(k == t or k.startswith(t + "[") for t in listed)}
         lost = [t for t in listed if not any(k == t or k.startswith(t + "[") for k in got)]

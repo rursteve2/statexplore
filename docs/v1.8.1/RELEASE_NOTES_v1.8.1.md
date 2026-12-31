@@ -46,7 +46,7 @@ Number fields of the settings forms are no longer narrower than their longest va
 ## 5. CFA / SEM: a solution exactly on a limit (NUM-7)
 
 When a limit such as `l2 > 1.2` holds the solution back, the estimates now lie exactly on the limit and agree with the independent reference. Before, in some models with a limit beside a linear
-equality, they missed the target of one part per million: slightly in the tests of 1.8.0, by up to 9 parts in 10,000 in a constructed model with a variance held below 0.00001.
+equality, they missed the target of one part per million: slightly in the tests of 1.8.0, by up to 9 parts in 10,000 in one model constructed for a review with a variance held below 0.00001.
 
 **Correction of the 1.8.0 release notes.** They say that this deviation was unchanged from 1.7.1. That is wrong: 1.8.0 made it larger (16 of 42 estimates outside the target instead of 3, largest
 difference 0.0000044 instead of 0.0000022). Such solutions were and are shown as not interpretable, without standard errors.
@@ -72,17 +72,18 @@ All results belong to build `d0d2b185`. A skipped test, a stage marked for revie
 | Network monitor in Q1 and Q2 | No connection to another computer seen. One sample per second, so a shorter connection can be missed |
 | Portable program: install, upgrade from 1.7.1, return, removal | 27 of 27 passed, by script in isolated folders |
 | The same trial with 1.8.0 as the older version | 25 of 26. The failed check expects the older version to refuse the project; 1.8.0 and 1.8.1 use the same project format, so 1.8.0 opens it |
-| Program ended from outside while saving | 6 of 6 recovered |
+| Ended from outside while saving, with the code taken from the built program | 6 of 6 recovered |
 | Build integrity | 10 of 10 rows. A second build of the same commit on the same computer is identical in all 11,201 files |
-| The auditor's probe on the built program | the cross-side, same-row and precision cases stop before the calculation; the independent case runs |
+| The auditor's probe, with the code taken from the built program | the cross-side, same-row and precision cases stop before the calculation; the independent case runs. `StatExplore.exe` itself was tested with the same patterns in kit case X181 (8 of 8). The repeat by a person on the screen is not done |
 
-**The auditor's 69 planned checks:** 59 passed, 3 are open for the reviewer (MA-038, MA-043, MA-044) and 7 are not run because they need a person or an owner decision (MA-028, MA-035, MA-039 to
+**The auditor's 69 planned checks:** 57 passed, 5 are open for the reviewer (MA-003, MA-033, MA-038, MA-043, MA-044) and 7 are not run because they need a person or an owner decision (MA-028, MA-035, MA-039 to
 MA-042, MA-045). See the [acceptance tracker](acceptance_tracker_v1.8.1.csv).
 
 **What did not go right the first time**
 
 - **First build (`e6f4491a`), withdrawn before any qualification.** A guide was missing from the source, so the acceptance kit could not be made. Only that document was added.
-- **First attempt of Q1: not passed and not used.** Windows ran out of memory several times. Four stages were cut off, and one stage ended with 3 failed tests of 423. The whole round was repeated on the
-  same build with more free memory and had no failed test. The first attempt is part of the evidence.
+- **First attempt of Q1: not passed and not used.** Four stages were cut off by a crash and 10 tests failed: 3 in a stage that ran to its end, 7 in the stages that were cut off (their messages are lost).
+  Very probably the reason was a lack of memory: Windows reported it 8 times during these stages, and other programs crashed too. It is not proven for each crash; three of them happened at the same place, while
+  the main window was made. The whole round was repeated on the same build with more free memory and had no failed test. All these tests also passed in the full test suite. The first attempt is part of the evidence.
 - **Q2: one value of the review list was wrong.** The list expected a path of 147 characters, taken over from 1.8.0; the test folder of this round has a name that is one character longer, so the path had 148.
   The first verdict (STOP) is kept; with the corrected number the gate is clean. The correction was made after the round and needs the agreement of the owner and the reviewer (INT-181-05).

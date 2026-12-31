@@ -11,7 +11,7 @@ statistical code behind every result.
 
 **New in 1.8.1** (private candidate under independent review, not published). A corrective release of 1.8.0, no new analysis. The current version is still 1.8.0.
 
-**Download (1.8.1):** not available yet. The candidate (build `d0d2b185`) is qualified and waits for the independent review; checks that need a person are not done yet
+**Download (1.8.1):** not available yet. The candidate (build `d0d2b185`) has finished the automatic test rounds. The independent review, owner decisions and checks by a person are open
 ([list](docs/v1.8.1/OWNER_CHECKLIST_v1.8.1.md), [results](docs/v1.8.1/acceptance_tracker_v1.8.1.csv)).
 
 - **Meta-analysis, shared groups:** a group of patients that is the comparison in one study and the intervention in another, or stands on both sides of one row, now stops the

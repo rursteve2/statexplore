@@ -8,7 +8,7 @@
 
 ## Decision sheet for the owner
 
-Technical completion is not approval: none of these is decided by a passed test. "Now" is what the program does in 1.8.0 and in the 1.8.1 candidate.
+INT-181-01 to -04 and -06 are already built in, so that you can judge them in the program; they wait for your decision. Technical completion is not approval: none of these is decided by a passed test. "Now" is what the program does in 1.8.0 and in the 1.8.1 candidate.
 
 | Id | Question | Now | If you decide otherwise | Your decision |
 |---|---|---|---|---|
@@ -26,9 +26,10 @@ Technical completion is not approval: none of these is decided by a passed test.
 | INT-181-03 | A saved 1.8.0 result whose input is held now is marked out of date instead of only getting a notice? | yes | notice only; export stays possible | |
 | INT-181-04 | Written decimals are recorded for tables up to 10,000 rows and 250,000 cells; larger tables count as "not known"? | yes | - | |
 | INT-181-05 | Accept that one number in the review list of round Q2 (path length 147, now 148, because the folder of the test runner has a longer name) was corrected after the round? The first verdict STOP is kept. | recorded | the round counts as not clean; repeat Q2 (about 2.5 hours) | |
+| INT-181-06 | The audit did not ask for a change of the CFA / SEM calculation. Keep the correction of NUM-7 (solutions exactly on a limit) in this corrective release? It repairs what 1.8.0 made worse. | yes | take it out: new build and new test rounds, and two more open deviations | |
 | MA-035 | Time and memory limits of `tests/fixtures/v180/rules/MA-035_scale.md` | proposals | agree or change them before a run | |
 | - | Matched timing and real Excel of **1.7.1** | open, separate | - | |
 | NUM-3 | RMSEA confidence limits up to 3.4e-6 relative from the reference (target 1e-6); accepted for 1.7.1 only (OWN-171-11) | open deviation, two tests, never a pass | correct it in a later version | |
 
-The audit names four NUM-7 deviations. They are two of NUM-7 and two of NUM-3. NUM-7 is corrected in 1.8.1 and needs no decision; 1.8.0 had made it larger than what the owner accepted
+The audit names four NUM-7 deviations. They are two of NUM-7 and two of NUM-3. NUM-7 is corrected in 1.8.1 (see INT-181-06); 1.8.0 had made it larger than what the owner accepted
 (`qualification_reconciliation_v1.8.0.md`).

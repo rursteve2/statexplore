@@ -10,7 +10,7 @@ counts only for the build below. Results of 1.7.1 and 1.8.0 are not carried over
 | `StatExplore.exe` | `96cd241b753e0f6e3099a359d2e83500ef3fb7453f74946b4e296d1e040b783d` |
 | `StatExplore-1.8.1-Setup.exe` (private, not published) | `8c89f7a0cfad08df85d8499a2bab3d4e6bce5282cbf6036f0e3f5e842b76327e` |
 
-Before you start, compare the ZIP: `Get-FileHash StatExplore-1.8.1-portable.zip` in PowerShell must show the value above. Work with **copies** of your projects.
+This list was written after the build, so it is not in the source ZIP; it is sent beside it. Before you start, compare the ZIP: `Get-FileHash StatExplore-1.8.1-portable.zip` in PowerShell must show the value above. Work with **copies** of your projects.
 
 | Part | What | Time | Result (PASS / FAIL / NOT RUN) | Date, Windows version, picture |
 |---|---|---|---|---|
@@ -18,8 +18,8 @@ Before you start, compare the ZIP: `Get-FileHash StatExplore-1.8.1-portable.zip`
 | B | Number fields at 100, 125 and 150 % Windows scaling (below) | 15 min | | |
 | C | Every page at the three scales: `docs/v1.8.0/DISPLAY_CHECKLIST_v1.8.0.md` part A | 25 min | | |
 | D | Keyboard, Narrator, colors: the same file, parts B, C and D | 30 min | | |
-| E | Real Excel: `EXCEL_CHECKLIST_v1.8.1.md` and step 4 of part A | 30 to 45 min | | |
-| F | Installer in a separate Windows account: `docs/v1.8.0/OWNER_ATTENDED_STEPS_v1.8.0.md` part A, with 1.8.0 as the older and 1.8.1 as the newer version | 1 h | | needed only if the installer is to be published |
+| E | Real Excel: `EXCEL_CHECKLIST_v1.8.1.md` and step 4 of part A. Where it names the owner bundle, make a folder `evidence\excel` yourself | 30 to 45 min | | |
+| F | Installer in a separate Windows account: `docs/v1.8.0/OWNER_ATTENDED_STEPS_v1.8.0.md` part A, with 1.8.0 as the older and 1.8.1 as the newer version. **Step 8 differs:** 1.8.0 *opens* a project of 1.8.1 with a synthesis, because the project format is the same; that is right | 1 h | | needed only if the installer is to be published |
 | G | Offline test, timing | - | NOT AUTHORIZED | decision INT-180-07 |
 | - | A clean computer | - | UNRESOLVED SCOPE, never a pass | none available |
 
@@ -33,7 +33,7 @@ Files: `tests/fixtures/v181/audit` in the source ZIP. All values are invented. I
 | 2 | There, state with a reason that the name is only a label | Run is possible; the choice stands under "Your choices" and can be taken back | |
 | 3 | `A180-01_same_row.csv` | S2 is held; leaving the row out is the only choice | |
 | 4 | `A180-02_precision.csv`, published differences with limits. Then type the same rows as numbers in Excel and import the workbook | study A is held both times; for the workbook the program first asks for the published decimals | |
-| 5 | A copy of a 1.8.0 project with a meta-analysis | everything is there; a result on input that is stopped now is marked out of date and can be read | |
+| 5 | In StatExplore **1.8.0**: import `A180-01_cross_role.csv`, assign the columns, run the analysis, save the project and close 1.8.0. Open a copy of the project in 1.8.1 | the result is there and can be read, is marked out of date with the reason, and export is not offered | |
 
 ## B. Number fields
 
