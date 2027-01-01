@@ -128,7 +128,7 @@ unchanged; the v1.9.0 build additionally merges the pinned additions library r/l
 r/packages_v190_additions.lock.json; its dependencies are already bundled) into rlib/ after r/library_v180, so the portable
 bundles 169 packages. The rule = historical lock + Approved_R_Package_Additions_1.9.0.csv (the 24 rows of 1.8.0 unchanged + 1)
 + Candidate_Runtime_Inventory_1.9.0.json, under the names *_190. Every older rule, file and pin is unchanged.
-    PROVISIONAL BINDING (INVENTORY_BOUND_190 = False): the committed inventory is built from an EMULATED v1.9.0 runtime
+    BOUND (INVENTORY_BOUND_190 = True): the first real build (commit 3b00431a) gave the digest INVENTORY_PIN_190. Before: the committed inventory is built from an EMULATED v1.9.0 runtime
     (reference/runtime/emulate_190.py, the method of emulate_180.py on the v1.8.1 portable).
     INTEGRATOR TODO (freeze, before building the ATA kit; launcher/build_kit.py refuses while INVENTORY_BOUND_190 is False):
         python reference/runtime/build_inventory.py <dist>/StatExplore
@@ -185,8 +185,8 @@ ADDITIONS_PIN_180 = '0e14c1f68c825da754219db77dabf32311a5c3b527b6702a6e4ba39af87
 INVENTORY_PIN_180 = '6e8390f8eb5b20c13171dd80b570f3025174a11822d536287ca6fcfea90fb2d6'  # 1.8.0 PROVISIONAL: emulated v1.8.0 runtime (reference/runtime/emulate_180.py)
 INVENTORY_BOUND_180 = True                                                               # bound: build 22169958 gives the same digest as the emulated runtime
 ADDITIONS_PIN_190 = 'be30bf4d154d8d0c61384846c6b5c57e2b7098be7d62e5e83240d673ecac3918'  # 1.9.0 additions (25 rows)
-INVENTORY_PIN_190 = '4b500fa8a745753f2d2312bfc8f33b8764edf24f707303e6548a1c35073f714c'  # 1.9.0 PROVISIONAL: emulated v1.9.0 runtime (reference/runtime/emulate_190.py)
-INVENTORY_BOUND_190 = False                                                              # INTEGRATOR: True once bound to the real build (freeze)
+INVENTORY_PIN_190 = '4b500fa8a745753f2d2312bfc8f33b8764edf24f707303e6548a1c35073f714c'  # 1.9.0 BOUND: the real 1.9.0 build reproduces the emulated inventory exactly (9089 files, 169 packages)
+INVENTORY_BOUND_190 = True                                                               # bound: build 3b00431a gives the same digest as the emulated runtime
 RULE_ACCEPTED = 'ACCEPTED_ALPHA2_PORTABLE'
 RULE_CANDIDATE = 'CANDIDATE_INVENTORY_' + CANDIDATE
 RULE_CANDIDATE_A6 = 'CANDIDATE_INVENTORY_' + CANDIDATE_A6

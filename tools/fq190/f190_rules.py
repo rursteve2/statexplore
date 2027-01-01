@@ -147,7 +147,7 @@ ATA_REFERENCE = {**F181.ATA_REFERENCE, 'adapter': '0.14.0', 'runtime_rule': 'CAN
                  'inherited_runtime_rule': 'CANDIDATE_INVENTORY_1.8.0', 'pilot_kit_dir': 'StatExplore-1.9.0-ATA-Pilot-Kit',
                  'inherited_configured_inventory': V181_REFERENCE['ata']['configured_testcases'],
                  'configured_inventory_min': V181_REFERENCE['ata']['configured_testcases'] + ATA_V0140_TESTCASES,
-                 'controller_source_digest': '52ce98eb22fe55a4814210064c306129806109743c351c07073010eecbd703c1',
+                 'controller_source_digest': '3a81c69a95e2cbadcde131a4b55c8e25119b0f934e84a6b8d8c90976588f2488',
                  'legacy_adapter': {'adapter': '0.13.1', 'controller_digest_prefix': 'b4e4518e', 'runtime_rule': 'CANDIDATE_INVENTORY_1.8.0'}}
 
 # --------------------------------------------------------------------------------------------- dispositions

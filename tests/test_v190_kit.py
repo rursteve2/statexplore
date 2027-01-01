@@ -47,6 +47,13 @@ def test_KIT190_kit_texts_name_the_contract():
         assert "SX-ACC-1.9.0-1 = SX-ACC-1.8.1-1 + " in (kit / f).read_text(encoding="utf-8"), f
 
 
+def test_KIT190_manual_guide_and_excel_checklist_exist():
+    """make_acceptance_kit.py and mk_owner_bundle_f190.py refuse without them (found by the first trial build)."""
+    t = (ROOT / "docs/v1.9.0/manual_acceptance_v1.9.0.md").read_text(encoding="utf-8")
+    assert "SX-ACC-1.9.0-1" in t and "599 of 599" in t and len(list((ROOT / "docs").rglob("manual_acceptance_v1.9.0.md"))) == 1
+    assert (ROOT / "docs/v1.9.0/EXCEL_CHECKLIST_v1.9.0.md").is_file()
+
+
 def test_KIT190_version():
     from statexplore.core import project
 

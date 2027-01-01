@@ -6,8 +6,7 @@ models of v1.9.0 are covered by the acceptance kit (case X190), not by a new ATA
 `CANDIDATE_INVENTORY_1.9.0` = historical lock + `Approved_R_Package_Additions_1.9.0.csv` (the 24 rows of 1.8.0 + pscl 1.5.9,
 OWN-190-03) + `Candidate_Runtime_Inventory_1.9.0.json` (169 packages).
 
-The inventory is **PROVISIONAL** (`INVENTORY_BOUND_190 = False`): it comes from an emulated runtime (`reference/runtime/emulate_190.py`).
-Bind it to the real build with `build_inventory.py`; `launcher/build_kit.py` refuses until then.
+The inventory is **bound** (`INVENTORY_BOUND_190 = True`): the first real build gave the same digest as the emulated runtime (`reference/runtime/emulate_190.py`).
 
 Adapter **0.13.1** archives (v1.8.1 release d0d2b185) keep `1.8.1` and `CANDIDATE_INVENTORY_1.8.0` and replay with `--legacy` (controller
 digest `b4e4518e...`): source pilot `368fa7e7`, frozen pilot `1cf595e9`, killed-worker pilot `67de2b82`. Tests: `tests/test_v0140.py`;
