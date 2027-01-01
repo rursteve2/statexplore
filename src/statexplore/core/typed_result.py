@@ -572,7 +572,18 @@ def verify_stored(record: Any, result: AnalysisResult) -> dict[str, Any]:
     return fresh
 
 
+def inference_metadata(conf: Any) -> dict[str, Any]:
+    """v1.9.0 (D7): what kind of inference a record holds. Later versions can store Bayesian results in the same fields
+    (framework "bayesian", interval "credible", prior, engine, draws). This version has no Bayesian engine: it never turns
+    confidence limits into posterior statements, and a record with another framework is kept unchanged and not used."""
+    return {"framework": "frequentist", "interval": "confidence" if conf is not None else None, "level": conf, "prior": None, "engine": None}
+
+
 def _verify_012(record: dict[str, Any], result: AnalysisResult) -> dict[str, Any]:
+    kind = (record.get("inference") or {}) if isinstance(record.get("inference"), dict) else {}
+    if kind.get("framework") not in (None, "frequentist"):
+        raise TypedResultError(f"the record holds {kind['framework']} inference (interval: {kind.get('interval')}, prior: {kind.get('prior')}, engine: "
+                               f"{kind.get('engine')}), which this version cannot read. It is kept unchanged in the project and is not used")
     if record.get("origin") not in ("at_fit", "migrated"):
         raise TypedResultError(f"stored typed record has origin {record.get('origin')!r}")
     if record.get("test_id") is not None and record["test_id"] != test_identity(result, str(record.get("config_id"))):

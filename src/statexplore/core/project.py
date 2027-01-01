@@ -45,6 +45,11 @@ PROJECT_VERSION_V170 = 5
 # (additive meta key "v180"). Every other project keeps its format 2 - 5 bytes; v1.7.x refuses a format-6 file ("newer
 # version") instead of dropping the syntheses. Overwriting an older file keeps a `.v<old>-backup` copy first (save()).
 PROJECT_VERSION_V180 = 6
+# v1.9.0 (time to an event, counts with many zeros, diagnostic accuracy): a project with a result of these kinds is written as
+# format 7. Nothing else in the file changes; every other project keeps its format 2 - 6 bytes. v1.8.x refuses a format-7 file
+# ("newer version") instead of showing results it has no reader for. Overwriting an older file keeps a backup copy first (save()).
+PROJECT_VERSION_V190 = 7
+V190_KINDS = ("surv_", "cnt_", "dx_")
 
 _DDL = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -159,7 +164,9 @@ class Project:
         self._meta = store
 
     def format_version(self) -> int:
-        """The format this project is written in: the lowest one that can hold its content (2 to 6)."""
+        """The format this project is written in: the lowest one that can hold its content (2 to 7)."""
+        if any(str(r.kind).startswith(V190_KINDS) for r in self.results):
+            return PROJECT_VERSION_V190
         if self._meta is not None and len(self._meta):
             return PROJECT_VERSION_V180
         if len(getattr(self, "sem", ())):
@@ -373,7 +380,7 @@ class Project:
             meta = {k: json.loads(v) for k, v in con.execute("SELECT key, value FROM meta")}
             if meta.get("format") != PROJECT_FORMAT:
                 raise ProjectError("Not a StatExplore project file.")
-            if meta.get("version", 0) > PROJECT_VERSION_V180:
+            if meta.get("version", 0) > PROJECT_VERSION_V190:
                 raise ProjectError("Project was saved by a newer StatExplore version.")
             variables = [VariableMeta.from_dict(json.loads(m)) for (m,) in
                          con.execute("SELECT meta FROM variables ORDER BY position")]

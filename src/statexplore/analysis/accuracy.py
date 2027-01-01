@@ -315,12 +315,12 @@ TABLES = ("People used and left out", "Test against reference", "Accuracy", "Lik
 
 
 def typed_body(result: Any, cap: Any, opts: dict[str, Any]) -> dict[str, Any]:
-    from ..core.typed_result import TypedResultError
+    from ..core.typed_result import TypedResultError, inference_metadata
 
     have = {t.name: {"columns": list(t.columns), "rows": [list(r) for r in t.rows]} for t in result.tables}
     if not {"Accuracy", "Area under the curve"} & set(have):
         raise TypedResultError(f"{result.kind}: no stored accuracy table")
-    return {"sample": {"n": result.n_used, "n_excluded": result.values.get("n_excluded", 0), "rule": _MISSING},
+    return {"inference": inference_metadata(opts.get("conf")), "sample": {"n": result.n_used, "n_excluded": result.values.get("n_excluded", 0), "rule": _MISSING},
             "estimand": {"quantity": cap.estimand, "confidence_level": opts.get("conf"), "case": str(opts.get("case")), "noncase": str(opts.get("noncase")),
                          "direction": opts.get("direction"), "cutoff": str(opts.get("cutoff") or "") or None, "seed": opts.get("seed") if opts.get("boot") else None},
             "descriptives": {"accuracy": {n: have[n] for n in TABLES if n in have}},

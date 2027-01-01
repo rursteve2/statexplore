@@ -58,7 +58,7 @@ def test_KIT181_version():
     assert state == "DONE" and len(texts) == 4 and all("1.8.1" in t for t in texts.values())
     from statexplore.core import project
 
-    assert max(v for k, v in vars(project).items() if k.startswith("PROJECT_VERSION")) == 6        # a corrective release: the file format of 1.8.0
+    assert project.PROJECT_VERSION_V180 == 6        # a corrective release: the file format of 1.8.0
 
 
 def test_KIT181_new_public_files_have_no_host_paths_or_names():

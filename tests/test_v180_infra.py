@@ -212,7 +212,7 @@ def test_one_unreadable_synthesis_never_locks_the_project(tmp_path):
         assert persistence.file_version(r) == 2
 
 
-def test_unknown_synthesis_layout_or_version_7_refuses_the_project(tmp_path):
+def test_unknown_synthesis_layout_or_later_version_refuses_the_project(tmp_path):
     from statexplore.core.project import Project, ProjectError
 
     project = Project(_dataset(tmp_path))
@@ -226,7 +226,7 @@ def test_unknown_synthesis_layout_or_version_7_refuses_the_project(tmp_path):
         with pytest.raises(ProjectError, match="syntheses"):
             Project.open(q)
     shutil.copy2(p, q)
-    _set_meta(q, "version", 7)
+    _set_meta(q, "version", 8)                                   # v1.9.0 successor edit: 7 is a format of this version
     raw = q.read_bytes()
     with pytest.raises(ProjectError, match="newer"):
         Project.open(q)

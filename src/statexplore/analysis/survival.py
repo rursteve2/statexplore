@@ -525,12 +525,12 @@ _TYPED = {"surv_km": ("Survival summary", "Survival curve", "Log-rank test", "Lo
 
 
 def typed_body(result: Any, cap: Any, opts: dict[str, Any]) -> dict[str, Any]:
-    from ..core.typed_result import TypedResultError
+    from ..core.typed_result import TypedResultError, inference_metadata
 
     have = {t.name: {"columns": list(t.columns), "rows": [list(r) for r in t.rows]} for t in result.tables}
     if _TYPED[result.kind][0] not in have:
         raise TypedResultError(f"{result.kind}: no stored table {_TYPED[result.kind][0]!r}")
-    return {"sample": {"n": result.n_used, "n_excluded": result.values.get("n_excluded", 0), "rule": _MISSING},
+    return {"inference": inference_metadata(opts.get("conf")), "sample": {"n": result.n_used, "n_excluded": result.values.get("n_excluded", 0), "rule": _MISSING},
             "estimand": {"quantity": cap.estimand, "confidence_level": opts.get("conf"), "event": str(opts.get("event")),
                          "censored": str(opts.get("censored")), "competing": str(opts.get("competing")), "ties": opts.get("ties")},
             "descriptives": {"survival": {n: have[n] for n in _TYPED[result.kind] if n in have}},

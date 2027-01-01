@@ -20,7 +20,7 @@ from .survival import (_CENS, _COMP, _EVENT, _ID, _MISSING, _STATUS, _TIME, _che
                        _tail, FAMILY, design, interaction_note, monotone)
 
 KEYS = ("surv_fg", "surv_cox_ss", "surv_aft")
-MAX_FG_ROWS = 3_000_000
+MAX_FG_ROWS = 1_500_000            # about 1.7 GB in R
 DISTS = [("weibull", "Weibull (default)"), ("exponential", "Exponential (constant rate)"), ("lognormal", "Log-normal")]
 
 
