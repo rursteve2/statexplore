@@ -59,7 +59,7 @@ def test_search_finds_the_lesson(query, lid):
 
 def test_nothing_still_says_that_the_methods_are_missing():
     lib = load()
-    stale = re.compile(r"(zero-inflated|hurdle|diagnostic.accuracy|ROC)[^.]{0,80}not (available )?in (this release|StatExplore 1\.5)", re.I)
+    stale = re.compile(r"(zero-inflated|hurdle|diagnostic.accuracy|\bROC\b)[^.]{0,80}not (available )?in (this release|StatExplore 1\.5)", re.I)
     for name, x in [*lib.lessons.items(), *((g["term"], g) for g in lib.glossary)]:
         m = stale.search(json.dumps(x, ensure_ascii=False))
         assert not m, (name, m.group(0))

@@ -188,8 +188,8 @@
       "when": "phi is close to 1 and Poisson variance is plausible."
     },
     {
-      "lesson": "unsupported.zero_inflated",
-      "when": "Excess zeros from a separate process (not in this release)."
+      "lesson": "method.N01",
+      "when": "Excess zeros from a separate process (method.N01, from 1.9)."
     }
   ],
   "mistakes": [

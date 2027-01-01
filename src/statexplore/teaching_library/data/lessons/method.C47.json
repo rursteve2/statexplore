@@ -184,7 +184,7 @@
     },
     {
       "lesson": "unsupported.sem",
-      "when": "Several mediators, latent variables or a full path model (structural equation models are not in this release)."
+      "when": "Several mediators, latent variables or a full path model (structural equation models: method.SEM02, from 1.7)."
     },
     {
       "lesson": "unsupported.causal_adjustment",
