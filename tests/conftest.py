@@ -65,6 +65,33 @@ def hrs_path() -> Path:
 
 # ---- R ----------------------------------------------------------------
 
+@pytest.fixture(autouse=True)
+def _stop_r_of_app_states():
+    """The program stops its R process when the main window closes. Tests that build an AppState without the window left one R process each
+    (about 0.2 GB) until the end of the run; here it is stopped after the test that created the state."""
+    import sys
+
+    mod = sys.modules.get("statexplore.gui.state")
+    if mod is None:
+        yield
+        return
+    made, init = [], mod.AppState.__init__
+
+    def record(self, *a, **k):
+        init(self, *a, **k)
+        made.append(self)
+    mod.AppState.__init__ = record
+    try:
+        yield
+    finally:
+        mod.AppState.__init__ = init
+        for st in made:
+            if getattr(st, "_worker", None) is not None:
+                try:
+                    st.shutdown_r()
+                except RuntimeError:          # the Qt object is gone already
+                    pass
+
 @pytest.fixture(scope="session")
 def r_worker():
     from statexplore.rbridge.locate import PHASE1_PACKAGES, find_rscript
