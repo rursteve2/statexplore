@@ -1,3 +1,12 @@
+# v1.8.1 qualification supplement + v1.9.0 planning (docs/v1.9.0/PLAN_v1.9.0.md)
+- [x] Evidence crosswalk and mapping of the 69 checks; gate count corrected
+- [x] Crash points, cancellation and recovery: 5 focused repeats each
+- [ ] Owner: idle computer, 13 GB free commit: full stages suite_g4, g5, g8, v150_migui, v160_integ2, three times
+- [x] NUM-3 measured on d0d2b185; 1.8.1 project through 1.8.0 and back
+- [x] 41 reference values compared in base R; weak fixtures reported
+- [ ] Owner: OWN-190-01 to -07; then the supplied R script with pscl and pROC
+- [ ] v1.9.0 implementation: NOT AUTHORIZED yet
+
 # v1.7.1 owner checks + v1.8.0 planning (docs/v1.8.0/PLAN_v1.8.0.md)
 - [x] Owner bundle SX171OB verified, packaged with a delivery note
 - [x] Q1 / Q2 maps, completion review attestation, reconciliation page
