@@ -5,7 +5,7 @@
 - [x] NUM-3 measured on d0d2b185; 1.8.1 project through 1.8.0 and back
 - [x] 41 reference values compared in base R; weak fixtures reported
 - [x] Owner: OWN-190-01 to -06 accepted; supplied R script run (39 of 41, cause found)
-- [ ] Owner: OWN-190-07 (publication), NUM-3, MA-045
+- [x] Owner: OWN-190-07 (publish when green), NUM-3, MA-045 accepted on 1 January 2027
 - [x] Survival engine: Kaplan-Meier, log-rank, cumulative incidence, Cox; independent references agree
 - [x] Survival: lessons, Assistant, five R views, typed plots, exports, page check; independent review (5 P1, 6 P2, 5 P3; corrected, tests in test_v190_survival_review.py)
 - [x] D3 engine: Fine-Gray, start-stop and late entry, accelerated failure time; independent references agree
@@ -18,7 +18,7 @@
 - [x] Counts and accuracy: corrections confirmed, no open P0 to P2
 - [x] Version 1.9.0; acceptance kit SX-ACC-1.9.0-1 with case X190 (599 checks)
 - [ ] Full suite on this version; ATA adapter and runner for 1.9.0; release notes, registers
-- [ ] Owner: two P3 limits of time ratios (about 1 in 1,000 Weibull fits with very few events is withheld although a solution exists; standard errors of three-way products of uncentred dates up to 2 % off)
+- [x] Owner accepted: two P3 limits of time ratios (about 1 in 1,000 Weibull fits with very few events is withheld although a solution exists; standard errors of three-way products of uncentred dates up to 2 % off)
 - [x] Project format 7, fields for later Bayesian results, scale script (agreed limits met in a development run)
 - [ ] Project format, scale runs, freeze, kit, Q1 / Q2, final review
 

@@ -106,11 +106,11 @@ None is decided by this page. The reviewer recommends to keep or accept all INT 
 | INT-181-01 to -04 | local arm labels; question about decimals; old results out of date; size limits | keep |
 | INT-181-05 | 147 corrected to 148 | accept for this run only |
 | INT-181-06 | the CFA / SEM correction stays in | keep |
-| NUM-3 | accept the two deviations for 1.8.1? | needs an explicit decision |
+| NUM-3 | accept the two deviations for 1.8.1? | **accepted by the owner on 1 January 2027**; still not a pass |
 | MA-035 | time and memory limits | agree before any timed run |
 | MA-003, 033, 038, 043 | accept within the stated scope | accept within scope |
 | MA-044 | accept, or wait for the idle repeat | keep open |
-| MA-045 | formal acceptance of 1.8.1 | owner |
+| MA-045 | formal acceptance of 1.8.1 | **accepted by the owner on 1 January 2027** |
 
 **Attended by the owner** (about 2 hours, [checklist](OWNER_CHECKLIST_v1.8.1.md), isolated copy and invented data): plots (MA-028), scaling (MA-039), keyboard and Narrator (MA-040), real Excel. **Deferred, never a pass:** private installer (MA-041, 042), clean computer, offline round, timing. Those of 1.7.1 stay separate.
 
