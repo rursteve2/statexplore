@@ -166,7 +166,7 @@ def test_F180_suite_of_record_needs_all_three_libraries(tmp_path):
         with pytest.raises(R.Refused, match="BINDING_MALFORMED"):
             S.runtime_lines(tmp_path / "app", tmp_path / "w", bad)
     from statexplore.rbridge.locate import ADDITION_LIBRARIES
-    assert len(ADDITION_LIBRARIES) == len(R.R_LIB_EXTRA_LIBRARIES)
+    assert [lib.name for lib, _lock in ADDITION_LIBRARIES[:len(R.R_LIB_EXTRA_LIBRARIES)]] == ["library_v160", "library_v170", "library_v180"]   # v1.9.0 successor: library_v190 follows (test_v190_kit_fq190.py)
 
 
 # ---- generated files -------------------------------------------------------------------------------------------------------

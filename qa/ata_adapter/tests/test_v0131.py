@@ -20,16 +20,17 @@ ARCHIVES_0130 = {'25ab8cdde8e3cf3c8344c4a1c9948452007500389f5f82fb34e1b34b5d8b52
 
 class Pure0131(unittest.TestCase):
     def test_versions_contract_and_scorers(self):
-        self.assertEqual((A.ADAPTER_VERSION, A.CANDIDATE_APP_VERSION, review.CONTRACT_VERSION), ('0.13.1', '1.8.1', 'ATA-CONTRACT-1.11.0'))
+        # adapter 0.14.0 (v1.9.0, test_v0140) moved 0.13.1 to --legacy: its candidate rule (1.8.1), contract, plan and runtime rule are kept
+        self.assertEqual((review.LEGACY['0.13.1']['contract'], review.CONTRACT_VERSION), ('ATA-CONTRACT-1.11.0',) * 2)
         self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k.startswith('0.13.')}, {'0.13.0': '1.8.0', '0.13.1': '1.8.1'})
         self.assertEqual({k: _lf(f) for k, f in x21.FILES.items()}, CONTRACT_111_PINS)
         self.assertEqual({f: _lf(ROOT / 'controller' / f)[:16] for f in SCORER_PINS}, SCORER_PINS)
         self.assertEqual((A.PLANNED, len(A.PLANNED), review._M0131), (A.IDS_111, 57, review._M0130))
-        self.assertEqual([c for c in A.PLANNED if A.gui_planned(c)], [c for c in A.PLANNED if A.gui_planned(c, '0.13.0')])
-        self.assertEqual(len([c for c in A.PLANNED if A.gui_planned(c)]), 32)
+        self.assertEqual([c for c in A.PLANNED if A.gui_planned(c, '0.13.1')], [c for c in A.PLANNED if A.gui_planned(c, '0.13.0')])
+        self.assertEqual(len([c for c in A.PLANNED if A.gui_planned(c, '0.13.1')]), 32)
 
     def test_runtime_rule_unchanged(self):
-        self.assertEqual((runtime.RULE_CURRENT, runtime.INVENTORY_PIN_180, runtime.ADDITIONS_PIN_180, runtime.INVENTORY_BOUND_180),
+        self.assertEqual((runtime.RULE_CANDIDATE_180, runtime.INVENTORY_PIN_180, runtime.ADDITIONS_PIN_180, runtime.INVENTORY_BOUND_180),
                          ('CANDIDATE_INVENTORY_1.8.0', '6e8390f8eb5b20c13171dd80b570f3025174a11822d536287ca6fcfea90fb2d6', '0e14c1f68c825da754219db77dabf32311a5c3b527b6702a6e4ba39af8796f6d', True))
 
     def test_legacy_0130_declared(self):
@@ -52,11 +53,8 @@ class Pure0131(unittest.TestCase):
                         x14._env_checks(A, d, {'app_version': wrong, 'frozen': False}, None, None)
 
     def test_kit_texts(self):
-        self.assertIn("KIT = 'StatExplore-1.8.1-ATA-Pilot-Kit'", (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8'))
-        self.assertIn("$qaZip = 'StatExplore-1.8.1-portable'", (ROOT / 'launcher/Run_ATA_Pilot.ps1').read_text(encoding='utf-8'))
-        kit = (ROOT / 'launcher/README_KIT.txt').read_text(encoding='utf-8')
-        self.assertIn('Application Testing Adapter v0.13.1, ATA-CONTRACT-1.11.0', kit); self.assertIn('168 R packages', kit); self.assertNotIn('StatExplore-1.8.0-', kit)
-        self.assertIn('v0.13.1', (ROOT / 'README.md').read_text(encoding='utf-8').splitlines()[0])
+        # the kit names and texts of 0.13.1 are those of the released v1.8.1 kit; the current ones are pinned in test_v0140
+        self.assertIn('# StatExplore Application Testing Adapter v0.13.1', (ROOT / 'README.md').read_text(encoding='utf-8'))       # its section is kept
 
 
 @unittest.skipUnless(LEG130 and FIXT, 'ATA_LEGACY130_ZIPS (the pinned v1.8.0 0.13.0 archives) / ATA_FIXTURES_ZIP not set')
@@ -68,7 +66,7 @@ class Legacy0130(unittest.TestCase):
             rc, out, text, ver = spawn(z, '--legacy', python=sys.executable, pins=_pins(z))
             self.assertEqual(rc, 2, f'{ver}: {text[-600:]}')
             self.assertEqual((out['mode'], out['archive_adapter'], out['archive_contract'], out['runtime_rule']),
-                             ('LEGACY_STRICT_REPLAY', '0.13.0', x21.VERSION, runtime.RULE_CURRENT))
+                             ('LEGACY_STRICT_REPLAY', '0.13.0', x21.VERSION, runtime.RULE_CANDIDATE_180))
             self.assertIs(out['consistent_with_claimed_summary'], True); self.assertIs(out['all_cases_pass'], kind != 'killed')
             if kind != 'killed':
                 self.assertEqual((out['a1_status_counts'], out['a3_status_counts']), ({'CONTRACT_PASS': 55, 'REFUSAL_PASS': 2}, {'GUI_PASS': 32}))

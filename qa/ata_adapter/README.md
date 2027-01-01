@@ -1,3 +1,20 @@
+# StatExplore Application Testing Adapter v0.14.0 (ATA-CONTRACT-1.11.0)
+
+**v0.14.0 (2027-01-01, v1.9.0).** Candidate: v1.9.0, which reports `1.9.0` (`adapter.CANDIDATE_APP_VERSION`). The contract is
+unchanged: ATA-CONTRACT-1.11.0 byte-identical (57 cases, 2 refusal cases, 32 A3 routes, 55 anchors; every scorer module). The new
+models of v1.9.0 are covered by the acceptance kit (case X190), not by a new ATA case. New: the runtime rule
+`CANDIDATE_INVENTORY_1.9.0` = historical lock + `Approved_R_Package_Additions_1.9.0.csv` (the 24 rows of 1.8.0 + pscl 1.5.9,
+OWN-190-03) + `Candidate_Runtime_Inventory_1.9.0.json` (169 packages).
+
+The inventory is **PROVISIONAL** (`INVENTORY_BOUND_190 = False`): it comes from an emulated runtime (`reference/runtime/emulate_190.py`).
+Bind it to the real build with `build_inventory.py`; `launcher/build_kit.py` refuses until then.
+
+Adapter **0.13.1** archives (v1.8.1 release d0d2b185) keep `1.8.1` and `CANDIDATE_INVENTORY_1.8.0` and replay with `--legacy` (controller
+digest `b4e4518e...`): source pilot `368fa7e7`, frozen pilot `1cf595e9`, killed-worker pilot `67de2b82`. Tests: `tests/test_v0140.py`;
+`test_v0131.py` keeps 0.13.1 as history.
+
+Kit build: `StatExplore-1.9.0-ATA-Pilot-Kit`; the QA program is `StatExplore-1.9.0-portable.zip`.
+
 # StatExplore Application Testing Adapter v0.13.1 (ATA-CONTRACT-1.11.0)
 
 **v0.13.1 (2026-12-30, v1.8.1 corrective release).** Candidate: v1.8.1, which reports `1.8.1` (`adapter.CANDIDATE_APP_VERSION`). The

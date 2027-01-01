@@ -123,6 +123,17 @@ unchanged + 5) + Candidate_Runtime_Inventory_1.8.0.json, under the names *_180. 
 Adapter 0.13.1 (v1.8.1, candidate 1.8.1): no R package changed (every r/packages*.lock.json and worker.R byte-identical since
 v1.8.0 e94dbf2e), so the v1.8.1 portable bundles the same runtime: CANDIDATE_INVENTORY_1.8.0 stays RULE_CURRENT with its
 inventory and pins unchanged (the integrator re-checks the real v1.8.1 build with build_inventory.py).
+Adapter 0.14.0 (v1.9.0, candidate 1.9.0; OWN-190-03) adds the rule CANDIDATE_INVENTORY_1.9.0: every earlier lock and worker.R are
+unchanged; the v1.9.0 build additionally merges the pinned additions library r/library_v190 (pscl 1.5.9; lock
+r/packages_v190_additions.lock.json; its dependencies are already bundled) into rlib/ after r/library_v180, so the portable
+bundles 169 packages. The rule = historical lock + Approved_R_Package_Additions_1.9.0.csv (the 24 rows of 1.8.0 unchanged + 1)
++ Candidate_Runtime_Inventory_1.9.0.json, under the names *_190. Every older rule, file and pin is unchanged.
+    PROVISIONAL BINDING (INVENTORY_BOUND_190 = False): the committed inventory is built from an EMULATED v1.9.0 runtime
+    (reference/runtime/emulate_190.py, the method of emulate_180.py on the v1.8.1 portable).
+    INTEGRATOR TODO (freeze, before building the ATA kit; launcher/build_kit.py refuses while INVENTORY_BOUND_190 is False):
+        python reference/runtime/build_inventory.py <dist>/StatExplore
+    If the printed SHA-256 equals INVENTORY_PIN_190: set INVENTORY_BOUND_190 = True. Otherwise review the difference, commit the
+    regenerated file, set INVENTORY_PIN_190 and INVENTORY_BOUND_190 = True; rerun qa/ata_adapter/tests/test_v0140.py.
 Standard library only.
 """
 import csv
@@ -138,7 +149,8 @@ CANDIDATE_A6 = '1.4.0-alpha.6'           # adapter 0.6.0 archives (legacy replay
 CANDIDATE_150 = '1.5.0'                  # adapter 0.10.0 / 0.10.1 runtime (v1.5.0: + mice 3.20.0)
 CANDIDATE_160 = '1.6.0'                  # adapter 0.11.0 - 0.11.3 runtime (v1.6.0: + GLMMadaptive 0.9-9, OWN-160-05)
 CANDIDATE_170 = '1.7.0'                  # adapter 0.12.0 / 0.12.1 runtime (v1.7.0: + lavaan, pbivnorm, quadprog, semTools, OWN-170-05)
-CANDIDATE_180 = '1.8.0'                  # adapter 0.13.0 / 0.13.1: the current candidate runtime (v1.8.0: + metafor and its dependencies, OWN-180-05)
+CANDIDATE_180 = '1.8.0'                  # adapter 0.13.0 / 0.13.1 runtime (v1.8.0: + metafor and its dependencies, OWN-180-05)
+CANDIDATE_190 = '1.9.0'                  # adapter 0.14.0: the current candidate runtime (v1.9.0: + pscl, OWN-190-03)
 SCHEMA = 'sx-ata-runtime-inventory/1'
 INVENTORY = DIR / 'Candidate_Runtime_Inventory_1.4.0-alpha.7.json'
 INVENTORY_A6 = DIR / 'Candidate_Runtime_Inventory_1.4.0-alpha.6.json'
@@ -146,11 +158,13 @@ INVENTORY_150 = DIR / 'Candidate_Runtime_Inventory_1.5.0.json'
 INVENTORY_160 = DIR / 'Candidate_Runtime_Inventory_1.6.0.json'
 INVENTORY_170 = DIR / 'Candidate_Runtime_Inventory_1.7.0.json'
 INVENTORY_180 = DIR / 'Candidate_Runtime_Inventory_1.8.0.json'
+INVENTORY_190 = DIR / 'Candidate_Runtime_Inventory_1.9.0.json'
 ADDITIONS = DIR / 'Approved_R_Package_Additions_1.4.0-alpha.6.csv'   # alpha.6 and alpha.7 rules (unchanged)
 ADDITIONS_150 = DIR / 'Approved_R_Package_Additions_1.5.0.csv'       # the alpha.6 additions + mice 3.20.0
 ADDITIONS_160 = DIR / 'Approved_R_Package_Additions_1.6.0.csv'       # the 1.5.0 additions + GLMMadaptive 0.9-9
 ADDITIONS_170 = DIR / 'Approved_R_Package_Additions_1.7.0.csv'       # the 1.6.0 additions + lavaan, pbivnorm, quadprog, semTools
 ADDITIONS_180 = DIR / 'Approved_R_Package_Additions_1.8.0.csv'       # the 1.7.0 additions + metafor, metadat, mathjaxr, pbapply, digest
+ADDITIONS_190 = DIR / 'Approved_R_Package_Additions_1.9.0.csv'       # the 1.8.0 additions + pscl
 BASELINE_LOCK = ROOT / 'reference/Accepted_R_Package_Lock.json'
 # Trust pins (part of the controller digest). The historical lock is pinned for the first time here; its bytes are
 # unchanged since Alpha.2 (also compared with the pinned Alpha.2 portable at run time).
@@ -170,6 +184,9 @@ INVENTORY_BOUND_170 = True                                                      
 ADDITIONS_PIN_180 = '0e14c1f68c825da754219db77dabf32311a5c3b527b6702a6e4ba39af8796f6d'  # 1.8.0 additions (24 rows)
 INVENTORY_PIN_180 = '6e8390f8eb5b20c13171dd80b570f3025174a11822d536287ca6fcfea90fb2d6'  # 1.8.0 PROVISIONAL: emulated v1.8.0 runtime (reference/runtime/emulate_180.py)
 INVENTORY_BOUND_180 = True                                                               # bound: build 22169958 gives the same digest as the emulated runtime
+ADDITIONS_PIN_190 = 'be30bf4d154d8d0c61384846c6b5c57e2b7098be7d62e5e83240d673ecac3918'  # 1.9.0 additions (25 rows)
+INVENTORY_PIN_190 = '4b500fa8a745753f2d2312bfc8f33b8764edf24f707303e6548a1c35073f714c'  # 1.9.0 PROVISIONAL: emulated v1.9.0 runtime (reference/runtime/emulate_190.py)
+INVENTORY_BOUND_190 = False                                                              # INTEGRATOR: True once bound to the real build (freeze)
 RULE_ACCEPTED = 'ACCEPTED_ALPHA2_PORTABLE'
 RULE_CANDIDATE = 'CANDIDATE_INVENTORY_' + CANDIDATE
 RULE_CANDIDATE_A6 = 'CANDIDATE_INVENTORY_' + CANDIDATE_A6
@@ -177,15 +194,18 @@ RULE_CANDIDATE_150 = 'CANDIDATE_INVENTORY_' + CANDIDATE_150
 RULE_CANDIDATE_160 = 'CANDIDATE_INVENTORY_' + CANDIDATE_160
 RULE_CANDIDATE_170 = 'CANDIDATE_INVENTORY_' + CANDIDATE_170
 RULE_CANDIDATE_180 = 'CANDIDATE_INVENTORY_' + CANDIDATE_180
-RULE_CURRENT = RULE_CANDIDATE_180        # the candidate rule current (0.13.0 / 0.13.1) runs write and the reviewer accepts (0.12.0 / 0.12.1: RULE_CANDIDATE_170)
-RULES = (RULE_ACCEPTED, RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150, RULE_CANDIDATE_160, RULE_CANDIDATE_170, RULE_CANDIDATE_180)
-CANDIDATE_RULES = (RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150, RULE_CANDIDATE_160, RULE_CANDIDATE_170, RULE_CANDIDATE_180)
+RULE_CANDIDATE_190 = 'CANDIDATE_INVENTORY_' + CANDIDATE_190
+RULE_CURRENT = RULE_CANDIDATE_190        # the candidate rule current (0.14.0) runs write and the reviewer accepts (0.13.0 / 0.13.1: RULE_CANDIDATE_180)
+RULES = (RULE_ACCEPTED, RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150, RULE_CANDIDATE_160, RULE_CANDIDATE_170, RULE_CANDIDATE_180, RULE_CANDIDATE_190)
+CANDIDATE_RULES = (RULE_CANDIDATE, RULE_CANDIDATE_A6, RULE_CANDIDATE_150, RULE_CANDIDATE_160, RULE_CANDIDATE_170, RULE_CANDIDATE_180, RULE_CANDIDATE_190)
 
 
 def rule_files(rule):
     """(candidate version, inventory file, inventory pin, additions file, additions pin) of a candidate rule, read from the
     module at call time."""
     require(rule in CANDIDATE_RULES, 'unknown candidate runtime rule ' + repr(rule))
+    if rule == RULE_CANDIDATE_190:
+        return CANDIDATE_190, INVENTORY_190, INVENTORY_PIN_190, ADDITIONS_190, ADDITIONS_PIN_190
     if rule == RULE_CANDIDATE_180:
         return CANDIDATE_180, INVENTORY_180, INVENTORY_PIN_180, ADDITIONS_180, ADDITIONS_PIN_180
     if rule == RULE_CANDIDATE_170:
@@ -418,7 +438,7 @@ def verify_candidate(portable, rscript, rlib, rule=None):
 
 
 def main(argv=None):
-    """Preflight (adapter 0.13.0 / 0.13.1: the current rule RULE_CURRENT = CANDIDATE_INVENTORY_1.8.0) for the integrator / reviewer: python controller/runtime.py <Alpha.2 portable ZIP> <candidate folder holding
+    """Preflight (adapter 0.14.0: the current rule RULE_CURRENT = CANDIDATE_INVENTORY_1.9.0) for the integrator / reviewer: python controller/runtime.py <Alpha.2 portable ZIP> <candidate folder holding
     R/ and rlib/>. Exit 0 = the runtime is exactly the pinned candidate inventory; 1 = refused (reason printed)."""
     import sys
     a = list(sys.argv[1:] if argv is None else argv)

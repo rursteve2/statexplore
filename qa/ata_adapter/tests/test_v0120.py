@@ -53,7 +53,7 @@ class Pure0120(unittest.TestCase):
         # current), plan (57) and run-manifest fields are kept; the current versions are pinned in test_v0121
         self.assertEqual((x21.VERSION, review.CONTRACT_VERSION, review.LEGACY['0.12.0']['contract']), ('ATA-CONTRACT-1.11.0',) * 3)
         self.assertEqual(x20.VERSION, 'ATA-CONTRACT-1.10.0')
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.12.1', '0.13.0')}, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k not in (A.ADAPTER_VERSION, '0.12.1', '0.13.0', '0.13.1')}, {'0.4.4': '1.4.0-alpha.3', '0.4.5': '1.4.0-alpha.3', '0.5.0': '1.4.0-alpha.5',
                                             '0.6.0': '1.4.0-alpha.6', '0.7.0': '1.4.0-alpha.7', '0.8.0': '1.4.0-beta.1', '0.9.0': '1.4.0',
                                             '0.10.0': '1.5.0', '0.10.1': '1.5.1', '0.11.0': '1.6.0', '0.11.1': '1.6.1', '0.11.2': '1.6.2',
                                             '0.11.3': '1.6.3', '0.12.0': '1.7.0'})
@@ -88,7 +88,7 @@ class Pure0120(unittest.TestCase):
         self.assertNotIn(A.ADAPTER_VERSION, review.LEGACY)
         # a 0.11.x archive is checked against the 51 cases it planned, a current or 0.12.0 one against the 57
         src = (ROOT / 'controller/review.py').read_text(encoding='utf-8')
-        self.assertIn("ids=PLANNED if run.get('adapter') in (ADAPTER_VERSION,'0.12.0','0.12.1','0.13.0') else IDS_110 if run.get('adapter') in ('0.11.0','0.11.1','0.11.2','0.11.3')", src)
+        self.assertIn("ids=PLANNED if run.get('adapter') in (ADAPTER_VERSION,'0.12.0','0.12.1','0.13.0','0.13.1') else IDS_110 if run.get('adapter') in ('0.11.0','0.11.1','0.11.2','0.11.3')", src)
 
     def test_expected_version_table(self):
         with tempfile.TemporaryDirectory() as tmp:
