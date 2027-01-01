@@ -48,6 +48,8 @@ def _put_back_preloaded_runner_modules():
 F151_ZIP = os.environ.get("SX_F151_RUNNER_ZIP", r"E:\sx_v160_work\in\References\StatExplore-1.5.1-Qualification-Runner.zip")
 BINDING, MANIFEST = ROOT / R.EVIDENCE_V180_BINDING, ROOT / R.EVIDENCE_V180_MANIFEST
 OLD_CONTRACT = ROOT / "tests/fixtures/v181/contract_SX-ACC-1.8.0-1.py"
+V181_CONTRACT_COPY = ROOT / "tests/fixtures/v190/contract_SX-ACC-1.8.1-1.py"     # v1.9.0 successor: byte copy of d0d2b185
+LATER_LOCKS = {"r/packages_v190_additions.lock.json"}                            # v1.9.0 successor: pscl, pinned by f190_rules (test_v190_kit_fq190.py)
 
 
 def _sha(p) -> str:
@@ -84,7 +86,7 @@ def test_F181_identity_pins_and_the_sealed_v180_reference():
     for rel, prefix in {**R.SOURCE_PINS, **R.SOURCE_PINS_NEW}.items():                 # worker.R and every R lock
         assert _sha(ROOT / rel).startswith(prefix), rel
     assert set(R180.SOURCE_PINS.items()) <= set(R.SOURCE_PINS.items()) and "src/statexplore/r/worker.R" in R.SOURCE_PINS
-    assert {f"r/{p.name}" for p in (ROOT / "r").glob("packages*.lock.json")} == {k for k in R.SOURCE_PINS if k.startswith("r/")} and not R.SOURCE_PINS_NEW     # no new R package
+    assert {f"r/{p.name}" for p in (ROOT / "r").glob("packages*.lock.json")} - LATER_LOCKS == {k for k in R.SOURCE_PINS if k.startswith("r/")} and not R.SOURCE_PINS_NEW     # no new R package
     b, V = json.loads(BINDING.read_text(encoding="utf-8")), R.V180_REFERENCE
     listed = dict(ln.split("  ", 1)[::-1] for ln in MANIFEST.read_text(encoding="utf-8").splitlines() if ln.strip())
     assert _sha(BINDING) == V["binding_sha256"] == listed["BINDING_F180.json"]
@@ -115,7 +117,8 @@ def test_F181_acceptance_rule_positive_live_and_red():
     inh = _inherited()
     want = {"checks": 589, "measurements": 12, "inherited_checks": 581, "new": {"X181": 8}}
     assert R.check_acceptance_contract(_new(inh), inh) == want
-    from statexplore.acceptance import cases_v181, contract as C
+    from statexplore.acceptance import cases_v181
+    C = _load(V181_CONTRACT_COPY, "sx_contract_181")                                     # v1.9.0 successor: the live contract is SX-ACC-1.9.0-1
     assert cases_v181.CHECK_IDS["X181"] == R.X181_IDS and R.check_acceptance_contract(R.contract_from_module(C), inh) == want
     reds = [lambda n: n["inventory"]["X180"].__setitem__(0, "X180.changed"), lambda n: n["inventory"]["X181"].pop(),
             lambda n: n["measurements"].__setitem__("X181", ["X181.t_s"]), lambda n: n["inventory"].__setitem__("Y181", ["Y181.a"]),
@@ -246,7 +249,7 @@ def test_F181_binding_layout_and_acceptance(runner, tmp_path):
     assert not left, left
     p = _bind(r, "coverage")
     assert p.returncode == 0 and "0 without an owning subcommand" in p.stdout, p.stdout[-800:]
-    live = str(ROOT / "src/statexplore/acceptance/contract.py")
+    live = str(V181_CONTRACT_COPY)
     if R.PENDING_WS181:
         p = _bind(r, "acceptance", "--contract", live)
         assert p.returncode == 1 and "not merged" in p.stdout
