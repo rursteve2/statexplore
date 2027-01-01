@@ -47,9 +47,15 @@ def _rows(mask: Any) -> str:
     return f"row{'s' if len(idx) != 1 else ''} {', '.join(map(str, idx[:10]))}" + (f" and {len(idx) - 10} more" if len(idx) > 10 else "")
 
 
+def rounded(x: Any) -> Any:
+    """Times with 12 significant digits, as in the R code, so that 1.1 + 2.2 and 3.3 are the same time."""
+    return x.astype(float).map(lambda v: float(f"{v:.12g}"))
+
+
 def check_entry(f: Any, start: str, stop: str) -> None:
     """Start of observation: a number of 0 or more that lies before the end of the same row."""
-    bad = f[start].notna() & f[stop].notna() & ~(f[start].astype(float).ge(0) & (f[start].astype(float) < f[stop].astype(float)))
+    a, b = rounded(f[start]), rounded(f[stop])
+    bad = a.notna() & b.notna() & ~(a.ge(0) & (a < b))
     if bad.any():
         _refuse("s01.entry.invalid", f"{_rows(bad)}.")
 
@@ -83,7 +89,7 @@ def _check(key: str):
             _refuse("s01.events.none")
         comp = opts.get("competing") is not None and bool((d[s] == opts["competing"]).any())
         if key in ("surv_km", "surv_aft") and comp and not opts.get("net_confirmed"):
-            _refuse("s01.km.competing", f"{int((d[s] == opts['competing']).sum())} rows end with the competing event.")
+            _refuse("s01.km.competing" if key == "surv_km" else "s06.aft.competing", f"{int((d[s] == opts['competing']).sum())} rows end with the competing event.")
         if key in ("surv_cif", "surv_fg") and not comp:
             _refuse("s02.cif.no_competing")
         g = (vars_.get("group") or [None])[0]
@@ -105,8 +111,8 @@ def _head(ctx: Ctx) -> list[str]:
     codes = [(1, _labels(ctx, "event")), (0, _labels(ctx, "censored")), (2, _labels(ctx, "competing"))]
     codes = [(n, x) for n, x in codes if x is not None]
     return [f"sx_d <- sx_complete(dat, {r_vec(used)})",
-            f"sx_d$.t <- as.numeric(sx_d${t})",
-            *([f"sx_d$.a <- as.numeric(sx_d${a[0]})", "if (any(!is.finite(sx_d$.a)) || any(sx_d$.a < 0) || any(sx_d$.a >= sx_d$.t)) stop(\"Invalid start of observation.\")"]
+            f"sx_d$.t <- signif(as.numeric(sx_d${t}), 12)   # 12 digits: 1.1 + 2.2 and 3.3 are the same time",
+            *([f"sx_d$.a <- signif(as.numeric(sx_d${a[0]}), 12)", "if (any(!is.finite(sx_d$.a)) || any(sx_d$.a < 0) || any(sx_d$.a >= sx_d$.t)) stop(\"Invalid start of observation.\")"]
               if a else []),
             f"sx_d$.s <- c({', '.join(str(n) for n, _ in codes)})[match(as.character(sx_d${s}), {r_vec([x for _, x in codes])})]",
             "if (anyNA(sx_d$.s) || any(!is.finite(sx_d$.t)) || any(sx_d$.t < 0)) stop(\"Invalid time or status code.\")",
@@ -152,7 +158,7 @@ _LOGRANK_LATE = r"""  sx_logrank <- function(a, t, e, g) {   # risk set at s: a 
     for (s in sort(unique(t[e == 1]))) { r <- a < s & t >= s; n <- sum(r); d <- sum(r & t == s & e == 1)
       p <- as.numeric(table(g[r])) / n; E <- E + d * p
       if (n > 1) V <- V + d * (n - d) / (n - 1) * (diag(p, K) - tcrossprod(p)) }
-    k <- which(E > 0)[-1]; u <- (O - E)[k]
+    k <- which(E > 0)[-1]; u <- (O - E)[k]; D <- sqrt(diag(V)[k]); if (length(k) && (any(D <= 0) || qr(V[k, k, drop = FALSE] / outer(D, D), tol = 1e-9)$rank < length(k))) k <- integer()   # groups never at risk together
     list(n = as.numeric(table(g)), obs = O, exp = E, df = length(k), chisq = if (length(k)) drop(crossprod(u, solve(V[k, k, drop = FALSE], u))) else NA_real_) }"""
 
 
@@ -177,8 +183,8 @@ def _km(ctx: Ctx) -> str:
          "Limits: log-log scale; empty before the first event and when the curve is at 0.\")",
          "if (length(sx_lv) > 1) {",
          *([_LOGRANK_LATE, "  sx_lr <- sx_logrank(sx_d$.a, sx_d$.t, sx_d$.e, sx_d$.g); sx_q <- sx_lr$df"] if late else
-           ["  sx_lr <- survival::survdiff(survival::Surv(.t, .e) ~ .g, data = sx_d, rho = 0); sx_q <- sum(sx_lr$exp > 0) - 1"]),
-         "  if (sx_q < 1) sx_checks <- c(sx_checks, \"No log-rank test: at the times of the events only one group had people at risk, so the groups cannot be compared.\") else {",
+           ["  sx_lr <- tryCatch(survival::survdiff(survival::Surv(.t, .e) ~ .g, data = sx_d, rho = 0), error = function(e) list(n = as.vector(table(sx_d$.g)), obs = as.vector(tapply(sx_d$.e, sx_d$.g, sum)), exp = rep(NA_real_, nlevels(sx_d$.g)))); sx_q <- sum(sx_lr$exp > 0, na.rm = TRUE) - 1"]),
+         "  if (sx_q < 1) sx_checks <- c(sx_checks, \"No log-rank test: the groups were not at risk together at the times of the events, or the events leave no variation, so the groups cannot be compared.\") else {",
          "  sx_lp <- stats::pchisq(sx_lr$chisq, sx_q, lower.tail = FALSE, log.p = TRUE)",
          "  sx_add(\"Log-rank test\", data.frame(chi2 = sx_lr$chisq, df = sx_q, p = exp(sx_lp), log10_p = sx_lp / log(10)),",
          "    notes = \"Tests whether the hazards are equal over the whole period. It does not measure the size of a difference.\") }",
@@ -193,6 +199,9 @@ def _km(ctx: Ctx) -> str:
          "}",
          "if (any(sx_sum$events < 5)) sx_checks <- c(sx_checks, \"Fewer than 5 events in a group: the curve and its limits are very uncertain.\")"]
     if late:
+        L.append("sx_f1 <- min(sx_d$.a); if (sx_f1 > 0) sx_checks <- c(sx_checks, paste0(\"Nobody was observed before time \", format(sx_f1), \". The curves hold only for people without the event until then.\"))\n"
+                 "for (lv in sx_lv) { k <- sx_d$.g == lv; u <- sort(unique(sx_d$.t[k])); z <- u[vapply(u, function(v) !any(sx_d$.a[k] < v & sx_d$.t[k] > v) && any(sx_d$.t[k] > v), TRUE)]   # everybody gone, others enter later\n"
+                 "  if (length(z)) sx_checks <- c(sx_checks, paste0(\"Group \", lv, \": nobody was at risk just after time \", format(z[1]), \", and others enter later. The curve cannot see what happens in between.\")) }")
         L.append("for (lv in sx_lv) { f <- sx_fits[[lv]]; z <- which(f$surv <= 0)\n  if (length(z) && any(sx_d$.t[sx_d$.g == lv] > f$time[z[1]])) sx_checks <- "
                  "c(sx_checks, paste0(\"Group \", lv, \": everybody at risk at time \", format(f$time[z[1]]), \" had the event, so the curve falls to 0 and stays there, although other "
                  "people are observed later. Choose a later starting point, from which enough people are observed.\")) }\n"
@@ -208,7 +217,7 @@ def _km(ctx: Ctx) -> str:
 
 def _cif(ctx: Ctx) -> str:
     conf = ctx.num("conf")
-    ev, co = ctx.ds.level_label(ctx.vars["status"][0], ctx.opts["event"]), ctx.ds.level_label(ctx.vars["status"][0], ctx.opts["competing"])
+    ev, co = _labels(ctx, "event"), _labels(ctx, "competing")
     L = [*_head(ctx), *_group(ctx),
          "sx_d$.m <- factor(sx_d$.s, levels = 0:2, labels = c(\"censored\", \"event\", \"competing\"))",
          f"sx_causes <- {r_vec([str(ev), str(co)])}",
@@ -490,7 +499,8 @@ def capabilities() -> dict[str, Any]:
     spec = {s.key: s for s in specs() + more()}
 
     def cap(cid: str, key: str, **kw: Any) -> Any:
-        return Capability(cid, key, FeatureStatus.IMPLEMENTED_UNVERIFIED, FAMILY, design="independent persons or admissions, one row each",
+        return Capability(cid, key, FeatureStatus.IMPLEMENTED_UNVERIFIED, FAMILY,
+                          design="independent persons, one or more rows (start, stop] each" if key == "surv_cox_ss" else "independent persons or admissions, one row each",
                           roles={s.key: s.kind for s in spec[key].slots}, engine="R survival", packages=("survival",),
                           alternatives=("two.sided",), operations=_ops(ordinary=True, code=True), sample_policy=_MISSING, contract_id=f"CON-{cid}", **kw)
 
@@ -553,13 +563,14 @@ def short_text(result: Any) -> str:
         return [dict(zip(t.columns, r)) for r in t.rows] if t else []
 
     conf = f"{float((result.inputs.get('options') or {}).get('conf') or 0.95) * 100:g}% CI"
-    end = " These are associations in the data, not proof of an effect."
+    net = " The competing event counts as censored: these are net results for an imagined setting without it." if any("competing event is treated as censored" in m for m in result.messages) else ""
+    end = net + " These are associations in the data, not proof of an effect."
     if result.kind == "surv_km":
         out = "; ".join(f"{r['group']}: {r['events']} events in {r['n']} people, " + (
             f"median {n(r['median'])}" if r["median"] is not None else "median not reached") for r in rows("Survival summary")[:6]) + "."
         for r in rows("Log-rank test"):
             out += f" Log-rank test: {fmt_p_text(r['p'], r.get('log10_p'))}. It does not show the size of a difference."
-        return out
+        return out + net
     if result.kind == "surv_cif":
         return "; ".join(f"{r['group']}: probability of {r['outcome']} by time {n(r['last_time'])} = {n(r['cumulative_incidence'])}"
                          for r in rows("Cumulative incidence summary")[:8]) + "."

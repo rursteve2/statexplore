@@ -13,7 +13,9 @@
 - [x] References for counts and diagnostic accuracy (separate agent, before the code)
 - [x] Counts: ZIP, ZINB, hurdle, truncated, with lessons, R views, Studio, Assistant
 - [x] Diagnostic accuracy, with lessons, R views, Studio, Assistant
-- [ ] Independent review of D3, counts and accuracy; corrections
+- [x] Independent review of D3, counts and accuracy (2 P0, 6 P1, 9 P2); corrected, one test per finding
+- [ ] Check of the corrections by the reviewers
+- [x] Project format 7, fields for later Bayesian results, scale script (agreed limits met in a development run)
 - [ ] Project format, scale runs, freeze, kit, Q1 / Q2, final review
 
 # v1.7.1 owner checks + v1.8.0 planning (docs/v1.8.0/PLAN_v1.8.0.md)

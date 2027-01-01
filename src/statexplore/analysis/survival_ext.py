@@ -14,10 +14,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..rbridge.codegen import r_str, r_vec
+from ..rbridge.codegen import factor_label, r_str, r_vec
 from .framework import CONF, INTERACTIONS, AnalysisSpec, Ctx, Option, Slot
 from .survival import (_CENS, _COMP, _EVENT, _ID, _MISSING, _STATUS, _TIME, _check, _cox, _head, _preflight, _profiles, _refuse, _rows,
-                       _tail, FAMILY, design, interaction_note, monotone)
+                       _tail, rounded, FAMILY, design, interaction_note, monotone)
 
 KEYS = ("surv_fg", "surv_cox_ss", "surv_aft")
 MAX_FG_ROWS = 1_500_000            # about 1.7 GB in R
@@ -69,7 +69,7 @@ def _fg(ctx: Ctx) -> str:
 
     conf, preds, cg = ctx.num("conf"), ctx.aliases("predictors"), ctx.aliases("censor_group")
     L = [*_head(ctx), "Surv <- survival::Surv",
-         "sx_d$.u <- sx_d$.t + 1   # only the order of the times matters; this allows an event at time 0",
+         "sx_ut <- sort(unique(sx_d$.t)); sx_d$.u <- match(sx_d$.t, sx_ut)   # only the order of the times matters",
          _WEIGHTS, f"sx_w <- sx_fg_rows(sx_d$.u, sx_d$.s, {'as.character(sx_d$' + cg[0] + ')' if cg else 'rep(' + r_str('all') + ', nrow(sx_d))'})",
          f"sx_w <- cbind(sx_d[sx_w$row, {r_vec(preds)}, drop = FALSE], .id = sx_w$row, fgstart = sx_w$start, fgstop = sx_w$stop, fgstatus = sx_w$status, fgwt = sx_w$weight)",
          "sx_warn <- character()",
@@ -91,19 +91,22 @@ def _fg(ctx: Ctx) -> str:
          "sx_ev <- sum(sx_d$.s == 1)",
          "sx_add(\"Model fit\", data.frame(n = nrow(sx_d), events = sx_ev, competing_events = sum(sx_d$.s == 2), censored = sum(sx_d$.s == 0), weighted_rows = nrow(sx_w),",
          "  events_per_coefficient = sx_ev / length(sx_b)), notes = \"weighted_rows: people with the competing event stay at risk with a weight that falls as others are censored.\")",
-         "sx_wt <- sx_w[sx_w$fgwt < 1, ]; sx_add(\"Weights\", data.frame(people_with_reduced_weight = length(unique(sx_wt$.id)), smallest_weight = min(sx_w$fgwt)))",
+         "sx_cp <- which(sx_d$.s == 2); sx_end <- tapply(sx_w$fgstop, factor(sx_w$.id, levels = sx_cp), max); sx_lv0 <- sum(sx_end < max(sx_d$.u[sx_d$.s == 1]))   # weight 0 before the last event",
+         "sx_wt <- sx_w[sx_w$fgwt < 1, ]; sx_add(\"Weights\", data.frame(people_with_reduced_weight = length(unique(sx_wt$.id)), weight_falls_to_0 = sx_lv0, smallest_weight = if (sx_lv0 > 0) 0 else min(sx_w$fgwt)),",
+         "  notes = \"Only people with the competing event have a weight below 1.\")",
+         "if (sx_lv0 > 0) sx_checks <- c(sx_checks, paste0(\"Observation ended for everybody (or for everybody in a censoring group) before the last event: \", sx_lv0, \" people with the competing event then no longer count. Later parts of the curves rest on the others.\"))",
          "if (sx_ev < 10 * length(sx_b)) sx_checks <- c(sx_checks, paste0(\"Only \", format(sx_ev / length(sx_b), digits = 2), \" events per coefficient: estimates and limits are unstable.\"))",
          *_profiles(ctx),
          "sx_pc <- do.call(rbind, lapply(seq_len(nrow(sx_nd)), function(i) { f <- survival::survfit(sx_fit, newdata = sx_nd[i, , drop = FALSE], se.fit = FALSE); k <- f$n.event > 0",
-         "  data.frame(group = sx_names_p[i], time = f$time[k] - 1, estimate = 1 - f$surv[k]) }))",
+         "  data.frame(group = sx_names_p[i], time = sx_ut[f$time[k]], estimate = 1 - f$surv[k]) }))",
          "sx_add(\"Predicted cumulative incidence\", sx_pc, notes = \"For one named profile each: the first predictor varies, the others stay at their mean or reference level. No limits are calculated.\")",
          f"grDevices::png({r_str(ctx.plot_paths[0])}, width = 1500, height = 1000, res = 170)",
          "sx_py <- tryCatch(survival::cox.zph(sx_fit, transform = \"identity\", terms = FALSE, global = FALSE), error = function(e) NULL)",
          "if (is.null(sx_py)) { graphics::plot.new(); graphics::text(0.5, 0.5, \"The change over time cannot be drawn\") } else {",
          "  sx_rename <- function(x) { for (a in names(sx_names)) x <- gsub(a, paste0(sx_names[[a]], \" \"), x, fixed = TRUE); trimws(x) }",
          "  sx_k <- min(4, ncol(sx_py$y)); graphics::par(mfrow = grDevices::n2mfrow(sx_k), mar = c(4, 4.5, 2, 1))",
-         "  for (i in seq_len(sx_k)) { graphics::plot(sx_py$time - 1, sx_py$y[, i], xlab = \"Time\", ylab = \"Log ratio over time\", main = sx_rename(colnames(sx_py$y)[i]), cex.main = 0.9)",
-         "    if (length(unique(sx_py$time)) > 5) graphics::lines(stats::lowess(sx_py$time - 1, sx_py$y[, i]), lwd = 2); graphics::abline(h = sx_b[i], lty = 2) } }",
+         "  for (i in seq_len(sx_k)) { graphics::plot(sx_ut[sx_py$time], sx_py$y[, i], xlab = \"Time\", ylab = \"Log ratio over time\", main = sx_rename(colnames(sx_py$y)[i]), cex.main = 0.9)",
+         "    if (length(unique(sx_py$time)) > 5) graphics::lines(stats::lowess(sx_ut[sx_py$time], sx_py$y[, i]), lwd = 2); graphics::abline(h = sx_b[i], lty = 2) } }",
          "invisible(grDevices::dev.off())",
          f"sx_result <- list(tables = sx_tabs, checks = sx_checks, {_tail()})"]
     return "\n".join(L) + "\n"
@@ -118,8 +121,8 @@ def _ss_check(ds: Any, vars_: dict[str, list[str]], opts: dict[str, Any]) -> Non
     lost = f[pid].isna()
     if lost.any():
         _refuse("s05.ss.no_id", f"{_rows(lost)}.")
-    d = f.dropna()
-    d = d.sort_values([pid, a, t], kind="stable")
+    known = f.dropna(subset=[pid, a, t, s])                         # the structure is checked on every row with a known time and ending
+    d = known.assign(**{a: rounded(known[a]), t: rounded(known[t])}).sort_values([pid, a, t], kind="stable")
     same = d[pid].eq(d[pid].shift())
     bad = same & (d[a].astype(float) < d[t].astype(float).shift())
     if bad.any():
@@ -127,16 +130,26 @@ def _ss_check(ds: Any, vars_: dict[str, list[str]], opts: dict[str, Any]) -> Non
     late = d[s].ne(opts.get("censored")) & d[pid].eq(d[pid].shift(-1))
     if late.any():
         _refuse("s05.ss.after_end", f"{_rows(late.reindex(f.index, fill_value=False))}.")
-    change = [v for v in vars_["predictors"] if (d.groupby(pid, observed=True)[v].nunique() > 1).any()]
+    change = [v for v in [*vars_["predictors"], *(vars_.get("strata") or [])] if (d.groupby(pid, observed=True)[v].nunique() > 1).any()]
     if change and not opts.get("known_confirmed"):
         _refuse("s05.ss.future", ", ".join(ds.var(v).display_name for v in change) + ".")
+
+
+def _lost(ctx: Ctx) -> str:
+    """Rows with a known person, time and ending that are left out because a predictor is missing."""
+    pid, core = ctx.one("id"), r_vec([ctx.one("id"), ctx.one("entry"), ctx.one("time"), ctx.one("status")])
+    ev = r_str(factor_label(ctx.ds, ctx.vars["status"][0], ctx.opts["event"]))
+    return (f"sx_ls <- dat[stats::complete.cases(dat[, {core}]) & !(rownames(dat) %in% rownames(sx_d)), , drop = FALSE]\n"
+            f"if (nrow(sx_ls)) sx_checks <- c(sx_checks, paste0(\"Missing predictor values: \", nrow(sx_ls), \" rows of \", length(unique(sx_ls${pid})), \" persons are left out, \", sum(as.character(sx_ls${ctx.one('status')}) == {ev}), "
+            "\" of them with the event. These persons count as censored or leave a gap there. If values are missing because of what happened to the person, the result is biased. Fill in the values or leave these persons out completely, and compare.\"))")
 
 
 def _ss(ctx: Ctx) -> str:
     pid, body = ctx.one("id"), _cox(ctx)
     gaps = [f"sx_go <- order(sx_d${pid}, sx_d$.a); sx_gi <- as.character(sx_d${pid})[sx_go]; sx_gn <- length(sx_go)",
             "sx_gap <- sum(sx_gi[-1] == sx_gi[-sx_gn] & sx_d$.a[sx_go][-1] > sx_d$.t[sx_go][-sx_gn])",
-            "if (sx_gap > 0) sx_checks <- c(sx_checks, paste0(\"Gaps between the rows of a person: \", sx_gap, \". During a gap the person does not count as at risk.\"))"]
+            "if (sx_gap > 0) sx_checks <- c(sx_checks, paste0(\"Gaps between the rows of a person: \", sx_gap, \". During a gap the person does not count as at risk.\"))",
+            _lost(ctx)]
     i = body.rindex("sx_result <- list(")
     return body[:i] + "\n".join(gaps) + "\n" + body[i:]
 
@@ -173,17 +186,33 @@ def _aft_preflight(ds: Any, vars_: dict[str, list[str]], opts: dict[str, Any]) -
         _refuse("s06.aft.infinite")
 
 
+_AFT = r"""sx_all <- function(p, X, dist) { s <- if (dist == "exponential") 1 else exp(p[ncol(X) + 1]); w <- (log(sx_d$.t) - drop(X %*% p[seq_len(ncol(X))])) / s   # complete log-likelihood
+  sum(if (dist == "lognormal") ifelse(sx_d$.e == 1, stats::dnorm(w, log = TRUE) - log(s) - log(sx_d$.t), stats::pnorm(w, lower.tail = FALSE, log.p = TRUE))
+      else ifelse(sx_d$.e == 1, w - exp(w) - log(s) - log(sx_d$.t), -exp(w))) }
+sx_one <- function(dist, rhs = sx_rhs) {   # NULL unless a second calculation confirms a maximum of the likelihood
+  form <- stats::as.formula(paste("Surv(.t, .e) ~", rhs)); X <- stats::model.matrix(stats::as.formula(paste("~", rhs)), sx_d)
+  call <- function(...) tryCatch(suppressWarnings(survival::survreg(form, data = sx_d, control = sx_ctl, ...)), error = function(e) NULL)
+  ex <- call(dist = "exponential"); if (dist == "exponential") fits <- list(ex) else
+    fits <- list(if (!is.null(ex) && !anyNA(stats::coef(ex))) call(dist = dist, init = c(stats::coef(ex), 0)), call(dist = dist))   # the default start of survreg can fail without a warning
+  ok <- Filter(function(f) { if (is.null(f) || anyNA(stats::coef(f)) || any(!is.finite(f$var)) || any(diag(as.matrix(f$var)) <= 0)) return(FALSE)
+    p <- c(stats::coef(f), if (dist != "exponential") log(f$scale)); l <- sx_all(p, X, dist); se <- sqrt(diag(as.matrix(f$var)))
+    if (!is.finite(l) || abs(l - f$loglik[2]) > 1e-6 * max(1, abs(l))) return(FALSE)
+    for (j in seq_along(p)) { h <- 1e-3 * se[j]; q <- p; q[j] <- p[j] + h; u <- sx_all(q, X, dist); q[j] <- p[j] - h; d <- sx_all(q, X, dist)
+      if (!is.finite(u + d) || abs(u - d) / 2e-3 > 1e-2) return(FALSE) }   # slope in units of one standard error
+    TRUE }, fits)
+  if (length(ok)) ok[[which.max(vapply(ok, function(f) f$loglik[2], 0))]] }"""
+
+
 def _aft(ctx: Ctx) -> str:
     from .builders import _rhs
 
     conf, dist = ctx.num("conf"), ctx.str_("dist")
-    L = [*_head(ctx), "sx_d$.e <- as.integer(sx_d$.s == 1)", "Surv <- survival::Surv", "sx_warn <- character()",
+    L = [*_head(ctx), "sx_d$.e <- as.integer(sx_d$.s == 1)", "Surv <- survival::Surv",
          f"sx_dist <- {dist}; sx_ctl <- survival::survreg.control(rel.tolerance = 1e-12, maxiter = 200)",
-         f"sx_one <- function(dist, rhs = {r_str(_rhs(ctx))}) withCallingHandlers(survival::survreg(stats::as.formula(paste(\"Surv(.t, .e) ~\", rhs)), data = sx_d, dist = dist, control = sx_ctl),",
-         "  warning = function(w) { sx_warn <<- c(sx_warn, conditionMessage(w)); invokeRestart(\"muffleWarning\") })",
-         "sx_fit <- sx_one(sx_dist); sx_b <- stats::coef(sx_fit)",
-         "if (anyNA(sx_b)) stop(\"The model is not identifiable (aliased coefficients): \", paste(names(sx_b)[is.na(sx_b)], collapse = \", \"))",
-         "if (length(sx_warn)) stop(\"Withheld: the engine did not reach a reliable solution (\", paste(unique(sx_warn), collapse = \"; \"), \").\")",
+         f"sx_rhs <- {r_str(_rhs(ctx))}; sx_mq <- stats::model.matrix(stats::as.formula(paste(\"~\", sx_rhs)), sx_d)",
+         "if (qr(sx_mq)$rank < ncol(sx_mq)) stop(\"The model is not identifiable: some predictors are combinations of the others.\")",
+         _AFT, "sx_f <- sx_one(sx_dist); if (is.null(sx_f)) stop(\"Withheld: the engine found no reliable solution. The times may not fit this distribution at all (for example, all events at one time), or there are too few events. \",",
+         "  \"Try another distribution or fewer predictors.\"); sx_fit <- sx_f; sx_b <- stats::coef(sx_fit)",
          "sx_V <- sx_fit$var; sx_p <- length(sx_b); sx_fix <- sx_dist == \"exponential\"; sx_sc <- if (sx_fix) 1 else sx_fit$scale",
          "if (sx_fix) sx_V <- cbind(rbind(sx_V, 0), 0)   # the scale is fixed at 1",
          "sx_se <- sqrt(diag(sx_V))[seq_len(sx_p)]; if (any(!is.finite(sx_se)) || any(sx_se <= 0)) stop(\"Withheld: the standard errors cannot be calculated.\")",
@@ -201,12 +230,12 @@ def _aft(ctx: Ctx) -> str:
          "  sx_sh <- vapply(sx_k, function(k) { g <- numeric(sx_p + 1); g[k] <- -1 / sx_sc; g[sx_p + 1] <- if (sx_fix) 0 else sx_b[k] / sx_sc; sqrt(drop(t(g) %*% sx_V %*% g)) }, 0)",
          "  sx_add(\"Hazard ratios\", data.frame(term = names(sx_b)[sx_k], log_hazard_ratio = unname(sx_lh), se = unname(sx_sh), hazard_ratio = exp(unname(sx_lh)),",
          "    hr_ci_low = exp(unname(sx_lh) - sx_crit * sx_sh), hr_ci_high = exp(unname(sx_lh) + sx_crit * sx_sh)), notes = \"The same model read as rates: log hazard ratio = -B / scale. Standard errors by the delta method.\") }",
-         "sx_l0 <- sx_one(sx_dist, \"1\")$loglik[2]; sx_ll <- sx_fit$loglik[2]; sx_q <- sum(!sx_i); sx_np <- sx_p + !sx_fix",
+         "sx_n0 <- sx_one(sx_dist, \"1\"); sx_l0 <- if (is.null(sx_n0)) NA_real_ else sx_n0$loglik[2]; sx_ll <- sx_fit$loglik[2]; sx_q <- sum(!sx_i); sx_np <- sx_p + !sx_fix",
          "sx_add(\"Model fit\", data.frame(n = nrow(sx_d), events = sum(sx_d$.e), log_likelihood = sx_ll, AIC = -2 * sx_ll + 2 * sx_np, parameters = sx_np, lr_chi2 = 2 * (sx_ll - sx_l0), lr_df = sx_q,",
          "  lr_p = stats::pchisq(2 * (sx_ll - sx_l0), sx_q, lower.tail = FALSE)), notes = \"Likelihood ratio test of all predictors together.\")",
-         "sx_dd <- c(\"weibull\", \"exponential\", \"lognormal\"); sx_warn <- character()",
-         "sx_cmp <- do.call(rbind, lapply(sx_dd, function(k) { f <- tryCatch(sx_one(k), error = function(e) NULL); ok <- !is.null(f) && !length(sx_warn); sx_warn <<- character()",
-         "  np <- sx_p + (k != \"exponential\"); data.frame(distribution = k, chosen = k == sx_dist, parameters = np, log_likelihood = if (ok) f$loglik[2] else NA_real_, AIC = if (ok) -2 * f$loglik[2] + 2 * np else NA_real_) }))",
+         "sx_dd <- c(\"weibull\", \"exponential\", \"lognormal\")",
+         "sx_cmp <- do.call(rbind, lapply(sx_dd, function(k) { f <- sx_one(k); ok <- !is.null(f)",
+         "  np <- sx_p + (k != \"exponential\"); data.frame(distribution = k, chosen = k == sx_dist, parameters = np, log_likelihood = if (ok) f$loglik[2] else NA_real_, AIC = if (ok) -2 * f$loglik[2] + 2 * np else NA_real_, remark = if (ok) \"\" else \"no reliable solution\") }))",
          "sx_add(\"Distributions compared\", sx_cmp, notes = \"Same rows and predictors. A lower AIC fits better for its number of parameters. The program does not change your choice. Look at the plot as well: if the distribution fits, the steps follow the dashed line.\")",
          "if (sum(sx_d$.e) < 10 * sx_q) sx_checks <- c(sx_checks, paste0(\"Only \", format(sum(sx_d$.e) / sx_q, digits = 2), \" events per coefficient: estimates and limits are unstable.\"))",
          *_profiles(ctx),

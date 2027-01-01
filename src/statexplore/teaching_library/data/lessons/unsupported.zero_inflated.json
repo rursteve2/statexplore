@@ -172,8 +172,7 @@
     ],
     "examples": {},
     "not_to_write": [
-      "'There was significant zero inflation (Vuong test), so the zeros are structural.'",
-      "'StatExplore fitted a hurdle model.' - version 1.5 does not."
+      "'There was significant zero inflation (Vuong test), so the zeros are structural.'"
     ]
   },
   "valid_cases": [],

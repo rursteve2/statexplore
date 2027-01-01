@@ -25,6 +25,8 @@ REFUSALS = {
                          "keep only the time up to the first event; repeated events are not supported"),
     "s05.ss.future": ("A predictor changes between the rows of a person. Its values must be known at the start of each row, otherwise the result uses the future",
                       "check how the values were recorded, move each change to the row that begins after it, and then confirm the option for this"),
+    "s06.aft.competing": ("A competing event prevents the event of interest, so a model for the time to this event describes a setting without the competing event",
+                          "confirm that you want this, or use cumulative incidence or the Fine-Gray model for the observed probability"),
     "s06.aft.zero_time": ("This model uses the logarithm of time, so a time of 0 is not possible",
                           "record the time more precisely, or use Cox regression"),
     "s06.aft.infinite": ("A time ratio is infinite: one group or direction of the predictors has no event",

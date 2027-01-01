@@ -23,11 +23,18 @@ def two_part(rv: RecordView):
     fn, conf = ("hurdle" if hurdle else "zeroinfl"), num(need_opt(rv, "conf"))
     s, nm, r, off = _count_data(rv, "hurdle count model" if hurdle else "zero-inflated count model")
     s.need("pscl")
-    z = " + ".join(nm.s(v) for v in rv.names("zero_predictors")) or "1"
+    z = " + ".join(nm.s(v) for v in rv.names("zero_predictors"))
     dist = "negbin" if need_opt(rv, "dist") == "nb2" else "poisson"
-    s.add("Fit", f"fit <- {fn}({nm.s(rv.one('dependent'))} ~ {r}{' + ' + off if off else ''} | {z}, data = your_data, dist = {r_str(dist)},",
+    s.add("Data", "# predictors are centred and scaled for the fit; the standard errors of pscl are wrong for predictors with large values",
+          f"X <- scale(model.matrix(~ {r}, your_data)[, -1, drop = FALSE])", *([f"Z <- scale(model.matrix(~ {z}, your_data)[, -1, drop = FALSE])"] if z else []))
+    s.add("Fit", f"fit <- {fn}({nm.s(rv.one('dependent'))} ~ X{' + ' + off if off else ''} | {'Z' if z else '1'}, data = your_data, dist = {r_str(dist)},",
           f"  control = {fn}.control(reltol = 1e-16, maxit = 10000))   # before the bar: counts; after the bar: zeros")
-    s.add("Results", "summary(fit)", f"exp(cbind(ratio = coef(fit), confint(fit, level = {conf})))   # ratios (the intercepts are not ratios)")
+    s.add("Results", "# back to the original units", "original <- function(part, M) { b <- coef(fit, part); V <- vcov(fit, part); m <- attr(M, \"scaled:center\"); s <- attr(M, \"scaled:scale\")",
+          "  A <- rbind(c(1, -m / s), cbind(0, diag(1 / s, length(s)))); B <- drop(A %*% b); se <- sqrt(diag(A %*% V %*% t(A)))",
+          f"  z <- qnorm(1 - (1 - {conf}) / 2); cbind(B, se, ratio = exp(B), lower = exp(B - z * se), upper = exp(B + z * se), p = 2 * pnorm(-abs(B / se))) }}",
+          "count_part <- original(\"count\", X); rownames(count_part) <- c(\"(Intercept)\", colnames(X)); count_part   # the ratio of an intercept has no meaning",
+          *(["zero_part <- original(\"zero\", Z); rownames(zero_part) <- c(\"(Intercept)\", colnames(Z)); zero_part"] if z else
+            ["zero_part <- cbind(B = coef(fit, \"zero\"), se = sqrt(diag(vcov(fit, \"zero\")))); zero_part"]), "fit$theta   # NB2 only")
     s.add("Diagnostics", "k <- 0:10", "rbind(observed = sapply(k, function(i) mean(fit$y == i)), fitted = colMeans(predict(fit, type = \"prob\", at = k)))   # shares of each count",
           "AIC(fit)")
     s.add("Plot", "barplot(rbind(sapply(k, function(i) mean(fit$y == i)), colMeans(predict(fit, type = \"prob\", at = k))), beside = TRUE,",
@@ -62,7 +69,7 @@ def _label(rv: RecordView, key: str, slot: str = "reference") -> str | None:
     if code is None:
         return None
     v = rv.var(rv.one(slot))
-    hit = [lab for c, lab in zip(v.codes, v.labels) if str(c) == str(code)]
+    hit = [lab for c, lab in zip(v.codes, v.labels) if c == code or str(c) == str(code)]
     if len(hit) != 1:
         raise RecordError(f"the recorded code for {key!r} is not a category of {v.name!r}")
     return hit[0]
@@ -86,14 +93,14 @@ def table_2x2(rv: RecordView):
         from ...analysis.accuracy import _cutoff
 
         cut = num(_cutoff(rv.options))
-        s.add("Data", f"positive <- {nm.dollar('your_data', rv.one('score'))} {'>=' if need_opt(rv, 'direction') == 'higher' else '<='} {cut}")
+        s.add("Data", f"positive <- signif({nm.dollar('your_data', rv.one('score'))}, 12) {'>=' if need_opt(rv, 'direction') == 'higher' else '<='} signif({cut}, 12)   # 12 digits: 0.1 + 0.2 counts as 0.3")
     else:
         v = nm.dollar("your_data", rv.one("result"))
         s.add("Data", f"positive <- ifelse({v} == {r_str(_label(rv, 'positive', 'result'))}, TRUE, ifelse({v} == {r_str(_label(rv, 'negative', 'result'))}, FALSE, NA))")
     s.add("Data", "use <- !is.na(present) & !is.na(positive)", f"stopifnot(sum(use) == {int(rv.n_used)})")
     s.add("Fit", "TP <- sum(present[use] == 1 & positive[use]); FN <- sum(present[use] == 1 & !positive[use])",
           "FP <- sum(present[use] == 0 & positive[use]); TN <- sum(present[use] == 0 & !positive[use])")
-    s.add("Results", f"wilson <- function(x, n) c(estimate = x / n, prop.test(x, n, conf.level = {conf}, correct = FALSE)$conf.int)   # Wilson limits",
+    s.add("Results", f"wilson <- function(x, n) if (n == 0) c(NA, NA, NA) else c(estimate = x / n, prop.test(x, n, conf.level = {conf}, correct = FALSE)$conf.int)   # Wilson limits",
           "suppressWarnings(rbind(sensitivity = wilson(TP, TP + FN), specificity = wilson(TN, TN + FP), PPV_sample = wilson(TP, TP + FP), NPV_sample = wilson(TN, TN + FN)))",
           "c(LR_positive = (TP / (TP + FN)) / (FP / (FP + TN)), LR_negative = (FN / (TP + FN)) / (TN / (FP + TN)))",
           "prevalence <- 0.10   # an assumed prevalence, change it", "sens <- TP / (TP + FN); spec <- TN / (TN + FP)",
@@ -107,9 +114,9 @@ def roc(rv: RecordView):
     s, nm = _dx_data(rv, "ROC curve and AUC", rv.names("score", "score2", "group"))
     sg = lambda k: "" if rv.opt(k, "higher") == "higher" else "-"  # noqa: E731
     dl = lambda v: nm.dollar("your_data", v)  # noqa: E731
-    s.add("Data", f"score1 <- {sg('direction')}{dl(rv.one('score'))}   # larger = more positive")
+    s.add("Data", f"score1 <- {sg('direction')}signif({dl(rv.one('score'))}, 12)   # larger = more positive")
     if two:
-        s.add("Data", f"score2 <- {sg('direction2')}{dl(two[0])}", "use <- !is.na(present) & !is.na(score1) & !is.na(score2)   # people with both scores")
+        s.add("Data", f"score2 <- {sg('direction2')}signif({dl(two[0])}, 12)", "use <- !is.na(present) & !is.na(score1) & !is.na(score2)   # people with both scores")
     elif grp:
         s.add("Data", f"group <- {dl(grp[0])}", "use <- !is.na(present) & !is.na(score1) & !is.na(group)")
     else:

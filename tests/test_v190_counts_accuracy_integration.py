@@ -26,8 +26,8 @@ def both(part):
 
 
 CASES = {
-    "zi": ("ex.N01", {}, {}, {"b": ("coef(fit)", both("Extra-zero part"))}),
-    "hurdle": ("ex.N02", {}, {"dist": "poisson"}, {"b": ("coef(fit)", both("Any-event part")), "se": ("sqrt(diag(vcov(fit)))", lambda r: np.r_[col(r, "Count part", "se"), col(r, "Any-event part", "se")])}),
+    "zi": ("ex.N01", {}, {}, {"b": ("c(count_part[, 1], zero_part[, 1])", both("Extra-zero part"))}),
+    "hurdle": ("ex.N02", {}, {"dist": "poisson"}, {"b": ("c(count_part[, 1], zero_part[, 1])", both("Any-event part")), "se": ("c(count_part[, 2], zero_part[, 2])", lambda r: np.r_[col(r, "Count part", "se"), col(r, "Any-event part", "se")])}),
     "trunc": ("ex.N03", {}, {}, {"b": ("B", lambda r: np.r_[col(r, "Count part", "B"), col(r, "Dispersion", "log_theta")]), "se": ("se", lambda r: np.r_[col(r, "Count part", "se"), col(r, "Dispersion", "se_log_theta")])}),
     "trunc_plain": ("ex.N03", {"exposure": None}, {"dist": "poisson"}, {"b": ("B", lambda r: col(r, "Count part", "B"))}),
     "table": ("ex.D01", {}, {}, {"se": ("wilson(TP, TP + FN)", lambda r: [col(r, "Accuracy", k)[0] for k in ("estimate", "ci_low", "ci_high")])}),

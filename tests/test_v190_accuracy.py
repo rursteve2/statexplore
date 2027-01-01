@@ -211,4 +211,6 @@ def test_D15_unfinished_follow_up_is_never_absent(r_session, tmp_path):
 
 
 def test_prevalences():
-    assert prevalences("1; 10 ,35%") == [0.01, 0.1, 0.35] and prevalences("") == [] and prevalences(None) == []
+    assert prevalences("1; 10 , 35%") == [0.01, 0.1, 0.35] and prevalences("") == [] and prevalences(None) == []
+    with pytest.raises(AnalysisInputError, match="decimal point"):
+        prevalences("2,5")

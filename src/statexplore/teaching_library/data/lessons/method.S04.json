@@ -105,7 +105,7 @@
       {
         "id": "se",
         "heading": "Standard errors",
-        "text": "They are clustered by person and take the weights as known. The R package cmprsk also counts the uncertainty of the weights. In our test data the difference was about 0.2 percent."
+        "text": "They are clustered by person and take the weights as known. The R package cmprsk also counts the uncertainty of the weights. In our test data the difference was at most about 0.2 percent; it can be larger in small samples."
       },
       {
         "id": "constant",

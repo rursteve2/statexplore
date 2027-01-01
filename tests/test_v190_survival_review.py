@@ -1,12 +1,14 @@
 """v1.9.0 survival: one test per finding of the independent review of commit 145bcb2e."""
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
 from test_v190_survival import SPEC, data, run, table
 
-from statexplore.analysis.framework import AnalysisInputError, validate
+from statexplore.analysis.framework import AnalysisInputError, run_analysis, validate
 
 pytestmark = pytest.mark.r
 NET = {"net_confirmed": True}
@@ -113,3 +115,126 @@ def test_P3_strata_are_not_limited_to_twelve_and_different_ends_are_mentioned(r_
     d = {"day": [1, 2, 3, 4, 5, 6, 7, 8], "status": [1, 2, 0, 1, 2, 0, 1, 0], "group": [0] * 4 + [1] * 4}
     r, _ = run(r_session, data(tmp_path, d), "surv_cif", group="group")
     assert any("last time differs" in m for m in r.messages)
+
+
+# ---- second review (commit c6af606d): Fine-Gray, start-stop, late entry, accelerated failure time ---------------------------
+
+REVIEW = Path(__file__).parent / "fixtures" / "v190" / "review"
+
+
+@pytest.mark.parametrize("name,b,scale", [("aft38", (-0.047, -0.073), 0.671), ("nullbad", (0.104, None), 0.83)])
+def test_R2_P0_1_weibull_never_shows_a_failed_start(r_session, tmp_path, name, b, scale):
+    d = pd.read_csv(REVIEW / f"{name}.csv")
+    ds = data(tmp_path, d, ("e", "g"))
+    for dist in ("weibull", "lognormal"):
+        r, _ = run(r_session, ds, "surv_aft", {**PLAIN, "dist": dist}, time="t", status="e", predictors=["g", "x"])
+        c = table(r, "Distributions compared").set_index("distribution")
+        assert (abs(c.AIC - c.AIC["exponential"]) < 20).all()
+        if dist == "weibull":
+            t = table(r, "Coefficients")
+            for got, want in zip(t.B[1:], b):
+                assert want is None or abs(got - want) < 0.002
+            assert abs(table(r, "Time distribution").scale[0] - scale) < 0.006 and table(r, "Model fit").lr_chi2[0] > -1e-9
+
+
+def test_R2_P0_1_many_small_data_sets(r_session, tmp_path):
+    g, shown = np.random.default_rng(11), 0
+    for _ in range(40):
+        n = int(g.integers(40, 150))
+        t = np.round(30 * g.weibull(1.3, n), 1) + 0.1
+        end = g.uniform(1, 12)
+        d = {"day": np.minimum(t, round(end, 1)), "status": (t <= end).astype(int), "g": g.integers(0, 2, n), "x": g.normal(size=n).round(2)}
+        if d["status"].sum() < 4:
+            continue
+        ds = data(tmp_path, d, ("status", "g"))
+        try:
+            r, _ = run_analysis(r_session, ds, SPEC["surv_aft"], {"time": ["day"], "status": ["status"], "predictors": ["g", "x"]}, {"event": 1, "censored": 0})
+        except AnalysisInputError:
+            continue                                              # a group without events
+        if r.status.value == "failed":
+            assert "Withheld" in " ".join(r.messages)
+            continue
+        shown += 1
+        s = table(r, "Time distribution")
+        assert 0.1 < s.scale[0] < 10 and s.se_log_scale[0] > 1e-3 and table(r, "Model fit").lr_chi2[0] > -1e-6
+    assert shown > 25
+
+
+def test_R2_P2_1_solvable_data_are_not_refused_and_the_reason_is_right(r_session, tmp_path):
+    d = pd.read_csv(REVIEW / "heavy.csv")
+    r, _ = run(r_session, data(tmp_path, d, ("status", "g")), "surv_aft", PLAIN, predictors=["g", "x"])
+    assert abs(table(r, "Model fit").log_likelihood[0] + 27.99) < 0.01
+    d = {"day": [5] * 6 + [1, 2, 3, 4], "status": [1] * 6 + [0] * 4, "x": [1, 2, 3, 4, 5, 6, 3, 2, 5, 1]}
+    r, _ = run_analysis(r_session, data(tmp_path, d, ("status",)), SPEC["surv_aft"], {"time": ["day"], "status": ["status"], "predictors": ["x"]}, {"event": 1, "censored": 0})
+    assert r.status.value == "failed" and "all events at one time" in " ".join(r.messages)
+
+
+@pytest.mark.parametrize("late", [True, False])
+def test_R2_P1_1_groups_that_were_never_at_risk_together(r_session, tmp_path, late):
+    d = {"day": [3, 4, 5, 6, 13, 14, 15, 16], "entry": [0] * 4 + [10] * 4, "status": [1, 1, 0, 1, 1, 1, 0, 1], "group": list("aaaabbbb")}
+    if not late:
+        d = {"day": [5] * 4 + [3] * 4, "status": [1] * 4 + [0] * 4, "group": list("aabbaabb")}
+    r, _ = run(r_session, data(tmp_path, d), "surv_km", PLAIN, group="group", **({"entry": "entry"} if late else {}))
+    assert len(table(r, "Survival summary")) == 2 and any("No log-rank test" in m for m in r.messages)
+
+
+def test_R2_P1_2_rows_with_missing_predictors(r_session, tmp_path):
+    d = pd.DataFrame({"id": list("AAABBCCDEF"), "start": [1, 4, 9, 0, 3, 0, 2, 0, 0, 0], "stop": [4, 9, 12, 3, 8, 2, 6, 7, 5, 9],
+                      "status": [1, 0, 1, 0, 1, 0, 0, 1, 1, 0], "x": [None, 1, 2, 3, 1, 2, 2, 4, 3, 1]})
+    v = {"entry": ["start"], "time": ["stop"], "status": ["status"], "id": ["id"], "predictors": ["x"]}
+    o = {"event": 1, "censored": 0, "competing": None, "known_confirmed": True}
+    with pytest.raises(AnalysisInputError, match="s05.ss.after_end"):
+        validate(SPEC["surv_cox_ss"], data(tmp_path, d, ("status", "id")), v, o)
+    d2 = d.assign(status=[0, 0, 1, 0, 1, 0, 0, 1, 1, 0], start=[1, 3, 9, 0, 3, 0, 2, 0, 0, 0])
+    with pytest.raises(AnalysisInputError, match="s05.ss.overlap"):
+        validate(SPEC["surv_cox_ss"], data(tmp_path, d2, ("status", "id")), v, o)
+    d3 = d.assign(status=[0, 0, 1, 0, 1, 0, 0, 1, 1, 0], x=[2, 1, None, 3, 1, 2, 2, 4, 3, 1])
+    r, _ = run(r_session, data(tmp_path, d3, ("status", "id")), "surv_cox_ss", {**PLAIN, "known_confirmed": True}, entry="start", time="stop", id="id", predictors="x")
+    assert any("1 rows of 1 persons are left out, 1 of them with the event" in m for m in r.messages), r.messages
+
+
+def test_R2_P2_2_rounding_noise_in_times(r_session, tmp_path):
+    g = np.random.default_rng(6)
+    k = g.integers(1, 30, 120)
+    noisy = [0.1 * i if j % 2 else i / 10 for j, i in enumerate(k)]
+    base = {"status": g.integers(0, 3, 120), "x": g.normal(size=120).round(2), "group": g.integers(0, 2, 120)}
+    a, b = (data(tmp_path, {"day": t, "zero": [0] * 120, **base}) for t in (noisy, [i / 10 for i in k]))
+    for key, o, v, t in (("surv_fg", {}, {"predictors": "x"}, "Coefficients"), ("surv_km", NET, {"group": "group", "entry": "zero"}, "Log-rank test"),
+                         ("surv_km", NET, {"group": "group"}, "Log-rank test"), ("surv_cox", {}, {"predictors": "x"}, "Coefficients")):
+        x, y = (table(run(r_session, d, key, o, **v)[0], t) for d in (a, b))
+        assert np.allclose(x.select_dtypes("number"), y.select_dtypes("number"), rtol=0, atol=1e-10), key
+    d = data(tmp_path, {"id": [1, 1, 2, 3], "start": [0, 0.3, 0, 0], "stop": [0.1 + 0.2, 1, 0.8, 0.6], "status": [0, 1, 1, 0], "x": [1, 1, 2, 3]}, ("status",))
+    validate(SPEC["surv_cox_ss"], d, {"entry": ["start"], "time": ["stop"], "status": ["status"], "id": ["id"], "predictors": ["x"]}, {"event": 1, "censored": 0})
+
+
+def test_R2_P2_3_changing_strata_need_confirmation(tmp_path):
+    d = {"id": [1, 1, 2, 3], "start": [0, 3, 0, 0], "stop": [3, 7, 5, 6], "status": [0, 1, 1, 0], "x": [1, 1, 2, 3], "s": ["a", "b", "a", "b"]}
+    v = {"entry": ["start"], "time": ["stop"], "status": ["status"], "id": ["id"], "predictors": ["x"], "strata": ["s"]}
+    with pytest.raises(AnalysisInputError, match="s05.ss.future"):
+        validate(SPEC["surv_cox_ss"], data(tmp_path, d, ("status", "s")), v, {"event": 1, "censored": 0})
+
+
+def test_R2_P2_4_weights_that_fall_to_zero(r_session, tmp_path):
+    g = np.random.default_rng(8)
+    t = np.r_[g.integers(1, 4, 40), g.integers(1, 31, 60)]
+    s = np.r_[g.choice([1, 2], 30), [0] * 10, g.integers(0, 3, 60)]
+    t[30:40] = 3
+    r, _ = run(r_session, data(tmp_path, {"day": t, "status": s, "c": ["a"] * 40 + ["b"] * 60, "x": g.normal(size=100).round(2)}, ("status", "c")),
+               "surv_fg", predictors="x", censor_group="c")
+    w = table(r, "Weights").iloc[0]
+    assert w.weight_falls_to_0 == int((s[:30] == 2).sum()) and w.smallest_weight == 0 and any("no longer count" in m for m in r.messages)
+
+
+def test_R2_P3_texts(r_session, tmp_path):
+    from statexplore.analysis.interpret import brief
+
+    d = pd.read_csv("tests/fixtures/v190/survival/cohort.csv")
+    ds = data(tmp_path, d.assign(e=(d.day * 0.5).round() + 1).assign(day=d.day + 20), ("status", "group", "unit"))
+    r, _ = run(r_session, ds, "surv_km", NET, entry="e")
+    assert any("Nobody was observed before time" in m for m in r.messages) and "net results" in brief(r)
+    with pytest.raises(AnalysisInputError, match="s06.aft.competing"):
+        validate(SPEC["surv_aft"], ds, {"time": ["day"], "status": ["status"], "predictors": ["age"]}, {"event": 1, "censored": 0, "competing": 2})
+    ds = data(tmp_path, {"day": range(1, 13), "status": [0, 1, 2] * 4})
+    ds.var("status").value_labels = {0: "Left", 1: "Ended", 2: "Ended"}
+    r, _ = run(r_session, ds, "surv_cif")
+    assert table(r, "Cumulative incidence summary").outcome.nunique() == 2

@@ -12,6 +12,7 @@ s05.ss.no_id,survival,Rows without a person or admission number cannot be put in
 s05.ss.overlap,survival,Rows of the same person overlap in time,correct the start and end times so that each row begins at or after the end of the row before
 s05.ss.after_end,survival,A row that ends with the event or the competing event is followed by another row of the same person,keep only the time up to the first event; repeated events are not supported
 s05.ss.future,survival,"A predictor changes between the rows of a person. Its values must be known at the start of each row, otherwise the result uses the future","check how the values were recorded, move each change to the row that begins after it, and then confirm the option for this"
+s06.aft.competing,survival,"A competing event prevents the event of interest, so a model for the time to this event describes a setting without the competing event","confirm that you want this, or use cumulative incidence or the Fine-Gray model for the observed probability"
 s06.aft.zero_time,survival,"This model uses the logarithm of time, so a time of 0 is not possible","record the time more precisely, or use Cox regression"
 s06.aft.infinite,survival,A time ratio is infinite: one group or direction of the predictors has no event,"merge or remove the category, or simplify the model"
 n01.count.invalid,counts,Counts must be whole numbers of 0 or more,correct the rows named here; for amounts that are not counts use another regression

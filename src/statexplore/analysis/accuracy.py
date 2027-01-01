@@ -15,6 +15,7 @@ Engine: the R code below; no package. pROC is used in the tests only.
 """
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from ..rbridge.codegen import factor_label, r_str, r_vec
@@ -35,6 +36,8 @@ DIRECTION = [("higher", "Higher scores mean positive"), ("lower", "Lower scores 
 def prevalences(text: Any) -> list[float]:
     """'1, 10, 35' (percent) -> [0.01, 0.1, 0.35]."""
     out = []
+    if re.search(r"\d,\d", str(text or "")):                         # "2,5": two numbers or a decimal comma?
+        _refuse("d04.prevalence.invalid", "Use a decimal point, and a comma with a space between two numbers.")
     for x in str(text or "").replace(";", ",").replace("%", "").split(","):
         if not x.strip():
             continue
@@ -110,7 +113,7 @@ def _cutoff(opts: dict[str, Any]) -> float:
     except ValueError:
         v = math.nan
     if not math.isfinite(v):
-        raise AnalysisInputError("The cutoff must be a number.")
+        raise AnalysisInputError("The cutoff must be a number. Use a decimal point, for example 5.5.")
     return v
 
 
@@ -150,9 +153,9 @@ def _table(ctx: Ctx) -> str:
     if ctx.aliases("score"):
         up = ctx.opts["direction"] == "higher"
         cut = repr(_cutoff(ctx.opts))
-        L += [f"sx_v <- as.numeric(dat${ctx.one('score')}); sx_pos <- sx_v {'>=' if up else '<='} {cut}",
+        L += [f"sx_v <- signif(as.numeric(dat${ctx.one('score')}), 12); sx_pos <- sx_v {'>=' if up else '<='} signif({cut}, 12)   # 12 digits: 0.1 + 0.2 counts as 0.3",
               "sx_why[sx_why == \"\" & is.na(sx_v)] <- \"test result missing\""]
-        rule = f"positive: score {'at or above' if up else 'at or below'} {float(cut):g}"
+        rule = f"positive: score {'at or above' if up else 'at or below'} {float(cut):.12g}"
     else:
         v = ctx.vars["result"][0]
         none = ctx.opts.get("no_result")
@@ -183,7 +186,8 @@ def _table(ctx: Ctx) -> str:
     if prev:
         L += [f"sx_pv <- {r_vec(prev)}; sx_po <- function(l, d) {{ e <- stats::qlogis(sx_pv) * d + (if (is.na(l[[1]])) if (startsWith(l[[5]], \"inf\")) d * Inf else NA else d * log(l[[1]])); s <- if (is.na(l[[2]])) NA else l[[2]]; list(stats::plogis(e), stats::plogis(e - sx_crit * s), stats::plogis(e + sx_crit * s)) }}",
               "sx_p1 <- sx_po(sx_lp, 1); sx_p2 <- { e <- -stats::qlogis(sx_pv) - (if (is.na(sx_ln[[1]])) if (startsWith(sx_ln[[5]], \"inf\")) Inf else NA else log(sx_ln[[1]])); s <- sx_ln[[2]]; list(stats::plogis(e), stats::plogis(e - sx_crit * s), stats::plogis(e + sx_crit * s)) }",
-              "sx_add(\"Predictive values at an assumed prevalence\", data.frame(assumed_prevalence = sx_pv, positive_predictive_value = sx_p1[[1]], ppv_ci_low = sx_p1[[2]], ppv_ci_high = sx_p1[[3]], negative_predictive_value = sx_p2[[1]], npv_ci_low = sx_p2[[2]], npv_ci_high = sx_p2[[3]]),",
+              "sx_add(\"Predictive values at an assumed prevalence\", data.frame(assumed_prevalence = sx_pv, positive_predictive_value = sx_p1[[1]], ppv_ci_low = sx_p1[[2]], ppv_ci_high = sx_p1[[3]], negative_predictive_value = sx_p2[[1]], npv_ci_low = sx_p2[[2]], npv_ci_high = sx_p2[[3]],",
+              "  remark = paste0(ifelse(sx_p1[[1]] %in% c(0, 1), \"positive value rests on a cell of 0, not certain. \", \"\"), ifelse(sx_p2[[1]] %in% c(0, 1), \"negative value rests on a cell of 0, not certain.\", \"\"))),",
               "  notes = \"Scenario, not an estimate from these data: it assumes that sensitivity and specificity stay the same where the condition is this common. The limits treat the prevalence as known.\")"]
     L += [f"grDevices::png({r_str(ctx.plot_paths[0])}, width = 1300, height = 800, res = 170); graphics::par(mar = c(4, 12, 1, 1), las = 1)",
           "sx_ix <- 2:1; graphics::plot(NA, xlim = c(0, 1), ylim = c(0.5, 2.5), yaxt = \"n\", ylab = \"\", xlab = \"Estimate with limits\"); graphics::axis(2, 2:1, c(\"Sensitivity\", \"Specificity\"))",
@@ -212,7 +216,7 @@ def _roc(ctx: Ctx) -> str:
     s1, two, grp = ctx.one("score"), ctx.aliases("score2"), ctx.aliases("group")
     sg = {"higher": "1", "lower": "-1"}
     L = [*_head(ctx), _ROC, f"sx_crit <- stats::qnorm(1 - (1 - {conf}) / 2)",
-         f"sx_s <- list({sg[ctx.opts['direction']]} * as.numeric(dat${s1}){', ' + sg[ctx.opts['direction2']] + ' * as.numeric(dat$' + two[0] + ')' if two else ''}); sx_sg <- c({sg[ctx.opts['direction']]}{', ' + sg[ctx.opts['direction2']] if two else ''})",
+         f"sx_s <- list({sg[ctx.opts['direction']]} * signif(as.numeric(dat${s1}), 12){', ' + sg[ctx.opts['direction2']] + ' * signif(as.numeric(dat$' + two[0] + '), 12)' if two else ''}); sx_sg <- c({sg[ctx.opts['direction']]}{', ' + sg[ctx.opts['direction2']] if two else ''})",
          f"sx_sn <- unname(sx_names[c({r_str(s1)}{', ' + r_str(two[0]) if two else ''})])"]
     if two:
         L += ["sx_m1 <- is.na(sx_s[[1]]); sx_m2 <- is.na(sx_s[[2]]); sx_ok <- sx_why == \"\"",
@@ -243,6 +247,7 @@ def _roc(ctx: Ctx) -> str:
           "sx_by <- do.call(rbind, Map(function(l, d) { k <- which(d$best == max(d$best) & !is.na(d$cutoff)); if (!length(k)) return(NULL); data.frame(curve = l, cutoff = d$cutoff[k], sensitivity = d$sensitivity[k], specificity = d$specificity[k], youden = d$sensitivity[k] + d$specificity[k] - 1) }, sx_lab, sx_cu))",
           "if (!is.null(sx_by)) { rownames(sx_by) <- NULL; sx_add(\"Cutoffs with the largest Youden index\", sx_by, notes = \"Youden index = sensitivity + specificity - 1. All cutoffs that share the largest value. Found in the same data, so the values are too good: "
           "a cutoff for practice needs new data. The index gives both kinds of error the same weight, which may be wrong for your question.\")",
+          "  if (any(sx_by$youden < 1e-12)) sx_checks <- c(sx_checks, \"The largest Youden index is 0: no cutoff separates the people better than chance, so the listed cutoffs mean nothing.\")",
           "  if (any(duplicated(sx_by$curve))) sx_checks <- c(sx_checks, \"Several cutoffs share the largest Youden index. The data do not prefer one of them.\") }",
           "sx_add(\"ROC curve\", sx_all, notes = \"Every observed value as an inclusive cutoff, from strict to lenient. The first row means that nobody is positive.\")"]
     if B:
@@ -252,11 +257,11 @@ def _roc(ctx: Ctx) -> str:
             L.append(f"sx_bt <- t(vapply(seq_len({B}), function(b) vapply(sx_set, function(x) {{ k <- sx_draw(x$r); sx_auc(x$s[k], x$r[k]) }}, 0), numeric(2)))")
         else:
             L.append(f"sx_bt <- matrix(vapply(seq_len({B}), function(b) {{ k <- sx_draw(sx_r); vapply(sx_set, function(x) sx_auc(x$s[k], x$r[k]), 0) }}, numeric(length(sx_set))), ncol = length(sx_set), byrow = TRUE)")
-        L += [f"sx_bq <- function(v) {{ ok <- is.finite(v); q <- stats::quantile(v[ok], c((1 - {conf}) / 2, 1 - (1 - {conf}) / 2), names = FALSE, type = 7); data.frame(ci_low = q[1], ci_high = q[2], bootstrap_se = stats::sd(v[ok]), valid = sum(ok), failed = sum(!ok)) }}",
+        L += [f"sx_bq <- function(v) {{ ok <- is.finite(v); q <- stats::quantile(v[ok], c((1 - {conf}) / 2, 1 - (1 - {conf}) / 2), names = FALSE, type = 7); if (!(stats::sd(v[ok]) > 1e-12)) q <- c(NA_real_, NA_real_); data.frame(ci_low = q[1], ci_high = q[2], bootstrap_se = stats::sd(v[ok]), valid = sum(ok), failed = sum(!ok)) }}",
               "sx_bd <- do.call(rbind, lapply(seq_along(sx_lab), function(i) data.frame(quantity = paste(\"AUC\", sx_lab[i]), estimate = sx_a[i], sx_bq(sx_bt[, i]))))"]
         if two or grp:
             L.append("sx_bd <- rbind(sx_bd, data.frame(quantity = \"difference\", estimate = sx_a[1] - sx_a[2], sx_bq(sx_bt[, 1] - sx_bt[, 2])))")
-        L.append(f"sx_add(\"Bootstrap\", sx_bd, notes = {r_str(f'{B} samples of people, drawn separately among those with and without the condition' + (', each person with both scores' if two else '') + '. Percentile limits. Seed ' + str(int(ctx.opts['seed'])) + '.')})")
+        L.append(f"sx_nl <- which(vapply(sx_li, function(x) nzchar(x[[6]]), TRUE)); if (length(sx_nl)) sx_bd[c(sx_nl, if (nrow(sx_bd) > length(sx_lab)) nrow(sx_bd)), c(\"ci_low\", \"ci_high\")] <- NA_real_   # as for DeLong\nsx_add(\"Bootstrap\", sx_bd, notes = {r_str(f'{B} samples of people, drawn separately among those with and without the condition' + (', each person with both scores' if two else '') + '. Percentile limits. Seed ' + str(int(ctx.opts['seed'])) + '.')})")
     L += [f"grDevices::png({r_str(ctx.plot_paths[0])}, width = 1100, height = 1100, res = 170); graphics::par(mar = c(4.2, 4.4, 1, 1), las = 1, pty = \"s\")",
           "graphics::plot(NA, xlim = c(0, 1), ylim = c(0, 1), xlab = \"1 - specificity\", ylab = \"Sensitivity\"); graphics::abline(0, 1, lty = 3, col = \"grey50\"); sx_co <- c(\"#0072B2\", \"#D55E00\")",
           "for (i in seq_along(sx_cu)) { graphics::lines(1 - sx_cu[[i]]$specificity, sx_cu[[i]]$sensitivity, col = sx_co[i], lty = i, lwd = 2); graphics::points(1 - sx_cu[[i]]$specificity, sx_cu[[i]]$sensitivity, col = sx_co[i], pch = 20, cex = 0.6) }",

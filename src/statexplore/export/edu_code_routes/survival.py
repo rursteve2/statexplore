@@ -11,7 +11,7 @@ def _label(rv: RecordView, key: str) -> str | None:
     if code is None:
         return None
     v = rv.var(rv.one("status"))
-    hit = [lab for c, lab in zip(v.codes, v.labels) if str(c) == str(code)]
+    hit = [lab for c, lab in zip(v.codes, v.labels) if c == code or str(c) == str(code)]
     if len(hit) != 1:
         raise RecordError(f"the recorded code for {key!r} is not a category of {v.name!r}")
     return hit[0]
@@ -106,8 +106,8 @@ def fine_gray(rv: RecordView):
     dl = lambda v: nm.dollar("your_data", v)  # noqa: E731
     s.add("Data", "# one row per person; after the competing event further rows with a weight (see the function)", *_WEIGHTS.replace("sx_fg_rows", "weighted_rows").splitlines(),
           f"code <- match(as.character({dl(rv.one('status'))}), c({r_str(_label(rv, 'event'))}, {r_str(_label(rv, 'competing'))}), nomatch = 0)",
-          f"w <- weighted_rows({dl(rv.one('time'))} + 1, code, {'as.character(' + dl(cg[0]) + ')' if cg else 'rep(1, nrow(your_data))'})   "
-          "# + 1: only the order of the times matters",
+          f"w <- weighted_rows(match({dl(rv.one('time'))}, sort(unique({dl(rv.one('time'))}))), code, {'as.character(' + dl(cg[0]) + ')' if cg else 'rep(1, nrow(your_data))'})   "
+          "# only the order of the times matters",
           "fg_data <- cbind(your_data[w$row, , drop = FALSE], fg_row = w$row, fg_start = w$start, fg_stop = w$stop, fg_event = w$status, fg_weight = w$weight)")
     s.add("Fit", f"fit <- coxph(Surv(fg_start, fg_stop, fg_event) ~ {r}, data = fg_data, weights = fg_weight, cluster = fg_row,",
           "  ties = \"breslow\", control = coxph.control(eps = 1e-10, iter.max = 50))")
@@ -122,7 +122,9 @@ def aft(rv: RecordView):
     conf, dist = num(need_opt(rv, "conf")), need_opt(rv, "dist")
     s, nm, t, st = _start(rv, "accelerated failure time model", rv.names("predictors"))
     r, _used = rhs(rv, nm)
-    s.add("Fit", f"fit <- survreg(Surv({t}, {st} == {r_str(_label(rv, 'event'))}) ~ {r}, data = your_data, dist = {r_str(dist)},",
+    s.add("Fit", "# survreg's own starting values can fail without a warning, so it starts from the exponential model",
+          f"start <- survreg(Surv({t}, {st} == {r_str(_label(rv, 'event'))}) ~ {r}, data = your_data, dist = \"exponential\")",
+          f"fit <- survreg(Surv({t}, {st} == {r_str(_label(rv, 'event'))}) ~ {r}, data = your_data, dist = {r_str(dist)}{', init = c(coef(start), 0)' if dist != 'exponential' else ''},",
           "  control = survreg.control(rel.tolerance = 1e-12, maxiter = 200))")
     s.add("Results", "summary(fit)   # coefficients on the log time scale",
           f"exp(cbind(time_ratio = coef(fit), confint.default(fit, level = {conf})))   # the intercept is a time, not a ratio")

@@ -87,7 +87,7 @@ def _profiles(r, ref, key, dist, name, preds, zero):
         return np.array(out)
 
     def f(p, g):
-        mu = np.exp(row(preds, g) @ p[:nc])
+        mu = d.hours.median() / 100 * np.exp(row(preds, g) @ p[:nc])
         th = np.exp(p[-1]) if dist == "nb2" else None
         f0 = np.exp(-mu) if th is None else (th / (th + mu)) ** th
         if key == "cnt_trunc":
@@ -126,7 +126,7 @@ def test_C02_exposure_unit_moves_only_the_count_intercept(r_session, tmp_path):
     b, _ = run(r_session, ds, "cnt_zi", "nb2", ["group", "x"], ["x", "unit"], unit=1)
     near(table(a, "Count part").B - table(b, "Count part").B, [np.log(100), 0, 0])
     near(table(a, "Extra-zero part").B, table(b, "Extra-zero part").B)
-    near(table(a, "Predicted means")["mean"], 100 * table(b, "Predicted means")["mean"])
+    near(table(a, "Predicted means")["mean"], table(b, "Predicted means")["mean"])      # for a person with the median exposure
 
 
 @pytest.mark.r

@@ -52,8 +52,10 @@ def _steps(p: Payload, rows: list[dict[str, Any]], start: float) -> None:
 def payloads(result: Any, rec: dict[str, Any], how: str) -> list[Payload]:
     conf = (result.inputs.get("options") or {}).get("conf") or 0.95
     ci, out = f"{float(conf) * 100:g}% ", []
+    censored = any("competing event is treated as censored" in m for m in result.messages)
+    net = " without the competing event" if censored else ""
     if result.kind == "surv_km":
-        p = _payload(result, rec, how, "survival", "survival_curve", "Survival curves (Kaplan-Meier)", "probability without the event",
+        p = _payload(result, rec, how, "survival", "survival_curve", "Survival curves (Kaplan-Meier)" + net, "probability without the event",
                      ci + "pointwise limits, log-log scale")
         _steps(p, _rows(rec, "Survival curve"), 1.0)
         p.ylab = "probability without the event"
@@ -67,20 +69,20 @@ def payloads(result: Any, rec: dict[str, Any], how: str) -> list[Payload]:
             p.ylab = "cumulative incidence"
             out.append(p)
     elif result.kind == "surv_aft" or result.kind == "surv_fg" or result.kind.startswith("surv_cox"):
-        net = (result.inputs.get("options") or {}).get("competing") is not None
+        named = (result.inputs.get("options") or {}).get("competing") is not None
         co = [r for r in _rows(rec, "Coefficients") if r["term"] != "(Intercept)"]
         col, word, lo, hi = {"surv_fg": ("subdistribution_hr", "Subdistribution hazard ratio", "shr_ci_low", "shr_ci_high"),
                              "surv_aft": ("time_ratio", "Time ratio", "tr_ci_low", "tr_ci_high")}.get(
             result.kind, ("hazard_ratio", "Hazard ratio", "hr_ci_low", "hr_ci_high"))
         kind = {"surv_fg": "subdistribution_ratios", "surv_aft": "time_ratios"}.get(result.kind, "hazard_ratios")
-        p = _payload(result, rec, how, kind, kind, word + "s", word.lower() + " (log axis)", ci + "Wald interval")
+        p = _payload(result, rec, how, kind, kind, word + "s" + net, word.lower() + " (log axis)", ci + "Wald interval")
         _estimates(p, [str(r["term"]) for r in co], [r[col] for r in co], [r[lo] for r in co], [r[hi] for r in co],
                    word.lower() + " with its interval", null=1.0)
         p.ylab, p.y_log = word.lower(), True
         out.append(p)
         rows = _rows(rec, "Adjusted survival curves")
         if rows:
-            p = _payload(result, rec, how, "adjusted", "adjusted_survival", "Adjusted survival curves for named profiles" + (" (without the competing event)" if net else ""),
+            p = _payload(result, rec, how, "adjusted", "adjusted_survival", "Adjusted survival curves for named profiles" + (" (without the competing event)" if named else ""),
                          "predicted probability without the event", ci + "pointwise limits, log-log scale")
             _steps(p, rows, 1.0)
             p.ylab = "predicted probability without the event"

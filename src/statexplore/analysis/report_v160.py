@@ -345,7 +345,7 @@ def _survival_results(result, conf, a) -> list[str]:
             out.append(f"{r['term']}: {word} {ci_(r[c], r[lo], r[hi], conf, kind='ratio')}, "
                        f"z = {n_(r['z'], 'stat')}, {p_(r['p'], a, r.get('log10_p'))}")
         for r in _table(result, "Model fit"):
-            out.append(f"{n_(r['events'], 'count')} events in {n_(r.get('persons', r['n']), 'count')} people")
+            out.append(f"{n_(r['events'], 'count')} events in {n_(r.get('persons', r['n']), 'count')} people" + (f" ({n_(r['n'], 'count')} rows)" if "persons" in r else ""))
         for r in _table(result, "Proportional hazards"):
             if r.get("term") == "GLOBAL":
                 out.append(f"check of proportional hazards: chi-square({n_(r['df'], 'df')}) = {n_(r['chi2'], 'stat')}, {p_(r['p'], a)}")

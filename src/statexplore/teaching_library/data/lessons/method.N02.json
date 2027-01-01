@@ -88,7 +88,7 @@
       {
         "id": "overall",
         "heading": "The overall result",
-        "text": "Predicted means puts both steps together and gives the ratio of the overall means with limits."
+        "text": "Predicted means puts both steps together and gives the ratio of the overall means with limits, for a person with the median exposure. In this model the ratio can change with the exposure."
       },
       {
         "id": "assumptions",

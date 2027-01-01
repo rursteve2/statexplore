@@ -179,8 +179,7 @@
     "examples": {},
     "not_to_write": [
       "'The test correctly identifies 90% of patients' without saying sensitivity or PPV.",
-      "'AUC = 0.75 indicates good accuracy' as a universal label.",
-      "'StatExplore computed the ROC curve.' - version 1.5 does not."
+      "'AUC = 0.75 indicates good accuracy' as a universal label."
     ]
   },
   "valid_cases": [],

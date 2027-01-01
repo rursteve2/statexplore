@@ -85,7 +85,7 @@
       {
         "id": "exposure",
         "heading": "Exposure",
-        "text": "Hours or patient days enter once, in the count part. Ratios are then rate ratios. The unit, for example 100 hours, only changes the intercept and the predicted means."
+        "text": "Hours or patient days enter once, in the count part. Ratios are then rate ratios. The unit, for example 100 hours, only changes the intercept and the raw rates. Predicted means are given for a person with the median exposure."
       },
       {
         "id": "nb",
@@ -112,7 +112,7 @@
       {
         "id": "maxima",
         "heading": "Several maxima",
-        "text": "The likelihood can have more than one maximum. The program uses two starting values, keeps the better one and tells you if they differ."
+        "text": "The likelihood can have more than one maximum. The program tries several starting values, keeps the best solution and tells you if they differ. It cannot prove that no better one exists."
       },
       {
         "id": "aic",

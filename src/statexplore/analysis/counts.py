@@ -5,6 +5,8 @@ Conventions (docs/v1.9.0/PLAN_v1.9.0.md, approved handoff D4):
   - hurdle: logit of the probability q of ANY event; positive counts follow the zero-truncated distribution; mean = q mu / (1 - f(0));
   - zero-truncated alone: only if zero is impossible by design, and the user writes down why. Zero rows are never dropped;
   - NB2: variance mu + mu^2 / theta of the count distribution; the exposure enters once, as log(exposure / unit) in the count part;
+  - predictors are centred and scaled inside the fit and the results transformed back. The engine's numerical second derivatives are
+    wrong for predictors with large values (review finding), and every rule below is then independent of the units;
   - likelihoods are complete, standard errors come from the observed information of all parameters together;
   - an infinite estimate is found before the fit by exact linear programs; an estimate at the edge of its range (no extra zeros, no
     extra variation) is withheld with a reason. The program never changes the model by itself.
@@ -31,8 +33,8 @@ def _check(key: str):
         import numpy as np
 
         y, ex = vars_["dependent"][0], vars_.get("exposure") or []
-        if set(vars_.get("zero_predictors") or []) & {y, *ex}:
-            raise AnalysisInputError("The outcome and the exposure cannot be predictors of the zero part.")
+        if y in (vars_.get("zero_predictors") or []) or set(ex) & {y, *vars_["predictors"]}:
+            raise AnalysisInputError("The outcome cannot be a predictor, and the exposure cannot be a predictor of the count part.")
         used = list(dict.fromkeys(n for v in vars_.values() for n in v))
         f = ds.analysis_frame(used)
         v = f[y].astype(float)
@@ -93,6 +95,8 @@ def infinite_parts(key: str, ds: Any, vars_: dict[str, list[str]], opts: dict[st
             out.append("count part (a group has only zeros)")
         if recession(Z[y == 0], Z[y > 0]):                       # p -> 0 for a group without zeros
             out.append("extra-zero part (a group has no zero)")
+        if recession(Z[y > 0], -Z[y == 0]):                      # p -> 1 for a group with zeros only
+            out.append("extra-zero part (a group has only zeros)")
     else:
         pos = y > 0
         if recession(X[y > 1], X[y == 1]):                       # truncated part: mu -> 0 when all positive counts of a group are 1
@@ -126,6 +130,10 @@ sx_logp <- function(k, s) { k <- rep_len(k, length(s$mu)); l <- sx_ld(k, s$mu, s
 sx_mom <- function(s) { v <- s$mu + if (sx_nb) s$mu^2 / s$th else 0; f0 <- sx_p0(s$mu, s$th)
   w <- switch(sx_kind, zi = stats::plogis(-s$eta), hurdle = stats::plogis(s$eta) / (1 - f0), trunc = 1 / (1 - f0))
   list(mean = w * s$mu, var = w * (v + s$mu^2) - (w * s$mu)^2, zero = exp(sx_logp(0, s))) }
+sx_cdf <- function(k, s) { F <- if (sx_nb) stats::pnbinom(k, size = s$th, mu = s$mu) else stats::ppois(k, s$mu); f0 <- sx_p0(s$mu, s$th)   # P(Y <= k), k >= 0
+  if (sx_kind == "zi") { p <- stats::plogis(s$eta); p + (1 - p) * F } else { u <- (F - f0) / (1 - f0); if (sx_kind == "trunc") u else { q <- stats::plogis(s$eta); 1 - q + q * u } } }
+sx_std <- function(M) { m <- colMeans(M); s <- apply(M, 2, stats::sd); k <- s > 0; m[!k] <- 0; s[!k] <- 1; S <- sweep(sweep(M, 2, m), 2, s, "/")
+  A <- diag(1 / s, length(s)); A[1, ] <- A[1, ] - m / s * (seq_along(s) > 1); list(S = S, A = A, f = function(N) sweep(sweep(N, 2, m), 2, s, "/")) }   # A: back to the original units
 sx_rowll <- function(par) sx_logp(sx_y, sx_split(par))
 sx_jac <- function(f, par) { m <- vapply(seq_along(par), function(j) { h <- 1e-4 * max(1, abs(par[j])); g <- function(d) { q <- par; q[j] <- q[j] + d; f(q) }
   (8 * (g(h) - g(-h)) - (g(2 * h) - g(-2 * h))) / (12 * h) }, numeric(length(f(par)))); matrix(m, ncol = length(par)) }
@@ -147,27 +155,34 @@ def _fit(ctx: Ctx, key: str) -> str:
     unit = ctx.num("unit")
     off = f"offset(log({ex[0]} / {unit}))" if ex else ""
     rhs, zrhs = _rhs(ctx), " + ".join(zp) or "1"
-    form = f"{y} ~ {rhs}" + (f" + {off}" if off else "")
+    form = "y ~ X + offset(o)"
+    zform = "Z" if zp else "1"
     ratio = "rate_ratio" if ex else "count_ratio"
     zero_name = {"zi": "Extra-zero part", "hurdle": "Any-event part"}.get(kind, "")
     L = [f"sx_d <- sx_complete(dat, {r_vec(used)}); sx_checks <- character(); sx_tabs <- list(); sx_add <- function(...) sx_tabs[[length(sx_tabs) + 1]] <<- sx_table(...)",
          f"sx_kind <- {r_str(kind)}; sx_nb <- {'TRUE' if nb else 'FALSE'}; sx_y <- as.numeric(sx_d${y})",
          "if (any(!is.finite(sx_y)) || any(sx_y < 0) || any(sx_y != floor(sx_y))) stop(\"Counts must be whole numbers of 0 or more.\")",
          f"sx_off <- {'log(sx_d$' + ex[0] + ' / ' + unit + ')' if ex else 'rep(0, nrow(sx_d))'}; if (any(!is.finite(sx_off))) stop(\"The exposure must be above 0.\")",
-         f"sx_X <- stats::model.matrix(~ {rhs}, sx_d); sx_Z <- {'NULL' if kind == 'trunc' else f'stats::model.matrix(~ {zrhs}, sx_d)'}",
+         f"sx_X <- stats::model.matrix(~ {rhs}, sx_d); sx_Z <- {'NULL' if kind == 'trunc' else f'stats::model.matrix(~ {zrhs}, sx_d)'}; sx_cx <- colnames(sx_X); sx_cz <- colnames(sx_Z)",
          "for (m in list(sx_X, sx_Z)) if (!is.null(m) && qr(m)$rank < ncol(m)) stop(\"The model is not identifiable: some predictors are combinations of the others.\")",
-         _R, "sx_warn <- character(); sx_quiet <- function(x) withCallingHandlers(x, warning = function(w) { sx_warn <<- c(sx_warn, conditionMessage(w)); invokeRestart(\"muffleWarning\") })",
+         _R, "sx_tx <- sx_std(sx_X); sx_X <- sx_tx$S; if (!is.null(sx_Z)) { sx_tz <- sx_std(sx_Z); sx_Z <- sx_tz$S }   # centred and scaled columns",
+         "sx_fd <- list(y = sx_y, X = sx_X[, -1, drop = FALSE], Z = if (!is.null(sx_Z)) sx_Z[, -1, drop = FALSE], o = sx_off)",
+         "sx_warn <- character(); sx_quiet <- function(x) withCallingHandlers(x, warning = function(w) { sx_warn <<- c(sx_warn, conditionMessage(w)); invokeRestart(\"muffleWarning\") })",
          "sx_start <- stats::glm.fit(sx_X, sx_y, offset = sx_off, family = stats::poisson())$coefficients"]
     if kind == "zi":
-        L += [f"sx_one <- function(em) tryCatch(sx_quiet(pscl::zeroinfl({form} | {zrhs}, data = sx_d, dist = {r_str('negbin' if nb else 'poisson')}, link = \"logit\", EM = em,",
-              "  control = pscl::zeroinfl.control(reltol = 1e-16, maxit = 10000))), error = function(e) NULL)",
-              "sx_fits <- Filter(Negate(is.null), list(sx_one(FALSE), sx_one(TRUE)))   # two starting values: the likelihood can have several maxima",
-              "if (!length(sx_fits)) stop(\"Withheld: the engine found no solution.\")",
-              "sx_ll2 <- vapply(sx_fits, function(f) f$loglik, 0); sx_fit <- sx_fits[[which.max(sx_ll2)]]",
-              "if (diff(range(sx_ll2)) > 1e-4) sx_checks <- c(sx_checks, \"Two starting values led to different solutions; the one with the higher likelihood is shown. The data may not support this model well.\")",
+        L += [f"sx_one <- function(start = NULL) tryCatch(sx_quiet(pscl::zeroinfl({form} | {zform}, data = sx_fd, dist = {r_str('negbin' if nb else 'poisson')}, link = \"logit\",",
+              "  control = pscl::zeroinfl.control(reltol = 1e-16, maxit = 10000, start = start))), error = function(e) NULL)",
+              "sx_fits <- list(sx_one()); sx_c0 <- Filter(Negate(is.null), sx_fits)",
+              "if (length(sx_c0)) sx_fits <- c(sx_fits, list(sx_one(list(count = unname(sx_c0[[1]]$coefficients$count), zero = c(-2, numeric(ncol(sx_Z) - 1)), theta = if (sx_nb) 1))))   # few extra zeros",
+              "if (length(sx_c0) && ncol(sx_Z) > 1 && length(sx_y) <= 5000) { g <- sx_c0[[1]]$coefficients   # steep slopes in the zero part as further starting values",
+              "  for (k in utils::head(seq_len(ncol(sx_Z) - 1), 5)) for (v in c(-6, 6)) { z <- numeric(ncol(sx_Z)); z[k + 1] <- v",
+              "    sx_fits <- c(sx_fits, list(sx_one(list(count = unname(g$count), zero = z, theta = if (sx_nb) 1)))) } }",
+              "sx_fits <- Filter(function(f) !is.null(f) && is.finite(f$loglik), sx_fits); if (!length(sx_fits)) stop(\"Withheld: the engine found no solution.\")",
+              "sx_ll2 <- vapply(sx_fits, function(f) f$loglik, 0); sx_fit <- sx_fits[[which.max(sx_ll2)]]; sx_warn <- character()",
+              "if (diff(range(sx_ll2)) > 1e-4) sx_checks <- c(sx_checks, \"Different starting values led to different solutions; the one with the highest likelihood is used. The data may not support this model well.\")",
               "sx_par <- c(sx_fit$coefficients$count, sx_fit$coefficients$zero, if (sx_nb) log(sx_fit$theta)); sx_H <- sx_fit$optim$hessian"]
     elif kind == "hurdle":
-        L += [f"sx_fit <- sx_quiet(pscl::hurdle({form} | {zrhs}, data = sx_d, dist = {r_str('negbin' if nb else 'poisson')}, zero.dist = \"binomial\", link = \"logit\",",
+        L += [f"sx_fit <- sx_quiet(pscl::hurdle({form} | {zform}, data = sx_fd, dist = {r_str('negbin' if nb else 'poisson')}, zero.dist = \"binomial\", link = \"logit\",",
               "  control = pscl::hurdle.control(reltol = 1e-16, maxit = 10000, separate = TRUE)))",
               "sx_par <- c(sx_fit$coefficients$count, sx_fit$coefficients$zero, if (sx_nb) log(sx_fit$theta[[\"count\"]]))",
               "sx_a <- ncol(sx_X); sx_b <- ncol(sx_Z); sx_i <- c(seq_len(sx_a), if (sx_nb) sx_a + sx_b + 1); sx_H <- matrix(0, length(sx_par), length(sx_par))",
@@ -181,25 +196,27 @@ def _fit(ctx: Ctx, key: str) -> str:
               "sx_H <- sx_jac(sx_trunc_grad, sx_par); sx_H <- (sx_H + t(sx_H)) / 2"]
     L += ["sx_np <- length(sx_par); sx_a <- ncol(sx_X); sx_b <- if (is.null(sx_Z)) 0 else ncol(sx_Z); sx_zi <- sx_a + seq_len(sx_b); sx_s <- sx_split(sx_par)",
           "if (sx_nb && (sx_s$th > 1e5)) stop(\"Withheld: the counts vary no more than a Poisson distribution allows, so theta has no finite estimate. Choose the Poisson version of this model.\")",
+          "if (sx_nb && (sx_s$th < 1e-4)) stop(\"Withheld: the counts vary far more than a negative binomial distribution allows (theta goes to 0). Look for a few very large counts or a missing predictor; the Poisson version fits such data even worse.\")",
           "if (sx_kind == \"zi\" && max(stats::plogis(sx_s$eta)) < 1e-4) stop(\"Withheld: the data show no extra zeros beyond the count distribution. Use the ordinary Poisson or negative binomial model.\")",
           "sx_V <- tryCatch(solve(-sx_H), error = function(e) NULL); sx_se <- if (is.null(sx_V)) NA else suppressWarnings(sqrt(diag(sx_V)))",
           "sx_J <- sx_jac(sx_rowll, sx_par); sx_LL <- sum(sx_rowll(sx_par))",
           "if (is.null(sx_V) || any(!is.finite(sx_se)) || any(eigen(-sx_H, symmetric = TRUE, only.values = TRUE)$values <= 0) || any(sx_se > 25))",
-          "  stop(\"Withheld: the likelihood is flat in at least one direction, so no reliable standard errors exist. The model is too rich for these data: use fewer predictors, above all in the zero part, or the Poisson version.\")",
+          "  stop(\"Withheld: the likelihood is flat in at least one direction, so no reliable standard errors exist. The model is too rich for these data: use fewer predictors, above all in the zero part, or a simpler model.\")",
           "if (max(abs(colSums(sx_J)) * sx_se) > 1e-3) stop(\"Withheld: the engine stopped before the maximum of the likelihood.\")",
           *(["if (abs(sx_LL - sx_fit$loglik) > 1e-6 * max(1, abs(sx_LL))) stop(\"Internal check: two calculations of the log-likelihood differ.\")"] if kind != "trunc" else []),
           f"sx_crit <- stats::qnorm(1 - (1 - {conf}) / 2)",
-          "sx_coef <- function(i, nm, ratio) { b <- sx_par[i]; s <- sx_se[i]; z <- b / s; lp <- log(2) + stats::pnorm(abs(z), lower.tail = FALSE, log.p = TRUE)",
+          "sx_A <- diag(sx_np); sx_A[seq_len(sx_a), seq_len(sx_a)] <- sx_tx$A; if (sx_b) sx_A[sx_zi, sx_zi] <- sx_tz$A; sx_rb <- drop(sx_A %*% sx_par); sx_rs <- sqrt(diag(sx_A %*% sx_V %*% t(sx_A)))   # original units",
+          "sx_coef <- function(i, nm, ratio) { b <- sx_rb[i]; s <- sx_rs[i]; z <- b / s; lp <- log(2) + stats::pnorm(abs(z), lower.tail = FALSE, log.p = TRUE)",
           "  d <- data.frame(term = nm, B = unname(b), se = unname(s), z = unname(z), p = exp(unname(lp)), log10_p = unname(lp) / log(10), ci_low = unname(b - sx_crit * s), ci_high = unname(b + sx_crit * s))",
           "  k <- nm != \"(Intercept)\"; g <- function(x) ifelse(k, exp(unname(x)), NA_real_); d[[ratio]] <- g(b); d$ratio_ci_low <- g(b - sx_crit * s); d$ratio_ci_high <- g(b + sx_crit * s); d }",
-          f"sx_add(\"Count part\", sx_coef(seq_len(sx_a), colnames(sx_X), \"{ratio}\"), notes = " + r_str({
+          f"sx_add(\"Count part\", sx_coef(seq_len(sx_a), sx_cx, \"{ratio}\"), notes = " + r_str({
               "zi": "Ratio of the mean counts among those who do not have an extra zero. It is not the ratio of the overall means: see Predicted means.",
               "hurdle": "Ratio of the means of the count distribution before zeros are cut off. It is not the ratio of the overall means, and not exactly the ratio of the "
                         "mean positive counts: see Predicted means.",
               "trunc": "Ratio of the means of the count distribution before zeros are cut off. The ratio of the mean observed counts is a little different: see Predicted means."}[kind]
               + interaction_note(ctx, "ratio")) + ")"]
     if kind != "trunc":
-        L.append(f"sx_add({r_str(zero_name)}, sx_coef(sx_zi, colnames(sx_Z), \"odds_ratio\"), notes = " + r_str(
+        L.append(f"sx_add({r_str(zero_name)}, sx_coef(sx_zi, sx_cz, \"odds_ratio\"), notes = " + r_str(
             "Odds of an EXTRA zero, that is, a zero that does not come from the count distribution. Above 1: more zeros. The model cannot tell which single zero is an extra one."
             if kind == "zi" else "Odds of ANY event, that is, a count of 1 or more. Above 1: fewer zeros. This direction is opposite to that of a zero-inflated model.") + ")")
     if nb:
@@ -208,6 +225,11 @@ def _fit(ctx: Ctx, key: str) -> str:
     L += ["sx_m <- sx_mom(sx_s); sx_pr <- (sx_y - sx_m$mean) / sqrt(sx_m$var); sx_ok <- sum(sx_y > 0)",
           "sx_add(\"Model fit\", data.frame(n = length(sx_y), zeros = sum(sx_y == 0), positive = sx_ok, parameters = sx_np, log_likelihood = sx_LL, AIC = -2 * sx_LL + 2 * sx_np,",
           "  pearson_chi2 = sum(sx_pr^2), df_residual = length(sx_y) - sx_np, pearson_ratio = sum(sx_pr^2) / (length(sx_y) - sx_np)), notes = \"pearson_ratio clearly above 1: more variation than the model allows.\")"]
+    what = ("Mean of the counts of 1 or more" if kind == "trunc" else "Overall mean count, zeros included,") + " for one named profile each"
+    at = 'paste0(", for a person with an exposure of ", format(signif(sx_me, 6)), " (the median)"), ' if ex else ""
+    change = " and can change with the exposure" if ex and kind != "zi" else ""
+    note = (f"  notes = paste0({r_str(what)}, {at}" + r_str(f". overall_ratio compares with the first row{change}. Other predictors held at: ")
+            + ', sx_held, ". Delta method."))')
     if kind == "trunc":
         L += ["sx_keep <- sx_nb; sx_alt <- function(nb) { sx_nb <<- nb; f <- function(p) { v <- -sum(sx_rowll(p)); if (is.finite(v)) v else 1e300 }",
               "  o <- tryCatch(stats::optim(c(sx_start, if (nb) 0), f, function(p) -sx_trunc_grad(p), method = \"BFGS\", control = list(reltol = 1e-14, maxit = 5000)), error = function(e) NULL)",
@@ -215,32 +237,36 @@ def _fit(ctx: Ctx, key: str) -> str:
               "sx_cmp <- data.frame(model = c(\"zero-truncated Poisson\", \"zero-truncated NB2\"), chosen = c(!sx_keep, sx_keep), parameters = sx_a + 0:1, log_likelihood = c(sx_alt(FALSE), sx_alt(TRUE)))",
               "sx_cmp$log_likelihood[sx_cmp$chosen] <- sx_LL"]
     else:
-        L += [f"sx_g1 <- stats::glm({form}, data = sx_d, family = stats::poisson(), control = stats::glm.control(epsilon = 1e-11, maxit = 200))",
-              f"sx_g2 <- tryCatch(suppressWarnings(MASS::glm.nb({form}, data = sx_d, control = stats::glm.control(epsilon = 1e-11, maxit = 200))), error = function(e) NULL)",
+        L += [f"sx_g1 <- stats::glm({form}, data = sx_fd, family = stats::poisson(), control = stats::glm.control(epsilon = 1e-11, maxit = 200))",
+              f"sx_g2 <- tryCatch(suppressWarnings(MASS::glm.nb({form}, data = sx_fd, control = stats::glm.control(epsilon = 1e-11, maxit = 200))), error = function(e) NULL)",
               "sx_cmp <- data.frame(model = c(\"ordinary Poisson\", \"ordinary NB2\", \"this model\"), chosen = c(FALSE, FALSE, TRUE), parameters = c(sx_a, sx_a + 1, sx_np),",
               "  log_likelihood = c(as.numeric(stats::logLik(sx_g1)), if (is.null(sx_g2)) NA_real_ else as.numeric(stats::logLik(sx_g2)), sx_LL))"]
     L += ["sx_cmp$AIC <- -2 * sx_cmp$log_likelihood + 2 * sx_cmp$parameters",
           "sx_add(\"Models compared\", sx_cmp, notes = \"Same rows, same count predictors, complete likelihoods, so the AIC values can be compared. The program does not choose: think about how zeros arise. "
           "A quasi-Poisson model has no likelihood and no AIC.\")",
-          "sx_K <- min(30, max(10, ceiling(stats::quantile(sx_y, 0.9)))); sx_kk <- 0:sx_K",
-          "sx_ft <- vapply(sx_kk, function(k) mean(exp(sx_logp(rep(k, length(sx_y)), sx_s))), 0); sx_ob <- vapply(sx_kk, function(k) mean(sx_y == k), 0)",
-          "sx_add(\"Observed and fitted counts\", data.frame(count = c(as.character(sx_kk), paste0(\">\", sx_K)), observed = c(sx_ob, mean(sx_y > sx_K)), fitted = c(sx_ft, max(0, 1 - sum(sx_ft)))),",
+          "sx_q9 <- stats::quantile(sx_y, 0.9); sx_hi <- if (sx_q9 <= 30) 0:max(10, ceiling(sx_q9)) else unique(c(0, ceiling(stats::quantile(sx_y[sx_y > 0], seq(0.1, 0.9, 0.1)))))   # upper ends; classes for large counts",
+          "sx_K <- max(sx_hi); sx_lo <- c(0, utils::head(sx_hi, -1) + 1); sx_kk <- ifelse(sx_lo == sx_hi, as.character(sx_hi), paste0(sx_lo, \" to \", sx_hi))",
+          "sx_ft <- diff(c(0, vapply(sx_hi, function(k) mean(sx_cdf(k, sx_s)), 0))); sx_ob <- diff(c(0, vapply(sx_hi, function(k) mean(sx_y <= k), 0)))",
+          "sx_add(\"Observed and fitted counts\", data.frame(count = c(sx_kk, paste0(\">\", sx_K)), observed = c(sx_ob, mean(sx_y > sx_K)), fitted = c(sx_ft, max(0, 1 - sum(sx_ft)))),",
           "  notes = \"Shares of all rows. Look at 0, at 1 and at the tail: a model can hit the zeros and still miss the large counts.\")"]
     L += [*_profiles(ctx, zp),
           f"if (is.factor(sx_d${ctx.aliases('predictors')[0]}) || length(sx_u) <= 5) {{",
           f"  sx_by <- as.character(sx_d${ctx.aliases('predictors')[0]}); sx_lv <- as.character(sx_fx); sx_ex <- exp(sx_off)",
           "  sx_add(\"Raw data by group\", do.call(rbind, lapply(sx_lv, function(l) { k <- sx_by == l; data.frame(group = l, n = sum(k), zeros = sum(sx_y[k] == 0), events = sum(sx_y[k]), exposure = sum(sx_ex[k]), "
           f"rate = sum(sx_y[k]) / sum(sx_ex[k])) }})), notes = {r_str('Before any model. ' + ('exposure and rate are per ' + format(float(ctx.opts['unit']), 'g') + ' units of the exposure variable.' if ex else 'Without an exposure variable, exposure is the number of rows and rate the mean count.'))}) }}",
+          f"sx_me <- {'stats::median(sx_d$' + ex[0] + ')' if ex else 'NA_real_'}; {'if (!is.null(sx_nd$' + ex[0] + ')) sx_nd$' + ex[0] + ' <- sx_me   # the zero part may use the exposure' if ex else ''}",
+          f"sx_po <- {'log(sx_me / ' + unit + ')' if ex else '0'}",
           f"sx_NX <- stats::model.matrix(~ {rhs}, sx_nd, xlev = lapply(Filter(is.factor, sx_d[all.vars(~ {rhs})]), levels)); sx_NZ <- {'NULL' if kind == 'trunc' else f'stats::model.matrix(~ {zrhs}, sx_nd, xlev = lapply(Filter(is.factor, sx_d[all.vars(~ {zrhs})]), levels))'}",
-          "sx_lm <- function(p) log(sx_mom(sx_split(p, sx_NX, sx_NZ, rep(0, nrow(sx_NX))))$mean); sx_lz <- function(p) sx_mom(sx_split(p, sx_NX, sx_NZ, rep(0, nrow(sx_NX))))$zero",
+          "sx_NX <- sx_tx$f(sx_NX); if (!is.null(sx_NZ)) sx_NZ <- sx_tz$f(sx_NZ)",
+          "sx_lm <- function(p) log(sx_mom(sx_split(p, sx_NX, sx_NZ, rep(sx_po, nrow(sx_NX))))$mean); sx_lz <- function(p) sx_mom(sx_split(p, sx_NX, sx_NZ, rep(sx_po, nrow(sx_NX))))$zero",
           "sx_e <- sx_lm(sx_par); sx_G <- sx_jac(sx_lm, sx_par); sx_es <- sqrt(rowSums((sx_G %*% sx_V) * sx_G)); sx_z0 <- sx_lz(sx_par); sx_Gz <- sx_jac(sx_lz, sx_par); sx_zs <- sqrt(rowSums((sx_Gz %*% sx_V) * sx_Gz))",
           "sx_D <- sweep(sx_G, 2, sx_G[1, ]); sx_ds <- sqrt(rowSums((sx_D %*% sx_V) * sx_D)); sx_first <- seq_along(sx_e) == 1",
           "sx_held <- if (length(sx_base)) paste(sprintf(\"%s = %s\", sx_names[names(sx_base)], vapply(sx_base, function(v) if (is.factor(v)) as.character(v) else format(signif(v, 6)), \"\")), collapse = \"; \") else \"none\"",
-          "sx_add(\"Predicted means\", data.frame(group = sx_names_p, mean = exp(sx_e), mean_ci_low = exp(sx_e - sx_crit * sx_es), mean_ci_high = exp(sx_e + sx_crit * sx_es), probability_of_zero = sx_z0, se_probability = sx_zs,",
+          f"sx_add(\"Predicted means\", data.frame(group = sx_names_p, {'exposure = sx_me, ' if ex else ''}mean = exp(sx_e), mean_ci_low = exp(sx_e - sx_crit * sx_es), mean_ci_high = exp(sx_e + sx_crit * sx_es), probability_of_zero = sx_z0, se_probability = sx_zs,",
           "  overall_ratio = ifelse(sx_first, NA_real_, exp(sx_e - sx_e[1])), overall_ratio_ci_low = ifelse(sx_first, NA_real_, exp(sx_e - sx_e[1] - sx_crit * sx_ds)), overall_ratio_ci_high = ifelse(sx_first, NA_real_, exp(sx_e - sx_e[1] + sx_crit * sx_ds))),",
-          f"  notes = paste0({r_str('Overall mean count' + (' per ' + format(float(ctx.opts['unit']), 'g') + ' units of exposure' if ex else '') + ', zeros included, for one named profile each. overall_ratio compares with the first row. Other predictors held at: ')}, sx_held, \". Delta method.\"))",
-          "sx_db <- abs(sx_J %*% sx_V) / rep(sx_se, each = nrow(sx_J)); sx_mx <- apply(sx_db, 1, max); sx_o <- utils::head(order(-sx_mx), 10)",
-          f"sx_nm <- c(paste(\"count:\", colnames(sx_X)), if (sx_b) paste({r_str('zero:' if kind == 'zi' else 'any event:')}, colnames(sx_Z)), if (sx_nb) \"log(theta)\")",
+          note,
+          "sx_db <- abs(sx_J %*% sx_V %*% t(sx_A)) / rep(sx_rs, each = nrow(sx_J)); sx_mx <- apply(sx_db, 1, max); sx_o <- utils::head(order(-sx_mx), 10)",
+          f"sx_nm <- c(paste(\"count:\", sx_cx), if (sx_b) paste({r_str('zero:' if kind == 'zi' else 'any event:')}, sx_cz), if (sx_nb) \"log(theta)\")",
           "sx_add(\"Influence\", data.frame(row = rownames(sx_d)[sx_o], count = sx_y[sx_o], fitted_mean = unname(sx_m$mean[sx_o]), pearson_residual = unname(sx_pr[sx_o]), term = sx_nm[max.col(sx_db[sx_o, , drop = FALSE], ties.method = \"first\")],",
           "  largest_change_in_se = sx_mx[sx_o]), notes = \"The ten rows that move an estimate most when left out, in standard errors (approximation). Check them; do not delete them for this reason.\")",
           f"if (sx_ok < 10 * {'(sx_a - 1)' if kind != 'trunc' else 'sx_a'}) sx_checks <- c(sx_checks, \"Fewer than 10 rows with a count above 0 per coefficient of the count part: estimates and limits are unstable.\")",
@@ -267,7 +293,7 @@ def specs() -> list[AnalysisSpec]:
     def spec(key: str, label: str, desc: str, slots: list[Slot], options: list[Option]) -> AnalysisSpec:
         return AnalysisSpec(key, FAMILY, label, desc, [_Y, _X, *slots, _E, _ID], [_DIST, *options, _UNIT, INTERACTIONS, CONF],
                             ["MASS"] if key == "cnt_trunc" else ["pscl", "MASS"], lambda c: _fit(c, key), n_plots=1, missing_data=_MISSING,
-                            check=_check(key), preflight=_preflight(key), many_levels_ok=("id",), shared_ok=("zero_predictors",), constant_ok=("exposure",))
+                            check=_check(key), preflight=_preflight(key), many_levels_ok=("id",), shared_ok=("zero_predictors", "exposure"), constant_ok=("exposure",))
 
     return [
         spec("cnt_zi", "Zero-inflated count model", "Counts from two sources of zeros: an extra-zero process and the count distribution itself.",
