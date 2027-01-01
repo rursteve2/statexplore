@@ -1442,3 +1442,7 @@ CASES.extend(_V180_GUI)
 from .cases_v181 import CASES as _V181  # noqa: E402  (v1.8.1: X181 corrections of the review of v1.8.0, SX-ACC-1.8.1-1)
 
 CASES.extend(_V181)
+
+from .cases_v190 import CASES as _V190  # noqa: E402  (v1.9.0: X190 time to an event, counts, diagnostic accuracy, SX-ACC-1.9.0-1)
+
+CASES.extend(_V190)

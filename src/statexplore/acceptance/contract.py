@@ -161,7 +161,11 @@ project format 6. P180 (module cases_v180_gui, 10 checks): the Meta-analysis pag
 out-of-date results and their export, reopening, Stop while waiting, calculating and finished (581 checks, 12 measurements). v1.8.1
 (SX-ACC-1.8.1-1) is the contract of the v1.8.1 corrective candidate: every case, check id, measurement, threshold and pin of
 SX-ACC-1.8.0-1 unchanged (581 checks, 12 measurements) + one corrective case X181 (module cases_v181, 8 checks, no measurement,
-no fixture): the corrections of the independent review of v1.8.0 (589 checks, 12 measurements).
+no fixture): the corrections of the independent review of v1.8.0 (589 checks, 12 measurements). v1.9.0
+(SX-ACC-1.9.0-1) is the contract of the v1.9.0 candidate: every case, check id, measurement, threshold and pin of
+SX-ACC-1.8.1-1 unchanged (589 checks, 12 measurements; only the shipped-content pin TEACHING_LIBRARY_MANIFEST is re-derived for
+the new lessons) + one case X190 (module cases_v190, 10 checks, no measurement, no fixture): time to an event, counts with many zeros
+and diagnostic accuracy against independent reference values (599 checks, 12 measurements).
 
 - `PINNED_FIXTURES`: the release pin of the official fixture set (names and SHA-256). It is part of this package, so
   the digests cannot be replaced together with the fixtures they protect.
@@ -181,7 +185,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-CONTRACT_VERSION = "SX-ACC-1.8.1-1"     # v1.8.1: SX-ACC-1.8.0-1 unchanged (581) + X181 (8); v1.8.0: SX-ACC-1.7.1-1 unchanged (551) + X180 (20) + P180 (10); v1.7.1: SX-ACC-1.7.0-1 unchanged (532) + X171 (19); v1.7.0: SX-ACC-1.6.3-1 unchanged (509) + S170 (23); v1.6.3: SX-ACC-1.6.2-1 unchanged (502) + X163 (7); v1.6.2: SX-ACC-1.6.1-1 unchanged (495) + X162 (7); v1.6.1: SX-ACC-1.6.0-1 unchanged (483) + X161 (12); v1.6.0: SX-ACC-1.5.1-1 unchanged (408, fixture set 50 / 52D -> 50S / 52S, OWN-160-14) + V16 (31); v1.5.1: SX-ACC-1.5.0-1 unchanged (396) + X151 (12); v1.5.0: SX-ACC-1.4.0-1 (345) + C15 / P15 / R15 / T15 / M15 / G15 / N1 (51)
+CONTRACT_VERSION = "SX-ACC-1.9.0-1"     # v1.9.0: SX-ACC-1.8.1-1 unchanged (589) + X190 (10); v1.8.1: SX-ACC-1.8.0-1 unchanged (581) + X181 (8); v1.8.0: SX-ACC-1.7.1-1 unchanged (551) + X180 (20) + P180 (10); v1.7.1: SX-ACC-1.7.0-1 unchanged (532) + X171 (19); v1.7.0: SX-ACC-1.6.3-1 unchanged (509) + S170 (23); v1.6.3: SX-ACC-1.6.2-1 unchanged (502) + X163 (7); v1.6.2: SX-ACC-1.6.1-1 unchanged (495) + X162 (7); v1.6.1: SX-ACC-1.6.0-1 unchanged (483) + X161 (12); v1.6.0: SX-ACC-1.5.1-1 unchanged (408, fixture set 50 / 52D -> 50S / 52S, OWN-160-14) + V16 (31); v1.5.1: SX-ACC-1.5.0-1 unchanged (396) + X151 (12); v1.5.0: SX-ACC-1.4.0-1 (345) + C15 / P15 / R15 / T15 / M15 / G15 / N1 (51)
 FIXTURE_SET = "StatExplore acceptance fixtures 2026-12-15 (10 files; the v1.3.6 set with 50 / 52D replaced by the sanitized 50S / 52S, OWN-160-14)"
 
 PINNED_FIXTURES: dict[str, str] = {
@@ -448,6 +452,9 @@ INVENTORY: dict[str, list[str]] = {
     # ---- SX-ACC-1.8.1-1 (cases_v181): the corrections of the independent review of v1.8.0 on the frozen build ----
     "X181": ["X181.arms.refused", "X181.arms.allowed", "X181.decimals.csv", "X181.decimals.excel", "X181.stored.flagged",
              "X181.limits.grid", "X181.export.private", "X181.save.interrupted"],
+    # ---- SX-ACC-1.9.0-1 (cases_v190): time to an event, counts, diagnostic accuracy on the frozen build ----
+    "X190": ["X190.packages.bundled", "X190.examples.time", "X190.examples.counts", "X190.examples.accuracy", "X190.finegray.groups",
+             "X190.units.independent", "X190.refused.before_r", "X190.withheld.edges", "X190.script.replays", "X190.project.format7"],
 }
 # SX-ACC-1.6.0-1: cases reserved for workstreams not merged when the contract was written. NOT part of INVENTORY / CASE_ORDER
 # (a reserved case can never be required or pass); a later contract revision adds the case module, its data and its ids.
@@ -460,7 +467,7 @@ MEASUREMENTS: dict[str, list[str]] = {
 }
 CASE_ORDER = ["D", "I", "55", "56", "57", "58", "59", "60", "61", "A3", "A5", "A6", "A7", "B1", "B2", "B3", "F1",
               "C15", "P15", "R15", "T15", "M15", "G15", "N1", "X151", "V16", "G16", "I16", "A16", "W16", "X161",
-              "X162", "X163", "S170", "X171", "X180", "P180", "X181"]
+              "X162", "X163", "S170", "X171", "X180", "P180", "X181", "X190"]
 # SX-ACC-1.5.0-1: cases that only a REAL Windows display can satisfy (offscreen: every check BLOCKED, never a PASS)
 REAL_DISPLAY_CASES = ["N1"]
 # SX-ACC-1.5.0-1 pins of shipped content (re-derived from the source tree by tests/test_v150_kit.py); SX-ACC-1.5.1-1:
@@ -475,7 +482,7 @@ REAL_DISPLAY_CASES = ["N1"]
 # SX-ACC-1.7.0-1: re-derived for the v1.7.0 teaching library (workstream res: SEM lessons SEM01 / SEM02, worked example
 # ex.SEM01, synthetic dataset ds.sem_nursing_attitudes); the v1.6.0 .. v1.6.3 pin was
 # 84c3c78cc8ed874ce70c9a7d8e0aeb3593ac1395522e4a75f217386eb0e2ae5d. RE-DERIVE (tests/test_v150_kit.py) whenever the library changes before the freeze.
-TEACHING_LIBRARY_MANIFEST = "fdf4aa6326a43a7ff83ed9e945ded9497947027776497456b38fa27255584262"   # file_digest(manifest.json); earlier: ed2cd8613f985b728d86d21e3eab2c2b62e5efcc3433514fe61ecf5c10a27285
+TEACHING_LIBRARY_MANIFEST = "000a761c3dab4b2f258a26463a27293cf2c9d13cc6f741569af1e958c858d5aa"   # file_digest(manifest.json); v1.8.1: fdf4aa6326a43a7ff83ed9e945ded9497947027776497456b38fa27255584262; earlier: ed2cd8613f985b728d86d21e3eab2c2b62e5efcc3433514fe61ecf5c10a27285
 SIM_REPLAY_SHA256 = "a5faf641b2ce252df7257ff1d4036f09dd674a12c2f038d68beb1afc2d119717"   # cases_v150.sim_digest()
 # which pinned fixtures each case consumes (explicit policy): a run verifies and stages exactly the union for the
 # requested cases - all ten for a full run - and a case can only open a fixture that was verified and staged
@@ -518,6 +525,7 @@ CASE_FIXTURES: dict[str, list[str]] = {
     "X180": [],                                # inputs and references embedded in x180_data
     "P180": [],                                # the same embedded data
     "X181": [],                                # synthetic data built in the case
+    "X190": [],                                # synthetic teaching data and tables built in the case
 }
 
 

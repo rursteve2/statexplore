@@ -1,4 +1,4 @@
-# StatExplore 1.8.1 — consolidated acceptance kit (v1.4 Milestones A–D + v1.5.0 + v1.5.1 + v1.6.0 + v1.6.1 + v1.6.2 + v1.6.3 + v1.7.0 + v1.7.1 + v1.8.0 + v1.8.1, contract SX-ACC-1.8.1-1)
+# StatExplore 1.9.0 — consolidated acceptance kit (v1.4 Milestones A–D + v1.5.0 + v1.5.1 + v1.6.0 + v1.6.1 + v1.6.2 + v1.6.3 + v1.7.0 + v1.7.1 + v1.8.0 + v1.8.1 + v1.9.0, contract SX-ACC-1.9.0-1)
 
 One unattended run covers the automatable part of owner tests 55–61, the owner's R diagnostic (NUM/ID/SEL/SUM) on the
 verifier this build generates, the realized analysis-view identity case (AUD136-01) and the Alpha.3 case A3 (new
@@ -49,23 +49,24 @@ false singularity (AUD170-002); a genuine singularity is still reported; the unc
 Stop in every phase of a run; the six-factor path diagram and its exports) - all unchanged from `SX-ACC-1.7.1-1` - and the v1.8.0 case X180 (the
 meta-analysis with the bundled metafor against independent reference values; pauses and refusals; the R script; project
 format 6) and P180 (the Meta-analysis page in a real main window) - all unchanged from `SX-ACC-1.8.0-1` - and the v1.8.1
-corrective case X181 (the corrections of the independent review of v1.8.0).
+corrective case X181 (the corrections of the independent review of v1.8.0) - all unchanged from `SX-ACC-1.8.1-1` - and the v1.9.0 case X190 (time
+to an event, counts with many zeros and diagnostic accuracy against independent reference values).
 Run it once ON THE REAL DISPLAY (`-RealDisplay`, see below) and upload one ZIP.
 This kit belongs to ONE build: `expected_build.json` names its version, build commit and the SHA-256 of its
 `StatExplore.exe`.
 
 ## Run
 
-1. Extract `StatExplore-1.8.1-portable.zip` (1.8.1 metadata; no candidate label) into its own folder (the portable application is the primary
-   acceptance target; no installation is needed). (v1.8.0 kits named `StatExplore-1.8.0-portable.zip`, v1.7.1 kits named `StatExplore-1.7.1-portable.zip`, v1.7.0 kits named `StatExplore-1.7.0-portable.zip`, v1.6.3 kits named `StatExplore-1.6.3-portable.zip`, v1.6.2 kits named `StatExplore-1.6.2-portable.zip`, v1.6.1 kits named `StatExplore-1.6.1-portable.zip`, v1.6.0 kits named `StatExplore-1.6.0-portable.zip`, v1.5.1 kits `StatExplore-1.5.1-portable.zip`, v1.5.0 kits `StatExplore-1.5.0-portable.zip`, v1.4.0 kits `StatExplore-1.4.0-portable.zip`.)
+1. Extract `StatExplore-1.9.0-portable.zip` (1.9.0 metadata; no candidate label) into its own folder (the portable application is the primary
+   acceptance target; no installation is needed). (v1.8.1 kits named `StatExplore-1.8.1-portable.zip`, v1.8.0 kits named `StatExplore-1.8.0-portable.zip`, v1.7.1 kits named `StatExplore-1.7.1-portable.zip`, v1.7.0 kits named `StatExplore-1.7.0-portable.zip`, v1.6.3 kits named `StatExplore-1.6.3-portable.zip`, v1.6.2 kits named `StatExplore-1.6.2-portable.zip`, v1.6.1 kits named `StatExplore-1.6.1-portable.zip`, v1.6.0 kits named `StatExplore-1.6.0-portable.zip`, v1.5.1 kits `StatExplore-1.5.1-portable.zip`, v1.5.0 kits `StatExplore-1.5.0-portable.zip`, v1.4.0 kits `StatExplore-1.4.0-portable.zip`.)
 2. Extract this kit anywhere (paths with spaces or non-ASCII letters are fine).
-3. Run `Run_Acceptance.cmd "D:\path\StatExplore.exe" -RealDisplay` (a full acceptance of `SX-ACC-1.8.1-1` passes only
+3. Run `Run_Acceptance.cmd "D:\path\StatExplore.exe" -RealDisplay` (a full acceptance of `SX-ACC-1.9.0-1` passes only
    on the real Windows display: offscreen, the nine N1 checks are BLOCKED and the run is not a PASS), or double-click
    **`Run_Acceptance.cmd`** and select `StatExplore.exe` inside the extracted portable folder for an offscreen run. Add `-Quick` for 3 instead of 20 51C bootstrap draws (labelled as
    NOT a full release acceptance).
 4. Wait (about 17 minutes on the developer's 4-core machine; quick about 10; case B2 alone about 1 minute, case B3 about 1 minute, case F1 about 2 minutes). Progress:
    `results\acceptance_live_*.log`.
-5. Upload `results\StatExplore_v1.8.1_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
+5. Upload `results\StatExplore_v1.9.0_Acceptance_Results_<timestamp>.zip` — also when it reports FAIL.
 
 The launcher runs exactly the executable you give it: an invalid path is an error (exit 2), never a fallback to an
 installed or other copy; an executable whose SHA-256 is not the one in `expected_build.json` is refused (exit 3); a
@@ -82,7 +83,8 @@ The run uses the R that ships with StatExplore. It installs nothing, needs no ne
   and observed SHA-256 in `fixture_preflight.json`. The run works on hashed copies in a private folder; the files in
   `fixtures\` are never changed.
 - **Coverage is predeclared.** Every check has a stable id (`case`, `check_id`) in a versioned inventory
-  (`SX-ACC-1.8.1-1`, 589 mandatory checks + 12 measurements: the 581 mandatory checks and 12 measurements of
+  (`SX-ACC-1.9.0-1`, 599 mandatory checks + 12 measurements: `SX-ACC-1.8.1-1` unchanged + the 10 checks of the v1.9.0 case X190;
+  `SX-ACC-1.8.1-1` = 589 mandatory checks + 12 measurements: the 581 mandatory checks and 12 measurements of
   `SX-ACC-1.8.0-1` (v1.8.0) unchanged - every id, threshold, pin and semantic - + the 8 checks of the v1.8.1 corrective
   case X181 (no measurement, no fixture); `SX-ACC-1.8.0-1` = 581 mandatory checks + 12 measurements: the 551 mandatory checks and 12 measurements of
   `SX-ACC-1.7.1-1` (v1.7.1) unchanged - every id, threshold, pin and semantic - + the 20 checks of the v1.8.0 meta-analysis
@@ -178,6 +180,7 @@ logic without R; **script-R** a script exported by the application, run in a fre
 | X180 | v1.8.0 meta-analysis (new in SX-ACC-1.8.0-1) | R + metafor, no window. Study data and independent reference values (made without metafor and without this program) embedded in the application (SHA-256 verified). Study effects of RR, OR, RD, MD and Hedges g; random effects (REML, modified Knapp-Hartung) with weights and prediction interval; DerSimonian-Laird, plain Knapp-Hartung, normal limits and common effect; two, four and five studies; Mantel-Haenszel with studies in which every patient has the event; a zero cell pauses and the 0.5 sensitivity is labelled; impossible, dependent and incompatible studies refused by id before R starts; one study; a reversed comparison; regression, subgroups, leave-one-out and the regression test for asymmetry, each withheld where its rule says so; a fit that does not converge gives no numbers and the next fit is identical; the complete R script gives the same digits in a new R session; the five R packages load from the program's own library only; project format 6 with backup, out-of-date and current states |
 | P180 | v1.8.0 Meta-analysis page (new in SX-ACC-1.8.0-1) | R + metafor; two real main windows, buttons pressed by the program, no input sent to the desktop. The worked example from suggested columns to the result; a zero cell that blocks the run until a choice is confirmed; forest, leave-one-out and funnel plot with a selected study; a changed setting marks the result as out of date and its export is refused without writing a file; saved and opened again; Stop while waiting, while R calculates (process ended) and after the answer, then the same reference result every time |
 | X181 | v1.8.1 corrections (new in SX-ACC-1.8.1-1) | Synthetic data built in the case. Study arms that appear in more than one row, or on both sides of one, are refused in every role; independent arms, blank names and a declared local label run; the decimals written in a CSV file are kept for the rounding of published limits, and number cells of an Excel file need a confirmation when rounding decides; a result stored by v1.8.0 that the corrected rules would refuse is flagged; 126 and 49 data sets on and beside the published limits of the SEM data check (MA-036); an export without the fields that were left out; an interrupted save leaves the older file |
+| X190 | v1.9.0 time to an event, counts and diagnostic accuracy (new in SX-ACC-1.9.0-1) | R with the bundled survival and pscl, no window. Eleven worked examples against independent reference values (made with numpy and scipy, without R packages and without this program); Fine-Gray with censoring estimated by group; the units of a predictor do not change its standard error; twelve unusable inputs refused by id before R starts; estimates at the edge of their range withheld; the exported R script of every analysis in a new R session; project format 7 with a backup of the older file. |
 | 61 | 54B 100k and sorting | identity budget, 15 fits on 100,000 rows, 2 BH-significant, planted pair = independent lm oracle, ordered by the adjusted log-tail field, adjusted log p = independent BH, family-specific raw vs adjusted order, no literal 0; wall time and memory measured |
 
 ## Fixture for a manual step only

@@ -20,7 +20,7 @@ OLD_SHA256 = "78b8a4b8699b12e609293946123290677c6c7deb55bb2841cb0558f8fbdfac23"
 ACC_170_1_DIGEST = "9ab40dbf42d29fa10a6f5dd2483a40c5b199f63ec6e39852a155e5c68af5d267"      # _digest(contract, (), PINNED_FIXTURES, CASE_FIXTURES) at 3d2316f9
 ACC_163_1_DIGEST = "436270e84e7984a924df9a1ab9ba51714e8e93f7bd5777a653f764c9b4fa926d"   # its lineage (tests/test_v170_kit.py)
 V171 = ("X171",)
-V180 = ("X180", "P180", "X181")   # v1.8.0 successor rule: SX-ACC-1.8.0-1 = SX-ACC-1.7.1-1 unchanged + X180 + P180 (tests/test_v180_kit.py); left out here
+V180 = ("X180", "P180", "X181", "X190")   # v1.8.0 successor rule: SX-ACC-1.8.0-1 = SX-ACC-1.7.1-1 unchanged + X180 + P180 (tests/test_v180_kit.py); left out here
 X171 = ["X171.inputs.regenerated", "X171.coverage.item_absent_in_group", "X171.coverage.one_value_blocks",   # = f171_rules.X171_IDS
         "X171.coverage.overlap_control", "X171.magnitude.large_small", "X171.magnitude.genuine_singularity",
         "X171.recovery.fit_after_refusal",
@@ -56,7 +56,7 @@ def test_KIT171_contract_identity_inherited_532_unchanged():
     from statexplore.acceptance import contract
 
     old = _old_contract()
-    assert contract.CONTRACT_VERSION in ("SX-ACC-1.7.1-1", "SX-ACC-1.8.0-1", "SX-ACC-1.8.1-1")   # v1.7.1, or its successor (+ X180)
+    assert contract.CONTRACT_VERSION in ("SX-ACC-1.7.1-1", "SX-ACC-1.8.0-1", "SX-ACC-1.8.1-1", "SX-ACC-1.9.0-1")   # v1.7.1, or its successor (+ X180)
     assert _digest(contract, V171 + V180, contract.PINNED_FIXTURES, contract.CASE_FIXTURES) == ACC_170_1_DIGEST
     assert {c: v for c, v in contract.INVENTORY.items() if c not in V171 + V180} == old.INVENTORY
     assert sum(len(v) for c, v in contract.INVENTORY.items() if c not in V180) == 532 + 19 == 551
@@ -89,8 +89,8 @@ def test_KIT171_kit_texts_name_the_v171_contract():
     readme = (kit / "README.md").read_text(encoding="utf-8")
     assert "SX-ACC-1.7.1-1" in readme and "551 mandatory checks" in readme and "| X171 |" in readme
     assert "SX-ACC-1.7.0-1" in readme and "532 mandatory checks" in readme and "| S170 |" in readme   # lineage kept
-    assert "StatExplore-1.7.1-portable.zip" in readme and any(f"StatExplore_v{v}_Acceptance_Results" in readme for v in ("1.7.1", "1.8.0", "1.8.1"))   # v1.8.0 successor kit
-    assert "StatExplore-1.7.0-portable.zip" in readme and readme.splitlines()[0].startswith(("# StatExplore 1.7.1 ", "# StatExplore 1.8.0 ", "# StatExplore 1.8.1 "))
+    assert "StatExplore-1.7.1-portable.zip" in readme and any(f"StatExplore_v{v}_Acceptance_Results" in readme for v in ("1.7.1", "1.8.0", "1.8.1", "1.9.0"))   # v1.8.0 successor kit
+    assert "StatExplore-1.7.0-portable.zip" in readme and readme.splitlines()[0].startswith(("# StatExplore 1.7.1 ", "# StatExplore 1.8.0 ", "# StatExplore 1.8.1 ", "# StatExplore 1.9.0 "))
     for f in ("Run_Acceptance.cmd", "Run_Acceptance.ps1"):
         t = (kit / f).read_text(encoding="utf-8")
         assert "SX-ACC-1.7.1-1 = SX-ACC-1.7.0-1 + " in t and "X171" in t and "SX-ACC-1.7.0-1 = SX-ACC-1.6.3-1 + " in t, f
@@ -101,7 +101,7 @@ def test_KIT171_version_metadata_1_7_1_without_candidate_label():
     import statexplore
 
     v = statexplore.__version__        # v1.8.0 successor rule: 1.8.0 (pinned exactly by tests/test_v180_kit.py)
-    assert v in ("1.7.1", "1.8.0", "1.8.1") and statexplore.__candidate__ is None
+    assert v in ("1.7.1", "1.8.0", "1.8.1", "1.9.0") and statexplore.__candidate__ is None
     assert f'version = "{v}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     iss = (ROOT / "packaging" / "statexplore.iss").read_text(encoding="utf-8")
     assert f"AppVersion={v}\n" in iss and f"OutputBaseFilename=StatExplore-{v}-Setup" in iss

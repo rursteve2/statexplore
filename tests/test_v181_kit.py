@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OLD = ROOT / "tests" / "fixtures" / "v181" / "contract_SX-ACC-1.8.0-1.py"       # = git show e94dbf2e:src/statexplore/acceptance/contract.py
 OLD_SHA256 = "bb3ae6accb0f03bfda3a4dea40609b8497bb3da45aa946c119d40ad73466d142"
 NEW = ("X181",)
+V190 = ("X190",)   # v1.9.0 successor rule: SX-ACC-1.9.0-1 = SX-ACC-1.8.1-1 unchanged + X190 (tests/test_v190_kit.py); left out here
 
 
 def old_contract():
@@ -29,9 +30,10 @@ def test_KIT181_inherited_581_unchanged():
 
     old = old_contract()
     assert old.CONTRACT_VERSION == "SX-ACC-1.8.0-1" and sum(map(len, old.INVENTORY.values())) == 581
-    assert C.CONTRACT_VERSION == "SX-ACC-1.8.1-1" and C.CASE_ORDER == old.CASE_ORDER + ["X181"] == [c for c, _f in cases.CASES]
-    assert {c: v for c, v in C.INVENTORY.items() if c not in NEW} == old.INVENTORY and sum(map(len, C.INVENTORY.values())) == 589
-    assert {c: v for c, v in C.CASE_FIXTURES.items() if c not in NEW} == old.CASE_FIXTURES and C.CASE_FIXTURES["X181"] == []
+    assert C.CONTRACT_VERSION in ("SX-ACC-1.8.1-1", "SX-ACC-1.9.0-1") and C.CASE_ORDER == [c for c, _f in cases.CASES]   # v1.8.1, or its successor (+ X190)
+    assert [c for c in C.CASE_ORDER if c not in V190] == old.CASE_ORDER + ["X181"]
+    assert {c: v for c, v in C.INVENTORY.items() if c not in NEW + V190} == old.INVENTORY and sum(len(v) for c, v in C.INVENTORY.items() if c not in V190) == 589
+    assert {c: v for c, v in C.CASE_FIXTURES.items() if c not in NEW + V190} == old.CASE_FIXTURES and C.CASE_FIXTURES["X181"] == []
     for n in ("MEASUREMENTS", "PINNED_FIXTURES", "GENERATED_FIXTURES", "MANUAL_FIXTURES", "FIXTURE_SET", "REAL_DISPLAY_CASES", "SIM_REPLAY_SHA256",
               "PENDING_CASES"):
         assert getattr(C, n) == getattr(old, n), n
@@ -43,14 +45,16 @@ def test_KIT181_inherited_581_unchanged():
 def test_KIT181_kit_texts_name_the_contract():
     kit = ROOT / "packaging/acceptance_kit"
     readme = (kit / "README.md").read_text(encoding="utf-8")
-    assert "SX-ACC-1.8.1-1" in readme.splitlines()[0] and "589 mandatory checks" in readme and "| X181 |" in readme
+    assert any(f"contract SX-ACC-{v}-1)" in readme.splitlines()[0] for v in ("1.8.1", "1.9.0")) and "`SX-ACC-1.8.1-1` = 589" in readme and "589 mandatory checks" in readme and "| X181 |" in readme
     assert "`SX-ACC-1.8.0-1` = 581 mandatory checks" in readme and "| X180 |" in readme and "| P180 |" in readme
     for f in ("Run_Acceptance.cmd", "Run_Acceptance.ps1"):
         assert "SX-ACC-1.8.1-1 = SX-ACC-1.8.0-1 + " in (kit / f).read_text(encoding="utf-8"), f
 
 
 def test_KIT181_version():
-    assert statexplore.__version__ == "1.8.1" and statexplore.__candidate__ is None
+    assert statexplore.__version__ in ("1.8.1", "1.9.0") and statexplore.__candidate__ is None
+    if statexplore.__version__ != "1.8.1":             # v1.9.0 successor: pinned by tests/test_v190_kit.py
+        return
     spec = importlib.util.spec_from_file_location("_sx181_version_step", ROOT / "tools/fq181/version_step.py")
     v = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(v)

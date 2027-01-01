@@ -15,7 +15,9 @@
 - [x] Diagnostic accuracy, with lessons, R views, Studio, Assistant
 - [x] Independent review of D3, counts and accuracy (2 P0, 6 P1, 9 P2); corrected, one test per finding
 - [x] Survival: corrections confirmed, no open P0 to P2
-- [ ] Counts and accuracy: last confirmation
+- [x] Counts and accuracy: corrections confirmed, no open P0 to P2
+- [x] Version 1.9.0; acceptance kit SX-ACC-1.9.0-1 with case X190 (599 checks)
+- [ ] Full suite on this version; ATA adapter and runner for 1.9.0; release notes, registers
 - [ ] Owner: two P3 limits of time ratios (about 1 in 1,000 Weibull fits with very few events is withheld although a solution exists; standard errors of three-way products of uncentred dates up to 2 % off)
 - [x] Project format 7, fields for later Bayesian results, scale script (agreed limits met in a development run)
 - [ ] Project format, scale runs, freeze, kit, Q1 / Q2, final review
