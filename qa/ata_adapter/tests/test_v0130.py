@@ -25,7 +25,7 @@ class Pure0130(unittest.TestCase):
     def test_versions_contract_and_scorers(self):
         # adapter 0.13.1 (v1.8.1, test_v0131) moved 0.13.0 to --legacy: its candidate rule (1.8.0), contract, plan and runtime rule are kept
         self.assertEqual((review.LEGACY['0.13.0']['contract'], review.CONTRACT_VERSION), ('ATA-CONTRACT-1.11.0',) * 2)
-        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k.startswith(('0.12.', '0.13.')) and k != A.ADAPTER_VERSION}, {'0.12.0': '1.7.0', '0.12.1': '1.7.1', '0.13.0': '1.8.0'})
+        self.assertEqual({k: v for k, v in A.CANDIDATE_RULE.items() if k.startswith(('0.12.', '0.13.')) and k not in (A.ADAPTER_VERSION, '0.13.1')}, {'0.12.0': '1.7.0', '0.12.1': '1.7.1', '0.13.0': '1.8.0'})
         self.assertEqual({k: _lf(f) for k, f in x21.FILES.items()}, CONTRACT_111_PINS)
         self.assertEqual({f: _lf(ROOT / 'controller' / f)[:16] for f in SCORER_PINS}, SCORER_PINS)
         self.assertEqual((A.PLANNED, len(A.PLANNED), review._M0130), (A.IDS_111, 57, review._M0121))
@@ -52,19 +52,19 @@ class Pure0130(unittest.TestCase):
                         x14._env_checks(A, d, {'app_version': wrong, 'frozen': False}, None, None)
 
     def test_runtime_rule_is_170_plus_the_v180_lock(self):
-        self.assertEqual((runtime.RULE_CURRENT, runtime.RULES[-1]), ('CANDIDATE_INVENTORY_1.8.0',) * 2)
-        self.assertEqual(runtime.rule_files(runtime.RULE_CURRENT)[1:], (runtime.INVENTORY_180, runtime.INVENTORY_PIN_180, runtime.ADDITIONS_180, runtime.ADDITIONS_PIN_180))
+        self.assertEqual((runtime.RULE_CANDIDATE_180, runtime.RULES[6]), ('CANDIDATE_INVENTORY_1.8.0',) * 2)   # RULE_CURRENT until 0.14.0 (test_v0140)
+        self.assertEqual(runtime.rule_files(runtime.RULE_CANDIDATE_180)[1:], (runtime.INVENTORY_180, runtime.INVENTORY_PIN_180, runtime.ADDITIONS_180, runtime.ADDITIONS_PIN_180))
         self.assertEqual((runtime.INVENTORY_PIN_170, runtime.ADDITIONS_PIN_170, runtime.INVENTORY_BOUND_170),
                          ('cfffa71779f8850b52ff76ce8d6b86a69a4c11596139d36492c3f3913227f126', '6564f5a652ddf2f22215284cd51f551a450d8622169291972750077494a463ba', True))
         b = runtime.ADDITIONS_180.read_bytes()
         self.assertEqual(runtime.sha_bytes(b), runtime.ADDITIONS_PIN_180); self.assertTrue(b.startswith(runtime.ADDITIONS_170.read_bytes()))
-        old, new = runtime.approved_additions(runtime.RULE_CANDIDATE_170), runtime.approved_additions(runtime.RULE_CURRENT)
+        old, new = runtime.approved_additions(runtime.RULE_CANDIDATE_170), runtime.approved_additions(runtime.RULE_CANDIDATE_180)
         lock = json.loads((REPO / 'r/packages_v180_additions.lock.json').read_text(encoding='utf-8'))
         self.assertEqual({k: v for k, v in new.items() if k not in old}, lock['packages']); self.assertEqual(sorted(lock['packages']), sorted(NEW))
-        self.assertEqual(len(runtime.expected_packages(runtime.RULE_CURRENT)['packages']), 168)
+        self.assertEqual(len(runtime.expected_packages(runtime.RULE_CANDIDATE_180)['packages']), 168)
 
     def test_inventory_adds_only_the_new_folders(self):
-        inv, i17 = runtime.inventory(runtime.RULE_CURRENT), runtime.inventory(runtime.RULE_CANDIDATE_170)
+        inv, i17 = runtime.inventory(runtime.RULE_CANDIDATE_180), runtime.inventory(runtime.RULE_CANDIDATE_170)
         self.assertEqual(runtime.sha_file(runtime.INVENTORY_180), runtime.INVENTORY_PIN_180)
         self.assertEqual((inv['candidate'], len(inv['packages'])), ('1.8.0', 168))
         extra = set(inv['files']) - set(i17['files'])
@@ -83,8 +83,9 @@ class Pure0130(unittest.TestCase):
             review._check_runtime_fields(fields(runtime.RULE_CANDIDATE_170))
 
     def test_kit_texts_and_provisional_guard(self):
-        # the kit names and texts of 0.13.0 are those of the released v1.8.0 kit; the current ones are pinned in test_v0131
-        self.assertIn('if not runtime.INVENTORY_BOUND_180:', (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8'))
+        # the kit names and texts of 0.13.0 are those of the released v1.8.0 kit; the current ones are pinned in test_v0131 / test_v0140
+        self.assertIn('if not runtime.INVENTORY_BOUND_', (ROOT / 'launcher/build_kit.py').read_text(encoding='utf-8'))             # adapter 0.14.0: the 1.9.0 guard
+        self.assertIn('INVENTORY_BOUND_180 = True', (ROOT / 'controller/runtime.py').read_text(encoding='utf-8'))                   # bound at the freeze
         spec = (ROOT / 'launcher/ata_controller.spec').read_text(encoding='utf-8')
         for n in ('Candidate_Runtime_Inventory_1.8.0.json', 'Approved_R_Package_Additions_1.8.0.csv', 'Candidate_Runtime_Inventory_1.7.0.json'):
             self.assertIn(n, spec, n)

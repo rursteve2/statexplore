@@ -1,5 +1,5 @@
 @echo off
-rem Inputs of the COMPLETE configured ATA adapter suite (adapter 0.13.1, v1.8.1; 0.13.0: v1.8.0; 0.12.1: v1.7.1; 0.12.0: v1.7.0; 0.11.3: v1.6.3; 0.11.2: v1.6.2; 0.11.1: v1.6.1; 0.11.0: v1.6.0; 0.10.1: v1.5.1; 0.10.0: v1.5.0; 0.9.0: Beta.2, Beta.3, v1.4.0). Copy, fill in, keep the copy private
+rem Inputs of the COMPLETE configured ATA adapter suite (adapter 0.14.0, v1.9.0; 0.13.1: v1.8.1; 0.13.0: v1.8.0; 0.12.1: v1.7.1; 0.12.0: v1.7.0; 0.11.3: v1.6.3; 0.11.2: v1.6.2; 0.11.1: v1.6.1; 0.11.0: v1.6.0; 0.10.1: v1.5.1; 0.10.0: v1.5.0; 0.9.0: Beta.2, Beta.3, v1.4.0). Copy, fill in, keep the copy private
 rem (it names local paths). <...> = to fill in. Every archive is identified by SHA-256 in archives_sha256.txt.
 rem BETA2-AUD-04: 1 = QUALIFICATION run (the frozen controller and frozen current / killed archives are required;
 rem run_configured_suite.bat exits 65 without them). Leave it unset only for a SOURCE-ONLY (non-qualifying) run.
@@ -8,22 +8,22 @@ rem ---- interpreters ----------------------------------------------------------
 set "ATA_SUITE_PYTHON=<repo>\.venv\Scripts\python.exe"
 rem reviewer runtimes: CPython 3.11 and 3.13 (os.pathsep = ;); the second one also runs the stdlib-only modules directly
 set "ATA_XVER_PYTHONS=<Python311>\python.exe;<py313>\python.exe"
-rem the frozen ATA_Controller.exe of THIS candidate's pilot kit (rebuilt by the integrator; 0.13.0's cannot review 0.13.1)
-set "ATA_FROZEN_CONTROLLER=<kit>\StatExplore-1.8.1-ATA-Pilot-Kit\controller\ATA_Controller\ATA_Controller.exe"
+rem the frozen ATA_Controller.exe of THIS candidate's pilot kit (rebuilt by the integrator; 0.13.1's cannot review 0.14.0)
+set "ATA_FROZEN_CONTROLLER=<kit>\StatExplore-1.9.0-ATA-Pilot-Kit\controller\ATA_Controller\ATA_Controller.exe"
 rem ---- accepted alpha.2 inputs (pinned in controller/adapter.py) ------------------------------------------------------
 set "ATA_FIXTURES_ZIP=<in>\StatExplore_Permanent_Fixtures_v0.16.0.zip"
 set "ATA_SOURCE_ZIP=<in>\statexplore-1.4.0-alpha.2-source.zip"
 set "ATA_PORTABLE_ZIP=<in>\StatExplore-1.4.0-alpha.2-portable.zip"
 set "ATA_PORTABLE_DIR=<extracted alpha.2 portable>\StatExplore"
 set "ATA_QA_SOURCE_ZIP=<release>\statexplore-1.4.0-alpha.2-QA-ATA-source.zip"
-rem ---- candidate (v1.8.1, reports 1.8.1; its runtime (unchanged since v1.8.0) bundles mice 3.20.0 + GLMMadaptive 0.9-9 + lavaan / pbivnorm / quadprog / semTools + metafor and its dependencies) ------
-set "ATA_CANDIDATE_PORTABLE_DIR=<extracted StatExplore-1.8.1-portable.zip>\StatExplore"
+rem ---- candidate (v1.9.0, reports 1.9.0; its runtime bundles mice 3.20.0 + GLMMadaptive 0.9-9 + lavaan / pbivnorm / quadprog / semTools + metafor and its dependencies + pscl) ------
+set "ATA_CANDIDATE_PORTABLE_DIR=<extracted StatExplore-1.9.0-portable.zip>\StatExplore"
 set "ATA_CANDIDATE_SRC=<pinned final tree>\src"
 set ATA_X17_GUI=1
 set ATA_X18_GUI=1
-rem adapter 0.12.0 - 0.13.1: the x21 worker on ATA_CANDIDATE_SRC with real R (r/library + r/library_v170 of that tree), test_v0120 LiveSource
+rem adapter 0.12.0 - 0.14.0: the x21 worker on ATA_CANDIDATE_SRC with real R (r/library + r/library_v170 of that tree), test_v0120 LiveSource
 set ATA_X21_LIVE=1
-rem ---- current adapter 0.13.1 evidence -------------------------------------------------------------------------------
+rem ---- current adapter 0.14.0 evidence -------------------------------------------------------------------------------
 rem source pilot with --gui (tests x14 ... x18, negative controls)
 set "ATA_EVIDENCE_ZIP=<runs>\cand\ATA_Pilot_*.zip"
 rem frozen QA pilot of the final portable (kit run), its QA program pins (RELEASE_HASHES of the kit)
@@ -76,3 +76,5 @@ rem adapter 0.12.1 (v1.7.1 ce067660) archives, --legacy since 0.13.0: f9849440 (
 set "ATA_LEGACY121_ZIPS=<...>\ATA_Pilot_20261226_164603_f9849440.zip;<...>\ATA_Pilot_20261226_165306_89e8d494.zip;<...>\ATA_Pilot_20261226_170357_5c417af6.zip"
 rem adapter 0.13.0 (v1.8.0 e94dbf2e) archives, --legacy since 0.13.1: 111065f4 (source), 25a03f7b (frozen), 88db9f2d (killed)
 set "ATA_LEGACY130_ZIPS=<...>\ATA_Pilot_20261228_035545_111065f4.zip;<...>\ATA_Pilot_20261228_040213_25a03f7b.zip;<...>\ATA_Pilot_20261228_041212_88db9f2d.zip"
+rem adapter 0.13.1 (v1.8.1 d0d2b185) archives, --legacy since 0.14.0: 368fa7e7 (source), 1cf595e9 (frozen), 67de2b82 (killed)
+set "ATA_LEGACY131_ZIPS=<...>\ATA_Pilot_20261230_042239_368fa7e7.zip;<...>\ATA_Pilot_20261230_042909_1cf595e9.zip;<...>\ATA_Pilot_20261230_043740_67de2b82.zip"

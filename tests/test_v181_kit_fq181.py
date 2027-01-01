@@ -102,9 +102,11 @@ def test_F181_identity_pins_and_the_sealed_v180_reference():
 def test_F181_ata_reference_is_the_adapter_of_this_tree():
     A = R.ATA_REFERENCE
     assert (A["adapter"], A["contract"], A["runtime_rule"], A["packages"]) == ("0.13.1", "ATA-CONTRACT-1.11.0", "CANDIDATE_INVENTORY_1.8.0", 168)
+    # v1.9.0 successor: 0.13.1 is a legacy adapter, its digest is pinned there
     n = len(re.findall(r"^    def test_", (ROOT / "qa/ata_adapter/tests/test_v0131.py").read_text(encoding="utf-8"), re.M))
     assert n == R.ATA_V0131_TESTCASES and A["configured_inventory_min"] == 508 + n
-    code = "import sys; sys.path.insert(0, sys.argv[1]); from controller import adapter as A; print(A.controller_digest(), A.ADAPTER_VERSION)"
+    code = "import sys; sys.path.insert(0, sys.argv[1]); from controller import adapter as A; from controller import review as V; L = V.LEGACY.get('0.13.1'); " \
+           "print(*((L['controller_digest'], '0.13.1') if L else (A.controller_digest(), A.ADAPTER_VERSION)))"
     p = subprocess.run([sys.executable, "-B", "-c", code, str(ROOT / "qa/ata_adapter")], capture_output=True, text=True, timeout=120)
     assert p.stdout.split() == [A["controller_source_digest"], "0.13.1"], p.stdout + p.stderr[-500:]
 
