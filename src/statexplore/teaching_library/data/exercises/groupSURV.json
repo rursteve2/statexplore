@@ -121,5 +121,98 @@
     "hint": "Multiply B by 10 first.",
     "r_check": "exp(10 * 0.02)",
     "rationale": "exp(0.2) = 1.22. Hazard ratios multiply, so this is 1.02 raised to the power of 10, not 1 + 10 x 0.02."
+  },
+  {
+    "id": "exr.S04.choice",
+    "type": "interpret_coefficient",
+    "objective": "Read a subdistribution hazard ratio.",
+    "lessons": [
+      "method.S04"
+    ],
+    "prompt": "A Fine-Gray model for a first restraint gives a subdistribution hazard ratio of 0.6 for a new programme. Discharge is the competing event. Which statement is right?",
+    "mode": "choice",
+    "options": [
+      "The probability of a restraint over time was lower with the programme.",
+      "The programme made restraints on the ward 40 percent less frequent per day.",
+      "40 percent fewer patients were restrained.",
+      "Patients were discharged later with the programme."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct. The ratio gives the direction. Give the probabilities as well.",
+      "No: this would be a cause-specific rate. Earlier discharge alone could give this result.",
+      "No: the size is not a risk ratio.",
+      "No: the result says nothing direct about discharge."
+    ],
+    "rationale": "The subdistribution hazard is tied to the cumulative incidence (Fine & Gray 1999)."
+  },
+  {
+    "id": "exr.S05.choice",
+    "type": "spot_mistake",
+    "objective": "Recognise immortal time.",
+    "lessons": [
+      "method.S05"
+    ],
+    "prompt": "Patients with a family visit during their stay are compared with patients without one. Time runs from admission until a fall. Visited patients fall later. What is the main problem?",
+    "mode": "choice",
+    "options": [
+      "Patients had to stay without a fall long enough to get a visit.",
+      "The log-rank test should have been used.",
+      "There are too few predictors.",
+      "There is no problem, because time was analysed."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct. Start a new row on the day of the visit.",
+      "No: the test does not solve it.",
+      "No: more predictors do not solve it.",
+      "No: the grouping uses knowledge from the future."
+    ],
+    "rationale": "The days before the visit count as visited time although no fall could be counted there (immortal time bias)."
+  },
+  {
+    "id": "exr.S06.choice",
+    "type": "interpret_coefficient",
+    "objective": "Read a time ratio.",
+    "lessons": [
+      "method.S06"
+    ],
+    "prompt": "A Weibull model gives a time ratio of 0.8 for smokers. What does it mean?",
+    "mode": "choice",
+    "options": [
+      "The event comes earlier: the times are 0.8 times as long.",
+      "Smokers have a 20 percent lower risk.",
+      "Smokers have the event 0.8 days earlier.",
+      "80 percent of the smokers have the event."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct. The hazard ratio would be above 1.",
+      "No: a shorter time means a higher rate.",
+      "No: it is a factor, not a number of days.",
+      "No: it is not a share."
+    ],
+    "rationale": "A time ratio multiplies every quantile of the time."
+  },
+  {
+    "id": "exr.S06.ratio",
+    "type": "worked_numeric",
+    "objective": "Use a time ratio.",
+    "lessons": [
+      "method.S06"
+    ],
+    "prompt": "The median time to readmission is 40 days without a programme. The time ratio of the programme is 1.35. What is the median with the programme, in days?",
+    "mode": "numeric",
+    "answer": 54.0,
+    "tolerance": 0.5,
+    "hint": "Multiply.",
+    "r_check": "40 * 1.35",
+    "rationale": "40 x 1.35 = 54 days."
   }
 ]

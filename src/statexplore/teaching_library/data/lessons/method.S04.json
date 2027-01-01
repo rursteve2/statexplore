@@ -1,0 +1,276 @@
+{
+  "id": "method.S04",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Fine-Gray model (subdistribution hazard ratios)",
+  "summary": "Relates predictors to the cumulative incidence of an event when a competing event can come first.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:surv_fg",
+    "registry:surv_fg?interactions=none",
+    "registry:surv_fg?interactions=two_way",
+    "registry:surv_fg?interactions=full"
+  ],
+  "options": {
+    "registry:surv_fg?interactions=none": "Each predictor has one ratio, the same at every value of the others.",
+    "registry:surv_fg?interactions=two_way": "Products of every pair of predictors are added. The ratio of one predictor then depends on the other one.",
+    "registry:surv_fg?interactions=full": "All products up to the highest order. This needs many events."
+  },
+  "synonyms": [
+    "Fine-Gray",
+    "subdistribution hazard",
+    "subdistribution hazard ratio",
+    "SHR",
+    "competing risks regression",
+    "regression on cumulative incidence",
+    "crr"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "compare_distributions"
+    ],
+    "variables": [
+      "time",
+      "binary",
+      "nominal"
+    ],
+    "design": [
+      "independent_groups",
+      "observational",
+      "experimental"
+    ],
+    "family": "Time to event"
+  },
+  "facts": {
+    "estimand": "Subdistribution hazard ratio exp(B): above 1 the cumulative incidence of the event is higher at every time, below 1 it is lower, with the other predictors held fixed.",
+    "null": "H0: B = 0, that is, the same cumulative incidence.",
+    "statistic": "Wald z = B / SE with a standard error clustered by person.",
+    "interval": "Wald interval B +/- z(1 - alpha/2) x SE on the log scale, then exponentiated."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Which people are more likely to have the event at all, when something else can happen first? Example: a first restraint, with discharge as the other event."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the ratio",
+        "text": "A ratio above 1 means a higher probability of the event over time, below 1 a lower one. Use the direction. The size is not a risk ratio: a ratio of 2 does not mean that twice as many people have the event."
+      },
+      {
+        "id": "curves",
+        "heading": "Look at the curves",
+        "text": "The table and the plot of the predicted cumulative incidence show what the ratio means as a probability. Report these probabilities too."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A group can have a lower probability only because the other event comes earlier. The ratio does not show that the event itself became rarer among the people still on the ward."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "two",
+        "heading": "Two kinds of hazard ratio",
+        "text": "Cause-specific hazard ratio (method.S03): compares the rate of the event among the people who are still free of both events. Use it to ask what is related to the rate. Subdistribution hazard ratio: follows the cumulative incidence. Use it to ask who has the event in the end. Both can differ, even in direction. Report both events if you can."
+      },
+      {
+        "id": "riskset",
+        "heading": "Who stays at risk?",
+        "text": "After the competing event a person stays in the calculation, although the event can no longer happen. This looks odd, but it is what ties the ratio to the cumulative incidence."
+      },
+      {
+        "id": "censgroup",
+        "heading": "Censoring groups",
+        "text": "If people leave observation early at different rates in some groups, name these groups. The weights are then calculated for each group. A predictor may also be the censoring group."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- One row per person or admission. Rows are independent.\n- Time starts at 0 for everybody, at a moment that is defined the same way for all.\n- Leaving observation is not related to the risk that the person still has (independent censoring). The data cannot show this. Ask why people left.\n- The ratio is constant over time."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "weights",
+        "heading": "Weights",
+        "text": "After the competing event at T, a person counts with the weight G(t-) / G(T-), where G is the Kaplan-Meier curve of censoring. Events come before censoring at the same time. The table Weights shows the smallest weight."
+      },
+      {
+        "id": "se",
+        "heading": "Standard errors",
+        "text": "They are clustered by person and take the weights as known. The R package cmprsk also counts the uncertainty of the weights. In our test data the difference was about 0.2 percent."
+      },
+      {
+        "id": "constant",
+        "heading": "Constant ratio",
+        "text": "The program gives no test for a constant ratio. The plot shows the log ratio over time. Cause-specific hazards of both events cannot all be proportional together with the subdistribution hazard. Treat the model as a summary."
+      },
+      {
+        "id": "ties",
+        "heading": "Tied times",
+        "text": "Ties are handled by the Breslow rule, as in the original method."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "T: time of the first event, cause 1 (of interest) or 2. F_1(t | x) = P(T <= t, cause 1 | x). G(t): probability of not being censored up to t."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Subdistribution hazard h(t | x) = -d log(1 - F_1(t | x)) / dt = h_0(t) exp(x'B), so 1 - F_1(t | x) = (1 - F_1(t | 0))^exp(x'B). H0: B_k = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Algorithm",
+        "text": "Maximise sum over events i of [x_i'B - log sum_j w_j(t_i) exp(x_j'B)], where w_j(t) = 1 while person j is free of any event and still observed, w_j(t) = G(t-) / G(T_j-) after a competing event at T_j, and 0 otherwise.\n\nCov(B) = I^-1 (sum_j u_j u_j') I^-1, with u_j the sum of the weighted score residuals of person j."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "12 invented people, 6 events, 3 competing events. Group 1 against group 0: B = {{b}}, clustered SE = {{se}}, z = {{z}}, p = {{p}}; subdistribution hazard ratio {{shr}} (95% CI {{lo}} to {{hi}}). The data say very little."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "12 invented people: day on which observation ended, how it ended, and group (0 or 1). Status 1 is the event, 2 the competing event, 0 censored.",
+    "r_check": "d <- data.frame(day = c(1, 2, 2, 3, 4, 4, 5, 6, 7, 8, 9, 10),\n  status = c(1, 1, 0, 2, 1, 1, 2, 0, 1, 2, 1, 0), group = c(0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0))\nd$id <- 1:12; d$m <- factor(d$status, 0:2, c('censored', 'event', 'competing'))\nw <- survival::finegray(survival::Surv(day, m) ~ ., data = d, etype = 'event', id = id)\nf <- survival::coxph(survival::Surv(fgstart, fgstop, fgstatus) ~ group, data = w, weights = fgwt, cluster = id, ties = 'breslow',\n  control = survival::coxph.control(eps = 1e-12, iter.max = 50))\nb <- unname(coef(f)); se <- sqrt(vcov(f)[1, 1]); q <- qnorm(0.975)\nc(b = b, se = se, z = b / se, p = 2 * pnorm(-abs(b / se)), shr = exp(b), lo = exp(b - q * se), hi = exp(b + q * se))",
+    "values": {
+      "b": -0.1783089571607504,
+      "se": 0.7287043139562757,
+      "z": -0.2446931543367389,
+      "p": 0.8066940289897697,
+      "shr": 0.8366838840747536,
+      "lo": 0.20057978767175183,
+      "hi": 3.490082076545165
+    },
+    "kinds": {
+      "p": "p",
+      "z": "stat",
+      "se": "se",
+      "shr": "ratio",
+      "lo": "ratio",
+      "hi": "ratio"
+    },
+    "text": "Subdistribution hazard ratio {{shr}} (95% CI {{lo}} to {{hi}}), B = {{b}}, SE = {{se}}, z = {{z}}, p = {{p}}."
+  },
+  "assumptions": [
+    "One independent row per person or admission.",
+    "The subdistribution hazard ratio is constant over time.",
+    "Censoring does not depend on the remaining risk; if it differs between groups, these are named.",
+    "Predictors are known at time 0 and do not change."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.S02",
+      "when": "You want the cumulative incidence itself, without a model."
+    },
+    {
+      "lesson": "method.S03",
+      "when": "You ask about the rate of the event among the people still at risk (cause-specific)."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "Everybody was observed for the same fixed period and only yes or no matters."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "SHR = 2, so the risk of a restraint doubled.",
+      "right": "The cumulative incidence was higher. Give the probabilities at a fixed time.",
+      "why": "The ratio is not a ratio of probabilities."
+    },
+    {
+      "wrong": "The programme has an SHR below 1, so it makes each day on the ward safer.",
+      "right": "Look at the cause-specific hazards of both events.",
+      "why": "A faster discharge alone lowers the cumulative incidence."
+    },
+    {
+      "wrong": "Only the analysis with the better p value is reported.",
+      "right": "Choose the model from the question, before you see results.",
+      "why": "Both hazards answer different questions."
+    }
+  ],
+  "limitations": [
+    "No test of a constant ratio.",
+    "No limits for the predicted curves.",
+    "Predictors are fixed at the start of observation.",
+    "Right censoring only, no repeated events, no weights, no imputed data.",
+    "Very large data with exact times can be refused: round the times."
+  ],
+  "inputs": [
+    "Time from the start of observation (0 or more)",
+    "How the observation ended, with codes for event, censored and competing event",
+    "1 to 10 predictors",
+    "Censoring groups (optional)",
+    "Interactions, confidence level"
+  ],
+  "outputs": [
+    "Subdistribution hazard ratios with intervals and clustered standard errors",
+    "Overall Wald test",
+    "Numbers of events, competing events and censored people; smallest weight",
+    "Predicted cumulative incidence for named profiles",
+    "Plot of the log ratio over time"
+  ],
+  "code": {
+    "method_id": "surv_fg"
+  },
+  "examples": [
+    "ex.S04"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.S04.choice"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Event, competing event and reasons for censoring",
+      "Numbers of both events",
+      "Subdistribution hazard ratios with intervals",
+      "Cumulative incidence at a fixed time in each group",
+      "How censoring was handled"
+    ],
+    "examples": {
+      "apa7": "In a Fine-Gray model the subdistribution hazard ratio of group 1 against group 0 was {{shr}}, 95% CI [{{lo}}, {{hi}}], z = {{z}}, p = {{p}}.",
+      "clinical": "The subdistribution hazard ratio for the event, with the competing event taken into account, was {{shr}} (95% CI {{lo}} to {{hi}}; Wald z = {{z}}, p = {{p}}).",
+      "general": "Fine-Gray model, clustered standard errors: SHR = {{shr}}, 95% CI {{lo}} to {{hi}}; z = {{z}}, p = {{p}}."
+    },
+    "not_to_write": [
+      "'The risk doubled' for a ratio of 2.",
+      "'The hazard of restraint was lower' without the word subdistribution."
+    ]
+  },
+  "valid_cases": [
+    "First restraint after admission, with discharge as the competing event",
+    "Readmission, with death as the competing event"
+  ],
+  "invalid_cases": [
+    "No row ends with a competing event",
+    "A predictor that is only known later",
+    "Several rows per person"
+  ],
+  "references": [
+    "fine_gray_1999",
+    "putter_2007",
+    "therneau_grambsch_2000",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-31",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.S04]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.S04]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.S04]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.S04]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.S04]"
+  ]
+}

@@ -27,7 +27,9 @@
     "time-to-event analysis",
     "survival analysis",
     "censored data",
-    "number at risk"
+    "number at risk",
+    "late entry",
+    "left truncation"
   ],
   "browse": {
     "objective": [
@@ -117,6 +119,11 @@
         "id": "equivalence",
         "heading": "A large p value",
         "text": "It can come from few events, crossing curves or similar groups. The number of events decides how precise the comparison is, not the number of people."
+      },
+      {
+        "id": "late",
+        "heading": "Late entry",
+        "text": "If some people came under observation after time 0, give the time of entry. They count as at risk from then on. If very few people are at risk at the beginning, one event can move the curve to 0, where it stays. The program warns about this."
       }
     ],
     "mathematical": [
@@ -181,6 +188,10 @@
     {
       "lesson": "method.C43",
       "when": "Events can happen several times and you want a rate per time at risk."
+    },
+    {
+      "lesson": "method.S06",
+      "when": "You want to say how many times longer the time is, with a model for its distribution."
     }
   ],
   "mistakes": [
@@ -210,6 +221,7 @@
     "Time from the start of observation (0 or more)",
     "A column that says how the observation ended, with a meaning for every code",
     "Groups (optional)",
+    "Late entry (optional): the time at which observation began",
     "Person or admission number (optional, finds repeated rows)",
     "Confidence level"
   ],

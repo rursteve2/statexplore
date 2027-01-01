@@ -199,8 +199,9 @@ def _uncertainty(result, rec) -> str:
         return ("Monte Carlo interval of each power estimate (Wilson / Clopper-Pearson; descriptive under adaptive "
                 "stopping): simulation uncertainty only, not uncertainty about the assumed design parameters.")
     if fam == "survival":                                     # v1.9.0
-        return f"Confidence level {lev}; " + ("Wald limits on the log hazard scale." if result.kind == "surv_cox" else
-                                              "pointwise limits on the log-log scale.")
+        return f"Confidence level {lev}; " + ({"surv_cox": "Wald limits on the log hazard scale.", "surv_cox_ss": "Wald limits on the log hazard scale.",
+                                               "surv_fg": "Wald limits on the log scale, standard errors clustered by person.",
+                                               "surv_aft": "Wald limits on the log time scale."}.get(result.kind, "pointwise limits on the log-log scale."))
     return f"Confidence level {lev}."
 
 
@@ -246,7 +247,10 @@ def _estimation(result, rec) -> str:
         return {"surv_km": "Kaplan-Meier estimate with the Greenwood variance; log-rank test with weight 1 at every event time.",
                 "surv_cif": "Aalen-Johansen estimate with the multi-state form of the Greenwood variance.",
                 "surv_cox": f"Partial likelihood with the {str(o.get('ties', 'efron')).capitalize()} handling of ties; standard errors from "
-                            "the observed information."}[result.kind]
+                            "the observed information.",
+                "surv_cox_ss": "Partial likelihood with rows (start, stop] and the " + str(o.get("ties", "efron")).capitalize() + " handling of ties.",
+                "surv_fg": "Weighted partial likelihood (Fine-Gray) with Breslow ties; the weights are taken as known.",
+                "surv_aft": f"Maximum likelihood, {o.get('dist', 'weibull')} distribution of the times."}[result.kind]
     return "As recorded."
 
 
@@ -319,11 +323,16 @@ def _survival_results(result, conf, a) -> list[str]:
             out.append(f"{r['group']}, {r['outcome']}: cumulative incidence by time {n_(r['last_time'])} = "
                        + ci_(r["cumulative_incidence"], r["ci_low"], r["ci_high"], conf, kind="probability"))
     else:
+        c, word, lo, hi = {"surv_fg": ("subdistribution_hr", "subdistribution hazard ratio", "shr_ci_low", "shr_ci_high"),
+                           "surv_aft": ("time_ratio", "time ratio", "tr_ci_low", "tr_ci_high")}.get(
+            result.kind, ("hazard_ratio", "hazard ratio", "hr_ci_low", "hr_ci_high"))
         for r in _table(result, "Coefficients"):
-            out.append(f"{r['term']}: hazard ratio {ci_(r['hazard_ratio'], r['hr_ci_low'], r['hr_ci_high'], conf, kind='ratio')}, "
+            if r["term"] == "(Intercept)":
+                continue
+            out.append(f"{r['term']}: {word} {ci_(r[c], r[lo], r[hi], conf, kind='ratio')}, "
                        f"z = {n_(r['z'], 'stat')}, {p_(r['p'], a, r.get('log10_p'))}")
         for r in _table(result, "Model fit"):
-            out.append(f"{n_(r['events'], 'count')} events in {n_(r['n'], 'count')} people")
+            out.append(f"{n_(r['events'], 'count')} events in {n_(r.get('persons', r['n']), 'count')} people")
         for r in _table(result, "Proportional hazards"):
             if r.get("term") == "GLOBAL":
                 out.append(f"check of proportional hazards: chi-square({n_(r['df'], 'df')}) = {n_(r['chi2'], 'stat')}, {p_(r['p'], a)}")
@@ -469,7 +478,8 @@ def _warnings(result, rec) -> str:
 
 
 _PRACTICAL = {
-    "survival": ("A hazard ratio compares rates among the people still at risk; it is not a ratio of probabilities. A large p value "
+    "survival": ("A hazard ratio compares rates among the people still at risk; it is not a ratio of probabilities. A time ratio above 1 "
+                 "means a later event. A large p value "
                  "does not show that groups are equal. All results assume that leaving observation is not related to the remaining "
                  "risk. " + NO_CAUSAL),                       # v1.9.0
     "reliability": ("Reliability describes how consistently this item set orders respondents in this sample; it is not "

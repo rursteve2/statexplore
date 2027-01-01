@@ -1,0 +1,151 @@
+id,days,ending,programme,age
+1,15.712,Readmitted,No programme,63.8
+2,3.45,Readmitted,No programme,63.9
+3,25.382,Readmitted,No programme,76.5
+4,14.979,Readmitted,No programme,67
+5,19.196,Readmitted,No programme,62.3
+6,12.875,Readmitted,Programme,72.4
+7,16.455,Readmitted,No programme,58.9
+8,19.187,Readmitted,Programme,87.8
+9,9.076,Not readmitted,No programme,61.9
+10,6.638,Readmitted,No programme,65.7
+11,32.475,Not readmitted,No programme,42.7
+12,17.96,Not readmitted,Programme,43.2
+13,30.602,Readmitted,No programme,50
+14,7.93,Readmitted,No programme,60.6
+15,8.107,Readmitted,No programme,70.9
+16,30.182,Readmitted,No programme,60.9
+17,19.993,Not readmitted,Programme,48.9
+18,35.723,Not readmitted,Programme,62.9
+19,10.938,Readmitted,No programme,49.6
+20,32.96,Readmitted,No programme,68.2
+21,22.853,Readmitted,Programme,59
+22,8.969,Not readmitted,No programme,66.2
+23,40.594,Not readmitted,Programme,54.1
+24,31.912,Readmitted,Programme,61.7
+25,13.343,Not readmitted,Programme,52
+26,32.925,Readmitted,Programme,69.9
+27,29.763,Readmitted,No programme,46.6
+28,28.05,Readmitted,No programme,65.5
+29,74.628,Readmitted,Programme,59.2
+30,5.854,Readmitted,No programme,59.9
+31,22.798,Readmitted,No programme,61.6
+32,11.763,Readmitted,No programme,89.3
+33,23.736,Readmitted,No programme,54.1
+34,20.783,Not readmitted,No programme,69.2
+35,3.191,Readmitted,No programme,64.3
+36,17.816,Not readmitted,Programme,63.3
+37,37.926,Readmitted,Programme,71.3
+38,11.855,Readmitted,Programme,49.9
+39,14.898,Readmitted,Programme,72.2
+40,8.322,Readmitted,No programme,68.7
+41,2.188,Readmitted,No programme,60.8
+42,28.924,Not readmitted,No programme,39.3
+43,10.76,Readmitted,No programme,55.6
+44,13.838,Readmitted,Programme,57
+45,18.762,Readmitted,Programme,56.2
+46,19.606,Not readmitted,Programme,77.9
+47,14.475,Readmitted,No programme,82.6
+48,17.951,Not readmitted,No programme,43.7
+49,19.221,Readmitted,No programme,59.4
+50,34.929,Readmitted,Programme,70.9
+51,34.277,Not readmitted,Programme,84
+52,25.389,Readmitted,Programme,55.1
+53,10.105,Readmitted,No programme,80.3
+54,11.975,Readmitted,No programme,62
+55,5.933,Readmitted,No programme,57.5
+56,20.737,Readmitted,Programme,58.5
+57,10.511,Readmitted,Programme,67.1
+58,32.216,Readmitted,Programme,72.1
+59,7.48,Not readmitted,Programme,76.6
+60,44.208,Not readmitted,Programme,59.9
+61,30.461,Readmitted,Programme,51.1
+62,5.817,Readmitted,Programme,54.8
+63,5.476,Not readmitted,No programme,49.7
+64,21.894,Readmitted,No programme,66.1
+65,6.361,Readmitted,No programme,72
+66,23.901,Not readmitted,No programme,48.8
+67,17.698,Readmitted,Programme,55.7
+68,34.325,Readmitted,Programme,75.8
+69,1.48,Readmitted,No programme,86.4
+70,35.824,Not readmitted,Programme,58.5
+71,12.419,Not readmitted,No programme,70.6
+72,15.133,Readmitted,No programme,67.5
+73,30.695,Readmitted,Programme,39.4
+74,53.058,Not readmitted,Programme,69.6
+75,46.791,Readmitted,Programme,66.1
+76,38.962,Readmitted,No programme,89.5
+77,25.822,Readmitted,No programme,79.5
+78,26.939,Readmitted,No programme,47.5
+79,15.481,Readmitted,No programme,71.9
+80,3.241,Readmitted,No programme,46
+81,25.523,Readmitted,No programme,75.6
+82,17.335,Readmitted,Programme,59.5
+83,2.38,Readmitted,Programme,71.4
+84,60.019,Not readmitted,No programme,46.3
+85,36.752,Readmitted,Programme,76.1
+86,7.408,Readmitted,No programme,43.2
+87,3.601,Readmitted,Programme,50.1
+88,17.789,Readmitted,No programme,58.5
+89,39.84,Not readmitted,Programme,64
+90,11.561,Readmitted,No programme,50
+91,38,Not readmitted,Programme,66.1
+92,64.46,Not readmitted,Programme,28.9
+93,75.725,Not readmitted,Programme,71.5
+94,8.619,Not readmitted,Programme,47.6
+95,26.874,Not readmitted,No programme,60
+96,1.512,Readmitted,Programme,47.3
+97,40.547,Readmitted,No programme,69
+98,10.752,Readmitted,No programme,67.5
+99,33.017,Not readmitted,Programme,59.9
+100,11.831,Not readmitted,No programme,40
+101,31.409,Not readmitted,Programme,56.1
+102,47.857,Not readmitted,Programme,63.6
+103,26.145,Not readmitted,No programme,61
+104,27.423,Readmitted,Programme,61.2
+105,31.083,Readmitted,No programme,56.4
+106,37.439,Readmitted,Programme,58.8
+107,51.519,Not readmitted,Programme,69
+108,81.141,Not readmitted,No programme,47.4
+109,23.461,Readmitted,Programme,69.4
+110,10.55,Readmitted,No programme,52.3
+111,5.253,Not readmitted,Programme,53.7
+112,43.909,Not readmitted,Programme,46.7
+113,29.773,Not readmitted,Programme,66.6
+114,11.977,Readmitted,No programme,48.2
+115,15.017,Readmitted,Programme,69.2
+116,22.617,Readmitted,No programme,57.5
+117,24.551,Readmitted,No programme,67.9
+118,17.056,Readmitted,Programme,48.6
+119,20.417,Readmitted,No programme,74.9
+120,45.658,Readmitted,Programme,74.1
+121,8.932,Readmitted,Programme,69.7
+122,25.988,Readmitted,Programme,69
+123,11.514,Readmitted,Programme,56.3
+124,18.84,Readmitted,No programme,62.7
+125,36.334,Readmitted,Programme,41
+126,12.602,Not readmitted,Programme,56.5
+127,14.488,Not readmitted,Programme,46
+128,16.621,Readmitted,Programme,74
+129,43.836,Readmitted,No programme,49.1
+130,18.48,Not readmitted,Programme,72.9
+131,13.357,Readmitted,No programme,54.6
+132,5.133,Readmitted,No programme,60.5
+133,19.653,Not readmitted,No programme,71.6
+134,34.606,Readmitted,Programme,75.1
+135,11.371,Readmitted,No programme,61.4
+136,4.353,Readmitted,No programme,76.4
+137,24.264,Readmitted,Programme,49.1
+138,8.339,Readmitted,Programme,55.1
+139,9.191,Readmitted,No programme,52.3
+140,40.233,Not readmitted,Programme,47.3
+141,5.668,Readmitted,No programme,73.5
+142,18.577,Not readmitted,Programme,75.7
+143,42.208,Readmitted,No programme,57.1
+144,42.263,Readmitted,Programme,66.8
+145,44.423,Readmitted,Programme,44.5
+146,9.351,Readmitted,Programme,60.5
+147,1.036,Readmitted,No programme,72
+148,13.612,Not readmitted,No programme,67.5
+149,24.213,Readmitted,Programme,70.5
+150,18.167,Readmitted,Programme,80.5

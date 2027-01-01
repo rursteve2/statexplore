@@ -2486,5 +2486,48 @@
     "see": [
       "method.S01"
     ]
+  },
+  {
+    "term": "Subdistribution hazard ratio",
+    "definition": "The ratio from a Fine-Gray model. Above 1 the cumulative incidence of the event is higher, below 1 lower. Its size is not a risk ratio.",
+    "synonyms": [
+      "SHR",
+      "Fine-Gray ratio"
+    ],
+    "see": [
+      "method.S04"
+    ]
+  },
+  {
+    "term": "Time ratio",
+    "definition": "The factor by which the time to an event is multiplied in an accelerated failure time model. Above 1 the event comes later.",
+    "synonyms": [
+      "acceleration factor"
+    ],
+    "see": [
+      "method.S06"
+    ]
+  },
+  {
+    "term": "Immortal time bias",
+    "definition": "An error that arises when a group is defined by something that happens later. The time before it counts for the group although no event could be counted there.",
+    "synonyms": [
+      "guarantee-time bias"
+    ],
+    "see": [
+      "method.S05"
+    ]
+  },
+  {
+    "term": "Late entry",
+    "definition": "A person comes under observation after time 0 and counts as at risk only from then on.",
+    "synonyms": [
+      "left truncation",
+      "delayed entry"
+    ],
+    "see": [
+      "method.S05",
+      "method.S01"
+    ]
   }
 ]

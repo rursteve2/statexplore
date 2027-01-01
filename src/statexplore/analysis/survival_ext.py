@@ -61,7 +61,7 @@ _WEIGHTS = r"""sx_fg_rows <- function(time, code, group) {
     start <- ifelse(step == 0, time[i][who], c(0, ct)[a[who] + step + 1]); stop <- c(ct, Inf)[a[who] + step + 1]
     x <- data.frame(row = i[who], start = start, stop = pmin(stop, last), status = 0L, weight = G[a[who] + step + 1] / G[b[who] + 1])
     out[[length(out) + 1]] <- x[x$start < x$stop & x$weight > 0, ] }
-  do.call(rbind, out) }"""
+  Reduce(rbind, out) }"""
 
 
 def _fg(ctx: Ctx) -> str:
@@ -194,7 +194,7 @@ def _aft(ctx: Ctx) -> str:
          "  ci_low = unname(sx_lo), ci_high = unname(sx_hi), time_ratio = sx_tr(sx_b), tr_ci_low = sx_tr(sx_lo), tr_ci_high = sx_tr(sx_hi)),",
          "  notes = \"Time ratio above 1: the event comes later. A time ratio of 1.5 means that every quantile of the time, for example the median, is 1.5 times as long. Coefficients on the log time scale." + interaction_note(ctx, "time ratio") + "\")",
          "sx_s1 <- sqrt(sx_V[sx_p + 1, sx_p + 1])",
-         "sx_add(\"Distribution\", data.frame(distribution = sx_dist, scale = sx_sc, log_scale = log(sx_sc), se_log_scale = if (sx_fix) NA_real_ else sx_s1,",
+         "sx_add(\"Time distribution\", data.frame(distribution = sx_dist, scale = sx_sc, log_scale = log(sx_sc), se_log_scale = if (sx_fix) NA_real_ else sx_s1,",
          "  scale_ci_low = if (sx_fix) NA_real_ else sx_sc * exp(-sx_crit * sx_s1), scale_ci_high = if (sx_fix) NA_real_ else sx_sc * exp(sx_crit * sx_s1),",
          "  weibull_shape = if (sx_dist == \"lognormal\") NA_real_ else 1 / sx_sc), notes = \"Weibull shape = 1 / scale: above 1 the rate of the event rises over time, below 1 it falls. Exponential: the shape is fixed at 1.\")",
          "if (sx_dist != \"lognormal\") { sx_k <- which(!sx_i); sx_lh <- -sx_b[sx_k] / sx_sc",

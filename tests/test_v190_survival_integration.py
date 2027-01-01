@@ -36,6 +36,18 @@ CASES = {
         "ph": ("ph$table[, 1]", lambda r: col(r, "Proportional hazards", "chi2"))}),
     "cox_strata": ("surv_cox", {"predictors": ["admission", "age"], "strata": ["unit"]}, {"ties": "breslow", "interactions": "two_way"}, {
         "b": ("coef(fit)", lambda r: col(r, "Coefficients", "B")), "se": ("sqrt(diag(vcov(fit)))", lambda r: col(r, "Coefficients", "se"))}),
+    "fg": ("surv_fg", {"predictors": ["admission", "age"], "censor_group": ["admission"]}, {}, {
+        "b": ("coef(fit)", lambda r: col(r, "Coefficients", "B")), "se": ("sqrt(diag(vcov(fit)))", lambda r: col(r, "Coefficients", "robust_se"))}),
+    "aft": ("surv_aft", {"predictors": ["admission", "age"]}, {"net_confirmed": True, "dist": "lognormal"}, {
+        "b": ("coef(fit)", lambda r: col(r, "Coefficients", "B")), "tr": ("exp(confint.default(fit))[-1, 1]", lambda r: col(r, "Coefficients", "tr_ci_low")[1:])}),
+}
+STOPS = "ds.falls_start_stop"
+SS = {"time": ["stop"], "status": ["ending"], "entry": ["start"]}
+LATE = {
+    "ss": ("surv_cox_ss", {"predictors": ["programme", "age"], "strata": ["site"], "id": ["id"]}, {"known_confirmed": True}, {
+        "b": ("coef(fit)", lambda r: col(r, "Coefficients", "B")), "ph": ("ph$table[, 1]", lambda r: col(r, "Proportional hazards", "chi2"))}),
+    "km_late": ("surv_km", {"group": ["site"]}, {}, {
+        "curve": ("fit$surv", lambda r: col(r, "Survival curve", "estimate")), "logrank": ("logrank$chisq", lambda r: col(r, "Log-rank test", "chi2"))}),
 }
 
 
@@ -45,27 +57,33 @@ def ds(tmp_path_factory):
 
 
 def result(r_session, ds, name):
-    key, v, o, _ = CASES[name]
-    r = run_analysis(r_session, ds, BY_KEY[key], {**BASE, **v}, {**CODES, **o})[0]
+    if name in LATE:
+        key, v, o, _ = LATE[name]
+        r = run_analysis(r_session, ds, BY_KEY[key], {**SS, **v}, {"event": "Fall", "censored": "No fall", **o})[0]
+    else:
+        key, v, o, _ = CASES[name]
+        r = run_analysis(r_session, ds, BY_KEY[key], {**BASE, **v}, {**CODES, **o})[0]
     assert r.status.value in ("ok", "warning"), r.messages
     return r
 
 
 @pytest.mark.r
-@pytest.mark.parametrize("name", CASES)
+@pytest.mark.parametrize("name", [*CASES, *LATE])
 def test_your_analysis_in_R_gives_the_same_numbers(name, r_session, ds, tmp_path):
     from statexplore.export import edu_data
     from statexplore.export.edu_code import EXACT_EQUIVALENT, for_result
     from statexplore.export.edu_code_routes.static import check
 
-    r = result(r_session, ds, name)
+    if name in LATE:
+        ds = to_dataset(STOPS, tmp_path / "ds")
+    r, probes = result(r_session, ds, name), (LATE if name in LATE else CASES)[name][3]
     edu = for_result(r)
     assert edu.status == EXACT_EQUIVALENT, edu.reason
     assert check(edu.code) == []
     run = H.run_fresh(edu_data.export(edu, r, ds, tmp_path / "out", include_data=True, name="e"),
-                      {k: f"unname(as.vector({e}))" for k, (e, _) in CASES[name][3].items()})
+                      {k: f"unname(as.vector({e}))" for k, (e, _) in probes.items()})
     assert run.returncode == 0, run.stderr[-2000:]
-    for k, (_, want) in CASES[name][3].items():
+    for k, (_, want) in probes.items():
         assert np.allclose(np.atleast_1d(np.asarray(run.values[k], float)), want(r), rtol=0, atol=1e-10), k
 
 

@@ -521,7 +521,7 @@ _TYPED = {"surv_km": ("Survival summary", "Survival curve", "Log-rank test", "Lo
           "surv_cox": ("Coefficients", "Overall tests", "Model fit", "Proportional hazards", "Influence", "Adjusted survival curves"),
           "surv_fg": ("Coefficients", "Overall test", "Model fit", "Weights", "Predicted cumulative incidence"),
           "surv_cox_ss": ("Coefficients", "Overall tests", "Model fit", "Proportional hazards", "Influence", "Adjusted survival curves"),
-          "surv_aft": ("Coefficients", "Distribution", "Hazard ratios", "Model fit", "Distributions compared", "Predicted times")}
+          "surv_aft": ("Coefficients", "Time distribution", "Hazard ratios", "Model fit", "Distributions compared", "Predicted times")}
 
 
 def typed_body(result: Any, cap: Any, opts: dict[str, Any]) -> dict[str, Any]:

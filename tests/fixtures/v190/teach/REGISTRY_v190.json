@@ -2,11 +2,28 @@
  "schema": "sx-v190-teaching-registry/1",
  "campaign": "v1.9.0: worked examples of the new analyses",
  "base": "tests/fixtures/v150, v160, v170 and v180 registries (unchanged)",
- "datasets": {"ds.restraint_admissions": "ds.restraint_admissions.csv"},
+ "datasets": {
+  "ds.restraint_admissions": "ds.restraint_admissions.csv",
+  "ds.falls_start_stop": "ds.falls_start_stop.csv",
+  "ds.readmission_times": "ds.readmission_times.csv"
+ },
  "references": {
   "../survival/expected.json": {
    "script": "tests/fixtures/v190/survival/make_reference.py",
-   "examples": ["ex.S01", "ex.S02", "ex.S03"],
+   "examples": [
+    "ex.S01",
+    "ex.S02",
+    "ex.S03"
+   ],
+   "shipped": "src/statexplore/teaching_library/examples_surv.py"
+  },
+  "../extensions/expected.json": {
+   "script": "tests/fixtures/v190/extensions/make_reference.py",
+   "examples": [
+    "ex.S04",
+    "ex.S05",
+    "ex.S06"
+   ],
    "shipped": "src/statexplore/teaching_library/examples_surv.py"
   }
  }

@@ -1,0 +1,283 @@
+{
+  "id": "method.S05",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Cox regression with late entry or changing predictors",
+  "summary": "Cox regression with several rows per person. Each row covers a period in which all values stay the same. Use it when a predictor changes, or when people come under observation late.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:surv_cox_ss",
+    "registry:surv_cox_ss?ties=efron",
+    "registry:surv_cox_ss?ties=breslow",
+    "registry:surv_cox_ss?known_confirmed=false",
+    "registry:surv_cox_ss?known_confirmed=true",
+    "registry:surv_cox_ss?interactions=none",
+    "registry:surv_cox_ss?interactions=two_way",
+    "registry:surv_cox_ss?interactions=full"
+  ],
+  "options": {
+    "registry:surv_cox_ss?ties=efron": "Default. Accurate with many tied event times.",
+    "registry:surv_cox_ss?ties=breslow": "Simpler approximation. Use it to reproduce another analysis.",
+    "registry:surv_cox_ss?known_confirmed=false": "Default. If a predictor changes within a person, the program stops and asks whether the values were known in time.",
+    "registry:surv_cox_ss?known_confirmed=true": "You confirm that every value that changes was known at the start of its row. The program cannot check this.",
+    "registry:surv_cox_ss?interactions=none": "Each predictor has one ratio, the same at every value of the others.",
+    "registry:surv_cox_ss?interactions=two_way": "Products of every pair of predictors are added. The ratio of one predictor then depends on the other one.",
+    "registry:surv_cox_ss?interactions=full": "All products up to the highest order. This needs many events."
+  },
+  "synonyms": [
+    "time-dependent covariates",
+    "time-varying covariates",
+    "start-stop data",
+    "counting process",
+    "delayed entry",
+    "left truncation",
+    "late entry",
+    "immortal time bias",
+    "Andersen-Gill layout"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "repeated_change"
+    ],
+    "variables": [
+      "time",
+      "binary",
+      "nominal"
+    ],
+    "design": [
+      "independent_groups",
+      "observational",
+      "experimental"
+    ],
+    "family": "Time to event"
+  },
+  "facts": {
+    "estimand": "Hazard ratio exp(B) for the current value of a predictor: the ratio of the event rates at the same time between people whose values differ now by one unit, among those at risk. With a competing event it is cause-specific.",
+    "null": "H0: B = 0, that is, hazard ratio 1.",
+    "statistic": "Wald z = B / SE for each coefficient. Likelihood ratio, Wald and score chi-square for all together.",
+    "interval": "Wald interval on the log scale, then exponentiated."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "When do I need this?",
+        "text": "Some things change during a stay: a catheter is placed, a treatment begins. Some people come under observation late, for example after a transfer. Then one row per person is not enough."
+      },
+      {
+        "id": "rows",
+        "heading": "How to build the rows",
+        "text": "Give every person one row for each period in which nothing changes. Example: observed until day 9, treatment begins on day 3. Row 1: start 0, end 3, no treatment, no event. Row 2: start 3, end 9, treatment, and the event if it happens on day 9."
+      },
+      {
+        "id": "why",
+        "heading": "Why not simply \"ever treated\"?",
+        "text": "A person must stay long enough to be treated. If you call this person treated from day 0, the days before the treatment count as safe treated days. The treatment then looks better than it is (immortal time bias)."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The hazard ratio compares people on the same day: those with the value now against those without it now."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "atrisk",
+        "heading": "Who is at risk?",
+        "text": "A row counts at time t if start < t <= end. People with late entry count only from their entry on. Gaps between rows are allowed; during a gap the person does not count."
+      },
+      {
+        "id": "future",
+        "heading": "No knowledge from the future",
+        "text": "A value must be known at the start of its row. A mean over the whole stay, or a diagnosis made later, uses the future and gives wrong results. The program cannot see this. You confirm it."
+      },
+      {
+        "id": "checks",
+        "heading": "What the program checks",
+        "text": "Start before end, no overlap of rows, a person number in every row, and no row after the event."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- Persons are independent. Each has at most one event.\n- Time starts at 0 for everybody, at a moment that is defined the same way for all.\n- Leaving observation is not related to the risk that the person still has (independent censoring). The data cannot show this. Ask why people left.\n- Late entry is not related to the risk that the person still has.\n- The hazard ratio for the current value is constant over time."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "internal",
+        "heading": "Values that react to the patient",
+        "text": "A change can be a sign that the event is near, for example a new medicine because a patient gets worse. The hazard ratio then mixes the effect of the medicine with the reason for giving it. The model does not solve this."
+      },
+      {
+        "id": "curves",
+        "heading": "Adjusted curves",
+        "text": "They show a profile that keeps the same values all the time. For a predictor that changes, this is a calculation, not a prediction for real people."
+      },
+      {
+        "id": "split",
+        "heading": "Splitting changes nothing",
+        "text": "If you split a row into two with equal values, all results stay the same. The standard errors need no correction, because each person has at most one event."
+      },
+      {
+        "id": "entry",
+        "heading": "Late entry and the early risk",
+        "text": "People with late entry had no event before. If you ignore the entry, the early risk looks too low."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "Row k of person i: (a_ik, b_ik], values x_ik. R(t): rows with a < t <= b."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "h(t | x_i(t)) = h_0(t) exp(x_i(t)'B). H0: B_k = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Likelihood and algorithm",
+        "text": "L(B) = prod over events of exp(x_i(t_i)'B) / sum_{j in R(t_i)} exp(x_j(t_i)'B), with the Efron or Breslow rule for ties. Newton-Raphson; Cov(B) is the inverse of the observed information."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "10 invented people with 12 rows and 7 events; two people change their value, three enter late. Current value 1 against 0: B = {{b}}, SE = {{se}}, z = {{z}}, p = {{p}}; hazard ratio {{hr}} (95% CI {{lo}} to {{hi}})."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "10 invented people in 12 rows (start, stop], event in the last row, x changes for persons 1 and 4; persons 3, 6 and 9 enter late.",
+    "r_check": "d <- data.frame(id = c(1, 1, 2, 3, 4, 4, 5, 6, 7, 8, 9, 10),\n  start = c(0, 3, 0, 2, 0, 5, 0, 1, 0, 0, 4, 0),\n  stop = c(3, 9, 4, 7, 5, 12, 6, 11, 8, 2, 13, 10),\n  event = c(0, 1, 1, 1, 0, 0, 1, 1, 0, 1, 0, 1),\n  x = c(0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0))\nf <- survival::coxph(survival::Surv(start, stop, event) ~ x, data = d, control = survival::coxph.control(eps = 1e-12, iter.max = 50))\nb <- unname(coef(f)); se <- sqrt(vcov(f)[1, 1]); q <- qnorm(0.975)\nc(b = b, se = se, z = b / se, p = 2 * pnorm(-abs(b / se)), hr = exp(b), lo = exp(b - q * se), hi = exp(b + q * se))",
+    "values": {
+      "b": -1.9648347305821001,
+      "se": 1.1616959868339098,
+      "z": -1.691350192176412,
+      "p": 0.09076993909102883,
+      "hr": 0.14017905201182465,
+      "lo": 0.01438287486267829,
+      "hi": 1.3662196751724154
+    },
+    "kinds": {
+      "p": "p",
+      "z": "stat",
+      "se": "se",
+      "hr": "ratio",
+      "lo": "ratio",
+      "hi": "ratio"
+    },
+    "text": "Hazard ratio {{hr}} (95% CI {{lo}} to {{hi}}), B = {{b}}, SE = {{se}}, z = {{z}}, p = {{p}}."
+  },
+  "assumptions": [
+    "Persons are independent, and each has at most one event.",
+    "Every value is known at the start of its row.",
+    "Late entry and censoring do not depend on the remaining risk.",
+    "The hazard ratio for the current value is constant over time."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.S03",
+      "when": "All predictors are known at the start and everybody is observed from time 0."
+    },
+    {
+      "lesson": "method.S01",
+      "when": "You want curves, also with late entry."
+    },
+    {
+      "lesson": "method.L06",
+      "when": "The outcome is a repeated measurement, not the time to an event."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Patients who received the treatment at any time are entered as treated from day 0.",
+      "right": "Start a new row on the day on which the treatment begins.",
+      "why": "The time before the treatment would count as treated time without events."
+    },
+    {
+      "wrong": "The last measured value is used for the whole stay.",
+      "right": "Use in each row the value known at its start.",
+      "why": "The last value can already be a result of the event."
+    },
+    {
+      "wrong": "Transferred patients count from day 0 of their illness.",
+      "right": "Give the day of their entry as the start.",
+      "why": "They could not have had an observed event before."
+    }
+  ],
+  "limitations": [
+    "At most one event per person.",
+    "The program cannot see whether a value was known in time.",
+    "No standard errors for other dependence, for example wards.",
+    "No Fine-Gray model and no time ratios with several rows per person.",
+    "No weights and no imputed data."
+  ],
+  "inputs": [
+    "Start and end of each row",
+    "How the row ended",
+    "Person or admission number",
+    "1 to 10 predictors, strata (optional)",
+    "Ties, interactions, confidence level"
+  ],
+  "outputs": [
+    "Hazard ratios with intervals",
+    "Overall tests, number of persons, rows and events",
+    "Test and plot of proportional hazards",
+    "Persons with the largest influence (first row)",
+    "Adjusted curves for constant profiles"
+  ],
+  "code": {
+    "method_id": "surv_cox_ss"
+  },
+  "examples": [
+    "ex.S05"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.S05.choice"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "How the rows were built and when values were recorded",
+      "Number of persons, rows and events, and of people with late entry",
+      "Hazard ratios with intervals",
+      "Check of proportional hazards"
+    ],
+    "examples": {
+      "apa7": "In a Cox regression with a time-dependent predictor the hazard ratio was {{hr}}, 95% CI [{{lo}}, {{hi}}], z = {{z}}, p = {{p}}.",
+      "clinical": "At the same time in the stay, the rate of the event was {{hr}} times as high with the current value 1 as with 0 (95% CI {{lo}} to {{hi}}; z = {{z}}, p = {{p}}).",
+      "general": "Cox model, rows (start, stop]: HR = {{hr}}, 95% CI {{lo}} to {{hi}}; z = {{z}}, p = {{p}}."
+    },
+    "not_to_write": [
+      "'Starting the treatment halves the risk' from observational data."
+    ]
+  },
+  "valid_cases": [
+    "Falls before and after the start of a mobility programme",
+    "Patients who come under observation at transfer"
+  ],
+  "invalid_cases": [
+    "Overlapping rows of one person (refused)",
+    "A row after the event (refused)",
+    "A predictor that is a mean over the whole stay"
+  ],
+  "references": [
+    "therneau_grambsch_2000",
+    "cox_1972",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-31",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.S05]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.S05]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.S05]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.S05]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.S05]"
+  ]
+}

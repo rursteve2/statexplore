@@ -255,7 +255,7 @@ def test_E04_accelerated_failure_time(r_session, tmp_path, dist):
     t = table(r, "Coefficients")
     coefs(t, ref, {"B": "coef", "se": "se", "z": "z", "p": "p", "ci_low": "lower", "ci_high": "upper"})
     near(t.time_ratio[1:], [c["time_ratio"] for c in list(ref["coefficients"].values())[1:]], 1e-6)
-    d, f = table(r, "Distribution").iloc[0], table(r, "Model fit").iloc[0]
+    d, f = table(r, "Time distribution").iloc[0], table(r, "Model fit").iloc[0]
     near([d.scale, d.log_scale], [ref["scale"], ref["log_scale"]["value"]], 1e-6)
     near([f.log_likelihood, f.AIC, f.lr_chi2, f.lr_p], [ref["loglik"], ref["aic"], ref["likelihood_ratio_test"]["chi_square"],
                                                         ref["likelihood_ratio_test"]["p"]], 1e-6)

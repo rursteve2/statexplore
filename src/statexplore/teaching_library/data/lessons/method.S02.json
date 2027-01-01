@@ -160,6 +160,10 @@
       "when": "No other event can prevent the event of interest."
     },
     {
+      "lesson": "method.S04",
+      "when": "You want to relate predictors to the cumulative incidence."
+    },
+    {
       "lesson": "method.S03",
       "when": "You want hazard ratios of the event among the people still at risk, adjusted for other variables."
     },

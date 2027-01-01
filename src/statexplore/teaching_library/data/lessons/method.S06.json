@@ -1,0 +1,290 @@
+{
+  "id": "method.S06",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Accelerated failure time model (time ratios)",
+  "summary": "Says how many times longer or shorter the time to an event is. You choose a distribution for the times.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:surv_aft",
+    "registry:surv_aft?dist=weibull",
+    "registry:surv_aft?dist=exponential",
+    "registry:surv_aft?dist=lognormal",
+    "registry:surv_aft?net_confirmed=false",
+    "registry:surv_aft?net_confirmed=true",
+    "registry:surv_aft?interactions=none",
+    "registry:surv_aft?interactions=two_way",
+    "registry:surv_aft?interactions=full"
+  ],
+  "options": {
+    "registry:surv_aft?dist=weibull": "Default. The rate of the event may rise or fall steadily over time. The result can be read as time ratios and as hazard ratios.",
+    "registry:surv_aft?dist=exponential": "The rate is constant over time. Use it only if this is plausible.",
+    "registry:surv_aft?dist=lognormal": "The rate rises first and falls later. There is no constant hazard ratio.",
+    "registry:surv_aft?net_confirmed=false": "Default. If rows end with a competing event, the program stops.",
+    "registry:surv_aft?net_confirmed=true": "You confirm that the competing event is treated as censored. Times then describe an imagined setting without it.",
+    "registry:surv_aft?interactions=none": "Each predictor has one ratio, the same at every value of the others.",
+    "registry:surv_aft?interactions=two_way": "Products of every pair of predictors are added. The ratio of one predictor then depends on the other one.",
+    "registry:surv_aft?interactions=full": "All products up to the highest order. This needs many events."
+  },
+  "synonyms": [
+    "accelerated failure time",
+    "AFT",
+    "time ratio",
+    "Weibull regression",
+    "exponential regression",
+    "log-normal survival model",
+    "parametric survival model",
+    "survreg"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "prediction"
+    ],
+    "variables": [
+      "time",
+      "binary",
+      "nominal"
+    ],
+    "design": [
+      "independent_groups",
+      "observational",
+      "experimental"
+    ],
+    "family": "Time to event"
+  },
+  "facts": {
+    "estimand": "Time ratio exp(B): the factor by which every quantile of the time to the event, for example the median, is multiplied per unit of a predictor or against the reference level.",
+    "null": "H0: B = 0, that is, time ratio 1.",
+    "statistic": "Wald z = B / SE. Likelihood ratio chi-square for all predictors together.",
+    "interval": "Wald interval B +/- z(1 - alpha/2) x SE on the log time scale, then exponentiated."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How much longer, or shorter, does it take until the event? The answer is a factor on the time itself. Many people find this easier than a hazard ratio."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the time ratio",
+        "text": "A time ratio of 1.5 means that the time is one and a half times as long: a median of 10 days becomes 15 days. A ratio below 1 means that the event comes earlier."
+      },
+      {
+        "id": "opposite",
+        "heading": "The opposite direction to a hazard ratio",
+        "text": "If the event comes later, the time ratio is above 1 and the hazard ratio is below 1. Always say which one you report."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The model fills in the time after your last observation from a formula. Predicted times beyond your data are a guess. The table marks them."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Model",
+        "text": "log(time) = B0 + B1 x1 + ... + scale x error. The distribution of the error decides the shape: Weibull, exponential or log-normal."
+      },
+      {
+        "id": "choice",
+        "heading": "Choosing a distribution",
+        "text": "Think first: does the rate rise, fall or stay constant? Then look at the plot of the Cox-Snell residuals. The steps should follow the dashed line. The AIC table compares the three distributions on the same rows. The program never changes your choice."
+      },
+      {
+        "id": "both",
+        "heading": "Weibull: two readings",
+        "text": "For Weibull and exponential models the log hazard ratio is -B / scale. Both tables describe the same fit."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- One row per person or admission. Rows are independent.\n- Time starts at 0 for everybody, at a moment that is defined the same way for all.\n- Leaving observation is not related to the risk that the person still has (independent censoring). The data cannot show this. Ask why people left.\n- The chosen distribution fits, and each predictor multiplies time by the same factor at all quantiles."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "shape",
+        "heading": "Scale and shape",
+        "text": "Weibull shape = 1 / scale. Above 1 the rate rises over time, below 1 it falls. With shape 1 the model is exponential."
+      },
+      {
+        "id": "aic",
+        "heading": "Comparing by AIC",
+        "text": "The comparison is fair because all three use the full likelihood of the same rows. If you choose by AIC, say so: the intervals do not know about the choice."
+      },
+      {
+        "id": "infinite",
+        "heading": "Infinite ratios",
+        "text": "If a group has no event, its time ratio is infinite. The program finds this before the fit and stops."
+      },
+      {
+        "id": "zero",
+        "heading": "A time of 0",
+        "text": "The logarithm of 0 does not exist. The program refuses such rows and never adds a small number by itself."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "T: time, d: 1 for an event, 0 for censored, W: standard error term with density f and survival function S. s: scale."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "log T = x'B + s W. The p quantile is exp(x'B + s w_p), so exp(B_k) multiplies every quantile. H0: B_k = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Likelihood and algorithm",
+        "text": "With w = (log t - x'B) / s: logL = sum_i [ d_i (log f(w_i) - log s - log t_i) + (1 - d_i) log S(w_i) ].\n\nWeibull: f(w) = exp(w - exp(w)), S(w) = exp(-exp(w)); exponential: s = 1; log-normal: the normal density and its upper tail.\n\nNewton-Raphson for (B, log s); covariance from the observed information. Hazard ratio (Weibull): exp(-B / s), with a delta-method standard error."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Exponential model, 6 people per group. The mean time per group is total time / events: {{m0}} days without and {{m1}} days with the programme. Time ratio {{tr}} (95% CI {{lo}} to {{hi}}), B = {{b}}, SE = {{se}}, z = {{z}}, p = {{p}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "12 invented people in two groups of 6: days until the event, 5 events in the first group and 4 in the second.",
+    "r_check": "d <- data.frame(t = c(3, 5, 8, 12, 15, 20, 6, 9, 14, 22, 30, 35), e = c(1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1), g = rep(0:1, each = 6))\nf <- survival::survreg(survival::Surv(t, e) ~ g, data = d, dist = 'exponential', control = survival::survreg.control(rel.tolerance = 1e-14, maxiter = 100))\nb <- unname(coef(f)[2]); se <- sqrt(f$var[2, 2]); q <- qnorm(0.975)\nc(m0 = exp(unname(coef(f)[1])), m1 = exp(sum(coef(f))), b = b, se = se, z = b / se, p = 2 * pnorm(-abs(b / se)), tr = exp(b), lo = exp(b - q * se), hi = exp(b + q * se))",
+    "values": {
+      "m0": 12.6,
+      "m1": 29.0,
+      "b": 0.8335990160290419,
+      "se": 0.6708203932499369,
+      "z": 1.242656043878583,
+      "p": 0.21399460823027228,
+      "tr": 2.301587301587302,
+      "lo": 0.61805069457269,
+      "hi": 8.570986414780077
+    },
+    "kinds": {
+      "p": "p",
+      "z": "stat",
+      "se": "se",
+      "tr": "ratio",
+      "lo": "ratio",
+      "hi": "ratio"
+    },
+    "text": "Mean times {{m0}} and {{m1}}; time ratio {{tr}} (95% CI {{lo}} to {{hi}}), B = {{b}}, SE = {{se}}, z = {{z}}, p = {{p}}."
+  },
+  "assumptions": [
+    "One independent row per person or admission.",
+    "The times follow the chosen distribution.",
+    "A predictor multiplies the time by the same factor at every quantile.",
+    "Censoring does not depend on the remaining time.",
+    "All times are above 0."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.S03",
+      "when": "You do not want to choose a distribution and a hazard ratio answers your question."
+    },
+    {
+      "lesson": "method.S01",
+      "when": "You want curves and medians without a model."
+    },
+    {
+      "lesson": "method.C46",
+      "when": "There is no censoring and the outcome is a positive amount, such as costs."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Time ratio 1.5, so the risk is 1.5 times as high.",
+      "right": "The time to the event is 1.5 times as long: the event comes later.",
+      "why": "Time ratios and hazard ratios point in opposite directions."
+    },
+    {
+      "wrong": "The median of 140 days is reported, although observation ended after 60 days.",
+      "right": "Say that the median lies beyond the data and rests on the model.",
+      "why": "Other distributions fit the data equally well and give other values there."
+    },
+    {
+      "wrong": "0.5 is added to all times of 0.",
+      "right": "Record the time more precisely, or use Cox regression.",
+      "why": "The added number decides the result."
+    }
+  ],
+  "limitations": [
+    "Weibull, exponential and log-normal only.",
+    "Predictors are fixed at the start of observation.",
+    "No late entry, no interval censoring, no repeated events.",
+    "No weights and no imputed data."
+  ],
+  "inputs": [
+    "Time to the end of observation (above 0)",
+    "How the observation ended",
+    "1 to 10 predictors",
+    "Distribution of the times",
+    "Interactions, confidence level"
+  ],
+  "outputs": [
+    "Coefficients and time ratios with intervals",
+    "Scale and Weibull shape",
+    "Hazard ratios (Weibull and exponential)",
+    "Log-likelihood, AIC, likelihood ratio test",
+    "AIC of the three distributions",
+    "Predicted times for named profiles, with a mark for times beyond the data",
+    "Cox-Snell plot"
+  ],
+  "code": {
+    "method_id": "surv_aft"
+  },
+  "examples": [
+    "ex.S06"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.S06.choice",
+    "exr.S06.ratio"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Distribution and why it was chosen",
+      "Number of people and events",
+      "Time ratios with intervals",
+      "Check of the fit (plot, AIC)",
+      "Predicted medians, marked when they lie beyond the data"
+    ],
+    "examples": {
+      "apa7": "In an accelerated failure time model the time to the event was {{tr}} times as long with the programme, 95% CI [{{lo}}, {{hi}}], z = {{z}}, p = {{p}}.",
+      "clinical": "The time ratio for the programme was {{tr}} (95% CI {{lo}} to {{hi}}; z = {{z}}, p = {{p}}); values above 1 mean a later event.",
+      "general": "Exponential accelerated failure time model: time ratio = {{tr}}, 95% CI {{lo}} to {{hi}}; z = {{z}}, p = {{p}}."
+    },
+    "not_to_write": [
+      "'The programme lowered the risk by 50 percent' for a time ratio of 1.5."
+    ]
+  },
+  "valid_cases": [
+    "Days until readmission with and without a follow-up programme",
+    "Hours until the first mobilisation, with everybody observed from the operation"
+  ],
+  "invalid_cases": [
+    "A time of 0 (refused)",
+    "A group without any event (refused)",
+    "Discharge prevents the event and is entered as censored without a word about it"
+  ],
+  "references": [
+    "therneau_grambsch_2000",
+    "cox_1972",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-31",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.S06]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.S06]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.S06]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.S06]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.S06]"
+  ]
+}

@@ -103,7 +103,8 @@ KIND_LESSON = {"agree_kappa": "method.A01", "agree_multi": "method.A02", "agree_
                "rel_compare": "method.R08", "mixed_structured": "method.L02", "mixed_longitudinal": "method.L07",
                "mlmed_mediation": "method.M01", "mlmed_moderation": "method.M05",
                "amd_structured_search": "method.V01", "amd_structured_validation": "method.V02",
-               "surv_km": "method.S01", "surv_cif": "method.S02", "surv_cox": "method.S03"}
+               "surv_km": "method.S01", "surv_cif": "method.S02", "surv_cox": "method.S03", "surv_fg": "method.S04",
+               "surv_cox_ss": "method.S05", "surv_aft": "method.S06"}
 # round 3: the two Structured Model Discovery kinds are WORKSPACE kinds (no Analysis Builder spec): their stored spec
 WORKSPACE_INPUTS = {"amd_structured_search": {"spec": {"roster": "growth"}},
                     "amd_structured_validation": {"spec": {"target": "cluster", "pipeline": "fixed"}}}

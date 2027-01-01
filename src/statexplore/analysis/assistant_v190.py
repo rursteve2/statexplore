@@ -15,7 +15,7 @@ RULESET_VERSION = "v190-1"
 LOG_KEY = "assistant_log"
 BUILDER = "Analysis Builder"
 PAGES = (BUILDER,)
-KEYS = ("surv_km", "surv_cif", "surv_cox")
+KEYS = ("surv_km", "surv_cif", "surv_cox", "surv_fg", "surv_cox_ss", "surv_aft")
 PRESELECT = True                   # the Analysis Builder opens with the recommended analysis selected (nothing is fitted)
 UNSUPPORTED_LESSON = "unsupported.survival"
 
@@ -28,7 +28,9 @@ CAVEATS = (
 _Q = [
     Question("goal", "What do you want to know? (v1.9.0 time to an event)", (
         ("describe", "How long it takes until an event, or how likely it is by a certain time, also compared between groups"),
-        ("relate", "How several characteristics are related to the rate of the event"))),
+        ("relate", "How several characteristics are related to the rate of the event"),
+        ("relate_risk", "How several characteristics are related to the probability of the event, when another event can come first"),
+        ("relate_time", "How many times longer or shorter the time to the event is for some people"))),
     Question("rows", "How often can the event happen to one person?", (
         ("one", "Once, or only the first event counts: one row per person or admission"),
         ("repeated", "Several times, and every event counts"))),
@@ -49,10 +51,6 @@ _NOT_OFFERED = {
                            "so, or count the events and use Poisson or negative binomial regression with the time at risk as the exposure."),
     ("timing", "interval"): ("Methods for events that are only known to lie between two visits are not offered. Supported alternative: if all "
                              "people had the same visits, analyse whether the event had happened by a fixed visit as a yes or no outcome."),
-    ("timing", "late"): ("Late entry is not offered, and ignoring it would make the early risk look too low. Supported alternative: define a "
-                         "starting point from which everybody is observed, and include only people without the event at that point."),
-    ("known", "later"): ("Predictors that change during observation are not offered. Entering them as if they were known at the start gives biased "
-                         "results. Supported alternative: use only what is known at the start."),
 }
 
 
@@ -84,7 +82,7 @@ def path(answers: Mapping[str, Any]) -> list[str]:
     keys = ["goal"]
     if "goal" not in a:
         return keys
-    for k in ("rows", "timing", "competing", *(("known",) if a["goal"] == "relate" else ())):
+    for k in ("rows", "timing", *(("competing",) if a["goal"] != "relate_risk" else ()), *(("known",) if a["goal"] != "describe" else ())):
         if (keys[-1], a.get(keys[-1])) in _NOT_OFFERED or keys[-1] not in a:
             break
         keys.append(k)
@@ -95,13 +93,47 @@ def next_questions(answers: Mapping[str, Any]) -> list[Question]:
     return [QUESTIONS[k] for k in path(answers) if answers.get(k) in (None, "")]
 
 
+class _Stop(Exception):
+    """A combination that is not offered; the text gives the reason and an alternative."""
+
+
 _ASSUME = ("One independent row per person or admission.", "The same starting point (time 0) for everybody.",
            "Leaving observation is not related to the remaining risk.")
 
 
 def _rules(a: dict[str, Any]) -> list[Recommendation]:
-    km, cif, cox = (_target(k) for k in KEYS)
-    comp = a["competing"] == "yes"
+    km, cif, cox, fg, ss, aft = (_target(k) for k in KEYS)
+    comp, late, later = a.get("competing") == "yes", a["timing"] == "late", a.get("known") == "later"
+    if a["goal"] in ("relate_risk", "relate_time") and (late or later) or a["goal"] == "describe" and late and comp:
+        raise _Stop("This question cannot be answered here when " + ("people come under observation late" if late else "predictors change during observation")
+                    + ". Supported alternative: " + ("cause-specific hazard ratios with Cox regression with late entry or changing predictors."
+                                                     if a["goal"] != "describe" else "define a starting point from which everybody is observed, and include only "
+                                                     "people without an event at that point."))
+    if a["goal"] == "relate_risk":
+        return [Recommendation(
+            fg, "Fine-Gray model", "another event can come first and you ask who has the event in the end",
+            "Its ratio follows the cumulative incidence: above 1 the event is more likely over time, below 1 less likely.",
+            "subdistribution hazard ratio", _ASSUME + ("The ratio does not change over time.",),
+            ("The size of the ratio is not a risk ratio. Report the cumulative incidence too.", "A lower probability can come from an earlier other event."),
+            ((cox, "Cox regression", "the rate of the event among the people still at risk"), (cif, "Cumulative incidence", "the probabilities without a model")),
+            (_ref("s04.fg.size"),), "IMPLEMENTED")]
+    if a["goal"] == "relate_time":
+        return [Recommendation(
+            aft, "Accelerated failure time model", "a ratio of times is wanted and a distribution of the times is plausible",
+            "A time ratio of 1.5 means that the time to the event is one and a half times as long." + (
+                " The other event must be treated as censored, so the times describe a setting without it." if comp else ""),
+            "time ratio", _ASSUME + ("The times follow the chosen distribution (Weibull, exponential or log-normal).",),
+            ("Predicted times after the last observed time rest on the model only.",), ((cox, "Cox regression", "no distribution has to be chosen"),),
+            (_ref("s06.aft.zero_time"),), "IMPLEMENTED")]
+    if a["goal"] == "relate" and (late or later):
+        return [Recommendation(
+            ss, "Cox regression with late entry or changing predictors", "several rows per person, each with a start and an end",
+            "People count as at risk from their entry on, and each row uses the values of its own period." + (
+                " With a competing event the result is a cause-specific hazard ratio." if comp else ""),
+            "ratio of the event rates at the same time, for the current value of a predictor",
+            ("Persons are independent, with at most one event each.", "Every value is known at the start of its row."),
+            ("The program cannot see whether a value was known in time.", "A change can be a sign that the event is near."),
+            ((km, "Survival curves", "curves with late entry, without predictors"),), (_ref("s05.ss.overlap"), _ref("s05.ss.future")), "IMPLEMENTED")]
     if a["goal"] == "relate":
         return [Recommendation(
             cox, "Cox regression (hazard ratios)", "one or more predictors that are known at the start",
@@ -126,7 +158,8 @@ def _rules(a: dict[str, Any]) -> list[Recommendation]:
         km, "Survival curves and log-rank test", "one event, and nothing else can prevent it",
         "The curves use the time of everybody, also of people without the event. The log-rank test compares groups over the whole period.",
         "probability of being without the event up to a given time", _ASSUME,
-        ("The log-rank test gives no size of a difference.", "There is no median if the curve does not reach one half."),
+        ("The log-rank test gives no size of a difference.", "There is no median if the curve does not reach one half.")
+        + (("Give the time of entry, so that people count as at risk only from then on.",) if late else ()),
         ((cox, "Cox regression", "the size of a difference, or an adjustment for other variables"),), (_ref("s01.km.competing"),), "IMPLEMENTED")]
 
 
@@ -143,7 +176,10 @@ def recommend(answers: Mapping[str, Any]) -> Advice:
     pending = next_questions(rel)
     if pending:
         return Advice("incomplete", "Answer the remaining question(s).", questions=tuple(pending), rationale=tuple(why), caveats=CAVEATS)
-    recs = tuple(_rules(rel))
+    try:
+        recs = tuple(_rules(rel))
+    except _Stop as e:
+        return Advice("unsupported", "Not available. " + str(e), rationale=tuple(why), caveats=CAVEATS)
     why.append("recommended: " + ", ".join(f"{r.target.page}:{r.target.key}" for r in recs))
     return Advice("recommend", "Recommendation", recs, rationale=tuple(why), caveats=CAVEATS)
 

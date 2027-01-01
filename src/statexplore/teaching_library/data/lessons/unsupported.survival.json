@@ -4,7 +4,7 @@
   "kind": "unsupported",
   "status": "generic",
   "title": "Time to an event: what is available and what is not",
-  "summary": "Survival curves, the log-rank test, cumulative incidence and Cox regression are available from version 1.9. This page lists what is still missing and what to do instead.",
+  "summary": "Six analyses of the time to an event are available from version 1.9. This page lists what is still missing and what to do instead.",
   "matrix_ids": [],
   "rev1_card": null,
   "rev2_topic": "T10",
@@ -45,7 +45,7 @@
     "family": "Time to event"
   },
   "facts": {
-    "estimand": "See method.S01 (probability without the event), method.S02 (cumulative incidence) and method.S03 (hazard ratio). Nothing is calculated for the designs listed as not available.",
+    "estimand": "See method.S01 to method.S06. Nothing is calculated for the designs listed as not available.",
     "null": "Not applicable: this page describes no analysis. Each lesson named here states its own null hypothesis.",
     "statistic": "Not applicable: see the lessons named here.",
     "interval": "Not applicable: see the lessons named here."
@@ -55,7 +55,7 @@
       {
         "id": "status",
         "heading": "Status",
-        "text": "**Available from StatExplore 1.9** (Analysis Builder, Time to event): survival curves with the log-rank test (method.S01), cumulative incidence with a competing event (method.S02) and Cox regression (method.S03).\n\n**Not available:** interval-censored times, repeated events of one person, clusters or random effects, weighted log-rank tests, parametric models, late entry, predictors that change over time, survey weights and imputed data."
+        "text": "**Available from StatExplore 1.9** (Analysis Builder, Time to event): survival curves with the log-rank test, also with late entry (method.S01), cumulative incidence with a competing event (method.S02), Cox regression (method.S03), the Fine-Gray model (method.S04), Cox regression with late entry or changing predictors (method.S05) and accelerated failure time models (method.S06).\n\n**Not available:** interval-censored times, repeated events of one person, clusters or random effects, weighted log-rank tests, survey weights and imputed data."
       },
       {
         "id": "idea",
@@ -77,7 +77,7 @@
       {
         "id": "status",
         "heading": "Status",
-        "text": "**Available from StatExplore 1.9** (Analysis Builder, Time to event): survival curves with the log-rank test (method.S01), cumulative incidence with a competing event (method.S02) and Cox regression (method.S03).\n\n**Not available:** interval-censored times, repeated events of one person, clusters or random effects, weighted log-rank tests, parametric models, late entry, predictors that change over time, survey weights and imputed data."
+        "text": "**Available from StatExplore 1.9** (Analysis Builder, Time to event): survival curves with the log-rank test, also with late entry (method.S01), cumulative incidence with a competing event (method.S02), Cox regression (method.S03), the Fine-Gray model (method.S04), Cox regression with late entry or changing predictors (method.S05) and accelerated failure time models (method.S06).\n\n**Not available:** interval-censored times, repeated events of one person, clusters or random effects, weighted log-rank tests, survey weights and imputed data."
       },
       {
         "id": "repeated",
@@ -99,17 +99,7 @@
       {
         "id": "status",
         "heading": "Status",
-        "text": "**Available from StatExplore 1.9** (Analysis Builder, Time to event): survival curves with the log-rank test (method.S01), cumulative incidence with a competing event (method.S02) and Cox regression (method.S03).\n\n**Not available:** interval-censored times, repeated events of one person, clusters or random effects, weighted log-rank tests, parametric models, late entry, predictors that change over time, survey weights and imputed data."
-      },
-      {
-        "id": "late",
-        "heading": "Late entry",
-        "text": "People who come under observation late must not count as at risk before. Otherwise the early risk looks too low."
-      },
-      {
-        "id": "changing",
-        "heading": "Predictors that change",
-        "text": "A predictor that is only known later, entered as if it were known at the start, gives a biased result (immortal time bias)."
+        "text": "**Available from StatExplore 1.9** (Analysis Builder, Time to event): survival curves with the log-rank test, also with late entry (method.S01), cumulative incidence with a competing event (method.S02), Cox regression (method.S03), the Fine-Gray model (method.S04), Cox regression with late entry or changing predictors (method.S05) and accelerated failure time models (method.S06).\n\n**Not available:** interval-censored times, repeated events of one person, clusters or random effects, weighted log-rank tests, survey weights and imputed data."
       },
       {
         "id": "ph",
@@ -126,12 +116,12 @@
       {
         "id": "status",
         "heading": "Status",
-        "text": "**Available from StatExplore 1.9** (Analysis Builder, Time to event): survival curves with the log-rank test (method.S01), cumulative incidence with a competing event (method.S02) and Cox regression (method.S03).\n\n**Not available:** interval-censored times, repeated events of one person, clusters or random effects, weighted log-rank tests, parametric models, late entry, predictors that change over time, survey weights and imputed data."
+        "text": "**Available from StatExplore 1.9** (Analysis Builder, Time to event): survival curves with the log-rank test, also with late entry (method.S01), cumulative incidence with a competing event (method.S02), Cox regression (method.S03), the Fine-Gray model (method.S04), Cox regression with late entry or changing predictors (method.S05) and accelerated failure time models (method.S06).\n\n**Not available:** interval-censored times, repeated events of one person, clusters or random effects, weighted log-rank tests, survey weights and imputed data."
       },
       {
         "id": "formulas",
         "heading": "Formulas",
-        "text": "Weibull time model: log T = x'B + sigma W, with W from the standard extreme-value distribution of the minimum; S(t) = exp(-(t / lambda)^k) with k = 1 / sigma. k = 1 gives the exponential model.\n\nThe formulas of the available analyses are in method.S01, method.S02 and method.S03."
+        "text": "The formulas of the available analyses are in method.S01 to method.S06. This page adds none."
       }
     ]
   },
@@ -148,8 +138,8 @@
       "when": "Another event can come first and prevent the event."
     },
     {
-      "lesson": "method.S03",
-      "when": "Hazard ratios, with predictors known at the start."
+      "lesson": "method.S05",
+      "when": "A predictor changes, or people come under observation late."
     },
     {
       "lesson": "method.C20",
@@ -182,7 +172,7 @@
     }
   ],
   "limitations": [
-    "The designs listed as not available are refused or must be recognised by you: the program cannot see late entry or dependence in the data.",
+    "The program cannot see dependence between rows, or that an event was only found at a visit. You must recognise these designs.",
     "The substitutes answer other questions and hold only under the stated conditions."
   ],
   "inputs": [],

@@ -18,6 +18,12 @@ EXPECTED: dict[str, dict[str, float]] = {
     "ex.S03": {"b": 0.7854086493102218, "se": 0.22129025835435648, "p": 0.00038636856898854606,
                "hr": 2.193303049401896, "hr_low": 1.4214645492231333, "hr_high": 3.384240760098281,
                "hr_age": 1.0169707839201767, "ph_p": 0.01711674979829955},
+    "ex.S04": {"shr": 2.125406803214968, "low": 1.3947491203435576, "high": 3.2388291293847495,
+               "p": 0.00045148725344697915},
+    "ex.S05": {"hr": 0.38349135956783287, "low": 0.18035759984530897, "high": 0.8154112884032704,
+               "p": 0.012769106362045186, "hr_age": 1.0358762125576648},
+    "ex.S06": {"tr": 1.7546823818398156, "low": 1.3403379175738233, "high": 2.297114944500157,
+               "shape": 1.4503134794479466, "hr": 0.44242086578653256, "aic": 914.3736030548996},
 }
 CHECKS: dict[str, list[tuple]] = {
     "ex.S01": [("Survival summary", ("group", "Elective"), "median", "median_elective"),
@@ -38,8 +44,16 @@ CHECKS: dict[str, list[tuple]] = {
                ("Coefficients", 0, "hazard_ratio", "hr", "ratio"), ("Coefficients", 0, "hr_ci_low", "hr_low", "ratio"),
                ("Coefficients", 0, "hr_ci_high", "hr_high", "ratio"), ("Coefficients", 1, "hazard_ratio", "hr_age", "ratio"),
                ("Proportional hazards", 0, "p", "ph_p", "p")],
+    "ex.S04": [("Coefficients", 0, "subdistribution_hr", "shr", "ratio"), ("Coefficients", 0, "shr_ci_low", "low", "ratio"),
+               ("Coefficients", 0, "shr_ci_high", "high", "ratio"), ("Coefficients", 0, "p", "p", "p")],
+    "ex.S05": [("Coefficients", 0, "hazard_ratio", "hr", "ratio"), ("Coefficients", 0, "hr_ci_low", "low", "ratio"),
+               ("Coefficients", 0, "hr_ci_high", "high", "ratio"), ("Coefficients", 0, "p", "p", "p"), ("Coefficients", 1, "hazard_ratio", "hr_age", "ratio")],
+    "ex.S06": [("Coefficients", 1, "time_ratio", "tr", "ratio"), ("Coefficients", 1, "tr_ci_low", "low", "ratio"),
+               ("Coefficients", 1, "tr_ci_high", "high", "ratio"), ("Time distribution", 0, "weibull_shape", "shape"),
+               ("Hazard ratios", 0, "hazard_ratio", "hr", "ratio"), ("Model fit", 0, "AIC", "aic")],
 }
-TOLERANCE = {"ex.S03": (1e-6, "iterative fit: coxph and the independent Newton solution stop at their own limits")}
+TOLERANCE = {k: (1e-6, "iterative fit: the engine and the independent Newton solution stop at their own limits")
+             for k in ("ex.S03", "ex.S04", "ex.S05", "ex.S06")}
 
 
 def register(add, v, steps, checks: dict, tolerance: dict) -> None:
@@ -67,6 +81,26 @@ def register(add, v, steps, checks: dict, tolerance: dict) -> None:
         "Cause-specific hazard ratio of a first restraint. The check of proportional hazards gives a small p value for "
         "admission, so one constant ratio may not describe the whole stay. The data were generated with a constant ratio: "
         "such a check can give a small p value by chance.")
+    add("ex.S04", "method.S04", "Who is restrained in the end? Fine-Gray model with discharge as the competing event", DS, "registry", "surv_fg",
+        v(time="day", status="ending", predictors=["admission", "age", "unit"], id="id"), dict(CODES),
+        steps("Analysis Builder > Time to event > Fine-Gray model.", "Same predictors and codes as in ex.S03.",
+              "Run. Compare the ratio with the cause-specific hazard ratio of ex.S03 and look at the predicted cumulative incidence."),
+        "The cumulative incidence of a first restraint is higher after emergency admission. The ratio differs from the cause-specific "
+        "hazard ratio of ex.S03, because it also reflects the discharges.")
+    add("ex.S05", "method.S05", "Falls before and after the start of a mobility programme", "ds.falls_start_stop", "registry", "surv_cox_ss",
+        v(entry="start", time="stop", status="ending", id="id", predictors=["programme", "age"], strata="site"),
+        {"event": "Fall", "censored": "No fall", "known_confirmed": True},
+        steps("Analysis Builder > Time to event > Cox regression with late entry or changing predictors.",
+              "Start: start; end: stop; how the row ended: ending; person: id; predictors: programme, age; strata: site.",
+              "The program stops, because programme changes within a person. The value was recorded at the start of each row: confirm this.",
+              "Run. The hazard ratio compares people on the same day, with and without the running programme."),
+        "On the same day, people in the running programme fall less often than people of the same age and site who have not started it. "
+        "The data are simulated; in real data the reason for starting late can matter.")
+    add("ex.S06", "method.S06", "How much later do readmissions come with a follow-up programme?", "ds.readmission_times", "registry", "surv_aft",
+        v(time="days", status="ending", predictors=["programme", "age"], id="id"), {"event": "Readmitted", "censored": "Not readmitted"},
+        steps("Analysis Builder > Time to event > Accelerated failure time model.", "Time: days; ending: Readmitted is the event; predictors: programme, age.",
+              "Distribution: Weibull. Run.", "Read the time ratio, then the table Hazard ratios: the same relation points the other way."),
+        "With the programme the time to readmission is longer: the time ratio is above 1, and the hazard ratio of the same model is below 1.")
     for k, c in CHECKS.items():
         if k in checks:
             raise ValueError(f"duplicate example checks {k}")

@@ -34,7 +34,7 @@ def test_example_values_equal_the_reference():
     cox = REF["cox"]["cohort_group_age_unit__efron"]["coefficients"]
     ph = REF["proportional_hazards"]["cohort_group_age_unit__efron"]["tests"]["km"]["per_term"]["group"]["p"]
     a, b = km["group_0"], km["group_1"]
-    assert XS.EXPECTED == {
+    assert {k: v for k, v in XS.EXPECTED.items() if k < "ex.S04"} == {
         "ex.S01": {"median_elective": a["median"], "median_emergency": b["median"], "median_emergency_low": b["median_lower"],
                    "median_emergency_high": b["median_upper"], "s30_elective": a["table"][-1]["survival"],
                    "s30_emergency": b["table"][-1]["survival"], "chi2": lr["chi_square"], "p": lr["p"]},
@@ -44,6 +44,28 @@ def test_example_values_equal_the_reference():
         "ex.S03": {"b": cox["group"]["coef"], "se": cox["group"]["se"], "p": cox["group"]["p"], "hr": cox["group"]["hazard_ratio"],
                    "hr_low": cox["group"]["hr_lower"], "hr_high": cox["group"]["hr_upper"], "hr_age": cox["age"]["hazard_ratio"],
                    "ph_p": ph}}
+
+
+def test_extension_examples_and_datasets_equal_their_reference():
+    ref = json.loads((FIX / "extensions" / "expected.json").read_text(encoding="utf-8"))
+    for name in ("ds.falls_start_stop", "ds.readmission_times"):
+        assert D.DATASETS[name].csv_text().encode() == (FIX / "teach" / f"{name}.csv").read_bytes()
+    a, b = D.DATASETS["ds.falls_start_stop"].frame(), pd.read_csv(FIX / "extensions" / "startstop.csv")
+    assert a[["id", "start", "stop", "age", "site"]].equals(b[["id", "start", "stop", "age", "site"]])
+    assert (a["ending"] == "Fall").astype(int).tolist() == b["event"].tolist() and (a["programme"] == "Started").astype(int).tolist() == b["treated"].tolist()
+    a, b = D.DATASETS["ds.readmission_times"].frame(), pd.read_csv(FIX / "extensions" / "aft.csv")
+    assert a["days"].tolist() == b["time"].tolist() and a["age"].tolist() == b["age"].tolist()
+    assert (a["ending"] == "Readmitted").astype(int).tolist() == b["event"].tolist() and (a["programme"] == "Programme").astype(int).tolist() == b["group"].tolist()
+    fg = ref["fine_gray"]["models"]["cohort_group_age_unit__breslow"]["coefficients"]["group"]
+    ss = ref["start_stop"]["models"]["treated_age_strata_site__efron"]["coefficients"]
+    w = ref["aft"]["aft_csv"]["weibull"]
+    t = w["coefficients"]["group"]
+    assert {k: v for k, v in XS.EXPECTED.items() if k >= "ex.S04"} == {
+        "ex.S04": {"shr": fg["subdistribution_hazard_ratio"], "low": fg["shr_lower"], "high": fg["shr_upper"], "p": fg["p"]},
+        "ex.S05": {"hr": ss["treated"]["hazard_ratio"], "low": ss["treated"]["hr_lower"], "high": ss["treated"]["hr_upper"],
+                   "p": ss["treated"]["p"], "hr_age": ss["age"]["hazard_ratio"]},
+        "ex.S06": {"tr": t["time_ratio"], "low": t["tr_lower"], "high": t["tr_upper"], "shape": w["shape"]["value"],
+                   "hr": w["proportional_hazards_form"]["group"]["hazard_ratio"], "aic": w["aic"]}}
 
 
 def test_lesson_numbers_equal_the_reference():
@@ -60,7 +82,8 @@ def test_lesson_numbers_equal_the_reference():
 
 
 @pytest.mark.parametrize("query,lid", [("kaplan meier", "method.S01"), ("log-rank", "method.S01"), ("competing risks", "method.S02"),
-                                       ("hazard ratio", "method.S03"), ("cox regression", "method.S03")])
+                                       ("hazard ratio", "method.S03"), ("cox regression", "method.S03"),
+                                       ("fine gray", "method.S04"), ("time-varying covariates", "method.S05"), ("time ratio", "method.S06")])
 def test_search_finds_the_lesson(query, lid):
     assert ("lesson", lid) in search(query)[:3]
 

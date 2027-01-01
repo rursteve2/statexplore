@@ -10,7 +10,7 @@ from statexplore.teaching_library import load
 def test_every_path_ends_in_a_recommendation_or_a_reason():
     lib, seen = load(), set()
     leaves = list(A9.iter_leaves())
-    assert len(leaves) == (1 + 2 + 2) + (1 + 2 + 4)
+    assert len(leaves) == (2 + 2 * 2) + 2 * (2 + 2 * 2 * 2) + (2 + 2 * 2)
     for leaf in leaves:
         adv = A9.recommend(leaf)
         if adv.status == "unsupported":
@@ -24,12 +24,24 @@ def test_every_path_ends_in_a_recommendation_or_a_reason():
 
 
 @pytest.mark.parametrize("goal,competing,key", [("describe", "no", "surv_km"), ("describe", "yes", "surv_cif"),
-                                                ("relate", "no", "surv_cox"), ("relate", "yes", "surv_cox")])
+                                                ("relate", "no", "surv_cox"), ("relate", "yes", "surv_cox"),
+                                                ("relate_risk", "", "surv_fg"), ("relate_time", "no", "surv_aft")])
 def test_routes(goal, competing, key):
     a = {"goal": goal, "rows": "one", "timing": "exact", "competing": competing, "known": "start"}
     r = A9.recommend(a).recommendations[0]
     assert r.target.key == key
     assert ("cause-specific" in r.reason) == (goal == "relate" and competing == "yes")
+
+
+def test_late_entry_and_changing_predictors():
+    a = {"goal": "relate", "rows": "one", "timing": "late", "competing": "no", "known": "start"}
+    assert A9.recommend(a).recommendations[0].target.key == "surv_cox_ss"
+    assert A9.recommend({**a, "timing": "exact", "known": "later"}).recommendations[0].target.key == "surv_cox_ss"
+    d = {"goal": "describe", "rows": "one", "timing": "late", "competing": "no"}
+    r = A9.recommend(d).recommendations[0]
+    assert r.target.key == "surv_km" and any("time of entry" in x for x in r.limitations)
+    assert A9.recommend({**d, "competing": "yes"}).status == "unsupported"
+    assert A9.recommend({**a, "goal": "relate_time"}).status == "unsupported"
 
 
 def test_invalid_and_incomplete_answers():

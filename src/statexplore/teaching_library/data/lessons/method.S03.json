@@ -185,6 +185,18 @@
   ],
   "alternatives": [
     {
+      "lesson": "method.S05",
+      "when": "A predictor changes during observation, or people come under observation late."
+    },
+    {
+      "lesson": "method.S04",
+      "when": "You ask who has the event in the end, when another event can come first."
+    },
+    {
+      "lesson": "method.S06",
+      "when": "You want a ratio of times instead of rates."
+    },
+    {
       "lesson": "method.S01",
       "when": "You want the curves themselves, without adjustment."
     },
@@ -214,12 +226,12 @@
     },
     {
       "wrong": "Patients are compared by whether they had a family visit during their stay, entered as a fixed predictor.",
-      "right": "Use only what is known at the start of observation.",
+      "right": "Use only what is known at the start, or start a new row at the visit (method.S05).",
       "why": "Patients must stay long enough to get a visit. This alone makes their time look longer (immortal time bias)."
     }
   ],
   "limitations": [
-    "Predictors are fixed at the start of observation.",
+    "Predictors are fixed at the start of observation (for changing predictors or late entry see method.S05).",
     "Independent rows only: no clusters, no random effects, no robust standard errors.",
     "Right censoring only, no repeated events.",
     "No weights and no imputed data.",
