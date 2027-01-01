@@ -194,3 +194,25 @@ def test_analysis_builder_page_runs_the_analysis(qtbot, tmp_path):
     finally:
         w.state.dirty = False
         w.close()
+
+
+@pytest.mark.r
+def test_exported_code_treats_rounding_noise_like_the_analysis(r_session, tmp_path):
+    from statexplore.core.importers import import_file
+    from statexplore.core.variables import Measure
+    from statexplore.export import edu_data
+    from statexplore.export.edu_code import for_result
+
+    g = np.random.default_rng(6)
+    k = g.integers(1, 30, 120)
+    pd.DataFrame({"day": [0.1 * i if j % 2 else i / 10 for j, i in enumerate(k)], "entry": 0, "status": g.integers(0, 3, 120), "x": g.normal(size=120).round(2),
+                  "g": g.integers(0, 2, 120)}).to_csv(tmp_path / "d.csv", index=False)
+    ds = import_file(tmp_path / "d.csv")
+    for v in ds.names():
+        ds.var(v).measure = Measure.NOMINAL if v in ("status", "g") else Measure.CONTINUOUS
+    c = {"event": 1.0, "censored": 0.0, "competing": 2.0}
+    for key, v, o, e, want in (("surv_fg", {"predictors": ["x"]}, {}, "coef(fit)", lambda r: col(r, "Coefficients", "B")),
+                               ("surv_km", {"group": ["g"], "entry": ["entry"]}, {"net_confirmed": True}, "logrank$chisq", lambda r: col(r, "Log-rank test", "chi2"))):
+        r = run_analysis(r_session, ds, BY_KEY[key], {"time": ["day"], "status": ["status"], **v}, {**c, **o})[0]
+        run = H.run_fresh(edu_data.export(for_result(r), r, ds, tmp_path / key, include_data=True, name="e"), {"v": e})
+        assert run.returncode == 0 and np.allclose(run.values["v"], want(r), rtol=0, atol=1e-10), key

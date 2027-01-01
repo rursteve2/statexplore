@@ -136,12 +136,15 @@ def _ss_check(ds: Any, vars_: dict[str, list[str]], opts: dict[str, Any]) -> Non
 
 
 def _lost(ctx: Ctx) -> str:
-    """Rows with a known person, time and ending that are left out because a predictor is missing."""
+    """Rows of a known person that are left out because a predictor, a time or the ending is missing."""
     pid, core = ctx.one("id"), r_vec([ctx.one("id"), ctx.one("entry"), ctx.one("time"), ctx.one("status")])
     ev = r_str(factor_label(ctx.ds, ctx.vars["status"][0], ctx.opts["event"]))
-    return (f"sx_ls <- dat[stats::complete.cases(dat[, {core}]) & !(rownames(dat) %in% rownames(sx_d)), , drop = FALSE]\n"
-            f"if (nrow(sx_ls)) sx_checks <- c(sx_checks, paste0(\"Missing predictor values: \", nrow(sx_ls), \" rows of \", length(unique(sx_ls${pid})), \" persons are left out, \", sum(as.character(sx_ls${ctx.one('status')}) == {ev}), "
-            "\" of them with the event. These persons count as censored or leave a gap there. If values are missing because of what happened to the person, the result is biased. Fill in the values or leave these persons out completely, and compare.\"))")
+    both = r_vec([ctx.one("entry"), ctx.one("time"), ctx.one("status")])
+    return (f"sx_lk <- dat[!is.na(dat${pid}) & !stats::complete.cases(dat[, {both}]), , drop = FALSE]\n"
+            f"if (nrow(sx_lk)) sx_checks <- c(sx_checks, paste0(\"Rows without a known start, end or ending: \", nrow(sx_lk), \" (persons: \", length(unique(sx_lk${pid})), \"). They are left out, so an event in them is not counted. Complete these rows if you can.\"))\n"
+            f"sx_ls <- dat[stats::complete.cases(dat[, {core}]) & !(rownames(dat) %in% rownames(sx_d)), , drop = FALSE]\n"
+            f"if (nrow(sx_ls)) sx_checks <- c(sx_checks, paste0(\"Rows left out because a predictor is missing: \", nrow(sx_ls), \" (persons: \", length(unique(sx_ls${pid})), \"; rows with the event: \", sum(as.character(sx_ls${ctx.one('status')}) == {ev}), "
+            "\"). These persons are missing completely, count as censored earlier, or have a gap there. If values are missing because of what happened to the person, the result is biased. Fill in the values or leave these persons out completely, and compare.\"))")
 
 
 def _ss(ctx: Ctx) -> str:
@@ -195,9 +198,9 @@ sx_one <- function(dist, rhs = sx_rhs) {   # NULL unless a second calculation co
   ex <- call(dist = "exponential"); if (dist == "exponential") fits <- list(ex) else
     fits <- list(if (!is.null(ex) && !anyNA(stats::coef(ex))) call(dist = dist, init = c(stats::coef(ex), 0)), call(dist = dist))   # the default start of survreg can fail without a warning
   ok <- Filter(function(f) { if (is.null(f) || anyNA(stats::coef(f)) || any(!is.finite(f$var)) || any(diag(as.matrix(f$var)) <= 0)) return(FALSE)
-    p <- c(stats::coef(f), if (dist != "exponential") log(f$scale)); l <- sx_all(p, X, dist); se <- sqrt(diag(as.matrix(f$var)))
-    if (!is.finite(l) || abs(l - f$loglik[2]) > 1e-6 * max(1, abs(l))) return(FALSE)
-    for (j in seq_along(p)) { h <- 1e-3 * se[j]; q <- p; q[j] <- p[j] + h; u <- sx_all(q, X, dist); q[j] <- p[j] - h; d <- sx_all(q, X, dist)
+    p <- c(stats::coef(f), if (dist != "exponential") log(f$scale)); l <- sx_all(p, X, dist); L <- tryCatch(t(chol(as.matrix(f$var))), error = function(e) NULL)
+    if (is.null(L) || !is.finite(l) || abs(l - f$loglik[2]) > 1e-6 * max(1, abs(l))) return(FALSE)
+    for (j in seq_along(p)) { u <- sx_all(p + 1e-3 * L[, j], X, dist); d <- sx_all(p - 1e-3 * L[, j], X, dist)   # joint steps: coefficients can be strongly related
       if (!is.finite(u + d) || abs(u - d) / 2e-3 > 1e-2) return(FALSE) }   # slope in units of one standard error
     TRUE }, fits)
   if (length(ok)) ok[[which.max(vapply(ok, function(f) f$loglik[2], 0))]] }"""

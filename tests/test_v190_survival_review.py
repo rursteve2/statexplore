@@ -190,7 +190,10 @@ def test_R2_P1_2_rows_with_missing_predictors(r_session, tmp_path):
         validate(SPEC["surv_cox_ss"], data(tmp_path, d2, ("status", "id")), v, o)
     d3 = d.assign(status=[0, 0, 1, 0, 1, 0, 0, 1, 1, 0], x=[2, 1, None, 3, 1, 2, 2, 4, 3, 1])
     r, _ = run(r_session, data(tmp_path, d3, ("status", "id")), "surv_cox_ss", {**PLAIN, "known_confirmed": True}, entry="start", time="stop", id="id", predictors="x")
-    assert any("1 rows of 1 persons are left out, 1 of them with the event" in m for m in r.messages), r.messages
+    assert any("a predictor is missing: 1 (persons: 1; rows with the event: 1)" in m for m in r.messages), r.messages
+    d4 = d3.assign(x=1.5, status=[0, 0, None, 0, 1, 0, 0, 1, 1, 0]).assign(x=[2, 1, 4, 3, 1, 2, 2, 4, 3, 1])
+    r, _ = run(r_session, data(tmp_path, d4, ("status", "id")), "surv_cox_ss", {**PLAIN, "known_confirmed": True}, entry="start", time="stop", id="id", predictors="x")
+    assert any("Rows without a known start, end or ending: 1 (persons: 1)" in m for m in r.messages), r.messages
 
 
 def test_R2_P2_2_rounding_noise_in_times(r_session, tmp_path):
@@ -238,3 +241,37 @@ def test_R2_P3_texts(r_session, tmp_path):
     ds.var("status").value_labels = {0: "Left", 1: "Ended", 2: "Ended"}
     r, _ = run(r_session, ds, "surv_cif")
     assert table(r, "Cumulative incidence summary").outcome.nunique() == 2
+
+
+# ---- check of the corrections (commit 1b4d7f21) ----------------------------------------------------------------------------
+
+def test_R3_1_time_ratios_with_predictors_of_large_mean(r_session, tmp_path):
+    d = pd.read_csv(REVIEW / "ref_birthyear.csv")
+    y = next(c for c in d if "year" in c.lower() or c in ("x", "by"))
+    t, e = next(c for c in d if c in ("day", "t", "time")), next(c for c in d if c in ("status", "e", "event"))
+    for dist in ("weibull", "exponential", "lognormal"):
+        a, b = (run(r_session, data(tmp_path, d.assign(**{y: d[y] - k}), (e,)), "surv_aft", {**PLAIN, "dist": dist}, time=t, status=e, predictors=y)[0] for k in (0, 1950))
+        x, z = (table(r, "Coefficients").iloc[1] for r in (a, b))
+        assert np.allclose([x.B, x.se, x.p], [z.B, z.se, z.p], rtol=1e-5) and (table(a, "Distributions compared").remark == "").all()
+    g = np.random.default_rng(3)
+    n = 120
+    d = pd.DataFrame({"g": g.integers(0, 2, n), "year": g.integers(2010, 2026, n), "bp": g.normal(135, 15, n).round()})
+    d["t"] = (20 * np.exp(0.3 * d.g + 0.02 * (d.year - 2018)) * g.weibull(1.4, n)).round(2) + 0.01
+    d["e"] = (g.random(n) < 0.7).astype(int)
+    for dist in ("weibull", "lognormal"):
+        run(r_session, data(tmp_path, d, ("e", "g")), "surv_aft", {**PLAIN, "dist": dist, "interactions": "full"}, time="t", status="e", predictors=["g", "year", "bp"])
+
+
+def test_R3_4_infinite_ratio_check_uses_rounded_times(r_session, tmp_path):
+    d = {"day": [3.3, 1.1 + 2.2, 1, 2, 2.5, 5, 6], "status": [0, 1, 1, 1, 1, 0, 0], "x": [1, 0, 1, 1, 1, 0, 0]}
+    r, _ = run(r_session, data(tmp_path, d, ("status",)), "surv_cox", PLAIN, predictors="x")
+    assert table(r, "Coefficients").hazard_ratio[0] == pytest.approx(4.34, abs=0.01)
+
+
+def test_R3_5_late_entry_messages(r_session, tmp_path):
+    d = {"entry": [0, 0, 0, 5, 5, 5, 5], "day": [2, 3, 5, 7, 8, 9, 10], "status": [1, 0, 1, 1, 0, 1, 0]}
+    r, _ = run(r_session, data(tmp_path, d, ("status",)), "surv_km", PLAIN, entry="entry")
+    assert not any("nobody was at risk just after" in m for m in r.messages)
+    d = {"entry": [0] * 5 + [10] * 5, "day": [3, 11, 12, 14, 15, 11, 13, 14, 16, 17], "status": [1] * 10, "group": list("aaaaabbbbb")}
+    r, _ = run(r_session, data(tmp_path, d), "surv_km", {**PLAIN, "censored": None}, entry="entry", group="group")
+    assert any("before time 10 in group b" in m for m in r.messages) and not any("in group a" in m for m in r.messages)

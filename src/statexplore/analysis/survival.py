@@ -184,7 +184,7 @@ def _km(ctx: Ctx) -> str:
          "if (length(sx_lv) > 1) {",
          *([_LOGRANK_LATE, "  sx_lr <- sx_logrank(sx_d$.a, sx_d$.t, sx_d$.e, sx_d$.g); sx_q <- sx_lr$df"] if late else
            ["  sx_lr <- tryCatch(survival::survdiff(survival::Surv(.t, .e) ~ .g, data = sx_d, rho = 0), error = function(e) list(n = as.vector(table(sx_d$.g)), obs = as.vector(tapply(sx_d$.e, sx_d$.g, sum)), exp = rep(NA_real_, nlevels(sx_d$.g)))); sx_q <- sum(sx_lr$exp > 0, na.rm = TRUE) - 1"]),
-         "  if (sx_q < 1) sx_checks <- c(sx_checks, \"No log-rank test: the groups were not at risk together at the times of the events, or the events leave no variation, so the groups cannot be compared.\") else {",
+         "  if (sx_q < 1) sx_checks <- c(sx_checks, \"No log-rank test: at least one group was never at risk together with the others at the times of the events, or the events leave no variation. Leave such a group out to compare the rest.\") else {",
          "  sx_lp <- stats::pchisq(sx_lr$chisq, sx_q, lower.tail = FALSE, log.p = TRUE)",
          "  sx_add(\"Log-rank test\", data.frame(chi2 = sx_lr$chisq, df = sx_q, p = exp(sx_lp), log10_p = sx_lp / log(10)),",
          "    notes = \"Tests whether the hazards are equal over the whole period. It does not measure the size of a difference.\") }",
@@ -195,12 +195,12 @@ def _km(ctx: Ctx) -> str:
          "  sx_cross <- FALSE",
          "  for (i in seq_len(ncol(sx_mat) - 1)) for (j in (i + 1):ncol(sx_mat)) { z <- (sx_mat[, i] - sx_mat[, j])[sx_ok[, i] & sx_ok[, j]]",
          "    if (any(z > 1e-12) && any(z < -1e-12)) sx_cross <- TRUE }",
-         "  if (sx_cross) sx_checks <- c(sx_checks, \"The curves cross. The log-rank test can miss differences that change direction over time; compare the curves themselves.\")",
+         "  if (sx_cross && sx_q >= 1) sx_checks <- c(sx_checks, \"The curves cross. The log-rank test can miss differences that change direction over time; compare the curves themselves.\")",
          "}",
          "if (any(sx_sum$events < 5)) sx_checks <- c(sx_checks, \"Fewer than 5 events in a group: the curve and its limits are very uncertain.\")"]
     if late:
-        L.append("sx_f1 <- min(sx_d$.a); if (sx_f1 > 0) sx_checks <- c(sx_checks, paste0(\"Nobody was observed before time \", format(sx_f1), \". The curves hold only for people without the event until then.\"))\n"
-                 "for (lv in sx_lv) { k <- sx_d$.g == lv; u <- sort(unique(sx_d$.t[k])); z <- u[vapply(u, function(v) !any(sx_d$.a[k] < v & sx_d$.t[k] > v) && any(sx_d$.t[k] > v), TRUE)]   # everybody gone, others enter later\n"
+        L.append("sx_f1 <- tapply(sx_d$.a, sx_d$.g, min); for (lv in names(sx_f1)[sx_f1 > 0]) sx_checks <- c(sx_checks, paste0(\"Nobody was observed before time \", format(sx_f1[[lv]]), if (length(sx_f1) > 1) paste0(\" in group \", lv), \". This curve holds only for people without the event until then.\"))\n"
+                 "for (lv in sx_lv) { k <- sx_d$.g == lv; u <- sort(unique(sx_d$.t[k])); z <- u[vapply(u, function(v) !any(sx_d$.a[k] <= v & sx_d$.t[k] > v) && any(sx_d$.t[k] > v), TRUE)]   # everybody gone, others enter later\n"
                  "  if (length(z)) sx_checks <- c(sx_checks, paste0(\"Group \", lv, \": nobody was at risk just after time \", format(z[1]), \", and others enter later. The curve cannot see what happens in between.\")) }")
         L.append("for (lv in sx_lv) { f <- sx_fits[[lv]]; z <- which(f$surv <= 0)\n  if (length(z) && any(sx_d$.t[sx_d$.g == lv] > f$time[z[1]])) sx_checks <- "
                  "c(sx_checks, paste0(\"Group \", lv, \": everybody at risk at time \", format(f$time[z[1]]), \" had the event, so the curve falls to 0 and stays there, although other "
@@ -379,8 +379,8 @@ def monotone(ds: Any, vars_: dict[str, list[str]], opts: dict[str, Any], stay: b
 
     t, s, strata, entry = vars_["time"][0], vars_["status"][0], vars_.get("strata") or [], vars_.get("entry") or []
     f = ds.analysis_frame(list(dict.fromkeys([t, s, *vars_["predictors"], *strata, *entry, *(vars_.get("id") or [])]))).dropna()
-    X, time, event = design(ds, f, vars_["predictors"], opts), f[t].to_numpy(float), (f[s] == opts["event"]).to_numpy()
-    start = f[entry[0]].to_numpy(float) if entry else None
+    X, time, event = design(ds, f, vars_["predictors"], opts), rounded(f[t]).to_numpy(float), (f[s] == opts["event"]).to_numpy()
+    start = rounded(f[entry[0]]).to_numpy(float) if entry else None
     if stay:                                                        # Fine-Gray: after the competing event people stay at risk
         time = np.where((f[s] == opts.get("competing")).to_numpy(), np.inf, time)
     part = f[strata[0]].astype(str).to_numpy() if strata else np.zeros(len(f), int)

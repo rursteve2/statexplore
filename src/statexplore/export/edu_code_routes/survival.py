@@ -23,6 +23,8 @@ def _start(rv: RecordView, what: str, used: list[str]):
     cols = list(dict.fromkeys([t, st, *used, *rv.names("id")]))
     data_block(s, nm, rv, cols, complete=cols, n_check=rv.n_used)
     s.need("survival")
+    for v in dict.fromkeys([t, *rv.names("entry")]):
+        s.add("Data", f"{nm.dollar('your_data', v)} <- signif({nm.dollar('your_data', v)}, 12)   # 12 digits: 1.1 + 2.2 and 3.3 are the same time")
     return s, nm, nm.s(t), nm.s(st)
 
 
