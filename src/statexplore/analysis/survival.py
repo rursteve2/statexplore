@@ -246,10 +246,10 @@ def interaction_note(ctx: Ctx, what: str = "hazard ratio") -> str:
             f"and the value of a product term is a ratio of two such ratios.")
 
 
-def _profiles(ctx: Ctx) -> list[str]:
+def _profiles(ctx: Ctx, more: list[str] | None = None) -> list[str]:
     """Named reference profiles sx_nd / sx_names_p: the first predictor varied, the others at the mean or the reference level."""
     preds = ctx.aliases("predictors")
-    focal, others = preds[0], preds[1:]
+    focal, others = preds[0], preds[1:] + [p for p in more or [] if p not in preds]
     split = bool(ctx.aliases("entry"))
     return [
         *([f"sx_b0 <- sx_d[order(sx_d$.a), ]; sx_b0 <- sx_b0[!duplicated(sx_b0${ctx.one('id')}), ]   # first row of each person"] if split else ["sx_b0 <- sx_d"]),
