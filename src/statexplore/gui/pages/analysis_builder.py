@@ -260,6 +260,7 @@ class AnalysisBuilderPage(QWidget):
 
         state.project_changed.connect(self._reload)
         state.metadata_changed.connect(self._rebuild_form)
+        state.metadata_changed.connect(self._mark_out_of_date)
         state.result_added.connect(lambda _r: self._refresh_history())
         state.busy_changed.connect(lambda b: self.run_btn.setEnabled(not b))
         self._reload()
@@ -586,6 +587,19 @@ class AnalysisBuilderPage(QWidget):
             self.status_note.setText(f"{span}{html.escape(info['text'])}</span>")
         elif self.status_note.text().startswith((self.TYPED_DEFECT_MARK, self.TYPED_REFUSAL_MARK)):
             self.status_note.setText("")        # that note belonged to another result
+        self._mark_out_of_date()
+
+    OUT_OF_DATE = "<span style='color:#8a5300'>This result is out of date: "
+
+    def _mark_out_of_date(self) -> None:
+        """v1.9.0: the result on screen stays readable; the note says why it no longer describes the data (core.data_used)."""
+        from ...core.data_used import out_of_date
+
+        why = out_of_date(self.current[0], self.state.dataset) if self.current and self.state.project is not None else ""
+        if why:
+            self.status_note.setText(f"{self.OUT_OF_DATE}{html.escape(why)}. It cannot be exported.</span>")
+        elif self.status_note.text().startswith(self.OUT_OF_DATE):
+            self.status_note.setText("")
 
     _DEFECT_SPAN, _REFUSAL_SPAN = "<span style='color:#8a5300'>", "<span style='color:#555'>"
     TYPED_DEFECT_MARK = _DEFECT_SPAN + "Typed record unavailable"

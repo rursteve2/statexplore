@@ -1,0 +1,96 @@
+"""v1.9.0 (SX19-I07): a result of the new analyses is out of date when the data it used change; it stays readable and is not exported."""
+from __future__ import annotations
+
+import pytest
+
+from statexplore.core import data_used as U
+from statexplore.core.derive import DerivedSpec, FilterSpec
+from statexplore.core.project import Project
+from statexplore.export import exporters
+from statexplore.export.bundle import ExportError
+from tests.test_v190_counts_accuracy_integration import result
+
+
+def blocked(p, r, out, words):
+    with pytest.raises(ExportError, match="out of date"):
+        exporters.export(p, [r.id], out, {"xlsx"})
+    assert words in U.problem(r, p.dataset) and not out.exists()
+
+
+@pytest.mark.r
+def test_I07_filter_mapping_and_values(r_session, tmp_path, qtbot):
+    ds, r, art, _ = result(r_session, tmp_path / "d", "roc_one")
+    p = Project(ds)
+    p.add_result(r, art)
+    assert r.values[U.KEY]["names"] and U.problem(r, ds) == ""
+    p.save(tmp_path / "a.sxproj")
+    q = Project.open(tmp_path / "a.sxproj")
+    assert U.problem(q.results[0], q.dataset) == ""                         # the same after saving and opening
+
+    ds.add_derived(DerivedSpec("unrelated", "square", ["long_score"]))
+    assert U.problem(r, ds) == ""                                          # a new variable changes nothing for this result
+    assert exporters.export(p, [r.id], tmp_path / "ok", {"xlsx"})
+
+    ds.add_filter(FilterSpec("short_score", ">", 1))
+    blocked(p, r, tmp_path / "x1", "other rows")
+    assert r.tables and p.typed_record(r)[0] is not None                    # still readable
+    ds.remove_filter(0)
+    assert U.problem(r, ds) == ""                                          # restored: current again
+
+    levels = ds.levels("rating")
+    ds.set_variable_field("rating", "category_order", levels[::-1])
+    blocked(p, r, tmp_path / "x2", "coding or labels")
+    ds.set_variable_field("rating", "category_order", levels)
+    assert U.problem(r, ds) == ""
+    ds.set_variable_field("short_score", "measure", "ordinal")
+    blocked(p, r, tmp_path / "x3", "coding or labels")
+
+
+@pytest.mark.r
+def test_I07_changed_values(r_session, tmp_path):
+    import pandas as pd
+
+    from tests import test_v190_accuracy as A
+
+    d = pd.read_csv(A.FX / "roc200.csv")
+    (tmp_path / "b").mkdir()
+    r = A.run(r_session, A.load(tmp_path, "roc200"), "dx_roc", score="scoreA")
+    col = d["scoreA"].copy()
+    col.iloc[1] = col.iloc[1] + 1
+    assert "values" in U.problem(r, A.load(tmp_path / "b", "roc200", scoreA=col))
+    assert U.problem(r, A.load(tmp_path / "b", "roc200", scoreB=0)) == ""         # a column that this result did not use
+
+
+def test_I07_every_new_analysis_records_what_it_used():
+    from statexplore.analysis.builders import BY_KEY
+
+    new = {k: s for k, s in BY_KEY.items() if k.startswith(("surv_", "cnt_", "dx_"))}
+    assert len(new) == 11 and all(s.track_data for s in new.values()) and not any(s.track_data for k, s in BY_KEY.items() if k not in new)
+
+
+@pytest.mark.r
+def test_I07_pages_say_why(r_session, qtbot, tmp_path):
+    from statexplore.gui.main_window import MainWindow
+    from statexplore.gui.state import AppState
+
+    ds, r, art, _ = result(r_session, tmp_path / "d", "roc_one")
+    w = MainWindow(AppState())
+    qtbot.addWidget(w)
+    try:
+        w.state.set_project(Project(ds))
+        w.state.project.add_result(r, art)
+        ab, st = w.pages["Analysis Builder"], w.pages["Visualization Studio"] if "Visualization Studio" in w.pages else None
+        ab._show(r, art)
+        assert "out of date" not in ab.status_note.text()
+        ds.add_filter(FilterSpec("short_score", ">", 1))
+        w.state.metadata_changed.emit()
+        assert "out of date" in ab.status_note.text() and "Area under the curve" in ab.output.toPlainText()
+        from statexplore.gui.pages.reports import _data_mark
+
+        assert "PREVIOUS result" in _data_mark(w.state.project, r)
+        ds.remove_filter(0)
+        w.state.metadata_changed.emit()
+        assert "out of date" not in ab.status_note.text() and _data_mark(w.state.project, r) == ""
+    finally:
+        w.state.dirty = False
+        w.close()

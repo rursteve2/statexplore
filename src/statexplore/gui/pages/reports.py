@@ -98,7 +98,7 @@ class ReportsPage(QWidget):
         if p is None:
             return
         for r in reversed(p.results):
-            it = QListWidgetItem(f"{r.created_at} — {r.title} [{r.status.value}]" + _sem_mark(p, r) + _meta_mark(p, r))
+            it = QListWidgetItem(f"{r.created_at} — {r.title} [{r.status.value}]" + _sem_mark(p, r) + _meta_mark(p, r) + _data_mark(p, r))
             it.setData(Qt.UserRole, r.id)
             it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
             it.setCheckState(Qt.Checked if r.id in keep_r else Qt.Unchecked)
@@ -151,6 +151,14 @@ class ReportsPage(QWidget):
                                 + (f"\n\n{len(refused)} analysis(es) got no runnable reproduction: the data they analysed "
                                    "cannot be proven (see REPRODUCTION_UNAVAILABLE.txt in their folders)." if refused else ""))
         self.last_export = target
+
+
+def _data_mark(project, r) -> str:
+    """v1.9.0: the same mark for the analyses that record what they read, by the rule that also guards their export."""
+    from ...core.data_used import problem
+
+    why = problem(r, project.dataset)
+    return f" — PREVIOUS result ({why}; not exportable as current)" if why else ""
 
 
 def _meta_mark(project, r) -> str:

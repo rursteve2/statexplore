@@ -1168,6 +1168,12 @@ class StudioPage(QWidget):
                 return f"the plot can no longer be built from the project: {e}"
             if p.payload_id != snap.get("payload_id"):
                 return "the data or result behind the plot changed after it was drawn"
+            from ...core.data_used import out_of_date
+
+            pr = self.state.project
+            why = next((out_of_date(r, pr.dataset) for r in pr.results if r.id == (p.source or {}).get("result_id")), "") if pr is not None else ""
+            if why:
+                return f"the result itself is out of date: {why}"
         return ""
 
     def _update_actions(self) -> None:

@@ -848,6 +848,11 @@ def export(project: Project, result_ids: Iterable[str], folder: Path, formats: s
         meta_guard(project, results)
     except MetaRefused as e:
         raise ExportError("Not exported: " + e.text()) from None
+    from ..core.data_used import out_of_date               # v1.9.0: the same rule for the analyses that record what they read
+
+    late = [f"{r.title}: this result is out of date: {why}" for r in results if (why := out_of_date(r, project.dataset))]
+    if late:
+        raise ExportError("Not exported: " + " | ".join(late) + ".")
     verdicts = [(r, verify_result(r)) for r in results]
     bad = [f"{r.id} ({r.title}): {v.text()}" for r, v in verdicts if v.status == "mismatch"]
     if bad:

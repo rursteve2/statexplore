@@ -79,6 +79,8 @@ class AnalysisSpec:
     many_levels_ok: tuple[str, ...] = ()
     # v1.9.0: slots whose variable may also be used in another slot (Fine-Gray: a predictor that also forms the censoring groups)
     shared_ok: tuple[str, ...] = ()
+    # v1.9.0: record what the analysis read, so that the result is marked out of date when it changes (core.data_used)
+    track_data: bool = False
     # Optional expensive check run by run_analysis only (the worker), never by the GUI's pre-run validation (AUD6-02)
     preflight: Callable[[Dataset, dict[str, list[str]], dict[str, Any]], None] | None = None
     # v1.6.0 (F03 pairwise matrices): (option key, value) that declares pairwise deletion. When the request sets it, the
@@ -324,6 +326,7 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
     analysis sees a view of the dataset; the project metadata is not changed."""
     from .measurement import TreatmentError, apply_treatments, as_treatments, record
 
+    project_ds = ds
     try:
         ds = apply_treatments(ds, as_treatments(treatments))
     except TreatmentError as e:
@@ -358,6 +361,12 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
                               packages=spec.packages, inputs=inputs)
     result.missing_data = spec.missing_data
     record(result, ds)
+    if spec.track_data:
+        from ..core import data_used
+
+        used = data_used.record(project_ds, [n for v in ctx.vars.values() for n in v])
+        if used:
+            result.values[data_used.KEY] = used
     try:   # B-04: sequential sample flow (complete cases of the analysis variables), stored as a value, not a table
         from ..core.missing import flow_record, sample_flow
 

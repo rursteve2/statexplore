@@ -32,3 +32,15 @@ def test_REC190_reviewed_ids_are_the_new_analyses_and_the_refusal_roster():
     rows = _rows(D / "capability_register_v1.9.0.csv")
     assert {r["id"] for r in rows} == want
     assert all(r["live_status"].startswith("REFUSAL") for r in rows if r["id"].startswith("mi_pool:"))     # imputed data are not available here
+
+
+def test_REC190_acceptance_tracker_names_existing_tests():
+    import re
+
+    rows = _rows(D / "acceptance_tracker_v1.9.0.csv")
+    assert len(rows) == 67 and len({r["id"] for r in rows}) == 67
+    have = {f"{p.stem}::{n}" for p in (ROOT / "tests").glob("test_v190_*.py") for n in re.findall(r"^def (test_\w+)", p.read_text(encoding="utf-8"), re.M)}
+    for r in rows:
+        assert r["tests"] or r["note"], r["id"]
+        assert set(filter(None, r["tests"].split("; "))) <= have, r["id"]
+        assert r["status"] == "NOT RUN" or r["build"] != "-", r["id"]          # a status other than NOT RUN belongs to a named build

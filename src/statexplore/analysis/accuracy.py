@@ -284,7 +284,7 @@ def specs() -> list[AnalysisSpec]:
                       Option("negative", "Category of a negative result", "level", None, slot="result", required=False),
                       Option("no_result", "Category of an unclear result (left out and counted)", "level", None, slot="result", required=False),
                       Option("prevalence", "Assumed prevalences in percent, for example 1, 10, 35 (optional)", "text", ""), CONF],
-                     ["stats"], _table, n_plots=1, missing_data=_MISSING, check=_table_check, many_levels_ok=("id",), constant_ok=("result", "score")),
+                     ["stats"], _table, n_plots=1, missing_data=_MISSING, track_data=True, check=_table_check, many_levels_ok=("id",), constant_ok=("result", "score")),
         AnalysisSpec("dx_roc", FAMILY, "ROC curve and AUC",
                      "How well a score separates people with and without a condition, over all cutoffs; comparison of two scores or two groups.",
                      [_REF, Slot("score", "Score", "continuous"), Slot("score2", "Second score of the same people (optional)", "continuous", 0, 1),
@@ -292,7 +292,7 @@ def specs() -> list[AnalysisSpec]:
                      [_CASE, _NON, _UNCLEAR, Option("direction", "Direction of the score", "choice", "higher", DIRECTION),
                       Option("direction2", "Direction of the second score", "choice", "higher", DIRECTION),
                       Option("boot", "Bootstrap samples (0 = none)", "int", 0, min=0, max=20000), Option("seed", "Seed of the bootstrap", "int", 20261231, min=0, max=2147483647), CONF],
-                     ["stats"], _roc, n_plots=1, missing_data=_MISSING, check=_roc_check, many_levels_ok=("id",), constant_ok=("score", "score2")),
+                     ["stats"], _roc, n_plots=1, missing_data=_MISSING, track_data=True, check=_roc_check, many_levels_ok=("id",), constant_ok=("score", "score2")),
     ]
 
 

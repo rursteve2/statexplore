@@ -24,6 +24,7 @@ UNSUPPORTED_LESSON = "unsupported.survival"
 CAVEATS = (
     "The assistant does not look at your data. It uses only your answers.",
     "A relation found in data without random assignment is not proof of an effect.",
+    "These analyses do not use survey weights and do not combine imputed data sets. If your data need either, the results here do not apply.",
 )
 
 _Q = [

@@ -296,7 +296,7 @@ _UNIT = Option("unit", "Rates per this many units of exposure", "float", 1.0, mi
 def specs() -> list[AnalysisSpec]:
     def spec(key: str, label: str, desc: str, slots: list[Slot], options: list[Option]) -> AnalysisSpec:
         return AnalysisSpec(key, FAMILY, label, desc, [_Y, _X, *slots, _E, _ID], [_DIST, *options, _UNIT, INTERACTIONS, CONF],
-                            ["MASS"] if key == "cnt_trunc" else ["pscl", "MASS"], lambda c: _fit(c, key), n_plots=1, missing_data=_MISSING,
+                            ["MASS"] if key == "cnt_trunc" else ["pscl", "MASS"], lambda c: _fit(c, key), n_plots=1, missing_data=_MISSING, track_data=True,
                             check=_check(key), preflight=_preflight(key), many_levels_ok=("id",), shared_ok=("zero_predictors", "exposure"), constant_ok=("exposure",))
 
     return [

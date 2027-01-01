@@ -17,6 +17,7 @@
 - [x] Survival: corrections confirmed, no open P0 to P2
 - [x] Counts and accuracy: corrections confirmed, no open P0 to P2
 - [x] Version 1.9.0; acceptance kit SX-ACC-1.9.0-1 with case X190 (599 checks)
+- [x] Results out of date when their data change (SX19-I07, gap found while mapping the 67 checks); tracker, capability register
 - [ ] Full suite on this version; ATA adapter and runner for 1.9.0; release notes, registers
 - [x] Owner accepted: two P3 limits of time ratios (about 1 in 1,000 Weibull fits with very few events is withheld although a solution exists; standard errors of three-way products of uncentred dates up to 2 % off)
 - [x] Project format 7, fields for later Bayesian results, scale script (agreed limits met in a development run)

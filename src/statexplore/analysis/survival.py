@@ -472,12 +472,12 @@ def specs() -> list[AnalysisSpec]:
                      [_TIME, _STATUS, Slot("group", "Groups (optional)", "categorical", 0, 1), ENTRY, _ID],
                      [_EVENT, _CENS, _COMP,
                       Option("net_confirmed", "Treat the competing event as censored (net risk, not the observed risk)", "bool", False), CONF],
-                     ["survival"], _km, n_plots=1, missing_data=_MISSING, check=_check("surv_km"), many_levels_ok=("id", "strata"), constant_ok=("status", "entry")),
+                     ["survival"], _km, n_plots=1, missing_data=_MISSING, track_data=True, check=_check("surv_km"), many_levels_ok=("id", "strata"), constant_ok=("status", "entry")),
         AnalysisSpec("surv_cif", FAMILY, "Cumulative incidence with a competing event",
                      "Probability of the event over time when another event can prevent it (Aalen-Johansen).",
                      [_TIME, _STATUS, Slot("group", "Groups (optional)", "categorical", 0, 1), _ID],
                      [_EVENT, _CENS, Option("competing", _COMP.label, "level", None, slot="status"), CONF],
-                     ["survival"], _cif, n_plots=1, missing_data=_MISSING, check=_check("surv_cif"), many_levels_ok=("id", "strata"), constant_ok=("status",)),
+                     ["survival"], _cif, n_plots=1, missing_data=_MISSING, track_data=True, check=_check("surv_cif"), many_levels_ok=("id", "strata"), constant_ok=("status",)),
         AnalysisSpec("surv_cox", FAMILY, "Cox regression (hazard ratios)",
                      "Hazard ratios for one or more predictors, with checks of proportional hazards and influence.",
                      [_TIME, _STATUS, Slot("predictors", "Predictors", "any", 1, 10),
@@ -485,7 +485,7 @@ def specs() -> list[AnalysisSpec]:
                      [_EVENT, _CENS, _COMP,
                       Option("ties", "Tied event times", "choice", "efron", [("efron", "Efron (default)"), ("breslow", "Breslow")]),
                       INTERACTIONS, CONF],
-                     ["survival"], _cox, n_plots=1, missing_data=_MISSING, check=_check("surv_cox"), preflight=_preflight,
+                     ["survival"], _cox, n_plots=1, missing_data=_MISSING, track_data=True, check=_check("surv_cox"), preflight=_preflight,
                      many_levels_ok=("id", "strata"), constant_ok=("status",)),
     ]
 

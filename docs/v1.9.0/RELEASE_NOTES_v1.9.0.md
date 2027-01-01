@@ -24,6 +24,11 @@ Each analysis has a lesson at every level, a worked example with invented data, 
 Unknown codes, repeated persons, overlapping rows, impossible times and counts are refused with the rows named. Infinite estimates are found before the
 fit. Estimates at the edge of their range are not shown. People without a clear reference are never counted as free of the condition.
 
+## Results that are out of date
+
+When the filters, values or coding of the variables behind one of the new results change, the result stays readable, is marked out of date with the reason, and cannot be exported.
+Other changes, for example a new variable, do not matter. Restoring the earlier settings makes it current again. The analyses of earlier versions work as before.
+
 ## Files
 
 - Projects with one of the new results are saved in project format 7. Version 1.8 refuses them by name. The older file is kept as a backup. All other projects keep their format.
