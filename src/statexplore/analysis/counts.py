@@ -99,7 +99,9 @@ def infinite_parts(key: str, ds: Any, vars_: dict[str, list[str]], opts: dict[st
             out.append("extra-zero part (a group has only zeros)")
     else:
         pos = y > 0
-        if recession(X[y > 1], X[y == 1]):                       # truncated part: mu -> 0 when all positive counts of a group are 1
+        if np.linalg.matrix_rank(X[pos]) < np.linalg.matrix_rank(X):
+            out.append("count part (a group has only zeros)")
+        elif recession(X[y > 1], X[y == 1]):                       # truncated part: mu -> 0 when all positive counts of a group are 1
             out.append("count part (a group has no count above 1)")
         if key == "cnt_hurdle" and recession(np.zeros((0, Z.shape[1])), np.vstack([-Z[pos], Z[~pos]])):
             out.append("any-event part (a group has only zeros or no zero)")

@@ -150,3 +150,23 @@ def test_R2_P3_median_exposure_is_named_once(r_session, tmp_path):
     r, _ = run(r_session, load(tmp_path, "counts2"), "cnt_hurdle", "nb2", ["group"], ["hours"])
     h = pd.read_csv(FX / "counts2.csv").hours.median()
     assert f"hours = {h:g}" in next(t for t in r.tables if t.name == "Predicted means").notes
+
+
+# ---- last check (commit ea87d7ff) -------------------------------------------------------------------------------------------
+
+def test_R3_1_group_of_zeros_in_the_count_part_of_a_hurdle_model(tmp_path):
+    g = np.random.default_rng(1)
+    d = pd.DataFrame({"count": np.r_[g.poisson(1.2, 185), np.zeros(15)], "unit": ["A"] * 100 + ["B"] * 85 + ["C"] * 15})
+    v = {"dependent": ["count"], "predictors": ["unit"]}
+    assert infinite_parts("cnt_hurdle", data(tmp_path, d, ("unit",)), v, {}) == ["count part (a group has only zeros)"]
+    assert infinite_parts("cnt_hurdle", data(tmp_path, d[d.unit != "C"], ("unit",)), v, {}) == []
+
+
+def test_R3_2_no_short_script_for_a_solution_from_special_starting_values(r_session, tmp_path):
+    from statexplore.export.edu_code import NOT_AVAILABLE, for_result
+
+    r, _ = run(r_session, load(tmp_path, "counts2"), "cnt_zi", "nb2", ["group"], [])
+    assert for_result(r).status != NOT_AVAILABLE
+    r.messages.append("Check: The usual starting values led to a worse solution than others; the best one found is used.")
+    e = for_result(r)
+    assert e.status == NOT_AVAILABLE and "starting values" in e.reason

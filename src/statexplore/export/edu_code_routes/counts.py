@@ -27,6 +27,8 @@ INDEPENDENT = (
 
 def two_part(rv: RecordView):
     hurdle = rv.key == "cnt_hurdle"
+    if any("usual starting values led to a worse solution" in m for m in rv.result.messages):
+        raise RecordError("this result needed special starting values, which this short script does not use")
     fn, conf = ("hurdle" if hurdle else "zeroinfl"), num(need_opt(rv, "conf"))
     s, nm, r, off = _count_data(rv, "hurdle count model" if hurdle else "zero-inflated count model")
     s.need("pscl")
