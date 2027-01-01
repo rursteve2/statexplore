@@ -14,7 +14,9 @@
 - [x] Counts: ZIP, ZINB, hurdle, truncated, with lessons, R views, Studio, Assistant
 - [x] Diagnostic accuracy, with lessons, R views, Studio, Assistant
 - [x] Independent review of D3, counts and accuracy (2 P0, 6 P1, 9 P2); corrected, one test per finding
-- [ ] Check of the corrections by the reviewers
+- [x] Survival: corrections confirmed, no open P0 to P2
+- [ ] Counts and accuracy: last confirmation
+- [ ] Owner: two P3 limits of time ratios (about 1 in 1,000 Weibull fits with very few events is withheld although a solution exists; standard errors of three-way products of uncentred dates up to 2 % off)
 - [x] Project format 7, fields for later Bayesian results, scale script (agreed limits met in a development run)
 - [ ] Project format, scale runs, freeze, kit, Q1 / Q2, final review
 
