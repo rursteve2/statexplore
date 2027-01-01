@@ -32,7 +32,7 @@ Open Learn, choose the lesson, load its example. All data are invented.
 |---|---|---|
 | 2.52 | Survival curves | lesson S01: median 23 days (elective) and 10 days (emergency), log-rank chi-square 9.89; the curve in the Studio shows marks where people were censored |
 | 2.53 | Another event first | lesson S02: risk of restraint 0.68 for emergency admissions, not 0.92; the text explains the difference |
-| 2.54 | Cox regression | lesson S03: hazard ratio 2.19 (1.42 to 3.38); the page says that proportional hazards are doubtful |
+| 2.54 | Cox regression | lesson S03: hazard ratio 2.19 (1.42 to 3.38); the table "Proportional hazards" shows p = 0.017 for the first predictor, and its note says what a small p means |
 | 2.55 | Counts with many zeros | lessons N01 and N02: the two parts stand apart, and the text says in which direction the zero part reads |
 | 2.56 | Diagnostic accuracy | lessons D01 and D02R: predictive values carry "this sample"; the two AUC values are compared for the same people |
 | 2.57 | Guided Assistant | tab "Time, counts, accuracy (v1.9.0)": several events per person gives a reason instead of an analysis |
