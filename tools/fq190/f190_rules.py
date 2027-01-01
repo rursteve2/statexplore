@@ -82,7 +82,7 @@ EVIDENCE_V181_BINDING = 'tests/fixtures/v190/bound_v1.8.1-d0d2b185/BINDING_F181.
 EVIDENCE_V181_MANIFEST = 'tests/fixtures/v190/bound_v1.8.1-d0d2b185/RUNNER_SHA256SUMS_F181.txt'
 
 # ---------------------------------------------------------------------------------------------- source-suite stages
-WS190 = ('acceptance', 'accuracy', 'assistant', 'counts', 'extensions', 'kit', 'out_of_date', 'project', 'records', 'survival')       # tests/test_v190_<ws>*.py (counts: also counts_accuracy_*)
+WS190 = ('acceptance', 'accuracy', 'assistant', 'counts', 'extensions', 'kit', 'out_of_date', 'project', 'records', 'session', 'survival')       # tests/test_v190_<ws>*.py (counts: also counts_accuracy_*)
 # Nothing is bound, frozen or passed as clean while one of these is listed (branches not merged). The integrator sets ().
 PENDING_WS190 = ()
 V190_STAGES = [f'v190_{w}' for w in WS190] + ['v190_other']
