@@ -1,0 +1,272 @@
+{
+  "id": "method.D02R",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "ROC curve and AUC",
+  "summary": "Shows how well a score separates people with and without a condition over all cutoffs, and compares two scores or two groups.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:dx_roc",
+    "registry:dx_roc?direction=higher",
+    "registry:dx_roc?direction=lower",
+    "registry:dx_roc?direction2=higher",
+    "registry:dx_roc?direction2=lower"
+  ],
+  "options": {
+    "registry:dx_roc?direction=higher": "People with the condition are expected to have higher scores.",
+    "registry:dx_roc?direction=lower": "People with the condition are expected to have lower scores.",
+    "registry:dx_roc?direction2=higher": "The same for the second score.",
+    "registry:dx_roc?direction2=lower": "The same for the second score."
+  },
+  "synonyms": [
+    "ROC curve",
+    "receiver operating characteristic",
+    "AUC",
+    "area under the curve",
+    "c statistic",
+    "DeLong test",
+    "Youden index",
+    "optimal cutoff",
+    "compare two tests"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability",
+      "describe"
+    ],
+    "variables": [
+      "continuous",
+      "ordinal"
+    ],
+    "design": [
+      "independent_groups",
+      "observational",
+      "experimental"
+    ],
+    "family": "Diagnostic accuracy"
+  },
+  "facts": {
+    "estimand": "AUC: the probability that a random person with the condition has a more positive score than a random person without it; ties count one half.",
+    "null": "Comparison: both AUC are equal. No test of a single AUC against 0.5 is given; look at its interval.",
+    "statistic": "z = difference / DeLong standard error; for the same people with the covariance of both curves.",
+    "interval": "DeLong interval on the AUC scale, and one on the logit scale; bootstrap percentile interval on request."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "A score has many possible cutoffs. Each gives a pair of sensitivity and specificity. The ROC curve shows all of them."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the curve",
+        "text": "The closer the curve comes to the upper left corner, the better the score separates the two groups. The dotted line is pure chance."
+      },
+      {
+        "id": "auc",
+        "heading": "The AUC",
+        "text": "Take one person with the condition and one without. The AUC is the chance that the first has the higher score. 0.5 is chance, 1 is perfect separation in these data."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The AUC does not tell you which cutoff to use, or whether the score gives correct probabilities."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "direction",
+        "heading": "Say the direction first",
+        "text": "Decide before the analysis whether high or low scores are positive. If the AUC is below 0.5, the program does not turn the score around. It asks you to check."
+      },
+      {
+        "id": "compare",
+        "heading": "Comparing scores",
+        "text": "Two scores of the same people are compared with the covariance between them, on the people who have both. Two groups of different people are compared as independent."
+      },
+      {
+        "id": "youden",
+        "heading": "The Youden index",
+        "text": "It adds sensitivity and specificity and treats both mistakes as equally bad. All cutoffs with the largest value are listed. They were found in the same data, so a new sample is needed before use."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- One row per person; people are independent.\n- The reference is right and does not depend on the score.\n- People with and without the condition are typical of the setting."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "limits",
+        "heading": "Two intervals",
+        "text": "The interval on the AUC scale can pass 1 and is cut there. The logit interval stays inside 0 and 1. Near 1, or with few people, prefer the logit interval."
+      },
+      {
+        "id": "zero",
+        "heading": "No variance",
+        "text": "If the score separates the groups perfectly, the DeLong variance is 0. This is no proof of a perfect score. The program then gives no interval and no test."
+      },
+      {
+        "id": "crossing",
+        "heading": "Crossing curves",
+        "text": "Two curves can have the same AUC and cross. One score is then better for strict cutoffs, the other for lenient ones."
+      },
+      {
+        "id": "boot",
+        "heading": "Bootstrap",
+        "text": "People are drawn again and again, separately in the two classes, each with both scores. Seed and failed samples are kept with the result."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "X_i: scores of the m people with the condition, Y_j: scores of the n people without it. psi(x, y) = 1 if x > y, 1/2 if x = y, 0 otherwise."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "AUC = P(X > Y) + P(X = Y) / 2. Comparison: AUC_A - AUC_B = 0."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "AUC = sum_ij psi(X_i, Y_j) / (mn).\n\nV_i = mean over j of psi(X_i, Y_j), W_j = mean over i of psi(X_i, Y_j). Var(AUC) = S_V^2 / m + S_W^2 / n, with sample variances; for two scores the covariances are used in the same way.\n\nz = (AUC_A - AUC_B) / sqrt(Var_A + Var_B - 2 Cov)."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "16 invented people, 8 with the condition. Of the 64 pairs, 43 have the higher score in the person with the condition and 7 are ties. AUC = {{auc}}, DeLong SE = {{se}}, 95% CI {{lo}} to {{hi}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "16 invented people, 8 with and 8 without the condition, one score with ties.",
+    "r_check": "x <- c(9, 8, 8, 7, 6, 5, 4, 2)\ny <- c(8, 6, 5, 5, 4, 3, 2, 1)\np <- outer(x, y, function(a, b) (a > b) + 0.5 * (a == b)); a <- mean(p)\nse <- sqrt(var(rowMeans(p)) / length(x) + var(colMeans(p)) / length(y)); q <- qnorm(0.975)\nc(auc = a, se = se, lo = a - q * se, hi = a + q * se)",
+    "values": {
+      "auc": 0.7265625,
+      "se": 0.13251674001396416,
+      "lo": 0.4668344622239724,
+      "hi": 0.9862905377760276
+    },
+    "kinds": {
+      "se": "se"
+    },
+    "text": "AUC {{auc}}, SE {{se}}, 95% CI {{lo}} to {{hi}}."
+  },
+  "assumptions": [
+    "One independent row per person.",
+    "The reference is correct and does not depend on the score.",
+    "The direction was fixed in advance.",
+    "People with and without the condition are typical of the setting."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.D01",
+      "when": "One cutoff is fixed and you want sensitivity and specificity."
+    },
+    {
+      "lesson": "method.S03",
+      "when": "The condition appears later and follow-up is incomplete."
+    },
+    {
+      "lesson": "crosscutting.VAL",
+      "when": "You validate a prediction model and need calibration as well."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The AUC is 0.35, so the program should turn the score around.",
+      "right": "Check how the score was coded and say the direction in advance.",
+      "why": "A direction chosen from the data makes the AUC at least 0.5 even for a useless score."
+    },
+    {
+      "wrong": "The best cutoff from the study is used on the ward at once.",
+      "right": "Test it on new people first.",
+      "why": "It was chosen because it looked best in these data."
+    },
+    {
+      "wrong": "Two scores of the same people are compared as if they came from different people.",
+      "right": "Put both scores in two columns.",
+      "why": "The scores are related, and the test must use this."
+    }
+  ],
+  "limitations": [
+    "No partial AUC and no smoothed curves.",
+    "No correction for a reference that only some people got.",
+    "Censored follow-up is refused: use time to an event.",
+    "No survey weights and no imputed data."
+  ],
+  "inputs": [
+    "Reference with codes for present, absent and not clear",
+    "Score and its direction",
+    "Second score of the same people, or two groups (optional)",
+    "Bootstrap samples and seed (optional)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "People used and left out",
+    "AUC with standard error and two intervals",
+    "Comparison of two curves",
+    "Whole ROC table",
+    "All cutoffs with the largest Youden index",
+    "Plot"
+  ],
+  "code": {
+    "method_id": "dx_roc"
+  },
+  "examples": [
+    "ex.D02R"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.D02R.choice",
+    "exr.D02R.auc"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Reference and score, direction of the score",
+      "Number of people with and without the condition, and people left out",
+      "AUC with interval and method",
+      "Comparison with difference, interval and p",
+      "That a cutoff was found in the same data"
+    ],
+    "examples": {
+      "apa7": "The AUC was {{auc}}, 95% CI [{{lo}}, {{hi}}], DeLong SE = {{se}}.",
+      "clinical": "Area under the ROC curve {{auc}} (95% CI {{lo}} to {{hi}}; DeLong standard error {{se}}).",
+      "general": "AUC = {{auc}}, SE = {{se}} (DeLong), 95% CI {{lo}} to {{hi}}."
+    },
+    "not_to_write": [
+      "'The score predicts restraint with 73 percent accuracy' for an AUC of 0.73.",
+      "'The optimal cutoff is 7' without new data."
+    ]
+  },
+  "valid_cases": [
+    "An agitation score against an independent rating",
+    "Two risk scores of the same patients"
+  ],
+  "invalid_cases": [
+    "Only people with the condition (refused)",
+    "Two ratings of one person as two rows (refused)",
+    "A reference that is built from the score"
+  ],
+  "references": [
+    "hanley_mcneil_1982",
+    "delong_1988",
+    "bossuyt_2015_stard",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-31",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.D02R]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.D02R]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.D02R]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.D02R]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.D02R]"
+  ]
+}

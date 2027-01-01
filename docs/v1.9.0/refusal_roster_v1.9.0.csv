@@ -14,3 +14,17 @@ s05.ss.after_end,survival,A row that ends with the event or the competing event 
 s05.ss.future,survival,"A predictor changes between the rows of a person. Its values must be known at the start of each row, otherwise the result uses the future","check how the values were recorded, move each change to the row that begins after it, and then confirm the option for this"
 s06.aft.zero_time,survival,"This model uses the logarithm of time, so a time of 0 is not possible","record the time more precisely, or use Cox regression"
 s06.aft.infinite,survival,A time ratio is infinite: one group or direction of the predictors has no event,"merge or remove the category, or simplify the model"
+n01.count.invalid,counts,Counts must be whole numbers of 0 or more,correct the rows named here; for amounts that are not counts use another regression
+n01.exposure.invalid,counts,"The exposure is missing, 0 or negative in rows that are otherwise complete","correct the exposure, or filter these rows with a stated reason; a count without time at risk gives no rate"
+n01.rows.repeated,counts,"Several rows belong to the same person, so they are not independent","add up the counts and the exposure per person, or use a mixed count model (Structured Mixed Models)"
+n02.zeros.all,counts,"All counts are 0, so no rate and no ratio can be estimated","report the number of persons, the total exposure and that no event was seen"
+n02.zeros.none,counts,"There is no zero in the data, so the zero part of this model cannot be estimated",use ordinary Poisson or negative binomial regression; use the zero-truncated model only if a zero cannot occur by design
+n03.trunc.zeros,counts,"The data contain zeros, so a zero can occur and a zero-truncated model does not fit the design","use an ordinary, zero-inflated or hurdle model; do not delete the zeros"
+n03.trunc.reason,counts,A zero-truncated model needs a reason why a zero cannot occur,"write the reason in the option, for example: only patients with at least one visit were recorded"
+n04.part.infinite,counts,An estimate is infinite in one part of the model,"merge or remove the category, or leave this predictor out of that part"
+d01.reference.unmapped,accuracy,The reference contains codes without a meaning,"assign every code to present, absent, or not clear; people whose follow-up is not finished are not clear, never absent"
+d01.rows.repeated,accuracy,"Several rows belong to the same person, so they are not independent","keep one row per person; to compare two scores of the same people, put them in two columns"
+d01.class.empty,accuracy,Accuracy needs people with and people without the condition,"check the codes; with only one of the two classes, no ROC curve and no likelihood ratio exist"
+d02.cutoff.missing,accuracy,A score needs a cutoff,"enter a cutoff that was fixed before you saw the data, or use the ROC curve, which shows all cutoffs"
+d02.result.unmapped,accuracy,The test result contains categories without a meaning,"choose the categories for positive, negative and not clear"
+d04.prevalence.invalid,accuracy,An assumed prevalence must be a percentage between 0 and 100,"enter numbers separated by commas, for example 1, 10, 35"

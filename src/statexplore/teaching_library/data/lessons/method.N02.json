@@ -1,0 +1,268 @@
+{
+  "id": "method.N02",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Hurdle count model",
+  "summary": "Two steps: does any event happen, and if so, how many? Each step has its own predictors and ratios.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:cnt_hurdle",
+    "registry:cnt_hurdle?dist=poisson",
+    "registry:cnt_hurdle?dist=nb2",
+    "registry:cnt_hurdle?interactions=none",
+    "registry:cnt_hurdle?interactions=two_way",
+    "registry:cnt_hurdle?interactions=full"
+  ],
+  "options": {
+    "registry:cnt_hurdle?dist=poisson": "The variance of the count distribution equals its mean. Choose it only if there is no extra variation.",
+    "registry:cnt_hurdle?dist=nb2": "Default. The variance is mean + mean^2 / theta, so people may differ more than chance allows.",
+    "registry:cnt_hurdle?interactions=none": "Each predictor of the count part has one ratio.",
+    "registry:cnt_hurdle?interactions=two_way": "Products of every pair of predictors are added to the count part. Plan this in advance.",
+    "registry:cnt_hurdle?interactions=full": "All products up to the highest order, in the count part only."
+  },
+  "synonyms": [
+    "hurdle model",
+    "two-part count model",
+    "hurdle Poisson",
+    "hurdle negative binomial",
+    "any event and how many"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "prediction"
+    ],
+    "variables": [
+      "count"
+    ],
+    "design": [
+      "independent_groups",
+      "observational",
+      "experimental"
+    ],
+    "family": "Counts with many or no zeros"
+  },
+  "facts": {
+    "estimand": "The odds ratio of ANY event (a count of 1 or more), and the ratio of the means of the count distribution before zeros are cut off. The overall mean is q x mu / (1 - f(0)).",
+    "null": "H0: ratio = 1 for each coefficient of each part.",
+    "statistic": "Wald z = B / SE in each part.",
+    "interval": "Wald interval on the log or logit scale, then exponentiated."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "First: who has any event? Second: among people with events, how many are there? A training may lower the first without changing the second."
+      },
+      {
+        "id": "parts",
+        "heading": "How to read the two parts",
+        "text": "**Any-event part**: a ratio above 1 means that more people have at least one event. **Count part**: a ratio above 1 means more events among people who have some."
+      },
+      {
+        "id": "direction",
+        "heading": "Careful with the direction",
+        "text": "A zero-inflated model describes zeros, a hurdle model describes events. The same difference therefore appears with opposite directions."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "People with events are a selected group. A difference in the second step can come from who gets there."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "when",
+        "heading": "Hurdle or zero-inflated?",
+        "text": "In a hurdle model every zero comes from the first step, so it needs no story about two kinds of zeros. It also fits data with fewer zeros than expected. Choose by your question."
+      },
+      {
+        "id": "exposure",
+        "heading": "Exposure",
+        "text": "Hours enter the count part only. If longer hours also make any event more likely, add hours as a predictor of the first step."
+      },
+      {
+        "id": "overall",
+        "heading": "The overall result",
+        "text": "Predicted means puts both steps together and gives the ratio of the overall means with limits."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- One row per person; rows are independent.\n- Positive counts follow the chosen distribution without its zeros."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "separate",
+        "heading": "Two separate likelihoods",
+        "text": "The two steps share no parameters. The first is a logistic regression of any event. The second uses only the positive counts."
+      },
+      {
+        "id": "ones",
+        "heading": "Counts of 1 only",
+        "text": "If all positive counts of a group are 1, the mean of the count distribution moves to 0 and its ratio is infinite. The program finds this before the fit."
+      },
+      {
+        "id": "ratio",
+        "heading": "The ratio of the count part",
+        "text": "It compares the means before zeros are cut off. With small means the ratio of the mean positive counts is closer to 1."
+      },
+      {
+        "id": "edge",
+        "heading": "Theta",
+        "text": "If the positive counts vary no more than Poisson counts, theta has no finite estimate, and the program asks for the Poisson version."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "q_i = P(Y_i > 0) = 1 / (1 + exp(-z_i'G)), mu_i = t_i exp(x_i'B), f the Poisson or NB2 probability."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "P(Y = 0) = 1 - q; P(Y = k) = q f(k) / (1 - f(0)) for k > 0. E(Y) = q mu / (1 - f(0)). H0: B_j = 0, or G_j = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Likelihood and algorithm",
+        "text": "logL = sum_i [1(y_i = 0) log(1 - q_i) + 1(y_i > 0) log q_i] + sum_{y_i > 0} [log f(y_i) - log(1 - f_i(0))]. Each sum is maximised on its own."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "10 invented people with counts 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, without predictors, Poisson: probability of any event {{q}}, mu = {{mu}}, mean positive count {{mpos}}, overall mean {{mean}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "10 invented counts: five zeros and 1, 2, 3, 4, 5.",
+    "r_check": "y <- c(0, 0, 0, 0, 0, 1, 2, 3, 4, 5)\nmu <- uniroot(function(m) m / (1 - exp(-m)) - mean(y[y > 0]), c(0.1, 10), tol = 1e-14)$root\nq <- mean(y > 0)\nc(q = q, mu = mu, mpos = mu / (1 - exp(-mu)), mean = q * mu / (1 - exp(-mu)))",
+    "values": {
+      "q": 0.5,
+      "mu": 2.8214393721220787,
+      "mpos": 3.0,
+      "mean": 1.5
+    },
+    "text": "Any event {{q}}, mu = {{mu}}, mean positive count {{mpos}}, overall mean {{mean}}."
+  },
+  "assumptions": [
+    "Every row is an independent person with one count.",
+    "The exposure is measured correctly; the expected count grows in proportion to it.",
+    "Positive counts follow the chosen distribution without its zeros."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.N01",
+      "when": "Zeros can come from two different reasons."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "Only the question whether any event happened matters."
+    },
+    {
+      "lesson": "method.C44",
+      "when": "One process explains zeros and counts."
+    },
+    {
+      "lesson": "method.L04",
+      "when": "Several counts per person."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The zero part has an odds ratio of 0.5, so the program lowers zeros.",
+      "right": "In a hurdle model 0.5 means lower odds of ANY event.",
+      "why": "This part models events, not zeros."
+    },
+    {
+      "wrong": "Zeros are deleted and a Poisson model is fitted to the rest.",
+      "right": "Use the hurdle model.",
+      "why": "A Poisson model without zeros needs a truncated distribution."
+    },
+    {
+      "wrong": "Only the significant part is reported.",
+      "right": "Report both parts and the overall means.",
+      "why": "The parts can point in different directions."
+    }
+  ],
+  "limitations": [
+    "Independent rows only: no repeated shifts or patients within a nurse.",
+    "No robust standard errors, no survey weights, no imputed data.",
+    "Estimates at the edge of their range are withheld, not shown with huge limits."
+  ],
+  "inputs": [
+    "Count (whole numbers of 0 or more)",
+    "1 to 10 predictors of the count part",
+    "0 to 10 predictors of any event",
+    "Exposure and its unit, for example per 100 hours (optional)",
+    "Person number (optional)",
+    "Poisson or NB2, interactions, confidence level"
+  ],
+  "outputs": [
+    "Odds ratios of any event",
+    "Ratios of the count part",
+    "Theta (NB2)",
+    "Log-likelihood, AIC and a comparison with simpler models",
+    "Observed and fitted shares of every count",
+    "Predicted overall means and probability of zero for named profiles",
+    "Rows with the largest influence"
+  ],
+  "code": {
+    "method_id": "cnt_hurdle"
+  },
+  "examples": [
+    "ex.N02"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.N02.choice",
+    "exr.N02.mean"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Predictors of both steps, distribution and exposure",
+      "Odds ratios of any event and ratios of the count part with intervals",
+      "Predicted overall means",
+      "Share of zeros, observed and fitted"
+    ],
+    "examples": {
+      "apa7": "A hurdle Poisson model gave a probability of {{q}} of any event and a mean of {{mpos}} events among those with events (mu = {{mu}}); the overall mean was {{mean}}.",
+      "clinical": "Any event occurred with probability {{q}}; people with events had {{mpos}} on average (mu = {{mu}}), and the overall mean was {{mean}}.",
+      "general": "Hurdle Poisson: q = {{q}}, mu = {{mu}}, E(Y | Y > 0) = {{mpos}}, E(Y) = {{mean}}."
+    },
+    "not_to_write": [
+      "'The training halves the number of events' when only the first step changed."
+    ]
+  },
+  "valid_cases": [
+    "Any restraint and number of restraints per nurse",
+    "Any visit and number of visits per patient"
+  ],
+  "invalid_cases": [
+    "All positive counts are 1 in a group (refused)",
+    "No zero in the data (refused)",
+    "Several rows per person"
+  ],
+  "references": [
+    "mullahy_1986",
+    "zeileis_2008_pscl",
+    "cameron_trivedi_2013",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-31",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.N02]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.N02]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.N02]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.N02]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.N02]"
+  ]
+}

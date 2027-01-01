@@ -773,10 +773,12 @@ def run_example(e: WorkedExample, session: Any, folder: Any) -> Any:  # noqa: F8
     return _run_example_v170(e, session, folder)
 
 
-# v1.9.0: time-to-event worked examples (teaching_library/examples_surv.py) on the registry surface
+# v1.9.0: worked examples (teaching_library/examples_surv.py, examples_counts.py) on the registry surface
+from . import examples_counts as _CNTX  # noqa: E402
 from . import examples_surv as _SURVX  # noqa: E402
 
 _SURVX.register(_add, _v, _steps, _CHECKS, TOLERANCE)
+_CNTX.register(_add, _v, _steps, _CHECKS, TOLERANCE)
 EXAMPLES.update({e.id: e for e in _E if e.id not in EXAMPLES})
 _expected_v180 = expected
 
@@ -784,4 +786,4 @@ _expected_v180 = expected
 @lru_cache(maxsize=1)
 def expected() -> dict[str, dict[str, float]]:  # noqa: F811
     """Pinned expected values up to v1.8.0, plus the v1.9.0 time-to-event references."""
-    return {**_expected_v180(), **{k: dict(v) for k, v in _SURVX.EXPECTED.items()}}
+    return {**_expected_v180(), **{k: dict(v) for k, v in {**_SURVX.EXPECTED, **_CNTX.EXPECTED}.items()}}

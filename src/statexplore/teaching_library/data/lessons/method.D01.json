@@ -1,0 +1,277 @@
+{
+  "id": "method.D01",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Diagnostic accuracy at one cutoff",
+  "summary": "Compares a yes/no test, or a score with a cutoff, with a reference: sensitivity, specificity, predictive values and likelihood ratios.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:dx_table",
+    "registry:dx_table?direction=higher",
+    "registry:dx_table?direction=lower"
+  ],
+  "options": {
+    "registry:dx_table?direction=higher": "A score at or above the cutoff is positive.",
+    "registry:dx_table?direction=lower": "A score at or below the cutoff is positive."
+  },
+  "synonyms": [
+    "sensitivity",
+    "specificity",
+    "positive predictive value",
+    "negative predictive value",
+    "PPV",
+    "NPV",
+    "likelihood ratio",
+    "screening test",
+    "diagnostic test",
+    "two by two table",
+    "diagnostic odds ratio"
+  ],
+  "browse": {
+    "objective": [
+      "agreement_reliability",
+      "describe"
+    ],
+    "variables": [
+      "binary",
+      "ordinal",
+      "continuous"
+    ],
+    "design": [
+      "independent_groups",
+      "observational",
+      "experimental"
+    ],
+    "family": "Diagnostic accuracy"
+  },
+  "facts": {
+    "estimand": "Sensitivity = P(test positive | condition present); specificity = P(test negative | condition absent); likelihood ratios = how much a result changes the odds of the condition.",
+    "null": "Not applicable: no hypothesis is tested. Judge the intervals against values that were fixed in advance.",
+    "statistic": "Not applicable: shares and ratios with intervals.",
+    "interval": "Wilson intervals for shares; intervals on the log scale for ratios; no correction of cells."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How often is a test right? You need a second, better answer for every person: the reference."
+      },
+      {
+        "id": "two",
+        "heading": "Two kinds of mistakes",
+        "text": "**Sensitivity**: the share of people WITH the condition whom the test finds. **Specificity**: the share of people WITHOUT it whom the test clears. A test can be good at one and bad at the other."
+      },
+      {
+        "id": "patient",
+        "heading": "What does my result mean?",
+        "text": "The positive predictive value is the share of people with a positive test who have the condition. It depends strongly on how common the condition is. A good test still gives many false alarms when the condition is rare."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Accuracy does not show that testing helps patients. A score is no reason for a measure such as restraint."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "cutoff",
+        "heading": "The cutoff",
+        "text": "Fix it before you see the data. A cutoff that was chosen in the same data looks better than it is."
+      },
+      {
+        "id": "prevalence",
+        "heading": "Another prevalence",
+        "text": "If people with the condition were selected on purpose, the predictive values of the sample hold nowhere else. Enter prevalences that fit your setting. The table then assumes that sensitivity and specificity stay the same there."
+      },
+      {
+        "id": "left",
+        "heading": "People left out",
+        "text": "People without a clear reference are left out and counted. Never count them as free of the condition. The same holds when follow-up is not finished."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- One row per person; rows are independent.\n- The reference is right, and was found without knowing the test.\n- People were not selected by their test result."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "lr",
+        "heading": "Likelihood ratios",
+        "text": "Odds after the test = odds before the test x likelihood ratio. They do not depend on the prevalence. Above 10 or below 0.1 is often called strong, but this is only a habit."
+      },
+      {
+        "id": "zero",
+        "heading": "Cells with 0",
+        "text": "If nobody was wrongly positive, the positive likelihood ratio is infinite and has no limits. The program does not add 0.5. The Wilson limits of the specificity still show how uncertain it is."
+      },
+      {
+        "id": "partial",
+        "heading": "Reference only for some",
+        "text": "If mainly people with a positive test got the reference, sensitivity is too high and specificity too low (verification bias). The program cannot correct this."
+      },
+      {
+        "id": "outcome",
+        "heading": "Now or later?",
+        "text": "Finding agitation now and predicting a later restraint are different questions. A prediction needs a fixed time window and complete follow-up. Use the analyses of time to an event if follow-up is incomplete."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "TP, FN, FP, TN: the four cells; n1 = TP + FN, n0 = FP + TN; pi: prevalence."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "Se = P(T+ | D+), Sp = P(T- | D-), LR+ = Se / (1 - Sp), LR- = (1 - Se) / Sp. No hypothesis is tested."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Wilson: (x + z^2/2 +/- z sqrt(x (n - x) / n + z^2/4)) / (n + z^2).\n\nVar log LR+ = 1/TP - 1/n1 + 1/FP - 1/n0. Var log LR- = 1/FN - 1/n1 + 1/TN - 1/n0. Var log DOR = 1/TP + 1/FN + 1/FP + 1/TN.\n\nPPV = pi Se / (pi Se + (1 - pi)(1 - Sp)), so logit PPV = logit pi + log LR+."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "16 invented people, 8 with the condition. Score of 6 or more is positive: 5 true and 2 false positives. Sensitivity {{se}} (95% CI {{se_lo}} to {{se_hi}}), specificity {{sp}} ({{sp_lo}} to {{sp_hi}}), LR+ {{lr}}. At a prevalence of 10 percent the positive predictive value would be {{ppv}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "16 invented people: 8 with and 8 without the condition; TP 5, FN 3, FP 2, TN 6.",
+    "r_check": "a <- prop.test(5, 8, correct = FALSE)$conf.int; b <- prop.test(6, 8, correct = FALSE)$conf.int\nc(se = 5 / 8, se_lo = a[1], se_hi = a[2], sp = 6 / 8, sp_lo = b[1], sp_hi = b[2], lr = (5 / 8) / (2 / 8), ppv = 0.1 * 5 / 8 / (0.1 * 5 / 8 + 0.9 * 2 / 8))",
+    "values": {
+      "se": 0.625,
+      "se_lo": 0.3057423946026273,
+      "se_hi": 0.8631557141764027,
+      "sp": 0.75,
+      "sp_lo": 0.40927543031016883,
+      "sp_hi": 0.9285207872478909,
+      "lr": 2.5,
+      "ppv": 0.2173913043478261
+    },
+    "kinds": {
+      "lr": "ratio"
+    },
+    "text": "Sensitivity {{se}} ({{se_lo}} to {{se_hi}}), specificity {{sp}} ({{sp_lo}} to {{sp_hi}}), LR+ {{lr}}, PPV at 10 percent {{ppv}}."
+  },
+  "assumptions": [
+    "One independent row per person.",
+    "The reference is correct and does not depend on the test.",
+    "The cutoff was fixed in advance.",
+    "Everybody got the reference, whatever the test said."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.D02R",
+      "when": "You want to see all cutoffs, or compare two scores."
+    },
+    {
+      "lesson": "method.A01",
+      "when": "Neither of two raters or tests is the reference: use agreement."
+    },
+    {
+      "lesson": "method.S01",
+      "when": "The condition shows only later and follow-up is incomplete."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "You want to predict the condition from several variables."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The test has a sensitivity of 90 percent, so 90 percent of people with a positive test are ill.",
+      "right": "Look at the positive predictive value at the right prevalence.",
+      "why": "Sensitivity starts from the ill, the predictive value from the positive tests."
+    },
+    {
+      "wrong": "Patients without a finished follow-up are counted as free of the event.",
+      "right": "Leave them out and say how many they are, or analyse time to the event.",
+      "why": "Some of them will still have the event."
+    },
+    {
+      "wrong": "0.5 is added to every cell because one is 0.",
+      "right": "Report that the ratio is infinite and show the limits of specificity.",
+      "why": "The added value decides the result."
+    }
+  ],
+  "limitations": [
+    "No correction for a reference that only some people got.",
+    "One cutoff; people with an unclear test are left out and counted.",
+    "No comparison of two tests at one cutoff.",
+    "No survey weights and no imputed data."
+  ],
+  "inputs": [
+    "Reference with codes for present, absent and not clear",
+    "Score with cutoff and direction, or a test result with categories",
+    "Assumed prevalences (optional)",
+    "Person number (optional), confidence level"
+  ],
+  "outputs": [
+    "People used and left out, with the reason",
+    "Table of test against reference",
+    "Sensitivity, specificity, predictive values",
+    "Likelihood ratios and diagnostic odds ratio",
+    "Predictive values at assumed prevalences"
+  ],
+  "code": {
+    "method_id": "dx_table"
+  },
+  "examples": [
+    "ex.D01"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.D01.choice",
+    "exr.D01.ppv"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Reference, and who decided it",
+      "Cutoff and when it was fixed",
+      "The four cells and the people left out",
+      "Sensitivity and specificity with intervals",
+      "Predictive values with the prevalence they belong to"
+    ],
+    "examples": {
+      "apa7": "At a cutoff of 6, sensitivity was {{se}}, 95% CI [{{se_lo}}, {{se_hi}}], and specificity was {{sp}}, 95% CI [{{sp_lo}}, {{sp_hi}}]; LR+ = {{lr}}. The positive predictive value at a prevalence of 10% would be {{ppv}}.",
+      "clinical": "Sensitivity {{se}} (95% CI {{se_lo}} to {{se_hi}}) and specificity {{sp}} ({{sp_lo}} to {{sp_hi}}); positive likelihood ratio {{lr}}; predictive value {{ppv}} if 10% have the condition.",
+      "general": "Se = {{se}} [{{se_lo}}, {{se_hi}}], Sp = {{sp}} [{{sp_lo}}, {{sp_hi}}] (Wilson), LR+ = {{lr}}, PPV(10%) = {{ppv}}."
+    },
+    "not_to_write": [
+      "'The test is accurate' without numbers and without the prevalence.",
+      "'The test should be used to decide about restraint.'"
+    ]
+  },
+  "valid_cases": [
+    "A short agitation score against an independent rating at the same time",
+    "A bedside test against a laboratory result"
+  ],
+  "invalid_cases": [
+    "A reference that uses the score itself",
+    "Prediction with unfinished follow-up counted as negative",
+    "Several ratings of the same person as separate rows"
+  ],
+  "references": [
+    "wilson_1927",
+    "bossuyt_2015_stard",
+    "agresti_2013",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-31",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.D01]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.D01]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.D01]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.D01]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.D01]"
+  ]
+}

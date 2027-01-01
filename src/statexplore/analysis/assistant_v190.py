@@ -1,7 +1,7 @@
-"""Guided Assistant: v1.9.0 time to an event.
+"""Guided Assistant: v1.9.0 time to an event, counts with many zeros, diagnostic accuracy.
 
 A separately versioned rule set (the rule sets c07-2, v160-1, v170-1 and v180-1 stay unchanged). It leads to the analyses of
-the family "Time to event" in the Analysis Builder, or gives the reason why a design is not offered. It never reads the data
+the three new families in the Analysis Builder, or gives the reason why a design is not offered. It never reads the data
 and fits nothing; opening a recommendation only preselects the analysis.
 """
 from __future__ import annotations
@@ -15,18 +15,23 @@ RULESET_VERSION = "v190-1"
 LOG_KEY = "assistant_log"
 BUILDER = "Analysis Builder"
 PAGES = (BUILDER,)
-KEYS = ("surv_km", "surv_cif", "surv_cox", "surv_fg", "surv_cox_ss", "surv_aft")
+SURV = ("surv_km", "surv_cif", "surv_cox", "surv_fg", "surv_cox_ss", "surv_aft")
+KEYS = (*SURV, "cnt_zi", "cnt_hurdle", "cnt_trunc", "dx_table", "dx_roc")
 PRESELECT = True                   # the Analysis Builder opens with the recommended analysis selected (nothing is fitted)
+UNSUPPORTED_LESSONS = {"time": "unsupported.survival", "counts": "unsupported.zero_inflated", "accuracy": "unsupported.diagnostic_accuracy"}
 UNSUPPORTED_LESSON = "unsupported.survival"
 
 CAVEATS = (
     "The assistant does not look at your data. It uses only your answers.",
-    "It cannot know why people left observation early. If this is related to their remaining risk, all results are biased.",
     "A relation found in data without random assignment is not proof of an effect.",
 )
 
 _Q = [
-    Question("goal", "What do you want to know? (v1.9.0 time to an event)", (
+    Question("topic", "What is your question about? (v1.9.0)", (
+        ("time", "The time until an event, when some people are not observed until the event"),
+        ("counts", "How often something happens, with many zeros or without any zero"),
+        ("accuracy", "How well a test or a score detects a condition"))),
+    Question("goal", "What do you want to know about the time?", (
         ("describe", "How long it takes until an event, or how likely it is by a certain time, also compared between groups"),
         ("relate", "How several characteristics are related to the rate of the event"),
         ("relate_risk", "How several characteristics are related to the probability of the event, when another event can come first"),
@@ -43,12 +48,34 @@ _Q = [
     Question("known", "When are the characteristics known?", (
         ("start", "At the start of observation, and they stay the same"),
         ("later", "Some are only known later or change during observation"))),
+    Question("count_rows", "What is one row in your data?", (
+        ("person", "One person with the total count"), ("repeated", "One of several shifts, visits or periods of the same person"))),
+    Question("zeros", "How do zeros arise?", (
+        ("two", "There are two reasons: some people could not have an event at all, others happened to have none"),
+        ("step", "I ask first whether any event happens, and then how many"),
+        ("none", "A zero cannot occur, because of how the data were collected"),
+        ("one", "One process explains zeros and other counts, or I do not know"))),
+    Question("reference", "Do you have a better answer for every person, found without knowing the test?", (
+        ("yes", "Yes, a reference with condition present or absent"),
+        ("raters", "No, only two raters or tests that are equally good"),
+        ("later", "The condition shows only later, and follow-up is incomplete for some people"))),
+    Question("cutoff", "What do you have?", (
+        ("fixed", "A yes/no test, or a score with a cutoff that was fixed in advance"),
+        ("open", "A score, and I want to see all cutoffs"),
+        ("compare", "Two scores of the same people, or one score in two groups"))),
 ]
 QUESTIONS: Mapping[str, Question] = {q.key: q for q in _Q}
 
 _NOT_OFFERED = {
     ("rows", "repeated"): ("Models for repeated events are not offered. Supported alternatives: analyse the time to the first event only and say "
                            "so, or count the events and use Poisson or negative binomial regression with the time at risk as the exposure."),
+    ("count_rows", "repeated"): ("These models need independent rows. Supported alternatives: add up counts and exposure per person, or use a mixed count "
+                                 "model for repeated counts (page Structured Mixed Models)."),
+    ("zeros", "one"): ("No special model is needed for zeros alone. Supported alternative: ordinary Poisson or negative binomial regression in the Analysis "
+                       "Builder; then compare the observed and the expected number of zeros."),
+    ("reference", "raters"): ("Without a reference, accuracy cannot be calculated. Supported alternative: agreement between the two (page Agreement)."),
+    ("reference", "later"): ("People with unfinished follow-up must not count as free of the condition. Supported alternative: the analyses of the time to an event "
+                             "(first question), with the score as a predictor."),
     ("timing", "interval"): ("Methods for events that are only known to lie between two visits are not offered. Supported alternative: if all "
                              "people had the same visits, analyse whether the event had happened by a fixed visit as a yes or no outcome."),
 }
@@ -79,7 +106,17 @@ def _ref(rid: str) -> str:
 
 def path(answers: Mapping[str, Any]) -> list[str]:
     a = {k: v for k, v in answers.items() if v not in (None, "", [])}
-    keys = ["goal"]
+    keys = ["topic"]
+    topic = a.get("topic")
+    if topic is None:
+        return keys
+    if topic != "time":
+        for k in (("count_rows", "zeros") if topic == "counts" else ("reference", "cutoff")):
+            if (keys[-1], a.get(keys[-1])) in _NOT_OFFERED or keys[-1] not in a:
+                break
+            keys.append(k)
+        return keys
+    keys.append("goal")
     if "goal" not in a:
         return keys
     for k in ("rows", "timing", *(("competing",) if a["goal"] != "relate_risk" else ()), *(("known",) if a["goal"] != "describe" else ())):
@@ -101,8 +138,46 @@ _ASSUME = ("One independent row per person or admission.", "The same starting po
            "Leaving observation is not related to the remaining risk.")
 
 
+_ROWS = ("Every row is an independent person.",)
+
+
+def _other(a: dict[str, Any]) -> list[Recommendation]:
+    """Counts and diagnostic accuracy."""
+    zi, hu, tr, tab, roc = (_target(k) for k in KEYS[len(SURV):])
+    if a["topic"] == "counts":
+        both = "ratio of mean counts, and the odds of "
+        look = "No part alone gives the overall difference. Read the predicted overall means."
+        return [{"two": Recommendation(
+            zi, "Zero-inflated count model", "a second reason for zeros can be named", "It separates extra zeros from the zeros of the count distribution.",
+            both + "an extra zero", _ROWS + ("The second reason for zeros is plausible.",), (look, "The model cannot say who is an extra zero."),
+            ((hu, "Hurdle model", "any event first, then how many; no second kind of zero is needed"),), (_ref("n02.zeros.none"),), "IMPLEMENTED"),
+            "step": Recommendation(
+            hu, "Hurdle count model", "two questions: any event, and how many", "Each step has its own predictors and ratios.", both + "any event",
+            _ROWS + ("Positive counts follow the chosen distribution without its zeros.",), (look, "People with events are a selected group."),
+            ((zi, "Zero-inflated model", "if zeros have two different reasons"),), (_ref("n02.zeros.none"),), "IMPLEMENTED"),
+            "none": Recommendation(
+            tr, "Zero-truncated count model", "zeros are impossible by design", "An ordinary count model expects zeros and would be wrong.",
+            "ratio of the means before zeros are cut off", _ROWS + ("A zero cannot occur, and you can say why.",),
+            ("The data say nothing about people without an event.",), ((hu, "Hurdle model", "if zeros were recorded"),), (_ref("n03.trunc.zeros"), _ref("n03.trunc.reason")),
+            "IMPLEMENTED")}[a["zeros"]]]
+    care = "Accuracy does not show that using the test helps patients."
+    base = _ROWS + ("The reference is right and does not depend on the test.", "People were not selected by their test result.")
+    if a["cutoff"] == "fixed":
+        return [Recommendation(tab, "Diagnostic accuracy at one cutoff", "one yes/no result per person", "It gives sensitivity, specificity, predictive values and likelihood ratios "
+                               "with limits.", "share of people with (or without) the condition whom the test classifies correctly", base,
+                               ("Predictive values depend on how common the condition is.", care), ((roc, "ROC curve", "all cutoffs of a score"),),
+                               (_ref("d01.reference.unmapped"),), "IMPLEMENTED")]
+    return [Recommendation(roc, "ROC curve and AUC" + (" with a comparison" if a["cutoff"] == "compare" else ""), "a score with many values",
+                           "It shows sensitivity and specificity for every cutoff" + (" and compares two curves." if a["cutoff"] == "compare" else "."),
+                           "probability that a person with the condition has the more positive score", base + ("The direction of the score was fixed in advance.",),
+                           ("A best cutoff found in the same data looks too good.", care), ((tab, "Accuracy at one cutoff", "if the cutoff is fixed"),),
+                           (_ref("d01.class.empty"),), "IMPLEMENTED")]
+
+
 def _rules(a: dict[str, Any]) -> list[Recommendation]:
-    km, cif, cox, fg, ss, aft = (_target(k) for k in KEYS)
+    if a["topic"] != "time":
+        return _other(a)
+    km, cif, cox, fg, ss, aft = (_target(k) for k in SURV)
     comp, late, later = a.get("competing") == "yes", a["timing"] == "late", a.get("known") == "later"
     if a["goal"] in ("relate_risk", "relate_time") and (late or later) or a["goal"] == "describe" and late and comp:
         raise _Stop("This question cannot be answered here when " + ("people come under observation late" if late else "predictors change during observation")

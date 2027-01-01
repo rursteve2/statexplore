@@ -1,0 +1,201 @@
+person,rating,short_score,long_score
+1,Not agitated,,
+2,Not agitated,7,45
+3,Not agitated,10,50
+4,Agitated,10,47
+5,Agitated,,54
+6,,6,43
+7,Not agitated,15,56
+8,Not agitated,11,58
+9,Agitated,15,59
+10,Not agitated,8,54
+11,Not agitated,10,51
+12,Agitated,12,53
+13,Agitated,20,44
+14,Not agitated,9,44
+15,Not agitated,14,53
+16,Agitated,9,49
+17,Not agitated,10,53
+18,Not agitated,8,59
+19,Agitated,11,50
+20,Not agitated,14,52
+21,Not agitated,8,36
+22,Not agitated,9,45
+23,Not agitated,15,60
+24,Not agitated,11,58
+25,Not agitated,10,61
+26,Not agitated,10,52
+27,Agitated,17,78
+28,Agitated,9,44
+29,Agitated,10,44
+30,Not agitated,16,54
+31,Agitated,9,47
+32,Agitated,18,77
+33,Not agitated,9,48
+34,Not agitated,9,36
+35,Not agitated,8,47
+36,Not agitated,10,43
+37,Not agitated,10,69
+38,Agitated,12,68
+39,Not agitated,9,59
+40,Not agitated,9,47
+41,Agitated,13,65
+42,Not agitated,7,42
+43,Not agitated,8,50
+44,Agitated,16,43
+45,Agitated,,77
+46,,7,33
+47,Agitated,13,51
+48,Agitated,11,33
+49,Agitated,17,63
+50,Not agitated,18,61
+51,Not agitated,5,36
+52,Not agitated,,54
+53,Agitated,9,52
+54,Agitated,14,
+55,Not agitated,12,53
+56,Not agitated,15,52
+57,Agitated,9,55
+58,Agitated,9,42
+59,Agitated,14,58
+60,,15,63
+61,Not agitated,8,60
+62,Not agitated,12,51
+63,Not agitated,10,39
+64,Not agitated,10,62
+65,Not agitated,15,56
+66,Not agitated,8,41
+67,Agitated,12,44
+68,Agitated,17,48
+69,Not agitated,9,48
+70,Agitated,9,47
+71,Agitated,11,55
+72,Agitated,9,45
+73,Not agitated,12,43
+74,Not agitated,6,43
+75,Not agitated,13,60
+76,Not agitated,5,34
+77,Agitated,14,68
+78,,8,45
+79,Not agitated,9,45
+80,Not agitated,8,48
+81,Not agitated,13,57
+82,Agitated,14,78
+83,Not agitated,8,50
+84,Not agitated,13,46
+85,Not agitated,13,54
+86,,16,58
+87,Not agitated,12,54
+88,Not agitated,5,27
+89,Not agitated,6,54
+90,Agitated,9,46
+91,Not agitated,9,31
+92,Agitated,8,50
+93,Agitated,10,42
+94,Not agitated,12,52
+95,Not agitated,8,50
+96,Not agitated,12,46
+97,Not agitated,14,52
+98,Not agitated,,54
+99,Agitated,17,61
+100,Not agitated,12,46
+101,Agitated,9,43
+102,Not agitated,14,72
+103,Not agitated,6,49
+104,Agitated,16,69
+105,Agitated,13,52
+106,Agitated,12,55
+107,Not agitated,10,
+108,Agitated,16,72
+109,Not agitated,8,
+110,Not agitated,13,54
+111,Agitated,14,62
+112,Not agitated,10,52
+113,Not agitated,11,48
+114,Not agitated,11,35
+115,Not agitated,11,37
+116,Agitated,15,59
+117,Not agitated,10,58
+118,Agitated,17,66
+119,Not agitated,15,68
+120,Not agitated,12,63
+121,Agitated,7,
+122,Not agitated,7,42
+123,Not agitated,9,50
+124,Not agitated,11,41
+125,Not agitated,9,34
+126,Not agitated,12,57
+127,Agitated,16,51
+128,Not agitated,16,60
+129,Agitated,14,65
+130,Not agitated,6,42
+131,Not agitated,7,52
+132,Agitated,16,67
+133,Not agitated,9,63
+134,Not agitated,3,
+135,Not agitated,11,48
+136,Not agitated,10,35
+137,Not agitated,9,52
+138,Not agitated,4,47
+139,Not agitated,14,56
+140,Agitated,10,54
+141,Not agitated,10,52
+142,Not agitated,13,47
+143,Not agitated,14,68
+144,Not agitated,,
+145,Agitated,15,64
+146,Agitated,13,58
+147,Agitated,13,58
+148,Not agitated,5,37
+149,Not agitated,12,53
+150,Not agitated,9,47
+151,Agitated,12,59
+152,Not agitated,8,31
+153,Not agitated,12,62
+154,Not agitated,10,39
+155,Not agitated,15,57
+156,Not agitated,7,47
+157,Not agitated,7,42
+158,Not agitated,7,29
+159,Agitated,11,46
+160,Not agitated,9,46
+161,Not agitated,13,54
+162,Not agitated,18,82
+163,Agitated,11,47
+164,Agitated,18,66
+165,Not agitated,8,41
+166,Not agitated,9,53
+167,Not agitated,11,56
+168,Not agitated,9,46
+169,Not agitated,8,60
+170,Not agitated,15,74
+171,Not agitated,8,50
+172,Agitated,19,72
+173,Not agitated,14,
+174,Not agitated,13,59
+175,Agitated,10,42
+176,Agitated,16,63
+177,Not agitated,12,57
+178,Agitated,15,42
+179,Not agitated,13,37
+180,Not agitated,8,44
+181,Not agitated,11,51
+182,Not agitated,7,46
+183,Not agitated,12,63
+184,Not agitated,2,33
+185,Not agitated,15,60
+186,Agitated,14,58
+187,Agitated,20,67
+188,Not agitated,9,48
+189,Agitated,11,46
+190,Not agitated,4,34
+191,Agitated,11,57
+192,Not agitated,,58
+193,Agitated,13,60
+194,Not agitated,10,34
+195,Not agitated,10,54
+196,Agitated,11,55
+197,Not agitated,8,49
+198,Agitated,13,37
+199,Not agitated,12,52
+200,Not agitated,10,47

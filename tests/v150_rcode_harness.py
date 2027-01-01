@@ -112,7 +112,8 @@ def run_fresh(folder: Path, probes: dict[str, str] | None = None, timeout: float
     (name -> R expression) and write them to probe.json with 17 significant digits."""
     runner = folder / "_run_probe.R"
     pr = probes or {}
-    lines = [f".libPaths(c({json.dumps(lib)}, .libPaths()))" if lib else "",
+    libs = ", ".join(json.dumps(x) for x in ([lib] if isinstance(lib, str) else lib or []))     # v1.9.0: also several libraries
+    lines = [f".libPaths(c({libs}, .libPaths()))" if lib else "",
              "sx_probe_w <- character()",
              "withCallingHandlers(source(" + json.dumps(script) + ", local = globalenv(), encoding = \"UTF-8\"),",
              "  warning = function(w) { sx_probe_w <<- c(sx_probe_w, conditionMessage(w)); invokeRestart(\"muffleWarning\") })",

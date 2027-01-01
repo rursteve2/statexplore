@@ -107,6 +107,10 @@ def _brief(result: AnalysisResult, alpha: float = 0.05, terms: Iterable[str] | N
         from .survival import short_text
 
         return short_text(result)
+    if result.kind.startswith(("cnt_", "dx_")):
+        from .counts import short_text as counts_text
+
+        return counts_text(result)
     t = _table(result, COEF_TABLES)
     if t is None:
         return ""

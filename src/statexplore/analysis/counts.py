@@ -321,3 +321,58 @@ def typed_kinds() -> dict[str, Any]:
     from ..core.typed_result import TypedKind
 
     return {k: TypedKind(typed_body, {"estimand": ("quantity",)}) for k in KEYS}
+
+
+# ---- texts (counts and diagnostic accuracy) -------------------------------------------------------------------------
+
+def result_lines(result: Any, num: Any, pval: Any, level: str) -> list[str]:
+    """The main numbers as short clauses, from the stored tables. num(value, kind) and pval(p, log10_p) format them."""
+    def rows(name: str) -> list[dict[str, Any]]:
+        t = next((t for t in result.tables if t.name == name), None)
+        return [dict(zip(t.columns, r)) for r in t.rows] if t else []
+
+    def iv(e: Any, lo: Any, hi: Any, kind: str) -> str:
+        return f"{num(e, kind)} ({level} CI {num(lo, kind)} to {num(hi, kind)})" if lo is not None and hi is not None else f"{num(e, kind)} (no interval)"
+
+    out = []
+    if result.kind.startswith("cnt_"):
+        for part, word in (("Count part", "count part"), ("Extra-zero part", "odds of an extra zero"), ("Any-event part", "odds of any event")):
+            for r in rows(part):
+                if r["term"] == "(Intercept)":
+                    continue
+                col = next(c for c in ("rate_ratio", "count_ratio", "odds_ratio") if c in r)
+                out.append(f"{word}, {r['term']}: {col.replace('_', ' ')} {iv(r[col], r['ratio_ci_low'], r['ratio_ci_high'], 'ratio')}, {pval(r['p'], r['log10_p'])}")
+        for r in rows("Predicted means"):
+            out.append(f"predicted overall mean, {r['group']}: {iv(r['mean'], r['mean_ci_low'], r['mean_ci_high'], 'estimate')}")
+        return out
+    for r in rows("Test against reference"):
+        if r["test"] == "total":
+            out.append(f"{num(r['condition_present'], 'count')} people with and {num(r['condition_absent'], 'count')} without the condition")
+    for r in rows("Accuracy"):
+        out.append(f"{r['measure']}: " + (iv(r["estimate"], r["ci_low"], r["ci_high"], "probability") if r["estimate"] is not None else "undefined"))
+    for r in rows("Likelihood ratios"):
+        out.append(f"{r['measure']}: " + (iv(r["estimate"], r["ci_low"], r["ci_high"], "ratio") if r["estimate"] is not None else r["remark"]))
+    for r in rows("Predictive values at an assumed prevalence"):
+        out.append(f"scenario, prevalence {num(r['assumed_prevalence'], 'probability')}: positive predictive value {num(r['positive_predictive_value'], 'probability')}, "
+                   f"negative predictive value {num(r['negative_predictive_value'], 'probability')}")
+    for r in rows("Area under the curve"):
+        out.append(f"{r['curve']}: AUC {iv(r['auc'], r['ci_low'], r['ci_high'], 'probability')}, {num(r['with_condition'], 'count')} people with and "
+                   f"{num(r['without_condition'], 'count')} without the condition")
+    for r in rows("Comparison"):
+        out.append(f"{r['comparison']}: " + (f"difference {iv(r['difference'], r['ci_low'], r['ci_high'], 'estimate')}, z = {num(r['z'], 'stat')}, {pval(r['p'], r['log10_p'])}"
+                                             if r["p"] is not None else r["remark"]))
+    return out
+
+
+def short_text(result: Any) -> str:
+    """Plain sentences for the result view."""
+    from .reporting import fmt_number, fmt_p_text
+
+    lv = f"{float((result.inputs.get('options') or {}).get('conf') or 0.95) * 100:g}%"
+    out = result_lines(result, lambda v, _k: fmt_number(v), lambda p, lp: fmt_p_text(p, lp), lv)
+    more = f" {len(out) - 8} more lines are in the tables." if len(out) > 8 else ""
+    end = (" The two parts answer different questions; the predicted means put them together." if result.kind in ("cnt_zi", "cnt_hurdle") else "")
+    if result.kind.startswith("cnt_") and (result.inputs.get("options") or {}).get("interactions", "none") != "none":
+        end += " The model contains interactions: the ratio of a single predictor holds only where the other predictors are 0 or at their reference level."
+    end += " These are associations in the data, not proof of an effect." if result.kind.startswith("cnt_") else " Accuracy does not show that using the test helps patients."
+    return "; ".join(out[:8]) + "." + more + end

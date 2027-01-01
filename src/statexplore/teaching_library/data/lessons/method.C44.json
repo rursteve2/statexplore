@@ -113,7 +113,7 @@
       {
         "id": "other",
         "heading": "Other variance forms",
-        "text": "NB1 (variance proportional to mu), generalized Poisson, zero-inflated or hurdle NB and mixed NB models are not available in this release. A dispersion that varies by group (heterogeneous theta) is not modelled."
+        "text": "NB1 (variance proportional to mu), generalized Poisson and mixed NB models are not available here; zero-inflated and hurdle NB2 models are method.N01 and method.N02 (from 1.9). A dispersion that varies by group (heterogeneous theta) is not modelled."
       }
     ],
     "mathematical": [
@@ -193,8 +193,8 @@
       "when": "Variance proportional to the mean is more plausible, or no distributional assumption beyond mean and variance is wanted."
     },
     {
-      "lesson": "unsupported.zero_inflated",
-      "when": "A separate process generates structural zeros (not in this release)."
+      "lesson": "method.N01",
+      "when": "A separate process generates structural zeros (method.N01, from 1.9)."
     },
     {
       "lesson": "unsupported.advanced_multilevel",
@@ -221,7 +221,7 @@
   "limitations": [
     "Theta at the Poisson boundary is refused (no finite SE of theta, or no log-likelihood gain over Poisson beyond 1e-6).",
     "No Poisson-versus-NB2 boundary test.",
-    "Log link only; one common theta; no zero-inflation or random effects.",
+    "Log link only; one common theta; no random effects; zero-inflated NB2: method.N01.",
     "Coefficient SEs are conditional on the estimated theta."
   ],
   "inputs": [

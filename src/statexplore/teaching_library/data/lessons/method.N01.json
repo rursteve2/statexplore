@@ -1,0 +1,271 @@
+{
+  "id": "method.N01",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Zero-inflated count model (ZIP, ZINB)",
+  "summary": "For counts with more zeros than a count distribution gives. Some zeros are seen as extra zeros from a second process.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:cnt_zi",
+    "registry:cnt_zi?dist=poisson",
+    "registry:cnt_zi?dist=nb2",
+    "registry:cnt_zi?interactions=none",
+    "registry:cnt_zi?interactions=two_way",
+    "registry:cnt_zi?interactions=full"
+  ],
+  "options": {
+    "registry:cnt_zi?dist=poisson": "The variance of the count distribution equals its mean. Choose it only if there is no extra variation.",
+    "registry:cnt_zi?dist=nb2": "Default. The variance is mean + mean^2 / theta, so people may differ more than chance allows.",
+    "registry:cnt_zi?interactions=none": "Each predictor of the count part has one ratio.",
+    "registry:cnt_zi?interactions=two_way": "Products of every pair of predictors are added to the count part. Plan this in advance.",
+    "registry:cnt_zi?interactions=full": "All products up to the highest order, in the count part only."
+  },
+  "synonyms": [
+    "zero-inflated Poisson",
+    "ZIP",
+    "zero-inflated negative binomial",
+    "ZINB",
+    "excess zeros",
+    "structural zeros",
+    "zero inflation"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "prediction"
+    ],
+    "variables": [
+      "count"
+    ],
+    "design": [
+      "independent_groups",
+      "observational",
+      "experimental"
+    ],
+    "family": "Counts with many or no zeros"
+  },
+  "facts": {
+    "estimand": "Two sets of ratios: the ratio of the mean counts among people without an extra zero, and the odds ratio of an extra zero. The overall mean is (1 - p) x mu.",
+    "null": "H0: ratio = 1 for each coefficient of each part.",
+    "statistic": "Wald z = B / SE, with standard errors from both parts together.",
+    "interval": "Wald interval on the log or logit scale, then exponentiated."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How many events do people have, when a large share has none at all? The model imagines two kinds of zeros: people who could have had an event but did not, and extra zeros from another reason."
+      },
+      {
+        "id": "parts",
+        "heading": "Two parts, two readings",
+        "text": "The **count part** says how many events there are among people without an extra zero. The **extra-zero part** says how likely an extra zero is. In this part a ratio above 1 means more zeros, that is, fewer people with events."
+      },
+      {
+        "id": "overall",
+        "heading": "The overall result",
+        "text": "Neither part alone gives the overall difference. Look at the table Predicted means: it puts both parts together."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The model cannot say which single person is an extra zero. A nurse without an event in this period is not someone who never has one."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "when",
+        "heading": "When to use it",
+        "text": "Use it if you can name a reason for extra zeros. Many zeros alone are no reason: a negative binomial model with a low mean has many zeros too. Compare the AIC and the table of observed and fitted counts."
+      },
+      {
+        "id": "exposure",
+        "heading": "Exposure",
+        "text": "Hours or patient days enter once, in the count part. Ratios are then rate ratios. The unit, for example 100 hours, only changes the intercept and the predicted means."
+      },
+      {
+        "id": "nb",
+        "heading": "Poisson or NB2",
+        "text": "NB2 allows extra variation between people. If theta becomes very large, the Poisson version is enough, and the program says so."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- One row per person; rows are independent.\n- The mean and the zero part have the right form.\n- The reason for extra zeros is plausible."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "edge",
+        "heading": "No extra zeros",
+        "text": "If the data have no extra zeros, the estimated probability moves to 0 and its logit to minus infinity. Some programs print a large negative number with a huge standard error. This program withholds the model."
+      },
+      {
+        "id": "separation",
+        "heading": "Infinite estimates",
+        "text": "A group with zeros only has no finite count ratio. A group without zeros has no finite odds ratio in the extra-zero part. Both are found before the fit."
+      },
+      {
+        "id": "maxima",
+        "heading": "Several maxima",
+        "text": "The likelihood can have more than one maximum. The program uses two starting values, keeps the better one and tells you if they differ."
+      },
+      {
+        "id": "aic",
+        "heading": "Comparing models",
+        "text": "All models in the table use complete likelihoods of the same rows, so their AIC can be compared. Quasi-Poisson has no likelihood and is not in the table."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "y_i count, t_i exposure, mu_i = t_i exp(x_i'B), p_i = 1 / (1 + exp(-z_i'G)), f the Poisson or NB2 probability with mean mu_i."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "P(Y = 0) = p + (1 - p) f(0); P(Y = k) = (1 - p) f(k) for k > 0. E(Y) = (1 - p) mu. H0: B_j = 0, or G_j = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Likelihood and algorithm",
+        "text": "logL = sum_i log P(Y = y_i). It is maximised over (B, G, log theta) together; the covariance is the inverse of the observed information. Overall means get delta-method limits."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "10 invented people with counts 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, without predictors, Poisson: mu = {{mu}}, probability of an extra zero = {{p}}. The model gives a share of zeros of {{p0}} and a mean of {{mean}}, as in the data."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "10 invented counts: five zeros and 1, 2, 3, 4, 5.",
+    "r_check": "y <- c(0, 0, 0, 0, 0, 1, 2, 3, 4, 5)\nmu <- uniroot(function(m) m / (1 - exp(-m)) - mean(y[y > 0]), c(0.1, 10), tol = 1e-14)$root\np <- 1 - mean(y > 0) / (1 - exp(-mu))\nc(mu = mu, p = p, p0 = p + (1 - p) * exp(-mu), mean = (1 - p) * mu)",
+    "values": {
+      "mu": 2.8214393721220787,
+      "p": 0.46835646556111876,
+      "p0": 0.5,
+      "mean": 1.4999999999999998
+    },
+    "text": "mu = {{mu}}, extra-zero probability {{p}}, share of zeros {{p0}}, mean {{mean}}."
+  },
+  "assumptions": [
+    "Every row is an independent person with one count.",
+    "The exposure is measured correctly; the expected count grows in proportion to it.",
+    "There is a reason for extra zeros.",
+    "The count distribution (Poisson or NB2) fits the other counts."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.C44",
+      "when": "Many zeros, but no second reason for them: a negative binomial model is often enough."
+    },
+    {
+      "lesson": "method.N02",
+      "when": "You ask first whether any event happens, and then how many."
+    },
+    {
+      "lesson": "method.C43",
+      "when": "The variance is about equal to the mean."
+    },
+    {
+      "lesson": "method.L04",
+      "when": "Several counts per person, for example repeated shifts."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "60 percent of the counts are 0, so a zero-inflated model is needed.",
+      "right": "Compare with a negative binomial model first.",
+      "why": "A low mean gives many zeros without any second process."
+    },
+    {
+      "wrong": "The odds ratio of the zero part is 2, so events are twice as likely.",
+      "right": "Extra zeros have twice the odds: events are less likely.",
+      "why": "The zero part models zeros."
+    },
+    {
+      "wrong": "The ratio of the count part is reported as the overall rate ratio.",
+      "right": "Report the ratio of the predicted overall means.",
+      "why": "The overall mean depends on both parts."
+    }
+  ],
+  "limitations": [
+    "Independent rows only: no repeated shifts or patients within a nurse.",
+    "No robust standard errors, no survey weights, no imputed data.",
+    "Estimates at the edge of their range are withheld, not shown with huge limits."
+  ],
+  "inputs": [
+    "Count (whole numbers of 0 or more)",
+    "1 to 10 predictors of the count part",
+    "0 to 10 predictors of an extra zero",
+    "Exposure and its unit, for example per 100 hours (optional)",
+    "Person number (optional)",
+    "Poisson or NB2, interactions, confidence level"
+  ],
+  "outputs": [
+    "Odds ratios of an extra zero",
+    "Ratios of the count part",
+    "Theta (NB2)",
+    "Log-likelihood, AIC and a comparison with simpler models",
+    "Observed and fitted shares of every count",
+    "Predicted overall means and probability of zero for named profiles",
+    "Rows with the largest influence"
+  ],
+  "code": {
+    "method_id": "cnt_zi"
+  },
+  "examples": [
+    "ex.N01"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.N01.choice"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Why extra zeros are plausible",
+      "Predictors of both parts, distribution and exposure",
+      "Ratios of both parts with intervals",
+      "Predicted overall means",
+      "Comparison with simpler models"
+    ],
+    "examples": {
+      "apa7": "A zero-inflated Poisson model estimated a mean of {{mu}} events among people without an extra zero and a probability of {{p}} of an extra zero; the overall mean was {{mean}} and the share of zeros {{p0}}.",
+      "clinical": "The estimated probability of an extra zero was {{p}}; the other people had {{mu}} events on average (overall mean {{mean}}, share of zeros {{p0}}).",
+      "general": "ZIP: mu = {{mu}}, p = {{p}}, E(Y) = {{mean}}, P(0) = {{p0}}."
+    },
+    "not_to_write": [
+      "'These nurses never use restraint' for people with a count of 0."
+    ]
+  },
+  "valid_cases": [
+    "Restraint initiations per nurse, when some nurses work where no restraint is used",
+    "Falls per resident, when some residents cannot walk"
+  ],
+  "invalid_cases": [
+    "Several shifts of the same nurse as separate rows",
+    "A group with zeros only (refused)",
+    "No zero in the data (refused)"
+  ],
+  "references": [
+    "lambert_1992",
+    "zeileis_2008_pscl",
+    "cameron_trivedi_2013",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-31",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.N01]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.N01]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.N01]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.N01]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.N01]"
+  ]
+}

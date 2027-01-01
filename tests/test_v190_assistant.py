@@ -10,7 +10,7 @@ from statexplore.teaching_library import load
 def test_every_path_ends_in_a_recommendation_or_a_reason():
     lib, seen = load(), set()
     leaves = list(A9.iter_leaves())
-    assert len(leaves) == (2 + 2 * 2) + 2 * (2 + 2 * 2 * 2) + (2 + 2 * 2)
+    assert len(leaves) == (2 + 2 * 2) + 2 * (2 + 2 * 2 * 2) + (2 + 2 * 2) + (1 + 4) + (2 + 3)
     for leaf in leaves:
         adv = A9.recommend(leaf)
         if adv.status == "unsupported":
@@ -27,26 +27,34 @@ def test_every_path_ends_in_a_recommendation_or_a_reason():
                                                 ("relate", "no", "surv_cox"), ("relate", "yes", "surv_cox"),
                                                 ("relate_risk", "", "surv_fg"), ("relate_time", "no", "surv_aft")])
 def test_routes(goal, competing, key):
-    a = {"goal": goal, "rows": "one", "timing": "exact", "competing": competing, "known": "start"}
+    a = {"topic": "time", "goal": goal, "rows": "one", "timing": "exact", "competing": competing, "known": "start"}
     r = A9.recommend(a).recommendations[0]
     assert r.target.key == key
     assert ("cause-specific" in r.reason) == (goal == "relate" and competing == "yes")
 
 
 def test_late_entry_and_changing_predictors():
-    a = {"goal": "relate", "rows": "one", "timing": "late", "competing": "no", "known": "start"}
+    a = {"topic": "time", "goal": "relate", "rows": "one", "timing": "late", "competing": "no", "known": "start"}
     assert A9.recommend(a).recommendations[0].target.key == "surv_cox_ss"
     assert A9.recommend({**a, "timing": "exact", "known": "later"}).recommendations[0].target.key == "surv_cox_ss"
-    d = {"goal": "describe", "rows": "one", "timing": "late", "competing": "no"}
+    d = {"topic": "time", "goal": "describe", "rows": "one", "timing": "late", "competing": "no"}
     r = A9.recommend(d).recommendations[0]
     assert r.target.key == "surv_km" and any("time of entry" in x for x in r.limitations)
     assert A9.recommend({**d, "competing": "yes"}).status == "unsupported"
     assert A9.recommend({**a, "goal": "relate_time"}).status == "unsupported"
 
 
+@pytest.mark.parametrize("answers,key", [
+    ({"topic": "counts", "count_rows": "person", "zeros": "two"}, "cnt_zi"), ({"topic": "counts", "count_rows": "person", "zeros": "step"}, "cnt_hurdle"),
+    ({"topic": "counts", "count_rows": "person", "zeros": "none"}, "cnt_trunc"), ({"topic": "accuracy", "reference": "yes", "cutoff": "fixed"}, "dx_table"),
+    ({"topic": "accuracy", "reference": "yes", "cutoff": "compare"}, "dx_roc")])
+def test_counts_and_accuracy_routes(answers, key):
+    assert A9.recommend(answers).recommendations[0].target.key == key
+
+
 def test_invalid_and_incomplete_answers():
     assert A9.recommend({}).status == "incomplete" and A9.recommend({"goal": "x"}).status == "clarify"
-    assert [q.key for q in A9.next_questions({"goal": "describe"})] == ["rows"]
+    assert [q.key for q in A9.next_questions({"topic": "time", "goal": "describe"})] == ["rows"]
 
 
 def test_tab_opens_the_builder_with_the_analysis_selected(qapp, monkeypatch):
@@ -59,12 +67,16 @@ def test_tab_opens_the_builder_with_the_analysis_selected(qapp, monkeypatch):
         page = w.pages["Guided Assistant"]
         tab = page.v190
         page.tabs.setCurrentWidget(tab)
-        for k, v in (("goal", "describe"), ("rows", "repeated")):
+        for k, v in (("topic", "time"), ("goal", "describe"), ("rows", "repeated")):
             tab.answer(k, v)
         assert tab.advice.status == "unsupported" and tab.open_buttons == []
         tab.why_btn.click()
         assert w.pages["Teaching Studio 2.0"].lesson_id == "unsupported.survival"
-        for k, v in (("rows", "one"), ("timing", "exact"), ("competing", "yes")):
+        tab.answer("topic", "counts")
+        tab.answer("count_rows", "repeated")
+        tab.why_btn.click()
+        assert w.pages["Teaching Studio 2.0"].lesson_id == "unsupported.zero_inflated"
+        for k, v in (("topic", "time"), ("rows", "one"), ("timing", "exact"), ("competing", "yes")):
             tab.answer(k, v)
         tab.learn_buttons[0][0].click()
         assert w.pages["Teaching Studio 2.0"].lesson_id == "method.S02"

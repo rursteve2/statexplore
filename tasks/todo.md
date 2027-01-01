@@ -9,10 +9,11 @@
 - [x] Survival engine: Kaplan-Meier, log-rank, cumulative incidence, Cox; independent references agree
 - [x] Survival: lessons, Assistant, five R views, typed plots, exports, page check; independent review (5 P1, 6 P2, 5 P3; corrected, tests in test_v190_survival_review.py)
 - [x] D3 engine: Fine-Gray, start-stop and late entry, accelerated failure time; independent references agree
-- [ ] D3: lessons, Assistant, R views, Studio; independent review
+- [x] D3: lessons, Assistant, R views, Studio
 - [x] References for counts and diagnostic accuracy (separate agent, before the code)
-- [ ] Counts: ZIP, ZINB, hurdle, truncated
-- [ ] Diagnostic accuracy
+- [x] Counts: ZIP, ZINB, hurdle, truncated, with lessons, R views, Studio, Assistant
+- [x] Diagnostic accuracy, with lessons, R views, Studio, Assistant
+- [ ] Independent review of D3, counts and accuracy; corrections
 - [ ] Project format, scale runs, freeze, kit, Q1 / Q2, final review
 
 # v1.7.1 owner checks + v1.8.0 planning (docs/v1.8.0/PLAN_v1.8.0.md)

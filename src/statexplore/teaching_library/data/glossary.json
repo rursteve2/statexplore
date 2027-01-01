@@ -1042,14 +1042,15 @@
   },
   {
     "term": "Zero inflation",
-    "definition": "More zero counts than a Poisson or negative binomial model predicts, sometimes modelled as a mixture of a structural-zero process and a count process. Zero-inflated and hurdle models are not available in StatExplore 1.5.",
+    "definition": "More zero counts than a Poisson or negative binomial model predicts, sometimes modelled as a mixture of a structural-zero process and a count process.",
     "synonyms": [
       "excess zeros",
       "zero-inflated model",
       "hurdle model"
     ],
     "see": [
-      "unsupported.zero_inflated",
+      "method.N01",
+      "method.N02",
       "method.C44"
     ]
   },
@@ -1466,25 +1467,25 @@
   },
   {
     "term": "Sensitivity and specificity",
-    "definition": "Sensitivity = proportion of true cases classified positive; specificity = proportion of non-cases classified negative, both relative to a reference standard at a stated threshold. Diagnostic-accuracy analysis is not available in StatExplore 1.5.",
+    "definition": "Sensitivity = proportion of true cases classified positive; specificity = proportion of non-cases classified negative, both relative to a reference standard at a stated threshold.",
     "synonyms": [
       "true positive rate",
       "true negative rate"
     ],
     "see": [
-      "unsupported.diagnostic_accuracy"
+      "method.D01"
     ]
   },
   {
     "term": "ROC curve",
-    "definition": "A plot of sensitivity against 1 - specificity over all thresholds of a score; the area under it (AUC) is the probability that a random case scores higher than a random non-case (ties counted half). AUC is not calibration. Not available in StatExplore 1.5.",
+    "definition": "A plot of sensitivity against 1 - specificity over all thresholds of a score; the area under it (AUC) is the probability that a random case scores higher than a random non-case (ties counted half). AUC is not calibration.",
     "synonyms": [
       "receiver operating characteristic",
       "AUC",
       "c statistic"
     ],
     "see": [
-      "unsupported.diagnostic_accuracy",
+      "method.D02R",
       "crosscutting.VAL"
     ]
   },
@@ -2528,6 +2529,58 @@
     "see": [
       "method.S05",
       "method.S01"
+    ]
+  },
+  {
+    "term": "Predictive value",
+    "definition": "The share of people with a positive (or negative) test who have (or do not have) the condition. It changes with how common the condition is.",
+    "synonyms": [
+      "PPV",
+      "NPV"
+    ],
+    "see": [
+      "method.D01"
+    ]
+  },
+  {
+    "term": "Diagnostic likelihood ratio",
+    "definition": "The factor by which a test result changes the odds of a condition. It does not depend on the prevalence.",
+    "synonyms": [
+      "LR+",
+      "LR-"
+    ],
+    "see": [
+      "method.D01"
+    ]
+  },
+  {
+    "term": "Youden index",
+    "definition": "Sensitivity + specificity - 1. A cutoff with the largest value in the same data looks better than it will be in new data.",
+    "synonyms": [
+      "J statistic"
+    ],
+    "see": [
+      "method.D02R"
+    ]
+  },
+  {
+    "term": "Zero truncation",
+    "definition": "A count that cannot be 0 because of how the data were collected, for example a list of people with at least one event.",
+    "synonyms": [
+      "zero-truncated count"
+    ],
+    "see": [
+      "method.N03"
+    ]
+  },
+  {
+    "term": "Hurdle model",
+    "definition": "A count model in two steps: whether any event happens, and how many there are if so.",
+    "synonyms": [
+      "two-part count model"
+    ],
+    "see": [
+      "method.N02"
     ]
   }
 ]

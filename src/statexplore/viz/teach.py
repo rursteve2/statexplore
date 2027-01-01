@@ -256,6 +256,57 @@ TEXT["fitted_predicted_incidence"] = {
 }
 
 
+# v1.9.0: counts and diagnostic accuracy
+TEXT["fitted_count_distribution"] = {
+    "shows": "The share of rows with each count, observed (bars) and as the model expects it (points).",
+    "read": "Look at 0, at 1 and at the largest counts.",
+    "not": "A good fit does not show why the zeros arise.",
+    "pitfalls": "A model can hit the zeros and still miss the large counts.",
+}
+TEXT["fitted_count_ratios"] = {
+    "shows": "The ratio of the count part for every term, on a log axis. The line at 1 means no difference.",
+    "read": "Above 1 the mean of the count distribution is higher.",
+    "not": "It is not the ratio of the overall means.",
+    "pitfalls": "Ratios of numeric predictors are per unit, so their size depends on the unit.",
+}
+TEXT["fitted_zero_ratios"] = {
+    "shows": "The odds ratio of an extra zero for every term, on a log axis.",
+    "read": "Above 1 extra zeros are more likely, so events are less likely.",
+    "not": "It does not say who is an extra zero.",
+    "pitfalls": "The direction is opposite to that of a hurdle model.",
+}
+TEXT["fitted_any_ratios"] = {
+    "shows": "The odds ratio of any event for every term, on a log axis.",
+    "read": "Above 1 more people have at least one event.",
+    "not": "It says nothing about how many events they have.",
+    "pitfalls": "The direction is opposite to that of a zero-inflated model.",
+}
+TEXT["fitted_count_means"] = {
+    "shows": "The overall mean count that the model predicts for named profiles, zeros included.",
+    "read": "This is the overall result: both parts of the model together.",
+    "not": "The points are not averages over the people in the data.",
+    "pitfalls": "With an exposure the means belong to the stated unit of exposure.",
+}
+TEXT["fitted_accuracy_shares"] = {
+    "shows": "Sensitivity, specificity and the other shares at the chosen cutoff, with Wilson limits.",
+    "read": "Long lines mean few people. Read sensitivity and specificity first.",
+    "not": "The predictive values hold only for a group in which the condition is as common as here.",
+    "pitfalls": "A cutoff chosen in the same data looks better than it is.",
+}
+TEXT["fitted_roc_curve"] = {
+    "shows": "Sensitivity against 1 minus specificity for every cutoff. The straight line from corner to corner is pure chance.",
+    "read": "The closer a curve comes to the upper left corner, the better the score separates the groups.",
+    "not": "It does not show which cutoff to use, or whether the score gives correct probabilities.",
+    "pitfalls": "Two curves can cross: then one score is better only for some cutoffs.",
+}
+TEXT["fitted_auc"] = {
+    "shows": "The area under each curve with its interval. The line at 0.5 means no better than chance.",
+    "read": "Compare the numbers with their intervals; the table Comparison has the test.",
+    "not": "It is not the share of people who are classified correctly.",
+    "pitfalls": "For two scores of the same people, overlap of the intervals does not decide whether they differ.",
+}
+
+
 def tailored(p: Payload) -> dict[str, str]:
     """The reviewed text for THIS payload's actual layers (EXT-A4-13): sentences about series, panels, trend lines,
     raw points or grey trajectories are kept only when the plot draws them; a one-factor cell-means plot gets the

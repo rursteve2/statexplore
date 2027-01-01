@@ -1,10 +1,10 @@
 {
   "id": "unsupported.diagnostic_accuracy",
-  "version": 1,
+  "version": 2,
   "kind": "unsupported",
-  "status": "unsupported",
-  "title": "Diagnostic accuracy and ROC analysis (not in 1.5)",
-  "summary": "Sensitivity, specificity, predictive values, likelihood ratios and the ROC curve / AUC: definitions, pitfalls, and what StatExplore 1.5 can do instead.",
+  "status": "generic",
+  "title": "Diagnostic accuracy: what is available and what is not",
+  "summary": "Accuracy at one cutoff, ROC curves and comparisons of two curves are available from version 1.9. This page lists what is still missing.",
   "matrix_ids": [],
   "rev1_card": null,
   "rev2_topic": "T15",
@@ -41,47 +41,32 @@
       "observational",
       "one_sample"
     ],
-    "family": "Not supported in this release"
+    "family": "Diagnostic accuracy"
   },
   "facts": {
-    "estimand": "Not computed by StatExplore 1.5 as a diagnostic-accuracy analysis. Sensitivity P(test+ | condition present), specificity P(test- | condition absent), PPV P(condition | test+), NPV, LR+ and LR-, and AUC = P(score of a random case > score of a random non-case) + 0.5 P(tie).",
-    "null": "Not applicable in StatExplore 1.5. Common nulls: AUC = 0.5 (no discrimination) or equal AUCs of two tests on the same patients; accuracy is usually reported by estimate and CI rather than a test.",
-    "statistic": "Not computed by StatExplore 1.5. Proportions from the 2x2 table of test result by reference standard; AUC as the Mann-Whitney U statistic divided by n_cases x n_controls.",
-    "interval": "Not computed by StatExplore 1.5 for accuracy measures. Binomial intervals (e.g. Wilson, Clopper-Pearson) for sensitivity and specificity; DeLong or bootstrap intervals for the AUC."
+    "estimand": "See method.D01 and method.D02R. Nothing is calculated for the designs listed as not available.",
+    "null": "Not applicable: this page describes no analysis.",
+    "statistic": "Not applicable: see the lessons named here.",
+    "interval": "Not applicable: see the lessons named here."
   },
   "levels": {
     "beginner": [
       {
         "id": "status",
-        "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** A diagnostic-accuracy workflow - sensitivity, specificity, predictive values and likelihood ratios against a reference standard, ROC curves, AUC with DeLong intervals and threshold selection - is not implemented in this release; it is planned for version 1.8 on the provisional roadmap."
+        "heading": "Status",
+        "text": "**Available from StatExplore 1.9** (Analysis Builder): accuracy at one cutoff (method.D01), ROC curves, AUC and the comparison of two scores or two groups (method.D02R).\n\n**Not available:** comparison of two tests at one cutoff, partial AUC, covariate-adjusted ROC curves, correction when only some people got the reference, accuracy with censored follow-up, meta-analysis of accuracy studies, survey weights and imputed data."
       },
       {
         "id": "idea",
         "heading": "The measures",
         "text": "A screening test is compared with a reference standard (the best available way to know who truly has the condition).\n- **Sensitivity**: of people who have the condition, the share the test flags.\n- **Specificity**: of people without it, the share the test clears.\n- **Positive predictive value**: of people the test flags, the share who truly have the condition. It depends strongly on how common the condition is.\n- The **ROC curve** shows sensitivity against 1 - specificity for every possible threshold of a score; the **AUC** summarizes how well the score ranks cases above non-cases."
-      },
-      {
-        "id": "now",
-        "heading": "What you can do now",
-        "text": "Sensitivity and specificity are proportions within the reference-standard groups, so a one-proportion analysis restricted to cases (or non-cases) gives each with a confidence interval (method.C19). Predictive validation of a binary-outcome model (crosscutting.VAL) reports out-of-sample AUC, Brier score and calibration, which is model validation rather than a diagnostic accuracy study."
       }
     ],
     "intermediate": [
       {
         "id": "status",
-        "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** A diagnostic-accuracy workflow - sensitivity, specificity, predictive values and likelihood ratios against a reference standard, ROC curves, AUC with DeLong intervals and threshold selection - is not implemented in this release; it is planned for version 1.8 on the provisional roadmap."
-      },
-      {
-        "id": "defs",
-        "heading": "Definitions from the 2x2 table",
-        "text": "With TP, FP, FN, TN cell counts: sensitivity = TP / (TP + FN), specificity = TN / (TN + FP), PPV = TP / (TP + FP), NPV = TN / (TN + FN), LR+ = sensitivity / (1 - specificity), LR- = (1 - sensitivity) / specificity. Sensitivity and specificity condition on true status; predictive values condition on the test result and change with prevalence. In a case-control sample the observed PPV and NPV do not estimate clinical predictive values."
-      },
-      {
-        "id": "roc",
-        "heading": "ROC and AUC",
-        "text": "The AUC is the probability that a randomly chosen case has a higher score than a randomly chosen non-case (ties counted half). It measures discrimination only: a score can have a high AUC and badly calibrated predicted probabilities, and AUC does not say which threshold is clinically useful. The ROC orientation (higher score = more likely a case) must be stated; reversing it turns AUC into 1 - AUC."
+        "heading": "Status",
+        "text": "**Available from StatExplore 1.9** (Analysis Builder): accuracy at one cutoff (method.D01), ROC curves, AUC and the comparison of two scores or two groups (method.D02R).\n\n**Not available:** comparison of two tests at one cutoff, partial AUC, covariate-adjusted ROC curves, correction when only some people got the reference, accuracy with censored follow-up, meta-analysis of accuracy studies, survey weights and imputed data."
       },
       {
         "id": "bias",
@@ -97,42 +82,40 @@
     "advanced": [
       {
         "id": "status",
-        "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** A diagnostic-accuracy workflow - sensitivity, specificity, predictive values and likelihood ratios against a reference standard, ROC curves, AUC with DeLong intervals and threshold selection - is not implemented in this release; it is planned for version 1.8 on the provisional roadmap."
+        "heading": "Status",
+        "text": "**Available from StatExplore 1.9** (Analysis Builder): accuracy at one cutoff (method.D01), ROC curves, AUC and the comparison of two scores or two groups (method.D02R).\n\n**Not available:** comparison of two tests at one cutoff, partial AUC, covariate-adjusted ROC curves, correction when only some people got the reference, accuracy with censored follow-up, meta-analysis of accuracy studies, survey weights and imputed data."
       },
       {
-        "id": "intervals",
-        "heading": "Uncertainty",
-        "text": "Sensitivity and specificity near 0 or 1 need score or exact binomial intervals rather than Wald intervals. The DeLong method estimates the AUC variance from placement values and extends to paired comparison of two correlated ROC curves measured on the same patients; treating the two AUCs as independent overstates the SE of their difference."
-      },
-      {
-        "id": "prevalence",
-        "heading": "Prevalence and Bayes' theorem",
-        "text": "PPV = sens x prev / [sens x prev + (1 - spec)(1 - prev)]; post-test odds = pre-test odds x LR. Reporting predictive values without the prevalence of the target setting is uninterpretable. Sensitivity and specificity themselves can vary across settings (spectrum effects), so they are not fixed properties of a test."
-      },
-      {
-        "id": "models",
-        "heading": "Models and validation",
-        "text": "When a score comes from a fitted model, apparent AUC overestimates performance on new patients; cross-validation or external validation and calibration assessment are needed. Partial AUC, net benefit (decision curves) and calibration slopes answer questions that AUC does not. Two tests compared on the same patients form a paired design; sensitivities (or specificities) are then compared within the reference-positive (or reference-negative) patients."
+        "id": "more",
+        "heading": "Where to read more",
+        "text": "The lessons method.D01 and method.D02R explain the available analyses at every level."
       }
     ],
     "mathematical": [
       {
         "id": "status",
-        "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** A diagnostic-accuracy workflow - sensitivity, specificity, predictive values and likelihood ratios against a reference standard, ROC curves, AUC with DeLong intervals and threshold selection - is not implemented in this release; it is planned for version 1.8 on the provisional roadmap."
+        "heading": "Status",
+        "text": "**Available from StatExplore 1.9** (Analysis Builder): accuracy at one cutoff (method.D01), ROC curves, AUC and the comparison of two scores or two groups (method.D02R).\n\n**Not available:** comparison of two tests at one cutoff, partial AUC, covariate-adjusted ROC curves, correction when only some people got the reference, accuracy with censored follow-up, meta-analysis of accuracy studies, survey weights and imputed data."
       },
       {
-        "id": "formulas",
-        "heading": "Formulas",
-        "text": "- Se = TP / (TP + FN); Sp = TN / (TN + FP); LR+ = Se / (1 - Sp); LR- = (1 - Se) / Sp.\n- PPV(π) = Se π / [Se π + (1 - Sp)(1 - π)], NPV(π) = Sp (1 - π) / [Sp (1 - π) + (1 - Se) π], π = prevalence.\n- Empirical AUC with case scores X_i (i = 1..m) and non-case scores Y_j (j = 1..n): AUC = (1 / mn) Σ_i Σ_j ψ(X_i, Y_j), ψ = 1 if X > Y, 1/2 if X = Y, 0 otherwise - the Mann-Whitney U divided by mn.\n- DeLong: placement values V10(X_i) = (1/n) Σ_j ψ(X_i, Y_j), V01(Y_j) = (1/m) Σ_i ψ(X_i, Y_j); Var(AUC) ≈ S10 / m + S01 / n with S10, S01 the sample variances of the placement values.\n- Youden index J = Se + Sp - 1 at a threshold."
+        "id": "more",
+        "heading": "Where to read more",
+        "text": "The lessons method.D01 and method.D02R explain the available analyses at every level."
       }
     ]
   },
   "assumptions": [
-    "Not applicable in StatExplore 1.5 (not implemented)."
+    "Not applicable: this page describes no analysis."
   ],
   "alternatives": [
+    {
+      "lesson": "method.D01",
+      "when": "One cutoff or a yes/no test."
+    },
+    {
+      "lesson": "method.D02R",
+      "when": "All cutoffs, or two scores."
+    },
     {
       "lesson": "method.C19",
       "when": "Estimate sensitivity (among reference-positive) or specificity (among reference-negative) as a single proportion with a CI."
@@ -173,9 +156,7 @@
     }
   ],
   "limitations": [
-    "StatExplore 1.5 has no ROC curve, DeLong interval, threshold analysis or diagnostic 2x2 summary (sensitivity, specificity, PPV, NPV, LR).",
-    "The AUC reported by predictive validation is for model validation; it is not accompanied by a diagnostic-accuracy study design.",
-    "Roadmap timing (1.8) is provisional."
+    "The program cannot see whether the reference was decided without knowing the test."
   ],
   "inputs": [],
   "outputs": [],
@@ -214,8 +195,7 @@
     "bossuyt_2015_stard",
     "agresti_2013",
     "harrell_2015",
-    "teaching_library_rev2",
-    "statexplore_roadmap_v150"
+    "teaching_library_rev2"
   ],
-  "reviewed": "2026-12-11"
+  "reviewed": "2026-12-31"
 }

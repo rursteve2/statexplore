@@ -198,6 +198,11 @@ def _uncertainty(result, rec) -> str:
     if fam == "power":
         return ("Monte Carlo interval of each power estimate (Wilson / Clopper-Pearson; descriptive under adaptive "
                 "stopping): simulation uncertainty only, not uncertainty about the assumed design parameters.")
+    if fam == "counts":                                       # v1.9.0
+        return f"Confidence level {lev}; Wald limits from the joint observed information; delta method for predicted means."
+    if fam == "accuracy":
+        return f"Confidence level {lev}; " + ("Wilson limits for shares, limits on the log scale for ratios." if result.kind == "dx_table" else
+                                              "DeLong limits, cut at 0 and 1.")
     if fam == "survival":                                     # v1.9.0
         return f"Confidence level {lev}; " + ({"surv_cox": "Wald limits on the log hazard scale.", "surv_cox_ss": "Wald limits on the log hazard scale.",
                                                "surv_fg": "Wald limits on the log scale, standard errors clustered by person.",
@@ -243,6 +248,14 @@ def _estimation(result, rec) -> str:
                 "df); within and between paths from cluster-mean centring; level-specific products.")
     if fam == "power":
         return "Each replicate refits the planned analysis to data simulated from the declared design (common random numbers across grid values)."
+    if fam == "counts":                                       # v1.9.0
+        return (f"Complete maximum likelihood, {'NB2' if o.get('dist') == 'nb2' else 'Poisson'} counts; "
+                + {"cnt_zi": "logit of the probability of an extra zero.", "cnt_hurdle": "logit of the probability of any event, zero-truncated counts.",
+                   "cnt_trunc": f"zero-truncated counts. Reason why a zero cannot occur: {o.get('reason')}."}[result.kind])
+    if fam == "accuracy":
+        return ("Observed shares of the four cells, no correction of cells." if result.kind == "dx_table" else
+                "Empirical curve, ties count one half; DeLong variance" + (" with the covariance of both scores." if (result.inputs.get("variables") or {}).get("score2")
+                                                                           else "."))
     if fam == "survival":                                     # v1.9.0
         return {"surv_km": "Kaplan-Meier estimate with the Greenwood variance; log-rank test with weight 1 at every event time.",
                 "surv_cif": "Aalen-Johansen estimate with the multi-state form of the Greenwood variance.",
@@ -449,6 +462,10 @@ def _results(result, rec) -> list[str]:
     elif fam == "mediation":
         for e in (rec or {}).get("effects") or []:
             out.append(f"{e.get('quantity')}: {ci_(e.get('estimate'), e.get('ci_low'), e.get('ci_high'), conf)}")
+    elif fam in ("counts", "accuracy"):                       # v1.9.0
+        from .counts import result_lines
+
+        out += result_lines(result, n_, lambda p, lp: p_(p, a, lp), numfmt.fmt_level(conf) if conf is not None else "")
     elif fam == "survival":                                   # v1.9.0
         out += _survival_results(result, conf, a)
     elif fam == "power":
@@ -478,6 +495,10 @@ def _warnings(result, rec) -> str:
 
 
 _PRACTICAL = {
+    "counts": ("The parts of the model answer different questions; the predicted overall means put them together. A person without an event in this "
+               "period is not someone who never has one. " + NO_CAUSAL),                                                         # v1.9.0
+    "accuracy": ("Accuracy depends on the reference, on who was included and on the cutoff. Predictive values hold only where the condition is as common "
+                 "as stated. Accuracy does not show that using the test helps patients, and a score alone is no reason for a measure such as restraint."),
     "survival": ("A hazard ratio compares rates among the people still at risk; it is not a ratio of probabilities. A time ratio above 1 "
                  "means a later event. A large p value "
                  "does not show that groups are equal. All results assume that leaving observation is not related to the remaining "

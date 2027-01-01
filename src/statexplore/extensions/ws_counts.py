@@ -34,3 +34,10 @@ def TYPED_KINDS():
     from statexplore.analysis.counts import typed_kinds
 
     return typed_kinds()
+
+
+def V170_EDU_CODE_ROUTES(Route):
+    """Count models and diagnostic accuracy."""
+    from statexplore.export.edu_code_routes.counts import routes
+
+    return routes(Route)

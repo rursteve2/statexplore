@@ -104,7 +104,7 @@
       {
         "id": "dispersion",
         "heading": "Overdispersion and its consequences",
-        "text": "Under overdispersion the Poisson point estimates remain consistent if the mean model is right, but the model-based SEs are too small by about sqrt(phi). StatExplore reports X2 / df so you can judge this; it never silently rescales. Clustering, omitted predictors and excess zeros are common causes; zero-inflated and hurdle models are not available in this release."
+        "text": "Under overdispersion the Poisson point estimates remain consistent if the mean model is right, but the model-based SEs are too small by about sqrt(phi). StatExplore reports X2 / df so you can judge this; it never silently rescales. Clustering, omitted predictors and excess zeros are common causes; zero-inflated and hurdle models are available from 1.9 (method.N01, method.N02)."
       },
       {
         "id": "separation",
@@ -200,8 +200,8 @@
       "when": "The outcome is positive and continuous (costs, durations), not a count."
     },
     {
-      "lesson": "unsupported.zero_inflated",
-      "when": "Many more zeros than the count model predicts (zero-inflated / hurdle models are not in this release)."
+      "lesson": "method.N01",
+      "when": "Many more zeros than the count model predicts (zero-inflated / hurdle models: method.N01, method.N02, from 1.9)."
     },
     {
       "lesson": "unsupported.advanced_multilevel",
@@ -231,7 +231,7 @@
     }
   ],
   "limitations": [
-    "Log link only; no zero-inflation, hurdle or mixed (random-effect) count models.",
+    "Log link only; zero-inflated and hurdle models are separate analyses (method.N01, method.N02).",
     "Pearson dispersion is a diagnostic, never an automatic correction.",
     "An all-zero category (infinite estimate) is refused.",
     "Unweighted, independent observations only."

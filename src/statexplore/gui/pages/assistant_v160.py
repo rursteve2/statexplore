@@ -248,18 +248,24 @@ class V180AssistantPanel(V160AssistantPanel):
         self.why_btn.clicked.connect(lambda _c=False: self._learn_unsupported())
         self.rlay.insertWidget(1, self.why_btn, 0, Qt.AlignLeft)
 
+    def unsupported_lesson(self) -> str:
+        return self.AV.UNSUPPORTED_LESSON
+
     def _learn_unsupported(self) -> None:
         from ..teach_link import LessonRequest
 
         sig = getattr(self.state, "show_lesson", None)
         if sig is not None:
-            sig.emit(LessonRequest("Guided Assistant", None, [], title="Not available", lesson_id=self.AV.UNSUPPORTED_LESSON,
+            sig.emit(LessonRequest("Guided Assistant", None, [], title="Not available", lesson_id=self.unsupported_lesson(),
                                    mode="recommendation"))
 
 
 class V190AssistantPanel(V180AssistantPanel):
-    """v1.9.0: time to an event, rule set v190-1 (analysis.assistant_v190). Opens the Analysis Builder with the recommended
+    """v1.9.0: time to an event, counts and diagnostic accuracy, rule set v190-1 (analysis.assistant_v190). Opens the Analysis Builder with the recommended
     analysis selected."""
     from ...analysis import assistant_v190 as AV       # noqa: N814
-    INTRO = ("Time to an event: survival curves, cumulative incidence and Cox regression (rule set {v}). Fixed offline rules; the "
-             "data are not read and nothing is fitted for you.")
+    INTRO = ("Time to an event, counts with many zeros, and diagnostic accuracy (rule set {v}). Fixed offline rules; the data are not read "
+             "and nothing is fitted for you.")
+
+    def unsupported_lesson(self) -> str:
+        return self.AV.UNSUPPORTED_LESSONS.get(self.answers().get("topic"), self.AV.UNSUPPORTED_LESSON)

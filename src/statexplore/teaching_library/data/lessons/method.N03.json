@@ -1,0 +1,256 @@
+{
+  "id": "method.N03",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Zero-truncated count model",
+  "summary": "For counts that start at 1 because the way the data were collected makes a zero impossible.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:cnt_trunc",
+    "registry:cnt_trunc?dist=poisson",
+    "registry:cnt_trunc?dist=nb2",
+    "registry:cnt_trunc?interactions=none",
+    "registry:cnt_trunc?interactions=two_way",
+    "registry:cnt_trunc?interactions=full"
+  ],
+  "options": {
+    "registry:cnt_trunc?dist=poisson": "The variance of the count distribution equals its mean. Choose it only if there is no extra variation.",
+    "registry:cnt_trunc?dist=nb2": "Default. The variance is mean + mean^2 / theta, so people may differ more than chance allows.",
+    "registry:cnt_trunc?interactions=none": "Each predictor of the count part has one ratio.",
+    "registry:cnt_trunc?interactions=two_way": "Products of every pair of predictors are added to the count part. Plan this in advance.",
+    "registry:cnt_trunc?interactions=full": "All products up to the highest order, in the count part only."
+  },
+  "synonyms": [
+    "zero-truncated Poisson",
+    "zero-truncated negative binomial",
+    "truncated count",
+    "positive counts only",
+    "length of stay in whole days"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome"
+    ],
+    "variables": [
+      "count"
+    ],
+    "design": [
+      "independent_groups",
+      "observational",
+      "experimental"
+    ],
+    "family": "Counts with many or no zeros"
+  },
+  "facts": {
+    "estimand": "The ratio of the means of the count distribution before zeros are cut off. The mean observed count is mu / (1 - f(0)).",
+    "null": "H0: ratio = 1 for each coefficient.",
+    "statistic": "Wald z = B / SE.",
+    "interval": "Wald interval on the log scale, then exponentiated."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "When do I need this?",
+        "text": "Sometimes a zero cannot be in the data. Example: a list of patients with at least one fall. Nobody with zero falls is on the list. An ordinary count model expects some zeros and is then wrong."
+      },
+      {
+        "id": "reason",
+        "heading": "Write down the reason",
+        "text": "The program asks why a zero cannot occur, and keeps your answer with the result. If a zero could occur, this is the wrong model."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the ratio",
+        "text": "A ratio above 1 means higher counts. It refers to the distribution with its zeros. The table Predicted means shows the mean of the counts you can observe."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The data say nothing about people who had no event. You cannot say how many they are."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "not",
+        "heading": "Never delete zeros",
+        "text": "Removing zeros to get a better fit changes the question and the result. The program refuses data with zeros."
+      },
+      {
+        "id": "exposure",
+        "heading": "Exposure",
+        "text": "The exposure enters as log(exposure / unit) with coefficient 1. It also changes how many zeros were cut off."
+      },
+      {
+        "id": "nb",
+        "heading": "Poisson or NB2",
+        "text": "Without zeros, extra variation is harder to see. NB2 needs many rows to estimate theta."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- A zero is impossible by design.\n- One row per person; rows are independent.\n- The distribution also holds for the part that cannot be seen."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "belief",
+        "heading": "What the model must believe",
+        "text": "The cut-off part is calculated from the chosen distribution. With small means, results depend strongly on it. Compare Poisson and NB2."
+      },
+      {
+        "id": "ones",
+        "heading": "Counts of 1 only",
+        "text": "If all counts of a group are 1, its mean moves to 0 and the ratio is infinite. The program stops before the fit."
+      },
+      {
+        "id": "link",
+        "heading": "Link to the hurdle model",
+        "text": "The count part of a hurdle model is exactly this model, fitted to the positive counts."
+      },
+      {
+        "id": "engine",
+        "heading": "Calculation",
+        "text": "No package of the program has this model alone, so the likelihood is written in R and shown in the code views. It is checked by its slope at the solution."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "mu_i = t_i exp(x_i'B); f the Poisson or NB2 probability with mean mu_i."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "P(Y = k | Y > 0) = f(k) / (1 - f(0)), k = 1, 2, ... H0: B_j = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Likelihood and algorithm",
+        "text": "logL = sum_i [log f(y_i) - log(1 - f_i(0))]. Slope for Poisson: sum_i x_i (y_i - mu_i / (1 - exp(-mu_i))) = 0. Solved by BFGS and then Newton steps."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "Counts 1, 2, 3, 4, 5, Poisson without predictors. The mean is {{mean}}, but mu = {{mu}}: the model expects that a share of {{zero}} of all people had no event and could not be seen."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "5 invented counts: 1, 2, 3, 4, 5.",
+    "r_check": "y <- 1:5\nmu <- uniroot(function(m) m / (1 - exp(-m)) - mean(y), c(0.1, 10), tol = 1e-14)$root\nc(mean = mean(y), mu = mu, zero = exp(-mu))",
+    "values": {
+      "mean": 3.0,
+      "mu": 2.8214393721220787,
+      "zero": 0.059520209292640375
+    },
+    "text": "Mean {{mean}}, mu = {{mu}}, unseen share of zeros {{zero}}."
+  },
+  "assumptions": [
+    "Every row is an independent person with one count.",
+    "The exposure is measured correctly; the expected count grows in proportion to it.",
+    "A zero cannot occur by design.",
+    "The distribution also holds for the part that cannot be seen."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.N02",
+      "when": "Zeros are possible and were recorded."
+    },
+    {
+      "lesson": "method.C43",
+      "when": "Zeros are possible and follow the same process."
+    },
+    {
+      "lesson": "method.C46",
+      "when": "The outcome is a positive amount, not a count."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "The zeros are deleted because the model fits better without them.",
+      "right": "Keep them and use a hurdle or zero-inflated model.",
+      "why": "The reason for the missing zeros must be the design, not the fit."
+    },
+    {
+      "wrong": "An ordinary Poisson model is used for a list of people with at least one event.",
+      "right": "Use the truncated model.",
+      "why": "The ordinary model expects zeros and gives ratios too close to 1."
+    }
+  ],
+  "limitations": [
+    "Independent rows only: no repeated shifts or patients within a nurse.",
+    "No robust standard errors, no survey weights, no imputed data.",
+    "Estimates at the edge of their range are withheld, not shown with huge limits.",
+    "The number of unseen people is not estimated."
+  ],
+  "inputs": [
+    "Count (whole numbers of 0 or more)",
+    "1 to 10 predictors of the count part",
+    "Exposure and its unit, for example per 100 hours (optional)",
+    "Person number (optional)",
+    "Poisson or NB2, interactions, confidence level",
+    "The reason why a zero cannot occur"
+  ],
+  "outputs": [
+    "Ratios of the count part",
+    "Theta (NB2)",
+    "Log-likelihood, AIC and a comparison with simpler models",
+    "Observed and fitted shares of every count",
+    "Predicted overall means and probability of zero for named profiles",
+    "Rows with the largest influence"
+  ],
+  "code": {
+    "method_id": "cnt_trunc"
+  },
+  "examples": [
+    "ex.N03"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.N03.choice"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Why a zero cannot occur",
+      "Distribution, exposure and predictors",
+      "Ratios with intervals",
+      "Mean of the observed counts"
+    ],
+    "examples": {
+      "apa7": "A zero-truncated Poisson model gave mu = {{mu}} for an observed mean of {{mean}}; the unseen share of zeros would be {{zero}}.",
+      "clinical": "Only people with at least one event were recorded (mean {{mean}}). The model estimates a mean of {{mu}} before this selection, with an unseen share of zeros of {{zero}}.",
+      "general": "Zero-truncated Poisson: mean = {{mean}}, mu = {{mu}}, f(0) = {{zero}}."
+    },
+    "not_to_write": [
+      "'We removed the zeros' without a reason in the design."
+    ]
+  },
+  "valid_cases": [
+    "Number of falls in a register of people who fell",
+    "Number of days in hospital, counted from 1"
+  ],
+  "invalid_cases": [
+    "Data with zeros (refused)",
+    "Zeros that were deleted"
+  ],
+  "references": [
+    "cameron_trivedi_2013",
+    "hilbe_2011",
+    "zeileis_2008_pscl",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-31",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.N03]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.N03]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.N03]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.N03]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.N03]"
+  ]
+}

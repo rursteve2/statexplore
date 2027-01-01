@@ -5,7 +5,10 @@
  "datasets": {
   "ds.restraint_admissions": "ds.restraint_admissions.csv",
   "ds.falls_start_stop": "ds.falls_start_stop.csv",
-  "ds.readmission_times": "ds.readmission_times.csv"
+  "ds.readmission_times": "ds.readmission_times.csv",
+  "ds.restraint_initiations": "ds.restraint_initiations.csv",
+  "ds.initiation_register": "ds.initiation_register.csv",
+  "ds.agitation_screening": "ds.agitation_screening.csv"
  },
  "references": {
   "../survival/expected.json": {
@@ -25,6 +28,23 @@
     "ex.S06"
    ],
    "shipped": "src/statexplore/teaching_library/examples_surv.py"
+  },
+  "../counts/expected.json": {
+   "script": "tests/fixtures/v190/counts/make_reference.py",
+   "examples": [
+    "ex.N01",
+    "ex.N02",
+    "ex.N03"
+   ],
+   "shipped": "src/statexplore/teaching_library/examples_counts.py"
+  },
+  "../accuracy/expected.json": {
+   "script": "tests/fixtures/v190/accuracy/make_reference.py",
+   "examples": [
+    "ex.D01",
+    "ex.D02R"
+   ],
+   "shipped": "src/statexplore/teaching_library/examples_counts.py"
   }
  }
 }
