@@ -132,8 +132,11 @@ sx_mom <- function(s) { v <- s$mu + if (sx_nb) s$mu^2 / s$th else 0; f0 <- sx_p0
   list(mean = w * s$mu, var = w * (v + s$mu^2) - (w * s$mu)^2, zero = exp(sx_logp(0, s))) }
 sx_cdf <- function(k, s) { F <- if (sx_nb) stats::pnbinom(k, size = s$th, mu = s$mu) else stats::ppois(k, s$mu); f0 <- sx_p0(s$mu, s$th)   # P(Y <= k), k >= 0
   if (sx_kind == "zi") { p <- stats::plogis(s$eta); p + (1 - p) * F } else { u <- (F - f0) / (1 - f0); if (sx_kind == "trunc") u else { q <- stats::plogis(s$eta); 1 - q + q * u } } }
-sx_std <- function(M) { m <- colMeans(M); s <- apply(M, 2, stats::sd); k <- s > 0; m[!k] <- 0; s[!k] <- 1; S <- sweep(sweep(M, 2, m), 2, s, "/")
-  A <- diag(1 / s, length(s)); A[1, ] <- A[1, ] - m / s * (seq_along(s) > 1); list(S = S, A = A, f = function(N) sweep(sweep(N, 2, m), 2, s, "/")) }   # A: back to the original units
+sx_std <- function(M) {   # centred, scaled and made independent of each other (QR); A: coefficients back to the original units
+  m <- colMeans(M); s <- apply(M, 2, stats::sd); k <- s > 0; m[!k] <- 0; s[!k] <- 1; z <- function(N) sweep(sweep(N, 2, m), 2, s, "/"); S <- z(M)
+  q <- qr(S, tol = 1e-9); if (q$rank < ncol(S)) stop("The model is not identifiable: some predictors are combinations of the others.")
+  R <- qr.R(q) / sqrt(nrow(S)); R <- R * sign(diag(R)); B <- solve(R); A <- diag(1 / s, length(s)); A[1, ] <- A[1, ] - m / s * (seq_along(s) > 1)
+  list(S = S %*% B, A = A %*% B, f = function(N) z(N) %*% B) }
 sx_rowll <- function(par) sx_logp(sx_y, sx_split(par))
 sx_jac <- function(f, par) { m <- vapply(seq_along(par), function(j) { h <- 1e-4 * max(1, abs(par[j])); g <- function(d) { q <- par; q[j] <- q[j] + d; f(q) }
   (8 * (g(h) - g(-h)) - (g(2 * h) - g(-2 * h))) / (12 * h) }, numeric(length(f(par)))); matrix(m, ncol = length(par)) }
@@ -164,22 +167,21 @@ def _fit(ctx: Ctx, key: str) -> str:
          "if (any(!is.finite(sx_y)) || any(sx_y < 0) || any(sx_y != floor(sx_y))) stop(\"Counts must be whole numbers of 0 or more.\")",
          f"sx_off <- {'log(sx_d$' + ex[0] + ' / ' + unit + ')' if ex else 'rep(0, nrow(sx_d))'}; if (any(!is.finite(sx_off))) stop(\"The exposure must be above 0.\")",
          f"sx_X <- stats::model.matrix(~ {rhs}, sx_d); sx_Z <- {'NULL' if kind == 'trunc' else f'stats::model.matrix(~ {zrhs}, sx_d)'}; sx_cx <- colnames(sx_X); sx_cz <- colnames(sx_Z)",
-         "for (m in list(sx_X, sx_Z)) if (!is.null(m) && qr(m)$rank < ncol(m)) stop(\"The model is not identifiable: some predictors are combinations of the others.\")",
          _R, "sx_tx <- sx_std(sx_X); sx_X <- sx_tx$S; if (!is.null(sx_Z)) { sx_tz <- sx_std(sx_Z); sx_Z <- sx_tz$S }   # centred and scaled columns",
          "sx_fd <- list(y = sx_y, X = sx_X[, -1, drop = FALSE], Z = if (!is.null(sx_Z)) sx_Z[, -1, drop = FALSE], o = sx_off)",
          "sx_warn <- character(); sx_quiet <- function(x) withCallingHandlers(x, warning = function(w) { sx_warn <<- c(sx_warn, conditionMessage(w)); invokeRestart(\"muffleWarning\") })",
          "sx_start <- stats::glm.fit(sx_X, sx_y, offset = sx_off, family = stats::poisson())$coefficients"]
     if kind == "zi":
-        L += [f"sx_one <- function(start = NULL) tryCatch(sx_quiet(pscl::zeroinfl({form} | {zform}, data = sx_fd, dist = {r_str('negbin' if nb else 'poisson')}, link = \"logit\",",
-              "  control = pscl::zeroinfl.control(reltol = 1e-16, maxit = 10000, start = start))), error = function(e) NULL)",
-              "sx_fits <- list(sx_one()); sx_c0 <- Filter(Negate(is.null), sx_fits)",
-              "if (length(sx_c0)) sx_fits <- c(sx_fits, list(sx_one(list(count = unname(sx_c0[[1]]$coefficients$count), zero = c(-2, numeric(ncol(sx_Z) - 1)), theta = if (sx_nb) 1))))   # few extra zeros",
-              "if (length(sx_c0) && ncol(sx_Z) > 1 && length(sx_y) <= 5000) { g <- sx_c0[[1]]$coefficients   # steep slopes in the zero part as further starting values",
-              "  for (k in utils::head(seq_len(ncol(sx_Z) - 1), 5)) for (v in c(-6, 6)) { z <- numeric(ncol(sx_Z)); z[k + 1] <- v",
-              "    sx_fits <- c(sx_fits, list(sx_one(list(count = unname(g$count), zero = z, theta = if (sx_nb) 1)))) } }",
-              "sx_fits <- Filter(function(f) !is.null(f) && is.finite(f$loglik), sx_fits); if (!length(sx_fits)) stop(\"Withheld: the engine found no solution.\")",
-              "sx_ll2 <- vapply(sx_fits, function(f) f$loglik, 0); sx_fit <- sx_fits[[which.max(sx_ll2)]]; sx_warn <- character()",
-              "if (diff(range(sx_ll2)) > 1e-4) sx_checks <- c(sx_checks, \"Different starting values led to different solutions; the one with the highest likelihood is used. The data may not support this model well.\")",
+        L += [f"sx_one <- function(start = NULL, tol = 1e-16, it = 10000) tryCatch(sx_quiet(pscl::zeroinfl({form} | {zform}, data = sx_fd, dist = {r_str('negbin' if nb else 'poisson')}, link = \"logit\",",
+              "  control = pscl::zeroinfl.control(reltol = tol, maxit = it, start = start))), error = function(e) NULL)",
+              "sx_good <- function(f) !is.null(f) && is.finite(f$loglik); sx_fit <- sx_one(); if (!sx_good(sx_fit)) sx_fit <- NULL",
+              "sx_z0 <- list(c(-2, numeric(ncol(sx_Z) - 1)))   # other starting values: few extra zeros, and steep slopes in the zero part",
+              "if (ncol(sx_Z) > 1 && length(sx_y) <= 5000) for (k in utils::head(seq_len(ncol(sx_Z) - 1), 5)) for (v in c(-6, 6)) { z <- numeric(ncol(sx_Z)); z[k + 1] <- v; sx_z0 <- c(sx_z0, list(z)) }",
+              "sx_c0 <- if (is.null(sx_fit)) unname(sx_start) else unname(sx_fit$coefficients$count); sx_try <- Filter(sx_good, lapply(sx_z0, function(z) sx_one(list(count = sx_c0, zero = z, theta = if (sx_nb) 1), 1e-8, 60)))   # short runs",
+              "if (length(sx_try)) { f <- sx_try[[which.max(vapply(sx_try, function(f) f$loglik, 0))]]",
+              "  if (is.null(sx_fit) || f$loglik > sx_fit$loglik + 1e-4) { f <- sx_one(list(count = unname(f$coefficients$count), zero = unname(f$coefficients$zero), theta = if (sx_nb) f$theta))",
+              "    if (sx_good(f) && (is.null(sx_fit) || f$loglik > sx_fit$loglik + 1e-4)) { if (!is.null(sx_fit)) sx_checks <- c(sx_checks, \"The usual starting values led to a worse solution than others; the best one found is used. The data may not support this model well.\"); sx_fit <- f } } }",
+              "if (is.null(sx_fit)) stop(\"Withheld: the engine found no solution.\"); sx_warn <- character()",
               "sx_par <- c(sx_fit$coefficients$count, sx_fit$coefficients$zero, if (sx_nb) log(sx_fit$theta)); sx_H <- sx_fit$optim$hessian"]
     elif kind == "hurdle":
         L += [f"sx_fit <- sx_quiet(pscl::hurdle({form} | {zform}, data = sx_fd, dist = {r_str('negbin' if nb else 'poisson')}, zero.dist = \"binomial\", link = \"logit\",",
@@ -254,7 +256,7 @@ def _fit(ctx: Ctx, key: str) -> str:
           f"  sx_by <- as.character(sx_d${ctx.aliases('predictors')[0]}); sx_lv <- as.character(sx_fx); sx_ex <- exp(sx_off)",
           "  sx_add(\"Raw data by group\", do.call(rbind, lapply(sx_lv, function(l) { k <- sx_by == l; data.frame(group = l, n = sum(k), zeros = sum(sx_y[k] == 0), events = sum(sx_y[k]), exposure = sum(sx_ex[k]), "
           f"rate = sum(sx_y[k]) / sum(sx_ex[k])) }})), notes = {r_str('Before any model. ' + ('exposure and rate are per ' + format(float(ctx.opts['unit']), 'g') + ' units of the exposure variable.' if ex else 'Without an exposure variable, exposure is the number of rows and rate the mean count.'))}) }}",
-          f"sx_me <- {'stats::median(sx_d$' + ex[0] + ')' if ex else 'NA_real_'}; {'if (!is.null(sx_nd$' + ex[0] + ')) sx_nd$' + ex[0] + ' <- sx_me   # the zero part may use the exposure' if ex else ''}",
+          f"sx_me <- {'stats::median(sx_d$' + ex[0] + ')' if ex else 'NA_real_'}; {'if (!is.null(sx_nd$' + ex[0] + ')) { sx_nd$' + ex[0] + ' <- sx_me; sx_base$' + ex[0] + ' <- sx_me }   # the zero part may use the exposure' if ex else ''}",
           f"sx_po <- {'log(sx_me / ' + unit + ')' if ex else '0'}",
           f"sx_NX <- stats::model.matrix(~ {rhs}, sx_nd, xlev = lapply(Filter(is.factor, sx_d[all.vars(~ {rhs})]), levels)); sx_NZ <- {'NULL' if kind == 'trunc' else f'stats::model.matrix(~ {zrhs}, sx_nd, xlev = lapply(Filter(is.factor, sx_d[all.vars(~ {zrhs})]), levels))'}",
           "sx_NX <- sx_tx$f(sx_NX); if (!is.null(sx_NZ)) sx_NZ <- sx_tz$f(sx_NZ)",

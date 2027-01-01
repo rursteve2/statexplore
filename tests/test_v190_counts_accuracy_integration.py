@@ -66,6 +66,34 @@ def test_your_analysis_in_R_gives_the_same_numbers(name, r_session, tmp_path):
 
 
 @pytest.mark.r
+@pytest.mark.parametrize("key,dist,zero", [("cnt_zi", "nb2", []), ("cnt_zi", "poisson", []), ("cnt_hurdle", "poisson", []), ("cnt_trunc", "poisson", None), ("cnt_trunc", "nb2", None),
+                                           ("cnt_zi", "nb2", ["year"])])
+def test_exported_code_with_large_predictors_and_without_zero_predictors(r_session, tmp_path, key, dist, zero):
+    from statexplore.core.importers import import_file
+    from statexplore.export import edu_data
+    from statexplore.export.edu_code import for_result
+    from statexplore.rbridge.locate import DEFAULT_R_LIB_V190
+
+    g = np.random.default_rng(9)
+    n = 500
+    d = pd.DataFrame({"year": g.integers(2015, 2025, n), "cd4": g.normal(900, 300, n).round(), "hours": g.integers(40, 180, n)})
+    y = g.poisson(g.gamma(2, np.exp(0.7 + 0.04 * (d.year - 2020) + 0.0005 * (d.cd4 - 900)) * d.hours / 200))
+    d["y"] = y if key == "cnt_trunc" else np.where(g.random(n) < 0.3, 0, y)
+    (d[d.y > 0] if key == "cnt_trunc" else d).to_csv(tmp_path / "d.csv", index=False)
+    ds = import_file(tmp_path / "d.csv")
+    for v in ds.names():
+        ds.set_variable_field(v, "measure", "continuous")
+    v = {"dependent": ["y"], "predictors": ["year", "cd4"], "exposure": ["hours"]} | ({"zero_predictors": zero} if zero else {})
+    r = run_analysis(r_session, ds, BY_KEY[key], v, {"dist": dist, "unit": 100.0, **({"reason": "only positive counts recorded"} if key == "cnt_trunc" else {})})[0]
+    assert r.status.value in ("ok", "warning"), r.messages
+    e = "cbind(B, se)[1:3, ]" if key == "cnt_trunc" else "count_part[, 1:2]"
+    run = H.run_fresh(edu_data.export(for_result(r), r, ds, tmp_path / "o", include_data=True, name="e"), {"v": f"as.vector({e})"}, lib=[H.LIB, DEFAULT_R_LIB_V190.as_posix()])
+    assert run.returncode == 0, run.stderr[-1500:]
+    want = np.r_[col(r, "Count part", "B"), col(r, "Count part", "se")]
+    assert np.allclose(run.values["v"], want, rtol=2e-4, atol=1e-6)
+
+
+@pytest.mark.r
 def test_export_reopen_and_reproduce(r_session, tmp_path, qtbot):
     from statexplore.core.project import Project
     from statexplore.export import exporters

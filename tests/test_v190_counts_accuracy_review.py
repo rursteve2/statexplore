@@ -114,3 +114,39 @@ def test_P3_6_large_counts_are_shown_in_classes(r_session, tmp_path):
     t = table(r, "Observed and fitted counts")
     assert t["count"][0] == "0" and " to " in t["count"][2] and t.observed.iloc[-1] < 0.15
     assert t.observed.sum() == pytest.approx(1) and t.fitted.sum() == pytest.approx(1) and abs(t.observed - t.fitted).max() < 0.06
+
+
+# ---- check of the corrections (commit 1b4d7f21) ----------------------------------------------------------------------------
+
+@pytest.mark.parametrize("key", ["cnt_zi", "cnt_hurdle"])
+def test_R2_3_products_of_predictors_far_from_zero(r_session, tmp_path, key):
+    g = np.random.default_rng(4)
+    n = 600
+    d = pd.DataFrame({"age": g.normal(60, 15, n).round(), "year": g.integers(2015, 2025, n)})
+    d["count"] = np.where(g.random(n) < 0.3, 0, g.poisson(g.gamma(2, np.exp(0.6 + 0.01 * (d.age - 60)) / 2)))
+    a, b = (run_analysis(r_session, data(tmp_path, x, ()), SPEC[key], {"dependent": ["count"], "predictors": ["age", "year"]}, {"dist": "nb2", "interactions": "two_way"})[0]
+            for x in (d, d.assign(age=d.age - 60, year=d.year - 2020)))
+    assert a.status.value in ("ok", "warning"), a.messages
+    x, y = table(a, "Count part").iloc[-1], table(b, "Count part").iloc[-1]
+    assert np.allclose([x.B, x.se], [y.B, y.se], rtol=1e-4)
+
+
+def test_R2_4_starting_values_are_quiet_and_quick(r_session, tmp_path):
+    import time
+
+    g, said = np.random.default_rng(12), 0
+    t = time.perf_counter()
+    for _ in range(8):
+        n = 400
+        x, z = g.normal(size=n).round(2), g.normal(size=n).round(2)
+        y = np.where(g.random(n) < 1 / (1 + np.exp(0.8 - 0.8 * z)), 0, g.poisson(g.gamma(2, np.exp(0.9 + 0.3 * x) / 2)))
+        r, _ = run_analysis(r_session, data(tmp_path, {"count": y, "x": x, "z": z}, ()), SPEC["cnt_zi"],
+                            {"dependent": ["count"], "predictors": ["x", "z"], "zero_predictors": ["x", "z"]}, {"dist": "nb2"})
+        said += any("starting values" in m for m in r.messages)
+    assert said <= 1 and (time.perf_counter() - t) / 8 < 5
+
+
+def test_R2_P3_median_exposure_is_named_once(r_session, tmp_path):
+    r, _ = run(r_session, load(tmp_path, "counts2"), "cnt_hurdle", "nb2", ["group"], ["hours"])
+    h = pd.read_csv(FX / "counts2.csv").hours.median()
+    assert f"hours = {h:g}" in next(t for t in r.tables if t.name == "Predicted means").notes

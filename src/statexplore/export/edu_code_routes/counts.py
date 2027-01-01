@@ -18,6 +18,13 @@ def _count_data(rv: RecordView, what: str):
     return s, nm, r, off
 
 
+INDEPENDENT = (
+    "# the numerical standard errors are wrong for predictors with large or related values, so the fit uses independent columns (QR)",
+    "independent <- function(M) { q <- qr(M, tol = 1e-12); R <- qr.R(q) / sqrt(nrow(M)); d <- sign(diag(R))",
+    "  list(Q = sweep(qr.Q(q) * sqrt(nrow(M)), 2, d, \"*\"), back = solve(R * d), names = colnames(M)) }   # back: to the original predictors",
+)
+
+
 def two_part(rv: RecordView):
     hurdle = rv.key == "cnt_hurdle"
     fn, conf = ("hurdle" if hurdle else "zeroinfl"), num(need_opt(rv, "conf"))
@@ -25,16 +32,14 @@ def two_part(rv: RecordView):
     s.need("pscl")
     z = " + ".join(nm.s(v) for v in rv.names("zero_predictors"))
     dist = "negbin" if need_opt(rv, "dist") == "nb2" else "poisson"
-    s.add("Data", "# predictors are centred and scaled for the fit; the standard errors of pscl are wrong for predictors with large values",
-          f"X <- scale(model.matrix(~ {r}, your_data)[, -1, drop = FALSE])", *([f"Z <- scale(model.matrix(~ {z}, your_data)[, -1, drop = FALSE])"] if z else []))
+    s.add("Data", *INDEPENDENT, f"cx <- independent(model.matrix(~ {r}, your_data)); X <- cx$Q[, -1, drop = FALSE]",
+          *([f"cz <- independent(model.matrix(~ {z}, your_data)); Z <- cz$Q[, -1, drop = FALSE]"] if z else []))
     s.add("Fit", f"fit <- {fn}({nm.s(rv.one('dependent'))} ~ X{' + ' + off if off else ''} | {'Z' if z else '1'}, data = your_data, dist = {r_str(dist)},",
           f"  control = {fn}.control(reltol = 1e-16, maxit = 10000))   # before the bar: counts; after the bar: zeros")
-    s.add("Results", "# back to the original units", "original <- function(part, M) { b <- coef(fit, part); V <- vcov(fit, part); m <- attr(M, \"scaled:center\"); s <- attr(M, \"scaled:scale\")",
-          "  A <- rbind(c(1, -m / s), cbind(0, diag(1 / s, length(s)))); B <- drop(A %*% b); se <- sqrt(diag(A %*% V %*% t(A)))",
+    s.add("Results", "# back to the original predictors", "V <- vcov(fit)", "original <- function(part, C) { i <- startsWith(rownames(V), paste0(part, \"_\")); B <- drop(C$back %*% coef(fit, part)); se <- sqrt(diag(C$back %*% V[i, i, drop = FALSE] %*% t(C$back)))",
           f"  z <- qnorm(1 - (1 - {conf}) / 2); cbind(B, se, ratio = exp(B), lower = exp(B - z * se), upper = exp(B + z * se), p = 2 * pnorm(-abs(B / se))) }}",
-          "count_part <- original(\"count\", X); rownames(count_part) <- c(\"(Intercept)\", colnames(X)); count_part   # the ratio of an intercept has no meaning",
-          *(["zero_part <- original(\"zero\", Z); rownames(zero_part) <- c(\"(Intercept)\", colnames(Z)); zero_part"] if z else
-            ["zero_part <- cbind(B = coef(fit, \"zero\"), se = sqrt(diag(vcov(fit, \"zero\")))); zero_part"]), "fit$theta   # NB2 only")
+          "count_part <- original(\"count\", cx); rownames(count_part) <- cx$names; count_part   # the ratio of an intercept has no meaning",
+          "zero_part <- original(\"zero\", cz); rownames(zero_part) <- cz$names; zero_part" if z else "zero_part <- original(\"zero\", list(back = diag(1))); zero_part", "fit$theta   # NB2 only")
     s.add("Diagnostics", "k <- 0:10", "rbind(observed = sapply(k, function(i) mean(fit$y == i)), fitted = colMeans(predict(fit, type = \"prob\", at = k)))   # shares of each count",
           "AIC(fit)")
     s.add("Plot", "barplot(rbind(sapply(k, function(i) mean(fit$y == i)), colMeans(predict(fit, type = \"prob\", at = k))), beside = TRUE,",
@@ -49,7 +54,7 @@ def truncated(rv: RecordView):
     y = nm.dollar("your_data", rv.one("dependent"))
     ex = rv.names("exposure")
     lexp = f"log({nm.dollar('your_data', ex[0])} / {num(need_opt(rv, 'unit'))})" if ex else "rep(0, nrow(your_data))"
-    s.add("Data", f"X <- model.matrix(~ {r}, your_data); y <- {y}", f"log_exposure <- {lexp}")
+    s.add("Data", *INDEPENDENT, f"cx <- independent(model.matrix(~ {r}, your_data)); X <- cx$Q; y <- {y}", f"log_exposure <- {lexp}")
     dens = "dnbinom(y, size = exp(par[ncol(X) + 1]), mu = mu, log = TRUE)" if nb else "dpois(y, mu, log = TRUE)"
     zero = "dnbinom(0, size = exp(par[ncol(X) + 1]), mu = mu)" if nb else "exp(-mu)"
     s.add("Fit", "# log-likelihood of counts that cannot be 0: log f(y) - log(1 - f(0))",
@@ -57,7 +62,8 @@ def truncated(rv: RecordView):
           f"start <- c(coef(glm(y ~ X - 1 + offset(log_exposure), family = poisson())){', 0' if nb else ''})",
           "fit <- optim(start, loglik, method = \"BFGS\", control = list(fnscale = -1, reltol = 1e-15, maxit = 5000, ndeps = rep(1e-5, length(start))))",
           "hessian <- optimHess(fit$par, loglik, control = list(ndeps = rep(1e-4, length(start))))")
-    s.add("Results", f"B <- fit$par; se <- sqrt(diag(solve(-hessian))); names(B) <- c(colnames(X){', ' + chr(34) + 'log(theta)' + chr(34) if nb else ''})",
+    s.add("Results", "# back to the original predictors", f"A <- {'rbind(cbind(cx$back, 0), c(numeric(ncol(X)), 1))' if nb else 'cx$back'}",
+          f"B <- drop(A %*% fit$par); se <- sqrt(diag(A %*% solve(-hessian) %*% t(A))); names(B) <- c(cx$names{', ' + chr(34) + 'log(theta)' + chr(34) if nb else ''})",
           f"z <- qnorm(1 - (1 - {conf}) / 2); cbind(B, se, ratio = exp(B), lower = exp(B - z * se), upper = exp(B + z * se), p = 2 * pnorm(-abs(B / se)))")
     s.add("Plot", "hist(y, breaks = seq(0.5, max(y) + 0.5), main = \"Counts (no zero by design)\")")
     s.explain("log1p(-f(0))", "The probability of a zero is cut off, because a zero cannot occur in these data.")
