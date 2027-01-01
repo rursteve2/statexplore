@@ -103,7 +103,7 @@ Windows 10, one display. Clean computer and private installer stay deferred and 
 
 **Decided on 31 December 2026:** the owner accepted the recommendations for OWN-190-01 to -06. Work runs in parallel with the open points of 1.8.1. OWN-190-07 had no recommendation and is not decided here.
 **Decided on 1 January 2027:** OWN-190-07: 1.9.0 may be published without another question when every check is green. The owner also accepted 1.8.1 (MA-045), NUM-3 for
-1.8.1, and the two known limits of the time-ratio models for 1.9.0 (`reviews_v1.9.0.md`, round 4).
+1.8.1, and the two known limits of the time-ratio models for 1.9.0 (`reviews_v1.9.0.md`, round 4). On the same day the owner accepted NUM-3 for 1.9.0 too: the two tests stay open deviations and are never counted as passes.
 For 1.8.1 the owner accepted the recommendations too: MA-003, 033, 038 and 043 accepted within scope, MA-044 stays open. NUM-3 and the formal acceptance (MA-045) had no recommendation and stay open.
 
 | Id | Question | Recommendation |

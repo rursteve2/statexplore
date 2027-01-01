@@ -40,5 +40,6 @@ Other changes, for example a new variable, do not matter. Restoring the earlier 
 - Time ratios: with a three-way product of uncentred dates, year and blood pressure, standard errors can be up to 2 percent off.
 - Zero-inflated models: several starting values are tried, but no method can prove that no better solution exists.
 - Fine-Gray: no test of a constant ratio and no limits for predicted curves. Very large data with exact times are refused.
+- Structural equation models, unchanged from 1.8.1 (NUM-3): some confidence limits of the RMSEA differ from the reference by up to 3.4 parts per million. Two tests stay open deviations.
 - Not available: interval-censored times, repeated events, clusters, survey weights and imputed data in the new analyses.
 - Not examined: clean computer and private installer (deferred), Windows 11, more than one display.
