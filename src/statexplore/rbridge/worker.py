@@ -85,15 +85,23 @@ class RScriptError(Exception):
 # NEXT request can never inherit them. The housekeeping lines (sent around the data-load scripts, and as a separate
 # request before an isolated script) are never part of any recorded script.
 RESET_ALL_R = ("rm(list = ls(environment(), all.names = TRUE)); grDevices::graphics.off(); sx_result <- TRUE\n")
-MARK_READ_R = "\n.sx_keep_read <- c(ls(environment(), all.names = TRUE), \".sx_keep_read\")\n"
-RESET_TO_READ_R = ("rm(list = setdiff(ls(environment(), all.names = TRUE), if (exists(\".sx_keep_read\", envir = "
-                   "environment(), inherits = FALSE)) .sx_keep_read else character())); grDevices::graphics.off(); "
-                   "sx_result <- TRUE\n")
-MARK_PREPARED_R = "\n.sx_keep <- c(ls(environment(), all.names = TRUE), \".sx_keep\")\n"
-RESET_R = ("if (exists(\".sx_keep\", envir = environment(), inherits = FALSE)) "
-           "rm(list = setdiff(ls(environment(), all.names = TRUE), .sx_keep)) else "
-           "rm(list = ls(environment(), all.names = TRUE))\n"
-           "grDevices::graphics.off(); sx_result <- TRUE\n")
+# v1.9.0: the baseline keeps the objects, not only their names. A script that overwrote one of them (`sx_raw`, `sx_z`) left its own
+# value behind, and the next data preparation started from that: an agreement analysis after a removed filter used the filtered rows.
+# R copies an object only when it is changed, so an unchanged baseline takes no extra memory.
+
+
+def _mark(name: str) -> str:
+    return f"\n{name} <- mget(ls(environment(), all.names = TRUE), envir = environment())\n"
+
+
+def _reset(name: str) -> str:
+    return (f"rm(list = setdiff(ls(environment(), all.names = TRUE), \"{name}\"))\n"
+            f"if (exists(\"{name}\", envir = environment(), inherits = FALSE)) list2env({name}, envir = environment())\n"
+            "grDevices::graphics.off(); sx_result <- TRUE\n")
+
+
+MARK_READ_R, RESET_TO_READ_R = _mark(".sx_keep_read"), _reset(".sx_keep_read")
+MARK_PREPARED_R, RESET_R = _mark(".sx_keep"), _reset(".sx_keep")
 
 
 @dataclass

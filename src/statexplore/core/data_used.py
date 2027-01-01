@@ -14,8 +14,14 @@ KEY, SCHEMA = "data_used", 1
 
 def _parts(ds: Any, names: list[str]) -> dict[str, str]:
     frame = ds.analysis_frame(names)
-    coding = [[n, str(getattr(ds.var(n).measure, "value", ds.var(n).measure)), [[_level(x), str(ds.var(n).value_labels.get(x, ""))] for x in ds.levels(n)] if ds.var(n).is_categorical else None]
-              for n in names]
+    coding = []
+    for n in names:
+        v = ds.var(n)
+        levels = ds.levels(n) if v.is_categorical else None
+        ref = v.reference_level if levels and v.reference_level in levels else None      # as the R load script uses it
+        coding.append([n, str(getattr(v.measure, "value", v.measure)),
+                       None if levels is None else [[_level(x), str(v.value_labels.get(x, ""))] for x in levels],
+                       None if ref is None else _level(ref)])
     return {"rows": digest([str(i) for i in frame.index]), "values": values_digest(frame), "coding": digest(coding)}
 
 
@@ -33,7 +39,9 @@ def problem(result: Any, ds: Any) -> str:
     rec = values.get(KEY) if isinstance(values, dict) else None
     if not isinstance(rec, dict) or ds is None:
         return ""
-    names = rec.get("names") or []
+    names = rec.get("names")
+    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+        return "its record of the data it used is damaged"
     gone = [n for n in names if n not in ds.variables and n not in ds.derived]
     if gone:
         return f"the project no longer has {', '.join(map(repr, gone))}"
@@ -45,7 +53,7 @@ def problem(result: Any, ds: Any) -> str:
         return "other rows are selected now (filters or holdout)"
     if rec.get("values") != now["values"]:
         return "values or missing codes of its variables changed"
-    return "the coding or labels of its variables changed" if rec.get("coding") != now["coding"] else ""
+    return "the coding, labels or reference category of its variables changed" if rec.get("coding") != now["coding"] else ""
 
 
 def out_of_date(result: Any, ds: Any) -> str:

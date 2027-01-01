@@ -121,6 +121,14 @@ class ReportDialog(QDialog):
         k = self.section.currentText()
         return self.report.text() if k == self.ALL else self.report.sections.get(k, "")
 
+    out_of_date = staticmethod(lambda: "")      # v1.9.0: set by the page; the reason why this result no longer describes the data
+
+    def _refused(self) -> bool:
+        why = self.out_of_date()
+        if why:
+            self.status.setText(f"Not copied or exported: this result is out of date: {why}.")
+        return bool(why)
+
     def export_text(self) -> str:
         """The exported text: the same sections, rendered in the export profile (v1.6.0 INT-160-01: the X01 report
         profile by default; the v1.4 text only as the user's warned legacy choice, warning first; never the exact
@@ -141,6 +149,8 @@ class ReportDialog(QDialog):
     def copy(self, whole: bool = False) -> None:
         from PySide6.QtWidgets import QApplication
 
+        if self._refused():
+            return
         txt = self.report.text() if whole and self.report else self.shown_text()
         QApplication.clipboard().setText(txt)
         self.status.setText(f"Copied {len(txt.split()):,} words.")
@@ -150,6 +160,8 @@ class ReportDialog(QDialog):
 
         from PySide6.QtWidgets import QFileDialog
 
+        if self._refused():
+            return
         if path is None:
             was_shown = self.window().isVisible()
             path, _ = QFileDialog.getSaveFileName(self, "Export report", "report.txt", "Text (*.txt);;Markdown (*.md)")

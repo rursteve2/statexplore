@@ -1173,8 +1173,13 @@ class StudioPage(QWidget):
             pr = self.state.project
             why = next((out_of_date(r, pr.dataset) for r in pr.results if r.id == (p.source or {}).get("result_id")), "") if pr is not None else ""
             if why:
-                return f"the result itself is out of date: {why}"
+                return f"{self.RESULT_LATE}{why}"
         return ""
+
+    RESULT_LATE = "the result itself is out of date: "
+
+    def _generate_hint(self, why: str) -> str:
+        return "" if why.startswith(self.RESULT_LATE) else " Press Generate first."
 
     def _update_actions(self) -> None:
         if self._loading:
@@ -1497,7 +1502,7 @@ class StudioPage(QWidget):
 
         why = self.snapshot_problem()
         if why:
-            QMessageBox.warning(self, "Export", f"The plot on screen is out of date ({why}). Press Generate first.")
+            QMessageBox.warning(self, "Export", f"The plot on screen is out of date ({why}).{self._generate_hint(why)}")
             self._update_actions()
             return
         p, s = self.last["payload"], self.last["style"]
@@ -1655,7 +1660,7 @@ class StudioPage(QWidget):
             return False
         why = self.snapshot_problem()
         if why:
-            QMessageBox.warning(self, "Save plot", f"The plot on screen is out of date ({why}). Press Generate first.")
+            QMessageBox.warning(self, "Save plot", f"The plot on screen is out of date ({why}).{self._generate_hint(why)}")
             self._update_actions()
             return False
         if name is None:

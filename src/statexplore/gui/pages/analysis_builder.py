@@ -593,13 +593,17 @@ class AnalysisBuilderPage(QWidget):
 
     def _mark_out_of_date(self) -> None:
         """v1.9.0: the result on screen stays readable; the note says why it no longer describes the data (core.data_used)."""
-        from ...core.data_used import out_of_date
-
-        why = out_of_date(self.current[0], self.state.dataset) if self.current and self.state.project is not None else ""
+        why = self._why_out_of_date(self.current[0])() if self.current else ""
         if why:
-            self.status_note.setText(f"{self.OUT_OF_DATE}{html.escape(why)}. It cannot be exported.</span>")
+            self.status_note.setText(f"{self.OUT_OF_DATE}{html.escape(why)}. It cannot be copied or exported.</span>")
         elif self.status_note.text().startswith(self.OUT_OF_DATE):
             self.status_note.setText("")
+
+    def _why_out_of_date(self, res):
+        """A function that gives the reason at the moment it is called ("" = current), also for the windows opened from this page."""
+        from ...core.data_used import out_of_date
+
+        return lambda: out_of_date(res, self.state.dataset) if self.state.project is not None else ""
 
     _DEFECT_SPAN, _REFUSAL_SPAN = "<span style='color:#8a5300'>", "<span style='color:#555'>"
     TYPED_DEFECT_MARK = _DEFECT_SPAN + "Typed record unavailable"
@@ -639,6 +643,7 @@ class AnalysisBuilderPage(QWidget):
     def _open_tables(self) -> None:
         if self.current and self.tables_btn.isEnabled():
             self.tables_dialog = ResultTablesDialog(self.current[0], self)
+            self.tables_dialog.out_of_date = self._why_out_of_date(self.current[0])
             self.tables_dialog.show()
 
     STALE_COMPARE = ("Compare approaches was not started: the project or its data changed while the dialog was open "
@@ -716,6 +721,7 @@ class AnalysisBuilderPage(QWidget):
         typed = self.state.project.typed_record(res)[0] if self.state.project is not None else None
         self.report_dialog = ReportDialog(res, self, typed=typed, dataset=self.state.dataset,
                                           settings=self.state.settings)
+        self.report_dialog.out_of_date = self._why_out_of_date(res)
         self.report_dialog.show()
 
     def _copy_tables(self) -> None:
@@ -724,6 +730,9 @@ class AnalysisBuilderPage(QWidget):
         from ...analysis.interpret import tables_tsv
 
         if self.current and self.copy_btn.isEnabled():     # A08: Ctrl+Shift+C never runs a refused (disabled) action
+            if self._why_out_of_date(self.current[0])():
+                self._mark_out_of_date()                   # the note gives the reason; nothing is copied
+                return
             QApplication.clipboard().setText(tables_tsv(self.current[0]))
             self.status_note.setText(f"Copied {len(self.current[0].tables)} table(s) of '{self.current[0].title}'.")
 

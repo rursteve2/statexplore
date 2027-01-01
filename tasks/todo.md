@@ -21,7 +21,10 @@
 - [x] Full suite on this version (24 parts; one test updated, the others pass on their own); ATA adapter 0.14.0, runner F190, release notes, registers, trial build
 - [x] Owner accepted: two P3 limits of time ratios (about 1 in 1,000 Weibull fits with very few events is withheld although a solution exists; standard errors of three-way products of uncentred dates up to 2 % off)
 - [x] Project format 7, fields for later Bayesian results, scale script (agreed limits met in a development run)
-- [ ] Project format, scale runs, freeze, kit, Q1 / Q2, final review
+- [x] First final build 1d402ab3 withdrawn on 1 January 2027: Q1 stopped (a test process aborted at its exit because tests left 31,000 widgets open), and review round 5 found a P0
+- [x] Corrected: test windows deleted before exit; R session reset restores overwritten objects (P0, since 1.6.0); out-of-date rules (reference category, change during a run, copy and export)
+- [ ] Confirmation of the round 5 corrections
+- [ ] Second final build: suite, kit, Q1 / Q2, final review
 
 # v1.7.1 owner checks + v1.8.0 planning (docs/v1.8.0/PLAN_v1.8.0.md)
 - [x] Owner bundle SX171OB verified, packaged with a delivery note

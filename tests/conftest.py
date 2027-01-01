@@ -63,6 +63,25 @@ def hrs_path() -> Path:
     return HRS_PATH
 
 
+@pytest.hookimpl(trylast=True)
+def pytest_sessionfinish(session):
+    """Delete the windows the tests left open while Python still runs. Otherwise PySide destroys them during the exit of the process (31,000
+    widgets after the three SEM page files), and that now and then ended a run whose tests had all passed with an abort (0xC0000409)."""
+    import sys
+
+    if "PySide6.QtWidgets" not in sys.modules:
+        return
+    from PySide6.QtCore import QCoreApplication, QEvent
+    from PySide6.QtWidgets import QApplication
+
+    if not isinstance(QApplication.instance(), QApplication):
+        return
+    for w in QApplication.topLevelWidgets():
+        if w.parent() is None:              # the others go with their parent
+            w.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
 # ---- R ----------------------------------------------------------------
 
 @pytest.fixture(autouse=True)

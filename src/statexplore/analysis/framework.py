@@ -357,16 +357,21 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
         "filters": [f.describe() for f in ds.filters],
     }
     dependence = independence_check(ds, spec, ctx.vars)
+    used = None
+    if spec.track_data:      # taken before R starts: the data can be changed on the dataset page while R calculates
+        from ..core import data_used
+        from ..core.identity import view_id
+
+        view = view_id(ds)
+        used = data_used.record(project_ds, [n for v in ctx.vars.values() for n in v])
     result, raw = session.run(ds, kind=spec.key, title=title or spec.label, body=body,
                               packages=spec.packages, inputs=inputs)
+    if used:
+        if result.values["analysis_provenance"]["view_id"] != view:      # changed before R had read them
+            raise AnalysisInputError("The data were changed while the analysis was starting. Run it again.")
+        result.values[data_used.KEY] = used
     result.missing_data = spec.missing_data
     record(result, ds)
-    if spec.track_data:
-        from ..core import data_used
-
-        used = data_used.record(project_ds, [n for v in ctx.vars.values() for n in v])
-        if used:
-            result.values[data_used.KEY] = used
     try:   # B-04: sequential sample flow (complete cases of the analysis variables), stored as a value, not a table
         from ..core.missing import flow_record, sample_flow
 

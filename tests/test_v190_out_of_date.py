@@ -39,11 +39,11 @@ def test_I07_filter_mapping_and_values(r_session, tmp_path, qtbot):
 
     levels = ds.levels("rating")
     ds.set_variable_field("rating", "category_order", levels[::-1])
-    blocked(p, r, tmp_path / "x2", "coding or labels")
+    blocked(p, r, tmp_path / "x2", "coding, labels")
     ds.set_variable_field("rating", "category_order", levels)
     assert U.problem(r, ds) == ""
     ds.set_variable_field("short_score", "measure", "ordinal")
-    blocked(p, r, tmp_path / "x3", "coding or labels")
+    blocked(p, r, tmp_path / "x3", "coding, labels")
 
 
 @pytest.mark.r
@@ -91,6 +91,81 @@ def test_I07_pages_say_why(r_session, qtbot, tmp_path):
         ds.remove_filter(0)
         w.state.metadata_changed.emit()
         assert "out of date" not in ab.status_note.text() and _data_mark(w.state.project, r) == ""
+    finally:
+        w.state.dirty = False
+        w.close()
+
+
+@pytest.mark.r
+def test_I07_reference_category_and_damaged_record(r_session, tmp_path):
+    from tests import test_v190_accuracy as A
+
+    r = A.run(r_session, A.load(tmp_path, "roc200"), "dx_roc", score="scoreA")
+    ds = A.load(tmp_path, "roc200")
+    n = next(x for x in r.values[U.KEY]["names"] if ds.var(x).is_categorical)
+    first, last = ds.levels(n)[0], ds.levels(n)[-1]
+    ds.set_variable_field(n, "reference_level", last)
+    assert "reference category" in U.problem(r, ds)
+    ds.set_variable_field(n, "reference_level", None)
+    assert U.problem(r, ds) == "" and first != last
+    for bad in (5, [["x"]], None):
+        r.values[U.KEY]["names"] = bad
+        assert "damaged" in U.problem(r, ds)
+
+
+@pytest.mark.r
+def test_I07_change_while_R_calculates(r_session, tmp_path, monkeypatch):
+    """The record describes the data R read, not the data at the end of the run."""
+    from tests import test_v190_accuracy as A
+
+    ds, real = A.load(tmp_path, "roc200"), type(r_session.worker).run
+    n = len(ds.raw)
+
+    def slow(self, script, **k):
+        out = real(self, script, **k)
+        if k.get("isolate"):
+            ds.add_filter(FilterSpec("scoreA", ">", float(ds.raw["scoreA"].median())))
+        return out
+    monkeypatch.setattr(type(r_session.worker), "run", slow)
+    r = A.run(r_session, ds, "dx_roc", score="scoreA")
+    monkeypatch.undo()
+    assert ds.n_rows_filtered < n and "other rows" in U.problem(r, ds)
+    ds.remove_filter(0)
+    assert U.problem(r, ds) == ""
+
+
+@pytest.mark.r
+def test_I07_windows_of_the_page_refuse(r_session, qtbot, tmp_path):
+    from PySide6.QtWidgets import QApplication
+
+    from statexplore.gui.main_window import MainWindow
+    from statexplore.gui.state import AppState
+
+    ds, r, art, _ = result(r_session, tmp_path / "d", "roc_one")
+    w = MainWindow(AppState())
+    qtbot.addWidget(w)
+    try:
+        w.state.set_project(Project(ds))
+        w.state.project.add_result(r, art)
+        ab = w.pages["Analysis Builder"]
+        ab._show(r, art)
+        ab._open_tables(), ab._open_report()
+        assert not ab.plots_btn.isEnabled()                                 # the new analyses have no plots window
+        out = {k: tmp_path / k for k in ("t.csv", "r.txt")}
+
+        def all_of_them():
+            ab.tables_dialog.export(str(out["t.csv"])), ab.report_dialog.export(str(out["r.txt"]))
+            return [k for k, p in out.items() if p.exists()]
+        ds.add_filter(FilterSpec("short_score", ">", 1))
+        w.state.metadata_changed.emit()
+        QApplication.clipboard().setText("before")
+        assert all_of_them() == []
+        ab._copy_tables(), ab.tables_dialog.copy(), ab.report_dialog.copy(whole=True)
+        assert QApplication.clipboard().text() == "before" and "out of date" in ab.status_note.text()
+        assert all("out of date" in d.status.text() for d in (ab.tables_dialog, ab.report_dialog))
+        ds.remove_filter(0)
+        w.state.metadata_changed.emit()
+        assert all_of_them() == list(out)
     finally:
         w.state.dirty = False
         w.close()

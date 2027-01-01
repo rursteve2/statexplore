@@ -102,6 +102,14 @@ class ResultTablesDialog(QDialog):
     (Ctrl+C) copies the selected cells - or the whole table when nothing is selected - as tab-separated stored
     values; Export writes the table as CSV."""
 
+    out_of_date = staticmethod(lambda: "")      # v1.9.0: set by the page; the reason why this result no longer describes the data
+
+    def _refused(self) -> bool:
+        why = self.out_of_date()
+        if why:
+            self.status.setText(f"Not copied or exported: this result is out of date: {why}.")
+        return bool(why)
+
     def __init__(self, result: AnalysisResult, parent: QWidget | None = None):
         super().__init__(parent)
         from ..models import FrameModel, NumericSortProxy
@@ -184,6 +192,8 @@ class ResultTablesDialog(QDialog):
     def copy(self) -> None:
         from PySide6.QtWidgets import QApplication
 
+        if self._refused():
+            return
         text = self.selected_text()
         QApplication.clipboard().setText(text)
         self.status.setText(f"Copied {max(len(text.splitlines()) - 1, 0):,} row(s).")
@@ -194,7 +204,7 @@ class ResultTablesDialog(QDialog):
         from PySide6.QtWidgets import QFileDialog
 
         t = self.table()
-        if t is None:
+        if t is None or self._refused():
             return
         if path is None:
             was_shown = self.window().isVisible()
