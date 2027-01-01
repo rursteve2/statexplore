@@ -25,6 +25,8 @@ TESTED = {
     "lavaan": "0.7-4",
     # v1.8.0: meta-analysis, from the approved v1.8.0 additions library (r/packages_v180_additions.lock.json, OWN-180-05)
     "metafor": "5.2-1",
+    # v1.9.0: recommended package of the bundled R
+    "survival": "3.8-12",
 }
 BASE = ("stats", "graphics", "utils", "grDevices", "methods", "base")
 DATA_FILE = "analysis_data.csv"

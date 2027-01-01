@@ -40,6 +40,11 @@ REG180 = json.loads((Path(__file__).parent / "fixtures" / "v180" / "teach" / "RE
     encoding="utf-8"))
 V170_DATASETS |= set(REG180["datasets"])
 V170_EXAMPLES |= {i for m in REG180["references"].values() for i in m["examples"]}
+# v1.9.0 successor edit: the v1.9.0 teaching registry likewise (count grows)
+REG190 = json.loads((Path(__file__).parent / "fixtures" / "v190" / "teach" / "REGISTRY_v190.json").read_text(
+    encoding="utf-8"))
+V170_DATASETS |= set(REG190["datasets"])
+V170_EXAMPLES |= {i for m in REG190["references"].values() for i in m["examples"]}
 REL, ABS = 1e-7, 1e-10
 
 
@@ -100,7 +105,7 @@ def test_T06_v160_every_registry_analysis_has_a_worked_example():
     v16_ids = {i for m in REG["references"].values() for i in m["examples"]}
     missing = []
     for s in SPECS:
-        ids = V15_REF if s.key not in new_keys else v16_ids
+        ids = V15_REF if s.key not in new_keys else v16_ids | {i for m in REG190["references"].values() for i in m["examples"]}   # v1.9.0
         if not any(e.key == s.key and e.surface == "registry" and e.id in ids for e in X.EXAMPLES.values()):
             missing.append(s.key)
     assert missing == []

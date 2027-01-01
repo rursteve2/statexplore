@@ -55,7 +55,7 @@
       {
         "id": "examples",
         "heading": "Examples of estimands",
-        "text": "- Mean difference in blood pressure (drug minus placebo) at week 8.\n- Median time to recovery (needs survival methods, not in StatExplore 1.5).\n- Population-averaged odds ratio of readmission (GEE) versus a hospital-specific odds ratio (mixed model)."
+        "text": "- Mean difference in blood pressure (drug minus placebo) at week 8.\n- Median time to recovery (needs survival methods: method.S01).\n- Population-averaged odds ratio of readmission (GEE) versus a hospital-specific odds ratio (mixed model)."
       }
     ],
     "intermediate": [

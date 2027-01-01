@@ -1,0 +1,276 @@
+{
+  "id": "method.S01",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Survival curves and the log-rank test (Kaplan-Meier)",
+  "summary": "Shows the share of people without the event over time when some people are not observed until the event. The log-rank test compares groups over the whole period.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:surv_km",
+    "registry:surv_km?net_confirmed=false",
+    "registry:surv_km?net_confirmed=true"
+  ],
+  "options": {
+    "registry:surv_km?net_confirmed=false": "Default. If rows end with a competing event, the program stops and points to cumulative incidence, because a survival curve does not show the observed risk then.",
+    "registry:surv_km?net_confirmed=true": "You confirm that the competing event is treated as censored. The curve then describes an imagined setting in which the competing event cannot happen (net risk). The result says so."
+  },
+  "synonyms": [
+    "Kaplan-Meier",
+    "product-limit estimator",
+    "survival curve",
+    "log-rank test",
+    "Mantel-Cox test",
+    "median survival",
+    "time-to-event analysis",
+    "survival analysis",
+    "censored data",
+    "number at risk"
+  ],
+  "browse": {
+    "objective": [
+      "describe",
+      "compare_distributions"
+    ],
+    "variables": [
+      "time",
+      "binary",
+      "nominal"
+    ],
+    "design": [
+      "independent_groups",
+      "observational",
+      "experimental"
+    ],
+    "family": "Time to event"
+  },
+  "facts": {
+    "estimand": "S(t) = P(T > t): the probability that the event has not happened up to time t. The median is the first time at which the curve reaches 0.5.",
+    "null": "Log-rank: the hazards of all groups are equal at every time.",
+    "statistic": "Log-rank chi-square with (groups - 1) degrees of freedom: observed minus expected events, summed over all event times.",
+    "interval": "Pointwise interval for S(t) from the Greenwood variance on the log-log scale. The limits of the median are the times at which the limits of the curve reach 0.5."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How long does it take until an event happens, and how many people are still without it after a given time? Some people leave before the event, or the study ends first. Their time is **censored**: the event had not happened by then."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the curve",
+        "text": "The curve starts at 1 and steps down at each event. A small cross marks a time at which somebody was censored. The numbers under the plot say how many people were still observed. Where this number is small, the curve is uncertain."
+      },
+      {
+        "id": "median",
+        "heading": "The median",
+        "text": "The median is the time at which half of the people have had the event, according to the curve. If the curve never reaches one half, there is no median. The table then stays empty. This is a result, not an error."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "The log-rank test says whether the groups differ, not how much. A large p value does not show that the groups are equal. A difference between groups that were not assigned at random need not be caused by the group."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimate",
+        "heading": "How the curve is made",
+        "text": "At each event time, the program divides the events by the people still at risk and multiplies the curve by the share without the event. People censored at the same time as an event still count as at risk. Nobody is dropped and no event time is invented."
+      },
+      {
+        "id": "logrank",
+        "heading": "The log-rank test",
+        "text": "At each event time, the test compares the events in a group with the number expected if all hazards were equal, and adds up the differences. It works best when one group has the higher hazard all the time. If curves cross, early and late differences can cancel. The result then carries a warning."
+      },
+      {
+        "id": "competing",
+        "heading": "When another event comes first",
+        "text": "If discharge or death makes the event impossible, such people are not ordinary censored cases. 1 minus the Kaplan-Meier curve is then larger than the observed risk. Use cumulative incidence (method.S02)."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- One row per person or admission. Rows are independent.\n- Time starts at 0 for everybody, at a moment that is defined the same way for all.\n- Leaving observation is not related to the risk that the person still has (independent censoring). The data cannot show this. Ask why people left."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "limits",
+        "heading": "Interval and median",
+        "text": "The log-log scale keeps the limits between 0 and 1. The interval is pointwise: it does not cover the whole curve at once. If the curve stays exactly at 0.5 for a while, the median is the middle of that period."
+      },
+      {
+        "id": "ties",
+        "heading": "Ties and the variance",
+        "text": "Tied event times enter the log-rank variance with the hypergeometric factor (n - d) / (n - 1). This is the usual test with weight 1 at every time. Weighted versions are not offered, because the weight should be chosen before the data are seen."
+      },
+      {
+        "id": "tail",
+        "heading": "The end of the curve",
+        "text": "Each curve ends at the last observation of its group. It reaches 0 if the last observation is an event. That does not mean that everybody will have the event."
+      },
+      {
+        "id": "equivalence",
+        "heading": "A large p value",
+        "text": "It can come from few events, crossing curves or similar groups. The number of events decides how precise the comparison is, not the number of people."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "t_1 < t_2 < ... are the different event times, d_j the events at t_j and n_j the people at risk just before t_j. For group g: d_gj and n_gj."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "S(t) = P(T > t). Log-rank H0: h_1(t) = h_2(t) = ... for all t with people at risk."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "Kaplan-Meier: S(t) = prod_{t_j <= t} (1 - d_j / n_j).\n\nGreenwood: Var S(t) = S(t)^2 sum_{t_j <= t} d_j / (n_j (n_j - d_j)).\n\nLog-log limits: S(t)^exp(+/- z sqrt(Var S(t)) / (S(t) |log S(t)|)).\n\nLog-rank, two groups: U = sum_j (d_1j - d_j n_1j / n_j), V = sum_j d_j (n_1j / n_j)(1 - n_1j / n_j)(n_j - d_j) / (n_j - 1), chi-square = U^2 / V on 1 df."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "12 invented people, 6 events. After day 4 the curve is {{s4}} (95% CI {{s4_low}} to {{s4_high}}). The median is day {{median}}. Log-rank test of the two groups: chi-square = {{chi2}} on 1 df, p = {{p}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "12 invented people: day on which observation ended, how it ended, and group (0 or 1). Status 1 is the event; every other ending counts as censored here.",
+    "r_check": "d <- data.frame(day = c(1, 2, 2, 3, 4, 4, 5, 6, 7, 8, 9, 10),\n  status = c(1, 1, 0, 2, 1, 1, 2, 0, 1, 2, 1, 0), group = c(0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 0))\ne <- as.integer(d$status == 1)\nf <- survival::survfit(survival::Surv(day, e) ~ 1, data = d, conf.type = 'log-log')\nl <- survival::survdiff(survival::Surv(day, e) ~ group, data = d)\ni <- match(4, f$time)\nc(s4 = f$surv[i], s4_low = f$lower[i], s4_high = f$upper[i], median = unname(quantile(f, 0.5)$quantile), chi2 = l$chisq,\n  p = pchisq(l$chisq, 1, lower.tail = FALSE))",
+    "values": {
+      "s4": 0.625,
+      "s4_low": 0.2761522047787057,
+      "s4_high": 0.8422584312530237,
+      "median": 7,
+      "chi2": 0.20433938209677227,
+      "p": 0.6512407876740515
+    },
+    "kinds": {
+      "p": "p",
+      "chi2": "stat"
+    },
+    "text": "S(4) = {{s4}} (95% CI {{s4_low}} to {{s4_high}}); median {{median}}; log-rank chi-square {{chi2}}, p = {{p}}."
+  },
+  "assumptions": [
+    "One independent row per person or admission.",
+    "The same starting point (time 0) for everybody.",
+    "Censoring does not depend on the remaining risk of the person.",
+    "The event does not become impossible through another event."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.S02",
+      "when": "Another event, for example discharge or death, can make the event impossible."
+    },
+    {
+      "lesson": "method.S03",
+      "when": "You want the size of a difference, or an adjustment for other variables."
+    },
+    {
+      "lesson": "method.C20",
+      "when": "Everybody was observed for the same period and only yes or no matters."
+    },
+    {
+      "lesson": "method.C43",
+      "when": "Events can happen several times and you want a rate per time at risk."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Leaving out everybody without the event.",
+      "right": "Keep them as censored at their last observation.",
+      "why": "Without them, the times look too short."
+    },
+    {
+      "wrong": "Patients who were discharged are entered as censored, and 1 minus the curve is reported as the risk of a restraint.",
+      "right": "Use cumulative incidence with discharge as the competing event.",
+      "why": "The curve treats discharged patients as if they could still be restrained on the ward, so the risk is too high."
+    },
+    {
+      "wrong": "The log-rank p value is .04, so the difference is large.",
+      "right": "Report the curves, the medians or a hazard ratio with an interval.",
+      "why": "The test does not measure size."
+    }
+  ],
+  "limitations": [
+    "No weighted log-rank tests and no comparison of single pairs of groups.",
+    "Right censoring only: no interval censoring, no repeated events.",
+    "At most 12 groups.",
+    "No weights and no imputed data."
+  ],
+  "inputs": [
+    "Time from the start of observation (0 or more)",
+    "A column that says how the observation ended, with a meaning for every code",
+    "Groups (optional)",
+    "Person or admission number (optional, finds repeated rows)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Survival summary: people, events, censored, median with interval, last time",
+    "Survival curve: every time with number at risk, estimate, standard error and limits",
+    "Log-rank test with observed and expected events",
+    "Plot with numbers at risk"
+  ],
+  "code": {
+    "method_id": "surv_km"
+  },
+  "examples": [
+    "ex.S01"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.S01.median",
+    "exr.S01.curve"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Starting point, event and reasons for censoring",
+      "Number of people and events in each group",
+      "Curves with numbers at risk",
+      "Median with its interval, or the statement that it was not reached",
+      "Log-rank chi-square, degrees of freedom and p"
+    ],
+    "examples": {
+      "apa7": "Kaplan-Meier analysis gave a median time of {{median}} days; the estimated share without the event after 4 days was {{s4}}, 95% CI [{{s4_low}}, {{s4_high}}]. The log-rank test compared the two groups, chi-square(1) = {{chi2}}, p = {{p}}.",
+      "clinical": "Median time to the event was {{median}} days. After 4 days the probability of being without the event was {{s4}} (95% CI {{s4_low}} to {{s4_high}}). Groups: log-rank chi-square {{chi2}}, 1 df, p = {{p}}.",
+      "general": "Kaplan-Meier: median = {{median}} days, S(4) = {{s4}}, 95% CI {{s4_low}} to {{s4_high}} (log-log); log-rank chi-square = {{chi2}} (1 df), p = {{p}}."
+    },
+    "not_to_write": [
+      "'The groups have the same survival (p = .65).'",
+      "'The median is 30 days' when the curve ended at 30 days and never reached one half."
+    ]
+  },
+  "valid_cases": [
+    "Days from admission to the first fall; patients without a fall are censored at the end of the study",
+    "Time to readmission in two programmes, with people lost to follow-up"
+  ],
+  "invalid_cases": [
+    "Several rows per person",
+    "A status code without a meaning",
+    "Discharge prevents the event and is entered as censored without a word about it"
+  ],
+  "references": [
+    "kaplan_meier_1958",
+    "mantel_1966",
+    "putter_2007",
+    "therneau_grambsch_2000",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-31",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.S01]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.S01]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.S01]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.S01]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.S01]"
+  ]
+}

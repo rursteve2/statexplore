@@ -1430,13 +1430,14 @@
   },
   {
     "term": "Hazard",
-    "definition": "The instantaneous event rate at time t among those still at risk; a hazard ratio compares hazards between groups and is not a ratio of risks by a fixed time. Survival analysis is not available in StatExplore 1.5.",
+    "definition": "The instantaneous event rate at time t among those still at risk; a hazard ratio compares hazards between groups and is not a ratio of risks by a fixed time.",
     "synonyms": [
       "hazard rate",
       "hazard ratio",
       "HR"
     ],
     "see": [
+      "method.S03",
       "unsupported.survival"
     ]
   },
@@ -1448,18 +1449,19 @@
       "censored observation"
     ],
     "see": [
+      "method.S01",
       "unsupported.survival"
     ]
   },
   {
     "term": "Kaplan-Meier estimator",
-    "definition": "The product-limit estimate of the survival function from right-censored data, S(t) = product over event times of (1 - d_j / n_j). Not available in StatExplore 1.5.",
+    "definition": "The product-limit estimate of the survival function from right-censored data, S(t) = product over event times of (1 - d_j / n_j).",
     "synonyms": [
       "product-limit estimator",
       "KM curve"
     ],
     "see": [
-      "unsupported.survival"
+      "method.S01"
     ]
   },
   {
@@ -2432,6 +2434,57 @@
     ],
     "see": [
       "method.M01"
+    ]
+  },
+  {
+    "term": "Competing event",
+    "definition": "An event that makes the event of interest impossible, for example discharge before a first restraint on the ward. Treating it as censored gives the risk in an imagined setting without it.",
+    "synonyms": [
+      "competing risk"
+    ],
+    "see": [
+      "method.S02"
+    ]
+  },
+  {
+    "term": "Cumulative incidence",
+    "definition": "The probability that the event has happened by a given time, while another event can come first and prevent it.",
+    "synonyms": [
+      "cumulative incidence function",
+      "CIF"
+    ],
+    "see": [
+      "method.S02"
+    ]
+  },
+  {
+    "term": "Log-rank test",
+    "definition": "A test of equal hazards in two or more groups over the whole period. It compares observed with expected events at each event time.",
+    "synonyms": [
+      "Mantel-Cox test"
+    ],
+    "see": [
+      "method.S01"
+    ]
+  },
+  {
+    "term": "Proportional hazards",
+    "definition": "The assumption that a hazard ratio is the same at all times. It is checked with scaled Schoenfeld residuals. A large p value does not show that it holds.",
+    "synonyms": [
+      "PH assumption"
+    ],
+    "see": [
+      "method.S03"
+    ]
+  },
+  {
+    "term": "Number at risk",
+    "definition": "The people who are still observed and have not had the event just before a given time.",
+    "synonyms": [
+      "risk set"
+    ],
+    "see": [
+      "method.S01"
     ]
   }
 ]

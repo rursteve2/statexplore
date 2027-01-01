@@ -25,7 +25,8 @@ from typing import Any
 from .payload import Layer, Payload, PayloadError, _dodge, _nums
 
 FAMILIES = {"rel_": "reliability", "agree_": "agreement", "fa_": "factor", "mixed_structured": "mixed",
-            "mixed_longitudinal": "mixed", "mlmed_mediation": "mediation", "mlmed_moderation": "moderation"}
+            "mixed_longitudinal": "mixed", "mlmed_mediation": "mediation", "mlmed_moderation": "moderation",
+            "surv_": "survival"}                                     # v1.9.0
 POWER_KIND = "sim_power_curve"
 SOURCE_SCHEMA = "sx-studio-typed-source/1"
 Z95 = 1.959963984540054          # qnorm(0.975), for the conditional-mode bars (stated on the payload)
@@ -434,6 +435,14 @@ def _moderation(result, rec, how) -> list[Payload]:
     return out
 
 
+# ---- time to an event (v1.9.0) ------------------------------------------------------------------------------------------
+
+def _survival(result, rec, how) -> list[Payload]:
+    from .survival_viz import payloads as build
+
+    return build(result, rec, how)
+
+
 # ---- power curve ------------------------------------------------------------------------------------------------------
 
 def _power(result) -> list[Payload]:
@@ -458,7 +467,7 @@ def _power(result) -> list[Payload]:
 # ---- entry point -------------------------------------------------------------------------------------------------------
 
 _BUILD = {"reliability": _reliability, "agreement": _agreement, "factor": _factor, "mixed": _mixed,
-          "mediation": _mediation, "moderation": _moderation}
+          "mediation": _mediation, "moderation": _moderation, "survival": _survival}
 
 
 def payloads(result, project=None) -> list[Payload]:

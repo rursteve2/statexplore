@@ -198,6 +198,9 @@ def _uncertainty(result, rec) -> str:
     if fam == "power":
         return ("Monte Carlo interval of each power estimate (Wilson / Clopper-Pearson; descriptive under adaptive "
                 "stopping): simulation uncertainty only, not uncertainty about the assumed design parameters.")
+    if fam == "survival":                                     # v1.9.0
+        return f"Confidence level {lev}; " + ("Wald limits on the log hazard scale." if result.kind == "surv_cox" else
+                                              "pointwise limits on the log-log scale.")
     return f"Confidence level {lev}."
 
 
@@ -239,6 +242,11 @@ def _estimation(result, rec) -> str:
                 "df); within and between paths from cluster-mean centring; level-specific products.")
     if fam == "power":
         return "Each replicate refits the planned analysis to data simulated from the declared design (common random numbers across grid values)."
+    if fam == "survival":                                     # v1.9.0
+        return {"surv_km": "Kaplan-Meier estimate with the Greenwood variance; log-rank test with weight 1 at every event time.",
+                "surv_cif": "Aalen-Johansen estimate with the multi-state form of the Greenwood variance.",
+                "surv_cox": f"Partial likelihood with the {str(o.get('ties', 'efron')).capitalize()} handling of ties; standard errors from "
+                            "the observed information."}[result.kind]
     return "As recorded."
 
 
@@ -293,6 +301,34 @@ def _family(result) -> str | None:
 
 
 # ---- results -----------------------------------------------------------------------------------------------------------
+
+def _survival_results(result, conf, a) -> list[str]:
+    """v1.9.0: time to an event (S01-S03), from the stored tables."""
+    out: list[str] = []
+    if result.kind == "surv_km":
+        for r in _table(result, "Survival summary"):
+            lo, hi = r.get("median_ci_low"), r.get("median_ci_high")
+            lim = f" ({numfmt.fmt_level(conf)} CI {n_(lo) if _num(lo) is not None else 'not reached'} to " \
+                  f"{n_(hi) if _num(hi) is not None else 'not reached'})"
+            med = f"median {n_(r['median'])}{lim}" if _num(r.get("median")) is not None else "median not reached"
+            out.append(f"{r['group']}: {n_(r['events'], 'count')} events in {n_(r['n'], 'count')} people, {med}")
+        for r in _table(result, "Log-rank test"):
+            out.append(f"log-rank chi-square({n_(r['df'], 'df')}) = {n_(r['chi2'], 'stat')}, {p_(r['p'], a, r.get('log10_p'))}")
+    elif result.kind == "surv_cif":
+        for r in _table(result, "Cumulative incidence summary"):
+            out.append(f"{r['group']}, {r['outcome']}: cumulative incidence by time {n_(r['last_time'])} = "
+                       + ci_(r["cumulative_incidence"], r["ci_low"], r["ci_high"], conf, kind="probability"))
+    else:
+        for r in _table(result, "Coefficients"):
+            out.append(f"{r['term']}: hazard ratio {ci_(r['hazard_ratio'], r['hr_ci_low'], r['hr_ci_high'], conf, kind='ratio')}, "
+                       f"z = {n_(r['z'], 'stat')}, {p_(r['p'], a, r.get('log10_p'))}")
+        for r in _table(result, "Model fit"):
+            out.append(f"{n_(r['events'], 'count')} events in {n_(r['n'], 'count')} people")
+        for r in _table(result, "Proportional hazards"):
+            if r.get("term") == "GLOBAL":
+                out.append(f"check of proportional hazards: chi-square({n_(r['df'], 'df')}) = {n_(r['chi2'], 'stat')}, {p_(r['p'], a)}")
+    return out
+
 
 def _results(result, rec) -> list[str]:
     fam = _family(result)
@@ -404,6 +440,8 @@ def _results(result, rec) -> list[str]:
     elif fam == "mediation":
         for e in (rec or {}).get("effects") or []:
             out.append(f"{e.get('quantity')}: {ci_(e.get('estimate'), e.get('ci_low'), e.get('ci_high'), conf)}")
+    elif fam == "survival":                                   # v1.9.0
+        out += _survival_results(result, conf, a)
     elif fam == "power":
         for r in _table(result, "Power curve"):
             out.append(f"{r.get('units_per_arm')} units per arm: power {ci_(r.get('power'), r.get('mc_low'), r.get('mc_high'), 0.95, 'Monte Carlo', 'probability')}; "
@@ -431,6 +469,9 @@ def _warnings(result, rec) -> str:
 
 
 _PRACTICAL = {
+    "survival": ("A hazard ratio compares rates among the people still at risk; it is not a ratio of probabilities. A large p value "
+                 "does not show that groups are equal. All results assume that leaving observation is not related to the remaining "
+                 "risk. " + NO_CAUSAL),                       # v1.9.0
     "reliability": ("Reliability describes how consistently this item set orders respondents in this sample; it is not "
                     "evidence of validity or of unidimensionality. No universal cut-off decides adequacy: whether the "
                     "precision suffices depends on the intended use (e.g. the standard error of measurement for decisions "

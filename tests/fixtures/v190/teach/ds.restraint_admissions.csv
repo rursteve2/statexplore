@@ -1,0 +1,201 @@
+id,day,ending,admission,age,unit
+1,2,Still observed,Emergency,76.2,C
+2,14,Restraint,Emergency,55.5,A
+3,3,Discharge,Elective,66,A
+4,2,Still observed,Elective,68.4,A
+5,8,Discharge,Elective,86.5,A
+6,11,Discharge,Emergency,75.1,C
+7,1,Restraint,Elective,69.5,C
+8,23,Restraint,Elective,55.4,A
+9,6,Restraint,Emergency,72,A
+10,12,Still observed,Emergency,71.2,C
+11,13,Restraint,Elective,73.8,B
+12,1,Restraint,Elective,73.8,C
+13,3,Restraint,Emergency,56.2,B
+14,13,Restraint,Emergency,65,B
+15,7,Discharge,Elective,66,A
+16,3,Restraint,Elective,64.5,B
+17,5,Still observed,Elective,51.1,B
+18,6,Restraint,Elective,62.4,A
+19,6,Discharge,Emergency,75.1,A
+20,6,Restraint,Emergency,64,A
+21,4,Restraint,Emergency,88.9,A
+22,9,Discharge,Elective,71.8,C
+23,9,Discharge,Emergency,67.2,A
+24,8,Still observed,Elective,62.8,B
+25,1,Discharge,Emergency,58.2,C
+26,3,Discharge,Emergency,74.9,A
+27,2,Still observed,Elective,75.9,B
+28,2,Discharge,Elective,51.6,B
+29,5,Restraint,Emergency,87.5,C
+30,2,Discharge,Elective,70.6,B
+31,4,Discharge,Emergency,69.8,A
+32,18,Restraint,Elective,59.8,A
+33,13,Still observed,Elective,84.7,A
+34,4,Discharge,Elective,87.8,C
+35,1,Discharge,Emergency,78,A
+36,4,Discharge,Emergency,74.1,B
+37,9,Discharge,Emergency,50.8,C
+38,30,Still observed,Elective,75.7,C
+39,10,Restraint,Emergency,50.4,C
+40,3,Still observed,Elective,61.7,A
+41,14,Restraint,Emergency,89.3,B
+42,28,Restraint,Elective,68.7,C
+43,7,Restraint,Emergency,75.6,C
+44,26,Discharge,Elective,72.4,A
+45,6,Restraint,Emergency,59.7,A
+46,5,Still observed,Elective,81,B
+47,8,Discharge,Elective,81,C
+48,23,Restraint,Elective,84,B
+49,12,Discharge,Elective,77,B
+50,5,Restraint,Emergency,80.8,C
+51,2,Discharge,Emergency,76.8,B
+52,4,Discharge,Elective,75.3,A
+53,9,Restraint,Emergency,73.1,A
+54,7,Discharge,Elective,52.2,A
+55,1,Discharge,Elective,70,C
+56,5,Discharge,Elective,69.9,B
+57,2,Restraint,Elective,68.4,C
+58,25,Restraint,Emergency,58.5,C
+59,9,Restraint,Elective,69.6,A
+60,2,Restraint,Emergency,73.9,B
+61,9,Restraint,Emergency,84.8,A
+62,15,Restraint,Emergency,61.6,B
+63,5,Restraint,Emergency,75.1,C
+64,9,Discharge,Elective,65.2,C
+65,27,Still observed,Emergency,75.1,A
+66,13,Restraint,Emergency,87.5,B
+67,16,Restraint,Emergency,53.2,B
+68,1,Discharge,Emergency,66.5,C
+69,10,Restraint,Emergency,55.6,B
+70,19,Restraint,Emergency,77.4,C
+71,1,Restraint,Emergency,77,A
+72,6,Restraint,Emergency,71.2,B
+73,12,Restraint,Elective,85.5,A
+74,7,Restraint,Emergency,62.2,A
+75,9,Discharge,Elective,67.7,C
+76,3,Restraint,Emergency,81.6,C
+77,5,Discharge,Emergency,60.5,A
+78,16,Still observed,Emergency,72.7,C
+79,6,Restraint,Elective,54.2,A
+80,22,Discharge,Elective,58,A
+81,8,Still observed,Elective,66.4,C
+82,7,Discharge,Elective,87.1,B
+83,4,Restraint,Elective,60.6,B
+84,4,Restraint,Emergency,62.5,B
+85,6,Restraint,Elective,65,A
+86,1,Still observed,Elective,75.8,C
+87,28,Discharge,Elective,70,A
+88,2,Restraint,Emergency,78.9,C
+89,3,Discharge,Elective,61.9,C
+90,7,Restraint,Emergency,70.7,C
+91,4,Restraint,Elective,54.1,B
+92,6,Discharge,Elective,62.9,A
+93,3,Discharge,Emergency,68,B
+94,13,Restraint,Emergency,80.4,B
+95,30,Still observed,Elective,67.8,A
+96,4,Still observed,Emergency,77.5,C
+97,4,Still observed,Elective,71.7,A
+98,9,Discharge,Elective,63.8,C
+99,15,Discharge,Emergency,58,A
+100,3,Restraint,Emergency,65,B
+101,4,Restraint,Elective,83.5,A
+102,8,Discharge,Elective,69.3,C
+103,30,Still observed,Emergency,68.3,C
+104,5,Discharge,Elective,57.2,B
+105,30,Still observed,Emergency,67.4,C
+106,19,Restraint,Emergency,72,C
+107,2,Restraint,Elective,73.7,A
+108,17,Restraint,Emergency,68.5,A
+109,5,Discharge,Elective,79.2,C
+110,1,Restraint,Elective,77,A
+111,5,Restraint,Elective,61,C
+112,2,Discharge,Elective,68.6,C
+113,19,Still observed,Elective,71.5,A
+114,6,Still observed,Elective,65.8,B
+115,2,Discharge,Emergency,54.6,C
+116,8,Restraint,Elective,60.9,C
+117,6,Still observed,Emergency,64,B
+118,30,Still observed,Elective,63.2,B
+119,18,Discharge,Emergency,76.4,C
+120,11,Discharge,Emergency,84.8,A
+121,18,Restraint,Emergency,78.1,C
+122,13,Restraint,Emergency,62.3,C
+123,30,Still observed,Elective,65.2,B
+124,8,Restraint,Emergency,69.2,A
+125,5,Still observed,Emergency,64.9,B
+126,5,Restraint,Emergency,87.3,B
+127,21,Discharge,Elective,77.4,A
+128,9,Still observed,Elective,61.2,C
+129,8,Restraint,Emergency,61.4,A
+130,2,Restraint,Elective,60.3,B
+131,2,Restraint,Emergency,76.6,B
+132,16,Restraint,Elective,78.7,C
+133,4,Restraint,Emergency,68.6,C
+134,4,Discharge,Elective,73.1,B
+135,16,Restraint,Emergency,64.1,A
+136,11,Discharge,Elective,67.4,B
+137,9,Restraint,Elective,72.5,B
+138,16,Restraint,Emergency,76.3,B
+139,6,Restraint,Elective,81.1,A
+140,2,Discharge,Elective,69.4,A
+141,10,Restraint,Emergency,65.5,B
+142,6,Still observed,Elective,61.5,C
+143,1,Restraint,Emergency,68.8,A
+144,17,Discharge,Emergency,68.1,A
+145,2,Discharge,Emergency,89.2,C
+146,22,Discharge,Elective,74.8,A
+147,10,Restraint,Emergency,64.8,A
+148,6,Discharge,Elective,65.6,A
+149,23,Still observed,Emergency,57.4,C
+150,2,Restraint,Emergency,47.5,B
+151,2,Still observed,Elective,64.1,A
+152,28,Restraint,Emergency,60.3,C
+153,4,Discharge,Elective,67.4,B
+154,6,Discharge,Emergency,78.5,A
+155,6,Restraint,Emergency,67.6,A
+156,15,Discharge,Emergency,73.1,C
+157,2,Restraint,Emergency,74.5,B
+158,2,Restraint,Emergency,73.5,B
+159,9,Restraint,Elective,84.4,A
+160,3,Still observed,Emergency,74.6,B
+161,16,Still observed,Elective,86.3,C
+162,4,Discharge,Emergency,75,B
+163,15,Discharge,Elective,74.1,A
+164,30,Still observed,Elective,70.1,A
+165,9,Discharge,Elective,81.9,C
+166,8,Restraint,Elective,61,C
+167,1,Restraint,Emergency,74.8,B
+168,4,Restraint,Elective,71.7,A
+169,13,Discharge,Emergency,77.4,C
+170,3,Restraint,Elective,65,A
+171,10,Restraint,Emergency,86.6,B
+172,1,Restraint,Elective,77.4,A
+173,6,Restraint,Emergency,82.7,C
+174,3,Discharge,Emergency,63.5,C
+175,30,Still observed,Elective,56.2,B
+176,6,Discharge,Elective,63.3,C
+177,11,Still observed,Elective,75.8,A
+178,4,Discharge,Elective,70.8,B
+179,7,Discharge,Elective,84.5,B
+180,13,Still observed,Emergency,70.6,C
+181,1,Restraint,Elective,94.7,A
+182,2,Restraint,Emergency,71.2,C
+183,30,Still observed,Elective,62.9,C
+184,10,Restraint,Emergency,72.2,C
+185,15,Restraint,Emergency,61.5,A
+186,1,Restraint,Emergency,69.2,A
+187,8,Discharge,Elective,72.9,C
+188,8,Restraint,Emergency,70.8,B
+189,1,Restraint,Emergency,71,B
+190,15,Restraint,Emergency,68.7,C
+191,2,Restraint,Elective,82.2,A
+192,8,Restraint,Elective,68.9,B
+193,3,Restraint,Elective,67.2,B
+194,6,Still observed,Elective,61.6,C
+195,9,Restraint,Emergency,60.9,A
+196,12,Discharge,Emergency,45.5,B
+197,5,Discharge,Emergency,47.7,A
+198,1,Restraint,Emergency,98,B
+199,8,Discharge,Elective,80.7,A
+200,17,Discharge,Elective,69.3,B

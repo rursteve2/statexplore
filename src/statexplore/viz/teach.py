@@ -207,6 +207,35 @@ TEXT["fitted_group_means"] = {
 }
 
 
+# v1.9.0: time to an event
+TEXT["fitted_survival_curve"] = {
+    "shows": "The estimated share of people without the event over time, one step line per group. Points mark times at which people were "
+             "censored. The band shows the pointwise limits.",
+    "read": "A steeper fall means that events come faster. The median is the time at which a line reaches 0.5.",
+    "not": "It does not show the observed risk when another event can prevent the event, and it says nothing about the time after the "
+           "line ends.",
+    "pitfalls": "At the end of a line few people are left, so it is uncertain. The band does not cover the whole line at once.",
+}
+TEXT["fitted_incidence_curve"] = {
+    "shows": "The estimated probability that this event has happened by each time, while the other event can come first.",
+    "read": "Read the height at a time that was chosen in advance. Compare the drawing of the other event too.",
+    "not": "A lower line does not show that the event has a lower rate. The other event may only come earlier.",
+    "pitfalls": "At the end of a line few people are left, so it is uncertain.",
+}
+TEXT["fitted_hazard_ratios"] = {
+    "shows": "The hazard ratio of every term with its interval, on a log axis. The line at 1 means no difference.",
+    "read": "Above 1 the event has a higher rate among the people still at risk, below 1 a lower rate.",
+    "not": "A hazard ratio is not a ratio of probabilities and no ratio of times.",
+    "pitfalls": "Ratios of numeric predictors are per unit, so their size depends on the unit.",
+}
+TEXT["fitted_adjusted_survival"] = {
+    "shows": "The survival that the Cox model predicts for named profiles. Only the first predictor varies.",
+    "read": "Compare the lines at a chosen time. They show what the hazard ratio means as a probability.",
+    "not": "The lines are not averages over the people in the data.",
+    "pitfalls": "The lines rest on proportional hazards. Check this first.",
+}
+
+
 def tailored(p: Payload) -> dict[str, str]:
     """The reviewed text for THIS payload's actual layers (EXT-A4-13): sentences about series, panels, trend lines,
     raw points or grey trajectories are kept only when the plot draws them; a one-factor cell-means plot gets the

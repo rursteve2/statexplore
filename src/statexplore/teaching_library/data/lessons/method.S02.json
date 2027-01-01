@@ -1,0 +1,260 @@
+{
+  "id": "method.S02",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Cumulative incidence with a competing event (Aalen-Johansen)",
+  "summary": "Estimates the probability that an event has happened by a given time when another event, such as discharge or death, can come first and prevent it.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:surv_cif"
+  ],
+  "options": {},
+  "synonyms": [
+    "cumulative incidence function",
+    "CIF",
+    "competing risks",
+    "competing event",
+    "Aalen-Johansen",
+    "crude risk",
+    "absolute risk over time",
+    "subdistribution"
+  ],
+  "browse": {
+    "objective": [
+      "describe",
+      "compare_distributions"
+    ],
+    "variables": [
+      "time",
+      "binary",
+      "nominal"
+    ],
+    "design": [
+      "independent_groups",
+      "observational",
+      "experimental"
+    ],
+    "family": "Time to event"
+  },
+  "facts": {
+    "estimand": "F_1(t) = P(T <= t and the event of interest came first): the observed risk of the event by time t, with the competing event present.",
+    "null": "Not applicable: no test is calculated. Compare the curves and their intervals, or use a Cox model for the hazards.",
+    "statistic": "Not applicable: the analysis estimates probabilities and gives no test statistic.",
+    "interval": "Pointwise interval on the log-log scale of the cumulative incidence, from the Aalen-Johansen variance."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "How likely is the event within a given time in real life, when something else can come first? Example: the first restraint after admission. A patient who is discharged without a restraint can no longer be restrained on this ward."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the result",
+        "text": "The curve starts at 0 and rises at each event. A value of 0.30 at day 10 means that an estimated 30 of 100 such patients have had the event by day 10. At every time, three shares add up to 1: event, other event, and neither."
+      },
+      {
+        "id": "why",
+        "heading": "Why not 1 minus a survival curve?",
+        "text": "A survival curve that treats discharged patients as censored asks: what if nobody were ever discharged? The answer is usually a higher risk than the one you observe. The table shows this value in its own column, only for comparison."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "A lower curve in one group can mean that the event is rarer, or only that the other event comes earlier. Always look at both events."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "estimate",
+        "heading": "How it is estimated",
+        "text": "At each time, the chance that the event happens now among the people still at risk is multiplied by the share without any event just before. These products are added up. People who leave for other reasons are censored."
+      },
+      {
+        "id": "both",
+        "heading": "Report both events",
+        "text": "The summary has one row for the event and one for the competing event in each group. A programme that shortens stays also lowers the cumulative incidence of events on the ward, without making a day on the ward safer."
+      },
+      {
+        "id": "choice",
+        "heading": "Risk or rate?",
+        "text": "Use cumulative incidence for the risk of a patient or for planning. Use cause-specific hazard ratios (method.S03) for the question what is related to the rate of the event among the people still on the ward."
+      },
+      {
+        "id": "assumptions",
+        "heading": "Assumptions",
+        "text": "- One row per person or admission. Rows are independent.\n- Time starts at 0 for everybody, at a moment that is defined the same way for all.\n- Leaving observation is not related to the risk that the person still has (independent censoring). The data cannot show this. Ask why people left.\n- The two events exclude each other as the first event. Each person has only the first one."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "independence",
+        "heading": "No independence of the events needed",
+        "text": "The cumulative incidence is a probability that can be observed, so the competing event need not be independent of the event. The net risk from 1 minus Kaplan-Meier needs that independence, and the data cannot show it. Censoring for other reasons must still be independent."
+      },
+      {
+        "id": "variance",
+        "heading": "Variance and limits",
+        "text": "The standard error follows the multi-state form of the Greenwood formula. Other programs use other variances (Aalen, or the one in Gray's program) and other scales. Small differences in the limits are then expected. The estimate itself is the same."
+      },
+      {
+        "id": "zero",
+        "heading": "Before the first event",
+        "text": "While the estimate is 0, no interval is given. The cells stay empty."
+      },
+      {
+        "id": "hazards",
+        "heading": "Link to hazards",
+        "text": "The cumulative incidence depends on the cause-specific hazards of both events. A hazard ratio above 1 for one event therefore need not mean a higher cumulative incidence of it."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "t_j: the different times with any event. d_1j and d_2j: events of interest and competing events at t_j. n_j: people at risk just before t_j. S(t): probability of neither event up to t."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand",
+        "text": "F_k(t) = P(T <= t, cause = k), k = 1, 2, with F_1(t) + F_2(t) + S(t) = 1. No null hypothesis is tested."
+      },
+      {
+        "id": "formulas",
+        "heading": "Formulas",
+        "text": "S(t) = prod_{t_j <= t} (1 - (d_1j + d_2j) / n_j).\n\nF_k(t) = sum_{t_j <= t} S(t_{j-1}) d_kj / n_j.\n\nVariance: with A_j the matrix of transition shares at t_j and q_j its first row, C_j = A_j' C_{j-1} A_j + S(t_{j-1})^2 (diag(q_j) - q_j q_j') / n_j.\n\nLimits: F_k^exp(+/- z se / (F_k |log F_k|))."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "12 invented people: 6 with the event, 3 with the competing event, 3 censored. By day 10 the cumulative incidence of the event is {{cif}} (95% CI {{low}} to {{high}}), that of the competing event {{other}}, and {{free}} have neither. 1 minus Kaplan-Meier would give {{km}}."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "12 invented people: day on which observation ended, how it ended, and group (0 or 1). Status 1 is the event, 2 the competing event, 0 censored.",
+    "r_check": "d <- data.frame(day = c(1, 2, 2, 3, 4, 4, 5, 6, 7, 8, 9, 10),\n  status = c(1, 1, 0, 2, 1, 1, 2, 0, 1, 2, 1, 0), group = c(0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0))\nm <- factor(d$status, 0:2, c('censored', 'event', 'competing'))\nf <- survival::survfit(survival::Surv(day, m) ~ 1, data = d, conf.type = 'log-log')\nk <- survival::survfit(survival::Surv(day, status == 1) ~ 1, data = d)\nn <- length(f$time); j <- match('event', f$states)\nc(cif = unname(f$pstate[n, j]), low = unname(f$lower[n, j]), high = unname(f$upper[n, j]),\n  other = unname(f$pstate[n, match('competing', f$states)]),\n  free = unname(f$pstate[n, 1]), km = 1 - k$surv[n])",
+    "values": {
+      "cif": 0.5833333333333333,
+      "low": 0.23684718742711897,
+      "high": 0.8173397387156279,
+      "other": 0.3009259259259259,
+      "free": 0.11574074074074076,
+      "km": 0.765625
+    },
+    "text": "Cumulative incidence by day 10: {{cif}} (95% CI {{low}} to {{high}}); competing event {{other}}; neither {{free}}; 1 minus Kaplan-Meier {{km}}."
+  },
+  "assumptions": [
+    "One independent row per person or admission.",
+    "The same starting point (time 0) for everybody.",
+    "Only the first event of each person counts, and the two events exclude each other.",
+    "Censoring for other reasons does not depend on the remaining risk."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.S01",
+      "when": "No other event can prevent the event of interest."
+    },
+    {
+      "lesson": "method.S03",
+      "when": "You want hazard ratios of the event among the people still at risk, adjusted for other variables."
+    },
+    {
+      "lesson": "method.C20",
+      "when": "Everybody was observed for the same fixed period and only yes or no matters."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "1 minus Kaplan-Meier is reported as the risk of a restraint although many patients were discharged first.",
+      "right": "Report the cumulative incidence.",
+      "why": "1 minus Kaplan-Meier describes a setting without discharge."
+    },
+    {
+      "wrong": "Only the curve of the event of interest is shown.",
+      "right": "Show or state the cumulative incidence of the competing event too.",
+      "why": "A lower curve can come from more or earlier competing events."
+    },
+    {
+      "wrong": "The curves differ, so the group changes the hazard of the event.",
+      "right": "Look at the cause-specific hazards as well.",
+      "why": "The cumulative incidence depends on the hazards of both events."
+    }
+  ],
+  "limitations": [
+    "One competing event code. Combine several other events into one code first if that makes sense.",
+    "No test between groups.",
+    "Right censoring only, no repeated events.",
+    "No weights and no imputed data."
+  ],
+  "inputs": [
+    "Time from the start of observation (0 or more)",
+    "A column that says how the observation ended, with codes for event, censored and competing event",
+    "Groups (optional)",
+    "Person or admission number (optional)",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Summary at the last time for both events: cumulative incidence with interval",
+    "1 minus Kaplan-Meier, only for comparison",
+    "Curves of both events with number at risk, standard error and limits",
+    "Plot of the event of interest with numbers at risk"
+  ],
+  "code": {
+    "method_id": "surv_cif"
+  },
+  "examples": [
+    "ex.S02"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.S02.choice",
+    "exr.S02.cif"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Starting point, event, competing event and reasons for censoring",
+      "Number of events of both kinds in each group",
+      "Cumulative incidence at a time chosen in advance, with interval, for both events",
+      "Method: Aalen-Johansen, with the scale of the interval"
+    ],
+    "examples": {
+      "apa7": "The cumulative incidence of the event by day 10 was {{cif}}, 95% CI [{{low}}, {{high}}]; that of the competing event was {{other}} (Aalen-Johansen estimates).",
+      "clinical": "By day 10 the probability of the event was {{cif}} (95% CI {{low}} to {{high}}), with a probability of {{other}} for the competing event.",
+      "general": "Aalen-Johansen: F(10) = {{cif}}, 95% CI {{low}} to {{high}} (log-log); competing event {{other}}."
+    },
+    "not_to_write": [
+      "'Survival analysis showed a risk of 77%' when this is 1 minus Kaplan-Meier and a competing event was censored.",
+      "'The programme prevents the event' because the curve is lower, without a look at the competing event."
+    ]
+  },
+  "valid_cases": [
+    "First restraint after admission, with discharge as the competing event",
+    "Readmission within a year, with death as the competing event"
+  ],
+  "invalid_cases": [
+    "The other event does not prevent the event of interest, for example a visit",
+    "No row ends with a competing event",
+    "Several rows per person"
+  ],
+  "references": [
+    "putter_2007",
+    "kaplan_meier_1958",
+    "fine_gray_1999",
+    "therneau_grambsch_2000",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-31",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.S02]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.S02]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.S02]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.S02]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.S02]"
+  ]
+}

@@ -1,10 +1,10 @@
 {
   "id": "unsupported.survival",
-  "version": 1,
+  "version": 2,
   "kind": "unsupported",
-  "status": "unsupported",
-  "title": "Survival and time-to-event analysis (not in 1.5)",
-  "summary": "Kaplan-Meier, log-rank, Cox regression, parametric AFT models and competing risks: what they estimate, why censoring needs special methods, and why StatExplore 1.5 cannot analyse censored times.",
+  "status": "generic",
+  "title": "Time to an event: what is available and what is not",
+  "summary": "Survival curves, the log-rank test, cumulative incidence and Cox regression are available from version 1.9. This page lists what is still missing and what to do instead.",
   "matrix_ids": [],
   "rev1_card": null,
   "rev2_topic": "T10",
@@ -42,20 +42,20 @@
       "experimental",
       "longitudinal"
     ],
-    "family": "Not supported in this release"
+    "family": "Time to event"
   },
   "facts": {
-    "estimand": "Not computed by StatExplore 1.5. Survival function S(t) = P(T > t); median survival time; hazard ratio exp(beta) under proportional hazards; time ratio exp(beta) in an AFT model; cause-specific cumulative incidence F_k(t) under competing risks.",
-    "null": "Not applicable in StatExplore 1.5. Typical nulls: equal survival (hazard) functions across groups (log-rank); beta = 0 in a Cox model.",
-    "statistic": "Not computed by StatExplore 1.5. Log-rank chi-square from observed minus expected events over risk sets; Cox partial-likelihood Wald, score or likelihood-ratio statistics.",
-    "interval": "Not computed by StatExplore 1.5. Pointwise CIs for S(t) from Greenwood's variance (often on a log or log-log scale); Wald CIs for log hazard ratios, exponentiated."
+    "estimand": "See method.S01 (probability without the event), method.S02 (cumulative incidence) and method.S03 (hazard ratio). Nothing is calculated for the designs listed as not available.",
+    "null": "Not applicable: this page describes no analysis. Each lesson named here states its own null hypothesis.",
+    "statistic": "Not applicable: see the lessons named here.",
+    "interval": "Not applicable: see the lessons named here."
   },
   "levels": {
     "beginner": [
       {
         "id": "status",
-        "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Time-to-event (survival) analysis - Kaplan-Meier curves, the log-rank test, Cox proportional hazards regression, parametric / accelerated failure time models and competing-risks cumulative incidence - is not implemented in this release; it is planned for version 1.8 on the provisional roadmap. StatExplore 1.5 has no way to represent a censored observation."
+        "heading": "Status",
+        "text": "**Available from StatExplore 1.9** (Analysis Builder, Time to event): survival curves with the log-rank test (method.S01), cumulative incidence with a competing event (method.S02) and Cox regression (method.S03).\n\n**Not available:** interval-censored times, repeated events of one person, clusters or random effects, weighted log-rank tests, parametric models, late entry, predictors that change over time, survey weights and imputed data."
       },
       {
         "id": "idea",
@@ -69,47 +69,47 @@
       },
       {
         "id": "now",
-        "heading": "What you can do now",
-        "text": "Nothing in StatExplore 1.5 handles censoring. If every person was followed for the same fixed period with no loss to follow-up, the proportion with the event by that time is a binary outcome (method.C20, method.C40). Otherwise use dedicated survival software."
+        "heading": "Your design is not available?",
+        "text": "Do not force it into an available analysis. Ask a statistician, or use the alternatives below if their conditions hold."
       }
     ],
     "intermediate": [
       {
         "id": "status",
-        "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Time-to-event (survival) analysis - Kaplan-Meier curves, the log-rank test, Cox proportional hazards regression, parametric / accelerated failure time models and competing-risks cumulative incidence - is not implemented in this release; it is planned for version 1.8 on the provisional roadmap. StatExplore 1.5 has no way to represent a censored observation."
+        "heading": "Status",
+        "text": "**Available from StatExplore 1.9** (Analysis Builder, Time to event): survival curves with the log-rank test (method.S01), cumulative incidence with a competing event (method.S02) and Cox regression (method.S03).\n\n**Not available:** interval-censored times, repeated events of one person, clusters or random effects, weighted log-rank tests, parametric models, late entry, predictors that change over time, survey weights and imputed data."
       },
       {
-        "id": "km",
-        "heading": "Kaplan-Meier and log-rank",
-        "text": "The Kaplan-Meier estimator multiplies, at each event time, the proportion of those still at risk who did not have the event. It assumes censoring is non-informative: people censored at time t have the same future event risk as those still followed. The log-rank test compares observed and expected event counts in each group across all event times; it is most powerful when hazards are proportional and can miss crossing curves."
+        "id": "repeated",
+        "heading": "Repeated events",
+        "text": "If a person can have the event several times, take the first event only and say so, or count the events per time at risk (method.C43, method.C44)."
       },
       {
-        "id": "cox",
-        "heading": "Cox regression",
-        "text": "The Cox model assumes the hazard in one group is a constant multiple of the hazard in another (proportional hazards); exp(β) is the hazard ratio. A hazard ratio is a ratio of instantaneous event rates among those still at risk, not a ratio of risks at a fixed time and not a ratio of median times. Schoenfeld-residual checks give evidence about proportionality; they cannot establish it."
+        "id": "interval",
+        "heading": "Event found at a visit",
+        "text": "If you only know that the event happened between two visits, the visit date is not the event time. With short gaps the error is small. With long gaps use special software."
       },
       {
-        "id": "aft_cr",
-        "heading": "Parametric models and competing risks",
-        "text": "Parametric models (exponential, Weibull) assume a distribution for the event time; in the accelerated failure time form exp(β) is a time ratio, whose direction is opposite to a hazard ratio for a harmful factor. When another event (for example death before discharge) prevents the event of interest, it is a competing risk, not censoring: 1 - Kaplan-Meier then generally overestimates the cumulative incidence. Use the cumulative incidence function; distinguish cause-specific hazards from Fine-Gray subdistribution hazards."
-      },
-      {
-        "id": "report",
-        "heading": "Reporting pointers",
-        "text": "Numbers at risk over time, events and censored counts per group, the time origin and event definition, median survival with CI if reached, and the CI method."
+        "id": "clusters",
+        "heading": "Patients within wards",
+        "text": "Rows from the same ward can be alike. A stratified Cox model lets every ward have its own baseline. It does not correct the standard errors for other kinds of dependence."
       }
     ],
     "advanced": [
       {
         "id": "status",
-        "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Time-to-event (survival) analysis - Kaplan-Meier curves, the log-rank test, Cox proportional hazards regression, parametric / accelerated failure time models and competing-risks cumulative incidence - is not implemented in this release; it is planned for version 1.8 on the provisional roadmap. StatExplore 1.5 has no way to represent a censored observation."
+        "heading": "Status",
+        "text": "**Available from StatExplore 1.9** (Analysis Builder, Time to event): survival curves with the log-rank test (method.S01), cumulative incidence with a competing event (method.S02) and Cox regression (method.S03).\n\n**Not available:** interval-censored times, repeated events of one person, clusters or random effects, weighted log-rank tests, parametric models, late entry, predictors that change over time, survey weights and imputed data."
       },
       {
-        "id": "censoring",
-        "heading": "Censoring assumptions",
-        "text": "Independent (non-informative) censoring is untestable from the observed data alone in general; sensitivity analyses explore departures. Left truncation (late entry) requires risk sets that start at entry. Interval censoring (event known only to fall between visits) needs its own estimators. Ties in event times require a convention (Breslow, Efron, exact) that changes Cox estimates slightly."
+        "id": "late",
+        "heading": "Late entry",
+        "text": "People who come under observation late must not count as at risk before. Otherwise the early risk looks too low."
+      },
+      {
+        "id": "changing",
+        "heading": "Predictors that change",
+        "text": "A predictor that is only known later, entered as if it were known at the start, gives a biased result (immortal time bias)."
       },
       {
         "id": "ph",
@@ -125,20 +125,32 @@
     "mathematical": [
       {
         "id": "status",
-        "heading": "Status in this release",
-        "text": "**Not available in StatExplore 1.5.** Time-to-event (survival) analysis - Kaplan-Meier curves, the log-rank test, Cox proportional hazards regression, parametric / accelerated failure time models and competing-risks cumulative incidence - is not implemented in this release; it is planned for version 1.8 on the provisional roadmap. StatExplore 1.5 has no way to represent a censored observation."
+        "heading": "Status",
+        "text": "**Available from StatExplore 1.9** (Analysis Builder, Time to event): survival curves with the log-rank test (method.S01), cumulative incidence with a competing event (method.S02) and Cox regression (method.S03).\n\n**Not available:** interval-censored times, repeated events of one person, clusters or random effects, weighted log-rank tests, parametric models, late entry, predictors that change over time, survey weights and imputed data."
       },
       {
         "id": "formulas",
         "heading": "Formulas",
-        "text": "With distinct event times t_(1) < t_(2) < ..., d_j events and n_j at risk at t_(j):\n- Kaplan-Meier: Ŝ(t) = Π_{t_(j) ≤ t} (1 - d_j / n_j).\n- Greenwood: Var(Ŝ(t)) ≈ Ŝ(t)^2 Σ_{t_(j) ≤ t} d_j / [n_j (n_j - d_j)].\n- Log-rank (two groups): U = Σ_j (d_1j - E_1j), E_1j = d_j n_1j / n_j, V = Σ_j n_1j n_2j d_j (n_j - d_j) / [n_j^2 (n_j - 1)], χ^2 = U^2 / V on 1 df.\n- Cox: h(t | x) = h0(t) exp(xᵀβ); partial likelihood L(β) = Π_j exp(x_(j)ᵀβ) / Σ_{i in R_j} exp(x_iᵀβ), maximized numerically.\n- Weibull AFT: log T = xᵀβ + σ W, W standard extreme-value (minimum); survival S(t) = exp[-(t/λ)^k] with shape k = 1/σ; k = 1 gives the exponential.\n- Cumulative incidence of cause k: F_k(t) = Σ_{t_(j) ≤ t} Ŝ(t_(j)-) d_kj / n_j, where Ŝ is the all-cause Kaplan-Meier survival."
+        "text": "Weibull time model: log T = x'B + sigma W, with W from the standard extreme-value distribution of the minimum; S(t) = exp(-(t / lambda)^k) with k = 1 / sigma. k = 1 gives the exponential model.\n\nThe formulas of the available analyses are in method.S01, method.S02 and method.S03."
       }
     ]
   },
   "assumptions": [
-    "Not applicable in StatExplore 1.5 (not implemented)."
+    "Not applicable: this page describes no analysis."
   ],
   "alternatives": [
+    {
+      "lesson": "method.S01",
+      "when": "One event per person, and no other event prevents it."
+    },
+    {
+      "lesson": "method.S02",
+      "when": "Another event can come first and prevent the event."
+    },
+    {
+      "lesson": "method.S03",
+      "when": "Hazard ratios, with predictors known at the start."
+    },
     {
       "lesson": "method.C20",
       "when": "Every participant was followed for the same fixed period without loss: compare the proportion with the event by that time."
@@ -150,16 +162,12 @@
     {
       "lesson": "method.C43",
       "when": "Event counts per person-time with an exposure offset when a constant rate is a reasonable summary (Poisson rate model)."
-    },
-    {
-      "lesson": "concept.estimands",
-      "when": "Define the time origin, event and handling of intercurrent events before choosing a method."
     }
   ],
   "mistakes": [
     {
       "wrong": "Mean time to readmission was 41 days (t-test on observed follow-up times, censored patients included as if readmitted).",
-      "right": "Kaplan-Meier median time to readmission with its CI, numbers at risk and censoring counts (dedicated survival software).",
+      "right": "Kaplan-Meier median time to readmission with its interval, numbers at risk and the number of censored patients (method.S01).",
       "why": "Censored times are lower bounds, not event times; treating them as events biases times downward (Kaplan & Meier 1958)."
     },
     {
@@ -174,9 +182,8 @@
     }
   ],
   "limitations": [
-    "StatExplore 1.5 cannot store or analyse censored times; no Kaplan-Meier, log-rank, Cox, AFT or competing-risks route exists.",
-    "Binary or rate substitutes in the app answer different questions and are valid only under the follow-up conditions stated in the alternatives.",
-    "Roadmap timing (1.8) is provisional."
+    "The designs listed as not available are refused or must be recognised by you: the program cannot see late entry or dependence in the data.",
+    "The substitutes answer other questions and hold only under the stated conditions."
   ],
   "inputs": [],
   "outputs": [],
@@ -216,8 +223,7 @@
     "fine_gray_1999",
     "putter_2007",
     "therneau_grambsch_2000",
-    "teaching_library_rev2",
-    "statexplore_roadmap_v150"
+    "teaching_library_rev2"
   ],
-  "reviewed": "2026-12-11"
+  "reviewed": "2026-12-31"
 }

@@ -1,0 +1,93 @@
+"""'Your analysis in R' of the v1.9.0 time-to-event analyses (S01-S03): package survival, with the recorded options.
+tests/test_v190_survival_integration.py runs every route in a fresh R session and compares its numbers with the result."""
+from __future__ import annotations
+
+from .common import RecordError, RecordView, begin, data_block, need_opt, num, r_str
+from .models import EX, rhs
+
+
+def _label(rv: RecordView, key: str) -> str | None:
+    code = rv.opt(key)
+    if code is None:
+        return None
+    v = rv.var(rv.one("status"))
+    hit = [lab for c, lab in zip(v.codes, v.labels) if str(c) == str(code)]
+    if len(hit) != 1:
+        raise RecordError(f"the recorded code for {key!r} is not a category of {v.name!r}")
+    return hit[0]
+
+
+def _start(rv: RecordView, what: str, used: list[str]):
+    s, nm = begin(rv, f"edu.{rv.key}", EX, what)
+    t, st = rv.one("time"), rv.one("status")
+    cols = list(dict.fromkeys([t, st, *used, *rv.names("id")]))
+    data_block(s, nm, rv, cols, complete=cols, n_check=rv.n_used)
+    s.need("survival")
+    return s, nm, nm.s(t), nm.s(st)
+
+
+def km(rv: RecordView):
+    conf, g = num(need_opt(rv, "conf")), rv.names("group")
+    s, nm, t, st = _start(rv, "Kaplan-Meier curves" + (" and log-rank test" if g else ""), g)
+    y = f"Surv({t}, {st} == {r_str(_label(rv, 'event'))})"
+    s.add("Fit", f"fit <- survfit({y} ~ {nm.s(g[0]) if g else 1}, data = your_data,",
+          f"  conf.int = {conf}, conf.type = \"log-log\")")
+    s.add("Results", "print(fit)     # events and median per group (NA: not reached)", "summary(fit)   # the curve at every event time")
+    if g:
+        s.add("Results", f"logrank <- survdiff({y} ~ {nm.s(g[0])}, data = your_data)",
+              "logrank        # log-rank test, every time with weight 1")
+    s.add("Plot", "plot(fit, mark.time = TRUE, xlab = \"Time\", ylab = \"Survival probability\", col = seq_along(fit$n), lty = seq_along(fit$n))")
+    if rv.opt("competing") is not None:
+        s.head_notes.append("The competing event counts as censored here, as you confirmed: 1 minus the curve is a net risk, "
+                            "not the observed risk.")
+    s.explain("Surv(time, status == ...)", "Time and event together. Every other ending counts as censored at its time.")
+    s.explain("conf.type = \"log-log\"", "The scale of the limits; it keeps them between 0 and 1.")
+    return s
+
+
+def cif(rv: RecordView):
+    conf, g = num(need_opt(rv, "conf")), rv.names("group")
+    s, nm, t, st = _start(rv, "cumulative incidence with a competing event", g)
+    ev, co, ce = _label(rv, "event"), _label(rv, "competing"), _label(rv, "censored")
+    levels = ", ".join(r_str(x) for x in (ce or "(censored)", ev, co))
+    col = nm.dollar("your_data", rv.one("status"))      # the column itself: a new name could hide a column of the data
+    s.add("Data", "# survival needs this order: the first level means censored",
+          f"{col} <- factor(as.character({col}), levels = c({levels}))")
+    s.add("Fit", f"fit <- survfit(Surv({t}, {st}) ~ {nm.s(g[0]) if g else 1}, data = your_data,",
+          f"  conf.int = {conf}, conf.type = \"log-log\")   # Aalen-Johansen")
+    s.add("Results", "summary(fit)   # columns: no event yet, event of interest, competing event",
+          f"event <- match({r_str(ev)}, fit$states)   # column of the event of interest",
+          "last <- if (is.null(fit$strata)) length(fit$time) else cumsum(fit$strata)",
+          "data.frame(time = fit$time[last], cumulative_incidence = fit$pstate[last, event], se = fit$std.err[last, event],",
+          "  lower = fit$lower[last, event], upper = fit$upper[last, event])   # at the last time of each group")
+    s.add("Plot", "plot(fit, xlab = \"Time\", ylab = \"Cumulative incidence\")   # both events of every group")
+    s.explain("Surv(time, factor)", "With a factor, the first level means censored and every other level is its own event.")
+    return s
+
+
+def cox(rv: RecordView):
+    conf, ties = num(need_opt(rv, "conf")), need_opt(rv, "ties")
+    strata = rv.names("strata")
+    s, nm, t, st = _start(rv, "Cox regression", rv.names("predictors") + strata)
+    r, _used = rhs(rv, nm)
+    tail = f" + strata({nm.s(strata[0])})" if strata else ""
+    s.add("Fit", f"fit <- coxph(Surv({t}, {st} == {r_str(_label(rv, 'event'))}) ~ {r}{tail},",
+          f"  data = your_data, ties = {r_str(ties)}, control = coxph.control(eps = 1e-10, iter.max = 50))")
+    s.add("Results", f"summary(fit, conf.int = {conf})   # log hazard ratios, hazard ratios, Wald z and overall tests")
+    s.add("Diagnostics", "ph <- cox.zph(fit, transform = \"km\")   # score tests of proportional hazards", "ph",
+          "plot(ph)   # a clear slope speaks against a constant hazard ratio")
+    s.add("Plot", "plot(survfit(fit, newdata = your_data[1, , drop = FALSE]), xlab = \"Time\", ylab = \"Survival probability\")   "
+          "# predicted for the first person")
+    s.explain("coxph(...)", "Cox model. exp(coef) is the hazard ratio among the people still at risk, not a ratio of probabilities.")
+    s.explain("ties", "How people with the same event time are handled.")
+    if strata:
+        s.explain("strata(...)", "Every group has its own baseline hazard. It gets no hazard ratio.")
+    if rv.opt("competing") is not None:
+        s.head_notes.append("People leave the risk set at the competing event: this is a cause-specific hazard ratio.")
+    return s
+
+
+def routes(Route) -> list:
+    return [Route("surv_km", ("v1.9:S01",), EX, km, "", packages=("survival",)),
+            Route("surv_cif", ("v1.9:S02",), EX, cif, "", packages=("survival",)),
+            Route("surv_cox", ("v1.9:S03",), EX, cox, "", packages=("survival",), configurations="Efron and Breslow ties, strata, interactions")]

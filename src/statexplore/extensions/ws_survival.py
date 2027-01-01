@@ -35,3 +35,9 @@ def TYPED_KINDS():
     from statexplore.analysis.survival import typed_kinds
 
     return typed_kinds()
+
+
+def V170_EDU_CODE_ROUTES(Route):
+    from statexplore.export.edu_code_routes.survival import routes
+
+    return routes(Route)

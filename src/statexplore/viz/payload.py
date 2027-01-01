@@ -55,6 +55,7 @@ class Layer:
     n_full: int | None = None      # raw layers: rows before the display cap
     n_plotted: int | None = None
     open_ends: bool = False        # a one-sided interval: one bound may be missing (infinite), declared per layer
+    steps: bool = False            # v1.9.0: a step curve: two neighbouring elements may share one position (a vertical step)
 
     def n(self) -> int:
         return len(next(iter(self.rows.values()))) if self.rows else 0
@@ -768,6 +769,19 @@ _KEYS = {"line": ("x",), "ribbon": ("x",), "pointrange": ("x",), "bar": ("x",), 
          "rect": ("xmin", "xmax")}
 
 
+def _step_problem(ly: Layer, keys: list[tuple]) -> str:
+    """A declared step curve: positions never go back, at most two elements at one position, and never the same one twice."""
+    last: dict[tuple, tuple] = {}
+    for i, k in enumerate(keys):
+        g, x = k[:2], k[2:]
+        full = tuple(ly.rows[c][i] for c in ("y", "lo", "hi") if c in ly.rows)
+        px, pfull, n = last.get(g, (None, None, 0))
+        if px is not None and (x < px or (x == px and (n >= 2 or full == pfull))):
+            return "not a step curve (a position goes back or is used too often)"
+        last[g] = (x, full, n + 1 if x == px else 1)
+    return ""
+
+
 def check(p: Payload) -> list[str]:
     """Structural problems of a payload ([] = valid): unknown kinds, ragged or missing columns, missing values where
     none is supported, unpaired interval bounds, duplicate keys in summary / model layers, reversed intervals,
@@ -815,7 +829,10 @@ def check(p: Payload) -> list[str]:
         if ly.role != "raw" and ly.kind in _KEYS and ly.id not in _PER_UNIT_SERIES:
             keys = list(zip(ly.rows.get("panel") or ["all"] * n, ly.rows.get("series") or ["all"] * n,
                             *[ly.rows.get(c) or [None] * n for c in _KEYS[ly.kind]]))
-            if len(set(keys)) != len(keys):
+            if ly.steps and ly.kind in ("line", "ribbon"):
+                if problem := _step_problem(ly, keys):
+                    bad.append(f"{ly.id}: {problem}")
+            elif len(set(keys)) != len(keys):
                 bad.append(f"{ly.id}: duplicate elements (the same panel, series and position twice)")
         if lo and hi:
             for i, (a, b) in enumerate(zip(lo, hi)):

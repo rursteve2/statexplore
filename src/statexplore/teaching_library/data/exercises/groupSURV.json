@@ -1,0 +1,125 @@
+[
+  {
+    "id": "exr.S01.median",
+    "type": "interpret_ci",
+    "objective": "Read a curve that does not reach one half.",
+    "lessons": [
+      "method.S01"
+    ],
+    "prompt": "The observation ended after 30 days. At day 30 the curve is at 0.62. What is the median time to the event?",
+    "mode": "choice",
+    "options": [
+      "It was not reached within the 30 days.",
+      "30 days.",
+      "Half of 30 days.",
+      "The mean of the observed times."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct. More than half of the people were still without the event.",
+      "No: 30 days is the end of observation.",
+      "No: the median is a property of the curve, not of the length of the study.",
+      "No: observed times include censored ones, which are only lower limits."
+    ],
+    "rationale": "The median is the first time at which the curve reaches one half. Leave it open when that does not happen."
+  },
+  {
+    "id": "exr.S01.curve",
+    "type": "worked_numeric",
+    "objective": "Calculate two steps of a survival curve.",
+    "lessons": [
+      "method.S01"
+    ],
+    "prompt": "10 people are at risk on day 1 and 2 of them have the event. 2 more people are censored on day 3. On day 5, 1 of the remaining people has the event. What is the Kaplan-Meier estimate just after day 5?",
+    "mode": "numeric",
+    "answer": 0.6666666666666666,
+    "tolerance": 0.006,
+    "hint": "The censored people still count on day 1, but not on day 5.",
+    "r_check": "(1 - 2 / 10) * (1 - 1 / 6)",
+    "rationale": "Day 1: 8/10. At day 5, 10 - 2 - 2 = 6 people are at risk: 5/6. The product is 0.67."
+  },
+  {
+    "id": "exr.S02.choice",
+    "type": "spot_mistake",
+    "objective": "Choose the observed risk when another event can come first.",
+    "lessons": [
+      "method.S02"
+    ],
+    "prompt": "40 of 100 patients were discharged within 10 days without a restraint. You want the risk of a restraint on the ward within 10 days. What do you report?",
+    "mode": "choice",
+    "options": [
+      "The cumulative incidence with discharge as the competing event.",
+      "1 minus the Kaplan-Meier curve with discharge as censored.",
+      "The share of restrained patients among those who stayed the full 10 days.",
+      "The hazard ratio."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct. It is the probability that a restraint comes first, within 10 days.",
+      "No: this is the risk on an imagined ward without any discharge.",
+      "No: this leaves out discharged patients and those restrained earlier.",
+      "No: a hazard ratio compares rates and is no probability."
+    ],
+    "rationale": "Discharge makes a restraint on the ward impossible, so it is a competing event (Putter et al. 2007)."
+  },
+  {
+    "id": "exr.S02.cif",
+    "type": "worked_numeric",
+    "objective": "Calculate a cumulative incidence by hand.",
+    "lessons": [
+      "method.S02"
+    ],
+    "prompt": "10 patients are on the ward. On day 1, 2 are restrained and 3 are discharged. On day 2, 1 of the remaining 5 is restrained. What is the cumulative incidence of restraint after day 2?",
+    "mode": "numeric",
+    "answer": 0.3,
+    "tolerance": 0.005,
+    "hint": "Multiply each share by the probability of being without any event just before.",
+    "r_check": "2 / 10 + (1 - 5 / 10) * 1 / 5",
+    "rationale": "2/10 + 0.5 x 1/5 = 0.30. 1 minus Kaplan-Meier would give 1 - 0.8 x 0.8 = 0.36."
+  },
+  {
+    "id": "exr.S03.choice",
+    "type": "interpret_coefficient",
+    "objective": "Read a hazard ratio.",
+    "lessons": [
+      "method.S03"
+    ],
+    "prompt": "A Cox model gives a hazard ratio of 2.0 for emergency admission. Which statement is right?",
+    "mode": "choice",
+    "options": [
+      "Among patients still at risk, the rate of the event was twice as high after emergency admission.",
+      "Twice as many emergency patients had the event.",
+      "The event came in half the time.",
+      "Emergency admission causes the event."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": [
+      "Correct.",
+      "No: this would be a risk ratio of 2.",
+      "No: a hazard ratio is no ratio of times.",
+      "No: the groups were not assigned at random."
+    ],
+    "rationale": "A hazard ratio compares rates among the people still at risk (Cox 1972)."
+  },
+  {
+    "id": "exr.S03.hr",
+    "type": "worked_numeric",
+    "objective": "Turn a coefficient into a hazard ratio.",
+    "lessons": [
+      "method.S03"
+    ],
+    "prompt": "The coefficient of age is B = 0.02 per year on the log hazard scale. What is the hazard ratio for a difference of 10 years?",
+    "mode": "numeric",
+    "answer": 1.2214027581601699,
+    "tolerance": 0.006,
+    "hint": "Multiply B by 10 first.",
+    "r_check": "exp(10 * 0.02)",
+    "rationale": "exp(0.2) = 1.22. Hazard ratios multiply, so this is 1.02 raised to the power of 10, not 1 + 10 x 0.02."
+  }
+]

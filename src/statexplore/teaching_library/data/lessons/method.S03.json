@@ -1,0 +1,297 @@
+{
+  "id": "method.S03",
+  "version": 1,
+  "kind": "method",
+  "status": "supported",
+  "title": "Cox regression (hazard ratios)",
+  "summary": "Relates one or more predictors to the rate of an event over time, without a model for the shape of that rate. The result is a hazard ratio, assumed constant over time.",
+  "matrix_ids": [],
+  "rev1_card": null,
+  "rev2_topic": null,
+  "routes": [
+    "registry:surv_cox",
+    "registry:surv_cox?ties=efron",
+    "registry:surv_cox?ties=breslow",
+    "registry:surv_cox?interactions=none",
+    "registry:surv_cox?interactions=two_way",
+    "registry:surv_cox?interactions=full"
+  ],
+  "options": {
+    "registry:surv_cox?ties=efron": "Default. People with the same event time are handled by the Efron approximation, which stays accurate with many ties.",
+    "registry:surv_cox?ties=breslow": "Simpler approximation. With many tied times it moves hazard ratios towards 1. Use it to reproduce another analysis.",
+    "registry:surv_cox?interactions=none": "Each predictor has one hazard ratio, the same at every value of the others.",
+    "registry:surv_cox?interactions=two_way": "Products of every pair of predictors are added. The hazard ratio of one predictor then depends on the other one. Plan this in advance.",
+    "registry:surv_cox?interactions=full": "All products up to the highest order. This needs many events."
+  },
+  "synonyms": [
+    "Cox proportional hazards model",
+    "Cox model",
+    "hazard ratio",
+    "HR",
+    "proportional hazards",
+    "Schoenfeld residuals",
+    "partial likelihood",
+    "cause-specific hazard",
+    "stratified Cox model",
+    "survival regression"
+  ],
+  "browse": {
+    "objective": [
+      "explain_outcome",
+      "compare_distributions"
+    ],
+    "variables": [
+      "time",
+      "binary",
+      "nominal"
+    ],
+    "design": [
+      "independent_groups",
+      "observational",
+      "experimental"
+    ],
+    "family": "Time to event"
+  },
+  "facts": {
+    "estimand": "Hazard ratio exp(B): the ratio of the event rates among the people still at risk, per unit of a predictor or against the reference level, with the other predictors held fixed. With a competing event it is the cause-specific hazard ratio.",
+    "null": "H0: B = 0, that is, hazard ratio 1.",
+    "statistic": "Wald z = B / SE for each coefficient. Likelihood ratio, Wald and score chi-square for all coefficients together.",
+    "interval": "Wald interval B +/- z(1 - alpha/2) x SE on the log scale, then exponentiated."
+  },
+  "levels": {
+    "beginner": [
+      {
+        "id": "question",
+        "heading": "What question does it answer?",
+        "text": "Does the event come faster or slower for some people, and by how much, when other differences are taken into account? People who leave before the event still count for the time they were observed."
+      },
+      {
+        "id": "reading",
+        "heading": "How to read the hazard ratio",
+        "text": "The hazard is the rate at which the event happens now among the people who have not had it. A hazard ratio of 2 means that this rate is twice as high. A value of 1 means no difference, a value below 1 a lower rate. The confidence interval shows which values fit the data."
+      },
+      {
+        "id": "notrisk",
+        "heading": "It is not a risk ratio",
+        "text": "A hazard ratio of 2 does not mean that twice as many people have the event. It also does not mean that the event comes in half the time."
+      },
+      {
+        "id": "cannot",
+        "heading": "What you cannot conclude",
+        "text": "Groups that were not assigned at random can differ in things that are not in the model. The hazard ratio then describes a relation, not an effect."
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "model",
+        "heading": "Model",
+        "text": "hazard(t) = baseline hazard(t) x exp(B1 x1 + B2 x2 + ...). The baseline hazard may have any shape. The model assumes that hazard ratios do not change over time (proportional hazards)."
+      },
+      {
+        "id": "ph",
+        "heading": "Check proportional hazards",
+        "text": "The table gives a test for each predictor, and the plot shows the log hazard ratio over time. A clear slope speaks against a constant ratio. A large p value does not show that the ratio is constant. If the ratio changes, one number is only an average that depends on the length of observation."
+      },
+      {
+        "id": "strata",
+        "heading": "Strata",
+        "text": "A variable entered as strata gets its own baseline hazard in each group. This helps when its hazards are not proportional and you do not need its hazard ratio. No hazard ratio is given for it."
+      },
+      {
+        "id": "competing",
+        "heading": "Competing events",
+        "text": "With a competing event the result is a cause-specific hazard ratio: people leave the risk set when the other event happens. It does not say how the probability of the event changes. Look at cumulative incidence too (method.S02)."
+      },
+      {
+        "id": "events",
+        "heading": "How many predictors?",
+        "text": "The number of events counts, not the number of people. With few events per coefficient the estimates are unstable. The program warns below 10 events per coefficient. This is a rule of thumb, not a limit."
+      }
+    ],
+    "advanced": [
+      {
+        "id": "infinite",
+        "heading": "Infinite hazard ratios",
+        "text": "If one group has no event, the hazard ratio can be 0 or infinite, and no finite estimate exists. The program finds this before it fits the model and stops with a reason. Other programs may print a very large number with a huge standard error."
+      },
+      {
+        "id": "curves",
+        "heading": "Adjusted curves",
+        "text": "The table of adjusted curves shows the predicted survival for named profiles: the first predictor varies, the others stay at their mean or reference level. These are not averages over the people in the data. With a competing event they describe the net risk."
+      },
+      {
+        "id": "influence",
+        "heading": "Influence",
+        "text": "The table lists the rows that move a coefficient most when they are left out. Check such rows for errors. Do not delete them because they matter."
+      },
+      {
+        "id": "collapse",
+        "heading": "Adjusted and unadjusted ratios",
+        "text": "A hazard ratio can change when a predictor is added, even if that predictor is not related to the group. This is a property of the measure and no proof of confounding."
+      }
+    ],
+    "mathematical": [
+      {
+        "id": "notation",
+        "heading": "Notation",
+        "text": "x_i: predictors of person i. R_j: people at risk just before event time t_j. D_j: the d_j people with an event at t_j."
+      },
+      {
+        "id": "estimand",
+        "heading": "Estimand and null",
+        "text": "h(t | x) = h_0(t) exp(x'B), so exp(B_k) = h(t | x_k + 1) / h(t | x_k) at every t. H0: B_k = 0."
+      },
+      {
+        "id": "algorithm",
+        "heading": "Likelihood and algorithm",
+        "text": "Partial likelihood without ties: L(B) = prod_j exp(x_(j)'B) / sum_{i in R_j} exp(x_i'B).\n\nEfron, d_j ties: the denominators are sum_{R_j} exp(x_i'B) - (l / d_j) sum_{D_j} exp(x_i'B) for l = 0, ..., d_j - 1. Breslow uses sum_{R_j} exp(x_i'B) for all of them.\n\nThere is no closed form; B is found by Newton-Raphson. Cov(B) is the inverse of the observed information. Wald limits: exp(B +/- z SE).\n\nProportional hazards: score test of theta = 0 in B(t) = B + theta g(t), with g = 1 minus the Kaplan-Meier curve just before t."
+      },
+      {
+        "id": "numeric",
+        "heading": "Numeric example",
+        "text": "12 invented people with 6 events, 2 of them on the same day. Group 1 against group 0: B = {{b}}, SE = {{se}}, z = {{z}}, p = {{p}}; hazard ratio {{hr}} (95% CI {{hr_low}} to {{hr_high}}), Efron ties. With Breslow ties B is {{b_breslow}}. The interval is very wide: 6 events say little."
+      }
+    ]
+  },
+  "numeric_example": {
+    "data": "12 invented people: day on which observation ended, how it ended, and group (0 or 1). Status 1 is the event; every other ending leaves the risk set.",
+    "r_check": "d <- data.frame(day = c(1, 2, 2, 3, 4, 4, 5, 6, 7, 8, 9, 10),\n  status = c(1, 1, 0, 2, 1, 1, 2, 0, 1, 2, 1, 0), group = c(0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 0))\nctl <- survival::coxph.control(eps = 1e-12, iter.max = 50)\nf <- survival::coxph(survival::Surv(day, status == 1) ~ group, data = d, ties = 'efron', control = ctl)\ng <- survival::coxph(survival::Surv(day, status == 1) ~ group, data = d, ties = 'breslow', control = ctl)\nb <- unname(coef(f)); se <- sqrt(vcov(f)[1, 1]); q <- qnorm(0.975)\nc(b = b, se = se, z = b / se, p = 2 * pnorm(-abs(b / se)), hr = exp(b), hr_low = exp(b - q * se), hr_high = exp(b + q * se),\n  b_breslow = unname(coef(g)))",
+    "values": {
+      "b": 0.41869765463567615,
+      "se": 0.8707408104679195,
+      "z": 0.4808522233047467,
+      "p": 0.6306215308206378,
+      "hr": 1.5199807261839848,
+      "hr_low": 0.27584312190752164,
+      "hr_high": 8.375562863392158,
+      "b_breslow": 0.38249139206944344
+    },
+    "kinds": {
+      "p": "p",
+      "z": "stat",
+      "se": "se",
+      "hr": "ratio",
+      "hr_low": "ratio",
+      "hr_high": "ratio"
+    },
+    "text": "Hazard ratio {{hr}} (95% CI {{hr_low}} to {{hr_high}}), B = {{b}}, SE = {{se}}, z = {{z}}, p = {{p}}; Breslow B = {{b_breslow}}."
+  },
+  "assumptions": [
+    "One independent row per person or admission.",
+    "Hazard ratios are constant over the period of observation.",
+    "Numeric predictors act linearly on the log hazard.",
+    "Censoring does not depend on the remaining risk, given the predictors.",
+    "Predictors are known at time 0 and do not change afterwards."
+  ],
+  "alternatives": [
+    {
+      "lesson": "method.S01",
+      "when": "You want the curves themselves, without adjustment."
+    },
+    {
+      "lesson": "method.S02",
+      "when": "You want the probability of the event while another event can come first."
+    },
+    {
+      "lesson": "method.C40",
+      "when": "Everybody was observed for the same fixed period and only yes or no matters."
+    },
+    {
+      "lesson": "method.C43",
+      "when": "Events can repeat and a constant rate per time at risk is a fair summary."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "HR = 2, so twice as many patients had the event.",
+      "right": "The rate among those still at risk was twice as high.",
+      "why": "A hazard ratio is not a ratio of probabilities."
+    },
+    {
+      "wrong": "The test of proportional hazards gives p = .40, so hazards are proportional.",
+      "right": "The test found no clear sign of a change over time. Show the plot.",
+      "why": "With few events the test misses real changes."
+    },
+    {
+      "wrong": "Patients are compared by whether they had a family visit during their stay, entered as a fixed predictor.",
+      "right": "Use only what is known at the start of observation.",
+      "why": "Patients must stay long enough to get a visit. This alone makes their time look longer (immortal time bias)."
+    }
+  ],
+  "limitations": [
+    "Predictors are fixed at the start of observation.",
+    "Independent rows only: no clusters, no random effects, no robust standard errors.",
+    "Right censoring only, no repeated events.",
+    "No weights and no imputed data.",
+    "At most 10 predictors."
+  ],
+  "inputs": [
+    "Time from the start of observation (0 or more)",
+    "A column that says how the observation ended, with a meaning for every code",
+    "1 to 10 predictors, numeric or categorical",
+    "Strata (optional)",
+    "Ties: Efron or Breslow",
+    "Interactions: none, pairs or all",
+    "Confidence level"
+  ],
+  "outputs": [
+    "Coefficients with hazard ratios and intervals",
+    "Overall tests and model fit",
+    "Test and plot of proportional hazards",
+    "Rows with the largest influence",
+    "Adjusted survival curves for named profiles"
+  ],
+  "code": {
+    "method_id": "surv_cox"
+  },
+  "examples": [
+    "ex.S03"
+  ],
+  "simulations": [],
+  "exercises": [
+    "exr.S03.choice",
+    "exr.S03.hr"
+  ],
+  "reporting": {
+    "what_to_report": [
+      "Starting point, event, competing event and reasons for censoring",
+      "Number of people and events",
+      "Predictors, reference levels and strata",
+      "Hazard ratios with intervals, and the handling of ties",
+      "How proportional hazards were checked and what was found"
+    ],
+    "examples": {
+      "apa7": "In a Cox regression the hazard ratio of group 1 against group 0 was {{hr}}, 95% CI [{{hr_low}}, {{hr_high}}], z = {{z}}, p = {{p}}.",
+      "clinical": "The rate of the event among those still at risk was {{hr}} times that of group 0 (hazard ratio, 95% CI {{hr_low}} to {{hr_high}}; Wald z = {{z}}, p = {{p}}).",
+      "general": "Cox model, Efron ties: hazard ratio = {{hr}}, 95% Wald CI {{hr_low}} to {{hr_high}}; z = {{z}}, p = {{p}}."
+    },
+    "not_to_write": [
+      "'The risk doubled' for a hazard ratio of 2.",
+      "'Proportional hazards were confirmed.'"
+    ]
+  },
+  "valid_cases": [
+    "Time to the first fall, with age, unit and a programme assigned at admission",
+    "Cause-specific hazard of restraint, with discharge as the competing event"
+  ],
+  "invalid_cases": [
+    "A predictor that is only known later, for example the length of stay",
+    "A group without any event (refused: infinite hazard ratio)",
+    "Several admissions of the same person as independent rows"
+  ],
+  "references": [
+    "cox_1972",
+    "therneau_grambsch_2000",
+    "putter_2007",
+    "r_core_2026"
+  ],
+  "reviewed": "2026-12-31",
+  "tests": [
+    "tests/test_v150_teach_library.py::test_T03_four_levels_render_with_shared_facts[method.S03]",
+    "tests/test_v150_teach_library.py::test_T07_every_lesson_has_an_exercise[method.S03]",
+    "tests/test_v150_teach_library.py::test_T03_every_filled_number_is_the_verified_value[method.S03]",
+    "tests/test_v150_teach_library.py::test_T03_V15_PF14_numeric_examples_and_exercises_match_native_R",
+    "tests/test_v150_teach_library.py::test_T08_three_styles_same_numbers[method.S03]",
+    "tests/test_v150_teach_examples.py::test_T06_V15_PF14_worked_example_matches_native_R[ex.S03]"
+  ]
+}
