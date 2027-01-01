@@ -22,7 +22,7 @@ independent review; that review, the owner decisions and the checks by a person 
 - Saved results that rest on such input are marked out of date when the project is opened. If you stay on 1.8.0, check by hand that no group is used twice, and set the published
   decimals in the Map step.
 - **After the release:** an independent review found no new significant defect. Its follow-up questions are answered in the [qualification supplement](docs/v1.8.1/QUALIFICATION_SUPPLEMENT_v1.8.1.md);
-  the owner accepted 1.8.1 on 1 January 2027. Version 1.9.0 (survival, advanced counts, diagnostic accuracy) is in development on the branch `dev/v190` ([plan](docs/v1.9.0/PLAN_v1.9.0.md)); all three parts are written, compared with independent reference values and [reviewed](docs/v1.9.0/reviews_v1.9.0.md); the full test suite, the build and the qualification are still to do. Nothing of it is released.
+  the owner accepted 1.8.1 on 1 January 2027. Version 1.9.0 (survival, advanced counts, diagnostic accuracy) is in development on the branch `dev/v190` ([plan](docs/v1.9.0/PLAN_v1.9.0.md)); all three parts are written, compared with independent reference values and [reviewed](docs/v1.9.0/reviews_v1.9.0.md); the full test suite is done; the final build and its qualification are still to do. Nothing of it is released.
 - Details: [release notes](docs/v1.8.1/RELEASE_NOTES_v1.8.1.md), [plan](docs/v1.8.1/PLAN_v1.8.1.md), [decisions](docs/v1.8.1/DECISIONS_v1.8.1.md).
 
 **New in 1.8.0** (published December 2026). Meta-analysis, and corrections of the known limits of 1.7.1. Download it from the [release v1.8.0](https://github.com/rursteve2/statexplore/releases/tag/v1.8.0); the previous release is
