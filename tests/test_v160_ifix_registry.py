@@ -65,6 +65,8 @@ def test_INT_every_declared_refusal_id_is_a_roster_row():
     rows = _rows()
     have = _ids(rows)
     declared = {k for _m, d in ext._values("REFUSALS") for k in d}
+    with open(ROOT / "docs" / "v1.9.0" / "refusal_roster_v1.9.0.csv", newline="", encoding="utf-8") as f:   # v1.9.0: own roster
+        have |= {r["refusal_or_flag_id"] for r in csv.DictReader(f)}
     assert not declared - have, sorted(declared - have)
     integ = [r for r in rows if r["workstream"] == "INT"]
     assert {r["refusal_or_flag_id"] for r in integ} == INT_IDS | INT_IDS_R2 | INT_IDS_R3 and len(integ) == N_INT == 71

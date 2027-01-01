@@ -1,7 +1,7 @@
 # StatExplore 1.9.0: survival, advanced counts, diagnostic accuracy. Plan and estimates
 
-31 December 2026. **Planning document. Nothing is implemented. Implementation and release each need their own authorization by the owner.**
-The approved handoff (private), decisions D1 to D8, governs the design. Base: 1.8.1, build `d0d2b185`. All **67 application checks are NOT RUN**.
+31 December 2026. **Implementation authorized by the owner on the same day** (section 7). State of the work: `tasks/todo.md`.
+The approved handoff (private), decisions D1 to D8, governs the design. Base: 1.8.1, build `d0d2b185`. The 67 application checks are NOT RUN until they are exercised on a frozen build; tests during development do not count as such.
 
 ## 1. Comparison in R
 
@@ -9,8 +9,9 @@ The approved handoff (private), decisions D1 to D8, governs the design. Base: 1.
 |---|---|
 | `verify_in_R.R` as supplied | **did not run**: stops at `library(pscl)`. Missing: **pscl 1.5.9** and **pROC 1.19.1** (current CRAN versions for R 4.6). Nothing was installed, as instructed |
 | Replacement with base R 4.6.2 and survival 3.8-12 | **41 of 41 targets within tolerance**; all 10 rows of `steps.csv` too. [Values](R_comparison_base_v1.9.0.csv), script `tools/planning190/verify_base_R.R` |
+| Supplied script with pscl 1.5.9 and pROC 1.19.1 (separate folder, after OWN-190-02) | **39 of 41**. Outside 1e-5: `zinb_zero0` (1.6e-5) and `zinb_zero1` (2.4e-5). Cause: pscl stops too early with the script's setting `reltol = 1e-13`; its likelihood is lower than that of the two other calculations. With `1e-16` all five values agree within 1.5e-8. The targets are right, no tolerance was changed, and the program will use the stricter setting |
 | Largest differences | 2.2e-8 for count coefficients (limit 1e-5); 1.1e-16 for direct values (limit 1e-10) |
-| How independent | survival values from the `survival` package; the four count models from likelihoods written again in R; paired AUC from the DeLong formula written again. No comparison with pscl or pROC yet |
+| How independent | survival values from the `survival` package; the four count models from likelihoods written again in R; paired AUC from the DeLong formula written again. pscl and pROC: next row |
 
 **Finding: three of the supplied controls are too weak to detect a mistake.**
 
@@ -99,6 +100,9 @@ One million rows: import and selection as today; fits refused with a reason unle
 Windows 10, one display. Clean computer and private installer stay deferred and are never a pass.
 
 ## 7. Decisions needed
+
+**Decided on 31 December 2026:** the owner accepted the recommendations for OWN-190-01 to -06. Work runs in parallel with the open points of 1.8.1. OWN-190-07 had no recommendation and is not decided here.
+For 1.8.1 the owner accepted the recommendations too: MA-003, 033, 038 and 043 accepted within scope, MA-044 stays open. NUM-3 and the formal acceptance (MA-045) had no recommendation and stay open.
 
 | Id | Question | Recommendation |
 |---|---|---|

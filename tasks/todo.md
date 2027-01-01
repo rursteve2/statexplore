@@ -4,8 +4,14 @@
 - [ ] Owner: idle computer, 13 GB free commit: full stages suite_g4, g5, g8, v150_migui, v160_integ2, three times
 - [x] NUM-3 measured on d0d2b185; 1.8.1 project through 1.8.0 and back
 - [x] 41 reference values compared in base R; weak fixtures reported
-- [ ] Owner: OWN-190-01 to -07; then the supplied R script with pscl and pROC
-- [ ] v1.9.0 implementation: NOT AUTHORIZED yet
+- [x] Owner: OWN-190-01 to -06 accepted; supplied R script run (39 of 41, cause found)
+- [ ] Owner: OWN-190-07 (publication), NUM-3, MA-045
+- [x] Survival engine: Kaplan-Meier, log-rank, cumulative incidence, Cox; independent references agree
+- [ ] Survival: lessons, Assistant, five R views, typed plots, exports, page check; independent review
+- [ ] D3: Fine-Gray, start-stop, accelerated failure time
+- [ ] Counts: ZIP, ZINB, hurdle, truncated
+- [ ] Diagnostic accuracy
+- [ ] Project format, scale runs, freeze, kit, Q1 / Q2, final review
 
 # v1.7.1 owner checks + v1.8.0 planning (docs/v1.8.0/PLAN_v1.8.0.md)
 - [x] Owner bundle SX171OB verified, packaged with a delivery note
