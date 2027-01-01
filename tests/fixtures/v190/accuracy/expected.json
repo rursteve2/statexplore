@@ -1,0 +1,6567 @@
+{
+ "_about": {
+  "seed": 19103,
+  "z975": 1.959963984540054,
+  "positive_class": 1,
+  "prevalences": [
+   0.01,
+   0.1,
+   0.35
+  ],
+  "null": "undefined or withheld",
+  "infinite": "\"inf\""
+ },
+ "screen": {
+  "cutoffs": {
+   "scoreA >= 6": {
+    "TP": 5,
+    "FN": 3,
+    "FP": 2,
+    "TN": 6,
+    "n": 16,
+    "sample_prevalence": 0.5,
+    "sensitivity": {
+     "numerator": 5,
+     "denominator": 8,
+     "estimate": 0.625,
+     "lower": 0.3057423946026273,
+     "upper": 0.8631557141764027
+    },
+    "specificity": {
+     "numerator": 6,
+     "denominator": 8,
+     "estimate": 0.75,
+     "lower": 0.40927543031016883,
+     "upper": 0.9285207872478909
+    },
+    "ppv": {
+     "numerator": 5,
+     "denominator": 7,
+     "estimate": 0.7142857142857143,
+     "lower": 0.35893445183261935,
+     "upper": 0.9177810759959433
+    },
+    "npv": {
+     "numerator": 6,
+     "denominator": 9,
+     "estimate": 0.6666666666666666,
+     "lower": 0.3542021355803963,
+     "upper": 0.879416181613089
+    },
+    "accuracy": {
+     "numerator": 11,
+     "denominator": 16,
+     "estimate": 0.6875,
+     "lower": 0.44404355834740666,
+     "upper": 0.8583535614521796
+    },
+    "lr_positive": {
+     "estimate": 2.5,
+     "state": "finite",
+     "var_log": 0.45,
+     "se_log": 0.6708203932499369,
+     "lower": 0.6713309268634392,
+     "upper": 9.309864553985255
+    },
+    "lr_negative": {
+     "estimate": 0.5,
+     "state": "finite",
+     "var_log": 0.25,
+     "se_log": 0.5,
+     "lower": 0.18765892870658826,
+     "upper": 1.332204130776449
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": 5.0,
+     "state": "finite",
+     "var_log": 1.2,
+     "se_log": 1.0954451150103321,
+     "lower": 0.5841514135234942,
+     "upper": 42.79712317942463
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 0.024630541871921183,
+       "se_logit": 0.6708203932499369,
+       "lower": 0.0067354465985414265,
+       "upper": 0.08595583229951238
+      },
+      "npv": {
+       "estimate": 0.9949748743718593,
+       "se_logit": 0.5,
+       "lower": 0.9867220685290636,
+       "upper": 0.9981080415574535
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 0.2173913043478261,
+       "se_logit": 0.6708203932499369,
+       "lower": 0.06941453373275917,
+       "upper": 0.5084616834021805
+      },
+      "npv": {
+       "estimate": 0.9473684210526315,
+       "se_logit": 0.5,
+       "lower": 0.8710629296600689,
+       "upper": 0.979574891693002
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 0.5737704918032788,
+       "se_logit": 0.6708203932499369,
+       "lower": 0.2655083596713168,
+       "upper": 0.8336937740999274
+      },
+      "npv": {
+       "estimate": 0.7878787878787878,
+       "se_logit": 0.5,
+       "lower": 0.5822956436466126,
+       "upper": 0.9082263474116482
+      }
+     }
+    }
+   },
+   "scoreA <= 6": {
+    "TP": 4,
+    "FN": 4,
+    "FP": 7,
+    "TN": 1,
+    "n": 16,
+    "sample_prevalence": 0.5,
+    "sensitivity": {
+     "numerator": 4,
+     "denominator": 8,
+     "estimate": 0.5,
+     "lower": 0.21521606221387757,
+     "upper": 0.7847839377861224
+    },
+    "specificity": {
+     "numerator": 1,
+     "denominator": 8,
+     "estimate": 0.125,
+     "lower": 0.02241749145005667,
+     "upper": 0.4708881822128535
+    },
+    "ppv": {
+     "numerator": 4,
+     "denominator": 11,
+     "estimate": 0.36363636363636365,
+     "lower": 0.15166471095367576,
+     "upper": 0.6461988254921511
+    },
+    "npv": {
+     "numerator": 1,
+     "denominator": 5,
+     "estimate": 0.2,
+     "lower": 0.036224108632430085,
+     "upper": 0.6244653702374747
+    },
+    "accuracy": {
+     "numerator": 5,
+     "denominator": 16,
+     "estimate": 0.3125,
+     "lower": 0.14164643854782039,
+     "upper": 0.5559564416525933
+    },
+    "lr_positive": {
+     "estimate": 0.5714285714285714,
+     "state": "finite",
+     "var_log": 0.14285714285714285,
+     "se_log": 0.3779644730092272,
+     "lower": 0.272419385283267,
+     "upper": 1.1986320720361552
+    },
+    "lr_negative": {
+     "estimate": 4.0,
+     "state": "finite",
+     "var_log": 1.0,
+     "se_log": 1.0,
+     "lower": 0.56345397637287,
+     "upper": 28.39628553692534
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": 0.14285714285714285,
+     "state": "finite",
+     "var_log": 1.6428571428571428,
+     "se_log": 1.2817398889233114,
+     "lower": 0.011584651901518084,
+     "upper": 1.761655286563404
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 0.005738880918220946,
+       "se_logit": 0.3779644730092272,
+       "lower": 0.0027441598277764168,
+       "upper": 0.011962559241072453
+      },
+      "npv": {
+       "estimate": 0.9611650485436893,
+       "se_logit": 1.0,
+       "lower": 0.7771027199321696,
+       "upper": 0.994340755027376
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 0.05970149253731343,
+       "se_logit": 0.3779644730092272,
+       "lower": 0.029379536662851737,
+       "upper": 0.11752871008286588
+      },
+      "npv": {
+       "estimate": 0.6923076923076923,
+       "se_logit": 1.0,
+       "lower": 0.24066561346349066,
+       "upper": 0.9410825860860607
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 0.2352941176470588,
+       "se_logit": 0.3779644730092272,
+       "lower": 0.1279227156905781,
+       "upper": 0.39225142551915254
+      },
+      "npv": {
+       "estimate": 0.3170731707317073,
+       "se_logit": 1.0,
+       "lower": 0.061386195076885496,
+       "upper": 0.7672251865443874
+      }
+     }
+    }
+   },
+   "scoreB >= 6": {
+    "TP": 3,
+    "FN": 5,
+    "FP": 2,
+    "TN": 6,
+    "n": 16,
+    "sample_prevalence": 0.5,
+    "sensitivity": {
+     "numerator": 3,
+     "denominator": 8,
+     "estimate": 0.375,
+     "lower": 0.13684428582359737,
+     "upper": 0.6942576053973728
+    },
+    "specificity": {
+     "numerator": 6,
+     "denominator": 8,
+     "estimate": 0.75,
+     "lower": 0.40927543031016883,
+     "upper": 0.9285207872478909
+    },
+    "ppv": {
+     "numerator": 3,
+     "denominator": 5,
+     "estimate": 0.6,
+     "lower": 0.2307242812760128,
+     "upper": 0.882379225767352
+    },
+    "npv": {
+     "numerator": 6,
+     "denominator": 11,
+     "estimate": 0.5454545454545454,
+     "lower": 0.280091537409322,
+     "upper": 0.7872872837754024
+    },
+    "accuracy": {
+     "numerator": 9,
+     "denominator": 16,
+     "estimate": 0.5625,
+     "lower": 0.331785563988119,
+     "upper": 0.7690134759450765
+    },
+    "lr_positive": {
+     "estimate": 1.5,
+     "state": "finite",
+     "var_log": 0.5833333333333334,
+     "se_log": 0.7637626158259734,
+     "lower": 0.3357185524183192,
+     "upper": 6.702042481097102
+    },
+    "lr_negative": {
+     "estimate": 0.8333333333333334,
+     "state": "finite",
+     "var_log": 0.11666666666666667,
+     "se_log": 0.3415650255319866,
+     "lower": 0.4266562158171387,
+     "upper": 1.6276440344703136
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": 1.8,
+     "state": "finite",
+     "var_log": 1.2,
+     "se_log": 1.0954451150103321,
+     "lower": 0.21029450886845794,
+     "upper": 15.406964344592868
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 0.01492537313432836,
+       "se_logit": 0.7637626158259734,
+       "lower": 0.003379635817917444,
+       "upper": 0.06340504236042217
+      },
+      "npv": {
+       "estimate": 0.991652754590985,
+       "se_logit": 0.3415650255319866,
+       "lower": 0.9838250805721661,
+       "upper": 0.995708834712383
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 0.14285714285714288,
+       "se_logit": 0.7637626158259734,
+       "lower": 0.035960654826227054,
+       "upper": 0.42682615902774135
+      },
+      "npv": {
+       "estimate": 0.9152542372881356,
+       "se_logit": 0.3415650255319866,
+       "lower": 0.8468480851267582,
+       "upper": 0.9547393894453003
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 0.44680851063829785,
+       "se_logit": 0.7637626158259734,
+       "lower": 0.15309611038551743,
+       "upper": 0.7830234089165378
+      },
+      "npv": {
+       "estimate": 0.6902654867256637,
+       "se_logit": 0.3415650255319866,
+       "lower": 0.53292867394917,
+       "upper": 0.8131813692068119
+      }
+     }
+    }
+   },
+   "scoreB <= 6": {
+    "TP": 6,
+    "FN": 2,
+    "FP": 7,
+    "TN": 1,
+    "n": 16,
+    "sample_prevalence": 0.5,
+    "sensitivity": {
+     "numerator": 6,
+     "denominator": 8,
+     "estimate": 0.75,
+     "lower": 0.40927543031016883,
+     "upper": 0.9285207872478909
+    },
+    "specificity": {
+     "numerator": 1,
+     "denominator": 8,
+     "estimate": 0.125,
+     "lower": 0.02241749145005667,
+     "upper": 0.4708881822128535
+    },
+    "ppv": {
+     "numerator": 6,
+     "denominator": 13,
+     "estimate": 0.46153846153846156,
+     "lower": 0.232060678095383,
+     "upper": 0.7085620428549398
+    },
+    "npv": {
+     "numerator": 1,
+     "denominator": 3,
+     "estimate": 0.3333333333333333,
+     "lower": 0.06149194472039615,
+     "upper": 0.7923403991979523
+    },
+    "accuracy": {
+     "numerator": 7,
+     "denominator": 16,
+     "estimate": 0.4375,
+     "lower": 0.23098652405492354,
+     "upper": 0.6682144360118811
+    },
+    "lr_positive": {
+     "estimate": 0.8571428571428571,
+     "state": "finite",
+     "var_log": 0.05952380952380952,
+     "se_log": 0.2439750182371333,
+     "lower": 0.5313507505132181,
+     "upper": 1.3826909566635563
+    },
+    "lr_negative": {
+     "estimate": 2.0,
+     "state": "finite",
+     "var_log": 1.25,
+     "se_log": 1.118033988749895,
+     "lower": 0.22354128293174408,
+     "upper": 17.893786541528247
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": 0.42857142857142855,
+     "state": "finite",
+     "var_log": 1.8095238095238095,
+     "se_log": 1.3451854182690985,
+     "lower": 0.030690171177862505,
+     "upper": 5.984765230643053
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 0.008583690987124463,
+       "se_logit": 0.2439750182371333,
+       "lower": 0.005338526469364515,
+       "upper": 0.013774196960514651
+      },
+      "npv": {
+       "estimate": 0.9801980198019802,
+       "se_logit": 1.118033988749895,
+       "lower": 0.8469226887849063,
+       "upper": 0.9977470942878937
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 0.08695652173913042,
+       "se_logit": 0.2439750182371333,
+       "lower": 0.05574768618022032,
+       "upper": 0.1331726969852794
+      },
+      "npv": {
+       "estimate": 0.8181818181818182,
+       "se_logit": 1.118033988749895,
+       "lower": 0.3346497893148137,
+       "upper": 0.9757640502628411
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 0.3157894736842105,
+       "se_logit": 0.2439750182371333,
+       "lower": 0.22246270570288615,
+       "upper": 0.42677835843655865
+      },
+      "npv": {
+       "estimate": 0.4814814814814815,
+       "se_logit": 1.118033988749895,
+       "lower": 0.09402812493815157,
+       "upper": 0.8925635666527794
+      }
+     }
+    }
+   }
+  },
+  "scoreA": {
+   "positive_if": "score >= threshold",
+   "auc": {
+    "n_cases": 8,
+    "n_controls": 8,
+    "auc": 0.7265625,
+    "pairs": 64,
+    "case_higher": 43,
+    "tied": 7,
+    "auc_ties_count_0": 0.671875,
+    "auc_ties_count_1": 0.78125,
+    "S10": 0.08251953125,
+    "S01": 0.05796595982142857,
+    "variance": 0.017560686383928572,
+    "se": 0.13251674001396416,
+    "wald": [
+     0.4668344622239724,
+     0.9862905377760276
+    ],
+    "wald_clipped": [
+     0.4668344622239724,
+     0.9862905377760276
+    ],
+    "logit_se": 0.667021280610995,
+    "logit": [
+     0.41821963607381824,
+     0.907592648736112
+    ],
+    "state": "regular"
+   },
+   "youden": {
+    "maximum": 0.375,
+    "cutoffs": [
+     7.0,
+     6.0
+    ],
+    "points": [
+     {
+      "threshold": 7.0,
+      "sensitivity": 0.5,
+      "specificity": 0.875
+     },
+     {
+      "threshold": 6.0,
+      "sensitivity": 0.625,
+      "specificity": 0.75
+     }
+    ]
+   },
+   "roc": [
+    {
+     "threshold": null,
+     "TP": 0,
+     "FN": 8,
+     "FP": 0,
+     "TN": 8,
+     "sensitivity": 0.0,
+     "specificity": 1.0,
+     "youden": 0.0
+    },
+    {
+     "threshold": 9.0,
+     "TP": 1,
+     "FN": 7,
+     "FP": 0,
+     "TN": 8,
+     "sensitivity": 0.125,
+     "specificity": 1.0,
+     "youden": 0.125
+    },
+    {
+     "threshold": 8.0,
+     "TP": 3,
+     "FN": 5,
+     "FP": 1,
+     "TN": 7,
+     "sensitivity": 0.375,
+     "specificity": 0.875,
+     "youden": 0.25
+    },
+    {
+     "threshold": 7.0,
+     "TP": 4,
+     "FN": 4,
+     "FP": 1,
+     "TN": 7,
+     "sensitivity": 0.5,
+     "specificity": 0.875,
+     "youden": 0.375
+    },
+    {
+     "threshold": 6.0,
+     "TP": 5,
+     "FN": 3,
+     "FP": 2,
+     "TN": 6,
+     "sensitivity": 0.625,
+     "specificity": 0.75,
+     "youden": 0.375
+    },
+    {
+     "threshold": 5.0,
+     "TP": 6,
+     "FN": 2,
+     "FP": 4,
+     "TN": 4,
+     "sensitivity": 0.75,
+     "specificity": 0.5,
+     "youden": 0.25
+    },
+    {
+     "threshold": 4.0,
+     "TP": 7,
+     "FN": 1,
+     "FP": 5,
+     "TN": 3,
+     "sensitivity": 0.875,
+     "specificity": 0.375,
+     "youden": 0.25
+    },
+    {
+     "threshold": 3.0,
+     "TP": 7,
+     "FN": 1,
+     "FP": 6,
+     "TN": 2,
+     "sensitivity": 0.875,
+     "specificity": 0.25,
+     "youden": 0.125
+    },
+    {
+     "threshold": 2.0,
+     "TP": 8,
+     "FN": 0,
+     "FP": 7,
+     "TN": 1,
+     "sensitivity": 1.0,
+     "specificity": 0.125,
+     "youden": 0.125
+    },
+    {
+     "threshold": 1.0,
+     "TP": 8,
+     "FN": 0,
+     "FP": 8,
+     "TN": 0,
+     "sensitivity": 1.0,
+     "specificity": 0.0,
+     "youden": 0.0
+    }
+   ]
+  },
+  "scoreB": {
+   "positive_if": "score >= threshold",
+   "auc": {
+    "n_cases": 8,
+    "n_controls": 8,
+    "auc": 0.5703125,
+    "pairs": 64,
+    "case_higher": 33,
+    "tied": 7,
+    "auc_ties_count_0": 0.515625,
+    "auc_ties_count_1": 0.625,
+    "S10": 0.13776506696428573,
+    "S01": 0.05517578125,
+    "variance": 0.024117606026785716,
+    "se": 0.15529844180411378,
+    "wald": [
+     0.26593314720874744,
+     0.8746918527912526
+    ],
+    "wald_clipped": [
+     0.26593314720874744,
+     0.8746918527912526
+    ],
+    "logit_se": 0.6337259453346451,
+    "logit": [
+     0.27708771584015085,
+     0.8213038535018357
+    ],
+    "state": "regular"
+   },
+   "youden": {
+    "maximum": 0.25,
+    "cutoffs": [
+     5.0
+    ],
+    "points": [
+     {
+      "threshold": 5.0,
+      "sensitivity": 0.625,
+      "specificity": 0.625
+     }
+    ]
+   },
+   "roc": [
+    {
+     "threshold": null,
+     "TP": 0,
+     "FN": 8,
+     "FP": 0,
+     "TN": 8,
+     "sensitivity": 0.0,
+     "specificity": 1.0,
+     "youden": 0.0
+    },
+    {
+     "threshold": 8.0,
+     "TP": 1,
+     "FN": 7,
+     "FP": 0,
+     "TN": 8,
+     "sensitivity": 0.125,
+     "specificity": 1.0,
+     "youden": 0.125
+    },
+    {
+     "threshold": 7.0,
+     "TP": 2,
+     "FN": 6,
+     "FP": 1,
+     "TN": 7,
+     "sensitivity": 0.25,
+     "specificity": 0.875,
+     "youden": 0.125
+    },
+    {
+     "threshold": 6.0,
+     "TP": 3,
+     "FN": 5,
+     "FP": 2,
+     "TN": 6,
+     "sensitivity": 0.375,
+     "specificity": 0.75,
+     "youden": 0.125
+    },
+    {
+     "threshold": 5.0,
+     "TP": 5,
+     "FN": 3,
+     "FP": 3,
+     "TN": 5,
+     "sensitivity": 0.625,
+     "specificity": 0.625,
+     "youden": 0.25
+    },
+    {
+     "threshold": 4.0,
+     "TP": 5,
+     "FN": 3,
+     "FP": 5,
+     "TN": 3,
+     "sensitivity": 0.625,
+     "specificity": 0.375,
+     "youden": 0.0
+    },
+    {
+     "threshold": 3.0,
+     "TP": 6,
+     "FN": 2,
+     "FP": 7,
+     "TN": 1,
+     "sensitivity": 0.75,
+     "specificity": 0.125,
+     "youden": -0.125
+    },
+    {
+     "threshold": 2.0,
+     "TP": 7,
+     "FN": 1,
+     "FP": 7,
+     "TN": 1,
+     "sensitivity": 0.875,
+     "specificity": 0.125,
+     "youden": 0.0
+    },
+    {
+     "threshold": 1.0,
+     "TP": 8,
+     "FN": 0,
+     "FP": 8,
+     "TN": 0,
+     "sensitivity": 1.0,
+     "specificity": 0.0,
+     "youden": 0.0
+    }
+   ]
+  },
+  "scoreA_low_is_positive": {
+   "positive_if": "score <= threshold",
+   "auc": {
+    "n_cases": 8,
+    "n_controls": 8,
+    "auc": 0.2734375,
+    "pairs": 64,
+    "case_higher": 14,
+    "tied": 7,
+    "auc_ties_count_0": 0.21875,
+    "auc_ties_count_1": 0.328125,
+    "S10": 0.08251953125,
+    "S01": 0.05796595982142857,
+    "variance": 0.017560686383928572,
+    "se": 0.13251674001396416,
+    "wald": [
+     0.013709462223972402,
+     0.5331655377760276
+    ],
+    "wald_clipped": [
+     0.013709462223972402,
+     0.5331655377760276
+    ],
+    "logit_se": 0.667021280610995,
+    "logit": [
+     0.09240735126388795,
+     0.5817803639261818
+    ],
+    "state": "regular"
+   },
+   "youden": {
+    "maximum": 0.0,
+    "cutoffs": [
+     9.0
+    ],
+    "points": [
+     {
+      "threshold": 9.0,
+      "sensitivity": 1.0,
+      "specificity": 0.0
+     }
+    ]
+   },
+   "roc": [
+    {
+     "threshold": null,
+     "TP": 0,
+     "FN": 8,
+     "FP": 0,
+     "TN": 8,
+     "sensitivity": 0.0,
+     "specificity": 1.0,
+     "youden": 0.0
+    },
+    {
+     "threshold": 1.0,
+     "TP": 0,
+     "FN": 8,
+     "FP": 1,
+     "TN": 7,
+     "sensitivity": 0.0,
+     "specificity": 0.875,
+     "youden": -0.125
+    },
+    {
+     "threshold": 2.0,
+     "TP": 1,
+     "FN": 7,
+     "FP": 2,
+     "TN": 6,
+     "sensitivity": 0.125,
+     "specificity": 0.75,
+     "youden": -0.125
+    },
+    {
+     "threshold": 3.0,
+     "TP": 1,
+     "FN": 7,
+     "FP": 3,
+     "TN": 5,
+     "sensitivity": 0.125,
+     "specificity": 0.625,
+     "youden": -0.25
+    },
+    {
+     "threshold": 4.0,
+     "TP": 2,
+     "FN": 6,
+     "FP": 4,
+     "TN": 4,
+     "sensitivity": 0.25,
+     "specificity": 0.5,
+     "youden": -0.25
+    },
+    {
+     "threshold": 5.0,
+     "TP": 3,
+     "FN": 5,
+     "FP": 6,
+     "TN": 2,
+     "sensitivity": 0.375,
+     "specificity": 0.25,
+     "youden": -0.375
+    },
+    {
+     "threshold": 6.0,
+     "TP": 4,
+     "FN": 4,
+     "FP": 7,
+     "TN": 1,
+     "sensitivity": 0.5,
+     "specificity": 0.125,
+     "youden": -0.375
+    },
+    {
+     "threshold": 7.0,
+     "TP": 5,
+     "FN": 3,
+     "FP": 7,
+     "TN": 1,
+     "sensitivity": 0.625,
+     "specificity": 0.125,
+     "youden": -0.25
+    },
+    {
+     "threshold": 8.0,
+     "TP": 7,
+     "FN": 1,
+     "FP": 8,
+     "TN": 0,
+     "sensitivity": 0.875,
+     "specificity": 0.0,
+     "youden": -0.125
+    },
+    {
+     "threshold": 9.0,
+     "TP": 8,
+     "FN": 0,
+     "FP": 8,
+     "TN": 0,
+     "sensitivity": 1.0,
+     "specificity": 0.0,
+     "youden": 0.0
+    }
+   ]
+  },
+  "paired": {
+   "n_cases": 8,
+   "n_controls": 8,
+   "auc_A": 0.7265625,
+   "auc_B": 0.5703125,
+   "variance_A": 0.017560686383928572,
+   "variance_B": 0.024117606026785716,
+   "covariance": 0.0191650390625,
+   "correlation": 0.9312619680365847,
+   "difference": 0.15625,
+   "variance_difference": 0.003348214285714286,
+   "se": 0.05786375623578447,
+   "z": 2.7003086243366083,
+   "p": 0.006927517977226513,
+   "lower": 0.04283912176765747,
+   "upper": 0.2696608782323425,
+   "state": "regular"
+  }
+ },
+ "roc200": {
+  "exclusions": {
+   "rows": 200,
+   "missing_reference_ids": [
+    6,
+    46,
+    60,
+    78,
+    86
+   ],
+   "missing_scoreA_ids": [
+    1,
+    5,
+    45,
+    52,
+    98,
+    144,
+    192
+   ],
+   "missing_scoreB_ids": [
+    1,
+    54,
+    107,
+    109,
+    121,
+    134,
+    144,
+    173
+   ],
+   "n_used_scoreA": 188,
+   "n_used_scoreB": 187,
+   "n_used_paired": 182,
+   "excluded_from_paired_ids": [
+    1,
+    5,
+    6,
+    45,
+    46,
+    52,
+    54,
+    60,
+    78,
+    86,
+    98,
+    107,
+    109,
+    121,
+    134,
+    144,
+    173,
+    192
+   ]
+  },
+  "scoreA_own_rows": {
+   "positive_if": "score >= threshold",
+   "auc": {
+    "n_cases": 64,
+    "n_controls": 124,
+    "auc": 0.7271295362903226,
+    "pairs": 7936,
+    "case_higher": 5472,
+    "tied": 597,
+    "auc_ties_count_0": 0.6895161290322581,
+    "auc_ties_count_1": 0.7647429435483871,
+    "S10": 0.05745402786423492,
+    "S01": 0.06422602795816736,
+    "variance": 0.001415671023750988,
+    "se": 0.03762540396794416,
+    "wald": [
+     0.6533850996093816,
+     0.8008739729712636
+    ],
+    "wald_clipped": [
+     0.6533850996093816,
+     0.8008739729712636
+    ],
+    "logit_se": 0.18963253744897285,
+    "logit": [
+     0.6475836091982359,
+     0.7944205483913228
+    ],
+    "state": "regular"
+   },
+   "youden": {
+    "maximum": 0.3230846774193548,
+    "cutoffs": [
+     11.0
+    ],
+    "points": [
+     {
+      "threshold": 11.0,
+      "sensitivity": 0.734375,
+      "specificity": 0.5887096774193549
+     }
+    ]
+   },
+   "roc": [
+    {
+     "threshold": null,
+     "TP": 0,
+     "FN": 64,
+     "FP": 0,
+     "TN": 124,
+     "sensitivity": 0.0,
+     "specificity": 1.0,
+     "youden": 0.0
+    },
+    {
+     "threshold": 20.0,
+     "TP": 2,
+     "FN": 62,
+     "FP": 0,
+     "TN": 124,
+     "sensitivity": 0.03125,
+     "specificity": 1.0,
+     "youden": 0.03125
+    },
+    {
+     "threshold": 19.0,
+     "TP": 3,
+     "FN": 61,
+     "FP": 0,
+     "TN": 124,
+     "sensitivity": 0.046875,
+     "specificity": 1.0,
+     "youden": 0.046875
+    },
+    {
+     "threshold": 18.0,
+     "TP": 5,
+     "FN": 59,
+     "FP": 2,
+     "TN": 122,
+     "sensitivity": 0.078125,
+     "specificity": 0.9838709677419355,
+     "youden": 0.061995967741935484
+    },
+    {
+     "threshold": 17.0,
+     "TP": 10,
+     "FN": 54,
+     "FP": 2,
+     "TN": 122,
+     "sensitivity": 0.15625,
+     "specificity": 0.9838709677419355,
+     "youden": 0.14012096774193547
+    },
+    {
+     "threshold": 16.0,
+     "TP": 16,
+     "FN": 48,
+     "FP": 4,
+     "TN": 120,
+     "sensitivity": 0.25,
+     "specificity": 0.967741935483871,
+     "youden": 0.21774193548387097
+    },
+    {
+     "threshold": 15.0,
+     "TP": 20,
+     "FN": 44,
+     "FP": 12,
+     "TN": 112,
+     "sensitivity": 0.3125,
+     "specificity": 0.9032258064516129,
+     "youden": 0.2157258064516129
+    },
+    {
+     "threshold": 14.0,
+     "TP": 27,
+     "FN": 37,
+     "FP": 19,
+     "TN": 105,
+     "sensitivity": 0.421875,
+     "specificity": 0.8467741935483871,
+     "youden": 0.2686491935483871
+    },
+    {
+     "threshold": 13.0,
+     "TP": 34,
+     "FN": 30,
+     "FP": 28,
+     "TN": 96,
+     "sensitivity": 0.53125,
+     "specificity": 0.7741935483870968,
+     "youden": 0.30544354838709675
+    },
+    {
+     "threshold": 12.0,
+     "TP": 39,
+     "FN": 25,
+     "FP": 42,
+     "TN": 82,
+     "sensitivity": 0.609375,
+     "specificity": 0.6612903225806451,
+     "youden": 0.2706653225806452
+    },
+    {
+     "threshold": 11.0,
+     "TP": 47,
+     "FN": 17,
+     "FP": 51,
+     "TN": 73,
+     "sensitivity": 0.734375,
+     "specificity": 0.5887096774193549,
+     "youden": 0.3230846774193548
+    },
+    {
+     "threshold": 10.0,
+     "TP": 52,
+     "FN": 12,
+     "FP": 69,
+     "TN": 55,
+     "sensitivity": 0.8125,
+     "specificity": 0.4435483870967742,
+     "youden": 0.2560483870967742
+    },
+    {
+     "threshold": 9.0,
+     "TP": 62,
+     "FN": 2,
+     "FP": 87,
+     "TN": 37,
+     "sensitivity": 0.96875,
+     "specificity": 0.29838709677419356,
+     "youden": 0.26713709677419356
+    },
+    {
+     "threshold": 8.0,
+     "TP": 63,
+     "FN": 1,
+     "FP": 104,
+     "TN": 20,
+     "sensitivity": 0.984375,
+     "specificity": 0.16129032258064516,
+     "youden": 0.14566532258064516
+    },
+    {
+     "threshold": 7.0,
+     "TP": 64,
+     "FN": 0,
+     "FP": 112,
+     "TN": 12,
+     "sensitivity": 1.0,
+     "specificity": 0.0967741935483871,
+     "youden": 0.0967741935483871
+    },
+    {
+     "threshold": 6.0,
+     "TP": 64,
+     "FN": 0,
+     "FP": 116,
+     "TN": 8,
+     "sensitivity": 1.0,
+     "specificity": 0.06451612903225806,
+     "youden": 0.06451612903225806
+    },
+    {
+     "threshold": 5.0,
+     "TP": 64,
+     "FN": 0,
+     "FP": 120,
+     "TN": 4,
+     "sensitivity": 1.0,
+     "specificity": 0.03225806451612903,
+     "youden": 0.03225806451612903
+    },
+    {
+     "threshold": 4.0,
+     "TP": 64,
+     "FN": 0,
+     "FP": 122,
+     "TN": 2,
+     "sensitivity": 1.0,
+     "specificity": 0.016129032258064516,
+     "youden": 0.016129032258064516
+    },
+    {
+     "threshold": 3.0,
+     "TP": 64,
+     "FN": 0,
+     "FP": 123,
+     "TN": 1,
+     "sensitivity": 1.0,
+     "specificity": 0.008064516129032258,
+     "youden": 0.008064516129032258
+    },
+    {
+     "threshold": 2.0,
+     "TP": 64,
+     "FN": 0,
+     "FP": 124,
+     "TN": 0,
+     "sensitivity": 1.0,
+     "specificity": 0.0,
+     "youden": 0.0
+    }
+   ]
+  },
+  "cutoffs_own_rows": {
+   "scoreA >= 12": {
+    "TP": 39,
+    "FN": 25,
+    "FP": 42,
+    "TN": 82,
+    "n": 188,
+    "sample_prevalence": 0.3404255319148936,
+    "sensitivity": {
+     "numerator": 39,
+     "denominator": 64,
+     "estimate": 0.609375,
+     "lower": 0.4869191788027247,
+     "upper": 0.7194443081175993
+    },
+    "specificity": {
+     "numerator": 82,
+     "denominator": 124,
+     "estimate": 0.6612903225806451,
+     "lower": 0.5742614065878933,
+     "upper": 0.7386261368505977
+    },
+    "ppv": {
+     "numerator": 39,
+     "denominator": 81,
+     "estimate": 0.48148148148148145,
+     "lower": 0.37599641612884654,
+     "upper": 0.5886435129612427
+    },
+    "npv": {
+     "numerator": 82,
+     "denominator": 107,
+     "estimate": 0.7663551401869159,
+     "lower": 0.6778096733434972,
+     "upper": 0.8364383400483845
+    },
+    "accuracy": {
+     "numerator": 121,
+     "denominator": 188,
+     "estimate": 0.6436170212765957,
+     "lower": 0.5729084154487493,
+     "upper": 0.7085740145325169
+    },
+    "lr_positive": {
+     "estimate": 1.7991071428571428,
+     "state": "finite",
+     "var_log": 0.025761033321517194,
+     "se_log": 0.16050244023539703,
+     "lower": 1.3135212495230588,
+     "upper": 2.4642056705629027
+    },
+    "lr_negative": {
+     "estimate": 0.5907012195121951,
+     "state": "finite",
+     "var_log": 0.028505605822187256,
+     "se_log": 0.16883603235739478,
+     "lower": 0.4242817741224879,
+     "upper": 0.8223966995868667
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": 3.045714285714286,
+     "state": "finite",
+     "var_log": 0.10164567140176896,
+     "se_log": 0.31881918292626144,
+     "lower": 1.6304586149771498,
+     "upper": 5.689427149510376
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 0.017848443243722045,
+       "se_logit": 0.16050244023539703,
+       "lower": 0.013094159522680534,
+       "upper": 0.024286453082417673
+      },
+      "npv": {
+       "estimate": 0.9940687111117914,
+       "se_logit": 0.16883603235739478,
+       "lower": 0.9917614009803646,
+       "upper": 0.9957326141406141
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 0.166597767672592,
+       "se_logit": 0.16050244023539703,
+       "lower": 0.127359145120664,
+       "upper": 0.2149477897880306
+      },
+      "npv": {
+       "estimate": 0.9384089644758803,
+       "se_logit": 0.16883603235739478,
+       "lower": 0.916273316509253,
+       "upper": 0.9549799354166706
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 0.492063492063492,
+       "se_logit": 0.16050244023539703,
+       "lower": 0.4142732264706148,
+       "upper": 0.5702399736480339
+      },
+      "npv": {
+       "estimate": 0.7586851118722476,
+       "se_logit": 0.16883603235739478,
+       "lower": 0.6930828292788592,
+       "upper": 0.8140277051856107
+      }
+     }
+    }
+   },
+   "scoreA <= 12": {
+    "TP": 30,
+    "FN": 34,
+    "FP": 96,
+    "TN": 28,
+    "n": 188,
+    "sample_prevalence": 0.3404255319148936,
+    "sensitivity": {
+     "numerator": 30,
+     "denominator": 64,
+     "estimate": 0.46875,
+     "lower": 0.35175987425176036,
+     "upper": 0.5892791294852899
+    },
+    "specificity": {
+     "numerator": 28,
+     "denominator": 124,
+     "estimate": 0.22580645161290322,
+     "lower": 0.16110095741789554,
+     "upper": 0.30699021873666965
+    },
+    "ppv": {
+     "numerator": 30,
+     "denominator": 126,
+     "estimate": 0.23809523809523808,
+     "lower": 0.17217521538203126,
+     "upper": 0.31951256601340594
+    },
+    "npv": {
+     "numerator": 28,
+     "denominator": 62,
+     "estimate": 0.45161290322580644,
+     "lower": 0.33419713167599524,
+     "upper": 0.5746748753015569
+    },
+    "accuracy": {
+     "numerator": 58,
+     "denominator": 188,
+     "estimate": 0.30851063829787234,
+     "lower": 0.2468737748215643,
+     "upper": 0.3778163185367475
+    },
+    "lr_positive": {
+     "estimate": 0.60546875,
+     "state": "finite",
+     "var_log": 0.020060483870967743,
+     "se_log": 0.1416350375823996,
+     "lower": 0.4587032004565732,
+     "upper": 0.7991930443512764
+    },
+    "lr_negative": {
+     "estimate": 2.3526785714285716,
+     "state": "finite",
+     "var_log": 0.04143653429113581,
+     "se_log": 0.20355965781837965,
+     "lower": 1.578673438756116,
+     "upper": 3.5061693726984173
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": 0.25735294117647056,
+     "state": "finite",
+     "var_log": 0.10887605042016807,
+     "se_log": 0.32996371076251413,
+     "lower": 0.13479181343448085,
+     "upper": 0.49135429403784253
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 0.006078669751754971,
+       "se_logit": 0.1416350375823996,
+       "lower": 0.00461199659452696,
+       "upper": 0.008008011086784152
+      },
+      "npv": {
+       "estimate": 0.9767872087389332,
+       "se_logit": 0.20355965781837965,
+       "lower": 0.9657955282676649,
+       "upper": 0.9843040936534384
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 0.06303375355835707,
+       "se_logit": 0.1416350375823996,
+       "lower": 0.04849535826797394,
+       "upper": 0.08155702625043902
+      },
+      "npv": {
+       "estimate": 0.7927644514353127,
+       "se_logit": 0.20355965781837965,
+       "lower": 0.7196448194318752,
+       "upper": 0.8507682983225028
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 0.2458644912757761,
+       "se_logit": 0.1416350375823996,
+       "lower": 0.19807154234252414,
+       "upper": 0.3008629457975352
+      },
+      "npv": {
+       "estimate": 0.4411452810180276,
+       "se_logit": 0.20355965781837965,
+       "lower": 0.34626789893189175,
+       "upper": 0.5405244917662108
+      }
+     }
+    }
+   },
+   "scoreB >= 55": {
+    "TP": 33,
+    "FN": 31,
+    "FP": 34,
+    "TN": 89,
+    "n": 187,
+    "sample_prevalence": 0.3422459893048128,
+    "sensitivity": {
+     "numerator": 33,
+     "denominator": 64,
+     "estimate": 0.515625,
+     "lower": 0.39581601478580125,
+     "upper": 0.6336644833456737
+    },
+    "specificity": {
+     "numerator": 89,
+     "denominator": 123,
+     "estimate": 0.7235772357723578,
+     "lower": 0.6386821331483503,
+     "upper": 0.7949300352338284
+    },
+    "ppv": {
+     "numerator": 33,
+     "denominator": 67,
+     "estimate": 0.4925373134328358,
+     "lower": 0.3765217187108694,
+     "upper": 0.6093622535188514
+    },
+    "npv": {
+     "numerator": 89,
+     "denominator": 120,
+     "estimate": 0.7416666666666667,
+     "lower": 0.6567146994175665,
+     "upper": 0.8116260368133936
+    },
+    "accuracy": {
+     "numerator": 122,
+     "denominator": 187,
+     "estimate": 0.6524064171122995,
+     "lower": 0.5817063500185609,
+     "upper": 0.7169708889432027
+    },
+    "lr_positive": {
+     "estimate": 1.8653492647058822,
+     "state": "finite",
+     "var_log": 0.035959713708099646,
+     "se_log": 0.1896304661917479,
+     "lower": 1.286312277345958,
+     "upper": 2.7050413345335307
+    },
+    "lr_negative": {
+     "estimate": 0.6694171348314607,
+     "state": "finite",
+     "var_log": 0.0197389382714958,
+     "se_log": 0.14049533184948104,
+     "lower": 0.5082846347675176,
+     "upper": 0.8816306253501556
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": 2.786527514231499,
+     "state": "finite",
+     "var_log": 0.10320881458122147,
+     "se_log": 0.32126128708766244,
+     "lower": 1.4845855609652305,
+     "upper": 5.230237846662602
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 0.018493459630130805,
+       "se_logit": 0.1896304661917479,
+       "lower": 0.012826399217757738,
+       "upper": 0.02659692478405241
+      },
+      "npv": {
+       "estimate": 0.9932836254683232,
+       "se_logit": 0.14049533184948104,
+       "lower": 0.9911732455724808,
+       "upper": 0.9948920370134697
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 0.17167872097449563,
+       "se_logit": 0.1896304661917479,
+       "lower": 0.12505086785852945,
+       "upper": 0.23110053670231928
+      },
+      "npv": {
+       "estimate": 0.930769649763059,
+       "se_logit": 0.14049533184948104,
+       "lower": 0.9107808560372175,
+       "upper": 0.9465429723349941
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 0.5011022733285126,
+       "se_logit": 0.1896304661917479,
+       "lower": 0.40920332001338927,
+       "upper": 0.5929268133164862
+      },
+      "npv": {
+       "estimate": 0.735047995314625,
+       "se_logit": 0.14049533184948104,
+       "lower": 0.6780929014444681,
+       "upper": 0.785119334029125
+      }
+     }
+    }
+   }
+  },
+  "scoreB_own_rows": {
+   "positive_if": "score >= threshold",
+   "auc": {
+    "n_cases": 64,
+    "n_controls": 123,
+    "auc": 0.6295731707317074,
+    "pairs": 7872,
+    "case_higher": 4853,
+    "tied": 206,
+    "auc_ties_count_0": 0.6164888211382114,
+    "auc_ties_count_1": 0.6426575203252033,
+    "S10": 0.09154157840455679,
+    "S01": 0.06379967544232307,
+    "variance": 0.0019490337108827695,
+    "se": 0.04414786190613051,
+    "wald": [
+     0.5430449514012438,
+     0.716101390062171
+    ],
+    "wald_clipped": [
+     0.5430449514012438,
+     0.716101390062171
+    ],
+    "logit_se": 0.1893045397147897,
+    "logit": [
+     0.5397549237756278,
+     0.7112404512668076
+    ],
+    "state": "regular"
+   },
+   "youden": {
+    "maximum": 0.23920223577235772,
+    "cutoffs": [
+     55.0
+    ],
+    "points": [
+     {
+      "threshold": 55.0,
+      "sensitivity": 0.515625,
+      "specificity": 0.7235772357723578
+     }
+    ]
+   },
+   "roc": [
+    {
+     "threshold": null,
+     "TP": 0,
+     "FN": 64,
+     "FP": 0,
+     "TN": 123,
+     "sensitivity": 0.0,
+     "specificity": 1.0,
+     "youden": 0.0
+    },
+    {
+     "threshold": 82.0,
+     "TP": 0,
+     "FN": 64,
+     "FP": 1,
+     "TN": 122,
+     "sensitivity": 0.0,
+     "specificity": 0.991869918699187,
+     "youden": -0.008130081300813009
+    },
+    {
+     "threshold": 78.0,
+     "TP": 2,
+     "FN": 62,
+     "FP": 1,
+     "TN": 122,
+     "sensitivity": 0.03125,
+     "specificity": 0.991869918699187,
+     "youden": 0.023119918699186993
+    },
+    {
+     "threshold": 77.0,
+     "TP": 4,
+     "FN": 60,
+     "FP": 1,
+     "TN": 122,
+     "sensitivity": 0.0625,
+     "specificity": 0.991869918699187,
+     "youden": 0.05436991869918699
+    },
+    {
+     "threshold": 74.0,
+     "TP": 4,
+     "FN": 60,
+     "FP": 2,
+     "TN": 121,
+     "sensitivity": 0.0625,
+     "specificity": 0.983739837398374,
+     "youden": 0.046239837398373985
+    },
+    {
+     "threshold": 72.0,
+     "TP": 6,
+     "FN": 58,
+     "FP": 3,
+     "TN": 120,
+     "sensitivity": 0.09375,
+     "specificity": 0.975609756097561,
+     "youden": 0.06935975609756098
+    },
+    {
+     "threshold": 69.0,
+     "TP": 7,
+     "FN": 57,
+     "FP": 4,
+     "TN": 119,
+     "sensitivity": 0.109375,
+     "specificity": 0.967479674796748,
+     "youden": 0.07685467479674797
+    },
+    {
+     "threshold": 68.0,
+     "TP": 9,
+     "FN": 55,
+     "FP": 6,
+     "TN": 117,
+     "sensitivity": 0.140625,
+     "specificity": 0.9512195121951219,
+     "youden": 0.09184451219512195
+    },
+    {
+     "threshold": 67.0,
+     "TP": 11,
+     "FN": 53,
+     "FP": 6,
+     "TN": 117,
+     "sensitivity": 0.171875,
+     "specificity": 0.9512195121951219,
+     "youden": 0.12309451219512195
+    },
+    {
+     "threshold": 66.0,
+     "TP": 13,
+     "FN": 51,
+     "FP": 6,
+     "TN": 117,
+     "sensitivity": 0.203125,
+     "specificity": 0.9512195121951219,
+     "youden": 0.15434451219512196
+    },
+    {
+     "threshold": 65.0,
+     "TP": 15,
+     "FN": 49,
+     "FP": 6,
+     "TN": 117,
+     "sensitivity": 0.234375,
+     "specificity": 0.9512195121951219,
+     "youden": 0.18559451219512196
+    },
+    {
+     "threshold": 64.0,
+     "TP": 16,
+     "FN": 48,
+     "FP": 6,
+     "TN": 117,
+     "sensitivity": 0.25,
+     "specificity": 0.9512195121951219,
+     "youden": 0.20121951219512196
+    },
+    {
+     "threshold": 63.0,
+     "TP": 18,
+     "FN": 46,
+     "FP": 9,
+     "TN": 114,
+     "sensitivity": 0.28125,
+     "specificity": 0.926829268292683,
+     "youden": 0.20807926829268292
+    },
+    {
+     "threshold": 62.0,
+     "TP": 19,
+     "FN": 45,
+     "FP": 11,
+     "TN": 112,
+     "sensitivity": 0.296875,
+     "specificity": 0.9105691056910569,
+     "youden": 0.20744410569105692
+    },
+    {
+     "threshold": 61.0,
+     "TP": 20,
+     "FN": 44,
+     "FP": 13,
+     "TN": 110,
+     "sensitivity": 0.3125,
+     "specificity": 0.8943089430894309,
+     "youden": 0.2068089430894309
+    },
+    {
+     "threshold": 60.0,
+     "TP": 21,
+     "FN": 43,
+     "FP": 19,
+     "TN": 104,
+     "sensitivity": 0.328125,
+     "specificity": 0.8455284552845529,
+     "youden": 0.17365345528455284
+    },
+    {
+     "threshold": 59.0,
+     "TP": 24,
+     "FN": 40,
+     "FP": 22,
+     "TN": 101,
+     "sensitivity": 0.375,
+     "specificity": 0.8211382113821138,
+     "youden": 0.19613821138211382
+    },
+    {
+     "threshold": 58.0,
+     "TP": 28,
+     "FN": 36,
+     "FP": 26,
+     "TN": 97,
+     "sensitivity": 0.4375,
+     "specificity": 0.7886178861788617,
+     "youden": 0.22611788617886178
+    },
+    {
+     "threshold": 57.0,
+     "TP": 29,
+     "FN": 35,
+     "FP": 30,
+     "TN": 93,
+     "sensitivity": 0.453125,
+     "specificity": 0.7560975609756098,
+     "youden": 0.20922256097560976
+    },
+    {
+     "threshold": 56.0,
+     "TP": 29,
+     "FN": 35,
+     "FP": 34,
+     "TN": 89,
+     "sensitivity": 0.453125,
+     "specificity": 0.7235772357723578,
+     "youden": 0.17670223577235772
+    },
+    {
+     "threshold": 55.0,
+     "TP": 33,
+     "FN": 31,
+     "FP": 34,
+     "TN": 89,
+     "sensitivity": 0.515625,
+     "specificity": 0.7235772357723578,
+     "youden": 0.23920223577235772
+    },
+    {
+     "threshold": 54.0,
+     "TP": 35,
+     "FN": 29,
+     "FP": 44,
+     "TN": 79,
+     "sensitivity": 0.546875,
+     "specificity": 0.6422764227642277,
+     "youden": 0.18915142276422764
+    },
+    {
+     "threshold": 53.0,
+     "TP": 36,
+     "FN": 28,
+     "FP": 49,
+     "TN": 74,
+     "sensitivity": 0.5625,
+     "specificity": 0.6016260162601627,
+     "youden": 0.1641260162601626
+    },
+    {
+     "threshold": 52.0,
+     "TP": 38,
+     "FN": 26,
+     "FP": 59,
+     "TN": 64,
+     "sensitivity": 0.59375,
+     "specificity": 0.5203252032520326,
+     "youden": 0.11407520325203252
+    },
+    {
+     "threshold": 51.0,
+     "TP": 40,
+     "FN": 24,
+     "FP": 62,
+     "TN": 61,
+     "sensitivity": 0.625,
+     "specificity": 0.4959349593495935,
+     "youden": 0.1209349593495935
+    },
+    {
+     "threshold": 50.0,
+     "TP": 42,
+     "FN": 22,
+     "FP": 68,
+     "TN": 55,
+     "sensitivity": 0.65625,
+     "specificity": 0.44715447154471544,
+     "youden": 0.10340447154471545
+    },
+    {
+     "threshold": 49.0,
+     "TP": 43,
+     "FN": 21,
+     "FP": 70,
+     "TN": 53,
+     "sensitivity": 0.671875,
+     "specificity": 0.43089430894308944,
+     "youden": 0.10276930894308943
+    },
+    {
+     "threshold": 48.0,
+     "TP": 44,
+     "FN": 20,
+     "FP": 76,
+     "TN": 47,
+     "sensitivity": 0.6875,
+     "specificity": 0.3821138211382114,
+     "youden": 0.06961382113821138
+    },
+    {
+     "threshold": 47.0,
+     "TP": 48,
+     "FN": 16,
+     "FP": 83,
+     "TN": 40,
+     "sensitivity": 0.75,
+     "specificity": 0.3252032520325203,
+     "youden": 0.07520325203252033
+    },
+    {
+     "threshold": 46.0,
+     "TP": 51,
+     "FN": 13,
+     "FP": 89,
+     "TN": 34,
+     "sensitivity": 0.796875,
+     "specificity": 0.2764227642276423,
+     "youden": 0.07329776422764228
+    },
+    {
+     "threshold": 45.0,
+     "TP": 52,
+     "FN": 12,
+     "FP": 92,
+     "TN": 31,
+     "sensitivity": 0.8125,
+     "specificity": 0.25203252032520324,
+     "youden": 0.06453252032520325
+    },
+    {
+     "threshold": 44.0,
+     "TP": 56,
+     "FN": 8,
+     "FP": 94,
+     "TN": 29,
+     "sensitivity": 0.875,
+     "specificity": 0.23577235772357724,
+     "youden": 0.11077235772357724
+    },
+    {
+     "threshold": 43.0,
+     "TP": 58,
+     "FN": 6,
+     "FP": 97,
+     "TN": 26,
+     "sensitivity": 0.90625,
+     "specificity": 0.21138211382113822,
+     "youden": 0.11763211382113821
+    },
+    {
+     "threshold": 42.0,
+     "TP": 62,
+     "FN": 2,
+     "FP": 101,
+     "TN": 22,
+     "sensitivity": 0.96875,
+     "specificity": 0.17886178861788618,
+     "youden": 0.14761178861788618
+    },
+    {
+     "threshold": 41.0,
+     "TP": 62,
+     "FN": 2,
+     "FP": 104,
+     "TN": 19,
+     "sensitivity": 0.96875,
+     "specificity": 0.15447154471544716,
+     "youden": 0.12322154471544715
+    },
+    {
+     "threshold": 39.0,
+     "TP": 62,
+     "FN": 2,
+     "FP": 106,
+     "TN": 17,
+     "sensitivity": 0.96875,
+     "specificity": 0.13821138211382114,
+     "youden": 0.10696138211382114
+    },
+    {
+     "threshold": 37.0,
+     "TP": 63,
+     "FN": 1,
+     "FP": 109,
+     "TN": 14,
+     "sensitivity": 0.984375,
+     "specificity": 0.11382113821138211,
+     "youden": 0.09819613821138211
+    },
+    {
+     "threshold": 36.0,
+     "TP": 63,
+     "FN": 1,
+     "FP": 112,
+     "TN": 11,
+     "sensitivity": 0.984375,
+     "specificity": 0.08943089430894309,
+     "youden": 0.07380589430894309
+    },
+    {
+     "threshold": 35.0,
+     "TP": 63,
+     "FN": 1,
+     "FP": 114,
+     "TN": 9,
+     "sensitivity": 0.984375,
+     "specificity": 0.07317073170731707,
+     "youden": 0.057545731707317076
+    },
+    {
+     "threshold": 34.0,
+     "TP": 63,
+     "FN": 1,
+     "FP": 118,
+     "TN": 5,
+     "sensitivity": 0.984375,
+     "specificity": 0.04065040650406504,
+     "youden": 0.02502540650406504
+    },
+    {
+     "threshold": 33.0,
+     "TP": 64,
+     "FN": 0,
+     "FP": 119,
+     "TN": 4,
+     "sensitivity": 1.0,
+     "specificity": 0.032520325203252036,
+     "youden": 0.032520325203252036
+    },
+    {
+     "threshold": 31.0,
+     "TP": 64,
+     "FN": 0,
+     "FP": 121,
+     "TN": 2,
+     "sensitivity": 1.0,
+     "specificity": 0.016260162601626018,
+     "youden": 0.016260162601626018
+    },
+    {
+     "threshold": 29.0,
+     "TP": 64,
+     "FN": 0,
+     "FP": 122,
+     "TN": 1,
+     "sensitivity": 1.0,
+     "specificity": 0.008130081300813009,
+     "youden": 0.008130081300813009
+    },
+    {
+     "threshold": 27.0,
+     "TP": 64,
+     "FN": 0,
+     "FP": 123,
+     "TN": 0,
+     "sensitivity": 1.0,
+     "specificity": 0.0,
+     "youden": 0.0
+    }
+   ]
+  },
+  "scoreA_common_rows": {
+   "positive_if": "score >= threshold",
+   "auc": {
+    "n_cases": 62,
+    "n_controls": 120,
+    "auc": 0.7326612903225805,
+    "pairs": 7440,
+    "case_higher": 5166,
+    "tied": 570,
+    "auc_ties_count_0": 0.6943548387096774,
+    "auc_ties_count_1": 0.7709677419354839,
+    "S10": 0.053824677566249486,
+    "S01": 0.06528634606808384,
+    "variance": 0.0014121928446466582,
+    "se": 0.03757915438972328,
+    "wald": [
+     0.6590075011492527,
+     0.8063150794959084
+    ],
+    "wald_clipped": [
+     0.6590075011492527,
+     0.8063150794959084
+    ],
+    "logit_se": 0.19185888193419945,
+    "logit": [
+     0.6529724075396804,
+     0.7996652646914405
+    ],
+    "state": "regular"
+   },
+   "youden": {
+    "maximum": 0.32526881720430106,
+    "cutoffs": [
+     11.0
+    ],
+    "points": [
+     {
+      "threshold": 11.0,
+      "sensitivity": 0.7419354838709677,
+      "specificity": 0.5833333333333334
+     }
+    ]
+   },
+   "roc": [
+    {
+     "threshold": null,
+     "TP": 0,
+     "FN": 62,
+     "FP": 0,
+     "TN": 120,
+     "sensitivity": 0.0,
+     "specificity": 1.0,
+     "youden": 0.0
+    },
+    {
+     "threshold": 20.0,
+     "TP": 2,
+     "FN": 60,
+     "FP": 0,
+     "TN": 120,
+     "sensitivity": 0.03225806451612903,
+     "specificity": 1.0,
+     "youden": 0.03225806451612903
+    },
+    {
+     "threshold": 19.0,
+     "TP": 3,
+     "FN": 59,
+     "FP": 0,
+     "TN": 120,
+     "sensitivity": 0.04838709677419355,
+     "specificity": 1.0,
+     "youden": 0.04838709677419355
+    },
+    {
+     "threshold": 18.0,
+     "TP": 5,
+     "FN": 57,
+     "FP": 2,
+     "TN": 118,
+     "sensitivity": 0.08064516129032258,
+     "specificity": 0.9833333333333333,
+     "youden": 0.06397849462365592
+    },
+    {
+     "threshold": 17.0,
+     "TP": 10,
+     "FN": 52,
+     "FP": 2,
+     "TN": 118,
+     "sensitivity": 0.16129032258064516,
+     "specificity": 0.9833333333333333,
+     "youden": 0.1446236559139785
+    },
+    {
+     "threshold": 16.0,
+     "TP": 16,
+     "FN": 46,
+     "FP": 4,
+     "TN": 116,
+     "sensitivity": 0.25806451612903225,
+     "specificity": 0.9666666666666667,
+     "youden": 0.22473118279569892
+    },
+    {
+     "threshold": 15.0,
+     "TP": 20,
+     "FN": 42,
+     "FP": 12,
+     "TN": 108,
+     "sensitivity": 0.3225806451612903,
+     "specificity": 0.9,
+     "youden": 0.22258064516129034
+    },
+    {
+     "threshold": 14.0,
+     "TP": 26,
+     "FN": 36,
+     "FP": 18,
+     "TN": 102,
+     "sensitivity": 0.41935483870967744,
+     "specificity": 0.85,
+     "youden": 0.2693548387096774
+    },
+    {
+     "threshold": 13.0,
+     "TP": 33,
+     "FN": 29,
+     "FP": 27,
+     "TN": 93,
+     "sensitivity": 0.532258064516129,
+     "specificity": 0.775,
+     "youden": 0.307258064516129
+    },
+    {
+     "threshold": 12.0,
+     "TP": 38,
+     "FN": 24,
+     "FP": 41,
+     "TN": 79,
+     "sensitivity": 0.6129032258064516,
+     "specificity": 0.6583333333333333,
+     "youden": 0.27123655913978495
+    },
+    {
+     "threshold": 11.0,
+     "TP": 46,
+     "FN": 16,
+     "FP": 50,
+     "TN": 70,
+     "sensitivity": 0.7419354838709677,
+     "specificity": 0.5833333333333334,
+     "youden": 0.32526881720430106
+    },
+    {
+     "threshold": 10.0,
+     "TP": 51,
+     "FN": 11,
+     "FP": 67,
+     "TN": 53,
+     "sensitivity": 0.8225806451612904,
+     "specificity": 0.44166666666666665,
+     "youden": 0.26424731182795697
+    },
+    {
+     "threshold": 9.0,
+     "TP": 61,
+     "FN": 1,
+     "FP": 85,
+     "TN": 35,
+     "sensitivity": 0.9838709677419355,
+     "specificity": 0.2916666666666667,
+     "youden": 0.27553763440860213
+    },
+    {
+     "threshold": 8.0,
+     "TP": 62,
+     "FN": 0,
+     "FP": 101,
+     "TN": 19,
+     "sensitivity": 1.0,
+     "specificity": 0.15833333333333333,
+     "youden": 0.15833333333333333
+    },
+    {
+     "threshold": 7.0,
+     "TP": 62,
+     "FN": 0,
+     "FP": 109,
+     "TN": 11,
+     "sensitivity": 1.0,
+     "specificity": 0.09166666666666666,
+     "youden": 0.09166666666666666
+    },
+    {
+     "threshold": 6.0,
+     "TP": 62,
+     "FN": 0,
+     "FP": 113,
+     "TN": 7,
+     "sensitivity": 1.0,
+     "specificity": 0.058333333333333334,
+     "youden": 0.058333333333333334
+    },
+    {
+     "threshold": 5.0,
+     "TP": 62,
+     "FN": 0,
+     "FP": 117,
+     "TN": 3,
+     "sensitivity": 1.0,
+     "specificity": 0.025,
+     "youden": 0.025
+    },
+    {
+     "threshold": 4.0,
+     "TP": 62,
+     "FN": 0,
+     "FP": 119,
+     "TN": 1,
+     "sensitivity": 1.0,
+     "specificity": 0.008333333333333333,
+     "youden": 0.008333333333333333
+    },
+    {
+     "threshold": 2.0,
+     "TP": 62,
+     "FN": 0,
+     "FP": 120,
+     "TN": 0,
+     "sensitivity": 1.0,
+     "specificity": 0.0,
+     "youden": 0.0
+    }
+   ]
+  },
+  "scoreB_common_rows": {
+   "positive_if": "score >= threshold",
+   "auc": {
+    "n_cases": 62,
+    "n_controls": 120,
+    "auc": 0.6263440860215054,
+    "pairs": 7440,
+    "case_higher": 4565,
+    "tied": 190,
+    "auc_ties_count_0": 0.6135752688172043,
+    "auc_ties_count_1": 0.6391129032258065,
+    "S10": 0.0902030818496974,
+    "S01": 0.06585547850774025,
+    "variance": 0.002003684071161772,
+    "se": 0.04476252976722576,
+    "wald": [
+     0.5386111398208409,
+     0.7140770322221699
+    ],
+    "wald_clipped": [
+     0.5386111398208409,
+     0.7140770322221699
+    ],
+    "logit_se": 0.19126247936850493,
+    "logit": [
+     0.5353650853541948,
+     0.7091856175652801
+    ],
+    "state": "regular"
+   },
+   "youden": {
+    "maximum": 0.2411290322580645,
+    "cutoffs": [
+     55.0
+    ],
+    "points": [
+     {
+      "threshold": 55.0,
+      "sensitivity": 0.5161290322580645,
+      "specificity": 0.725
+     }
+    ]
+   },
+   "roc": [
+    {
+     "threshold": null,
+     "TP": 0,
+     "FN": 62,
+     "FP": 0,
+     "TN": 120,
+     "sensitivity": 0.0,
+     "specificity": 1.0,
+     "youden": 0.0
+    },
+    {
+     "threshold": 82.0,
+     "TP": 0,
+     "FN": 62,
+     "FP": 1,
+     "TN": 119,
+     "sensitivity": 0.0,
+     "specificity": 0.9916666666666667,
+     "youden": -0.008333333333333333
+    },
+    {
+     "threshold": 78.0,
+     "TP": 2,
+     "FN": 60,
+     "FP": 1,
+     "TN": 119,
+     "sensitivity": 0.03225806451612903,
+     "specificity": 0.9916666666666667,
+     "youden": 0.0239247311827957
+    },
+    {
+     "threshold": 77.0,
+     "TP": 3,
+     "FN": 59,
+     "FP": 1,
+     "TN": 119,
+     "sensitivity": 0.04838709677419355,
+     "specificity": 0.9916666666666667,
+     "youden": 0.040053763440860216
+    },
+    {
+     "threshold": 74.0,
+     "TP": 3,
+     "FN": 59,
+     "FP": 2,
+     "TN": 118,
+     "sensitivity": 0.04838709677419355,
+     "specificity": 0.9833333333333333,
+     "youden": 0.031720430107526884
+    },
+    {
+     "threshold": 72.0,
+     "TP": 5,
+     "FN": 57,
+     "FP": 3,
+     "TN": 117,
+     "sensitivity": 0.08064516129032258,
+     "specificity": 0.975,
+     "youden": 0.055645161290322584
+    },
+    {
+     "threshold": 69.0,
+     "TP": 6,
+     "FN": 56,
+     "FP": 4,
+     "TN": 116,
+     "sensitivity": 0.0967741935483871,
+     "specificity": 0.9666666666666667,
+     "youden": 0.06344086021505377
+    },
+    {
+     "threshold": 68.0,
+     "TP": 8,
+     "FN": 54,
+     "FP": 6,
+     "TN": 114,
+     "sensitivity": 0.12903225806451613,
+     "specificity": 0.95,
+     "youden": 0.07903225806451612
+    },
+    {
+     "threshold": 67.0,
+     "TP": 10,
+     "FN": 52,
+     "FP": 6,
+     "TN": 114,
+     "sensitivity": 0.16129032258064516,
+     "specificity": 0.95,
+     "youden": 0.11129032258064517
+    },
+    {
+     "threshold": 66.0,
+     "TP": 12,
+     "FN": 50,
+     "FP": 6,
+     "TN": 114,
+     "sensitivity": 0.1935483870967742,
+     "specificity": 0.95,
+     "youden": 0.1435483870967742
+    },
+    {
+     "threshold": 65.0,
+     "TP": 14,
+     "FN": 48,
+     "FP": 6,
+     "TN": 114,
+     "sensitivity": 0.22580645161290322,
+     "specificity": 0.95,
+     "youden": 0.17580645161290323
+    },
+    {
+     "threshold": 64.0,
+     "TP": 15,
+     "FN": 47,
+     "FP": 6,
+     "TN": 114,
+     "sensitivity": 0.24193548387096775,
+     "specificity": 0.95,
+     "youden": 0.19193548387096773
+    },
+    {
+     "threshold": 63.0,
+     "TP": 17,
+     "FN": 45,
+     "FP": 9,
+     "TN": 111,
+     "sensitivity": 0.27419354838709675,
+     "specificity": 0.925,
+     "youden": 0.19919354838709677
+    },
+    {
+     "threshold": 62.0,
+     "TP": 18,
+     "FN": 44,
+     "FP": 11,
+     "TN": 109,
+     "sensitivity": 0.2903225806451613,
+     "specificity": 0.9083333333333333,
+     "youden": 0.19865591397849464
+    },
+    {
+     "threshold": 61.0,
+     "TP": 19,
+     "FN": 43,
+     "FP": 13,
+     "TN": 107,
+     "sensitivity": 0.3064516129032258,
+     "specificity": 0.8916666666666667,
+     "youden": 0.19811827956989247
+    },
+    {
+     "threshold": 60.0,
+     "TP": 20,
+     "FN": 42,
+     "FP": 19,
+     "TN": 101,
+     "sensitivity": 0.3225806451612903,
+     "specificity": 0.8416666666666667,
+     "youden": 0.164247311827957
+    },
+    {
+     "threshold": 59.0,
+     "TP": 23,
+     "FN": 39,
+     "FP": 22,
+     "TN": 98,
+     "sensitivity": 0.3709677419354839,
+     "specificity": 0.8166666666666667,
+     "youden": 0.18763440860215053
+    },
+    {
+     "threshold": 58.0,
+     "TP": 27,
+     "FN": 35,
+     "FP": 25,
+     "TN": 95,
+     "sensitivity": 0.43548387096774194,
+     "specificity": 0.7916666666666666,
+     "youden": 0.2271505376344086
+    },
+    {
+     "threshold": 57.0,
+     "TP": 28,
+     "FN": 34,
+     "FP": 29,
+     "TN": 91,
+     "sensitivity": 0.45161290322580644,
+     "specificity": 0.7583333333333333,
+     "youden": 0.2099462365591398
+    },
+    {
+     "threshold": 56.0,
+     "TP": 28,
+     "FN": 34,
+     "FP": 33,
+     "TN": 87,
+     "sensitivity": 0.45161290322580644,
+     "specificity": 0.725,
+     "youden": 0.17661290322580644
+    },
+    {
+     "threshold": 55.0,
+     "TP": 32,
+     "FN": 30,
+     "FP": 33,
+     "TN": 87,
+     "sensitivity": 0.5161290322580645,
+     "specificity": 0.725,
+     "youden": 0.2411290322580645
+    },
+    {
+     "threshold": 54.0,
+     "TP": 33,
+     "FN": 29,
+     "FP": 41,
+     "TN": 79,
+     "sensitivity": 0.532258064516129,
+     "specificity": 0.6583333333333333,
+     "youden": 0.19059139784946236
+    },
+    {
+     "threshold": 53.0,
+     "TP": 34,
+     "FN": 28,
+     "FP": 46,
+     "TN": 74,
+     "sensitivity": 0.5483870967741935,
+     "specificity": 0.6166666666666667,
+     "youden": 0.1650537634408602
+    },
+    {
+     "threshold": 52.0,
+     "TP": 36,
+     "FN": 26,
+     "FP": 56,
+     "TN": 64,
+     "sensitivity": 0.5806451612903226,
+     "specificity": 0.5333333333333333,
+     "youden": 0.11397849462365592
+    },
+    {
+     "threshold": 51.0,
+     "TP": 38,
+     "FN": 24,
+     "FP": 59,
+     "TN": 61,
+     "sensitivity": 0.6129032258064516,
+     "specificity": 0.5083333333333333,
+     "youden": 0.12123655913978494
+    },
+    {
+     "threshold": 50.0,
+     "TP": 40,
+     "FN": 22,
+     "FP": 65,
+     "TN": 55,
+     "sensitivity": 0.6451612903225806,
+     "specificity": 0.4583333333333333,
+     "youden": 0.10349462365591398
+    },
+    {
+     "threshold": 49.0,
+     "TP": 41,
+     "FN": 21,
+     "FP": 67,
+     "TN": 53,
+     "sensitivity": 0.6612903225806451,
+     "specificity": 0.44166666666666665,
+     "youden": 0.10295698924731182
+    },
+    {
+     "threshold": 48.0,
+     "TP": 42,
+     "FN": 20,
+     "FP": 73,
+     "TN": 47,
+     "sensitivity": 0.6774193548387096,
+     "specificity": 0.39166666666666666,
+     "youden": 0.06908602150537635
+    },
+    {
+     "threshold": 47.0,
+     "TP": 46,
+     "FN": 16,
+     "FP": 80,
+     "TN": 40,
+     "sensitivity": 0.7419354838709677,
+     "specificity": 0.3333333333333333,
+     "youden": 0.07526881720430108
+    },
+    {
+     "threshold": 46.0,
+     "TP": 49,
+     "FN": 13,
+     "FP": 86,
+     "TN": 34,
+     "sensitivity": 0.7903225806451613,
+     "specificity": 0.2833333333333333,
+     "youden": 0.07365591397849462
+    },
+    {
+     "threshold": 45.0,
+     "TP": 50,
+     "FN": 12,
+     "FP": 89,
+     "TN": 31,
+     "sensitivity": 0.8064516129032258,
+     "specificity": 0.25833333333333336,
+     "youden": 0.06478494623655914
+    },
+    {
+     "threshold": 44.0,
+     "TP": 54,
+     "FN": 8,
+     "FP": 91,
+     "TN": 29,
+     "sensitivity": 0.8709677419354839,
+     "specificity": 0.24166666666666667,
+     "youden": 0.11263440860215054
+    },
+    {
+     "threshold": 43.0,
+     "TP": 56,
+     "FN": 6,
+     "FP": 94,
+     "TN": 26,
+     "sensitivity": 0.9032258064516129,
+     "specificity": 0.21666666666666667,
+     "youden": 0.11989247311827957
+    },
+    {
+     "threshold": 42.0,
+     "TP": 60,
+     "FN": 2,
+     "FP": 98,
+     "TN": 22,
+     "sensitivity": 0.967741935483871,
+     "specificity": 0.18333333333333332,
+     "youden": 0.1510752688172043
+    },
+    {
+     "threshold": 41.0,
+     "TP": 60,
+     "FN": 2,
+     "FP": 101,
+     "TN": 19,
+     "sensitivity": 0.967741935483871,
+     "specificity": 0.15833333333333333,
+     "youden": 0.1260752688172043
+    },
+    {
+     "threshold": 39.0,
+     "TP": 60,
+     "FN": 2,
+     "FP": 103,
+     "TN": 17,
+     "sensitivity": 0.967741935483871,
+     "specificity": 0.14166666666666666,
+     "youden": 0.10940860215053763
+    },
+    {
+     "threshold": 37.0,
+     "TP": 61,
+     "FN": 1,
+     "FP": 106,
+     "TN": 14,
+     "sensitivity": 0.9838709677419355,
+     "specificity": 0.11666666666666667,
+     "youden": 0.10053763440860215
+    },
+    {
+     "threshold": 36.0,
+     "TP": 61,
+     "FN": 1,
+     "FP": 109,
+     "TN": 11,
+     "sensitivity": 0.9838709677419355,
+     "specificity": 0.09166666666666666,
+     "youden": 0.07553763440860214
+    },
+    {
+     "threshold": 35.0,
+     "TP": 61,
+     "FN": 1,
+     "FP": 111,
+     "TN": 9,
+     "sensitivity": 0.9838709677419355,
+     "specificity": 0.075,
+     "youden": 0.05887096774193548
+    },
+    {
+     "threshold": 34.0,
+     "TP": 61,
+     "FN": 1,
+     "FP": 115,
+     "TN": 5,
+     "sensitivity": 0.9838709677419355,
+     "specificity": 0.041666666666666664,
+     "youden": 0.025537634408602152
+    },
+    {
+     "threshold": 33.0,
+     "TP": 62,
+     "FN": 0,
+     "FP": 116,
+     "TN": 4,
+     "sensitivity": 1.0,
+     "specificity": 0.03333333333333333,
+     "youden": 0.03333333333333333
+    },
+    {
+     "threshold": 31.0,
+     "TP": 62,
+     "FN": 0,
+     "FP": 118,
+     "TN": 2,
+     "sensitivity": 1.0,
+     "specificity": 0.016666666666666666,
+     "youden": 0.016666666666666666
+    },
+    {
+     "threshold": 29.0,
+     "TP": 62,
+     "FN": 0,
+     "FP": 119,
+     "TN": 1,
+     "sensitivity": 1.0,
+     "specificity": 0.008333333333333333,
+     "youden": 0.008333333333333333
+    },
+    {
+     "threshold": 27.0,
+     "TP": 62,
+     "FN": 0,
+     "FP": 120,
+     "TN": 0,
+     "sensitivity": 1.0,
+     "specificity": 0.0,
+     "youden": 0.0
+    }
+   ]
+  },
+  "paired": {
+   "n_cases": 62,
+   "n_controls": 120,
+   "auc_A": 0.7326612903225805,
+   "auc_B": 0.6263440860215054,
+   "variance_A": 0.0014121928446466582,
+   "variance_B": 0.002003684071161772,
+   "covariance": 0.0009639114343203492,
+   "correlation": 0.5730275545647906,
+   "difference": 0.10631720430107516,
+   "variance_difference": 0.001488054047167732,
+   "se": 0.03857530359138774,
+   "z": 2.7560950764574503,
+   "p": 0.005849599081561109,
+   "lower": 0.03071099856925659,
+   "upper": 0.18192341003289375,
+   "state": "regular"
+  },
+  "bootstrap": {
+   "index_base": 1,
+   "resamples": 20,
+   "n_cases": 62,
+   "n_controls": 120,
+   "failures": 0,
+   "auc_differences": [
+    0.08830645161290296,
+    0.07788978494623644,
+    0.07022849462365577,
+    0.16626344086021505,
+    0.04946236559139772,
+    0.12849462365591413,
+    0.06626344086021474,
+    0.17123655913978508,
+    0.09495967741935496,
+    0.09771505376344092,
+    0.08353494623655888,
+    0.1016801075268815,
+    0.09663978494623648,
+    0.07291666666666663,
+    0.15692204301075274,
+    0.10846774193548414,
+    0.11774193548387102,
+    0.10672043010752696,
+    0.10920698924731187,
+    0.08508064516129032
+   ],
+   "mean": 0.10248655913978492,
+   "sd_ddof1": 0.03275618752303323
+  }
+ },
+ "unpaired": {
+  "S1": {
+   "positive_if": "score >= threshold",
+   "auc": {
+    "n_cases": 38,
+    "n_controls": 52,
+    "auc": 0.910172064777328,
+    "pairs": 1976,
+    "case_higher": 1789,
+    "tied": 19,
+    "auc_ties_count_0": 0.9053643724696356,
+    "auc_ties_count_1": 0.9149797570850202,
+    "S10": 0.025868964475998887,
+    "S01": 0.01938868851397367,
+    "variance": 0.001053621617552096,
+    "se": 0.032459538159870606,
+    "wald": [
+     0.8465525390291782,
+     0.9737915905254779
+    ],
+    "wald_clipped": [
+     0.8465525390291782,
+     0.9737915905254779
+    ],
+    "logit_se": 0.39701545864155985,
+    "logit": [
+     0.8231158057711913,
+     0.9566393307773638
+    ],
+    "state": "regular"
+   },
+   "youden": {
+    "maximum": 0.6811740890688259,
+    "cutoffs": [
+     7.1
+    ],
+    "points": [
+     {
+      "threshold": 7.1,
+      "sensitivity": 0.8157894736842105,
+      "specificity": 0.8653846153846154
+     }
+    ]
+   },
+   "roc": [
+    {
+     "threshold": null,
+     "TP": 0,
+     "FN": 38,
+     "FP": 0,
+     "TN": 52,
+     "sensitivity": 0.0,
+     "specificity": 1.0,
+     "youden": 0.0
+    },
+    {
+     "threshold": 11.5,
+     "TP": 2,
+     "FN": 36,
+     "FP": 0,
+     "TN": 52,
+     "sensitivity": 0.05263157894736842,
+     "specificity": 1.0,
+     "youden": 0.05263157894736842
+    },
+    {
+     "threshold": 11.4,
+     "TP": 3,
+     "FN": 35,
+     "FP": 0,
+     "TN": 52,
+     "sensitivity": 0.07894736842105263,
+     "specificity": 1.0,
+     "youden": 0.07894736842105263
+    },
+    {
+     "threshold": 11.2,
+     "TP": 4,
+     "FN": 34,
+     "FP": 0,
+     "TN": 52,
+     "sensitivity": 0.10526315789473684,
+     "specificity": 1.0,
+     "youden": 0.10526315789473684
+    },
+    {
+     "threshold": 11.0,
+     "TP": 5,
+     "FN": 33,
+     "FP": 0,
+     "TN": 52,
+     "sensitivity": 0.13157894736842105,
+     "specificity": 1.0,
+     "youden": 0.13157894736842105
+    },
+    {
+     "threshold": 10.3,
+     "TP": 6,
+     "FN": 32,
+     "FP": 0,
+     "TN": 52,
+     "sensitivity": 0.15789473684210525,
+     "specificity": 1.0,
+     "youden": 0.15789473684210525
+    },
+    {
+     "threshold": 10.1,
+     "TP": 7,
+     "FN": 31,
+     "FP": 0,
+     "TN": 52,
+     "sensitivity": 0.18421052631578946,
+     "specificity": 1.0,
+     "youden": 0.18421052631578946
+    },
+    {
+     "threshold": 9.9,
+     "TP": 8,
+     "FN": 30,
+     "FP": 0,
+     "TN": 52,
+     "sensitivity": 0.21052631578947367,
+     "specificity": 1.0,
+     "youden": 0.21052631578947367
+    },
+    {
+     "threshold": 9.7,
+     "TP": 9,
+     "FN": 29,
+     "FP": 0,
+     "TN": 52,
+     "sensitivity": 0.23684210526315788,
+     "specificity": 1.0,
+     "youden": 0.23684210526315788
+    },
+    {
+     "threshold": 9.4,
+     "TP": 10,
+     "FN": 28,
+     "FP": 0,
+     "TN": 52,
+     "sensitivity": 0.2631578947368421,
+     "specificity": 1.0,
+     "youden": 0.2631578947368421
+    },
+    {
+     "threshold": 9.3,
+     "TP": 11,
+     "FN": 27,
+     "FP": 0,
+     "TN": 52,
+     "sensitivity": 0.2894736842105263,
+     "specificity": 1.0,
+     "youden": 0.2894736842105263
+    },
+    {
+     "threshold": 9.2,
+     "TP": 12,
+     "FN": 26,
+     "FP": 0,
+     "TN": 52,
+     "sensitivity": 0.3157894736842105,
+     "specificity": 1.0,
+     "youden": 0.3157894736842105
+    },
+    {
+     "threshold": 9.1,
+     "TP": 12,
+     "FN": 26,
+     "FP": 1,
+     "TN": 51,
+     "sensitivity": 0.3157894736842105,
+     "specificity": 0.9807692307692307,
+     "youden": 0.2965587044534413
+    },
+    {
+     "threshold": 9.0,
+     "TP": 15,
+     "FN": 23,
+     "FP": 1,
+     "TN": 51,
+     "sensitivity": 0.39473684210526316,
+     "specificity": 0.9807692307692307,
+     "youden": 0.37550607287449395
+    },
+    {
+     "threshold": 8.7,
+     "TP": 17,
+     "FN": 21,
+     "FP": 1,
+     "TN": 51,
+     "sensitivity": 0.4473684210526316,
+     "specificity": 0.9807692307692307,
+     "youden": 0.42813765182186236
+    },
+    {
+     "threshold": 8.5,
+     "TP": 18,
+     "FN": 20,
+     "FP": 1,
+     "TN": 51,
+     "sensitivity": 0.47368421052631576,
+     "specificity": 0.9807692307692307,
+     "youden": 0.45445344129554655
+    },
+    {
+     "threshold": 8.3,
+     "TP": 19,
+     "FN": 19,
+     "FP": 1,
+     "TN": 51,
+     "sensitivity": 0.5,
+     "specificity": 0.9807692307692307,
+     "youden": 0.4807692307692308
+    },
+    {
+     "threshold": 8.2,
+     "TP": 21,
+     "FN": 17,
+     "FP": 2,
+     "TN": 50,
+     "sensitivity": 0.5526315789473685,
+     "specificity": 0.9615384615384616,
+     "youden": 0.5141700404858299
+    },
+    {
+     "threshold": 8.1,
+     "TP": 22,
+     "FN": 16,
+     "FP": 2,
+     "TN": 50,
+     "sensitivity": 0.5789473684210527,
+     "specificity": 0.9615384615384616,
+     "youden": 0.5404858299595142
+    },
+    {
+     "threshold": 7.9,
+     "TP": 24,
+     "FN": 14,
+     "FP": 4,
+     "TN": 48,
+     "sensitivity": 0.631578947368421,
+     "specificity": 0.9230769230769231,
+     "youden": 0.5546558704453441
+    },
+    {
+     "threshold": 7.7,
+     "TP": 25,
+     "FN": 13,
+     "FP": 5,
+     "TN": 47,
+     "sensitivity": 0.6578947368421053,
+     "specificity": 0.9038461538461539,
+     "youden": 0.5617408906882592
+    },
+    {
+     "threshold": 7.6,
+     "TP": 27,
+     "FN": 11,
+     "FP": 5,
+     "TN": 47,
+     "sensitivity": 0.7105263157894737,
+     "specificity": 0.9038461538461539,
+     "youden": 0.6143724696356275
+    },
+    {
+     "threshold": 7.5,
+     "TP": 28,
+     "FN": 10,
+     "FP": 5,
+     "TN": 47,
+     "sensitivity": 0.7368421052631579,
+     "specificity": 0.9038461538461539,
+     "youden": 0.6406882591093117
+    },
+    {
+     "threshold": 7.2,
+     "TP": 30,
+     "FN": 8,
+     "FP": 6,
+     "TN": 46,
+     "sensitivity": 0.7894736842105263,
+     "specificity": 0.8846153846153846,
+     "youden": 0.6740890688259109
+    },
+    {
+     "threshold": 7.1,
+     "TP": 31,
+     "FN": 7,
+     "FP": 7,
+     "TN": 45,
+     "sensitivity": 0.8157894736842105,
+     "specificity": 0.8653846153846154,
+     "youden": 0.6811740890688259
+    },
+    {
+     "threshold": 7.0,
+     "TP": 31,
+     "FN": 7,
+     "FP": 9,
+     "TN": 43,
+     "sensitivity": 0.8157894736842105,
+     "specificity": 0.8269230769230769,
+     "youden": 0.6427125506072875
+    },
+    {
+     "threshold": 6.9,
+     "TP": 32,
+     "FN": 6,
+     "FP": 10,
+     "TN": 42,
+     "sensitivity": 0.8421052631578947,
+     "specificity": 0.8076923076923077,
+     "youden": 0.6497975708502024
+    },
+    {
+     "threshold": 6.8,
+     "TP": 32,
+     "FN": 6,
+     "FP": 11,
+     "TN": 41,
+     "sensitivity": 0.8421052631578947,
+     "specificity": 0.7884615384615384,
+     "youden": 0.6305668016194332
+    },
+    {
+     "threshold": 6.7,
+     "TP": 33,
+     "FN": 5,
+     "FP": 12,
+     "TN": 40,
+     "sensitivity": 0.868421052631579,
+     "specificity": 0.7692307692307693,
+     "youden": 0.6376518218623481
+    },
+    {
+     "threshold": 6.6,
+     "TP": 34,
+     "FN": 4,
+     "FP": 12,
+     "TN": 40,
+     "sensitivity": 0.8947368421052632,
+     "specificity": 0.7692307692307693,
+     "youden": 0.6639676113360324
+    },
+    {
+     "threshold": 6.4,
+     "TP": 36,
+     "FN": 2,
+     "FP": 14,
+     "TN": 38,
+     "sensitivity": 0.9473684210526315,
+     "specificity": 0.7307692307692307,
+     "youden": 0.6781376518218624
+    },
+    {
+     "threshold": 6.3,
+     "TP": 36,
+     "FN": 2,
+     "FP": 15,
+     "TN": 37,
+     "sensitivity": 0.9473684210526315,
+     "specificity": 0.7115384615384616,
+     "youden": 0.6589068825910931
+    },
+    {
+     "threshold": 6.1,
+     "TP": 37,
+     "FN": 1,
+     "FP": 18,
+     "TN": 34,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.6538461538461539,
+     "youden": 0.6275303643724697
+    },
+    {
+     "threshold": 5.9,
+     "TP": 37,
+     "FN": 1,
+     "FP": 20,
+     "TN": 32,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.6153846153846154,
+     "youden": 0.5890688259109311
+    },
+    {
+     "threshold": 5.6,
+     "TP": 37,
+     "FN": 1,
+     "FP": 22,
+     "TN": 30,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.5769230769230769,
+     "youden": 0.5506072874493927
+    },
+    {
+     "threshold": 5.5,
+     "TP": 37,
+     "FN": 1,
+     "FP": 24,
+     "TN": 28,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.5384615384615384,
+     "youden": 0.5121457489878543
+    },
+    {
+     "threshold": 5.4,
+     "TP": 37,
+     "FN": 1,
+     "FP": 25,
+     "TN": 27,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.5192307692307693,
+     "youden": 0.49291497975708504
+    },
+    {
+     "threshold": 5.3,
+     "TP": 37,
+     "FN": 1,
+     "FP": 26,
+     "TN": 26,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.5,
+     "youden": 0.47368421052631576
+    },
+    {
+     "threshold": 5.2,
+     "TP": 37,
+     "FN": 1,
+     "FP": 28,
+     "TN": 24,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.46153846153846156,
+     "youden": 0.4352226720647773
+    },
+    {
+     "threshold": 5.0,
+     "TP": 37,
+     "FN": 1,
+     "FP": 30,
+     "TN": 22,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.4230769230769231,
+     "youden": 0.3967611336032389
+    },
+    {
+     "threshold": 4.9,
+     "TP": 37,
+     "FN": 1,
+     "FP": 31,
+     "TN": 21,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.40384615384615385,
+     "youden": 0.3775303643724696
+    },
+    {
+     "threshold": 4.8,
+     "TP": 37,
+     "FN": 1,
+     "FP": 32,
+     "TN": 20,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.38461538461538464,
+     "youden": 0.3582995951417004
+    },
+    {
+     "threshold": 4.7,
+     "TP": 37,
+     "FN": 1,
+     "FP": 34,
+     "TN": 18,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.34615384615384615,
+     "youden": 0.31983805668016196
+    },
+    {
+     "threshold": 4.6,
+     "TP": 37,
+     "FN": 1,
+     "FP": 35,
+     "TN": 17,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.3269230769230769,
+     "youden": 0.3006072874493927
+    },
+    {
+     "threshold": 4.4,
+     "TP": 37,
+     "FN": 1,
+     "FP": 39,
+     "TN": 13,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.25,
+     "youden": 0.2236842105263158
+    },
+    {
+     "threshold": 4.3,
+     "TP": 37,
+     "FN": 1,
+     "FP": 41,
+     "TN": 11,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.21153846153846154,
+     "youden": 0.18522267206477733
+    },
+    {
+     "threshold": 4.0,
+     "TP": 37,
+     "FN": 1,
+     "FP": 43,
+     "TN": 9,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.17307692307692307,
+     "youden": 0.14676113360323886
+    },
+    {
+     "threshold": 3.9,
+     "TP": 37,
+     "FN": 1,
+     "FP": 44,
+     "TN": 8,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.15384615384615385,
+     "youden": 0.12753036437246965
+    },
+    {
+     "threshold": 3.2,
+     "TP": 37,
+     "FN": 1,
+     "FP": 45,
+     "TN": 7,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.1346153846153846,
+     "youden": 0.1082995951417004
+    },
+    {
+     "threshold": 3.0,
+     "TP": 37,
+     "FN": 1,
+     "FP": 46,
+     "TN": 6,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.11538461538461539,
+     "youden": 0.08906882591093117
+    },
+    {
+     "threshold": 2.8,
+     "TP": 37,
+     "FN": 1,
+     "FP": 47,
+     "TN": 5,
+     "sensitivity": 0.9736842105263158,
+     "specificity": 0.09615384615384616,
+     "youden": 0.06983805668016195
+    },
+    {
+     "threshold": 2.4,
+     "TP": 38,
+     "FN": 0,
+     "FP": 47,
+     "TN": 5,
+     "sensitivity": 1.0,
+     "specificity": 0.09615384615384616,
+     "youden": 0.09615384615384616
+    },
+    {
+     "threshold": 1.9,
+     "TP": 38,
+     "FN": 0,
+     "FP": 48,
+     "TN": 4,
+     "sensitivity": 1.0,
+     "specificity": 0.07692307692307693,
+     "youden": 0.07692307692307693
+    },
+    {
+     "threshold": 1.6,
+     "TP": 38,
+     "FN": 0,
+     "FP": 49,
+     "TN": 3,
+     "sensitivity": 1.0,
+     "specificity": 0.057692307692307696,
+     "youden": 0.057692307692307696
+    },
+    {
+     "threshold": 1.2,
+     "TP": 38,
+     "FN": 0,
+     "FP": 50,
+     "TN": 2,
+     "sensitivity": 1.0,
+     "specificity": 0.038461538461538464,
+     "youden": 0.038461538461538464
+    },
+    {
+     "threshold": 0.7,
+     "TP": 38,
+     "FN": 0,
+     "FP": 51,
+     "TN": 1,
+     "sensitivity": 1.0,
+     "specificity": 0.019230769230769232,
+     "youden": 0.019230769230769232
+    },
+    {
+     "threshold": -0.4,
+     "TP": 38,
+     "FN": 0,
+     "FP": 52,
+     "TN": 0,
+     "sensitivity": 1.0,
+     "specificity": 0.0,
+     "youden": 0.0
+    }
+   ]
+  },
+  "S2": {
+   "positive_if": "score >= threshold",
+   "auc": {
+    "n_cases": 40,
+    "n_controls": 70,
+    "auc": 0.7235714285714285,
+    "pairs": 2800,
+    "case_higher": 2009,
+    "tied": 34,
+    "auc_ties_count_0": 0.7175,
+    "auc_ties_count_1": 0.7296428571428571,
+    "S10": 0.06867137624280481,
+    "S01": 0.058353907867494816,
+    "variance": 0.0025504116613200463,
+    "se": 0.0505016005817642,
+    "wald": [
+     0.6245901102695437,
+     0.8225527468733134
+    ],
+    "wald_clipped": [
+     0.6245901102695437,
+     0.8225527468733134
+    ],
+    "logit_se": 0.2524880357427291,
+    "logit": [
+     0.6147632975204014,
+     0.8110909127334471
+    ],
+    "state": "regular"
+   },
+   "youden": {
+    "maximum": 0.34285714285714286,
+    "cutoffs": [
+     6.6
+    ],
+    "points": [
+     {
+      "threshold": 6.6,
+      "sensitivity": 0.5,
+      "specificity": 0.8428571428571429
+     }
+    ]
+   },
+   "roc": [
+    {
+     "threshold": null,
+     "TP": 0,
+     "FN": 40,
+     "FP": 0,
+     "TN": 70,
+     "sensitivity": 0.0,
+     "specificity": 1.0,
+     "youden": 0.0
+    },
+    {
+     "threshold": 11.4,
+     "TP": 2,
+     "FN": 38,
+     "FP": 0,
+     "TN": 70,
+     "sensitivity": 0.05,
+     "specificity": 1.0,
+     "youden": 0.05
+    },
+    {
+     "threshold": 10.0,
+     "TP": 3,
+     "FN": 37,
+     "FP": 0,
+     "TN": 70,
+     "sensitivity": 0.075,
+     "specificity": 1.0,
+     "youden": 0.075
+    },
+    {
+     "threshold": 9.4,
+     "TP": 4,
+     "FN": 36,
+     "FP": 0,
+     "TN": 70,
+     "sensitivity": 0.1,
+     "specificity": 1.0,
+     "youden": 0.1
+    },
+    {
+     "threshold": 8.9,
+     "TP": 5,
+     "FN": 35,
+     "FP": 0,
+     "TN": 70,
+     "sensitivity": 0.125,
+     "specificity": 1.0,
+     "youden": 0.125
+    },
+    {
+     "threshold": 8.6,
+     "TP": 6,
+     "FN": 34,
+     "FP": 0,
+     "TN": 70,
+     "sensitivity": 0.15,
+     "specificity": 1.0,
+     "youden": 0.15
+    },
+    {
+     "threshold": 8.5,
+     "TP": 7,
+     "FN": 33,
+     "FP": 1,
+     "TN": 69,
+     "sensitivity": 0.175,
+     "specificity": 0.9857142857142858,
+     "youden": 0.16071428571428573
+    },
+    {
+     "threshold": 8.4,
+     "TP": 8,
+     "FN": 32,
+     "FP": 1,
+     "TN": 69,
+     "sensitivity": 0.2,
+     "specificity": 0.9857142857142858,
+     "youden": 0.18571428571428572
+    },
+    {
+     "threshold": 8.2,
+     "TP": 9,
+     "FN": 31,
+     "FP": 2,
+     "TN": 68,
+     "sensitivity": 0.225,
+     "specificity": 0.9714285714285714,
+     "youden": 0.19642857142857142
+    },
+    {
+     "threshold": 8.0,
+     "TP": 9,
+     "FN": 31,
+     "FP": 3,
+     "TN": 67,
+     "sensitivity": 0.225,
+     "specificity": 0.9571428571428572,
+     "youden": 0.18214285714285713
+    },
+    {
+     "threshold": 7.9,
+     "TP": 10,
+     "FN": 30,
+     "FP": 3,
+     "TN": 67,
+     "sensitivity": 0.25,
+     "specificity": 0.9571428571428572,
+     "youden": 0.20714285714285716
+    },
+    {
+     "threshold": 7.7,
+     "TP": 11,
+     "FN": 29,
+     "FP": 5,
+     "TN": 65,
+     "sensitivity": 0.275,
+     "specificity": 0.9285714285714286,
+     "youden": 0.20357142857142857
+    },
+    {
+     "threshold": 7.6,
+     "TP": 12,
+     "FN": 28,
+     "FP": 5,
+     "TN": 65,
+     "sensitivity": 0.3,
+     "specificity": 0.9285714285714286,
+     "youden": 0.22857142857142856
+    },
+    {
+     "threshold": 7.3,
+     "TP": 13,
+     "FN": 27,
+     "FP": 6,
+     "TN": 64,
+     "sensitivity": 0.325,
+     "specificity": 0.9142857142857143,
+     "youden": 0.2392857142857143
+    },
+    {
+     "threshold": 7.1,
+     "TP": 15,
+     "FN": 25,
+     "FP": 7,
+     "TN": 63,
+     "sensitivity": 0.375,
+     "specificity": 0.9,
+     "youden": 0.275
+    },
+    {
+     "threshold": 6.8,
+     "TP": 17,
+     "FN": 23,
+     "FP": 8,
+     "TN": 62,
+     "sensitivity": 0.425,
+     "specificity": 0.8857142857142857,
+     "youden": 0.3107142857142857
+    },
+    {
+     "threshold": 6.7,
+     "TP": 17,
+     "FN": 23,
+     "FP": 10,
+     "TN": 60,
+     "sensitivity": 0.425,
+     "specificity": 0.8571428571428571,
+     "youden": 0.28214285714285714
+    },
+    {
+     "threshold": 6.6,
+     "TP": 20,
+     "FN": 20,
+     "FP": 11,
+     "TN": 59,
+     "sensitivity": 0.5,
+     "specificity": 0.8428571428571429,
+     "youden": 0.34285714285714286
+    },
+    {
+     "threshold": 6.5,
+     "TP": 20,
+     "FN": 20,
+     "FP": 12,
+     "TN": 58,
+     "sensitivity": 0.5,
+     "specificity": 0.8285714285714286,
+     "youden": 0.32857142857142857
+    },
+    {
+     "threshold": 6.4,
+     "TP": 21,
+     "FN": 19,
+     "FP": 13,
+     "TN": 57,
+     "sensitivity": 0.525,
+     "specificity": 0.8142857142857143,
+     "youden": 0.3392857142857143
+    },
+    {
+     "threshold": 6.2,
+     "TP": 21,
+     "FN": 19,
+     "FP": 14,
+     "TN": 56,
+     "sensitivity": 0.525,
+     "specificity": 0.8,
+     "youden": 0.325
+    },
+    {
+     "threshold": 6.1,
+     "TP": 22,
+     "FN": 18,
+     "FP": 16,
+     "TN": 54,
+     "sensitivity": 0.55,
+     "specificity": 0.7714285714285715,
+     "youden": 0.32142857142857145
+    },
+    {
+     "threshold": 6.0,
+     "TP": 22,
+     "FN": 18,
+     "FP": 18,
+     "TN": 52,
+     "sensitivity": 0.55,
+     "specificity": 0.7428571428571429,
+     "youden": 0.29285714285714287
+    },
+    {
+     "threshold": 5.9,
+     "TP": 22,
+     "FN": 18,
+     "FP": 20,
+     "TN": 50,
+     "sensitivity": 0.55,
+     "specificity": 0.7142857142857143,
+     "youden": 0.2642857142857143
+    },
+    {
+     "threshold": 5.7,
+     "TP": 22,
+     "FN": 18,
+     "FP": 22,
+     "TN": 48,
+     "sensitivity": 0.55,
+     "specificity": 0.6857142857142857,
+     "youden": 0.2357142857142857
+    },
+    {
+     "threshold": 5.6,
+     "TP": 23,
+     "FN": 17,
+     "FP": 23,
+     "TN": 47,
+     "sensitivity": 0.575,
+     "specificity": 0.6714285714285714,
+     "youden": 0.24642857142857144
+    },
+    {
+     "threshold": 5.5,
+     "TP": 23,
+     "FN": 17,
+     "FP": 24,
+     "TN": 46,
+     "sensitivity": 0.575,
+     "specificity": 0.6571428571428571,
+     "youden": 0.23214285714285715
+    },
+    {
+     "threshold": 5.4,
+     "TP": 26,
+     "FN": 14,
+     "FP": 24,
+     "TN": 46,
+     "sensitivity": 0.65,
+     "specificity": 0.6571428571428571,
+     "youden": 0.30714285714285716
+    },
+    {
+     "threshold": 5.3,
+     "TP": 26,
+     "FN": 14,
+     "FP": 27,
+     "TN": 43,
+     "sensitivity": 0.65,
+     "specificity": 0.6142857142857143,
+     "youden": 0.2642857142857143
+    },
+    {
+     "threshold": 5.2,
+     "TP": 27,
+     "FN": 13,
+     "FP": 30,
+     "TN": 40,
+     "sensitivity": 0.675,
+     "specificity": 0.5714285714285714,
+     "youden": 0.24642857142857144
+    },
+    {
+     "threshold": 5.1,
+     "TP": 27,
+     "FN": 13,
+     "FP": 31,
+     "TN": 39,
+     "sensitivity": 0.675,
+     "specificity": 0.5571428571428572,
+     "youden": 0.23214285714285715
+    },
+    {
+     "threshold": 5.0,
+     "TP": 29,
+     "FN": 11,
+     "FP": 34,
+     "TN": 36,
+     "sensitivity": 0.725,
+     "specificity": 0.5142857142857142,
+     "youden": 0.2392857142857143
+    },
+    {
+     "threshold": 4.9,
+     "TP": 29,
+     "FN": 11,
+     "FP": 36,
+     "TN": 34,
+     "sensitivity": 0.725,
+     "specificity": 0.4857142857142857,
+     "youden": 0.21071428571428572
+    },
+    {
+     "threshold": 4.8,
+     "TP": 30,
+     "FN": 10,
+     "FP": 36,
+     "TN": 34,
+     "sensitivity": 0.75,
+     "specificity": 0.4857142857142857,
+     "youden": 0.2357142857142857
+    },
+    {
+     "threshold": 4.7,
+     "TP": 32,
+     "FN": 8,
+     "FP": 37,
+     "TN": 33,
+     "sensitivity": 0.8,
+     "specificity": 0.4714285714285714,
+     "youden": 0.2714285714285714
+    },
+    {
+     "threshold": 4.6,
+     "TP": 34,
+     "FN": 6,
+     "FP": 38,
+     "TN": 32,
+     "sensitivity": 0.85,
+     "specificity": 0.45714285714285713,
+     "youden": 0.30714285714285716
+    },
+    {
+     "threshold": 4.5,
+     "TP": 35,
+     "FN": 5,
+     "FP": 38,
+     "TN": 32,
+     "sensitivity": 0.875,
+     "specificity": 0.45714285714285713,
+     "youden": 0.33214285714285713
+    },
+    {
+     "threshold": 4.4,
+     "TP": 36,
+     "FN": 4,
+     "FP": 40,
+     "TN": 30,
+     "sensitivity": 0.9,
+     "specificity": 0.42857142857142855,
+     "youden": 0.32857142857142857
+    },
+    {
+     "threshold": 4.3,
+     "TP": 36,
+     "FN": 4,
+     "FP": 41,
+     "TN": 29,
+     "sensitivity": 0.9,
+     "specificity": 0.4142857142857143,
+     "youden": 0.3142857142857143
+    },
+    {
+     "threshold": 4.2,
+     "TP": 36,
+     "FN": 4,
+     "FP": 42,
+     "TN": 28,
+     "sensitivity": 0.9,
+     "specificity": 0.4,
+     "youden": 0.3
+    },
+    {
+     "threshold": 4.1,
+     "TP": 37,
+     "FN": 3,
+     "FP": 44,
+     "TN": 26,
+     "sensitivity": 0.925,
+     "specificity": 0.37142857142857144,
+     "youden": 0.29642857142857143
+    },
+    {
+     "threshold": 4.0,
+     "TP": 37,
+     "FN": 3,
+     "FP": 45,
+     "TN": 25,
+     "sensitivity": 0.925,
+     "specificity": 0.35714285714285715,
+     "youden": 0.28214285714285714
+    },
+    {
+     "threshold": 3.9,
+     "TP": 37,
+     "FN": 3,
+     "FP": 47,
+     "TN": 23,
+     "sensitivity": 0.925,
+     "specificity": 0.32857142857142857,
+     "youden": 0.25357142857142856
+    },
+    {
+     "threshold": 3.8,
+     "TP": 38,
+     "FN": 2,
+     "FP": 48,
+     "TN": 22,
+     "sensitivity": 0.95,
+     "specificity": 0.3142857142857143,
+     "youden": 0.2642857142857143
+    },
+    {
+     "threshold": 3.7,
+     "TP": 38,
+     "FN": 2,
+     "FP": 50,
+     "TN": 20,
+     "sensitivity": 0.95,
+     "specificity": 0.2857142857142857,
+     "youden": 0.2357142857142857
+    },
+    {
+     "threshold": 3.6,
+     "TP": 38,
+     "FN": 2,
+     "FP": 53,
+     "TN": 17,
+     "sensitivity": 0.95,
+     "specificity": 0.24285714285714285,
+     "youden": 0.19285714285714287
+    },
+    {
+     "threshold": 3.5,
+     "TP": 38,
+     "FN": 2,
+     "FP": 54,
+     "TN": 16,
+     "sensitivity": 0.95,
+     "specificity": 0.22857142857142856,
+     "youden": 0.17857142857142858
+    },
+    {
+     "threshold": 3.4,
+     "TP": 38,
+     "FN": 2,
+     "FP": 56,
+     "TN": 14,
+     "sensitivity": 0.95,
+     "specificity": 0.2,
+     "youden": 0.15
+    },
+    {
+     "threshold": 3.3,
+     "TP": 38,
+     "FN": 2,
+     "FP": 57,
+     "TN": 13,
+     "sensitivity": 0.95,
+     "specificity": 0.18571428571428572,
+     "youden": 0.1357142857142857
+    },
+    {
+     "threshold": 3.2,
+     "TP": 38,
+     "FN": 2,
+     "FP": 58,
+     "TN": 12,
+     "sensitivity": 0.95,
+     "specificity": 0.17142857142857143,
+     "youden": 0.12142857142857143
+    },
+    {
+     "threshold": 3.1,
+     "TP": 38,
+     "FN": 2,
+     "FP": 59,
+     "TN": 11,
+     "sensitivity": 0.95,
+     "specificity": 0.15714285714285714,
+     "youden": 0.10714285714285714
+    },
+    {
+     "threshold": 3.0,
+     "TP": 39,
+     "FN": 1,
+     "FP": 59,
+     "TN": 11,
+     "sensitivity": 0.975,
+     "specificity": 0.15714285714285714,
+     "youden": 0.13214285714285715
+    },
+    {
+     "threshold": 2.9,
+     "TP": 39,
+     "FN": 1,
+     "FP": 60,
+     "TN": 10,
+     "sensitivity": 0.975,
+     "specificity": 0.14285714285714285,
+     "youden": 0.11785714285714285
+    },
+    {
+     "threshold": 2.5,
+     "TP": 39,
+     "FN": 1,
+     "FP": 62,
+     "TN": 8,
+     "sensitivity": 0.975,
+     "specificity": 0.11428571428571428,
+     "youden": 0.08928571428571429
+    },
+    {
+     "threshold": 2.2,
+     "TP": 39,
+     "FN": 1,
+     "FP": 63,
+     "TN": 7,
+     "sensitivity": 0.975,
+     "specificity": 0.1,
+     "youden": 0.075
+    },
+    {
+     "threshold": 2.0,
+     "TP": 39,
+     "FN": 1,
+     "FP": 64,
+     "TN": 6,
+     "sensitivity": 0.975,
+     "specificity": 0.08571428571428572,
+     "youden": 0.060714285714285714
+    },
+    {
+     "threshold": 1.9,
+     "TP": 39,
+     "FN": 1,
+     "FP": 66,
+     "TN": 4,
+     "sensitivity": 0.975,
+     "specificity": 0.05714285714285714,
+     "youden": 0.03214285714285714
+    },
+    {
+     "threshold": 1.7,
+     "TP": 39,
+     "FN": 1,
+     "FP": 68,
+     "TN": 2,
+     "sensitivity": 0.975,
+     "specificity": 0.02857142857142857,
+     "youden": 0.0035714285714285713
+    },
+    {
+     "threshold": 0.3,
+     "TP": 40,
+     "FN": 0,
+     "FP": 68,
+     "TN": 2,
+     "sensitivity": 1.0,
+     "specificity": 0.02857142857142857,
+     "youden": 0.02857142857142857
+    },
+    {
+     "threshold": -1.2,
+     "TP": 40,
+     "FN": 0,
+     "FP": 69,
+     "TN": 1,
+     "sensitivity": 1.0,
+     "specificity": 0.014285714285714285,
+     "youden": 0.014285714285714285
+    },
+    {
+     "threshold": -1.3,
+     "TP": 40,
+     "FN": 0,
+     "FP": 70,
+     "TN": 0,
+     "sensitivity": 1.0,
+     "specificity": 0.0,
+     "youden": 0.0
+    }
+   ]
+  },
+  "comparison": {
+   "difference": 0.1866006362058995,
+   "se": 0.060033601248568644,
+   "z": 3.108269907601929,
+   "p": 0.00188186117504352,
+   "lower": 0.06893693989646614,
+   "upper": 0.30426433251533286,
+   "covariance": 0.0,
+   "distribution": "normal"
+  }
+ },
+ "youden_tie": {
+  "positive_if": "score >= threshold",
+  "youden": {
+   "maximum": 0.3,
+   "cutoffs": [
+    8.0,
+    5.0
+   ],
+   "points": [
+    {
+     "threshold": 8.0,
+     "sensitivity": 0.3,
+     "specificity": 1.0
+    },
+    {
+     "threshold": 5.0,
+     "sensitivity": 0.7,
+     "specificity": 0.6
+    }
+   ]
+  },
+  "roc": [
+   {
+    "threshold": null,
+    "TP": 0,
+    "FN": 10,
+    "FP": 0,
+    "TN": 10,
+    "sensitivity": 0.0,
+    "specificity": 1.0,
+    "youden": 0.0
+   },
+   {
+    "threshold": 9.0,
+    "TP": 1,
+    "FN": 9,
+    "FP": 0,
+    "TN": 10,
+    "sensitivity": 0.1,
+    "specificity": 1.0,
+    "youden": 0.1
+   },
+   {
+    "threshold": 8.0,
+    "TP": 3,
+    "FN": 7,
+    "FP": 0,
+    "TN": 10,
+    "sensitivity": 0.3,
+    "specificity": 1.0,
+    "youden": 0.3
+   },
+   {
+    "threshold": 7.0,
+    "TP": 3,
+    "FN": 7,
+    "FP": 1,
+    "TN": 9,
+    "sensitivity": 0.3,
+    "specificity": 0.9,
+    "youden": 0.2
+   },
+   {
+    "threshold": 6.0,
+    "TP": 3,
+    "FN": 7,
+    "FP": 3,
+    "TN": 7,
+    "sensitivity": 0.3,
+    "specificity": 0.7,
+    "youden": 0.0
+   },
+   {
+    "threshold": 5.0,
+    "TP": 7,
+    "FN": 3,
+    "FP": 4,
+    "TN": 6,
+    "sensitivity": 0.7,
+    "specificity": 0.6,
+    "youden": 0.3
+   },
+   {
+    "threshold": 4.0,
+    "TP": 8,
+    "FN": 2,
+    "FP": 6,
+    "TN": 4,
+    "sensitivity": 0.8,
+    "specificity": 0.4,
+    "youden": 0.2
+   },
+   {
+    "threshold": 3.0,
+    "TP": 9,
+    "FN": 1,
+    "FP": 7,
+    "TN": 3,
+    "sensitivity": 0.9,
+    "specificity": 0.3,
+    "youden": 0.2
+   },
+   {
+    "threshold": 2.0,
+    "TP": 10,
+    "FN": 0,
+    "FP": 8,
+    "TN": 2,
+    "sensitivity": 1.0,
+    "specificity": 0.2,
+    "youden": 0.2
+   },
+   {
+    "threshold": 1.0,
+    "TP": 10,
+    "FN": 0,
+    "FP": 10,
+    "TN": 0,
+    "sensitivity": 1.0,
+    "specificity": 0.0,
+    "youden": 0.0
+   }
+  ],
+  "cutoffs_found_by_naive_floating_point": [
+   8.0
+  ]
+ },
+ "edges": {
+  "no_cases": {
+   "verdict": "No case: sensitivity, LR, DOR, ROC and AUC undefined; specificity still exists.",
+   "auc": {
+    "n_cases": 0,
+    "n_controls": 5,
+    "auc": null,
+    "state": "AUC undefined: a reference class is empty"
+   },
+   "roc": null,
+   "youden": null,
+   "table_score_ge_3": {
+    "TP": 0,
+    "FN": 0,
+    "FP": 3,
+    "TN": 2,
+    "n": 5,
+    "sample_prevalence": 0.0,
+    "sensitivity": {
+     "numerator": 0,
+     "denominator": 0,
+     "estimate": null,
+     "lower": null,
+     "upper": null
+    },
+    "specificity": {
+     "numerator": 2,
+     "denominator": 5,
+     "estimate": 0.4,
+     "lower": 0.11762077423264783,
+     "upper": 0.769275718723987
+    },
+    "ppv": {
+     "numerator": 0,
+     "denominator": 3,
+     "estimate": 0.0,
+     "lower": 0.0,
+     "upper": 0.5614970317550455
+    },
+    "npv": {
+     "numerator": 2,
+     "denominator": 2,
+     "estimate": 1.0,
+     "lower": 0.34238022750665303,
+     "upper": 1.0
+    },
+    "accuracy": {
+     "numerator": 2,
+     "denominator": 5,
+     "estimate": 0.4,
+     "lower": 0.11762077423264783,
+     "upper": 0.769275718723987
+    },
+    "lr_positive": {
+     "estimate": null,
+     "state": "undefined (a reference class is empty)",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "lr_negative": {
+     "estimate": null,
+     "state": "undefined (a reference class is empty)",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": null,
+     "state": "undefined (a reference class is empty)",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      }
+     }
+    }
+   }
+  },
+  "one_case": {
+   "verdict": "AUC exists; the DeLong variance does not (divisor m-1 = 0). No interval or test.",
+   "auc": {
+    "n_cases": 1,
+    "n_controls": 5,
+    "auc": 0.7,
+    "pairs": 5,
+    "case_higher": 3,
+    "tied": 1,
+    "auc_ties_count_0": 0.6,
+    "auc_ties_count_1": 0.8,
+    "variance": null,
+    "se": null,
+    "wald": null,
+    "wald_clipped": null,
+    "logit_se": null,
+    "logit": null,
+    "state": "variance undefined: a class has one person (divisor m-1 = 0)"
+   },
+   "roc": [
+    {
+     "threshold": null,
+     "TP": 0,
+     "FN": 1,
+     "FP": 0,
+     "TN": 5,
+     "sensitivity": 0.0,
+     "specificity": 1.0,
+     "youden": 0.0
+    },
+    {
+     "threshold": 5.0,
+     "TP": 0,
+     "FN": 1,
+     "FP": 1,
+     "TN": 4,
+     "sensitivity": 0.0,
+     "specificity": 0.8,
+     "youden": -0.2
+    },
+    {
+     "threshold": 4.0,
+     "TP": 1,
+     "FN": 0,
+     "FP": 2,
+     "TN": 3,
+     "sensitivity": 1.0,
+     "specificity": 0.6,
+     "youden": 0.6
+    },
+    {
+     "threshold": 3.0,
+     "TP": 1,
+     "FN": 0,
+     "FP": 3,
+     "TN": 2,
+     "sensitivity": 1.0,
+     "specificity": 0.4,
+     "youden": 0.4
+    },
+    {
+     "threshold": 2.0,
+     "TP": 1,
+     "FN": 0,
+     "FP": 4,
+     "TN": 1,
+     "sensitivity": 1.0,
+     "specificity": 0.2,
+     "youden": 0.2
+    },
+    {
+     "threshold": 1.0,
+     "TP": 1,
+     "FN": 0,
+     "FP": 5,
+     "TN": 0,
+     "sensitivity": 1.0,
+     "specificity": 0.0,
+     "youden": 0.0
+    }
+   ],
+   "youden": {
+    "maximum": 0.6,
+    "cutoffs": [
+     4.0
+    ],
+    "points": [
+     {
+      "threshold": 4.0,
+      "sensitivity": 1.0,
+      "specificity": 0.6
+     }
+    ]
+   },
+   "table_score_ge_4": {
+    "TP": 1,
+    "FN": 0,
+    "FP": 2,
+    "TN": 3,
+    "n": 6,
+    "sample_prevalence": 0.16666666666666666,
+    "sensitivity": {
+     "numerator": 1,
+     "denominator": 1,
+     "estimate": 1.0,
+     "lower": 0.20654931437723745,
+     "upper": 1.0
+    },
+    "specificity": {
+     "numerator": 3,
+     "denominator": 5,
+     "estimate": 0.6,
+     "lower": 0.2307242812760128,
+     "upper": 0.882379225767352
+    },
+    "ppv": {
+     "numerator": 1,
+     "denominator": 3,
+     "estimate": 0.3333333333333333,
+     "lower": 0.06149194472039615,
+     "upper": 0.7923403991979523
+    },
+    "npv": {
+     "numerator": 3,
+     "denominator": 3,
+     "estimate": 1.0,
+     "lower": 0.43850296824495455,
+     "upper": 1.0
+    },
+    "accuracy": {
+     "numerator": 4,
+     "denominator": 6,
+     "estimate": 0.6666666666666666,
+     "lower": 0.299993315138392,
+     "upper": 0.9032285888942195
+    },
+    "lr_positive": {
+     "estimate": 2.5,
+     "state": "finite",
+     "var_log": 0.3,
+     "se_log": 0.5477225575051661,
+     "lower": 0.854511127431567,
+     "upper": 7.314123595775559
+    },
+    "lr_negative": {
+     "estimate": 0.0,
+     "state": "zero",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": "inf",
+     "state": "infinite",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 0.024630541871921183,
+       "se_logit": 0.5477225575051661,
+       "lower": 0.008557561574169282,
+       "upper": 0.06879729003443705
+      },
+      "npv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 0.2173913043478261,
+       "se_logit": 0.5477225575051661,
+       "lower": 0.08671268583308027,
+       "upper": 0.44833077013524075
+      },
+      "npv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 0.5737704918032788,
+       "se_logit": 0.5477225575051661,
+       "lower": 0.31512542982716757,
+       "upper": 0.7975042087505929
+      },
+      "npv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      }
+     }
+    }
+   }
+  },
+  "perfect": {
+   "verdict": "AUC 1 with DeLong variance 0. Interval [1, 1] must not be shown as certainty; logit interval undefined. Any comparison with it is flagged.",
+   "auc": {
+    "n_cases": 4,
+    "n_controls": 5,
+    "auc": 1.0,
+    "pairs": 20,
+    "case_higher": 20,
+    "tied": 0,
+    "auc_ties_count_0": 1.0,
+    "auc_ties_count_1": 1.0,
+    "S10": 0.0,
+    "S01": 0.0,
+    "variance": 0.0,
+    "se": 0.0,
+    "wald": null,
+    "wald_clipped": null,
+    "logit_se": null,
+    "logit": null,
+    "state": "degenerate: DeLong variance is 0; withhold interval and test"
+   },
+   "roc": [
+    {
+     "threshold": null,
+     "TP": 0,
+     "FN": 4,
+     "FP": 0,
+     "TN": 5,
+     "sensitivity": 0.0,
+     "specificity": 1.0,
+     "youden": 0.0
+    },
+    {
+     "threshold": 9.0,
+     "TP": 1,
+     "FN": 3,
+     "FP": 0,
+     "TN": 5,
+     "sensitivity": 0.25,
+     "specificity": 1.0,
+     "youden": 0.25
+    },
+    {
+     "threshold": 8.0,
+     "TP": 2,
+     "FN": 2,
+     "FP": 0,
+     "TN": 5,
+     "sensitivity": 0.5,
+     "specificity": 1.0,
+     "youden": 0.5
+    },
+    {
+     "threshold": 7.0,
+     "TP": 3,
+     "FN": 1,
+     "FP": 0,
+     "TN": 5,
+     "sensitivity": 0.75,
+     "specificity": 1.0,
+     "youden": 0.75
+    },
+    {
+     "threshold": 6.0,
+     "TP": 4,
+     "FN": 0,
+     "FP": 0,
+     "TN": 5,
+     "sensitivity": 1.0,
+     "specificity": 1.0,
+     "youden": 1.0
+    },
+    {
+     "threshold": 5.0,
+     "TP": 4,
+     "FN": 0,
+     "FP": 1,
+     "TN": 4,
+     "sensitivity": 1.0,
+     "specificity": 0.8,
+     "youden": 0.8
+    },
+    {
+     "threshold": 4.0,
+     "TP": 4,
+     "FN": 0,
+     "FP": 2,
+     "TN": 3,
+     "sensitivity": 1.0,
+     "specificity": 0.6,
+     "youden": 0.6
+    },
+    {
+     "threshold": 3.0,
+     "TP": 4,
+     "FN": 0,
+     "FP": 3,
+     "TN": 2,
+     "sensitivity": 1.0,
+     "specificity": 0.4,
+     "youden": 0.4
+    },
+    {
+     "threshold": 2.0,
+     "TP": 4,
+     "FN": 0,
+     "FP": 4,
+     "TN": 1,
+     "sensitivity": 1.0,
+     "specificity": 0.2,
+     "youden": 0.2
+    },
+    {
+     "threshold": 1.0,
+     "TP": 4,
+     "FN": 0,
+     "FP": 5,
+     "TN": 0,
+     "sensitivity": 1.0,
+     "specificity": 0.0,
+     "youden": 0.0
+    }
+   ],
+   "youden": {
+    "maximum": 1.0,
+    "cutoffs": [
+     6.0
+    ],
+    "points": [
+     {
+      "threshold": 6.0,
+      "sensitivity": 1.0,
+      "specificity": 1.0
+     }
+    ]
+   },
+   "table_score_ge_6": {
+    "TP": 4,
+    "FN": 0,
+    "FP": 0,
+    "TN": 5,
+    "n": 9,
+    "sample_prevalence": 0.4444444444444444,
+    "sensitivity": {
+     "numerator": 4,
+     "denominator": 4,
+     "estimate": 1.0,
+     "lower": 0.5101091635454027,
+     "upper": 1.0
+    },
+    "specificity": {
+     "numerator": 5,
+     "denominator": 5,
+     "estimate": 1.0,
+     "lower": 0.5655175352168251,
+     "upper": 1.0
+    },
+    "ppv": {
+     "numerator": 4,
+     "denominator": 4,
+     "estimate": 1.0,
+     "lower": 0.5101091635454027,
+     "upper": 1.0
+    },
+    "npv": {
+     "numerator": 5,
+     "denominator": 5,
+     "estimate": 1.0,
+     "lower": 0.5655175352168251,
+     "upper": 1.0
+    },
+    "accuracy": {
+     "numerator": 9,
+     "denominator": 9,
+     "estimate": 1.0,
+     "lower": 0.7008549515804559,
+     "upper": 1.0
+    },
+    "lr_positive": {
+     "estimate": "inf",
+     "state": "infinite",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "lr_negative": {
+     "estimate": 0.0,
+     "state": "zero",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": "inf",
+     "state": "infinite",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      }
+     }
+    }
+   }
+  },
+  "constant": {
+   "verdict": "AUC 0.5 because every pair is tied; variance 0. The score carries no information; no interval or test.",
+   "auc": {
+    "n_cases": 4,
+    "n_controls": 5,
+    "auc": 0.5,
+    "pairs": 20,
+    "case_higher": 0,
+    "tied": 20,
+    "auc_ties_count_0": 0.0,
+    "auc_ties_count_1": 1.0,
+    "S10": 0.0,
+    "S01": 0.0,
+    "variance": 0.0,
+    "se": 0.0,
+    "wald": null,
+    "wald_clipped": null,
+    "logit_se": null,
+    "logit": null,
+    "state": "degenerate: DeLong variance is 0; withhold interval and test"
+   },
+   "roc": [
+    {
+     "threshold": null,
+     "TP": 0,
+     "FN": 4,
+     "FP": 0,
+     "TN": 5,
+     "sensitivity": 0.0,
+     "specificity": 1.0,
+     "youden": 0.0
+    },
+    {
+     "threshold": 3.0,
+     "TP": 4,
+     "FN": 0,
+     "FP": 5,
+     "TN": 0,
+     "sensitivity": 1.0,
+     "specificity": 0.0,
+     "youden": 0.0
+    }
+   ],
+   "youden": {
+    "maximum": 0.0,
+    "cutoffs": [
+     3.0
+    ],
+    "points": [
+     {
+      "threshold": 3.0,
+      "sensitivity": 1.0,
+      "specificity": 0.0
+     }
+    ]
+   },
+   "table_score_ge_3": {
+    "TP": 4,
+    "FN": 0,
+    "FP": 5,
+    "TN": 0,
+    "n": 9,
+    "sample_prevalence": 0.4444444444444444,
+    "sensitivity": {
+     "numerator": 4,
+     "denominator": 4,
+     "estimate": 1.0,
+     "lower": 0.5101091635454027,
+     "upper": 1.0
+    },
+    "specificity": {
+     "numerator": 0,
+     "denominator": 5,
+     "estimate": 0.0,
+     "lower": 0.0,
+     "upper": 0.43448246478317476
+    },
+    "ppv": {
+     "numerator": 4,
+     "denominator": 9,
+     "estimate": 0.4444444444444444,
+     "lower": 0.18877852109766458,
+     "upper": 0.7333487065045069
+    },
+    "npv": {
+     "numerator": 0,
+     "denominator": 0,
+     "estimate": null,
+     "lower": null,
+     "upper": null
+    },
+    "accuracy": {
+     "numerator": 4,
+     "denominator": 9,
+     "estimate": 0.4444444444444444,
+     "lower": 0.18877852109766458,
+     "upper": 0.7333487065045069
+    },
+    "lr_positive": {
+     "estimate": 1.0,
+     "state": "finite, degenerate (every person on one side of the cutoff)",
+     "var_log": 0.0,
+     "lower": null,
+     "upper": null
+    },
+    "lr_negative": {
+     "estimate": null,
+     "state": "undefined 0/0",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": null,
+     "state": "undefined 0/0",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 0.01,
+       "se_logit": null,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 0.1,
+       "se_logit": null,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 0.35000000000000003,
+       "se_logit": null,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      }
+     }
+    }
+   }
+  },
+  "identical_scores": {
+   "verdict": "Same ranking twice: difference 0, variance 0, z undefined (not p = 1).",
+   "paired": {
+    "n_cases": 8,
+    "n_controls": 8,
+    "auc_A": 0.7265625,
+    "auc_B": 0.7265625,
+    "variance_A": 0.017560686383928572,
+    "variance_B": 0.017560686383928572,
+    "covariance": 0.017560686383928572,
+    "correlation": 1.0,
+    "difference": 0.0,
+    "variance_difference": 0.0,
+    "se": 0.0,
+    "z": null,
+    "p": null,
+    "lower": null,
+    "upper": null,
+    "state": "degenerate: the difference has variance 0; no test"
+   }
+  },
+  "perfect_vs_reversed": {
+   "verdict": "Two perfect curves in opposite order: difference 1, variance 0, no test.",
+   "paired": {
+    "n_cases": 4,
+    "n_controls": 5,
+    "auc_A": 1.0,
+    "auc_B": 0.0,
+    "variance_A": 0.0,
+    "variance_B": 0.0,
+    "covariance": 0.0,
+    "correlation": null,
+    "difference": 1.0,
+    "variance_difference": 0.0,
+    "se": 0.0,
+    "z": null,
+    "p": null,
+    "lower": null,
+    "upper": null,
+    "state": "degenerate: the difference has variance 0; no test"
+   }
+  },
+  "zero_cells": {
+   "FP=0": {
+    "TP": 5,
+    "FN": 3,
+    "FP": 0,
+    "TN": 8,
+    "n": 16,
+    "sample_prevalence": 0.5,
+    "sensitivity": {
+     "numerator": 5,
+     "denominator": 8,
+     "estimate": 0.625,
+     "lower": 0.3057423946026273,
+     "upper": 0.8631557141764027
+    },
+    "specificity": {
+     "numerator": 8,
+     "denominator": 8,
+     "estimate": 1.0,
+     "lower": 0.6755924351161198,
+     "upper": 1.0
+    },
+    "ppv": {
+     "numerator": 5,
+     "denominator": 5,
+     "estimate": 1.0,
+     "lower": 0.5655175352168251,
+     "upper": 1.0
+    },
+    "npv": {
+     "numerator": 8,
+     "denominator": 11,
+     "estimate": 0.7272727272727273,
+     "lower": 0.43435469882387084,
+     "upper": 0.902539407099751
+    },
+    "accuracy": {
+     "numerator": 13,
+     "denominator": 16,
+     "estimate": 0.8125,
+     "lower": 0.5699111903802586,
+     "upper": 0.9340840092857187
+    },
+    "lr_positive": {
+     "estimate": "inf",
+     "state": "infinite",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "lr_negative": {
+     "estimate": 0.375,
+     "state": "finite",
+     "var_log": 0.20833333333333334,
+     "se_log": 0.45643546458763845,
+     "lower": 0.15328960174295203,
+     "upper": 0.9173812078643859
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": "inf",
+     "state": "infinite",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 0.9962264150943396,
+       "se_logit": 0.45643546458763845,
+       "lower": 0.9908186023615262,
+       "upper": 0.9984540139579973
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 0.96,
+       "se_logit": 0.45643546458763845,
+       "lower": 0.9074976358540185,
+       "upper": 0.9832530589096883
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 0.832,
+       "se_logit": 0.45643546458763845,
+       "lower": 0.6693554691290843,
+       "upper": 0.9237529213849314
+      }
+     }
+    }
+   },
+   "TP=0": {
+    "TP": 0,
+    "FN": 8,
+    "FP": 2,
+    "TN": 6,
+    "n": 16,
+    "sample_prevalence": 0.5,
+    "sensitivity": {
+     "numerator": 0,
+     "denominator": 8,
+     "estimate": 0.0,
+     "lower": 0.0,
+     "upper": 0.32440756488388023
+    },
+    "specificity": {
+     "numerator": 6,
+     "denominator": 8,
+     "estimate": 0.75,
+     "lower": 0.40927543031016883,
+     "upper": 0.9285207872478909
+    },
+    "ppv": {
+     "numerator": 0,
+     "denominator": 2,
+     "estimate": 0.0,
+     "lower": 0.0,
+     "upper": 0.6576197724933469
+    },
+    "npv": {
+     "numerator": 6,
+     "denominator": 14,
+     "estimate": 0.42857142857142855,
+     "lower": 0.21380798904474121,
+     "upper": 0.6740935542034926
+    },
+    "accuracy": {
+     "numerator": 6,
+     "denominator": 16,
+     "estimate": 0.375,
+     "lower": 0.18481232558863633,
+     "upper": 0.6135895945449727
+    },
+    "lr_positive": {
+     "estimate": 0.0,
+     "state": "zero",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "lr_negative": {
+     "estimate": 1.3333333333333333,
+     "state": "finite",
+     "var_log": 0.041666666666666664,
+     "se_log": 0.2041241452319315,
+     "lower": 0.8936921623005276,
+     "upper": 1.989250720518183
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": 0.0,
+     "state": "zero",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 0.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 0.9867109634551495,
+       "se_logit": 0.2041241452319315,
+       "lower": 0.980302351920371,
+       "upper": 0.9910535676181783
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 0.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 0.8709677419354839,
+       "se_logit": 0.2041241452319315,
+       "lower": 0.8189821334402695,
+       "upper": 0.9096705104990125
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 0.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 0.582089552238806,
+       "se_logit": 0.2041241452319315,
+       "lower": 0.4828270481545911,
+       "upper": 0.6751196796668086
+      }
+     }
+    }
+   },
+   "FN=0": {
+    "TP": 8,
+    "FN": 0,
+    "FP": 2,
+    "TN": 6,
+    "n": 16,
+    "sample_prevalence": 0.5,
+    "sensitivity": {
+     "numerator": 8,
+     "denominator": 8,
+     "estimate": 1.0,
+     "lower": 0.6755924351161198,
+     "upper": 1.0
+    },
+    "specificity": {
+     "numerator": 6,
+     "denominator": 8,
+     "estimate": 0.75,
+     "lower": 0.40927543031016883,
+     "upper": 0.9285207872478909
+    },
+    "ppv": {
+     "numerator": 8,
+     "denominator": 10,
+     "estimate": 0.8,
+     "lower": 0.4901624715366418,
+     "upper": 0.9433178485456248
+    },
+    "npv": {
+     "numerator": 6,
+     "denominator": 6,
+     "estimate": 1.0,
+     "lower": 0.6096657120978346,
+     "upper": 1.0
+    },
+    "accuracy": {
+     "numerator": 14,
+     "denominator": 16,
+     "estimate": 0.875,
+     "lower": 0.639771727342413,
+     "upper": 0.9650225122567595
+    },
+    "lr_positive": {
+     "estimate": 4.0,
+     "state": "finite",
+     "var_log": 0.375,
+     "se_log": 0.6123724356957945,
+     "lower": 1.204502287297413,
+     "upper": 13.283494908008684
+    },
+    "lr_negative": {
+     "estimate": 0.0,
+     "state": "zero",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": "inf",
+     "state": "infinite",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 0.03883495145631068,
+       "se_logit": 0.6123724356957945,
+       "lower": 0.012020440796601844,
+       "upper": 0.11830318355241394
+      },
+      "npv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 0.3076923076923077,
+       "se_logit": 0.6123724356957945,
+       "lower": 0.11803635820600289,
+       "upper": 0.5961136241350813
+      },
+      "npv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 0.6829268292682926,
+       "se_logit": 0.6123724356957945,
+       "lower": 0.3934166862821132,
+       "upper": 0.8773405132630971
+      },
+      "npv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      }
+     }
+    }
+   },
+   "TN=0": {
+    "TP": 5,
+    "FN": 3,
+    "FP": 8,
+    "TN": 0,
+    "n": 16,
+    "sample_prevalence": 0.5,
+    "sensitivity": {
+     "numerator": 5,
+     "denominator": 8,
+     "estimate": 0.625,
+     "lower": 0.3057423946026273,
+     "upper": 0.8631557141764027
+    },
+    "specificity": {
+     "numerator": 0,
+     "denominator": 8,
+     "estimate": 0.0,
+     "lower": 0.0,
+     "upper": 0.32440756488388023
+    },
+    "ppv": {
+     "numerator": 5,
+     "denominator": 13,
+     "estimate": 0.38461538461538464,
+     "lower": 0.17709707797762572,
+     "upper": 0.6447710848733431
+    },
+    "npv": {
+     "numerator": 0,
+     "denominator": 3,
+     "estimate": 0.0,
+     "lower": 0.0,
+     "upper": 0.5614970317550455
+    },
+    "accuracy": {
+     "numerator": 5,
+     "denominator": 16,
+     "estimate": 0.3125,
+     "lower": 0.14164643854782039,
+     "upper": 0.5559564416525933
+    },
+    "lr_positive": {
+     "estimate": 0.625,
+     "state": "finite",
+     "var_log": 0.075,
+     "se_log": 0.27386127875258304,
+     "lower": 0.36540027868240926,
+     "upper": 1.0690331200855898
+    },
+    "lr_negative": {
+     "estimate": "inf",
+     "state": "infinite",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": 0.0,
+     "state": "zero",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 0.006273525721455459,
+       "se_logit": 0.27386127875258304,
+       "lower": 0.0036773391709548735,
+       "upper": 0.010682956422719913
+      },
+      "npv": {
+       "estimate": 0.0,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 0.06493506493506494,
+       "se_logit": 0.27386127875258304,
+       "lower": 0.03901598093080293,
+       "upper": 0.10617038471679024
+      },
+      "npv": {
+       "estimate": 0.0,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 0.2517985611510791,
+       "se_logit": 0.27386127875258304,
+       "lower": 0.16440638329691193,
+       "upper": 0.36533452820501033
+      },
+      "npv": {
+       "estimate": 0.0,
+       "lower": null,
+       "upper": null
+      }
+     }
+    }
+   },
+   "TP=0 and FP=0 (nobody positive)": {
+    "TP": 0,
+    "FN": 8,
+    "FP": 0,
+    "TN": 8,
+    "n": 16,
+    "sample_prevalence": 0.5,
+    "sensitivity": {
+     "numerator": 0,
+     "denominator": 8,
+     "estimate": 0.0,
+     "lower": 0.0,
+     "upper": 0.32440756488388023
+    },
+    "specificity": {
+     "numerator": 8,
+     "denominator": 8,
+     "estimate": 1.0,
+     "lower": 0.6755924351161198,
+     "upper": 1.0
+    },
+    "ppv": {
+     "numerator": 0,
+     "denominator": 0,
+     "estimate": null,
+     "lower": null,
+     "upper": null
+    },
+    "npv": {
+     "numerator": 8,
+     "denominator": 16,
+     "estimate": 0.5,
+     "lower": 0.27999563610326017,
+     "upper": 0.7200043638967398
+    },
+    "accuracy": {
+     "numerator": 8,
+     "denominator": 16,
+     "estimate": 0.5,
+     "lower": 0.27999563610326017,
+     "upper": 0.7200043638967398
+    },
+    "lr_positive": {
+     "estimate": null,
+     "state": "undefined 0/0",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "lr_negative": {
+     "estimate": 1.0,
+     "state": "finite, degenerate (every person on one side of the cutoff)",
+     "var_log": 0.0,
+     "lower": null,
+     "upper": null
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": null,
+     "state": "undefined 0/0",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 0.99,
+       "se_logit": null,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 0.9,
+       "se_logit": null,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 0.65,
+       "se_logit": null,
+       "lower": null,
+       "upper": null
+      }
+     }
+    }
+   },
+   "FN=0 and TN=0 (everybody positive)": {
+    "TP": 8,
+    "FN": 0,
+    "FP": 8,
+    "TN": 0,
+    "n": 16,
+    "sample_prevalence": 0.5,
+    "sensitivity": {
+     "numerator": 8,
+     "denominator": 8,
+     "estimate": 1.0,
+     "lower": 0.6755924351161198,
+     "upper": 1.0
+    },
+    "specificity": {
+     "numerator": 0,
+     "denominator": 8,
+     "estimate": 0.0,
+     "lower": 0.0,
+     "upper": 0.32440756488388023
+    },
+    "ppv": {
+     "numerator": 8,
+     "denominator": 16,
+     "estimate": 0.5,
+     "lower": 0.27999563610326017,
+     "upper": 0.7200043638967398
+    },
+    "npv": {
+     "numerator": 0,
+     "denominator": 0,
+     "estimate": null,
+     "lower": null,
+     "upper": null
+    },
+    "accuracy": {
+     "numerator": 8,
+     "denominator": 16,
+     "estimate": 0.5,
+     "lower": 0.27999563610326017,
+     "upper": 0.7200043638967398
+    },
+    "lr_positive": {
+     "estimate": 1.0,
+     "state": "finite, degenerate (every person on one side of the cutoff)",
+     "var_log": 0.0,
+     "lower": null,
+     "upper": null
+    },
+    "lr_negative": {
+     "estimate": null,
+     "state": "undefined 0/0",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": null,
+     "state": "undefined 0/0",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 0.01,
+       "se_logit": null,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 0.1,
+       "se_logit": null,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 0.35000000000000003,
+       "se_logit": null,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": null,
+       "lower": null,
+       "upper": null
+      }
+     }
+    }
+   },
+   "FP=0 and FN=0 (perfect)": {
+    "TP": 8,
+    "FN": 0,
+    "FP": 0,
+    "TN": 8,
+    "n": 16,
+    "sample_prevalence": 0.5,
+    "sensitivity": {
+     "numerator": 8,
+     "denominator": 8,
+     "estimate": 1.0,
+     "lower": 0.6755924351161198,
+     "upper": 1.0
+    },
+    "specificity": {
+     "numerator": 8,
+     "denominator": 8,
+     "estimate": 1.0,
+     "lower": 0.6755924351161198,
+     "upper": 1.0
+    },
+    "ppv": {
+     "numerator": 8,
+     "denominator": 8,
+     "estimate": 1.0,
+     "lower": 0.6755924351161198,
+     "upper": 1.0
+    },
+    "npv": {
+     "numerator": 8,
+     "denominator": 8,
+     "estimate": 1.0,
+     "lower": 0.6755924351161198,
+     "upper": 1.0
+    },
+    "accuracy": {
+     "numerator": 16,
+     "denominator": 16,
+     "estimate": 1.0,
+     "lower": 0.8063923194655637,
+     "upper": 1.0
+    },
+    "lr_positive": {
+     "estimate": "inf",
+     "state": "infinite",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "lr_negative": {
+     "estimate": 0.0,
+     "state": "zero",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": "inf",
+     "state": "infinite",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 1.0,
+       "lower": null,
+       "upper": null
+      }
+     }
+    }
+   },
+   "TP=0 and TN=0 (always wrong)": {
+    "TP": 0,
+    "FN": 8,
+    "FP": 8,
+    "TN": 0,
+    "n": 16,
+    "sample_prevalence": 0.5,
+    "sensitivity": {
+     "numerator": 0,
+     "denominator": 8,
+     "estimate": 0.0,
+     "lower": 0.0,
+     "upper": 0.32440756488388023
+    },
+    "specificity": {
+     "numerator": 0,
+     "denominator": 8,
+     "estimate": 0.0,
+     "lower": 0.0,
+     "upper": 0.32440756488388023
+    },
+    "ppv": {
+     "numerator": 0,
+     "denominator": 8,
+     "estimate": 0.0,
+     "lower": 0.0,
+     "upper": 0.32440756488388023
+    },
+    "npv": {
+     "numerator": 0,
+     "denominator": 8,
+     "estimate": 0.0,
+     "lower": 0.0,
+     "upper": 0.32440756488388023
+    },
+    "accuracy": {
+     "numerator": 0,
+     "denominator": 16,
+     "estimate": 0.0,
+     "lower": 0.0,
+     "upper": 0.1936076805344365
+    },
+    "lr_positive": {
+     "estimate": 0.0,
+     "state": "zero",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "lr_negative": {
+     "estimate": "inf",
+     "state": "infinite",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "diagnostic_odds_ratio": {
+     "estimate": 0.0,
+     "state": "zero",
+     "var_log": null,
+     "lower": null,
+     "upper": null
+    },
+    "at_prevalence": {
+     "0.01": {
+      "ppv": {
+       "estimate": 0.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 0.0,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.1": {
+      "ppv": {
+       "estimate": 0.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 0.0,
+       "lower": null,
+       "upper": null
+      }
+     },
+     "0.35": {
+      "ppv": {
+       "estimate": 0.0,
+       "lower": null,
+       "upper": null
+      },
+      "npv": {
+       "estimate": 0.0,
+       "lower": null,
+       "upper": null
+      }
+     }
+    }
+   }
+  }
+ },
+ "second_opinion_pROC": {
+  "package": "pROC",
+  "version": "1.19.1",
+  "largest_absolute_difference": 3.1086244689504383e-15,
+  "values": {
+   "screen.A|auc": {
+    "pROC": 0.7265625,
+    "ours_minus_pROC": 0.0
+   },
+   "screen.A|variance": {
+    "pROC": 0.017560686383928572,
+    "ours_minus_pROC": 0.0
+   },
+   "screen.A|clipped_lower": {
+    "pROC": 0.46683446222397246,
+    "ours_minus_pROC": -5.551115123125783e-17
+   },
+   "screen.A|clipped_upper": {
+    "pROC": 0.9862905377760276,
+    "ours_minus_pROC": 0.0
+   },
+   "screen.A|youden_max": {
+    "pROC": 0.375,
+    "ours_minus_pROC": 0.0
+   },
+   "screen.B|auc": {
+    "pROC": 0.5703125,
+    "ours_minus_pROC": 0.0
+   },
+   "screen.B|variance": {
+    "pROC": 0.024117606026785716,
+    "ours_minus_pROC": 0.0
+   },
+   "screen.B|clipped_lower": {
+    "pROC": 0.2659331472087475,
+    "ours_minus_pROC": -5.551115123125783e-17
+   },
+   "screen.B|clipped_upper": {
+    "pROC": 0.8746918527912525,
+    "ours_minus_pROC": 1.1102230246251565e-16
+   },
+   "screen.B|youden_max": {
+    "pROC": 0.25,
+    "ours_minus_pROC": 0.0
+   },
+   "screen.A_low|auc": {
+    "pROC": 0.2734375,
+    "ours_minus_pROC": 0.0
+   },
+   "screen.A_low|variance": {
+    "pROC": 0.017560686383928572,
+    "ours_minus_pROC": 0.0
+   },
+   "screen.A_low|clipped_lower": {
+    "pROC": 0.013709462223972457,
+    "ours_minus_pROC": -5.551115123125783e-17
+   },
+   "screen.A_low|clipped_upper": {
+    "pROC": 0.5331655377760276,
+    "ours_minus_pROC": 0.0
+   },
+   "screen.A_low|youden_max": {
+    "pROC": 0.0,
+    "ours_minus_pROC": 0.0
+   },
+   "screen.paired|z": {
+    "pROC": 2.7003086243366075,
+    "ours_minus_pROC": 8.881784197001252e-16
+   },
+   "screen.paired|p": {
+    "pROC": 0.0069275179772265265,
+    "ours_minus_pROC": -1.3877787807814457e-17
+   },
+   "screen.paired|lower": {
+    "pROC": 0.04283912176765747,
+    "ours_minus_pROC": 0.0
+   },
+   "screen.paired|upper": {
+    "pROC": 0.2696608782323425,
+    "ours_minus_pROC": 0.0
+   },
+   "screen.paired|covariance": {
+    "pROC": 0.0191650390625,
+    "ours_minus_pROC": 0.0
+   },
+   "roc200.A_own|auc": {
+    "pROC": 0.7271295362903226,
+    "ours_minus_pROC": 0.0
+   },
+   "roc200.A_own|variance": {
+    "pROC": 0.0014156710237509882,
+    "ours_minus_pROC": -2.168404344971009e-19
+   },
+   "roc200.A_own|clipped_lower": {
+    "pROC": 0.6533850996093816,
+    "ours_minus_pROC": 0.0
+   },
+   "roc200.A_own|clipped_upper": {
+    "pROC": 0.8008739729712636,
+    "ours_minus_pROC": 0.0
+   },
+   "roc200.A_own|youden_max": {
+    "pROC": 0.323084677419355,
+    "ours_minus_pROC": -1.6653345369377348e-16
+   },
+   "roc200.B_own|auc": {
+    "pROC": 0.6295731707317073,
+    "ours_minus_pROC": 1.1102230246251565e-16
+   },
+   "roc200.B_own|variance": {
+    "pROC": 0.0019490337108827695,
+    "ours_minus_pROC": 0.0
+   },
+   "roc200.B_own|clipped_lower": {
+    "pROC": 0.5430449514012436,
+    "ours_minus_pROC": 1.1102230246251565e-16
+   },
+   "roc200.B_own|clipped_upper": {
+    "pROC": 0.7161013900621709,
+    "ours_minus_pROC": 1.1102230246251565e-16
+   },
+   "roc200.B_own|youden_max": {
+    "pROC": 0.23920223577235777,
+    "ours_minus_pROC": -5.551115123125783e-17
+   },
+   "roc200.A_common|auc": {
+    "pROC": 0.7326612903225806,
+    "ours_minus_pROC": -1.1102230246251565e-16
+   },
+   "roc200.A_common|variance": {
+    "pROC": 0.0014121928446466582,
+    "ours_minus_pROC": 0.0
+   },
+   "roc200.A_common|clipped_lower": {
+    "pROC": 0.6590075011492528,
+    "ours_minus_pROC": -1.1102230246251565e-16
+   },
+   "roc200.A_common|clipped_upper": {
+    "pROC": 0.8063150794959085,
+    "ours_minus_pROC": -1.1102230246251565e-16
+   },
+   "roc200.A_common|youden_max": {
+    "pROC": 0.325268817204301,
+    "ours_minus_pROC": 5.551115123125783e-17
+   },
+   "roc200.B_common|auc": {
+    "pROC": 0.6263440860215054,
+    "ours_minus_pROC": 0.0
+   },
+   "roc200.B_common|variance": {
+    "pROC": 0.002003684071161772,
+    "ours_minus_pROC": 0.0
+   },
+   "roc200.B_common|clipped_lower": {
+    "pROC": 0.5386111398208409,
+    "ours_minus_pROC": 0.0
+   },
+   "roc200.B_common|clipped_upper": {
+    "pROC": 0.7140770322221699,
+    "ours_minus_pROC": 0.0
+   },
+   "roc200.B_common|youden_max": {
+    "pROC": 0.2411290322580646,
+    "ours_minus_pROC": -8.326672684688674e-17
+   },
+   "roc200.paired|z": {
+    "pROC": 2.7560950764574534,
+    "ours_minus_pROC": -3.1086244689504383e-15
+   },
+   "roc200.paired|p": {
+    "pROC": 0.0058495990815610474,
+    "ours_minus_pROC": 6.158268339717665e-17
+   },
+   "roc200.paired|lower": {
+    "pROC": 0.030710998569256714,
+    "ours_minus_pROC": -1.249000902703301e-16
+   },
+   "roc200.paired|upper": {
+    "pROC": 0.18192341003289383,
+    "ours_minus_pROC": -8.326672684688674e-17
+   },
+   "roc200.paired|covariance": {
+    "pROC": 0.0009639114343203491,
+    "ours_minus_pROC": 1.0842021724855044e-19
+   },
+   "boot|1": {
+    "pROC": 0.08830645161290329,
+    "ours_minus_pROC": -3.3306690738754696e-16
+   },
+   "boot|2": {
+    "pROC": 0.07788978494623655,
+    "ours_minus_pROC": -1.1102230246251565e-16
+   },
+   "boot|3": {
+    "pROC": 0.07022849462365588,
+    "ours_minus_pROC": -1.1102230246251565e-16
+   },
+   "boot|4": {
+    "pROC": 0.16626344086021505,
+    "ours_minus_pROC": 0.0
+   },
+   "boot|5": {
+    "pROC": 0.04946236559139794,
+    "ours_minus_pROC": -2.220446049250313e-16
+   },
+   "boot|6": {
+    "pROC": 0.1284946236559139,
+    "ours_minus_pROC": 2.220446049250313e-16
+   },
+   "boot|7": {
+    "pROC": 0.06626344086021507,
+    "ours_minus_pROC": -3.3306690738754696e-16
+   },
+   "boot|8": {
+    "pROC": 0.17123655913978497,
+    "ours_minus_pROC": 1.1102230246251565e-16
+   },
+   "boot|9": {
+    "pROC": 0.09495967741935485,
+    "ours_minus_pROC": 1.1102230246251565e-16
+   },
+   "boot|10": {
+    "pROC": 0.0977150537634408,
+    "ours_minus_pROC": 1.1102230246251565e-16
+   },
+   "boot|11": {
+    "pROC": 0.08353494623655922,
+    "ours_minus_pROC": -3.3306690738754696e-16
+   },
+   "boot|12": {
+    "pROC": 0.10168010752688172,
+    "ours_minus_pROC": -2.220446049250313e-16
+   },
+   "boot|13": {
+    "pROC": 0.0966397849462366,
+    "ours_minus_pROC": -1.1102230246251565e-16
+   },
+   "boot|14": {
+    "pROC": 0.07291666666666663,
+    "ours_minus_pROC": 0.0
+   },
+   "boot|15": {
+    "pROC": 0.15692204301075274,
+    "ours_minus_pROC": 0.0
+   },
+   "boot|16": {
+    "pROC": 0.10846774193548392,
+    "ours_minus_pROC": 2.220446049250313e-16
+   },
+   "boot|17": {
+    "pROC": 0.11774193548387091,
+    "ours_minus_pROC": 1.1102230246251565e-16
+   },
+   "boot|18": {
+    "pROC": 0.10672043010752685,
+    "ours_minus_pROC": 1.1102230246251565e-16
+   },
+   "boot|19": {
+    "pROC": 0.10920698924731187,
+    "ours_minus_pROC": 0.0
+   },
+   "boot|20": {
+    "pROC": 0.08508064516129032,
+    "ours_minus_pROC": 0.0
+   },
+   "unpaired.S1|auc": {
+    "pROC": 0.9101720647773279,
+    "ours_minus_pROC": 1.1102230246251565e-16
+   },
+   "unpaired.S1|variance": {
+    "pROC": 0.001053621617552096,
+    "ours_minus_pROC": 0.0
+   },
+   "unpaired.S1|clipped_lower": {
+    "pROC": 0.846552539029178,
+    "ours_minus_pROC": 1.1102230246251565e-16
+   },
+   "unpaired.S1|clipped_upper": {
+    "pROC": 0.9737915905254778,
+    "ours_minus_pROC": 1.1102230246251565e-16
+   },
+   "unpaired.S1|youden_max": {
+    "pROC": 0.681174089068826,
+    "ours_minus_pROC": -1.1102230246251565e-16
+   },
+   "unpaired.S2|auc": {
+    "pROC": 0.7235714285714285,
+    "ours_minus_pROC": 0.0
+   },
+   "unpaired.S2|variance": {
+    "pROC": 0.0025504116613200463,
+    "ours_minus_pROC": 0.0
+   },
+   "unpaired.S2|clipped_lower": {
+    "pROC": 0.6245901102695437,
+    "ours_minus_pROC": 0.0
+   },
+   "unpaired.S2|clipped_upper": {
+    "pROC": 0.8225527468733134,
+    "ours_minus_pROC": 0.0
+   },
+   "unpaired.S2|youden_max": {
+    "pROC": 0.34285714285714297,
+    "ours_minus_pROC": -1.1102230246251565e-16
+   },
+   "unpaired.test|z": {
+    "pROC": 3.1082699076019273,
+    "ours_minus_pROC": 1.7763568394002505e-15
+   }
+  },
+  "pROC_only": {
+   "unpaired.test|p_t_distribution": 0.002187637449515227,
+   "unpaired.test|df": 180.03231769666905
+  },
+  "note": "For two independent curves pROC refers the same statistic to a t distribution with Satterthwaite-type df; the reference p value uses the normal distribution."
+ },
+ "_self_checks": {
+  "all_pass": true,
+  "checks": {
+   "screen scoreA >= 6: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 1.1102230246251565e-16,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "screen scoreA >= 6: ratio and predictive-value variances vs numerical delta method (relative)": {
+    "error": 4.2723583559833855e-09,
+    "tolerance": 1e-07,
+    "pass": true
+   },
+   "screen scoreA <= 6: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 2.393918396847994e-16,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "screen scoreA <= 6: ratio and predictive-value variances vs numerical delta method (relative)": {
+    "error": 3.0731173161768766e-10,
+    "tolerance": 1e-07,
+    "pass": true
+   },
+   "screen scoreB >= 6: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 2.220446049250313e-16,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "screen scoreB >= 6: ratio and predictive-value variances vs numerical delta method (relative)": {
+    "error": 2.515862407292957e-09,
+    "tolerance": 1e-07,
+    "pass": true
+   },
+   "screen scoreB <= 6: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 2.393918396847994e-16,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "screen scoreB <= 6: ratio and predictive-value variances vs numerical delta method (relative)": {
+    "error": 5.031515204478865e-10,
+    "tolerance": 1e-07,
+    "pass": true
+   },
+   "screen.A: AUC equals brute-force pair counting": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "screen.A: AUC equals the trapezoid area": {
+    "error": 0.0,
+    "tolerance": 1e-13,
+    "pass": true
+   },
+   "screen.A: DeLong variance equals the two-sample delete-one jackknife": {
+    "error": 3.469446951953614e-18,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "screen.B: AUC equals brute-force pair counting": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "screen.B: AUC equals the trapezoid area": {
+    "error": 0.0,
+    "tolerance": 1e-13,
+    "pass": true
+   },
+   "screen.B: DeLong variance equals the two-sample delete-one jackknife": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "screen.A_low: AUC equals brute-force pair counting": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "screen.A_low: AUC equals the trapezoid area": {
+    "error": 0.0,
+    "tolerance": 1e-13,
+    "pass": true
+   },
+   "screen.A_low: DeLong variance equals the two-sample delete-one jackknife": {
+    "error": 6.938893903907228e-18,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "screen: reversed direction gives 1 - AUC and the same variance": {
+    "error": 0.0,
+    "tolerance": 1e-15,
+    "pass": true
+   },
+   "screen.paired: var(A)+var(B)-2cov equals the variance of differenced placements": {
+    "error": 1.734723475976807e-18,
+    "tolerance": 1e-15,
+    "pass": true
+   },
+   "screen.paired: variance of the difference equals the jackknife": {
+    "error": 2.6020852139652106e-18,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "roc200.A_own: AUC equals brute-force pair counting": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "roc200.A_own: AUC equals the trapezoid area": {
+    "error": 1.1102230246251565e-16,
+    "tolerance": 1e-13,
+    "pass": true
+   },
+   "roc200.A_own: DeLong variance equals the two-sample delete-one jackknife": {
+    "error": 2.168404344971009e-18,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "roc200 scoreA >= 12: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 3.3306690738754696e-16,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "roc200 scoreA >= 12: ratio and predictive-value variances vs numerical delta method (relative)": {
+    "error": 9.623626784360795e-09,
+    "tolerance": 1e-07,
+    "pass": true
+   },
+   "roc200 scoreA <= 12: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 5.551115123125783e-17,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "roc200 scoreA <= 12: ratio and predictive-value variances vs numerical delta method (relative)": {
+    "error": 3.8357539366984383e-10,
+    "tolerance": 1e-07,
+    "pass": true
+   },
+   "roc200.B_own: AUC equals brute-force pair counting": {
+    "error": 1.1102230246251565e-16,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "roc200.B_own: AUC equals the trapezoid area": {
+    "error": 0.0,
+    "tolerance": 1e-13,
+    "pass": true
+   },
+   "roc200.B_own: DeLong variance equals the two-sample delete-one jackknife": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "roc200 scoreB >= 55: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 1.1102230246251565e-16,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "roc200 scoreB >= 55: ratio and predictive-value variances vs numerical delta method (relative)": {
+    "error": 2.2629356166703474e-09,
+    "tolerance": 1e-07,
+    "pass": true
+   },
+   "roc200.A_common: AUC equals brute-force pair counting": {
+    "error": 1.1102230246251565e-16,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "roc200.A_common: AUC equals the trapezoid area": {
+    "error": 1.1102230246251565e-16,
+    "tolerance": 1e-13,
+    "pass": true
+   },
+   "roc200.A_common: DeLong variance equals the two-sample delete-one jackknife": {
+    "error": 5.204170427930421e-18,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "roc200.B_common: AUC equals brute-force pair counting": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "roc200.B_common: AUC equals the trapezoid area": {
+    "error": 0.0,
+    "tolerance": 1e-13,
+    "pass": true
+   },
+   "roc200.B_common: DeLong variance equals the two-sample delete-one jackknife": {
+    "error": 4.336808689942018e-18,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "roc200.paired: var(A)+var(B)-2cov equals the variance of differenced placements": {
+    "error": 0.0,
+    "tolerance": 1e-15,
+    "pass": true
+   },
+   "roc200.paired: variance of the difference equals the jackknife": {
+    "error": 2.168404344971009e-19,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "bootstrap: AUC differences equal brute-force pair counting": {
+    "error": 3.3306690738754696e-16,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "unpaired.S1: AUC equals brute-force pair counting": {
+    "error": 1.1102230246251565e-16,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "unpaired.S1: AUC equals the trapezoid area": {
+    "error": 1.1102230246251565e-16,
+    "tolerance": 1e-13,
+    "pass": true
+   },
+   "unpaired.S1: DeLong variance equals the two-sample delete-one jackknife": {
+    "error": 8.673617379884035e-19,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "unpaired.S2: AUC equals brute-force pair counting": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "unpaired.S2: AUC equals the trapezoid area": {
+    "error": 1.1102230246251565e-16,
+    "tolerance": 1e-13,
+    "pass": true
+   },
+   "unpaired.S2: DeLong variance equals the two-sample delete-one jackknife": {
+    "error": 3.0357660829594124e-18,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "youden_tie: at least two maximising cutoffs (2 - count)": {
+    "error": 0.0,
+    "tolerance": 0,
+    "pass": true
+   },
+   "edge no_cases: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 2.220446049250313e-16,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "edge one_case: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 2.220446049250313e-16,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "edge one_case: AUC equals brute-force pair counting": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "edge one_case: AUC equals the trapezoid area": {
+    "error": 0.0,
+    "tolerance": 1e-13,
+    "pass": true
+   },
+   "edge perfect: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 1.1102230246251565e-16,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "edge perfect: AUC equals brute-force pair counting": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "edge perfect: AUC equals the trapezoid area": {
+    "error": 0.0,
+    "tolerance": 1e-13,
+    "pass": true
+   },
+   "edge perfect: DeLong variance equals the two-sample delete-one jackknife": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "edge constant: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 0.0,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "edge constant: AUC equals brute-force pair counting": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "edge constant: AUC equals the trapezoid area": {
+    "error": 0.0,
+    "tolerance": 1e-13,
+    "pass": true
+   },
+   "edge constant: DeLong variance equals the two-sample delete-one jackknife": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "edge identical: var(A)+var(B)-2cov equals the variance of differenced placements": {
+    "error": 0.0,
+    "tolerance": 1e-15,
+    "pass": true
+   },
+   "edge identical: variance of the difference equals the jackknife": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "edge perfect vs reversed: var(A)+var(B)-2cov equals the variance of differenced placements": {
+    "error": 0.0,
+    "tolerance": 1e-15,
+    "pass": true
+   },
+   "edge perfect vs reversed: variance of the difference equals the jackknife": {
+    "error": 0.0,
+    "tolerance": 1e-14,
+    "pass": true
+   },
+   "zero cells FP=0: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 1.6653345369377348e-16,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "zero cells TP=0: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 1.1102230246251565e-16,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "zero cells FN=0: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 1.1102230246251565e-16,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "zero cells TN=0: Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 1.1102230246251565e-16,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "zero cells TP=0 and FP=0 (nobody positive): Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 0.0,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "zero cells FN=0 and TN=0 (everybody positive): Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 0.0,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "zero cells FP=0 and FN=0 (perfect): Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 1.1102230246251565e-16,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "zero cells TP=0 and TN=0 (always wrong): Wilson limits solve |p-q| = z sqrt(q(1-q)/n)": {
+    "error": 0.0,
+    "tolerance": 1e-12,
+    "pass": true
+   },
+   "target aucA": {
+    "error": 0.0,
+    "tolerance": 1e-10,
+    "pass": true
+   },
+   "target aucB": {
+    "error": 0.0,
+    "tolerance": 1e-10,
+    "pass": true
+   },
+   "target paired_z": {
+    "error": 0.0,
+    "tolerance": 1e-10,
+    "pass": true
+   },
+   "target TP": {
+    "error": 0.0,
+    "tolerance": 1e-10,
+    "pass": true
+   },
+   "target FN": {
+    "error": 0.0,
+    "tolerance": 1e-10,
+    "pass": true
+   },
+   "target FP": {
+    "error": 0.0,
+    "tolerance": 1e-10,
+    "pass": true
+   },
+   "target TN": {
+    "error": 0.0,
+    "tolerance": 1e-10,
+    "pass": true
+   },
+   "target sens": {
+    "error": 0.0,
+    "tolerance": 1e-10,
+    "pass": true
+   },
+   "target spec": {
+    "error": 0.0,
+    "tolerance": 1e-10,
+    "pass": true
+   },
+   "target LRpos": {
+    "error": 0.0,
+    "tolerance": 1e-10,
+    "pass": true
+   },
+   "target LRneg": {
+    "error": 0.0,
+    "tolerance": 1e-10,
+    "pass": true
+   },
+   "target PPV10": {
+    "error": 2.7755575615628914e-17,
+    "tolerance": 1e-10,
+    "pass": true
+   },
+   "target NPV10": {
+    "error": 0.0,
+    "tolerance": 1e-10,
+    "pass": true
+   },
+   "screen: hand arithmetic": {
+    "error": 0.0,
+    "tolerance": 1e-15,
+    "pass": true
+   }
+  }
+ }
+}

@@ -44,9 +44,10 @@ LABEL_COLS = ("term", "comparison", "contrast", "effect", "measure", "parameter"
               "criterion", "step", "variable", "level", "outcome", "method", "model", "pair")
 EST_COLS = ("estimate", "difference", "mean_difference", "mean", "B", "log_odds", "r", "rho", "tau", "proportion",
             "median_difference", "pseudo_median", "statistic_estimate", "emmean", "prop_positive")
-RATIO_COLS = ("odds_ratio", "rate_ratio", "count_ratio", "mean_ratio", "IRR", "RRR", "risk_ratio", "ratio")
-RATIO_LOW_COLS = ("ratio_ci_low", "or_ci_low", "rr_ci_low", "rrr_ci_low")
-RATIO_HIGH_COLS = ("ratio_ci_high", "or_ci_high", "rr_ci_high", "rrr_ci_high")
+RATIO_COLS = ("odds_ratio", "rate_ratio", "count_ratio", "mean_ratio", "IRR", "RRR", "risk_ratio", "ratio",
+              "hazard_ratio", "subdistribution_hr", "time_ratio")                 # v1.9.0
+RATIO_LOW_COLS = ("ratio_ci_low", "or_ci_low", "rr_ci_low", "rrr_ci_low", "hr_ci_low", "shr_ci_low", "tr_ci_low")
+RATIO_HIGH_COLS = ("ratio_ci_high", "or_ci_high", "rr_ci_high", "rrr_ci_high", "hr_ci_high", "shr_ci_high", "tr_ci_high")
 STAT_COLS = ("t", "F", "z", "chi2", "chisq", "X2", "W", "U", "V", "Q", "D", "H", "Wald", "statistic", "chi_square",
              "LR_chi2", "Wald_chi2", "t.ratio")
 DF_COLS = ("df", "df1", "df2", "df_num", "df_den", "df_effect", "df_error")

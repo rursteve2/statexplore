@@ -182,6 +182,20 @@ def _full_selftest(say, rscript, tmp: Path) -> bool:
     except Exception as e:  # noqa: BLE001
         say(f"  BAD meta-analysis (metafor): {e}")
         ok = False
+    try:   # v1.9.0 (OWN-190-03): pscl (r/library_v190 merged into rlib) loads and fits a zero-inflated Poisson model
+        # without predictors the estimate has a closed form: mu / (1 - exp(-mu)) = mean of the positive counts
+        with RWorker(rscript) as w5:
+            m = w5.run("y <- c(0, 0, 0, 0, 0, 1, 2, 3, 4, 5)\n"
+                       "f <- pscl::zeroinfl(y ~ 1 | 1, control = pscl::zeroinfl.control(reltol = 1e-16))\n"
+                       "mu <- uniroot(function(m) m / (1 - exp(-m)) - 3, c(0.1, 10), tol = 1e-12)$root\n"
+                       "sx_result <- list(v = as.character(utils::packageVersion('pscl')), mu = exp(f$coefficients$count[[1]]), want = mu)",
+                       packages=["pscl"], isolate=True).result
+        good = m["v"] == "1.5.9" and abs(m["mu"] - m["want"]) < 1e-5
+        say(f"  {'ok ' if good else 'BAD'} zero-inflated counts (pscl {m['v']}): mu = {m['mu']:.6f}")
+        ok &= good
+    except Exception as e:  # noqa: BLE001
+        say(f"  BAD zero-inflated counts (pscl): {e}")
+        ok = False
     try:   # v1.7.0 acceptance P1: the SEM path diagram (matplotlib Figure + svg / pdf / agg backends) in the build
         from .viz import sem_diagram as SD
 

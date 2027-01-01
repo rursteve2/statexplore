@@ -106,7 +106,7 @@ def test_INFRA_extras_order_and_override(monkeypatch, tmp_path):
     monkeypatch.delenv("STATEXPLORE_R_LIB_EXTRA", raising=False)
     # v1.8.0 successor edit (OWN-180-05): the meta-analysis additions library follows the two earlier ones
     assert locate.r_library_extras() == [ROOT / "r" / "library_v160", ROOT / "r" / "library_v170",
-                                         ROOT / "r" / "library_v180"]
+                                         ROOT / "r" / "library_v180", ROOT / "r" / "library_v190"]   # v1.9.0 successor edit
     assert locate.r_library_extra() == ROOT / "r" / "library_v160"           # v1.6.0 meaning unchanged
     assert locate.r_libs_env(None) == os.pathsep.join(str(p) for p in locate.r_library_extras())
     a, b = tmp_path / "a", tmp_path / "b"

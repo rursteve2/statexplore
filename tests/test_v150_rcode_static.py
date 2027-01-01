@@ -74,6 +74,8 @@ def test_R05_tested_package_versions_match_the_pinned_library():
     # by its own lock; every earlier package is still checked exactly as before
     lock = {**json.loads((REPO / "r" / "packages_v180_additions.lock.json").read_text(encoding="utf-8"))["packages"],
             **lock}
+    # v1.9.0 (successor edit): pscl, pinned by its own lock (OWN-190-03)
+    lock = {**json.loads((REPO / "r" / "packages_v190_additions.lock.json").read_text(encoding="utf-8"))["packages"], **lock}
     for p, v in TESTED.items():
         if p in ("stats", "graphics", "utils"):
             continue

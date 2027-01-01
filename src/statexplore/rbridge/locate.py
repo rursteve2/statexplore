@@ -27,8 +27,11 @@ ADDITIONS_LOCK_V170 = APP_DIR / "r" / "packages_v170_additions.lock.json"
 # v1.8.0 / OWN-180-05: the meta-analysis additions (metafor, metadat, mathjaxr, pbapply, digest), searched last.
 DEFAULT_R_LIB_V180 = APP_DIR / ("rlib" if FROZEN else "r/library_v180")
 ADDITIONS_LOCK_V180 = APP_DIR / "r" / "packages_v180_additions.lock.json"
+# v1.9.0 / OWN-190-03: pscl (zero-inflated and hurdle count models), searched last.
+DEFAULT_R_LIB_V190 = APP_DIR / ("rlib" if FROZEN else "r/library_v190")
+ADDITIONS_LOCK_V190 = APP_DIR / "r" / "packages_v190_additions.lock.json"
 ADDITION_LIBRARIES = ((DEFAULT_R_LIB_EXTRA, ADDITIONS_LOCK), (DEFAULT_R_LIB_V170, ADDITIONS_LOCK_V170),
-                      (DEFAULT_R_LIB_V180, ADDITIONS_LOCK_V180))
+                      (DEFAULT_R_LIB_V180, ADDITIONS_LOCK_V180), (DEFAULT_R_LIB_V190, ADDITIONS_LOCK_V190))
 BUNDLED_RSCRIPT = APP_DIR / "R" / "bin" / "x64" / "Rscript.exe"
 WORKER_SCRIPT = Path(__file__).resolve().parents[1] / "r" / "worker.R"
 
@@ -109,7 +112,7 @@ def r_library_extra() -> Path:
 
 
 def r_library_extras() -> list[Path]:
-    """Every approved-additions library in search order (v1.6.0, v1.7.0, v1.8.0). STATEXPLORE_R_LIB_EXTRA, when set,
+    """Every approved-additions library in search order (v1.6.0, v1.7.0, v1.8.0, v1.9.0). STATEXPLORE_R_LIB_EXTRA, when set,
     replaces the whole list (os.pathsep-separated; a single path keeps its v1.6.0 meaning). Frozen: just rlib."""
     env = os.environ.get("STATEXPLORE_R_LIB_EXTRA")
     paths = [Path(p) for p in env.split(os.pathsep) if p] if env else [lib for lib, _lock in ADDITION_LIBRARIES]

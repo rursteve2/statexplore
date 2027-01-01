@@ -103,6 +103,10 @@ def _brief(result: AnalysisResult, alpha: float = 0.05, terms: Iterable[str] | N
         cells = _residual_line(result)
         return (f"Tested whether the two categorical variables are associated: {'statistically significant' if p < alpha else 'not statistically significant'} "
                 f"({_p(p, alpha)}).{size}{' ' + cells if cells else ''} {_limitation(result)}")
+    if result.kind.startswith("surv_"):                      # v1.9.0
+        from .survival import short_text
+
+        return short_text(result)
     t = _table(result, COEF_TABLES)
     if t is None:
         return ""

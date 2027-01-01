@@ -77,6 +77,8 @@ class AnalysisSpec:
     # v1.6.0 (A06): slots whose variable may have many categories (a rater identifier); the "id" / "variables" slots
     # always may
     many_levels_ok: tuple[str, ...] = ()
+    # v1.9.0: slots whose variable may also be used in another slot (Fine-Gray: a predictor that also forms the censoring groups)
+    shared_ok: tuple[str, ...] = ()
     # Optional expensive check run by run_analysis only (the worker), never by the GUI's pre-run validation (AUD6-02)
     preflight: Callable[[Dataset, dict[str, list[str]], dict[str, Any]], None] | None = None
     # v1.6.0 (F03 pairwise matrices): (option key, value) that declares pairwise deletion. When the request sets it, the
@@ -185,10 +187,10 @@ def validate(spec: AnalysisSpec, ds: Dataset, vars_: dict[str, list[str]], opts:
         if len(chosen) > slot.max:
             raise AnalysisInputError(f"{slot.label}: choose at most {slot.max}.")
         for n in chosen:
-            if n in seen:
+            if n in seen and slot.key not in spec.shared_ok:
                 raise AnalysisInputError(f"{ds.var(n).display_name} is used in both "
                                          f"'{seen[n]}' and '{slot.label}'.")
-            seen[n] = slot.label
+            seen.setdefault(n, slot.label)
             if not _matches(ds, n, slot.kind):
                 hint = ""
                 if slot.kind in ("continuous", "rankable") and treatable(ds, n):

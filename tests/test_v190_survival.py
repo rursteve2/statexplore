@@ -9,11 +9,12 @@ import pytest
 
 from statexplore.analysis.framework import AnalysisInputError, run_analysis
 from statexplore.analysis.survival import monotone, specs
+from statexplore.analysis.survival_ext import specs as more
 from statexplore.core.importers import import_file
 from statexplore.core.schema import Status
 from statexplore.core.variables import Measure
 
-SPEC = {s.key: s for s in specs()}
+SPEC = {s.key: s for s in specs() + more()}
 DAY, STATUS = [1, 2, 2, 3, 4, 4, 5, 6, 7, 8, 9, 10], [1, 1, 0, 2, 1, 1, 2, 0, 1, 2, 1, 0]
 GROUP = [0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0]
 ADM = {"id": range(1, 13), "day": DAY, "status": STATUS, "group": GROUP}

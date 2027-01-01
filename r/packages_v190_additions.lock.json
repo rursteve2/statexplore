@@ -1,0 +1,21 @@
+{
+  "R": "R version 4.6.2 (2026-10-29 ucrt)",
+  "packages": {
+    "pscl": "1.5.9"
+  },
+  "sha256": {
+    "pscl": "1b1cdef06782d57a5ee9710a64e1eb70ae7f69c8137a74ff135497133caf49f1"
+  },
+  "license": {
+    "pscl": "GPL-2"
+  },
+  "source": {
+    "pscl": "CRAN Windows binary pscl_1.5.9.zip (R 4.6 contrib), archived copy (private v1.9.0 package archive)"
+  },
+  "archive_required": "CRAN rebuilds binaries under unchanged version numbers, so a new download may have other bytes; the build must use the archived file with the SHA-256 value above.",
+  "decision": "OWN-190-03",
+  "dependencies_already_bundled": [
+    "MASS (R recommended)",
+    "datasets, grDevices, graphics, stats, utils (base R)"
+  ]
+}

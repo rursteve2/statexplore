@@ -236,6 +236,26 @@ TEXT["fitted_adjusted_survival"] = {
 }
 
 
+TEXT["fitted_subdistribution_ratios"] = {
+    "shows": "The subdistribution hazard ratio of every term with its interval, on a log axis. The line at 1 means no difference.",
+    "read": "Above 1 the cumulative incidence of the event is higher, below 1 it is lower.",
+    "not": "The size is not a risk ratio, and it does not compare rates among the people still on observation.",
+    "pitfalls": "Ratios of numeric predictors are per unit, so their size depends on the unit.",
+}
+TEXT["fitted_time_ratios"] = {
+    "shows": "The time ratio of every term with its interval, on a log axis. The line at 1 means no difference.",
+    "read": "Above 1 the event comes later, below 1 earlier. A ratio of 2 doubles every quantile of the time.",
+    "not": "A time ratio is not a hazard ratio: for the same relation they point in opposite directions.",
+    "pitfalls": "The ratio rests on the chosen distribution of the times.",
+}
+TEXT["fitted_predicted_incidence"] = {
+    "shows": "The cumulative incidence that the Fine-Gray model predicts for named profiles. Only the first predictor varies.",
+    "read": "Compare the lines at a chosen time. They show what the ratio means as a probability.",
+    "not": "The lines are not averages over the people in the data, and no limits are calculated.",
+    "pitfalls": "The lines assume a ratio that stays constant over time.",
+}
+
+
 def tailored(p: Payload) -> dict[str, str]:
     """The reviewed text for THIS payload's actual layers (EXT-A4-13): sentences about series, panels, trend lines,
     raw points or grey trajectories are kept only when the plot draws them; a one-factor cell-means plot gets the

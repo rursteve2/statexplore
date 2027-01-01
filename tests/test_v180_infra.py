@@ -60,7 +60,7 @@ def test_library_on_disk_matches_lock():
 def test_library_is_wired_last_and_merged_by_the_build(tmp_path):
     from statexplore.rbridge import locate
 
-    lib, lock = locate.ADDITION_LIBRARIES[-1]
+    lib, lock = locate.ADDITION_LIBRARIES[2]                          # v1.9.0 successor edit: pscl follows
     assert (lib, lock) == (locate.DEFAULT_R_LIB_V180, locate.ADDITIONS_LOCK_V180)
     assert lib == ROOT / "r/library_v180" and lock == ROOT / "r/packages_v180_additions.lock.json"
     src = (ROOT / "src/statexplore/rbridge/locate.py").read_text(encoding="utf-8")
