@@ -130,6 +130,7 @@ def test_I07_change_while_R_calculates(r_session, tmp_path, monkeypatch):
     r = A.run(r_session, ds, "dx_roc", score="scoreA")
     monkeypatch.undo()
     assert ds.n_rows_filtered < n and "other rows" in U.problem(r, ds)
+    assert r.values["sample_flow"]["analysed_rows"] == r.n_used > ds.n_rows_filtered      # the flow of the rows R used
     ds.remove_filter(0)
     assert U.problem(r, ds) == ""
 
@@ -161,11 +162,17 @@ def test_I07_windows_of_the_page_refuse(r_session, qtbot, tmp_path):
         QApplication.clipboard().setText("before")
         assert all_of_them() == []
         ab._copy_tables(), ab.tables_dialog.copy(), ab.report_dialog.copy(whole=True)
+        from statexplore.gui.widgets import precision as PR
+
+        def menus():
+            return [a.isEnabled() for m in (PR.ExactViewMenus.menu_for(ab.output), PR.ExactViewMenus.menu_for(ab.tables_dialog.view))
+                    for a in m.actions() if a.text() in (PR.COPY_TABLES_EXACT, PR.COPY_EXACT)]
+        assert menus() == [False, False]
         assert QApplication.clipboard().text() == "before" and "out of date" in ab.status_note.text()
         assert all("out of date" in d.status.text() for d in (ab.tables_dialog, ab.report_dialog))
         ds.remove_filter(0)
         w.state.metadata_changed.emit()
-        assert all_of_them() == list(out)
+        assert all_of_them() == list(out) and menus() == [True, True]
     finally:
         w.state.dirty = False
         w.close()

@@ -27,20 +27,24 @@ fit. Estimates at the edge of their range are not shown. People without a clear 
 ## Results that are out of date
 
 When the filters, values, coding or reference category of the variables behind one of the new results change, the result stays readable and is marked out of date with the reason.
-Its tables, report and files can then not be copied or exported. Its R code stays available. The list of earlier results on the Analysis Builder page shows the reason after a result is opened.
+Its copy and export commands are then off; selected text can still be copied by hand. Its R code stays available. The list of earlier results on the Analysis Builder page shows the reason after a result is opened.
 Other changes, for example a new variable, do not matter. Restoring the earlier settings makes it current again. The analyses of earlier versions work as before.
 
-## Corrected: agreement results after a change of the data (versions 1.6.0 to 1.8.1)
+## Corrected: wrong rows after agreement and pooled analyses (versions 1.5.0 to 1.8.1)
 
-After an agreement analysis (Cohen's kappa, agreement of several raters, Krippendorff's alpha), the next analysis could start from the rows of that analysis instead of all rows.
-Example: run kappa with a filter, remove the filter, run kappa again. The second result silently kept the filtered rows (135 instead of 200 in the test).
+Before every analysis the program goes back to the loaded data. Two kinds of analysis could leave changed data behind, without a message:
 
-- It needs a change of the filters or of the coding between two analyses in the same session. It was shown for agreement analyses on the same raters.
-- With other categorical variables in the file, the program stopped with an error instead ("replacement has 0 rows").
-- How to check an older result: its number of rows must be the number that its filters select. If it is not, run it again in 1.9.0.
-- The exported R script of such a result was correct and gives the right numbers.
+- **Pooled analysis of imputed data** (since 1.5.0): the next ordinary analysis could use the last imputed data set instead of the real data, also without any change of a filter or setting.
+  Example from the test: a t test with 123 complete values gave n = 200 after a pooled regression. Sign: more rows than there are complete cases.
+- **Agreement analysis** (kappa, several raters, Krippendorff's alpha; since 1.6.0): after a change of the filters, the next agreement analysis could keep the earlier rows.
+  Example: 135 rows instead of 200 after the filter was removed. Sign: fewer rows than complete cases. With other categorical variables in the file the program stopped with an error instead.
 
-Now every analysis starts from the loaded data again, whatever the script before it did.
+**Older results:** check those that were calculated in the same session after one of these two kinds. The number of rows must equal the complete cases of the selected rows; if in doubt, run the
+analysis again in 1.9.0. In the tests the exported R script of a wrong agreement result gave the right numbers. In 1.5.0 to 1.8.1, restart the program after a pooled analysis, and before an
+agreement analysis is repeated with other filters.
+
+Also corrected: after an agreement analysis with a bootstrap, later simulation intervals (for example mediation) used another kind of random numbers, so the same seed gave slightly different
+limits. Both are valid; now the same seed always gives the same limits.
 
 ## Files
 

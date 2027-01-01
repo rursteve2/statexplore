@@ -165,10 +165,20 @@ def exact_actions(menu: QMenu) -> None:
     act.toggled.connect(numfmt.set_exact_view)
 
 
+def _out_of_date(view: QWidget) -> bool:
+    """v1.9.0: the page or window around the view says whether the result it shows is out of date; its copy commands are then off."""
+    w = view
+    while w is not None:
+        if hasattr(w, "out_of_date"):
+            return bool(w.out_of_date())
+        w = w.parentWidget()
+    return False
+
+
 def table_menu(view: QAbstractItemView) -> QMenu:
-    menu = QMenu(view)
-    menu.addAction("Copy", lambda: QApplication.clipboard().setText(selection_tsv(view, False)))
-    menu.addAction(COPY_EXACT, lambda: QApplication.clipboard().setText(selection_tsv(view, True)))
+    menu, current = QMenu(view), not _out_of_date(view)
+    menu.addAction("Copy", lambda: QApplication.clipboard().setText(selection_tsv(view, False))).setEnabled(current)
+    menu.addAction(COPY_EXACT, lambda: QApplication.clipboard().setText(selection_tsv(view, True))).setEnabled(current)
     menu.addSeparator()
     exact_actions(menu)
     return menu
@@ -179,7 +189,7 @@ def result_menu(view: QTextBrowser, result) -> QMenu:
 
     menu = view.createStandardContextMenu()
     menu.addSeparator()
-    menu.addAction(COPY_TABLES_EXACT, lambda: QApplication.clipboard().setText(tables_tsv(result)))
+    menu.addAction(COPY_TABLES_EXACT, lambda: QApplication.clipboard().setText(tables_tsv(result))).setEnabled(not _out_of_date(view))
     exact_actions(menu)
     return menu
 

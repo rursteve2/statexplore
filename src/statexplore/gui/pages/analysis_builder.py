@@ -593,11 +593,14 @@ class AnalysisBuilderPage(QWidget):
 
     def _mark_out_of_date(self) -> None:
         """v1.9.0: the result on screen stays readable; the note says why it no longer describes the data (core.data_used)."""
-        why = self._why_out_of_date(self.current[0])() if self.current else ""
+        why = self.out_of_date()
         if why:
-            self.status_note.setText(f"{self.OUT_OF_DATE}{html.escape(why)}. It cannot be copied or exported.</span>")
+            self.status_note.setText(f"{self.OUT_OF_DATE}{html.escape(why)}. Its copy and export commands are off.</span>")
         elif self.status_note.text().startswith(self.OUT_OF_DATE):
             self.status_note.setText("")
+
+    def out_of_date(self) -> str:
+        return self._why_out_of_date(self.current[0])() if self.current else ""
 
     def _why_out_of_date(self, res):
         """A function that gives the reason at the moment it is called ("" = current), also for the windows opened from this page."""

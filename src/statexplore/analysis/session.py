@@ -126,7 +126,11 @@ class RSession:
             self._generation = self.worker.generation
         # persistent by design: `dat` of this view. B3-MAN-01: prepared from the read state only, and the result is
         # recorded as the baseline every isolated request starts from (housekeeping lines, not part of the record)
-        self.worker.run(RESET_TO_READ_R + prepare + MARK_PREPARED_R, timeout=300, isolate=False)
+        try:
+            self.worker.run(RESET_TO_READ_R + prepare + MARK_PREPARED_R, timeout=300, isolate=False)
+        except Exception:
+            self._data_signature = None         # the next isolated script removes the read state, so read it again
+            raise
         self._signature, self._load_script = sig, read + prepare
         self._bound = {"content_id": cid, "view_id": vid, "prepare_signature": sig,
                        "data_signature": dsig, "input_sha256": self._input_sha256, "input_rows": self._input_rows,

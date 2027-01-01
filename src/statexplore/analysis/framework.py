@@ -357,6 +357,15 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
         "filters": [f.describe() for f in ds.filters],
     }
     dependence = independence_check(ds, spec, ctx.vars)
+    try:   # B-04: sequential sample flow (complete cases of the analysis variables), stored as a value, not a table
+        from ..core.missing import flow_record, sample_flow
+
+        names = [n for v in ctx.vars.values() for n in v]
+        flow = flow_record(sample_flow(ds, names, ctx.vars.get("id", [None])[0], groups=two_group_selection(ctx)))
+        if "pairwise" in (spec.missing_data or "").lower() or spec.key in PAIRWISE_SAMPLES:
+            flow["applies"] = False   # AUD4B-16: per-pair samples; complete cases are not this result's sample
+    except Exception as e:  # noqa: BLE001 - a summary must never block the analysis; the failure is stated
+        flow = {"status": "unavailable", "reason": f"{type(e).__name__}: {e}"}
     used = None
     if spec.track_data:      # taken before R starts: the data can be changed on the dataset page while R calculates
         from ..core import data_used
@@ -372,16 +381,7 @@ def run_analysis(session: RSession, ds: Dataset, spec: AnalysisSpec, vars_: dict
         result.values[data_used.KEY] = used
     result.missing_data = spec.missing_data
     record(result, ds)
-    try:   # B-04: sequential sample flow (complete cases of the analysis variables), stored as a value, not a table
-        from ..core.missing import flow_record, sample_flow
-
-        names = [n for v in ctx.vars.values() for n in v]
-        flow = flow_record(sample_flow(ds, names, ctx.vars.get("id", [None])[0], groups=two_group_selection(ctx)))
-        if "pairwise" in (spec.missing_data or "").lower() or spec.key in PAIRWISE_SAMPLES:
-            flow["applies"] = False   # AUD4B-16: per-pair samples; complete cases are not this result's sample
-        result.values["sample_flow"] = flow
-    except Exception as e:  # noqa: BLE001 - a summary must never block the analysis; the failure is stated
-        result.values["sample_flow"] = {"status": "unavailable", "reason": f"{type(e).__name__}: {e}"}
+    result.values["sample_flow"] = flow
     if dependence and raw is not None:
         result.messages.append(f"Check: {dependence}")
         if result.status is Status.OK:

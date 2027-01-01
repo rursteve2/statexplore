@@ -11,13 +11,15 @@ program (`tests/fixtures/v190`). The reviewers did not write the code they check
 | 3a | 1b4d7f21 | corrections of 2a | 0 | 1 | 2 | 5 | corrected |
 | 3b | 1b4d7f21 | corrections of 2b | 0 | 2 | 2 | 3 | corrected |
 | 4 | ea87d7ff | corrections of 3a and 3b | 0 | 0 | 0 | 4 | two corrected, two listed as known limits |
-| 5 | 1d402ab3 | results that are out of date (written after round 4) | 1 | 3 | 1 | 4 | P0 to P2 and two P3 corrected; confirmation of the corrections still to be done |
+| 5 | 1d402ab3 | results that are out of date (written after round 4) | 1 | 3 | 1 | 4 | P0 to P2 and two P3 corrected |
+| 5b | 0357b5a5 | corrections of round 5 | 0 | 0 | 3 | 2 | all P2 and one P3 corrected; the root correction held in every test |
 
 **Most important findings**
 
-- Round 5, P0, in every version since 1.6.0: the reset of the R session before an analysis removed additional objects but kept overwritten ones. After an agreement analysis and a change of
-  the filters, the next one silently used the earlier rows. The same cause stopped the new ROC and 2x2 analyses, and every analysis with a z-score variable after a Cox model, with an error.
-  Corrected at the root (`rbridge/worker.py`); `test_v190_session_reset.py` fails on the old code in 13 of 18 tests.
+- Round 5, P0, in every version since 1.5.0: the reset of the R session before an analysis removed additional objects but kept overwritten ones. After a pooled analysis of imputed data the
+  next ordinary analysis silently used imputed data (found in round 5b); after an agreement analysis and a change of the filters, the next one silently used the earlier rows. The same cause stopped the new ROC and 2x2 analyses, and every analysis with a z-score variable after a Cox model, with an error.
+  Corrected at the root (`rbridge/worker.py`); `test_v190_session_reset.py` was written first and failed on the old code in 13 of 18 tests.
+- Round 5b, P2: the kind of random numbers was carried to the next analysis; the sample flow was taken after the run; the right-click commands still copied an out-of-date result.
 - Round 5, P1: a changed reference category was not noticed, and a change made while R was calculating was recorded as the data used. P2: the report, the tables and the clipboard still gave an
   out-of-date result without a word. Kept (P3): the list of earlier results shows the reason only after a result is opened; any change of a measurement level marks the result.
 - Zero-inflated and hurdle models: standard errors were wrong (up to 29 percent) for predictors with large values. Cause: numerical second derivatives in pscl, so a comparison with pscl

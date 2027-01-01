@@ -86,7 +86,8 @@ class RScriptError(Exception):
 # request before an isolated script) are never part of any recorded script.
 RESET_ALL_R = ("rm(list = ls(environment(), all.names = TRUE)); grDevices::graphics.off(); sx_result <- TRUE\n")
 # v1.9.0: the baseline keeps the objects, not only their names. A script that overwrote one of them (`sx_raw`, `sx_z`) left its own
-# value behind, and the next data preparation started from that: an agreement analysis after a removed filter used the filtered rows.
+# value behind: an agreement analysis after a removed filter used the filtered rows, an ordinary analysis after a pooled one (`dat`) used the
+# imputed rows. The kind of random numbers goes back to the default of R too: a script that changed it gave the next one other draws for a seed.
 # R copies an object only when it is changed, so an unchanged baseline takes no extra memory.
 
 
@@ -97,7 +98,7 @@ def _mark(name: str) -> str:
 def _reset(name: str) -> str:
     return (f"rm(list = setdiff(ls(environment(), all.names = TRUE), \"{name}\"))\n"
             f"if (exists(\"{name}\", envir = environment(), inherits = FALSE)) list2env({name}, envir = environment())\n"
-            "grDevices::graphics.off(); sx_result <- TRUE\n")
+            "RNGkind(\"default\", \"default\", \"default\"); grDevices::graphics.off(); sx_result <- TRUE\n")
 
 
 MARK_READ_R, RESET_TO_READ_R = _mark(".sx_keep_read"), _reset(".sx_keep_read")
