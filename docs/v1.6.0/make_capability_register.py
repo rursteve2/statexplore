@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import io
 import pathlib
 import sys
@@ -132,12 +133,20 @@ def _family_status(capability_id: str, roster: list[dict]) -> tuple[str, str]:
     return "; ".join(f"{k} {c[k]}" for k in sorted(c)), f"{fam}.* ({len(rows)} routes)"
 
 
+def later_ids() -> set:
+    """Reviewed ids that v1.9.0 added through the v1.6.0 hooks: listed in docs/v1.9.0/capability_register_v1.9.0.csv, not in this historical one."""
+    p = ROOT / "docs" / "v1.9.0" / "outcomes_v190.json"
+    return set(json.loads(p.read_text(encoding="utf-8"))["new_ids"]) if p.is_file() else set()
+
+
 def build() -> list[dict]:
-    roster = _roster()
+    roster, later = _roster(), later_ids()
     with V151.open(encoding="utf-8", newline="") as f:
         old = list(csv.DictReader(f))
     live, also = {}, {}
     for i, fam, txt, st, impl in v151_family_ids() + v160_family_ids():
+        if i in later:
+            continue
         if i in live:       # an inherited id that a v1.6.0 module also declares (to raise it as a typed refusal)
             if live[i][0] == fam:
                 raise SystemExit(f"id {i} listed twice in family {fam}")

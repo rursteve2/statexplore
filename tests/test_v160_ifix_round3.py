@@ -390,7 +390,7 @@ def _missing_live_ids(rows) -> set:
             | set(definitions()) | {f"cap:{k}" for _m, d in ext._values("CAPABILITIES") for k in d}
             | {f"cap:{k}" for k, tk in TR.ext_kinds().items() if tk.capability is not None}
             | {r.route_id for r in ext.extension_routes(E.Route)})
-    return live - {r["id"] for r in rows}
+    return live - {r["id"] for r in rows} - _capreg().later_ids()      # v1.9.0 successor: reviewed new ids have their own register (test_v190_records.py)
 
 
 def test_V160_capability_register_is_generated_and_has_every_live_id():
