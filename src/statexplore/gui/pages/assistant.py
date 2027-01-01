@@ -135,6 +135,10 @@ class AssistantPage(QWidget):
 
         self.v180 = V180AssistantPanel(state)
         self.tabs.addTab(self.v180, "Meta-analysis (v1.8.0)")
+        from .assistant_v160 import V190AssistantPanel     # v1.9.0: separately versioned rule set v190-1
+
+        self.v190 = V190AssistantPanel(state)
+        self.tabs.addTab(self.v190, "Time to an event (v1.9.0)")
         lay.addWidget(self.tabs, 1)
         self.supplement_buttons: list = []
         self._refresh()

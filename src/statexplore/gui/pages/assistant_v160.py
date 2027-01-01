@@ -96,7 +96,10 @@ def open_target(page, state, t: AV.Target, answers: dict, advice: AV.Advice | No
     preselected or fitted."""
     av.validate_target(t)
     ctx = state.context()
-    if QMessageBox.question(page, "Open workspace", f"Open {t.page}?\n\nNothing is selected or fitted: you choose the "
+    pre = bool(getattr(av, "PRESELECT", False) and t.key)          # v1.9.0: the analysis is selected, still nothing is fitted
+    what = (f"Open {t.page} with the recommended analysis selected?\n\nNothing is fitted: you choose the " if pre else
+            f"Open {t.page}?\n\nNothing is selected or fitted: you choose the ")
+    if QMessageBox.question(page, "Open workspace", what +
                             "variables and options there and run the analysis yourself.") != QMessageBox.Yes:
         return False
     from ..isolation import live
@@ -108,7 +111,7 @@ def open_target(page, state, t: AV.Target, answers: dict, advice: AV.Advice | No
     if state.project is not None:
         state.project.settings.setdefault(av.LOG_KEY, []).append(av.record(answers, advice or av.recommend(answers), t))
         state.dirty = True
-    state.open_preconfigured.emit(t.page, {"page": t.page, "key": "", "estimator": ""})
+    state.open_preconfigured.emit(t.page, {"page": t.page, "key": t.key if pre else "", "estimator": ""})
     return True
 
 
@@ -252,3 +255,11 @@ class V180AssistantPanel(V160AssistantPanel):
         if sig is not None:
             sig.emit(LessonRequest("Guided Assistant", None, [], title="Not available", lesson_id=self.AV.UNSUPPORTED_LESSON,
                                    mode="recommendation"))
+
+
+class V190AssistantPanel(V180AssistantPanel):
+    """v1.9.0: time to an event, rule set v190-1 (analysis.assistant_v190). Opens the Analysis Builder with the recommended
+    analysis selected."""
+    from ...analysis import assistant_v190 as AV       # noqa: N814
+    INTRO = ("Time to an event: survival curves, cumulative incidence and Cox regression (rule set {v}). Fixed offline rules; the "
+             "data are not read and nothing is fitted for you.")

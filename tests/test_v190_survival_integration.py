@@ -95,3 +95,84 @@ def test_a_drawing_with_an_event_at_time_zero_is_valid():
     assert P.check(p) == []
     curve = next(x for x in p.layers if x.id == "curve").rows
     assert list(zip(curve["x"], curve["y"])) == [(0, 1), (0, .9), (1, .9), (3, .9), (3, .5), (4, .5), (4, 0)]
+
+
+@pytest.mark.r
+def test_export_reopen_and_reproduce(r_session, ds, tmp_path, qtbot):
+    """Every format is written; the exported script reproduces the numbers in a fresh R; a reopened project keeps the results."""
+    import os
+    import subprocess
+
+    from openpyxl import load_workbook
+
+    from statexplore.core.project import Project
+    from statexplore.export import exporters
+    from statexplore.rbridge.locate import find_rscript, r_library
+
+    proj = Project(ds)
+    for name in ("km", "cif", "cox"):
+        key, v, o, _ = CASES[name]
+        proj.add_result(*run_analysis(r_session, ds, BY_KEY[key], {**BASE, **v}, {**CODES, **o}))
+    assert set(proj.typed) == {r.id for r in proj.results}
+    files = exporters.export(proj, [r.id for r in proj.results], tmp_path / "out",
+                             {"R", "py", "xlsx", "docx", "pdf"}, include_data=True)
+    assert {p.suffix for p in files} >= {".R", ".py", ".xlsx", ".docx", ".pdf"}
+    wb = load_workbook(next(p for p in files if p.suffix == ".xlsx"))
+    cells = [c for ws in wb for row in ws.iter_rows(values_only=True) for c in row if isinstance(c, float)]
+    hr = col(proj.results[2], "Coefficients", "hazard_ratio")[0]
+    assert any(abs(c - hr) < 1e-12 for c in cells)
+    scripts = [p for p in files if p.suffix == ".R" and p.parent.name.endswith(tuple(r.id for r in proj.results))]
+    assert len(scripts) == 3
+    for s in scripts:                                             # each bundle checks its own numbers and stops on a difference
+        out = subprocess.run([str(find_rscript()), "--vanilla", s.name], cwd=s.parent, capture_output=True, text=True, timeout=100,
+                             env={**os.environ, "R_LIBS": str(r_library())})
+        assert out.returncode == 0, out.stderr[-1500:]
+    proj.save(tmp_path / "p.sxproj")
+    again = Project.open(tmp_path / "p.sxproj")
+    for a, b in zip(proj.results, again.results):
+        assert a.id == b.id and a.kind == b.kind and [t.rows for t in a.tables] == [t.rows for t in b.tables]
+        rec, how = again.typed_record(b)
+        assert rec is not None and how == "stored"
+
+
+@pytest.mark.r
+def test_export_without_consent_contains_no_data_file(r_session, ds, tmp_path):
+    from statexplore.core.project import Project
+    from statexplore.export import exporters
+
+    proj = Project(ds)
+    key, v, o, _ = CASES["cox"]
+    proj.add_result(*run_analysis(r_session, ds, BY_KEY[key], {**BASE, **v}, {**CODES, **o}))
+    files = exporters.export(proj, [proj.results[0].id], tmp_path / "out", {"R", "xlsx", "docx"})
+    assert not [p for p in files if p.name.endswith("_data.csv")]
+
+
+@pytest.mark.r
+def test_analysis_builder_page_runs_the_analysis(qtbot, tmp_path):
+    from statexplore.core.project import Project
+    from statexplore.gui.main_window import MainWindow
+    from statexplore.gui.state import AppState
+
+    w = MainWindow(AppState())
+    qtbot.addWidget(w)
+    try:
+        w.state.set_project(Project(to_dataset(DS, tmp_path)))
+        ab = w.pages["Analysis Builder"]
+        assert ab.select_analysis("surv_cif")
+        for slot, name in (("time", "day"), ("status", "ending"), ("group", "admission"), ("id", "id")):
+            c = ab.slot_widgets[slot].combo
+            assert c.findData(name) >= 0, (slot, name)
+            c.setCurrentIndex(c.findData(name))
+        for k, v in CODES.items():
+            c = ab.option_widgets[k]
+            assert c.findData(v) >= 0, (k, [c.itemText(i) for i in range(c.count())])
+            c.setCurrentIndex(c.findData(v))
+        ab._run()
+        qtbot.waitUntil(lambda: ab.current is not None, timeout=60000)
+        r = ab.current[0]
+        assert r.kind == "surv_cif" and r.status.value in ("ok", "warning"), r.messages
+        assert col(r, "Cumulative incidence summary", "cumulative_incidence")[2] == pytest.approx(0.6825305271966144, abs=1e-10)
+        assert "Cumulative incidence summary" in ab.output.toPlainText() and not w.state.project.typed_unavailable(r)
+    finally:
+        w.state.dirty = False
+        w.close()
